@@ -1,7 +1,7 @@
 """producers.email_opt_outs + kashrut_reminder_sent_at: owner email categories
 
 Revision ID: a7c3e9d1f5b2
-Revises: 5c7e9a1b3d24
+Revises: a8d4e2c6f1b3
 Create Date: 2026-12-10 23:00:00.000000+00:00
 
 Notifications audit (Sapir 10/12/2026, «תסדר את מה שצריך מאשרת»): every
@@ -24,7 +24,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "a7c3e9d1f5b2"
-down_revision: Union[str, None] = "5c7e9a1b3d24"
+down_revision: Union[str, None] = "a8d4e2c6f1b3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

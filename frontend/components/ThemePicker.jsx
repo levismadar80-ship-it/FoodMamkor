@@ -120,6 +120,9 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
 const CARD_OPTION =
   "theme-opt flex min-h-touch flex-col items-center gap-1 rounded-lg p-0.5 text-xs text-fg-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
+/** The preview card a choice is drawn as; the desktop menu draws the same. */
+export { CARD_OPTION as THEME_CARD_OPTION };
+
 /**
  * A circle half filled: the appearance icon of the account sheet row. Drawn
  * here, not imported from Phosphor, so the dozen test files that stub
@@ -152,7 +155,7 @@ function Chevron({ open }) {
  * previews in macOS and Claude's settings, so the page reads as a page.
  * @param {{ mode: string }} props
  */
-function ThemePreview({ mode }) {
+export function ThemePreview({ mode }) {
   return (
     <span aria-hidden="true" className="theme-card-preview relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-border">
       <PreviewPage scope={mode === "dark" ? "dark" : "light"} />

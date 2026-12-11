@@ -200,3 +200,41 @@ def notify_reviewer_reply(
         f"בברכה,\nצוות מהמקור"
     )
     send_email(to_email, subject, body, test_cause=test_cause, kind="review_reply")
+
+
+# --- Brand posts (admin_social_posts.py, MEH-3324) ---
+
+
+def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
+    to_email: str,
+    producer_name: str,
+    post_url: str | None,
+    collaborator: str | None,
+    page_path: str,
+    test_cause: bool = False,
+) -> None:
+    """The post about the business is live (Sapir 10/12): the link, the Collab
+    invite to accept when there is one, and the page link."""
+    name = _one_line(producer_name)
+    subject = f"מהמקור — הפוסט על {name} עלה"
+    parts = [
+        "שלום,",
+        f"היום פרסמנו פוסט על {name} באינסטגרם ובפייסבוק של מהמקור.",
+    ]
+    if post_url:
+        parts.append(f"לפוסט: {post_url}")
+    if collaborator:
+        parts.append(
+            f"שלחנו לחשבון האינסטגרם שלכם, @{_one_line(collaborator)}, הזמנה "
+            "לשתף את הפוסט (Collab). ההזמנה מחכה בהתראות של אינסטגרם. אחרי "
+            "שתאשרו אותה, הפוסט יופיע גם בפרופיל שלכם."
+        )
+    parts.append(f"העמוד שלכם: {_link(page_path)}")
+    parts.append("בברכה,\nצוות מהמקור")
+    send_email(
+        to_email,
+        subject,
+        "\n\n".join(parts),
+        test_cause=test_cause,
+        kind="brand_post_live",
+    )

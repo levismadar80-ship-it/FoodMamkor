@@ -54,6 +54,9 @@ POST	/webhook/whatsapp	webhook
 GET	/mcp/owner	webhook
 POST	/mcp/owner	webhook
 GET	/mcp/customer	webhook
+GET	/mcp/admin	webhook
+POST	/mcp/admin	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/admin	webhook
 POST	/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource/api/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource	webhook

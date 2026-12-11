@@ -290,7 +290,7 @@ describe("submitting", () => {
     fireEvent.click(screen.getByTestId("claim-consent"));
     fireEvent.click(screen.getByTestId("claim-submit"));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
-    expect(claimCall()[1]).toEqual({ token: TOKEN, declaration_accepted: true, terms_accepted: true });
+    expect(claimCall()[1]).toEqual({ token: TOKEN, declaration_accepted: true, terms_accepted: true, social_consent: false });
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
   });
@@ -379,6 +379,19 @@ describe("submitting", () => {
     expect(screen.queryByTestId("claim-error")).not.toBeInTheDocument();
   });
 
+  // MEH-3326: the optional brand-post box rides along only as a bool.
+  it("a ticked brand-post box is sent as social_consent: true, and never blocks", async () => {
+    claimOk();
+    wrap(<ClaimClient />);
+    await screen.findByTestId("claim-form");
+    expect(screen.getByTestId("claim-social-consent")).not.toBeChecked();
+    fireEvent.click(screen.getByTestId("claim-social-consent"));
+    fireEvent.click(screen.getByTestId("claim-consent"));
+    fireEvent.click(screen.getByTestId("claim-submit"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
+    expect(claimCall()[1]).toEqual({ token: TOKEN, declaration_accepted: true, terms_accepted: true, social_consent: true });
+  });
+
   it("a vegetable farm also needs the grower line, which folds into declaration_accepted", async () => {
     claimOk({ ...PREVIEW, category_names: ["ירקות"] });
     wrap(<ClaimClient />);
@@ -397,6 +410,7 @@ describe("submitting", () => {
       token: TOKEN,
       declaration_accepted: true,
       terms_accepted: true,
+      social_consent: false,
       farmer_declaration_accepted: true,
     });
   });

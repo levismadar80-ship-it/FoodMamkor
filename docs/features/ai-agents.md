@@ -11,20 +11,26 @@
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
 * `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
 * `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). מ-09/12 מכריז גם על סכמת OAuth (‏`mehamakorOAuth`) עם ארבעת ה-scopes מ-`oauth_server.py`, וכל נתיב ציבורי אומר `security: []`. השומר: `tests/test_meh2109_public_openapi.py`.
+* `backend/app/problem_details.py` — שגיאות בפורמט RFC 9457 ‏(`application/problem+json`) לסוכן שמבקש אותו בכותרת `Accept`; כל לקוח אחר מקבל את `{"detail": ...}` הרגיל, בלי שינוי (10/12). השומר: `tests/test_meh2109_problem_details.py`.
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
 * `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
-* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown.
+* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown. מ-10/12 כל תשובת Markdown (התאומים, ה-404, ‏/llms.md, ‏/index.md ו-‏/pricing.md) נושאת `X-Robots-Tag: noindex`, כדי שדף ה-HTML הוא שיופיע בחיפוש; ‏/llms.txt נשאר בר-אינדוקס.
 * `frontend/middleware.js` (`markdownTwin`) — מ-09/12: סוכן שמבקש `Accept: text/markdown`, או עוזר שגולש בשביל אדם (ChatGPT-User, Claude-User, Perplexity-User) בלי לבקש HTML, מקבל את תאום ה-Markdown באותה כתובת, עם `Vary: Accept`. מי מבקש ואיזה דף יש לו תאום: `frontend/lib/md-twins.js`. השומר: `frontend/__tests__/AgentMarkdownNegotiation.test.js`.
 * `frontend/public/.well-known/agent-skills/index.json` · `frontend/public/.well-known/agent-skills/mehamakor/SKILL.md` — skill לסוכנים (Agent Skills discovery 0.2.0): איך משתמשים בשרת הציבורי. ה-digest באינדקס הוא sha256 של הקובץ; שינוי ב-SKILL.md דורש לחשב אותו מחדש. השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
 * `frontend/app/auth.md/route.js` — ‏/auth.md, איך סוכן מקבל גישה: קריאה בלי התחברות, ו-OAuth 2.1 לשרתי בעלת העסק והלקוחה (09/12).
 * `frontend/app/schema-feed.jsonl/route.js` · `frontend/app/schemamap.xml/route.js` — Schema Feed: ‏FoodEstablishment אחד לכל בית עסק מאושר, מאותו `buildJsonLd` של דף העסק, ו-schemamap ששורת `Schemamap:` ב-robots.txt מפנה אליו (09/12). בנייה: `frontend/lib/schema-feed.js`.
 * `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
-* `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786).
+* `frontend/lib/brand-profiles.js` — רשימה אחת של הפרופילים של מהמקור ברשתות. ממנה נבנים ה-`sameAs` של ה-Organization (סוכנים ומנועי חיפוש מזהים בעזרתו שזו אותה ישות) ושורת האייקונים בפוטר. LinkedIn, ‏Threads, ‏Pinterest וכתובת הערוץ הקבועה של YouTube נכנסים ל-`sameAs` בלבד (10/12). השומר: `frontend/__tests__/FooterSocialLinks.test.jsx`.
+* `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786). מ-10/12 כל קבוצה שמתירה סריקה נושאת `Content-Signal: search=yes, ai-input=yes, ai-train=no` (חיפוש ותשובות של עוזרים כן, אימון מודלים לא). השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
+* `backend/app/etag.py` — מ-10/12: כל קריאת GET ב-API בלי Authorization, שזהה לכולם (בלי עוגייה, לא no-store או private), מקבלת `ETag`, וסוכן ששולח אותו שוב ב-`If-None-Match` מקבל 304 ריק כשלא השתנה כלום. השומר: `tests/test_meh2109_etag.py`.
 
 **קבצים מרכזיים**
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
+* `backend/app/rate_limit.py` — `apply_rate_limit_headers`: כותרות ה-rate limit וה-`API-Version` בכל תשובה של ה-API (טסט: `tests/test_meh2109_ratelimit_headers.py`).
+* `backend/app/services/list_cursor.py` — דפדוף ב-cursor ב-`GET /producers` (`X-Next-Cursor`, `Link`; טסט: `tests/test_meh2109_cursor_paging.py`).
+* `backend/app/services/list_changes.py` — מ-10/12: `GET /producers?updated_since=` מחזיר רק בתי עסק שהשתנו או נוספו מאז, לפי אותו אות של `<lastmod>` במפת האתר. השומר: `tests/test_meh2109_updated_since.py`.
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
 * `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.
@@ -37,6 +43,7 @@
 * `backend/app/services/oauth_refusals.py` — עוזר שלא ברשימה ניסה להתחבר: שורה בלוג ובסיכום של 08:00.
 * `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
+* `backend/app/routers/mcp_admin.py` · `backend/app/services/mcp_admin_tools.py` — השרת של המנהלת (`/api/mcp/admin`, 10/12/2026): Claude מחובר לחשבון הניהול וקורא את תור האישורים, בתי העסק, הלידים ויומן הפעולות. רק חשבון מנהלת עם passkey, כבוי עד `MCP_ADMIN_ENABLED`. השומר: `tests/test_admin_mcp.py`.
 * `backend/app/services/mcp_customer_orders.py` — כלי ההזמנות של הלקוחה (MEH-2109 שלב 3): ההזמנות שלה, שליחת הזמנה, ביטול ואישור שינוי. כל פעולה היא תצוגה ואז אישור עם טוקן. השומר: `tests/test_meh2109_customer_order_tools.py`.
 * `backend/app/services/mcp_owner_orders.py` — כלי ההזמנות של בעלת העסק.
 * `backend/app/services/mcp_owner_page.py` · `backend/app/services/mcp_owner_page_writes.py` — כלי העמוד של בעלת העסק: קריאה, ושינוי שעות, תשלום, משלוח, הפסקה ומוצרים דרך השמירה של לוח הבקרה (`backend/app/services/owner_page_writes.py`).
