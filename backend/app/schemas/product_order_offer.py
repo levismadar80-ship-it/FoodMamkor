@@ -334,6 +334,13 @@ class OrderMenuOut(BaseModel):
     pickup_points: list[OrderMenuPointOut] = []
 
 
+class PrepAddOnOut(BaseModel):
+    group: str
+    name: str
+    confirmed: int
+    waiting: int
+
+
 class PrepLineOut(BaseModel):
     product_id: UUID | None = None
     variant_id: UUID | None = None
@@ -343,6 +350,8 @@ class PrepLineOut(BaseModel):
     waiting: int
     limit: int | None = None
     product_limit: int | None = None
+    # MEH-4572: units of each add-on over the line's orders, for the kitchen.
+    add_ons: list[PrepAddOnOut] = []
 
 
 class PrepGroupBuyOut(BaseModel):

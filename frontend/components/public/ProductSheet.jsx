@@ -21,7 +21,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
-import ProductVariantsBlock from "@/components/public/ProductVariantsBlock";  // MEH-3617
+import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572  // MEH-3617
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import {
   formatPriceRange,
@@ -660,7 +660,7 @@ export default function ProductSheet({
                 {freeTextPrice}
               </p>
             )}
-            <ProductVariantsBlock
+            <ProductOrderBlock
               product={product}
               orderable={order?.orderable ?? null}
               picks={order?.picks}

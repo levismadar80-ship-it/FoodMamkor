@@ -29,6 +29,7 @@ import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
+import { numberFormat } from "@/lib/intl-cache";
 import { detailToMessage } from "@/lib/errors";
 import {
   MAX_OPTIONS, MAX_PER_OPTION, MAX_SELECT, NAME_MAX, PRICE_MAX,
@@ -82,7 +83,7 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
     e.preventDefault();
     const problem = problemOf(draft);
     if (problem) {
-      setError(problem === "price_invalid" ? t(problem, { max: PRICE_MAX.toLocaleString("he-IL") }) : t(problem));
+      setError(problem === "price_invalid" ? t(problem, { max: numberFormat("he-IL").format(PRICE_MAX) }) : t(problem));
       return;
     }
     setBusy(true);

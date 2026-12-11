@@ -10972,5 +10972,25 @@
     "dish_save": "Save dish add-ons",
     "dish_saved": "Dish add-ons saved",
     "dish_cap": "Up to {max} groups for one dish."
+  },
+  "dish_choice": {
+    "title": "Choices for {name}",
+    "size": "Size",
+    "required": "Required",
+    "optional": "Optional",
+    "pick_one": "Choose one",
+    "pick_exact": "Choose {count}",
+    "pick_up_to": "Choose up to {max}",
+    "pick_range": "Choose {min} to {max}",
+    "missing": "Make a choice here to add this to the order",
+    "one_more": "One more: {name}",
+    "one_less": "One less: {name}",
+    "qty": "Quantity",
+    "qty_more": "One more dish",
+    "qty_less": "One dish less",
+    "add": "Add to order · ₪{price}",
+    "added": "{count, plural, one {Added to the order: {name}} other {Added # to the order: {name}}}",
+    "cart_full": "The order is full. Remove an item and try again.",
+    "line_full": "You reached the most of this dish one order can hold."
   }
 }

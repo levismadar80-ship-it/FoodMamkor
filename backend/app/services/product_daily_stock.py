@@ -275,6 +275,22 @@ def menu_stock(
     return rows
 
 
+def _count_options(
+    into: dict[tuple[str, str], dict[str, int]], options: Any, units: int, bucket: str
+) -> None:
+    """Add one order line's add-ons to a prep line's count, confirmed apart
+    from waiting like the line itself: each option's count on one unit
+    (none = 1) times the line's units (MEH-4572). Lines from before add-ons
+    existed have no options and add nothing."""
+    for opt in options or []:
+        if not isinstance(opt, dict):
+            continue
+        each = opt.get("qty") or 1
+        k = (str(opt.get("group", "")), str(opt.get("name", "")))
+        cell = into.setdefault(k, {"confirmed": 0, "waiting": 0})
+        cell[bucket] += int(each) * units
+
+
 def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]]:
     """The owner's «מה להכין»: per day from today, per product and variant,
     units confirmed and units still waiting for her answer, with the limit,
@@ -291,6 +307,7 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
             ProductOrderItem.name,
             ProductOrderItem.variant_name,
             ProductOrderItem.qty,
+            ProductOrderItem.options,
         )
         .join(ProductOrderItem, ProductOrderItem.order_id == ProductOrder.id)
         .filter(
@@ -302,10 +319,14 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
         .all()
     )
     lines: dict[tuple[date, Any, Any, str, str | None], dict[str, int]] = {}
-    for start, state, pid, vid, name, vname, qty in rows:
+    # MEH-4572: per prep line, units of each add-on («מלא 3, ביצה 4»).
+    picked: dict[tuple[date, Any, Any, str, str | None], dict[tuple[str, str], dict[str, int]]] = {}
+    for start, state, pid, vid, name, vname, qty, options in rows:
         key = (israel_day(start), pid, vid, str(name), vname)
         cell = lines.setdefault(key, {"confirmed": 0, "waiting": 0})
         cell["confirmed" if state in CONFIRMED_STATUSES else "waiting"] += int(qty)
+        bucket = "confirmed" if state in CONFIRMED_STATUSES else "waiting"
+        _count_options(picked.setdefault(key, {}), options, int(qty), bucket)
     limits = _limits(db, {k[1] for k in lines if k[1] is not None})
     by_day: dict[date, list[dict[str, Any]]] = defaultdict(list)
     for (day, pid, vid, name, vname), cell in sorted(
@@ -323,6 +344,12 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
                 # product's; product_limit always (the screen sums variants).
                 "limit": limits.get(vid) if vid is not None else limits.get(pid),
                 "product_limit": limits.get(pid),
+                # Not «options»: that name on a line means «per unit» to
+                # orderLineName (lib/product-variants.js); these are totals.
+                "add_ons": [
+                    {"group": g, "name": n, **units}
+                    for (g, n), units in picked.get((day, pid, vid, name, vname), {}).items()
+                ],
             }
         )
     # MEH-4462: the day's group buys and surprise bags beside its products,

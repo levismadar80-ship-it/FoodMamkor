@@ -14,23 +14,27 @@
  *           every line when the order is sent.
  * Related:  lib/use-order-cart.js (consumes the stash),
  *           app/[locale]/order/[id]/OrderStatusClient.jsx (the button)
- * History:  MEH-3764 (creation); MEH-4125 (`canChangeOrder`: the same
+ * History:  MEH-3764 (creation); MEH-4572 (add-ons re-matched by name); MEH-4125 (`canChangeOrder`: the same
  *           hand-off after cancelling an order that waits for an answer)
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM, pickedLine } from "@/lib/order-cart";
-import { lineKey, orderLineName } from "@/lib/product-variants";
+import { lineKey, orderLineName, splitKey } from "@/lib/product-variants";
+import { groupsOf } from "@/lib/dish-choice"; // MEH-4572
 
 const KEY = "meh_order_again";
 // A stash older than this is from another visit: ignore it.
 const MAX_AGE_MS = 30 * 60 * 1000;
+// MEH-4572: the most option ids one order line may carry (OrderLineIn.option_ids).
+const MAX_OPTIONS_PER_LINE = 40;
 
 /** Statuses after which there is nothing left to do but order again. */
 const FINISHED_STATUSES = Object.freeze(["handed", "cancelled", "declined", "expired", "no_show"]);
 
 /**
- * @typedef {{ product_id?: string | null, variant_id?: string | null, name: string, variant_name?: string | null, qty: number }} OrderLine
- * @typedef {{ key: string | null, qty: number, name: string }} StashLine  key null = the product was deleted
+ * @typedef {{ group: string, name: string, qty?: number }} PickedOption  MEH-4572: as copied on the order line
+ * @typedef {{ product_id?: string | null, variant_id?: string | null, name: string, variant_name?: string | null, options?: PickedOption[], qty: number }} OrderLine
+ * @typedef {{ key: string | null, qty: number, name: string, options?: PickedOption[] }} StashLine  key null = the product was deleted; options = the add-ons, matched by name on today's menu
  * @typedef {"again" | "change"} StashReason  why the lines travel: «להזמין שוב», or MEH-4125's «לשנות את ההזמנה»
  * @typedef {{ producerId: string, lines: StashLine[], at: number, reason: StashReason }} OrderAgainStash
  */
@@ -47,7 +51,32 @@ export function orderAgainLines(items) {
     key: stillExists(line) ? lineKey(/** @type {string} */ (line.product_id), line.variant_id ?? null) : null,
     qty: Math.min(MAX_QTY_PER_ITEM, Math.max(1, Math.floor(line.qty) || 1)),
     name: orderLineName(line),
+    ...(line.options?.length ? { options: line.options } : {}),
   }));
+}
+
+/**
+ * MEH-4572: the line's key with its add-ons found on today's menu by group
+ * and option name (the order keeps names, not ids). null when one of them is
+ * gone; pickedLine then judges whether the choice still fits.
+ * @param {StashLine} line
+ * @param {Map<string, any>} byId
+ * @returns {string | null}
+ */
+function keyWithOptions(line, byId) {
+  if (!line.key || !Array.isArray(line.options) || line.options.length === 0) return line.key;
+  const { productId, variantId } = splitKey(line.key);
+  const groups = groupsOf(byId.get(productId));
+  /** @type {string[]} */
+  const ids = [];
+  for (const picked of line.options) {
+    const option = groups.find((g) => g.name === picked.group)?.options.find((o) => o.name === picked.name);
+    if (!option) return null;
+    // The stash is read back from sessionStorage: bound the count it claims.
+    const n = Math.min(MAX_OPTIONS_PER_LINE, Math.max(1, Math.floor(Number(picked.qty)) || 1));
+    for (let i = 0; i < n; i += 1) ids.push(option.id);
+  }
+  return lineKey(productId, variantId, ids);
 }
 
 /**
@@ -147,12 +176,13 @@ export function applyOrderAgain(current, lines, products) {
   const skipped = [];
   let added = 0;
   for (const line of lines) {
-    const fits = line.key && pickedLine(byId, line.key) && (line.key in picks || Object.keys(picks).length < MAX_LINES);
-    if (!fits || !line.key) {  // (the key test narrows the type for the write below)
+    const key = keyWithOptions(line, byId);
+    const fits = key && pickedLine(byId, key) && (key in picks || Object.keys(picks).length < MAX_LINES);
+    if (!fits || !key) {  // (the key test narrows the type for the write below)
       if (!skipped.includes(line.name)) skipped.push(line.name);
       continue;
     }
-    picks[line.key] = Math.min(MAX_QTY_PER_ITEM, Math.max(picks[line.key] ?? 0, line.qty));
+    picks[key] = Math.min(MAX_QTY_PER_ITEM, Math.max(picks[key] ?? 0, line.qty));
     added += 1;
   }
   return { picks, added, skipped };

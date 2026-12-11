@@ -1,0 +1,305 @@
+// @ts-check
+"use client";
+/**
+ * Module:   DishChoiceBlock
+ * Purpose:  In the product sheet, a dish with add-on groups (MEH-4572): the
+ *           size when there are two or more, each group (one pick = radio,
+ *           several = checkboxes, more than one of an option = − n +), the
+ *           quantity, and one «הוספה להזמנה · X ₪» that shows the full price.
+ *           Options the owner marked «מסומנת מראש» start picked. A tap on
+ *           «הוספה» with a required group still empty marks that group and
+ *           moves to it, instead of a disabled button that says nothing
+ *           (Wolt, Uber Eats and 10bis do the same).
+ * Does NOT: price the order — the server does (product_options.choose_options).
+ *           Does NOT hold the cart — ProducerDetail does (use-order-cart).
+ * Related:  lib/dish-choice.js (the rules), components/public/ProductOrderBlock.jsx
+ *           (picks this or ProductVariantsBlock), lib/product-variants.js::lineKey
+ * History:  MEH-4572 (creation)
+ */
+
+import { useId, useRef, useState } from "react";
+import { Minus, Plus } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+
+import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
+import IconButton from "@/components/ui/IconButton";
+import { variantCap } from "@/lib/daily-stock";
+import { MAX_LINES, MAX_QTY_PER_ITEM, unitPriceAgorot } from "@/lib/order-cart";
+import {
+  defaultCounts,
+  firstMissing,
+  groupsOf,
+  optionIdsOf,
+  optionPrice,
+  optionsAgorot,
+  pickedIn,
+  tapOption,
+} from "@/lib/dish-choice";
+import { shekelsText } from "@/lib/product-orders";
+import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
+
+const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-40";
+
+/**
+ * @param {{
+ *   product: { id: string, name: string },
+ *   orderable: any,
+ *   picks: Record<string, number>,
+ *   onChange: (key: string, qty: number) => void,
+ * }} props
+ */
+export default function DishChoiceBlock({ product, orderable, picks, onChange }) {
+  const t = useTranslations("dish_choice");
+  const tCart = useTranslations("producer.detail.order_cart");
+  const uid = useId();
+  const groups = groupsOf(orderable);
+  const sizes = variantsOf(orderable);
+  const [sizeId, setSizeId] = useState(/** @type {string | null} */ (sizes.length === 1 ? sizes[0].id : null));
+  const [counts, setCounts] = useState(() => defaultCounts(groups));
+  const [qty, setQty] = useState(1);
+  const [tried, setTried] = useState(false);
+  const [added, setAdded] = useState("");
+  const root = useRef(/** @type {HTMLElement | null} */ (null));
+
+  const size = sizes.find((s) => s.id === sizeId) ?? null;
+  const base = size ? size.price_agorot : unitPriceAgorot(orderable);
+  const unit = base + optionsAgorot(groups, counts, size?.name ?? null);
+  const room = roomFor(orderable, size, picks);
+  const soldOut = !orderable.in_stock || room === 0;
+  const maxQty = Math.min(room ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM);
+
+  const add = () => {
+    setAdded("");
+    const missingSize = sizes.length > 1 && !size;
+    const missing = firstMissing(groups, counts);
+    if (missingSize || missing) {
+      setTried(true);
+      const target = root.current?.querySelector(`[data-group="${missingSize ? "size" : missing?.id}"]`);
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      /** @type {HTMLElement | null | undefined} */ (target?.querySelector("input:not(:disabled)"))?.focus({ preventScroll: true });
+      return;
+    }
+    const key = lineKey(product.id, size?.id ?? null, optionIdsOf(groups, counts));
+    const have = picks[key] ?? 0;
+    // The cart refuses a line past MAX_LINES and a quantity past the per-line
+    // cap (lib/order-cart.js::setQty); say so instead of «נוסף».
+    if (!have && Object.keys(picks).length >= MAX_LINES) return setAdded(t("cart_full"));
+    const n = Math.min(qty, maxQty, MAX_QTY_PER_ITEM - have);
+    if (n <= 0) return setAdded(t("line_full"));
+    onChange(key, have + n);
+    setAdded(t("added", { count: n, name: product.name }));
+    setCounts(defaultCounts(groups));
+    setQty(1);
+    setTried(false);
+  };
+
+  return (
+    <section ref={root} aria-label={t("title", { name: product.name })} className="flex flex-col gap-1" data-testid="dish-choice">
+      {sizes.length > 1 && (
+        <Group
+          id="size"
+          legend={t("size")}
+          rule={t("pick_one")}
+          required
+          missing={tried && !size}
+        >
+          {sizes.map((s) => (
+            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} priceIsTotal>
+              <Checkbox
+                radio
+                className="flex-1"
+                name={`${uid}-size`}
+                checked={sizeId === s.id}
+                disabled={!s.in_stock}
+                onChange={() => setSizeId(s.id)}
+                data-testid="dish-size"
+              >
+                {s.name}
+              </Checkbox>
+            </ChoiceRow>
+          ))}
+        </Group>
+      )}
+
+      {groups.map((g) => {
+        const many = (g.max_per_option ?? 1) > 1;
+        const radio = g.max_select === 1 && !many;
+        const full = pickedIn(g, counts) >= g.max_select;
+        return (
+          <Group
+            key={g.id}
+            id={g.id}
+            legend={g.name}
+            rule={ruleText(t, g)}
+            required={g.min_select > 0}
+            missing={tried && pickedIn(g, counts) < g.min_select}
+          >
+            {g.options.map((o) => {
+              const n = counts[o.id] ?? 0;
+              const price = optionPrice(o, size?.name ?? null);
+              if (many) {
+                return (
+                  <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price}>
+                    <span className="flex-1">{o.name}</span>
+                    <span role="group" aria-label={o.name} className="flex items-center gap-1" data-testid="dish-option-stepper">
+                      <IconButton
+                        className={`${ROUND} text-text`}
+                        label={t("one_less", { name: o.name })}
+                        disabled={n === 0}
+                        onClick={() => setCounts(tapOption(g, counts, { id: o.id, step: -1 }))}
+                      >
+                        <Minus size={16} weight="bold" aria-hidden="true" />
+                      </IconButton>
+                      <span className="w-5 text-center tabular-nums" aria-live="polite">{n}</span>
+                      <IconButton
+                        className={`${ROUND} text-text`}
+                        label={t("one_more", { name: o.name })}
+                        disabled={!o.in_stock || full || n >= (g.max_per_option ?? 1)}
+                        onClick={() => setCounts(tapOption(g, counts, { id: o.id, step: 1 }))}
+                      >
+                        <Plus size={16} weight="bold" aria-hidden="true" />
+                      </IconButton>
+                    </span>
+                  </ChoiceRow>
+                );
+              }
+              if (radio) {
+                return (
+                  <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price}>
+                    <Checkbox
+                      radio
+                      className="flex-1"
+                      name={`${uid}-${g.id}`}
+                      checked={n > 0}
+                      disabled={!o.in_stock}
+                      onChange={() => setCounts(tapOption(g, counts, { id: o.id, step: 1 }))}
+                      data-testid="dish-option"
+                    >
+                      {o.name}
+                    </Checkbox>
+                  </ChoiceRow>
+                );
+              }
+              return (
+                <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price}>
+                  <Checkbox
+                    className="flex-1"
+                    checked={n > 0}
+                    disabled={!o.in_stock || (n === 0 && full)}
+                    onChange={() => setCounts(tapOption(g, counts, { id: o.id, step: n > 0 ? -1 : 1 }))}
+                    data-testid="dish-option"
+                  >
+                    {o.name}
+                  </Checkbox>
+                </ChoiceRow>
+              );
+            })}
+          </Group>
+        );
+      })}
+
+      {/* Sticky at the bottom of the sheet's scroll, so the price and «הוספה»
+          stay in view while she goes through long groups (Wolt, 10bis). */}
+      <div className="sticky bottom-0 -mx-4 mt-2 border-t border-border-subtle bg-surface px-4 pt-3 pb-1">
+      {soldOut ? (
+        <p className="text-sm text-fg-muted" data-testid="dish-sold-out">
+          {orderable.in_stock ? tCart("sold_out_days") : tCart("sold_out")}
+        </p>
+      ) : (
+        <div className="flex items-center gap-3">
+          <span role="group" aria-label={t("qty")} className="flex items-center gap-1 rounded-full border border-border" data-testid="dish-qty">
+            <IconButton className={`${ROUND} text-text`} label={t("qty_less")} disabled={qty <= 1} onClick={() => setQty(qty - 1)}>
+              <Minus size={16} weight="bold" aria-hidden="true" />
+            </IconButton>
+            <span className="w-6 text-center tabular-nums">{qty}</span>
+            <IconButton className={`${ROUND} text-text`} label={t("qty_more")} disabled={qty >= maxQty} onClick={() => setQty(qty + 1)}>
+              <Plus size={16} weight="bold" aria-hidden="true" />
+            </IconButton>
+          </span>
+          <Button className="flex-1" onClick={add} data-testid="dish-add">
+            {t("add", { price: shekelsText(unit * qty) })}
+          </Button>
+        </div>
+      )}
+      <p role="status" className="text-sm text-text min-h-5 mt-1" data-testid="dish-added">
+        {added}
+      </p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The most units one more line of this size can take today: the size's own
+ * room and the dish's, less what the cart already holds. null = no limit.
+ * @param {any} orderable
+ * @param {any} size
+ * @param {Record<string, number>} picks
+ */
+function roomFor(orderable, size, picks) {
+  const all = pickedOf(picks, orderable.id);
+  if (!size) return typeof orderable.left === "number" ? Math.max(0, orderable.left - all) : null;
+  const own = typeof size.left === "number" ? Math.max(0, size.left - pickedOf(picks, orderable.id, size.id)) : null;
+  return variantCap(own, orderable.left ?? null, all);
+}
+
+/**
+ * The group's rule as people read it.
+ * @param {(key: string, values?: any) => string} t
+ * @param {import("@/lib/dish-choice").MenuGroup} g
+ */
+function ruleText(t, g) {
+  if (g.min_select === g.max_select) return g.max_select === 1 ? t("pick_one") : t("pick_exact", { count: g.max_select });
+  if (g.min_select === 0) return t("pick_up_to", { max: g.max_select });
+  return t("pick_range", { min: g.min_select, max: g.max_select });
+}
+
+/**
+ * @param {{ id: string, legend: string, rule: string, required: boolean, missing: boolean, children: React.ReactNode }} props
+ */
+function Group({ id, legend, rule, required, missing, children }) {
+  const t = useTranslations("dish_choice");
+  return (
+    <fieldset
+      data-group={id}
+      aria-invalid={missing || undefined}
+      className={`rounded-xl p-3 -mx-3 ${missing ? "bg-error-subtle ring-1 ring-error" : ""}`}
+      data-testid="dish-group"
+    >
+      <legend className="contents">
+        <span className="flex items-baseline justify-between gap-3 w-full">
+          <span className="font-medium text-text">{legend}</span>
+          <span className={`text-xs shrink-0 ${missing ? "text-error font-medium" : "text-fg-muted"}`}>
+            {required ? t("required") : t("optional")}
+          </span>
+        </span>
+        <span className="block text-xs text-fg-muted mt-0.5">{rule}</span>
+      </legend>
+      {missing && (
+        <p className="text-sm text-error mt-1" data-testid="dish-group-missing">
+          {t("missing")}
+        </p>
+      )}
+      <div className="mt-1 divide-y divide-border-subtle">{children}</div>
+    </fieldset>
+  );
+}
+
+/**
+ * One option: the control and its name at the start, the price (or «אזל
+ * להיום») at the end.
+ * @param {{ soldOut: boolean, price: number, priceIsTotal?: boolean, children: React.ReactNode }} props
+ */
+function ChoiceRow({ soldOut, price, priceIsTotal = false, children }) {
+  const tCart = useTranslations("producer.detail.order_cart");
+  const priceText = priceIsTotal ? `${shekelsText(price)} ₪` : price > 0 ? `+${shekelsText(price)} ₪` : "";
+  return (
+    <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
+      {children}
+      <span className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`} dir={soldOut ? undefined : "ltr"}>
+        {soldOut ? tCart("sold_out") : priceText}
+      </span>
+    </div>
+  );
+}

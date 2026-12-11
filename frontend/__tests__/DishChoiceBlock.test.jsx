@@ -1,0 +1,118 @@
+// MEH-4572 — the product sheet's choice block for a dish with add-on groups.
+// Cells: size 0 / many × group required / optional × one pick / several /
+// several of one option × «הוספה» with a group empty / complete, sold-out option.
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+import DishChoiceBlock from "@/components/public/DishChoiceBlock";
+import { lineKey } from "@/lib/product-variants";
+
+const bread = {
+  id: "g-bread", name: "לחם", min_select: 1, max_select: 1, max_per_option: 1,
+  options: [
+    { id: "o-white", name: "לבן", price_agorot: 0, in_stock: true, is_default: false },
+    { id: "o-dark", name: "מלא", price_agorot: 300, in_stock: true },
+  ],
+};
+const sauce = {
+  id: "g-sauce", name: "רטבים", min_select: 0, max_select: 2, max_per_option: 1,
+  options: [
+    { id: "o-tahini", name: "טחינה", price_agorot: 0, in_stock: true, is_default: true },
+    { id: "o-amba", name: "עמבה", price_agorot: 200, in_stock: true },
+    { id: "o-harif", name: "חריף", price_agorot: 0, in_stock: false },
+  ],
+};
+const extras = {
+  id: "g-extra", name: "תוספות", min_select: 0, max_select: 3, max_per_option: 2,
+  options: [{ id: "o-egg", name: "ביצה", price_agorot: 400, in_stock: true }],
+};
+const dish = {
+  id: "p1", name: "כריך", in_stock: true, price_min_agorot: 3000, price_max_agorot: 3000,
+  option_groups: [bread, sauce, extras],
+};
+
+function renderBlock(orderable = dish, picks = {}) {
+  const onChange = vi.fn();
+  render(
+    <NextIntlClientProvider locale="he" messages={he}>
+      <DishChoiceBlock product={{ id: orderable.id, name: orderable.name }} orderable={orderable} picks={picks} onChange={onChange} />
+    </NextIntlClientProvider>,
+  );
+  return onChange;
+}
+
+describe("DishChoiceBlock", () => {
+  it("starts with the defaults picked and the price of one dish", () => {
+    renderBlock();
+    expect(screen.getByLabelText("טחינה")).toBeChecked();
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("הוספה להזמנה · 30 ₪");
+  });
+
+  it("marks the empty required group and adds nothing", () => {
+    const onChange = renderBlock();
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(onChange).not.toHaveBeenCalled();
+    const missing = screen.getByTestId("dish-group-missing");
+    expect(missing).toHaveTextContent(he.dish_choice.missing);
+    expect(missing.closest("fieldset")).toHaveAttribute("data-group", "g-bread");
+  });
+
+  it("adds one line with the sorted option ids and the full price", () => {
+    const onChange = renderBlock();
+    fireEvent.click(screen.getByLabelText("מלא"));
+    fireEvent.click(screen.getByLabelText("עמבה"));
+    const egg = within(screen.getAllByTestId("dish-option-stepper")[0]);
+    fireEvent.click(egg.getByRole("button", { name: "עוד אחד: ביצה" }));
+    fireEvent.click(egg.getByRole("button", { name: "עוד אחד: ביצה" }));
+    fireEvent.click(screen.getByRole("button", { name: "עוד מנה" }));
+    // 30 + 3 + 2 + 2×4 = 43, twice
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("86 ₪");
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(onChange).toHaveBeenCalledWith(lineKey("p1", null, ["o-dark", "o-tahini", "o-amba", "o-egg", "o-egg"]), 2);
+    expect(screen.getByTestId("dish-added")).toHaveTextContent("נוספו 2 להזמנה: כריך");
+    // back to the defaults for the next dish
+    expect(screen.getByLabelText("מלא")).not.toBeChecked();
+  });
+
+  it("stops a group at its maximum and keeps a sold-out option off", () => {
+    renderBlock();
+    fireEvent.click(screen.getByLabelText("עמבה")); // tahini + amba = 2 of 2
+    expect(screen.getByLabelText("חריף")).toBeDisabled();
+    const sauceRows = screen.getAllByTestId("dish-choice-row").filter((r) => r.textContent.includes("חריף"));
+    expect(sauceRows[0]).toHaveTextContent(he.producer.detail.order_cart.sold_out);
+  });
+
+  it("asks for a size when there are two, priced per size", () => {
+    const sized = {
+      ...dish,
+      variants: [
+        { id: "v-s", name: "קטנה", price_agorot: 3000, in_stock: true },
+        { id: "v-l", name: "גדולה", price_agorot: 4000, in_stock: true },
+      ],
+    };
+    const onChange = renderBlock(sized);
+    fireEvent.click(screen.getByLabelText("מלא"));
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId("dish-group-missing").closest("fieldset")).toHaveAttribute("data-group", "size");
+    fireEvent.click(screen.getByLabelText("גדולה"));
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(onChange).toHaveBeenCalledWith(lineKey("p1", "v-l", ["o-dark", "o-tahini"]), 1);
+  });
+
+  it("adds to the same line when the same choice is already in the cart", () => {
+    const key = lineKey("p1", null, ["o-white", "o-tahini"]);
+    const onChange = renderBlock(dish, { [key]: 3 });
+    fireEvent.click(screen.getByLabelText("לבן"));
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(onChange).toHaveBeenCalledWith(key, 4);
+  });
+
+  it("says sold out instead of «הוספה» when the dish is out", () => {
+    renderBlock({ ...dish, in_stock: false });
+    expect(screen.queryByTestId("dish-add")).toBeNull();
+    expect(screen.getByTestId("dish-sold-out")).toHaveTextContent(he.producer.detail.order_cart.sold_out);
+  });
+});

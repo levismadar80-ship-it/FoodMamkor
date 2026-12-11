@@ -382,6 +382,24 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].variants[].price_ils": "Its price in shekels.",
         "products[].variants[].price_is_estimate": "True when it depends on weight.",
         "products[].variants[].in_stock": "False: cannot be ordered now.",
+        "products[].option_groups": (
+            "Add-on groups of a dish (bread, sauces, extras). Each needs at "
+            "least min_select and at most max_select picks; send them as "
+            "option_ids on the quote_order line."
+        ),
+        "products[].option_groups[].id": "The group's id.",
+        "products[].option_groups[].name": "The group (Hebrew).",
+        "products[].option_groups[].min_select": "Fewest picks; 0 = optional.",
+        "products[].option_groups[].max_select": "Most picks, repeats counted.",
+        "products[].option_groups[].max_per_option": "Most of one option on one dish.",
+        "products[].option_groups[].options": "The choices.",
+        "products[].option_groups[].options[].id": "Pass in option_ids (repeat it for two).",
+        "products[].option_groups[].options[].name": "The choice (Hebrew).",
+        "products[].option_groups[].options[].price_ils": "Added to one dish, in shekels.",
+        "products[].option_groups[].options[].size_prices_ils": (
+            "When present: its price on a size, by the size's name, instead of price_ils."
+        ),
+        "products[].option_groups[].options[].in_stock": "False: cannot be picked now.",
         "slots": "The next open times (Israel time). Empty: nothing can be ordered now.",
         "slots[].start": "Pass as slot_start to send_order, as is.",
         "slots[].end": "When the window ends.",

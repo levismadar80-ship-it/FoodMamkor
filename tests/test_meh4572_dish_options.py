@@ -425,3 +425,66 @@ def test_a_required_group_with_nothing_in_stock_shows_the_dish_as_out(client, db
     menu = client.get(f"/producers/{shop.id}/order-menu").json()
     bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
     assert bread["in_stock"] is False
+
+
+# --- «מה להכין» counts the add-ons -------------------------------------------
+
+
+def test_the_prep_list_counts_each_add_on_over_the_lines(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    client.put(f"{GROUPS_URL}/{ids['_extras']}", json={**EXTRAS, "max_select": 3, "max_per_option": 2, "options": [
+        {**o, "id": ids[o["name"]]} for o in EXTRAS["options"]
+    ]}, headers=shop.headers)
+    res = _order(
+        client, shop, sent,
+        _line(ids, "גבינה", "גבינה", "מלא", qty=2),
+        _line(ids, "גבינה", "לבן", qty=3),
+    )
+    assert res.status_code in (200, 201), res.text
+    days = client.get("/producers/me/orders/prep", headers=shop.headers).json()["days"]
+    lines = [line for day in days for line in day["lines"] if line["product_id"] == str(shop.bread.id)]
+    assert len(lines) == 1, lines
+    assert lines[0]["waiting"] == 5
+    got = {(o["group"], o["name"]): o["waiting"] for o in lines[0]["add_ons"]}
+    assert all(o["confirmed"] == 0 for o in lines[0]["add_ons"])
+    # cheese: 2 per unit × 2 + 1 × 3 = 7; dark bread 2; white bread 3
+    assert got == {("תוספות", "גבינה"): 7, ("לחם", "מלא"): 2, ("לחם", "לבן"): 3}
+
+
+def test_a_prep_line_without_add_ons_has_none(client, db, flag_on, sent):
+    shop = Shop(db)
+    res = send(client, shop, sent, items=[{"product_id": str(shop.bread.id), "qty": 2}])
+    assert res.status_code in (200, 201), res.text
+    days = client.get("/producers/me/orders/prep", headers=shop.headers).json()["days"]
+    assert [line["add_ons"] for day in days for line in day["lines"]] == [[]]
+
+
+# --- AI readers (MCP) ---------------------------------------------------------
+
+
+def _mcp(client, name, arguments):
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+    res = client.post("/mcp", json=body)
+    assert res.status_code == 200, res.text
+    return res.json()["result"]
+
+
+def test_an_ai_reader_sees_the_groups_and_quotes_with_option_ids(client, db, flag_on):
+    shop = Shop(db)
+    shop.producer.slug = "bakery-options"
+    db.commit()
+    ids = _setup(client, shop)
+    menu = _mcp(client, "get_order_menu", {"slug": "bakery-options"})["structuredContent"]
+    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
+    names = {g["name"]: g for g in bread["option_groups"]}
+    assert names["לחם"]["min_select"] == 1
+    assert {o["name"]: o["price_ils"] for o in names["תוספות"]["options"]}["גבינה"] == 5.0
+    line = {"product_id": str(shop.bread.id), "qty": 2, "option_ids": [ids["גבינה"], ids["מלא"]]}
+    quote = _mcp(client, "quote_order", {"slug": "bakery-options", "items": [line], "fulfilment": "pickup"})
+    assert quote["isError"] is False, quote["content"][0]["text"]
+    assert quote["structuredContent"]["goods_ils"] == 2 * (28 + 5 + 2)
+    # A dish whose required group is left empty is refused, in Hebrew.
+    bare = _mcp(client, "quote_order", {"slug": "bakery-options", "items": [{"product_id": str(shop.bread.id), "qty": 1}], "fulfilment": "pickup"})
+    assert bare["isError"] is True
+    assert any("֐" <= ch <= "׿" for ch in bare["content"][0]["text"])

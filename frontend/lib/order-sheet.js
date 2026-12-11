@@ -105,11 +105,12 @@ export function orderByDeadline(slotStart, { leadHours, now = Date.now() }) {
 function itemsOf(picks, notes = {}) {
   // MEH-3617: a variant line carries its variant id. Never a price.
   return Object.entries(picks).map(([key, qty]) => {
-    const { productId, variantId } = splitKey(key);
+    const { productId, variantId, optionIds } = splitKey(key);
     const note = (notes[key] ?? "").trim();
     return {
       product_id: productId,
       ...(variantId ? { variant_id: variantId } : {}),
+      ...(optionIds.length ? { option_ids: optionIds } : {}), // MEH-4572
       qty,
       ...(note ? { note } : {}),
     };
