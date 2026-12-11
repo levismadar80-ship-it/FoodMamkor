@@ -40,6 +40,9 @@ MAX_STAFF = 5
 MAX_ORDER_DESTINATIONS = 5
 # MEH-3617: sizes or flavours of ONE product (product_variants).
 MAX_VARIANTS_PER_PRODUCT = 10
+# MEH-4572: a business's add-on groups (product_option_groups), shared by its
+# dishes; a big menu reuses «רטבים» and «שתייה», it does not need hundreds.
+MAX_OPTION_GROUPS_PER_BUSINESS = 60
 # MEH-3933: active weekly repeats of an order, per business.
 MAX_ACTIVE_ORDER_REPEATS = 300
 # MEH-4038: private notes on customers — one per customer, so the same bound
@@ -101,6 +104,7 @@ _CAP_DETAIL = {
     # MEH-4424: the 13/11 structure («אותו מבנה גם לשאר הסוגים»); listed
     # for Sapir's word-for-word check with the schema PR (rule 22).
     "order_destinations": f"אפשר להוסיף עד {MAX_ORDER_DESTINATIONS} יעדים להזמנות. כדי להוסיף יעד חדש, צריך קודם להסיר אחד קיים.",
+    "option_groups": f"אפשר להוסיף עד {MAX_OPTION_GROUPS_PER_BUSINESS} קבוצות תוספות. כדי להוסיף קבוצה חדשה, צריך קודם למחוק אחת קיימת.",
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
@@ -141,6 +145,7 @@ CAPS = {
     "staff": MAX_STAFF,
     "order_destinations": MAX_ORDER_DESTINATIONS,
     "variants": MAX_VARIANTS_PER_PRODUCT,
+    "option_groups": MAX_OPTION_GROUPS_PER_BUSINESS,
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
@@ -168,6 +173,7 @@ OWNED_TABLE_CAPS = {
     "producer_staff": "staff",
     # MEH-4424: the ones not removed (removed_at IS NULL).
     "producer_order_destinations": "order_destinations",
+    "product_option_groups": "option_groups",
     # MEH-3933: active ones; a stopped repeat is history, like a closed order.
     "product_order_repeats": "order_repeats",
     # MEH-4038: one row per customer; an empty note deletes it.

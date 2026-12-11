@@ -666,6 +666,7 @@ product_order_items.contains_alcohol	orders	a line in an order
 product_order_items.id	orders	a line in an order
 product_order_items.name	orders	a line in an order
 product_order_items.note	orders	the buyer's note on one dish (e.g. no cilantro); cleared when she deletes her account
+product_order_items.options	orders	a line in an order
 product_order_items.order_id	orders	a line in an order
 product_order_items.price_is_estimate	orders	a line in an order
 product_order_items.price_unit	orders	a line in an order
@@ -736,6 +737,19 @@ product_tags.created_at	business	a diet tag on a product a business lists
 product_tags.id	business	a diet tag on a product a business lists
 product_tags.product_id	business	a diet tag on a product a business lists
 product_tags.source	business	who set the diet tag: the business, the team, a suggestion, or unknown; a fixed value
+product_option_groups.created_at	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.id	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.max_per_option	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.max_select	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.min_select	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.name	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.options	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.position	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.producer_id	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.updated_at	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_links.group_id	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.position	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.product_id	business	which of a business's dishes use an add-on group (MEH-4572)
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists

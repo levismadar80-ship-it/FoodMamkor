@@ -64,7 +64,7 @@ TOOLS: list[dict[str, Any]] = [
         "title": "Order menu of a business",
         "description": (
             "What can be ordered from one business through Mehamakor, and when: products "
-            "with sizes and prices in shekels, the next free pickup and delivery slots "
+            "with sizes, add-on groups and prices in shekels, the next free pickup and delivery slots "
             "(Israel time), and the pickup points. Answers takes_orders=false for a "
             "business that does not take orders on the site. The business approves "
             "every order and the customer pays the business directly. Product names and "
@@ -86,7 +86,9 @@ TOOLS: list[dict[str, Any]] = [
             "The price of a cart before it is sent: goods, delivery fee and total in "
             "shekels. Refuses, in Hebrew, what the business would refuse: a product "
             "that is gone or sold out, an order below the minimum, a city the business "
-            "does not deliver to. Product and variant ids come from get_order_menu. "
+            "does not deliver to. Product, variant and option ids come from get_order_menu; "
+            "a dish with option_groups needs option_ids that fill each group's min_select "
+            "(repeat an id for two of it, up to max_per_option). "
             "The slot is checked when the order is sent, not here. cart_url opens "
             "the business page with this cart filled: give it to the user, who "
             "picks the time and sends the order there."
@@ -105,6 +107,11 @@ TOOLS: list[dict[str, Any]] = [
                             # A UUID is 36 characters (MEH-2109 contract: every input is capped).
                             "product_id": {"type": "string", "maxLength": 36},
                             "variant_id": {"type": "string", "maxLength": 36},
+                            "option_ids": {  # MEH-4572
+                                "type": "array",
+                                "maxItems": 40,
+                                "items": {"type": "string", "maxLength": 36},
+                            },
                             "qty": {"type": "integer", "minimum": 1, "maximum": 99},
                         },
                         "required": ["product_id", "qty"],
@@ -160,7 +167,11 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
         "price_is_estimate": product["price_is_estimate"],
         "in_stock": product["in_stock"],
         "lead_days": product["lead_days"],
+        # MEH-4572 chunk D: a slot must start inside them (Israel time).
+        "serve_hours": product.get("serve_hours"),
     }
+    if product.get("option_groups"):
+        out["option_groups"] = [_menu_group(g) for g in product["option_groups"]]
     if product["variants"]:
         out["variants"] = [
             {
@@ -173,6 +184,36 @@ def _menu_product(product: dict[str, Any]) -> dict[str, Any]:
             for v in product["variants"]
         ]
     return out
+
+
+def _menu_group(group: dict[str, Any]) -> dict[str, Any]:
+    """MEH-4572: one add-on group of a dish, for quote_order's option_ids."""
+    return {
+        "id": str(group["id"]),
+        "name": group["name"],
+        "min_select": group["min_select"],
+        "max_select": group["max_select"],
+        "max_per_option": group["max_per_option"],
+        "options": [
+            {
+                "id": str(o["id"]),
+                "name": o["name"],
+                "price_ils": _ils(o["price_agorot"]),
+                # A size's own price for this option, by the size's name.
+                **(
+                    {
+                        "size_prices_ils": {
+                            k: _ils(v) for k, v in o["size_prices"].items()
+                        }
+                    }
+                    if o.get("size_prices")
+                    else {}
+                ),
+                "in_stock": o["in_stock"],
+            }
+            for o in group["options"]
+        ],
+    }
 
 
 def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -255,6 +296,13 @@ def _uuid(value: Any, key: str) -> UUID:
         raise ToolInputError(f"{key} must be an id from get_order_menu.") from exc
 
 
+def _option_ids(value: Any) -> list[UUID]:
+    """MEH-4572: a line's option ids; OrderLineIn caps the count."""
+    if not isinstance(value, list):
+        raise ToolInputError("option_ids must be a list of ids from get_order_menu.")
+    return [_uuid(v, "option_ids") for v in value]
+
+
 def _hebrew(exc: HTTPException) -> str:
     detail = exc.detail
     if isinstance(detail, dict):
@@ -289,13 +337,17 @@ def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     for item in items:
         if not isinstance(item, dict):
             raise ToolInputError("each item must be an object.")
-        _reject_unknown(item, frozenset({"product_id", "variant_id", "qty"}))
+        _reject_unknown(
+            item, frozenset({"product_id", "variant_id", "option_ids", "qty"})
+        )
         line: dict[str, Any] = {
             "product_id": _uuid(item.get("product_id"), "product_id"),
             "qty": item.get("qty"),
         }
         if item.get("variant_id") is not None:
             line["variant_id"] = _uuid(item["variant_id"], "variant_id")
+        if item.get("option_ids") is not None:
+            line["option_ids"] = _option_ids(item["option_ids"])
         lines.append(line)
     try:
         body = OrderQuoteIn(

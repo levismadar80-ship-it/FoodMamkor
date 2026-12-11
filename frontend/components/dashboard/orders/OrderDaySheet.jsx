@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { orderLineName } from "@/lib/product-variants";
+import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
 import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
 import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
@@ -45,7 +46,13 @@ function PackList({ lines, tools, failed }) {
           {rows.map((line) => (
             <li key={`${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
               <PrintCheckbox />
-              <span>{t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}</span>
+              <span>
+                {t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
+                {/* MEH-4572: the confirmed units' add-ons, to pack. */}
+                {addOnsText(line, "confirmed") && (
+                  <span className="block text-xs text-fg-muted print:text-sm" data-testid="order-day-pack-add-ons">{addOnsText(line, "confirmed")}</span>
+                )}
+              </span>
             </li>
           ))}
           {/* MEH-4462: the day's group buys and surprise bags, to pack too. */}

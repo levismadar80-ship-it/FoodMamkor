@@ -99,6 +99,7 @@ export const ROUTE_NAMESPACES = {
     "process",
     "product_price",
     "product_variants",
+    "dish_choice", // MEH-4572
     "product_weekdays",
     "recipes",
     "report",
@@ -111,7 +112,7 @@ export const ROUTE_NAMESPACES = {
     "whatsapp",
   ],
   // MEH-4088: the recipe page used to inherit the whole business-page set.
-  "[slug]/recipes/[recipe_id]": ["favorites", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "recipes", "report"],
+  "[slug]/recipes/[recipe_id]": ["favorites", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "dish_choice", "recipes", "report"],
   "about": ["about", "about_badges", "badges", "common", "contact", "kashrut", "process", "story", "trust"],
   "about/badges": ["rescue"],
   // MEH-4519: the page imports JOIN_TOOLS_PATH from components/join/JoinBenefits.jsx, which reads `join`.
@@ -169,6 +170,7 @@ export const ROUTE_NAMESPACES = {
     "process",
     "product_price",
     "product_variants",
+    "dish_choice", // MEH-4572
     "product_weekdays",
     "recipes",
     "report",
@@ -226,6 +228,7 @@ export const ROUTE_NAMESPACES = {
     "process",
     "product_price",
     "product_variants",
+    "dish_choice", // MEH-4572
     "product_weekdays",
     "recipes",
     "report",
@@ -284,6 +287,7 @@ export const ROUTE_NAMESPACES = {
     "process",
     "product_price",
     "product_variants",
+    "dish_choice", // MEH-4572
     "product_weekdays",
     "recipes",
     "report",
