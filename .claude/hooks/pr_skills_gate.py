@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Module:   pr_skills_gate
-Purpose:  PreToolUse gate on creating or editing a pull request: every repo
+Purpose:  PreToolUse gate on creating a pull request: every repo
           skill named on the body's `Skills:` line must have run in THIS
           session (recorded by agent_guardrails.py mark-skill). Blocks (exit 2)
           a line that names a skill the session never ran.
@@ -12,8 +12,10 @@ Why:      workflow rule 43 asks for `Skills: <names>`, and the CI guards
           run. Sapir chose to block at PR creation (11/12, decision card).
 Touches:  reads $AGENT_GUARD_DIR/sessions/<id>.skills (agent_guardrails.py) and
           a body file the command names. Writes nothing.
-Does NOT: check that a PR names the RIGHT skills (the CI guards do), or a PR
-          opened by hand in the browser. A name followed by «n/a», «not run»,
+Does NOT: check that a PR names the RIGHT skills (the CI guards do), a PR
+          opened by hand in the browser, or a later EDIT of the body (another
+          session may edit it). Forms it cannot read pass: `gh pr create -F`,
+          `--body-file=path`, `body="$(cat f)"`, curl. A name followed by «n/a», «not run»,
           «not invoked» or «לא» is an honest no and is not checked. Fail-open
           when the tool call carries no session id or no body it can read.
 Related:  .claude/hooks/agent_guardrails.py (session_skills, mark-skill) ·
@@ -37,10 +39,10 @@ REPO = HERE.parents[1]
 
 # A PR is created or edited by `gh api .../pulls` (POST) or `.../pulls/<n>`
 # (PATCH), by `gh pr create|edit`, or by a GitHub MCP tool.
-PR_CMD = re.compile(
-    r"repos/[^\s'\"]+/pulls(/\d+)?(?![/\w])|\bgh\s+pr\s+(create|edit)\b"
-)
-MCP_PR_TOOL = re.compile(r"(create|update)_pull_request$")
+# Only CREATING a PR is gated: a later edit (an E2E quote, rule 40) may come
+# from another session that never ran the skills (rule-5a review, 11/12).
+PR_CMD = re.compile(r"repos/[^\s'\"]+/pulls(?![/\w?])|\bgh\s+pr\s+create\b")
+MCP_PR_TOOL = re.compile(r"create_pull_request$")
 SKILLS_LINE = re.compile(
     r"^[ \t>*_-]*Skills\**\s*:\s*(.+)$", re.MULTILINE | re.IGNORECASE
 )
@@ -62,22 +64,26 @@ def known_skills() -> set[str]:
 
 
 def claimed(line: str, known: set[str]) -> list[str]:
-    """Known skill names on the line, minus the ones marked as not run."""
+    """The skill each comma/semicolon item of the line starts with, minus the
+    items marked as not run. Only an item's FIRST word counts, so prose such
+    as «ran an audit by hand» never claims `audit` (rule-5a review, 11/12)."""
     if re.match(r"\W*(none|n/a)\b", line, re.IGNORECASE):
         return []  # «none fit — …»: names after it are prose, not claims
     out = []
-    for m in re.finditer(r"[a-z0-9][a-z0-9:-]*[a-z0-9]", line):
-        name = m.group(0).split(":")[-1]
-        if name not in known or name in out:
+    for item in re.split(r"[,;]", line):
+        m = re.match(r"\s*[`*]*([a-z0-9][a-z0-9:-]*[a-z0-9])`?(.*)$", item)
+        if not m:
             continue
-        if HONEST_NO.match(line[m.end() :]):
-            continue
-        out.append(name)
+        name = m.group(1).split(":")[-1]
+        if name in known and name not in out and not HONEST_NO.match(m.group(2)):
+            out.append(name)
     return out
 
 
-def _body_from_bash(cmd: str) -> str:
-    """The PR body text a Bash command sends: a file it names, else itself."""
+def _body_from_bash(cmd: str, cwd: str = "") -> str:
+    """The PR body a Bash command sends: a file it names (relative to the
+    session's cwd), else the command itself, which also holds a heredoc that
+    writes that file earlier in the same command."""
     try:
         words = shlex.split(cmd)
     except ValueError:
@@ -89,13 +95,16 @@ def _body_from_bash(cmd: str) -> str:
         elif w == "--body-file" and i + 1 < len(words):
             path = words[i + 1]
         if path:
+            p = Path(path)
+            if not p.is_absolute() and cwd:
+                p = Path(cwd) / p
             try:
-                return Path(path).read_text(encoding="utf-8")
+                return p.read_text(encoding="utf-8")
             except OSError:
-                return ""
+                return cmd
         if w.startswith("body="):
             return w[len("body=") :]
-        if w in ("--body", "-b") and i + 1 < len(words):
+        if w in ("--body", "-b") and i + 1 < len(words) and "create" in words[:i]:
             return words[i + 1]
     return cmd
 
@@ -108,7 +117,7 @@ def pr_body(payload: dict) -> str | None:
         cmd = str(ti.get("command") or "")
         if not PR_CMD.search(cmd):
             return None
-        return _body_from_bash(cmd)
+        return _body_from_bash(cmd, str(payload.get("cwd") or ""))
     if MCP_PR_TOOL.search(tool):
         return str(ti.get("body") or "")
     return None
@@ -142,7 +151,7 @@ def check(payload: dict) -> int:
 
 def main() -> int:
     try:
-        payload = json.load(sys.stdin)
+        payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except ValueError:
         return 0
     return check(payload)

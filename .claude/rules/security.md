@@ -201,8 +201,8 @@ above was inactive in threads until this section.
   message id and her words, run only after she approved that exact text. For
   a message it also requires that `hebrew-human-comments` ran in the same
   session (`mehamakor-instagram-posts` for a post), Sapir's rule of 06/12.
-- **PR skills gate** (`.claude/hooks/pr_skills_gate.py`, Sapir 11/12): a PR
-  create or edit is blocked when its `Skills:` line names a repo skill this
+- **PR skills gate** (`.claude/hooks/pr_skills_gate.py`, Sapir 11/12): creating a
+  PR is blocked when its `Skills:` line names a repo skill this
   session never ran (workflow rule 43). Reads the `mark-skill` record.
 - **Audit log**: one line per tool call, secrets redacted, in
   `agent-guardrails/audit/` of the project files.

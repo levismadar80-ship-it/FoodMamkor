@@ -87,10 +87,10 @@ def test_plugin_prefixed_run_counts(env, tmp_path):
     assert _run(GATE, _bash(f"gh pr create --body-file {body}"), env).returncode == 0
 
 
-def test_mcp_update_pull_request_is_gated(env):
+def test_mcp_create_pull_request_is_gated(env):
     payload = {
         "session_id": SID,
-        "tool_name": "mcp__github__update_pull_request",
+        "tool_name": "mcp__github__create_pull_request",
         "tool_input": {"body": BODY},
     }
     assert _run(GATE, payload, env).returncode == 2
@@ -104,9 +104,7 @@ def test_honest_no_is_not_claimed(env, tmp_path):
         "Skills: clarify not run — no new copy; mehamakor-dod n/a\n", encoding="utf-8"
     )
     assert (
-        _run(
-            GATE, _bash(f"gh api -X PATCH repos/o/r/pulls/5 -F body=@{body}"), env
-        ).returncode
+        _run(GATE, _bash(f"gh api repos/o/r/pulls -F body=@{body}"), env).returncode
         == 0
     )
 
@@ -121,7 +119,7 @@ def test_other_commands_and_reads_pass(env):
 
 
 def test_inline_body_is_read_from_the_command(env):
-    cmd = "gh pr edit 5 --body 'Skills: clarify'"
+    cmd = "git checkout -b x && gh pr create --body 'Skills: clarify'"
     assert _run(GATE, _bash(cmd), env).returncode == 2
     _ran(env, "clarify")
     assert _run(GATE, _bash(cmd), env).returncode == 0
@@ -135,3 +133,42 @@ def test_none_fit_line_claims_nothing(env, tmp_path):
         encoding="utf-8",
     )
     assert _run(GATE, _bash(f"gh pr create --body-file {body}"), env).returncode == 0
+
+
+def test_prose_word_that_is_a_skill_name_is_not_claimed(env, tmp_path):
+    # «audit» and «batch» are skills; only an item's first word is a claim.
+    body = tmp_path / "body.md"
+    body.write_text(
+        "Skills: mehamakor-dod n/a; ran an audit of copy by hand via scripts/batch.sh\n",
+        encoding="utf-8",
+    )
+    assert _run(GATE, _bash(f"gh pr create --body-file {body}"), env).returncode == 0
+
+
+def test_heredoc_body_file_written_in_the_same_command_is_read(env):
+    cmd = "cat > /nonexistent/b.md <<'X'\nSkills: clarify\nX\ngh api repos/o/r/pulls -F body=@/nonexistent/b.md"
+    assert _run(GATE, _bash(cmd), env).returncode == 2
+
+
+def test_relative_body_path_resolves_against_session_cwd(env, tmp_path):
+    (tmp_path / "b.md").write_text("Skills: clarify\n", encoding="utf-8")
+    payload = dict(_bash("gh pr create --body-file b.md"), cwd=str(tmp_path))
+    assert _run(GATE, payload, env).returncode == 2
+
+
+def test_editing_a_pr_is_not_gated(env, tmp_path):
+    # Another session may add the E2E quote (rule 40) without the skills.
+    body = tmp_path / "body.md"
+    body.write_text(BODY, encoding="utf-8")
+    assert (
+        _run(
+            GATE, _bash(f"gh api -X PATCH repos/o/r/pulls/5 -F body=@{body}"), env
+        ).returncode
+        == 0
+    )
+    upd = {
+        "session_id": SID,
+        "tool_name": "mcp__github__update_pull_request",
+        "tool_input": {"body": BODY},
+    }
+    assert _run(GATE, upd, env).returncode == 0

@@ -621,8 +621,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     the table, invoke every row that fits (Skill tool), and write one line in
     the first reply and in the PR body: `Skills: <names>` or
     `Skills: none fit — <why>`. `scripts/checks/skills-line-guard.sh` fails a
-    PR body without it. Since 11/12 (Sapir) `.claude/hooks/pr_skills_gate.py` blocks creating or
-    editing a PR whose line names a repo skill this session never ran (the
+    PR body without it. Since 11/12 (Sapir) `.claude/hooks/pr_skills_gate.py` blocks creating a
+    PR whose line names a repo skill this session never ran (the
     Skill tool, recorded by `agent_guardrails.py mark-skill`); write
     `<name> not run — <why>` instead of claiming it. Re-check the table when a task turns into a new kind
     of work mid-way — a draft of Hebrew copy in a doc or a card counts as copy
