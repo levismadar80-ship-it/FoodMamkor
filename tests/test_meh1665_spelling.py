@@ -74,6 +74,12 @@ class TestBestSplit:
         # both halves are catalog words, but never next to each other
         assert best_split("דבשזית", ["דבש פרחי בר", "שמן זית"]) is None
 
+    def test_three_words(self):
+        assert best_split("שמןזיתכתית", ["שמן זית כתית מעולה"]) == "שמן זית כתית"
+
+    def test_regular_last_letter_on_the_right(self):
+        assert best_split("שמןזיתימ", ["שמן זיתים"]) == "שמן זיתים"
+
     def test_a_word_that_is_not_two_words_stays(self):
         assert best_split("גבינע", ["גבינה צפתית"]) is None
 
@@ -131,6 +137,17 @@ class TestCorrectQuery:
             text("select current_setting('pg_trgm.word_similarity_threshold')")
         ).scalar_one()
         assert after == before
+
+    def test_split_wins_over_a_two_edit_fix(self, db):
+        # «תהקמומיל» is also «קמומיל» two deletions away; the split needs none
+        p = make_producer(db, name="בית התה", city="חיפה")
+        _product(db, p, "תה קמומיל")
+        assert correct_query(db, "תהקמומיל") == "תה קמומיל"
+
+    def test_split_inside_a_longer_query(self, db):
+        p = make_producer(db, name="בית הבד", city="חיפה")
+        _product(db, p, "שמן זית כתית")
+        assert correct_query(db, "שמןזית חיפה") == "שמן זית חיפה"
 
     def test_missing_space_is_put_back(self, db):
         # MEH-4562: «שמןזית» on production found 4 of 9 olive-oil businesses
