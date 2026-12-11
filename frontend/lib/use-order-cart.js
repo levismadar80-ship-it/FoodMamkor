@@ -20,8 +20,9 @@
  * History:  MEH-3216 stage 5b (creation); MEH-3746 (inside the owner's
  *           preview: her own menu, read even while ordering is off);
  *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart);
- *           MEH-4518 (the owner's free lines count in the bar)
- *           MEH-2109 (cart link from an AI assistant)
+ *           MEH-4518 (the owner's free lines count in the bar);
+ *           MEH-2109 (cart link from an AI assistant);
+ *           MEH-4575 (remembers how she reached the page, lib/order-channel.js)
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,6 +30,7 @@ import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { takeCartLink } from "@/lib/order-link";
+import { rememberChannel } from "@/lib/order-channel";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
@@ -123,6 +125,12 @@ export function useOrderCart(producer) {
   // The saved cart is read once, on the first menu load of this business;
   // until then nothing is written, or the empty first render would erase it.
   const restoredFor = useRef(/** @type {string | null} */ (null));
+
+  // MEH-4575: how she reached this business (?src=, its QR, Instagram), kept
+  // for the order she sends from here. Never in the owner's own preview.
+  useEffect(() => {
+    if (producerId && !preview && producer?.takes_site_orders) rememberChannel(producerId);
+  }, [producerId, preview, producer?.takes_site_orders]);
 
   useEffect(() => {
     // Nothing to read: what is returned below is empty while the business

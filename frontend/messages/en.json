@@ -7930,6 +7930,13 @@
           "download": "Download a file for your accountant (CSV)",
           "download_note": "The file lists every payment you recorded in this month, with the date, customer and payment method. It does not replace a receipt or an invoice.",
           "empty": "No orders in this month.",
+          "top_title": "Best sellers",
+          "top_variant": "{name} ({variant})",
+          "top_figures": "Qty {qty} · {total} ₪",
+          "channels_title": "Where site orders came from",
+          "channel_count": "{label}: {count}",
+          "channel_qr": "QR at your place",
+          "channel_other": "Other",
           "csv": {
             "customer": "Customer name",
             "order_day": "Order date",

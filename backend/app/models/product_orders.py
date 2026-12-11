@@ -97,6 +97,10 @@ PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 # (an order it took by phone, WhatsApp or at the stall). An owner order is
 # born confirmed and owes the buyer no message (product_order_outbox).
 PRODUCT_ORDER_SOURCES = ("site", "owner")
+# MEH-4575: where a site order came from, when the link said so (`?src=` on
+# the business page link, or the page that sent the buyer): a QR at the
+# stall, the business's WhatsApp, Instagram, Facebook. NULL = not known.
+PRODUCT_ORDER_CHANNELS = ("qr", "wa", "ig", "fb")
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
 LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
@@ -450,6 +454,10 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_source_check",
         ),
         CheckConstraint(
+            _check_in("channel", PRODUCT_ORDER_CHANNELS),
+            name="product_orders_channel_check",
+        ),
+        CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
         ),
@@ -568,6 +576,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # value on purpose: source == "site" gates the buyer caps and the
     # no-show block (services/product_order_create.py), which must hold here.
     via_app = Column(String(200), nullable=True)
+    # MEH-4575: PRODUCT_ORDER_CHANNELS or NULL; only on a buyer's own order
+    # (source "site"), written once by product_order_create. Read by the
+    # owner's «סיכום החודש» (services/product_order_month_report.py).
+    channel = Column(String(10), nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.

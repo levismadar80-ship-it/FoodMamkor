@@ -7923,6 +7923,13 @@
           "download": "הורדת קובץ לרואה החשבון (CSV)",
           "download_note": "בקובץ: כל תשלום שרשמתם בחודש הזה, עם תאריך, לקוח ואמצעי תשלום. הקובץ לא מחליף קבלה או חשבונית.",
           "empty": "אין הזמנות בחודש הזה.",
+          "top_title": "מה נמכר הכי הרבה",
+          "top_variant": "{name} ({variant})",
+          "top_figures": "כמות {qty} · {total} ₪",
+          "channels_title": "מאיפה הגיעו ההזמנות מהאתר",
+          "channel_count": "{label}: {count}",
+          "channel_qr": "QR בעסק",
+          "channel_other": "אחר",
           "csv": {
             "customer": "שם הלקוח",
             "order_day": "תאריך ההזמנה",
