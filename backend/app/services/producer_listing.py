@@ -689,7 +689,10 @@ def site_orders_condition() -> ColumnElement[bool]:
         )
         .exists()
     )
-    return and_(is_business(), takes)
+    # MEH-4571: no orders before the opening day (availability_validation.opening_soon)
+    od = Producer.opening_date
+    opened = or_(od.is_(None), od <= israel_today())
+    return and_(is_business(), opened, takes)
 
 
 def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[bool]:

@@ -185,4 +185,47 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
       vacation_until: "2099-02-02",
     });
   });
+
+  // MEH-4571: a pause without a return date is «סגור זמנית».
+  it("ticking «no return date yet» POSTs a dateless pause { state } only", async () => {
+    render(<ProducerDashboardPage />);
+    await screen.findByRole("switch", { name: /options\.on_vacation/ });
+    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+
+    const noDate = screen.getByRole("checkbox", { name: /no_return_date/ });
+    expect(noDate).not.toBeChecked();
+    fireEvent.click(noDate);
+    // The date field is disabled while the box is ticked.
+    expect(screen.getByLabelText(/vacation_return_label/)).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
+
+    expect(availabilityPost()).toHaveLength(1);
+    expect(availabilityPost()[0][1]).toEqual({ state: "on_vacation" });
+  });
+
+  it("ticking the box clears a date already typed", async () => {
+    render(<ProducerDashboardPage />);
+    await screen.findByRole("switch", { name: /options\.on_vacation/ });
+    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
+      target: { value: "2099-01-01" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: /no_return_date/ }));
+    expect(screen.getByLabelText(/vacation_return_label/)).toHaveValue("");
+  });
+
+  it("a business saved as «סגור זמנית» loads with the box ticked", async () => {
+    dashboardRef.current = {
+      producer: {
+        id: 1,
+        name: "עסק לדוגמה",
+        status: "approved",
+        availability_state: "on_vacation",
+        vacation_until: null,
+      },
+    };
+    render(<ProducerDashboardPage />);
+    const noDate = await screen.findByRole("checkbox", { name: /no_return_date/ });
+    expect(noDate).toBeChecked();
+  });
 });

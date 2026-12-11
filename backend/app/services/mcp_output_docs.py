@@ -112,8 +112,17 @@ _BUSINESS_CARD: Docs = {
         "event, experience. The search_* tools list them."
     ),
     "on_break_until": (
-        "Date (YYYY-MM-DD) it returns from a break; null when not on a break. "
+        "Date (YYYY-MM-DD) it returns from a break; null when not on a break, "
+        "or on a break with no return date (see temporarily_closed). "
         "On a break it takes no orders."
+    ),
+    "temporarily_closed": (
+        "True = on a break with no return date; the page says «סגור זמנית». "
+        "It takes no orders."
+    ),
+    "opens_on": (
+        "Date (YYYY-MM-DD) it opens, while that is still ahead; the page says "
+        "«נפתח ב־…» and it takes no orders before it. Null = already open."
     ),
     "in_season": (
         "The category slug in season this month for what it sells (e.g. "
@@ -642,7 +651,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "availability_state": (
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
-        "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+        "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
         **_ORDER_WINDOW,
         "special_hours": "Dates whose order hours differ (holidays). Empty = none.",
         "special_hours[].date": "The date, YYYY-MM-DD.",
@@ -685,7 +694,7 @@ _PAGE_STATE: Docs = {
 }
 _AVAILABILITY: Docs = {
     "state": "accepting_orders, or on_vacation (a break shown on the page).",
-    "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+    "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
 }
 
 

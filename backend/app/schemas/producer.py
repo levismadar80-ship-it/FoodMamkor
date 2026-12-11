@@ -121,6 +121,8 @@ class ProducerAdminCreate(BaseModel):
     # MEH-530: admin form can persist the full license value verbatim
     # (manual-approval flow), still bounded by the 20-char DB column.
     producer_license_number: str | None = Field(default=None, max_length=20)
+    # MEH-4571: «נפתח בקרוב» — a page built before the business opens.
+    opening_date: date | None = None
     admin_notes: str | None = None
     # MEH-766 ch3: is_verified removed from admin create — verification is via
     # grant-verified (verified_at) only; column stays at default False (drops ch6).
@@ -513,6 +515,10 @@ class ProducerUpdate(BaseModel):
     # availability field this schema accepts.
     availability_state: str | None = None
     vacation_until: date | None = None
+    # MEH-4571: «נפתח בקרוב» until this Israel day; explicit null clears it.
+    # No past-date check: a past date is simply "open", and the admin form
+    # resubmits every field, so a check would block unrelated saves.
+    opening_date: date | None = None
     # MEH-1541: self-reported founding year (optional). Range-validated below
     # (1800 ≤ year ≤ current year). Shared by the owner PUT (producer_me.py,
     # gated by _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).

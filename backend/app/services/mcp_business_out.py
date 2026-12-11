@@ -20,6 +20,7 @@ from typing import Any
 
 from app.diet_tags import DIET_TAGS
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.availability_validation import opening_soon  # MEH-4571
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 
 AGOROT_PER_SHEKEL = 100
@@ -63,6 +64,10 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "on_break_until": card.vacation_until.isoformat()
         if on_break and card.vacation_until
         else None,
+        # MEH-4571: a break with no return date is «סגור זמנית».
+        "temporarily_closed": bool(on_break and not card.vacation_until),
+        # MEH-4571: «נפתח בקרוב» — the day it opens, while that is still ahead.
+        "opens_on": card.opening_date.isoformat() if opening_soon(card) else None,
         "in_season": card.in_season,
         "grass_fed": card.grass_fed,
         "reservist_owned": card.reservist_owned,
@@ -216,6 +221,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "has_listed_experience",
         "availability_state",
         "vacation_until",
+        "opening_date",  # MEH-4571: as opens_on (and temporarily_closed)
         "in_season",
         "grass_fed",
         "reservist_owned",

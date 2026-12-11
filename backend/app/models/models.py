@@ -493,6 +493,7 @@ class Producer(Base):
     )
     # MEH-155: optional vacation end date — cleared automatically when past.
     vacation_until = Column(Date, nullable=True)
+    opening_date = Column(Date, nullable=True)  # MEH-4571 «נפתח בקרוב»
     # MEH-2697: when the OWNER last said her availability is still true —
     # tz-aware UTC. Written only by the owner (setting the state, or the
     # «עדיין נכון» confirm route in producer_me.py). NULL = never confirmed:

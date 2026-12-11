@@ -173,6 +173,8 @@ class ProducerListOut(BaseModel):
     availability_state: str = "accepting_orders"
     # MEH-155: optional vacation end date — auto-cleared when past.
     vacation_until: date | None = None
+    # MEH-4571: «נפתח בקרוב» until this Israel day (the frontend compares).
+    opening_date: date | None = None
     # MEH-2697: when the owner last confirmed her availability (tz-aware UTC);
     # None = never, and then nothing is shown.
     availability_confirmed_at: datetime | None = None

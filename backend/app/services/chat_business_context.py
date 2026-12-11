@@ -36,6 +36,7 @@ from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_ke
 from app.models import Producer
 from app.schemas.catalog import ProductOut
 from app.services import chat_business_extras as extras
+from app.services.availability_validation import opening_soon  # MEH-4571
 from app.services.order_places import ORDER_POINT_KINDS  # MEH-4206
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_now, israel_today
@@ -474,8 +475,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
     hours = store_hours(producer)
     state, until = _availability(producer)
     is_open = open_now(hours, now)
-    if state not in (None, "accepting_orders"):
-        is_open = False  # on vacation or paused: not open, whatever the hours say
+    # MEH-4571: «נפתח בקרוב» — not open before its opening day.
+    opens_on = producer.opening_date if opening_soon(producer) else None
+    if state not in (None, "accepting_orders") or opens_on:
+        is_open = False  # on vacation, paused or not open yet: whatever the hours say
     data: dict[str, Any] = {
         "business": producer.name,
         # MEH-3584: no path to the page. The model copied «/<slug>» into
@@ -497,8 +500,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         "open_now": is_open,
         # MEH-3504: None while open, on vacation or paused (no promise to make).
         "next_opening": None
-        if is_open or state not in (None, "accepting_orders")
+        if is_open or opens_on or state not in (None, "accepting_orders")
         else next_opening(hours, now),
+        # MEH-4571: the day a «נפתח בקרוב» business opens; null once open.
+        "opens_on": opens_on.isoformat() if opens_on else None,
         "special_hours": producer.special_hours,
         # MEH-4563: a service with hours of its own (self_service = a fridge or
         # stand in self service; always_open = 24/7), and which of them is

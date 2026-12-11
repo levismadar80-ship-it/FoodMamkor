@@ -1129,12 +1129,13 @@
         "status": {
           "closed": "Not taking orders right now",
           "vacation": "On break · back on {date}",
-          "vacation_no_date": "On break",
+          "vacation_no_date": "Temporarily closed",
           "orders_closed": "Orders are closed now · reopening {day} at {time}",
           "orders_closed_short": "Orders open {day} at {time}",
           "preorder": "Pre-order · Order hours from {day} at {time}",
           "preorder_no_time": "Pre-order",
-          "orders_open": "Open for orders · until {time}"
+          "orders_open": "Open for orders · until {time}",
+          "opening_soon": "Opens {date}"
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
@@ -2408,7 +2409,7 @@
           "hours": "Opening hours",
           "availability": "Availability",
           "admin_notes": "Internal notes (not visible to users)",
-          "availability_tooltip": "Mark the business owner as on vacation. Shows a 'vacation' badge on their page and hides the WhatsApp button until the return date.",
+          "availability_tooltip": "Mark the business as on a break. With a return date the page shows “On vacation · back on…”, without one “Temporarily closed”. A future opening date shows “Opens on…”.",
           "availability_tooltip_label": "Vacation mode info",
           "owner_story": "Behind the business"
         },
@@ -2498,14 +2499,15 @@
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "Accepting orders",
           "avail_vacation": "On break",
-          "vacation_until": "Return date (optional)",
+          "vacation_until": "Return date (empty = “Temporarily closed”)",
           "as_draft": "Draft the owner will receive by invite link",
           "as_draft_hint": "The business is saved as a draft with no owner. After saving you can create an invite link and send it to the owner.",
           "owner_bio": "Behind the business — a line from the owner",
           "owner_photo": "Owner photo",
           "owner_photo_remove": "Remove photo",
           "secondary_phone": "Second phone (optional)",
-          "secondary_phone_label": "What is this number for? (e.g. orders)"
+          "secondary_phone_label": "What is this number for? (e.g. orders)",
+          "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders. Empty = already open"
         },
         "duplicate": {
           "title": "This business may already have a page",
@@ -6651,12 +6653,22 @@
         "vacation_return_label": "Returning on:",
         "remove_vacation_date_aria": "Remove return date",
         "vacation_confirm": "Save",
-        "vacation_date_required": "Pick a return date to switch to on break",
+        "vacation_date_required": "Pick a return date, or tick that there is none yet",
         "saved": "Availability updated",
         "saved_vacation": "Saved — on a break until {date}",
         "still_right_question": "Is your availability still right?",
         "still_right": "Still right",
-        "still_right_thanks": "Thanks, updated."
+        "still_right_thanks": "Thanks, updated.",
+        "no_return_date": "No return date yet",
+        "saved_temporarily_closed": "Saved — the page shows “Temporarily closed”",
+        "opening_date_reveal": "Not open yet? Add an opening date",
+        "opening_date_label": "Opening date",
+        "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders",
+        "opening_date_remove": "Remove the opening date",
+        "opening_date_required": "Pick an opening date",
+        "opening_date_saved": "Saved. Until opening day the page shows “Opens …”",
+        "opening_date_removed": "Opening date removed",
+        "opening_date_error": "Couldn't save the opening date. Try again"
       },
       "quick_links": {
         "locked_until_approved": "Opens once your business is approved",
@@ -8575,7 +8587,7 @@
         "submit_cta": "Confirm deletion",
         "submit_deleting": "Deleting…",
         "business_warning": "Deleting your account also deletes {name}: the page, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The page address will not be reused. This cannot be undone.",
-        "pause_offer": "Just need a break? Switch to \"On break\" until a date you choose. Your page stays up, marked as on break, and is hidden from search until you return.",
+        "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your page stays up, marked as on break, and is hidden from search until you return.",
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. Another admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
@@ -9869,7 +9881,7 @@
         "tile_line": "Opening, ordering and holidays"
       },
       "vacation_mode": {
-        "label": "Vacation mode, with a return date"
+        "label": "A break with a return date, “Temporarily closed” or “Opening soon”"
       },
       "map_precision": {
         "label": "The map shows your exact address or just the area, your choice",
