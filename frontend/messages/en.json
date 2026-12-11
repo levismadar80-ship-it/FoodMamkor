@@ -6918,8 +6918,30 @@
           "title": "Willing to host a pickup point",
           "sub": "People who ticked “happy to host” when they signed up for updates. You can reach them by email."
         },
-        "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days",
-        "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})"
+        "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})",
+        "traffic_sources": {
+          "title": "Where your visitors came from",
+          "tooltip": "How many different visitors reached the page from each place. Someone who came from two places on the same day counts in both, so there is no total. Direct means a typed address, a bookmark, or an app that does not say where the visit came from.",
+          "window_30d": "Last 30 days",
+          "empty": "No visits yet. When someone opens the page, where they came from shows here.",
+          "groups": {
+            "site": "Brought by Mehamakor",
+            "owner": "From your links",
+            "outside": "From outside"
+          },
+          "rows": {
+            "search": "Search on the site",
+            "site_pages": "Other pages on the site",
+            "share": "Links you shared",
+            "qr": "QR code scans",
+            "google": "Google search",
+            "ai": "AI assistants like ChatGPT",
+            "social": "WhatsApp, Instagram and Facebook",
+            "email": "Links in email",
+            "other_site": "Other sites",
+            "direct": "Direct"
+          }
+        }
       },
       "questions": {
         "title": "Questions customers ask businesses like yours",

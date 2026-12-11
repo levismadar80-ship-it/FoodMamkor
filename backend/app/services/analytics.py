@@ -243,6 +243,17 @@ _ALLOWED_REFERRERS = frozenset(
         # 5 businesses.
         "category-landing",
         "region-only-landing",
+        # MEH-4609: where a visit came from OUTSIDE the site, classified in the
+        # browser (frontend/lib/traffic-source.js) when the page url has no
+        # `?from=` tag. A fixed set of words, never a host or a url.
+        "google",
+        "ai",
+        "whatsapp",
+        "instagram",
+        "facebook",
+        "qr",
+        "email",
+        "other-site",
     }
 )
 

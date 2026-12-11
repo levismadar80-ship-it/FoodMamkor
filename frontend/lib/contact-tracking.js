@@ -52,6 +52,7 @@
 
 import { recordContact } from "@/lib/contact-history";
 import { trackEvent } from "@/lib/analytics";
+import { externalSourceTag } from "@/lib/traffic-source";
 
 export function trackContactClick(producerId, method) {
   if (!producerId) return;
@@ -245,7 +246,9 @@ export function trackProducerView(producerId, referrer) {
     fetch(`/api/producers/${producerId}/view`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ referrer: referrer || null }),
+      // MEH-4609: with no `?from=` tag, send where the visit came from outside
+      // the site (google, ai, whatsapp…), one word of a fixed set.
+      body: JSON.stringify({ referrer: referrer || externalSourceTag() }),
       keepalive: true,
     }).catch(() => {});
   } catch {

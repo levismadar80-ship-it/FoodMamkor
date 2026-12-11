@@ -578,7 +578,6 @@ unused	dashboard.producer.completeness.yellow_low_sub
 unused	dashboard.producer.edit_accordion.hours_empty
 unused	dashboard.producer.edit_accordion.location_missing
 unused	dashboard.producer.edit_accordion.more_group
-unused	dashboard.producer.pulse.window_7d
 unused	dashboard.producer.pulse.zero_state
 unused	dashboard.producer.strength.label_ok
 unused	dashboard.producer.strength.label_perfect
