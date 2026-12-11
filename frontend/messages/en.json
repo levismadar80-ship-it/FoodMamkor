@@ -681,7 +681,6 @@
     },
     "producers": {
       "heading": "Local businesses",
-      "heading_category": "Businesses · {name}",
       "map_link": "View on map",
       "filter_prefix": "Showing: businesses with",
       "counter": "Showing {shown} of {total}",

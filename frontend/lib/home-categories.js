@@ -1,5 +1,5 @@
 // @ts-check
-// Category card data for the homepage category grid.
+// Category photos for the homepage category row.
 // Pure module (no React imports) so it can be consumed by both the
 // HomeCategoryGrid component (frontend/app/[locale]/home/HomeCategoryGrid.jsx)
 // and the page-level state hook (frontend/lib/use-home-page.js)
@@ -51,15 +51,41 @@ export const CATEGORY_CARDS = [
   { key: "cream", slug: "cosmetics", image: unsplash("photo-1612817288484-6f916006741a") },
 ];
 
-// Exact-slug resolution — category ids differ per environment
-// (autoincrement), so they resolve at runtime against GET /categories.
-// A card whose category is absent gets categoryId:null and renders
-// inert (no dead link).
-// MEH-1080: exact match replaced includes()-first-match (DISC-03).
-// MEH-4467: by `slug` (NOT NULL in the DB), not the Hebrew display name.
-export function matchCategoryId(cards, categories) {
-  return cards.map((card) => {
-    const found = categories.find((c) => c.slug === card.slug);
-    return { ...card, categoryId: found ? found.id : null };
+// MEH-3080 follow-up (Sapir 11/12, «כמו wolt»): the home page has ONE category
+// row. Its tiles are the department groups of the chip row
+// (lib/use-category-chips.js → lib/map-chips.js categoryGroupRow), drawn with
+// the photos above, and a tap filters the grid in place. Each group borrows
+// the photo of its lead category; `pantry` (oil, honey, spices…) shows the oil
+// still. A category no group claims keeps its own photo, or its glyph.
+const PHOTO_BY_SLUG = Object.fromEntries(CATEGORY_CARDS.map((c) => [c.slug, c.image]));
+export const GROUP_PHOTO = Object.freeze({
+  meat: PHOTO_BY_SLUG.meat,
+  produce: PHOTO_BY_SLUG.veg,
+  dairy: PHOTO_BY_SLUG.dairy,
+  bread: PHOTO_BY_SLUG.bread,
+  pantry: PHOTO_BY_SLUG.oil,
+  care: PHOTO_BY_SLUG.care,
+});
+
+/**
+ * The home category tiles: one per group the chip row offers, in its order.
+ * @param {Array<{key: string, dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
+ *   categoryGroupRow's output (via useCategoryChips().row).
+ * @param {Array<{key: string, label: string}>} chips  useCategoryChips().chips (for the names).
+ * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any}>}
+ */
+export function categoryTiles(row, chips) {
+  const labels = new Map(chips.map((c) => [c.key, c.label]));
+  return row.map((g) => {
+    const slug = g.dbCategory?.slug;
+    const image = Object.hasOwn(GROUP_PHOTO, g.key)
+      ? GROUP_PHOTO[/** @type {keyof typeof GROUP_PHOTO} */ (g.key)]
+      : (slug && PHOTO_BY_SLUG[slug]) || null;
+    return {
+      key: g.key,
+      label: labels.get(g.key) ?? g.key,
+      image,
+      glyphSource: g.dbCategory ?? g.glyphSlug ?? g.iconSlug ?? "",
+    };
   });
 }

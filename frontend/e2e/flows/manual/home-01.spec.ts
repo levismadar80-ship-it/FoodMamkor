@@ -46,8 +46,7 @@ import {
   cards,
   gotoFixtureFeed,
   activeCategoryFixture,
-  categoryRow,
-  categoryAllChip,
+  litTiles,
   settledBackgroundColor,
   promotedChip,
   filtersButton,
@@ -704,11 +703,11 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // MEH-3427: name the precondition, so a category the page does not hold
     // reds here with its cause instead of as a missing clear button.
     await expect(
-      scope(page).getByRole("heading", { level: 2, name: PROD.heading_category.replace("{name}", cat.name) }),
+      litTiles(page),
       `the page resolved category ${cat.id} («${cat.name}») from its own list`,
-    ).toBeVisible();
-    // MEH-3080: cleared from the sticky category row, as on /producers.
-    await categoryAllChip(page).click();
+    ).toHaveCount(1);
+    // Sapir 11/12: cleared by a second tap on its lit photo tile.
+    await litTiles(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
@@ -741,25 +740,22 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
   });
 
   // MT:1174:3 + MT:1174:4 — `/?category=<id>` ⇒ the category heading and a
-  //   mark you can clear. MEH-3080: the mark is the lit chip of the sticky
-  //   category row (no tag), and «כל הקטגוריות» clears both.
-  test("a category deep-link renames the heading and lights its chip; «כל הקטגוריות» clears it", async ({ page }) => {
+  //   mark you can clear. Sapir 11/12: the mark is the lit photo tile (no
+  //   tag), and a second tap on it clears both.
+  test("a category deep-link renames the heading and lights its tile; a second tap clears it", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
-    const named = PROD.heading_category.replace("{name}", cat.name);
-    await expect(scope(page).getByRole("heading", { level: 2, name: named })).toBeVisible(FIRST_PAINT);
+    // Sapir 11/12: the heading stays put; the lit tile names the category.
+    await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length);
-    // «כל הקטגוריות» reads as pressed while nothing is selected (ChipScrollRow's
-    // category variant), so "lit" counts the category chips only.
-    const lit = categoryRow(page)
-      .locator('button[aria-pressed="true"]')
-      .filter({ hasNotText: he.producers.filters.category_all });
+    const lit = litTiles(page);
     await expect(lit).toHaveCount(1);
     await expect(
       scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
       "no second mark for the category in the applied-filters row",
     ).toHaveCount(0);
-    await categoryAllChip(page).click();
+    await lit.click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(lit).toHaveCount(0);
     // The clear drops `category` from the URL. Asserted as the PARAM's absence, not
@@ -774,7 +770,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
   });
 
   // MT:1174:5 — a chip AND a category are both marked, and the counter keeps
-  //   counting. MEH-3080: the category's mark is its lit chip in the row.
+  //   counting. Sapir 11/12: the category's mark is its lit photo tile.
   test("an active sheet chip is tagged and an active category is lit in its row", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
@@ -789,7 +785,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`).click();
     await page.keyboard.press("Escape");
     await expect(scope(page).getByTestId(`home-active-filter-${nonPromoted.key}`)).toBeVisible();
-    await expect(categoryRow(page).locator('button[aria-pressed="true"]')).toHaveCount(1);
+    await expect(litTiles(page)).toHaveCount(1);
     await expect(counter(page)).toBeVisible();
   });
 
@@ -797,11 +793,9 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
   test("the applied-filters row is RTL and does not overflow", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
-    const heading = scope(page).getByRole("heading", {
-      level: 2,
-      name: PROD.heading_category.replace("{name}", cat.name),
-    });
-    await expect(heading).toBeVisible(FIRST_PAINT);
+    await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
+    const heading = scope(page).getByRole("heading", { level: 2, name: PROD.heading });
+    await expect(heading).toBeVisible();
     await expect(heading).toHaveCSS("direction", "rtl");
     await noHorizontalOverflow(page);
   });
