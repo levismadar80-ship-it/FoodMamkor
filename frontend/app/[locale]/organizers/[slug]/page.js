@@ -154,7 +154,7 @@ export default async function OrganizerPage(props) {
 
   return (
     <>
-      {/* MEH-3348: Organization + BreadcrumbList. Outside <main> so the
+      {/* MEH-3348: Organization + BreadcrumbList. Outside the page wrapper so the
           space-y-8 sibling rule does not push the masthead down. */}
       {jsonLd && (
         <script
@@ -162,7 +162,7 @@ export default async function OrganizerPage(props) {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
-    <main className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
+    <div className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
       {/* MEH-2547: a masthead — the organizer's first photo as a cover (a
           green band when there is none), and a round initial overlapping its
           edge, the way Meetup and Luma head a group/calendar page. */}
@@ -287,7 +287,7 @@ export default async function OrganizerPage(props) {
             events, which are what a visitor came for. */}
         <OwnerCard producer={organizer} heading={t("owner_heading")} />
       </div>
-    </main>
+    </div>
     </>
   );
 }
