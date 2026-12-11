@@ -149,7 +149,8 @@ export default async function HomePage({ params }) {
 
   return (
     <>
-      {/* MEH-804: homepage Organization + WebSite (SearchAction) JSON-LD.
+      {/* MEH-804: homepage Organization + WebSite JSON-LD (no SearchAction
+          since MEH-3638 — lib/seo.js buildHomeJsonLd).
           MEH-1832: moved here from the client body. It was already emitted in
           the server HTML (a "use client" component is still server-rendered on
           first request), so this is a relocation to its proper owner, not a

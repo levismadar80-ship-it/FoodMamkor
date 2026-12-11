@@ -5,6 +5,7 @@
 **Routes**
 * `frontend/app/sitemap.js` — ה-sitemap. ‏robots הוא קובץ סטטי: `frontend/public/robots.txt`. מאז MEH-3638: דפי תוכן נכנסים רק בעברית ובלי hreflang, כל `<loc>` מקודד, ו-`<lastmod>` יש רק לעמוד בית עסק, מתוך `updated_at` האמיתי של השורה. לעסק שלא נערך אין `<lastmod>`, ולשאר הכתובות אין בכלל (MEH-4455).
 * `frontend/app/[locale]/layout.js` — ה-metadata הבסיסי וה-`generateMetadata` לכל locale.
+* `frontend/app/global-not-found.js` — דף ה-404: הכותרת היא הכותרת של הדף בשפת הכתובת, בתבנית האתר («לא מצאנו את הדף הזה | מהמקור»), ולא «404» לבד (MEH-4605). הקובץ מחליף את ה-layout, אז המותג נוסף בו עצמו. השומר: `frontend/__tests__/GlobalNotFoundTitle.test.js`.
 
 **קבצים מרכזיים**
 * `frontend/lib/i18n-seo.js` — ‏`urlForLocalePath` ו-`buildAlternates`: מקור אחד ל-canonical ול-og:url, כך שהשניים לא יכולים לסתור.
