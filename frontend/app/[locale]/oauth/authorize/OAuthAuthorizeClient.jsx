@@ -52,15 +52,15 @@ const SCOPE_KEYS = new Map([
   ["orders:read", "customer_scope_read"],
   ["orders:write", "customer_scope_write"],
   ["admin:read", "admin_scope_read"],
+  ["admin:write", "admin_scope_write"],
 ]);
 
 // Per audience: the title, the sign-in line, and the broadest scope wording.
 const AUDIENCE_KEYS = {
   owner: { title: "title", login: "login_body", broadest: "scope_write" },
   customer: { title: "customer_title", login: "customer_login_body", broadest: "customer_scope_write" },
-  // admin_scope_read until the write tools exist (chunk 3): no promise of a
-  // confirm step the server does not have yet.
-  admin: { title: "admin_title", login: "admin_login_body", broadest: "admin_scope_read" },
+  // MEH-2109 chunk 3a: the write tools exist (leads and drafts, preview first).
+  admin: { title: "admin_title", login: "admin_login_body", broadest: "admin_scope_write" },
 };
 
 /** @param {any} check */
