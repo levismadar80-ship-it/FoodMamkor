@@ -142,7 +142,14 @@ export function DeclineDialog({ order, onClose, onDone }) {
   };
   return (
     <FormDialog id="order-decline-dialog" title={t("decline_title")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
-      <Select label={t("decline_title")} value={reason} onChange={(/** @type {any} */ e) => setReason(e.target.value)}>
+      <Select
+        label={t("decline_title")}
+        value={reason}
+        onChange={(/** @type {any} */ e) => {
+          setReason(e.target.value);
+          setGone(new Set());
+        }}
+      >
         {REASONS.map((key) => (
           <option key={key} value={key}>{t(key)}</option>
         ))}

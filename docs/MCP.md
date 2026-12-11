@@ -343,7 +343,7 @@ asks. The public server above is untouched and stays anonymous.
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
-| `decline_order` | `business:write` | decline, with an optional note to the customer |
+| `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,

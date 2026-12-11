@@ -309,6 +309,10 @@ def mark_order_sold_out(
                 Product.id.in_(dishes),
                 Product.producer_id == order.producer_id,
             )
+            # Dishes, then groups, each in id order: the order the other
+            # lockers here take (_locked_dishes, set_product_groups).
+            .order_by(Product.id)
+            .with_for_update(of=Product)
             .all()
         )
         for row in rows:
@@ -325,6 +329,7 @@ def mark_order_sold_out(
     groups = (
         db.query(ProductOptionGroup)
         .filter(ProductOptionGroup.producer_id == order.producer_id)
+        .order_by(ProductOptionGroup.id)
         .with_for_update()
         .all()
     )

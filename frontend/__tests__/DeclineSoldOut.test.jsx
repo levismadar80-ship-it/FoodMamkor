@@ -79,6 +79,10 @@ describe("DeclineDialog — «אזל המלאי»", () => {
     fireEvent.click(screen.getByLabelText("סלט"));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "reason_full" } });
     expect(screen.queryByTestId("decline-sold-out")).toBeNull();
+    // back to «אזל המלאי»: the earlier tick is gone
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "reason_stock" } });
+    expect(screen.getByLabelText("סלט")).not.toBeChecked();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "reason_full" } });
     submit();
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][1]).toEqual({ note: a.reason_full });
