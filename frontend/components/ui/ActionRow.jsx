@@ -10,16 +10,16 @@
  * Does NOT: style the actions. Pass ui/Button children (one shape and one
  *           height for every action, DESIGN.md «Shapes»). A note that is not
  *           an action (a cap line) goes outside the row, or it becomes a
- *           column of its own. Put it in a block parent: inside a flex or
- *           grid parent the row is stretched and the columns split the full
- *           width instead of taking the widest label's width.
+ *           column of its own. In a flex or grid parent the row would be
+ *           stretched; `sm:self-start sm:justify-self-start` keep it as wide
+ *           as its widest label there too.
  * Why:      grid + `auto-cols-fr` on an inline grid sizes every column to the
  *           widest item's content, with no fixed width to fall out of date
  *           when the copy changes.
  * Related:  components/dashboard/options/OptionGroupsPanel.jsx,
  *           components/ProductOrganizer.jsx
  * History:  MEH-4606 (creation, from Sapir's 11/12 screenshot of the add-ons
- *           panel).
+ *           panel; then every save/cancel and confirm pair in the dashboard).
  *
  * @example
  * <ActionRow>
@@ -35,7 +35,7 @@ export default function ActionRow({ children, className = "", ...rest }) {
   return (
     <div
       data-action-row=""
-      className={`grid grid-cols-1 gap-2 sm:inline-grid sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr sm:gap-3 ${className}`}
+      className={`grid grid-cols-1 gap-2 sm:inline-grid sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr sm:gap-3 sm:self-start sm:justify-self-start ${className}`}
       {...rest}
     >
       {children}

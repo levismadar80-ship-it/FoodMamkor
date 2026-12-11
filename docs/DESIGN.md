@@ -748,7 +748,11 @@ button is as wide as the widest label. A list of on/off items with a switch
 (the add-ons «במלאי» switches) is an even grid of tiles (`grid-cols-2`, three
 from `sm`), each tile `rounded-md` with its switch at the inline end, not a wrap
 of chips as wide as their names. Sapir's 11/12 screenshot of «תוספות ושינויים
-במנות» showed both problems on one screen.
+במנות» showed both problems on one screen. Every save/cancel and confirm pair in
+the owner dashboard uses it (`__tests__/ActionRow.test.jsx` lists them). Not in
+it on purpose: Dialog footers (`ui/DialogFooter`, end-aligned), back/next
+navigation around a label, and the small tools on one row of a list (a staff
+member, an order destination), which stay beside their row's text.
 
 _As-of 03/11: the front-matter `button-primary` binding still reads
 `{rounded.sm}`, because the token scale has no `full` step. Adding one changes

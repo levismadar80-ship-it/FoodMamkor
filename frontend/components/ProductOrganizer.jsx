@@ -795,7 +795,7 @@ function GroupHours({ group, onSave, t }) {
             <TimeOfDaySelect optional label={t("group_hours_to")} ariaLabel={`${t("group_hours_to")} · ${group.name}`} value={end} onChange={setEnd} testId="product-group-hours-to" />
           </div>
           {bad && <InlineMessage tone="error">{t("group_hours_bad")}</InlineMessage>}
-          <div className="flex flex-wrap gap-2">
+          <ActionRow>
             <Button type="button" size="sm" disabled={!start || !end || bad} onClick={() => save({ start, end })} data-testid="product-group-hours-save">
               {t("group_hours_save")}
             </Button>
@@ -807,7 +807,7 @@ function GroupHours({ group, onSave, t }) {
             <Button type="button" size="sm" variant="ghost" onClick={close}>
               {t("group_hours_cancel")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
     </div>

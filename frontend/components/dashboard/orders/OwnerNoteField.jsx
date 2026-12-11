@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Textarea from "@/components/ui/Textarea";
 import { showErrorToast } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -114,14 +115,14 @@ export default function OwnerNoteField({ kind, note, onSave, open: openProp, onO
         className="resize-y"
         data-testid="owner-note-input"
       />
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button size="sm" onClick={save} loading={saving} data-testid="owner-note-save">
           {tOrders("save")}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={saving} data-testid="owner-note-cancel">
           {tCommon("cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }
