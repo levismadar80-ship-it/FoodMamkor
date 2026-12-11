@@ -9,7 +9,13 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
 }));
-vi.mock("@/lib/api", () => ({ default: { put: vi.fn() } }));
+// MEH-3326: the card now also reads the brand-post switch on mount.
+vi.mock("@/lib/api", () => ({
+  default: {
+    put: vi.fn(),
+    get: vi.fn(() => Promise.resolve({ data: { on: false, source: null, at: null, queued_post: false } })),
+  },
+}));
 vi.mock("@/lib/contact-tracking", () => ({
   trackContactClick: vi.fn(),
   trackPrimaryCtaClick: vi.fn(),

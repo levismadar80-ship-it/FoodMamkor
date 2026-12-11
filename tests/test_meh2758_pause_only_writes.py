@@ -130,21 +130,22 @@ def test_admin_put_refuses_an_explicit_null_state(client, db):
     assert producer.availability_state == "accepting_orders"
 
 
-# ---------- MEH-2782: admin PUT cannot pause without a return date ----------
+# ---------- MEH-4571: a pause without a return date is «סגור זמנית» ----------
+# MEH-2782 made the admin PUT refuse a dateless pause. MEH-4571 (Sapir 10/12,
+# Google's «temporarily closed») makes it a state of its own: paused, no date,
+# the page says «סגור זמנית». It is accepted on every write path.
 
 
-def test_admin_put_refuses_vacation_without_return_date(client, db):
-    """The owner endpoint has required vacation_until since AUD-039/040; the
-    admin PUT did not, so an admin could leave a business paused forever."""
+def test_admin_put_pauses_without_return_date_as_temporarily_closed(client, db):
     _, producer = _owner(db)
     resp = _admin_put(client, db, producer, "on_vacation")
-    assert resp.status_code == 422, resp.text
-    assert resp.json()["detail"]["code"] == "vacation_return_date_required"
+    assert resp.status_code == 200, resp.text
     db.refresh(producer)
-    assert producer.availability_state == "accepting_orders"
+    assert producer.availability_state == "on_vacation"
+    assert producer.vacation_until is None
 
 
-def test_admin_put_refuses_clearing_the_return_date_of_a_paused_row(client, db):
+def test_admin_put_clears_the_return_date_of_a_paused_row(client, db):
     _, producer = _owner(db, state="on_vacation")
     producer.vacation_until = israel_today() + timedelta(days=3)
     db.commit()
@@ -154,9 +155,10 @@ def test_admin_put_refuses_clearing_the_return_date_of_a_paused_row(client, db):
         json={"availability_state": "on_vacation", "vacation_until": None},
         headers=auth_header(admin),
     )
-    assert resp.status_code == 422, resp.text
+    assert resp.status_code == 200, resp.text
     db.refresh(producer)
-    assert producer.vacation_until is not None
+    assert producer.availability_state == "on_vacation"
+    assert producer.vacation_until is None
 
 
 def test_admin_put_pauses_with_a_return_date(client, db):
@@ -199,10 +201,9 @@ def test_admin_put_resumes_a_dateless_pause(client, db):
     assert producer.availability_state == "accepting_orders"
 
 
-def test_admin_form_payload_on_a_dateless_pause_asks_for_a_date(client, db):
+def test_admin_form_payload_on_a_dateless_pause_saves(client, db):
     """ProducerForm resubmits availability_state and vacation_until (null when
-    empty) on every save, so on a dateless pause the admin is asked for a
-    return date: the form shows that field whenever «בהפסקה» is selected."""
+    empty) on every save; on a «סגור זמנית» row that save goes through."""
     _, producer = _owner(db, state="on_vacation")
     producer.vacation_until = None
     db.commit()
@@ -216,8 +217,10 @@ def test_admin_form_payload_on_a_dateless_pause_asks_for_a_date(client, db):
         },
         headers=auth_header(admin),
     )
-    assert resp.status_code == 422, resp.text
-    assert resp.json()["detail"]["code"] == "vacation_return_date_required"
+    assert resp.status_code == 200, resp.text
+    db.refresh(producer)
+    assert producer.availability_state == "on_vacation"
+    assert producer.vacation_until is None
 
 
 # ---------- MEH-2782: the two values are gone from the enum ----------

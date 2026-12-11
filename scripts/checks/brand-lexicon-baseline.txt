@@ -89,7 +89,6 @@ frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשים
 frontend/messages/he.json	singular-address	 אותך
 frontend/messages/he.json	singular-address	 אותך
-frontend/messages/he.json	singular-address	 ידך
 frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך

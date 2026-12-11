@@ -10,6 +10,7 @@ import { COLOR } from "@/lib/color-tokens";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
+import AdminLiquidity from "@/components/admin/AdminLiquidity";
 import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminAnalyticsPage() {
@@ -59,6 +60,9 @@ export default function AdminAnalyticsPage() {
         <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
       </div>
+
+      {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
+      <AdminLiquidity />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Monthly chart */}
