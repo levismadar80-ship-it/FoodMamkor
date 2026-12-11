@@ -1,8 +1,17 @@
 # MEH-1045: hardened after the 2026-07 Edge Requests incident. Search
 # engines (Googlebot/Bingbot & the rest of *) stay allowed; AI / bulk
 # crawlers with no discovery value for an IL food marketplace are blocked.
+#
+# MEH-2109: Content-Signal (contentsignals.org, Cloudflare's robots.txt
+# extension) says what our content may be USED for once fetched: search
+# indexing yes, live answers in AI assistants (ai-input) yes, model training
+# no. It matches the access rules below: the training crawlers (GPTBot,
+# CCBot, ClaudeBot...) are blocked, the search / user-fetch agents allowed.
+# The line sits in every group that allows crawling, because a bot obeys only
+# its own group.
 
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 
 # Authenticated-only surfaces — no SEO value, may leak PII in referer logs
@@ -78,6 +87,7 @@ Disallow: /
 
 # OAI-SearchBot — OpenAI's SEARCH crawler — serves ChatGPT search results. NOT GPTBot.
 User-agent: OAI-SearchBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /register/producer
 Disallow: /admin$
@@ -101,6 +111,7 @@ Disallow: /en/register
 
 # ChatGPT-User — fetches a page when a ChatGPT user follows a link or asks it to browse.
 User-agent: ChatGPT-User
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /register/producer
 Disallow: /admin$
@@ -124,6 +135,7 @@ Disallow: /en/register
 
 # Claude-SearchBot — Anthropic's SEARCH index. Blocking it can drop us out of Claude's search answers.
 User-agent: Claude-SearchBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /register/producer
 Disallow: /admin$
@@ -147,6 +159,7 @@ Disallow: /en/register
 
 # Claude-User — fetches a page on behalf of a Claude user, per request. NOT ClaudeBot.
 User-agent: Claude-User
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /register/producer
 Disallow: /admin$
@@ -170,6 +183,7 @@ Disallow: /en/register
 
 # PerplexityBot — indexes pages so they can be cited in Perplexity answers.
 User-agent: PerplexityBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /register/producer
 Disallow: /admin$

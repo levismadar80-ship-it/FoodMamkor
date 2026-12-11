@@ -24,16 +24,18 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-465 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 105
+475 routes. admin: 159 · verified business owner: 7 · business owner: 87 · signed in: 94 · anyone (sign-in optional): 20 · anyone: 108
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
 | GET | `/` | anyone | — |
 | GET | `/.well-known/oauth-authorization-server` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource` | anyone | 120 per 1 minute |
+| GET | `/.well-known/oauth-protected-resource/api/mcp/admin` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource/api/mcp/customer` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | anyone | 120 per 1 minute |
 | GET | `/admin/analytics` | admin | — |
+| GET | `/admin/analytics/liquidity` | admin | — |
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/overview` | admin | 60 per 1 minute |
 | GET | `/admin/categories` | admin | — |
@@ -139,6 +141,7 @@
 | PUT | `/admin/producers/{producer_id}/review-checks` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/review-link` | admin | 30 per 1 hour |
 | POST | `/admin/producers/{producer_id}/revoke-verified` | admin | — |
+| PUT | `/admin/producers/{producer_id}/social-consent` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/story-card` | admin | — |
 | POST | `/admin/producers/{producer_id}/toggle-status` | admin | — |
 | DELETE | `/admin/producers/{producer_id}/video` | admin | 60 per 1 minute |
@@ -168,6 +171,8 @@
 | POST | `/admin/settings/test/{service}` | admin | — |
 | GET | `/admin/settings/vacation` | admin | — |
 | POST | `/admin/settings/vacation` | admin | — |
+| GET | `/admin/social-posts` | admin | 60 per 1 minute |
+| POST | `/admin/social-posts/{post_id}/outcome` | admin | 60 per 1 minute |
 | GET | `/admin/stats` | admin | — |
 | GET | `/admin/test-businesses` | admin | — |
 | PUT | `/admin/test-businesses/{producer_id}` | admin | — |
@@ -264,6 +269,8 @@
 | GET | `/internal/leads-sync` | anyone | 10 per 1 minute |
 | GET | `/mcp` | anyone | 60 per 1 minute |
 | POST | `/mcp` | anyone | 60 per 1 minute |
+| GET | `/mcp/admin` | anyone | 60 per 1 minute |
+| POST | `/mcp/admin` | anyone | 120 per 1 minute |
 | GET | `/mcp/customer` | anyone | 60 per 1 minute |
 | POST | `/mcp/customer` | anyone | 120 per 1 minute |
 | GET | `/mcp/owner` | anyone | 60 per 1 minute |
@@ -276,6 +283,7 @@
 | POST | `/oauth/authorize/approve` | signed in | 20 per 1 hour |
 | POST | `/oauth/authorize/check` | anyone | 60 per 1 minute |
 | POST | `/oauth/authorize/deny` | anyone | 60 per 1 hour |
+| POST | `/oauth/authorize/passkey-options` | signed in | 10 per 1 minute |
 | GET | `/oauth/connections` | signed in | 60 per 1 minute |
 | DELETE | `/oauth/connections/{grant_id}` | signed in | 30 per 1 minute |
 | POST | `/oauth/register` | anyone | 300 per 1 hour |
@@ -396,6 +404,8 @@
 | GET | `/producers/me/rescue/typical-items` | business owner | 60 per 1 minute |
 | PUT | `/producers/me/rescue/typical-items` | business owner | 30 per 1 minute |
 | GET | `/producers/me/review-link` | business owner | 30 per 1 minute |
+| GET | `/producers/me/social-consent` | business owner | 60 per 1 minute |
+| PUT | `/producers/me/social-consent` | business owner | 10 per 1 minute |
 | GET | `/producers/me/staff` | business owner | 60 per 1 minute |
 | POST | `/producers/me/staff` | business owner | 10 per 1 hour |
 | DELETE | `/producers/me/staff/{staff_id}` | business owner | 30 per 1 hour |

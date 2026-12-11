@@ -176,6 +176,16 @@ describe("what each status shows", () => {
     expect(screen.getByText("לתשלום לבית העסק: 71 ₪")).toBeTruthy();
   });
 
+  // MEH-4542 (pilot 10/12): a delivery order has no pickup, so its code line
+  // says when to say it, and never «באיסוף».
+  it("confirmed delivery: the code with the delivery line, not the pickup one", () => {
+    show(order({ status: "confirmed", fulfilment: "delivery", pickup_code: "4821" }));
+    const box = screen.getByTestId("order-code");
+    expect(box.textContent).toContain("4821");
+    expect(box.textContent).toContain(he.order_status.code_delivery);
+    expect(box.textContent).not.toContain(he.order_status.code);
+  });
+
   it("past the cutoff: no cancel button, the approved line instead", () => {
     show(order({ status: "confirmed", can_cancel: false }));
     expect(screen.queryByTestId("order-cancel")).toBeNull();
@@ -265,6 +275,24 @@ describe("the page around it", () => {
     await act(async () => mount(`#t=${TOKEN}`));
     expect(api.post).toHaveBeenCalledWith("/product-orders/status", { token: TOKEN }, { _noAuth: true });
     expect(screen.getByTestId("order-headline")).toBeTruthy();
+  });
+
+  // MEH-4543 (pilot 10/12): `#t=` is no element, so Next keeps the order
+  // sheet's scroll and the page opened at its footer.
+  it("a link with the token opens at the top of the page", async () => {
+    api.post.mockResolvedValue({ data: order() });
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
+  it("opened by id, with no token, the page leaves the scroll alone", async () => {
+    api.post.mockResolvedValue({ data: order() });
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await act(async () => mount(""));
+    expect(scrollTo).not.toHaveBeenCalled();
+    scrollTo.mockRestore();
   });
 
   it("with no token it asks by id, with the login", async () => {

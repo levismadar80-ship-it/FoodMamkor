@@ -56,19 +56,19 @@ const SITE_TERMS = [
 const BLOCKS_STRUCTURE = [
   // Sapir 9/12/2026: why these checks matter, Google's three signals, first.
   { type: "p", key: "b17" },
-  { type: "h3", key: "b0" },
+  { type: "h3", key: "b0", id: "section-1" },
   { type: "p", key: "b1" },
-  { type: "h3", key: "b2" },
+  { type: "h3", key: "b2", id: "section-2" },
   { type: "p", key: "b3" },
-  { type: "h3", key: "b4" },
+  { type: "h3", key: "b4", id: "section-3" },
   { type: "p", key: "b5" },
-  { type: "h3", key: "b6" },
+  { type: "h3", key: "b6", id: "section-4" },
   { type: "p", key: "b7" },
-  { type: "h3", key: "b8" },
+  { type: "h3", key: "b8", id: "section-5" },
   { type: "p", key: "b9" },
-  { type: "h3", key: "b10" },
+  { type: "h3", key: "b10", id: "section-6" },
   { type: "p", key: "b11" },
-  { type: "h3", key: "b12" },
+  { type: "h3", key: "b12", id: "section-7" },
   { type: "p", key: "b13" },
   // Sapir 9/12/2026 09:03: what the site itself does so a page is found.
   {

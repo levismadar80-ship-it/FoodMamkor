@@ -108,15 +108,19 @@ ONE_POINT = {
     "end": time(12, 0),
 }
 WEEK = range(7)
-# Two orders flows/61 reads instead of adding them itself: a pickup at the
-# first point and a delivery at the shared hours, both two Israel days ahead.
-# The owner's add route allows 60 an hour per IP, and the spec's burn-in runs
-# it 20 times from one IP; with these seeded it adds two orders a run, not
-# four. The day is in the name, so a local DB that outlives a day gets a new
-# pair rather than a second order of the same name.
+# Orders the specs read instead of adding them, all two Israel days ahead:
+# a pickup at each point, a delivery at the shared hours («הכרמל») and one in
+# «הקריות», at its own hours. The owner's add route allows 60 an hour per IP,
+# and a burn-in runs a spec 20 times from one IP: flows/61 adds two orders a
+# run (point B and «הקריות», through the screen) and reads the first two;
+# flows/62 adds none and reads all four. The day is in the name, so a local
+# DB that outlives a day gets a new set rather than a second order of the
+# same name.
 SEEDED_ORDERS_AHEAD = 2
 SEEDED_PICKUP = "נקודה א מוכנה {day}"
 SEEDED_DELIVERY = "משלוח כרמל מוכן {day}"
+SEEDED_PICKUP_B = "נקודה ב מוכנה {day}"
+SEEDED_KRAYOT = "משלוח קריות מוכן {day}"
 
 
 def _db_host() -> str:
@@ -259,30 +263,36 @@ def _owner(db, email: str, producer: Producer, password: str) -> None:
 
 
 def _seeded_orders(db, producer: Producer) -> None:
-    """The pickup at POINTS[0] and the delivery at SHARED_DELIVERY that
-    flows/61 reads, added as the owner adds an order (create_order with the
-    business as actor: born confirmed, nothing sent to the buyer). Skipped
-    when the day's pair is already there."""
+    """The four orders flows/61 and flows/62 read (SEEDED_*), added as the
+    owner adds an order (create_order with the business as actor: born
+    confirmed, nothing sent to the buyer). Skipped when the day's set is
+    already there; a set an older seed left half made is completed."""
     from app.models.product_orders import ProductOrder
 
     day = israel_today() + timedelta(days=SEEDED_ORDERS_AHEAD)
-    names = (SEEDED_PICKUP.format(day=day), SEEDED_DELIVERY.format(day=day))
-    if (
-        db.query(ProductOrder)
-        .filter(
+    names = tuple(
+        n.format(day=day)
+        for n in (SEEDED_PICKUP, SEEDED_DELIVERY, SEEDED_PICKUP_B, SEEDED_KRAYOT)
+    )
+    there = {
+        name
+        for (name,) in db.query(ProductOrder.customer_name).filter(
             ProductOrder.producer_id == producer.id,
             ProductOrder.customer_name.in_(names),
         )
-        .count()
-    ):
+    }
+    if there == set(names):
         return
     owner = db.query(User).filter(User.email == MANY_OWNER).one()
-    point = (
-        db.query(ProducerLocation)
-        .filter_by(producer_id=producer.id, label=POINTS[0]["label"])
+    point = {
+        p.label: p.id
+        for p in db.query(ProducerLocation).filter_by(producer_id=producer.id)
+    }
+    product = (
+        db.query(Product)
+        .filter_by(producer_id=producer.id, name=PRODUCTS[0]["name"])
         .one()
     )
-    product = db.query(Product).filter_by(producer_id=producer.id).first()
 
     def at(clock: time) -> datetime:
         return datetime.combine(day, clock, tzinfo=ISRAEL_TZ)
@@ -296,8 +306,14 @@ def _seeded_orders(db, producer: Producer) -> None:
         {
             "fulfilment": "pickup",
             "slot_start": at(POINTS[0]["start"]),
-            "pickup_location_id": point.id,
+            "pickup_location_id": point[POINTS[0]["label"]],
             "customer_name": names[0],
+        },
+        {
+            "fulfilment": "pickup",
+            "slot_start": at(POINTS[1]["start"]),
+            "pickup_location_id": point[POINTS[1]["label"]],
+            "customer_name": names[2],
         },
         {
             "fulfilment": "delivery",
@@ -306,14 +322,24 @@ def _seeded_orders(db, producer: Producer) -> None:
             "delivery_city": ZONES[0]["cities"][0],
             "delivery_address": "הנביאים 3",
         },
+        {
+            "fulfilment": "delivery",
+            "slot_start": at(ZONES[1]["own"]["start"]),
+            "delivery_zone_name": ZONES[1]["name"],
+            "customer_name": names[3],
+            "delivery_city": ZONES[1]["cities"][0],
+            "delivery_address": "העצמאות 7",
+        },
     ):
+        if extra["customer_name"] in there:
+            continue
         body = OrderCreateIn(**common, **extra, idempotency_key=uuid.uuid4())
         create_order(db, body, owner, owner=Actor("business", owner.id))
     db.commit()
 
 
 def seed_delivery_days(db, password: str) -> tuple[Producer, Producer]:
-    """Both businesses, their owners and the two orders flows/61 reads.
+    """Both businesses, their owners and the orders flows/61 and 62 read.
     Commits."""
     many, one = _many(db), _one(db)
     _owner(db, MANY_OWNER, many, password)

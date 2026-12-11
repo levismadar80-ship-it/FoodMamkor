@@ -144,7 +144,15 @@ def compose_owner_new_registration(m: OwnerNewEmail) -> Mail:
         lines.append(("כמה אנשים", str(m.party_size)))
     if m.session_text:
         lines.append(("המועד", m.session_text))
-    spots = f"נשארו {m.spots_left} מקומות" if m.spots_left is not None else ""
+    spots = (
+        ""
+        if m.spots_left is None
+        else "לא נשארו מקומות"
+        if m.spots_left <= 0
+        else "נשאר מקום אחד"
+        if m.spots_left == 1
+        else f"נשארו {m.spots_left} מקומות"
+    )
 
     body = (
         f"{subject}\n\n"
