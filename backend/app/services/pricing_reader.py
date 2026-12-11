@@ -101,7 +101,7 @@ SCHEMA: dict[str, object] = {
             },
         },
         "ingredients_total": _NUM,
-        "units": {"type": ["integer", "null"]},
+        "units": {"type": ["number", "null"]},
         "waste_pct": _NUM,
         "minutes": {"type": ["integer", "null"]},
         "hours": _NUM,
@@ -126,7 +126,7 @@ SCHEMA: dict[str, object] = {
 _PROMPT = """The text below is from a small Israeli food business owner (usually Hebrew). She wants to price a product, or a large order for an event, with a cost calculator. Read the calculator's numbers from the text. Use ONLY numbers the text writes. Anything the text does not state is null (or an empty list). Never guess, never add numbers up yourself.
 - ingredient_items: each ingredient with the cost the text writes for it, in shekels, as written. Empty when the text gives no ingredient costs.
 - ingredients_total: the total cost of ingredients for one batch, only if the text writes that total.
-- units: how many units one batch of those ingredients makes.
+- units: how many units one batch of those ingredients makes. When she sells by weight, the kilos one batch makes («יוצאים 2.5 קילו» is 2.5).
 - waste_pct: percent of units lost (broken, burnt, tasting), only if written.
 - minutes / hours: working time for one batch, in the unit the text uses (one of them, the other null).
 - hourly_rate: what she pays herself per hour, in shekels.
@@ -297,7 +297,12 @@ def draft_from(data: dict[str, Any], text: str) -> dict[str, Any]:
     write, or one out of range, is null."""
     said = numbers_in(text)
     draft: dict[str, Any] = {"ingredients": _ingredients(data, said)}
-    for key in ("units", "quantity", "pack_size"):
+    units = _backed(data.get("units"), said, COUNTS["units"])
+    # Kilos sold by weight are a decimal («2.5 קילו»); a whole count stays int.
+    draft["units"] = (
+        (int(units) if units == int(units) else units) if units and units > 0 else None
+    )
+    for key in ("quantity", "pack_size"):
         v = _backed(data.get(key), said, COUNTS[key])
         draft[key] = int(v) if v is not None and v >= 1 else None
     draft["minutes"] = _work_minutes(data, text, said)

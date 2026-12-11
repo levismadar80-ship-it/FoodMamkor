@@ -15,11 +15,16 @@ import { parseCostInput } from "@/lib/pricing-calculator";
 /** Fields whose words change when a pack is sold (10/12): «אריזה לכל מארז». */
 const PACK_WORDED = ["packaging", "quantity"];
 
+/** Fields whose words change when she sells by weight (10/12): «כמה קילו». */
+const KG_WORDED = ["units", "quantity", "wastePct", "packaging"];
+
 /**
- * The copy key of a field's label and helper: per pack when one is sold.
- * @param {string} field @param {boolean} packed
+ * The copy key of a field's label and helper: per kilo when she sells by
+ * weight, per pack when one is sold.
+ * @param {string} field @param {boolean} packed @param {boolean} [byWeight]
  */
-export function fieldKey(field, packed) {
+export function fieldKey(field, packed, byWeight = false) {
+  if (byWeight && KG_WORDED.includes(field)) return `fields_kg.${field}`;
   return packed && PACK_WORDED.includes(field) ? `fields_pack.${field}` : `fields.${field}`;
 }
 

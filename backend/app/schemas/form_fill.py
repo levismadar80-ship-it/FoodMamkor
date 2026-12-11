@@ -77,7 +77,8 @@ class PricingDraft(BaseModel):
     for it); see services/pricing_reader.py."""
 
     ingredients: float | None = None
-    units: int | None = None
+    # A decimal when she sells by weight: kilos per batch (10/12).
+    units: float | None = None
     waste_pct: float | None = None
     minutes: int | None = None
     hourly_rate: float | None = None

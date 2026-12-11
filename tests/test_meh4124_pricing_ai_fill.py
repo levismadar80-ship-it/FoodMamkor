@@ -125,6 +125,16 @@ def test_a_pack_size_the_text_writes_is_kept_and_one_it_does_not_is_null():
     assert pricing_reader.draft_from(_answer(pack_size=8), text)["pack_size"] is None
 
 
+def test_a_batch_sold_by_weight_keeps_its_kilos():
+    # Selling by weight: units is the kilos one batch makes («2.5 קילו»),
+    # and the calculator's price is then per kilo.
+    text = "ריבת תות: 3 קילו תות ב-45 ש״ח, סוכר 6 ש״ח. יוצאים 2.5 קילו ריבה."
+    assert pricing_reader.draft_from(_answer(units=2.5), text)["units"] == 2.5
+    assert pricing_reader.draft_from(_answer(units=3), text)["units"] == 3
+    # a decimal the text does not write is still null
+    assert pricing_reader.draft_from(_answer(units=1.5), text)["units"] is None
+
+
 def test_a_rate_per_hour_is_not_a_working_time():
     text = "חומרים 30, עשר עוגיות, 60 ש״ח לשעה"
     assert pricing_reader.hours_in(text) == set()
