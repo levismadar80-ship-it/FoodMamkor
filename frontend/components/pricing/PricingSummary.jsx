@@ -24,9 +24,12 @@ const PART_KEYS = /** @type {const} */ (["materials", "labour", "packaging", "ov
  * @param {PricingResult} r @param {boolean} vat @param {(k: string, v?: Record<string, string | number>) => string} t
  */
 export function quoteText(r, vat, t) {
+  const price = formatPrice(r.price) ?? "";
+  const total = formatPrice(r.total) ?? "";
+  const pack = r.perUnit !== null;
   const base = r.total === null
-    ? t("quote.unit", { price: formatPrice(r.price) ?? "" })
-    : t("quote.event", { qty: r.quantity, price: formatPrice(r.price) ?? "", total: formatPrice(r.total) ?? "" });
+    ? (pack ? t("quote.pack", { price, pack: r.packSize }) : t("quote.unit", { price }))
+    : (pack ? t("quote.pack_event", { qty: r.quantity, pack: r.packSize, price, total }) : t("quote.event", { qty: r.quantity, price, total }));
   return vat ? `${base} ${t("quote.vat_included")}` : base;
 }
 
@@ -44,11 +47,11 @@ export default function PricingSummary({ result, vat, onReset, t }) {
   const rows = PART_KEYS.filter((k) => k === "profit" || result.parts[k] > 0);
   return (
     <div className="mt-4 rounded-lg border border-border bg-surface p-3" data-testid="pricing-summary">
-      <p className="mb-2 font-semibold text-text">{t("summary_title")}</p>
+      <p className="mb-2 font-semibold text-text">{t(result.perUnit === null ? "summary_title" : "summary_title_pack")}</p>
       <dl className="space-y-1 text-sm">
         {rows.map((k) => (
           <div key={k} className="flex justify-between gap-3">
-            <dt className="text-text/90">{t(`parts.${k}`)}</dt>
+            <dt className="text-text/90">{t(k === "packaging" && result.perUnit !== null ? "parts.packaging_pack" : `parts.${k}`)}</dt>
             <dd dir="ltr" className="font-medium text-text">{formatPrice(result.parts[k])}</dd>
           </div>
         ))}

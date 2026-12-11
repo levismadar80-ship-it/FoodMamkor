@@ -5871,7 +5871,9 @@
         "packaging": "{packaging}₪ ליח׳",
         "packaging_event": "{packaging}₪ ליח׳ + {delivery}₪ משלוח",
         "waste": "פחת {pct}%",
-        "fee": "סליקה {pct}%"
+        "fee": "סליקה {pct}%",
+        "packaging_pack": "מארז של {pack} · {packaging}₪ למארז",
+        "packaging_pack_event": "מארז של {pack} · {packaging}₪ למארז + {delivery}₪ משלוח"
       },
       "fields": {
         "ingredients": {
@@ -5892,6 +5894,10 @@
         "hourlyRate": {
           "label": "שכר לשעה",
           "helper": "כמה הייתם משלמים למישהו שיעשה את העבודה במקומכם. גם הזמן שלכם עולה כסף."
+        },
+        "packSize": {
+          "label": "כמה יחידות במארז",
+          "helper": "1 אם מוכרים כל יחידה לבד. למשל 6 מאפינס בקופסה או 13 מגולגלות."
         },
         "packaging": {
           "label": "אריזה לכל יחידה",
@@ -5937,7 +5943,8 @@
         "overhead": "הוצאות קבועות",
         "fee": "דמי סליקה",
         "vat": "מע״מ",
-        "profit": "רווח"
+        "profit": "רווח",
+        "packaging_pack": "אריזה ומשלוח למארז"
       },
       "profit_share": "הרווח הוא {pct}% מהמחיר.",
       "round_hint": "אפשר לעגל למחיר נוח.",
@@ -5948,7 +5955,9 @@
       "quote": {
         "unit": "הצעת מחיר: {price} ליחידה.",
         "event": "הצעת מחיר: {qty, plural, one {יחידה אחת} two {שתי יחידות} other {# יחידות}}, {price} ליחידה. סה״כ {total}.",
-        "vat_included": "המחיר כולל מע״מ."
+        "vat_included": "המחיר כולל מע״מ.",
+        "pack": "הצעת מחיר: {price} למארז של {pack}.",
+        "pack_event": "הצעת מחיר: {qty, plural, one {מארז אחד} two {שני מארזים} other {# מארזים}} של {pack}, {price} למארז. סה״כ {total}."
       },
       "invalid": "כתבו מספר בלבד, למשל 12 או 2.5.",
       "empty": "כדי לראות מחיר, מלאו כמה יחידות למכירה יוצאות מהכמות.",
@@ -5972,7 +5981,21 @@
         "ask_label": "שאלה או תיקון?",
         "ask_placeholder": "לדוגמה: המשלוח בעצם 100. או: כמה רווח מקובל לקינוחים?",
         "ask_send": "שלחו"
-      }
+      },
+      "fields_pack": {
+        "packaging": {
+          "label": "אריזה לכל מארז",
+          "helper": "הקופסה, המדבקה והסרט של מארז אחד."
+        },
+        "quantity": {
+          "label": "כמה מארזים בהזמנה",
+          "helper": "למשל 40 מארזים לאירוע."
+        }
+      },
+      "result_label_pack": "מחיר מומלץ למארז של {pack}",
+      "per_unit": "יחידה אחת: {price}",
+      "total_label_pack": "סה״כ ל{qty, plural, one {מארז אחד} two {שני מארזים} other {-# מארזים}}",
+      "summary_title_pack": "לאן הולך המחיר, למארז"
     },
     "index": {
       "meta_title": "מדריכים לבתי עסק",

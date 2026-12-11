@@ -5878,7 +5878,9 @@
         "packaging": "{packaging}₪ per unit",
         "packaging_event": "{packaging}₪ per unit + {delivery}₪ delivery",
         "waste": "waste {pct}%",
-        "fee": "card {pct}%"
+        "fee": "card {pct}%",
+        "packaging_pack": "Pack of {pack} · ₪{packaging} per pack",
+        "packaging_pack_event": "Pack of {pack} · ₪{packaging} per pack + ₪{delivery} delivery"
       },
       "fields": {
         "ingredients": {
@@ -5899,6 +5901,10 @@
         "hourlyRate": {
           "label": "Hourly wage",
           "helper": "What you would pay someone to do the work for you. Your own time costs money too."
+        },
+        "packSize": {
+          "label": "Units in a pack",
+          "helper": "1 if each unit is sold on its own. For example 6 muffins in a box."
         },
         "packaging": {
           "label": "Packaging per unit",
@@ -5944,7 +5950,8 @@
         "overhead": "Fixed costs",
         "fee": "Payment fee",
         "vat": "VAT",
-        "profit": "Profit"
+        "profit": "Profit",
+        "packaging_pack": "Packaging and delivery per pack"
       },
       "profit_share": "Profit is {pct}% of the price.",
       "round_hint": "Feel free to round to a convenient price.",
@@ -5955,7 +5962,9 @@
       "quote": {
         "unit": "Price quote: {price} per unit.",
         "event": "Price quote: {qty, plural, one {one unit} other {# units}}, {price} per unit. Total {total}.",
-        "vat_included": "Price includes VAT."
+        "vat_included": "Price includes VAT.",
+        "pack": "Quote: {price} for a pack of {pack}.",
+        "pack_event": "Quote: {qty, plural, one {one pack} other {# packs}} of {pack}, {price} per pack. Total {total}."
       },
       "invalid": "Numbers only, for example 12 or 2.5.",
       "empty": "To see a price, fill in how many units for sale it makes.",
@@ -5979,7 +5988,21 @@
         "ask_label": "A question or a fix?",
         "ask_placeholder": "For example: delivery is actually 100. Or: what profit is usual for desserts?",
         "ask_send": "Send"
-      }
+      },
+      "fields_pack": {
+        "packaging": {
+          "label": "Packaging per pack",
+          "helper": "The box, label and ribbon of one pack."
+        },
+        "quantity": {
+          "label": "Packs in the order",
+          "helper": "For example 40 packs for an event."
+        }
+      },
+      "result_label_pack": "Suggested price for a pack of {pack}",
+      "per_unit": "{price} per unit",
+      "total_label_pack": "Total for {qty, plural, one {one pack} other {# packs}}",
+      "summary_title_pack": "Where the price goes, per pack"
     },
     "index": {
       "meta_title": "Guides for businesses",

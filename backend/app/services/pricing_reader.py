@@ -49,6 +49,7 @@ NOW_KEYS = (
     "overhead_pct",
     "profit_pct",
     "fee_pct",
+    "pack_size",
 )
 # A number in the text: «1,500» is 1500, «2.5» and «0,5» are decimals.
 _NUMBER = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*")
@@ -65,7 +66,7 @@ PERCENT = {
     "profit_pct": 500.0,
     "fee_pct": 90.0,
 }
-COUNTS = {"units": 10000, "quantity": 100000, "minutes": 6000}
+COUNTS = {"units": 10000, "quantity": 100000, "minutes": 6000, "pack_size": 1000}
 
 _NUM = {"type": ["number", "null"]}
 SCHEMA: dict[str, object] = {
@@ -87,6 +88,7 @@ SCHEMA: dict[str, object] = {
         "fee_pct",
         "vat",
         "answer",
+        "pack_size",
     ],
     "properties": {
         "ingredient_items": {
@@ -117,6 +119,7 @@ SCHEMA: dict[str, object] = {
             ]
         },
         "answer": {"type": ["string", "null"]},
+        "pack_size": {"type": ["integer", "null"]},
     },
 }
 
@@ -127,7 +130,8 @@ _PROMPT = """The text below is from a small Israeli food business owner (usually
 - waste_pct: percent of units lost (broken, burnt, tasting), only if written.
 - minutes / hours: working time for one batch, in the unit the text uses (one of them, the other null).
 - hourly_rate: what she pays herself per hour, in shekels.
-- packaging: packaging cost per unit, in shekels.
+- pack_size: how many units are sold together in one box or pack («מארז של 6», «קופסה של 13»), only if written. Then packaging is the cost of one pack, and quantity counts packs.
+- packaging: packaging cost per unit (per pack when pack_size is set), in shekels.
 - quantity: how many units the order or event needs. When the text gives a range («200-250»), the larger number.
 - delivery: one delivery charge for the order, in shekels.
 - overhead_pct, profit_pct, fee_pct: percents for fixed costs, profit and card/payment fees, only if written.
@@ -293,7 +297,7 @@ def draft_from(data: dict[str, Any], text: str) -> dict[str, Any]:
     write, or one out of range, is null."""
     said = numbers_in(text)
     draft: dict[str, Any] = {"ingredients": _ingredients(data, said)}
-    for key in ("units", "quantity"):
+    for key in ("units", "quantity", "pack_size"):
         v = _backed(data.get(key), said, COUNTS[key])
         draft[key] = int(v) if v is not None and v >= 1 else None
     draft["minutes"] = _work_minutes(data, text, said)
