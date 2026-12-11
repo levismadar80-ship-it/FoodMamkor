@@ -533,6 +533,17 @@ came in eight sizes (20–48px) and only some dashboard pages had a back link.
 Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
 `<Heading level={1}>`; the allowance list only shrinks).
 
+**Breadcrumb on a computer, «→ חזרה» on a phone (MEH-4603, 11/12/2026).**
+`components/Breadcrumb.jsx` owns the rule for every page that uses it: the
+trail shows from `lg` up, and below `lg` it renders `HistoryBackLink`, which
+shows only when a page of the site is behind this one. A page that draws its
+own back link (business, event, experience, group buy) passes
+`phoneBack={false}`. Before this the rule lived in each caller's className, and
+the listing pages (`/producers`, favorites, the category, region, diet and
+holiday pages) and the group-buy page showed «בית › …» on a phone. NN/g and
+eBay's playbook keep the last level or two on a small screen; Baymard prefers a
+full trail, so this is a choice, not an industry consensus.
+
 **Section headings are text only; icons lead fact lines (MEH-3028, 13/11/2026).**
 No icon inside a `<SectionHeading>`, anywhere on the site. An icon marks one
 *kind* of fact on the line that states it, and goes through
