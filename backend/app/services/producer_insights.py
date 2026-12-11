@@ -450,10 +450,13 @@ def agent_appearances(
                 continue
             entry = by_family.setdefault(family, {"shown": 0, "opened": 0})
             entry[kind] += int(calls or 0)
-        assistants = sorted(
-            ({"name": name, **counts} for name, counts in by_family.items()),
-            key=lambda row: (-row["shown"], -row["opened"], row["name"]),
-        )
+        assistants: list[dict[str, Any]] = [
+            {"name": name, "shown": counts["shown"], "opened": counts["opened"]}
+            for name, counts in sorted(
+                by_family.items(),
+                key=lambda item: (-item[1]["shown"], -item[1]["opened"], item[0]),
+            )
+        ]
         out[label] = {
             "shown": sum(row["shown"] for row in assistants),
             "opened": sum(row["opened"] for row in assistants),
