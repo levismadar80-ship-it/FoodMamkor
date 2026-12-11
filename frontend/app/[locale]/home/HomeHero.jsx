@@ -2,7 +2,7 @@
 "use client";
 
 import FadeInSection from "@/components/FadeInSection";
-import { Crosshair } from "@phosphor-icons/react";
+import { Crosshair, Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
@@ -85,10 +85,13 @@ export const HERO_END_ID = "home-hero-end";
 // This does NOT spend MEH-1369's single-filled-primary slot: that invariant is
 // about the PRIMARY fill, which the circular submit still holds alone. A
 // neutral surface fill is not a primary one.
+// MEH-3080 (Sapir 11/12): with the search pill gone, two small pills under the
+// heading read as orphans. They are now the band's two ways in: equal halves
+// of one row, 48px tall, the same width as each other (critique + arrange).
 const CHIP_CLASS =
-  "inline-flex items-center gap-2 rounded-full bg-surface border border-border text-primary " +
-  "px-4 py-2.5 hover:bg-green-50 transition-colors duration-base ease-quart " +
-  "font-medium text-sm disabled:opacity-50 focus-ring shadow-sm";
+  "flex min-w-0 items-center justify-center gap-2 h-12 px-3 rounded-xl bg-surface text-primary " +
+  "hover:bg-green-50 transition-colors duration-base ease-quart " +
+  "font-semibold text-base disabled:opacity-50 focus-ring shadow-lg";
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -301,8 +304,9 @@ export function HomeHero({
           delay={0.34}
           ease={EASE_QUART}
           data-testid="hero-chips-row"
-          className="mt-6 px-4 md:px-12 flex flex-wrap items-center justify-center md:justify-start gap-2.5"
+          className="mt-6 px-4 md:px-12"
         >
+          <div className="grid grid-cols-2 gap-2 w-full max-w-md mx-auto md:mx-0">
           {/* MEH-41 geolocation — behaviour unchanged, chip styling only. */}
           <Pressable
             type="button"
@@ -310,8 +314,8 @@ export function HomeHero({
             disabled={geoLoading}
             className={CHIP_CLASS}
           >
-            {geoLoading ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
-            {geoLoading ? t("home.hero.searching") : t("home.hero.near_me")}
+            {geoLoading ? <ButtonSpinner size={20} /> : <Crosshair size={20} weight="bold" aria-hidden="true" className="shrink-0" />}
+            <span className="truncate">{geoLoading ? t("home.hero.searching") : t("home.hero.near_me")}</span>
           </Pressable>
 
           {/* MEH-1643: delivery-to-me. Two label states — with a saved user_city
@@ -326,10 +330,14 @@ export function HomeHero({
             data-testid="hero-delivery-cta"
             className={CHIP_CLASS}
           >
-            {userCity
-              ? t("home.hero.delivery_cta_city", { city: userCity })
-              : t("home.hero.delivery_cta")}
+            <Truck size={20} weight="bold" aria-hidden="true" className="shrink-0" />
+            <span className="truncate">
+              {userCity
+                ? t("home.hero.delivery_cta_city", { city: userCity })
+                : t("home.hero.delivery_cta")}
+            </span>
           </Pressable>
+          </div>
         </FadeInSection>
         {/* The render-blocking target (HERO_END_ID above): the last thing
             the band parses. Empty and hidden, it takes no space. */}

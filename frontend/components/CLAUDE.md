@@ -57,7 +57,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
 | A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
 | Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
-| The site's one search: a full-screen sheet on a phone, a panel from md, opened from the header on every page (not /producers, which has its own field) | `HeaderSearchSheet.jsx` (holds `HeroSearch.jsx`) | `Header.test.jsx`, `HomeHeroSearchZone.test.jsx` |
+| The site's one search: a full-screen sheet on a phone, a panel from md, opened from the header on every page (not /producers, which has its own field) | `HeaderSearchSheet.jsx` (holds `HeroSearch.jsx`) | `HomeHeroSearchZone` |
 | "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |

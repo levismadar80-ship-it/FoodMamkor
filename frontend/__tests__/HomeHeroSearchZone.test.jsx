@@ -124,8 +124,10 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     const row = screen.getByTestId("hero-chips-row");
     const chips = [...row.querySelectorAll("button")];
     expect(chips).toHaveLength(2);
+    // MEH-3080: the two are equal halves of one grid row (not loose pills).
+    expect(chips[0].parentElement.className).toMatch(/(^|\s)grid-cols-2(\s|$)/);
     for (const chip of chips) {
-      expect(chip.className).toContain("rounded-full");
+      expect(chip.className).toContain("rounded-xl");
       // MEH-1690: ghost-on-cream → surface fill, because the row moved onto the
       // scrim (primary green on rgb(28 26 23 / .88) is far under AA). What the
       // assertion actually protects is unchanged: ONE shared style, and no
