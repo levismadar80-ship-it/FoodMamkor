@@ -12,7 +12,7 @@ Does NOT: run Safari itself (same ViewGestureController, not the same app);
           tap with a finger (the swipe starts at the gesture's end).
 Related:  scripts/ios-sim/swipe_check.py (detector, Safari attempts),
           back_check.py (calls this first).
-History:  MEH-4167 (creation, 09/12).
+History:  MEH-4167 (creation, 09/12; warm-up and silent-launch cut, 11/12).
 """
 import glob
 import os
@@ -89,6 +89,71 @@ def launch_env(env, url, source=None):
     return merged
 
 
+# Seconds to wait for the app's first line (LOAD). On a freshly booted runner
+# simulator the first launches can hang without one line for minutes (runs
+# 48683900974 and 48704982309, 11/12: three sessions of 180-240 s each, then
+# the job's 20 minutes ran out); a working launch prints LOAD within seconds.
+SILENT_S = 45
+
+
+def launch(cmd, env, timeout, silent_s=None, stop_on_load=False):
+    """Run the app, return (its output, silent). silent = it printed no LOAD
+    line within silent_s, and was stopped then instead of at the timeout.
+    stop_on_load ends the run at the first LOAD (the warm-up)."""
+    import threading
+
+    silent_s = SILENT_S if silent_s is None else silent_s
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    lines = []
+    reader = threading.Thread(target=lambda: lines.extend(iter(proc.stdout.readline, "")), daemon=True)
+    reader.start()
+    start = time.monotonic()
+    silent = False
+    while proc.poll() is None:
+        now = time.monotonic() - start
+        loaded = any(" LOAD " in ln for ln in list(lines))
+        if stop_on_load and loaded:
+            break
+        if now > silent_s and not any(" LOAD " in ln for ln in list(lines)):
+            silent = True
+            break
+        if now > timeout:
+            break
+        time.sleep(0.5)
+    timed_out = proc.poll() is None and not (stop_on_load and not silent)
+    if proc.poll() is None:
+        proc.kill()
+        proc.wait()
+    reader.join(timeout=5)
+    out = "".join(lines)
+    if silent:
+        out += f"\nSWIPEHOST silent — no LOAD within {silent_s}s"
+    elif timed_out:
+        out += "\nSWIPEHOST timeout"
+    return out, silent
+
+
+def warm_up(udid, env, tries=3):
+    """Launch the app until it answers, before any recorded session. A launch
+    that stays silent twice gets a simulator reboot (11/12: the first launches
+    on a cold runner hung; later ones in the same job worked)."""
+    url = BASELINE[0]
+    cmd = ["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
+           udid, BUNDLE, url, "1", BASELINE[1], "plain"]
+    for attempt in range(1, tries + 1):
+        _, silent = launch(cmd, launch_env(env, url), SILENT_S, SILENT_S, stop_on_load=True)
+        subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE], env=env, capture_output=True)
+        if not silent:
+            print(f"swipe_host: app answered on warm-up launch {attempt}")
+            return True
+        print(f"swipe_host: warm-up launch {attempt} silent", file=sys.stderr)
+        if attempt == 2:
+            subprocess.run(["xcrun", "simctl", "shutdown", udid], env=env, capture_output=True)
+            subprocess.run(["xcrun", "simctl", "boot", udid], env=env, capture_output=True)
+            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], env=env, timeout=600, capture_output=True)
+    return False
+
+
 def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     """One launch: record, stream WebKit's swipe log, return (app log, frames)."""
     video = os.path.join(out, f"host-{name}.mp4")
@@ -104,15 +169,13 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
                            stdout=rec_log, stderr=subprocess.STDOUT, env=env)
     time.sleep(3)
     t_rec = time.monotonic()
-    try:
-        res = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
-                              udid, BUNDLE, url, str(rounds), selector, mode],
-                             capture_output=True, text=True, timeout=120 + rounds * 30,
-                             env=launch_env(env, url))
-        app_log = res.stdout + res.stderr
-    except subprocess.TimeoutExpired as exc:
-        app_log = (exc.stdout or b"").decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-        app_log += "\nSWIPEHOST timeout"
+    cmd = ["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
+           udid, BUNDLE, url, str(rounds), selector, mode]
+    app_log, silent = launch(cmd, launch_env(env, url), 120 + rounds * 30)
+    if silent:
+        # A launch the app never answered: try once more, in the same recording.
+        subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE], env=env, capture_output=True)
+        app_log, _ = launch(cmd, launch_env(env, url), 120 + rounds * 30)
     t_end = time.monotonic()
     time.sleep(2)
     rec.send_signal(2)
@@ -248,6 +311,7 @@ def ios26(out):
 def one_device(label, udid, env, app, origin, share, out, deadline=None):
     subprocess.run(["xcrun", "simctl", "ui", udid, "appearance", "dark"], env=env)
     subprocess.run(["xcrun", "simctl", "install", udid, app], env=env, check=True)
+    warm_up(udid, env)
     reports = []
     site = share or origin + "/producers"
     card = '[data-testid="producer-card"]'
