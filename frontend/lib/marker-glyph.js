@@ -6,7 +6,7 @@
  * Does NOT: pick WHICH glyph — that's styleForProducer in lib/map-categories.js;
  *           this only renders a given component to a cached SVG string.
  * Related:  components/MapComponent.jsx::createCategoryMarker (sole caller),
- *           components/HomepageMiniMap.jsx:64-67 (same renderToStaticMarkup path).
+ *           the former home mini-map (HomepageMiniMap, removed in MEH-3080) (same renderToStaticMarkup path).
  * History:  MEH-936 (extracted from MapComponent.jsx so the glyph path is unit-
  *           testable without importing the leaflet-heavy module; re-keyed the
  *           memo on the component reference instead of an iconName string).

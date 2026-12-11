@@ -22,7 +22,7 @@
  * Does NOT: gate the nav (lib/use-hub-nav-gate.js and the two per-hub hooks own
  *           that), own the /events hub tab row, or render a countdown — a group
  *           buy states its closing date and never "closes in N days".
- * Related:  components/HomepageMiniMapLazy.jsx (the near-viewport pattern this
+ * Related:  the former home mini-map (HomepageMiniMapLazy, removed in MEH-3080) (the near-viewport pattern this
  *           mirrors, MEH-2850 C), app/[locale]/home/HomeClient.jsx (the only
  *           consumer), app/[locale]/home/HomeCategoryGrid.jsx:61-67 (the
  *           eyebrow + gold-rule pattern this repeats).
@@ -74,7 +74,7 @@ import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
 
 export { WHATS_ON_MAX_CARDS };
 
-/** One phone screen of warning, as HomepageMiniMapLazy uses for the map. */
+/** One phone screen of warning, as the former home mini-map (HomepageMiniMapLazy, removed in MEH-3080) uses for the map. */
 export const WHATS_ON_PRELOAD_MARGIN = "600px 0px";
 // MEH-4110: the cards-per-row cap and the pilot flag moved, with the feed
 // paths, to lib/whats-on-feeds.js.

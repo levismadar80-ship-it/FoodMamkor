@@ -219,8 +219,8 @@ export default function HomeClient({
       {/* MEH-3080 (Sapir 11/12): no mini-map on home. «הצגה במפה» beside the
           businesses heading (it carries the active filters) and the «מפה» tab
           are the ways into the map, as Airbnb's "Show map"; a third entry here
-          repeated them. Sections are never reordered with CSS
-          (__tests__/VisualOrderGuard.test.js). */}
+          repeated them. Sections are never reordered with CSS (no `order-last`,
+          __tests__/VisualOrderGuard.test.js). */}
 
       {/* =========================
           MEET A PRODUCER (P5 §10 · MEH-542) — fed by the first is_recommended

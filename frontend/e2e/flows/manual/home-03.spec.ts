@@ -102,7 +102,7 @@ test.beforeAll(() => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-607)", () => {
+test.describe("manual › home sections + trust band (MEH-604 · MEH-607; mini-map removed MEH-3080)", () => {
   // MEH-2979: Thu 18:00 → Fri 14:00 Israel the friday-delivery-strip mounts
   // between the hero and the trust band (lib/friday-mode.js). It shifted the
   // trust band by 219px against the 60px budget (:2383) and appeared on one

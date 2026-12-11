@@ -674,10 +674,9 @@ test.describe("Visual parity — MEH-991", () => {
     await expectCopy(page, "home.location.near_me");
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
-      // Live data: featured grid + events preview + homepage mini-map.
+      // Live data: featured grid + events preview (the mini-map left home in MEH-3080).
       mask: [
         page.locator("#producers-grid"),
-        page.locator(".leaflet-container"),
         page.locator('[data-testid="producer-card"]'),
       ],
     });
