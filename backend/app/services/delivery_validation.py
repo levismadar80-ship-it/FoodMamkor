@@ -53,7 +53,7 @@ LOCATION_MODE_DETAIL = {
 # dashboard.producer.delivery.errors.market_stand_required.
 MARKET_STAND_REQUIRED_DETAIL = {
     "code": "market_stand_required",
-    "message": "כדי למכור רק בדוכן בשוק, הוסיפו קודם דוכן ב«מיקומים», בסוג המיקום «דוכן שוק»",
+    "message": "כדי למכור רק בשוק, הוסיפו קודם ב«מיקומים» מיקום מהסוג «דוכן שוק»",
     "params": {},
 }
 

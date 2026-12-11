@@ -459,7 +459,7 @@ same validation and duplicate checks run.
   logo, categories and delivery rows.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
   <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
-  in the save's own transaction (`admin_audit.add`), so the change and its
+  in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
   row commit together; a preview adds none.
   One budget of 60 applied writes an hour per connection.
 - Nothing here publishes, deletes, or sends an email or a message.

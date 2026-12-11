@@ -2,6 +2,7 @@
 
 Revision ID: 654539e3d1c9
 Revises: e7c1a5d9b3f2
+Re-chained in merge train 9 (11/12/2026): was fc48a0f70c23 (on its branch), so one head.
 Create Date: 2026-12-08 12:00:00.000000+00:00
 
 MEH-4423 (business types, T9; audit item 5 of
