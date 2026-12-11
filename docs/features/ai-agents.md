@@ -60,7 +60,7 @@
 * `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
-* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109).
+* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109). מאז 11/12 (MEH-4610) גם לכל בית עסק: כמה פעמים עוזר הציג אותו ב-`search_businesses` או פתח אותו ב-`get_business`, לטבלה `producer_agent_daily`, לכרטיס של בעל העסק «עוזרי AI הציגו אתכם».
 
 **Flags.** אין.
 

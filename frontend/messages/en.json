@@ -6989,8 +6989,102 @@
           "title": "Willing to host a pickup point",
           "sub": "People who ticked “happy to host” when they signed up for updates. You can reach them by email."
         },
-        "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days",
-        "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})"
+        "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})",
+        "suggestions": {
+          "title": "Suggestions for you",
+          "no_contacts": {
+            "text": "{views} people opened your page in the last 30 days, and nobody has contacted you yet. Check that your WhatsApp number is there and correct.",
+            "action": "Check your details"
+          },
+          "search_few_clicks": {
+            "text": "People searched “{term}” and you appeared {shown} times, but almost nobody opened your page. A clear main photo and a line saying what you sell help.",
+            "action": "Edit your page"
+          },
+          "ai_not_opened": {
+            "text": "AI assistants showed you {shown} times without asking for your full details. A full description, with your products and hours, helps them recommend you.",
+            "action": "Complete your description"
+          },
+          "share_link": {
+            "text": "No visit has come from a link you shared yet. Sharing your page in a WhatsApp status or group brings new visitors.",
+            "action": "Share your page"
+          },
+          "ask_reviews": {
+            "text": "{contacts} people contacted you this month, and you have no reviews yet. You can ask them to write a few words.",
+            "action": "Ask for a review"
+          }
+        },
+        "traffic_sources": {
+          "title": "Where your visitors came from",
+          "tooltip": "How many different visitors reached the page from each place. Someone who came from two places on the same day counts in both, so there is no total. Direct means a typed address, a bookmark, or an app that does not say where the visit came from.",
+          "window_30d": "Last 30 days",
+          "empty": "No visits yet. When someone opens the page, where they came from shows here.",
+          "groups": {
+            "site": "Brought by Mehamakor",
+            "owner": "From your links",
+            "outside": "From outside"
+          },
+          "rows": {
+            "search": "Search on the site",
+            "site_pages": "Other pages on the site",
+            "share": "Links you shared",
+            "qr": "QR code scans",
+            "google": "Google search",
+            "ai": "AI assistants like ChatGPT",
+            "social": "WhatsApp, Instagram and Facebook",
+            "email": "Links in email",
+            "other_site": "Other sites",
+            "direct": "Direct"
+          }
+        },
+        "agent_appearances": {
+          "title": "AI assistants showed you",
+          "tooltip": "AI assistants such as ChatGPT and Claude search Mehamakor for people. This shows how often your business appeared in their results and how often they asked for your full details. Tests and automated scripts are not counted.",
+          "shown": "Appeared in results",
+          "opened": "Asked for full details",
+          "by_assistant": "By assistant",
+          "other": "Other assistants",
+          "opened_count": "{count, plural, one {Full details opened once} other {Full details opened # times}}",
+          "empty": "No AI assistant has shown you yet. When an assistant like ChatGPT shows you to someone, it will appear here."
+        },
+        "agent_gaps": {
+          "title": "Questions AI assistants find no answer to",
+          "intro": "When someone asks about a business like yours, these are the things your page doesn't say yet.",
+          "intro_opened": "{count, plural, one {In the last 30 days your details were requested once, and these things weren't on your page.} other {In the last 30 days your details were requested # times, and these things weren't on your page.}}",
+          "action": "Fill them in",
+          "hours": {
+            "question": "When are you open?",
+            "missing": "No opening or ordering hours."
+          },
+          "delivery": {
+            "question": "How do I get the food?",
+            "missing": "Nothing says whether you deliver, offer pickup or have a shop."
+          },
+          "products": {
+            "question": "Which products do you have?",
+            "missing": "No products on your page."
+          },
+          "prices": {
+            "question": "What are your prices?",
+            "missing": "No product has a price."
+          },
+          "kashrut": {
+            "question": "Do you have a kashrut certificate?",
+            "missing": "You haven't said whether you do."
+          },
+          "story": {
+            "question": "Who are you and what makes you special?",
+            "missing": "Your description is very short."
+          }
+        },
+        "search_terms": {
+          "title": "What people searched when they found you",
+          "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",
+          "this_month": "This month",
+          "last_month": "Last month",
+          "funnel": "Shown {shown} times · {clicked} opened your page · {contacted} contacted you",
+          "rare": "Fewer than 5 searches",
+          "empty": "No site search has shown you this month yet. When someone searches and finds you, it will appear here."
+        }
       },
       "questions": {
         "title": "Questions customers ask businesses like yours",

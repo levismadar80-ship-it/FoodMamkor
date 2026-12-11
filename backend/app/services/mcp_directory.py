@@ -13,13 +13,15 @@ History:  MEH-2109 (creation).
 """
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
+from app.services import agent_usage  # MEH-4610
 from app.services.mcp_paging import cursor_of, next_cursor, next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
@@ -219,6 +221,8 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
+    # MEH-4610: each business on this page was shown to an assistant.
+    agent_usage.record_producers(agent_usage.SHOWN, (cast(UUID, p.id) for p in rows))
     return {
         "total": total,
         "returned": len(results),
@@ -279,6 +283,13 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """One approved business: what it sells, where, how to reach it."""
     _reject_unknown(arguments, frozenset({"slug"}))
     producer = business_by_slug(db, arguments)
+    agent_usage.record_producers(agent_usage.OPENED, (producer.id,))  # MEH-4610
+    return business_card(db, producer)
+
+
+def business_card(db: Session, producer: Any) -> dict[str, Any]:
+    """What get_business answers for one business, counting nothing. MEH-4616:
+    the owner's «שאלות שעוזרי AI לא מוצאים להן תשובה» reads the same card."""
     detail = detail_payload(db, producer)
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)

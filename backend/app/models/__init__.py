@@ -54,6 +54,11 @@ from app.models.models import (
     StaticPage,
     User,
 )
+# MEH-4610: from analytics directly — models.py is at the file-size cap.
+from app.models.analytics import (  # noqa: E402
+    ProducerAgentDaily,
+    ProducerSearchTermMonthly,  # MEH-4613
+)
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
     PRODUCT_ORDER_FULFILMENTS,
@@ -138,6 +143,8 @@ __all__ = [
     "ProducerPageView",
     "ProducerAnalyticsDaily",
     "AgentUsageDaily",
+    "ProducerAgentDaily",
+    "ProducerSearchTermMonthly",
     "ProducerWhatsAppClick",
     "OutreachLead",
     "PhoneOtpToken",

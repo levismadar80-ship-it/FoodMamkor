@@ -243,8 +243,8 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const locale = useLocale();
@@ -323,7 +323,12 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
 
   const baseHref = producerPath(producer);
-  const producerHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  // MEH-4613: the search that showed this card, read back by contact-tracking
+  // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
+  const producerHref = searchTerm
+    ? `${taggedHref}${taggedHref.includes("?") ? "&" : "?"}st=${encodeURIComponent(searchTerm.trim().slice(0, 60))}`
+    : taggedHref;
 
   const firstCategory = producer.categories?.[0];
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;

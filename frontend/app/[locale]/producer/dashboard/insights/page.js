@@ -37,7 +37,11 @@ import { SITE_URL } from "@/lib/env";
 import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
-import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
+import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
+import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
+import SearchTermsCard from "@/components/producer/SearchTermsCard";
+import SuggestionsCard from "@/components/producer/SuggestionsCard";
+import AiGapsCard from "@/components/producer/AiGapsCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -204,8 +208,11 @@ function DeepAnalyticsSection({ analytics, profile }) {
     coverage_requests = [],
     // MEH-2674: same defence for a pre-MEH-2673 payload.
     pickup_hosts = [],
-    // MEH-3331: absent on a pre-MEH-3331 payload → the line stays hidden.
-    share_visits,
+    // MEH-4609: absent on an older payload → the card stays hidden.
+    traffic_sources,
+    agent_appearances,
+    search_terms,
+    agent_gaps,
     // Absent on an older payload → the line stays hidden.
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
@@ -275,10 +282,20 @@ function DeepAnalyticsSection({ analytics, profile }) {
           tooltip={t("windowed.contact_clicks_tooltip")}
         />
       </div>
-      {/* MEH-3331: visits from links she shared — 30 days, hidden at 0. */}
-      <ShareVisitsLine windows={share_visits} />
       <GroupBuyJoinsLine joins={group_buy_joins_30d} />
       </div>
+
+      {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
+      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
+
+      {/* MEH-4609: where the visits came from, for the same period (30 days
+          under «הכל»: raw views are kept 90 days). Under the numbers, above
+          the audience cards. Holds the shared-links count ShareVisitsLine
+          used to show alone. */}
+      <TrafficSourcesCard sources={traffic_sources} period={period} />
+      <AiAppearancesCard appearances={agent_appearances} period={period} />
+      <AiGapsCard gaps={agent_gaps} opened={agent_appearances?.last_30d?.opened ?? 0} />
+      <SearchTermsCard terms={search_terms} />
 
       {/* Row 2: static cards (followers, reviews) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
