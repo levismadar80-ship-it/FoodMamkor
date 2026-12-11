@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from joserfc import jwt as jose_jwt
+from sqlalchemy.orm import object_session
 
 from conftest import (
     SUBMIT_READY_IMAGE,
@@ -22,8 +23,6 @@ from app.auth import _jwt_key, create_producer_claim_token
 from app.config import settings
 from app.constants import LICENSE_REQUIRED_CATEGORIES
 from app.models import Producer
-from sqlalchemy.orm import object_session
-
 from app.services.share_links import mint_share_code, resolve_share_code
 from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 
@@ -77,7 +76,6 @@ def _forged(
     *,
     scope=OLD_JWT_SCOPE,
     exp_delta=timedelta(days=1),
-    with_exp=True,
 ):
     now = datetime.now(timezone.utc)
     payload = {
@@ -85,8 +83,7 @@ def _forged(
         "iat": int(now.timestamp()),
         "scope": scope,
     }
-    if with_exp:
-        payload["exp"] = now + exp_delta
+    payload["exp"] = now + exp_delta
     return jose_jwt.encode({"alg": settings.algorithm}, payload, _jwt_key())
 
 
@@ -149,7 +146,9 @@ def test_the_draft_stays_404_on_the_public_route(client, db):
 
 
 def test_read_refused_for_a_claim_token(client, db):
-    """A claim link is not a preview link (scope)."""
+    """A claim JWT is not a preview link. (Since MEH-4072 any JWT-shaped token
+    is refused by shape before scope is read; the scope split between codes is
+    held by the claim_scope case in tests/test_meh3896_share_links.py.)"""
     p = _draft(db)
     claim = create_producer_claim_token(p.id)[0]
     assert client.get(_read(claim)).status_code == 404
@@ -163,12 +162,6 @@ def test_a_preview_token_cannot_claim(client, db):
     assert r.status_code == 404
 
 
-def test_read_refused_for_an_expired_token(client, db):
-    p = _draft(db)
-    assert (
-        client.get(_read(_forged(p.id, exp_delta=timedelta(seconds=-5)))).status_code
-        == 404
-    )
 
 
 def test_read_refused_for_an_old_jwt_link_that_has_not_expired(client, db):
@@ -178,11 +171,6 @@ def test_read_refused_for_an_old_jwt_link_that_has_not_expired(client, db):
     assert client.get(_read(_forged(p.id))).status_code == 404
     # Control: the same draft opens through a live code.
     assert client.get(_read(_token(p))).status_code == 200
-
-
-def test_read_refused_for_a_token_without_exp(client, db):
-    p = _draft(db)
-    assert client.get(_read(_forged(p.id, with_exp=False))).status_code == 404
 
 
 def test_read_refused_for_garbage(client, db):

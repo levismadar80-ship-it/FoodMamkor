@@ -74,7 +74,7 @@ from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_count,
 )
-from app.services.share_links import link_producer_id, mint_share_code
+from app.services.share_links import mint_share_code, resolve_share_code
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger("producer_draft_preview")
@@ -152,25 +152,18 @@ def create_preview_link(
     )
 
 
-def _no_jwt(_token: str) -> None:
-    """The JWT era of the preview link is over (MEH-4072): no token of that
-    shape opens a draft any more."""
-    return None
-
-
 def _draft_from_link(db: Session, token: str, *, with_page: bool) -> Producer:
     """The ownerless draft a preview link points at, or the one 404 for every
     dead link (expired, published, claimed, deleted, mistyped)."""
     # 2048 mirrors ProducerClaimRequest.token: far above a real token, and it
-    # stops a huge path segment from reaching the decoder.
+    # keeps a huge path segment away from the lookup.
     # MEH-3896: a short code. The old JWT links stopped being minted when
     # MEH-3896 reached production (27/11/2026) and lived 14 days, so MEH-4072
-    # removed their decoder: a JWT-shaped token now resolves to nothing and
-    # gets the same 404 as any other dead link.
+    # removed their decoder: resolve_share_code checks the shape, so a
+    # JWT-shaped token resolves to nothing and gets the same 404 as any other
+    # dead link.
     producer_id = (
-        link_producer_id(db, token, "draft_preview", _no_jwt)
-        if len(token) <= 2048
-        else None
+        resolve_share_code(db, token, "draft_preview") if len(token) <= 2048 else None
     )
     query = db.query(Producer)
     if with_page:
