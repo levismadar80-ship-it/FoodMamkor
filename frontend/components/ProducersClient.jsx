@@ -56,6 +56,7 @@ import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
+import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -1364,23 +1365,6 @@ export default function ProducersClient({
       <BackToTop />
     </>
   );
-}
-
-/**
- * MEH-4562: the query in X-Corrected-Query, decoded (the backend
- * percent-encodes it: a header is Latin-1 and the query is Hebrew); null when
- * absent or unreadable.
- * @param {Record<string, string> | undefined} headers
- * @returns {string | null}
- */
-export function readCorrectedQuery(headers) {
-  const raw = headers?.["x-corrected-query"];
-  if (!raw) return null;
-  try {
-    return decodeURIComponent(raw) || null;
-  } catch {
-    return null;
-  }
 }
 
 export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {

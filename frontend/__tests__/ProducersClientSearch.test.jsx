@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import ProducersClient, { readCorrectedQuery } from "@/components/ProducersClient";
+import ProducersClient from "@/components/ProducersClient";
+import { readCorrectedQuery } from "@/lib/corrected-query";
 import api from "@/lib/api";
 
 // MEH-830: characterization for the /producers free-text search (MEH-820 #1164),
