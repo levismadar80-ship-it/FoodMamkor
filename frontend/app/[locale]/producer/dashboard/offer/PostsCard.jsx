@@ -37,8 +37,8 @@ import Textarea from "@/components/ui/Textarea";
 // Mirrors backend POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py). The server enforces both; these only drive the counter and the
 // full-list note.
-export const POST_MAX_CHARS = 300;
-export const MAX_LIVE_POSTS = 10;
+const POST_MAX_CHARS = 300;
+const MAX_LIVE_POSTS = 10;
 // Mirrors POST_DURATION_DAYS: a closed list, so the form is three buttons and
 // not a date picker (Sapir 10/12: «קל לכל בית עסק»).
 const DURATIONS = /** @type {const} */ ([7, 30, 90]);
