@@ -200,6 +200,10 @@ files = [
     "app/services/owner_email_prefs.py",  # notifications audit 10/12
     "app/routers/owner_email_unsubscribe.py",  # notifications audit 10/12
     "app/models/producer_notifications.py",  # notifications audit 10/12
+    "app/models/producer_posts.py",  # MEH-4569
+    "app/schemas/producer_posts.py",  # MEH-4569
+    "app/services/producer_posts.py",  # MEH-4569
+    "app/routers/producer_posts.py",  # MEH-4569
     "app/market.py",  # MEH-4444
     "app/services/catalog_sources.py",  # ADR-044 phase 2
     "app/routers/catalog_connections.py",  # ADR-044 phase 2

@@ -230,6 +230,8 @@ class AlertPrefsIn(BaseModel):
     notify_new_group_buy: bool = True
     # MEH-3117: new_rescue alert type; defaults to on like the siblings.
     notify_new_rescue: bool = True
+    # MEH-4569: new_post alert type (an update the business wrote).
+    notify_new_post: bool = True
     whatsapp_opt_in: bool = False
     push_subscription: dict[str, Any] | None = None
 
@@ -242,6 +244,7 @@ class AlertPrefsOut(BaseModel):
     notify_new_recipe: bool
     notify_new_group_buy: bool
     notify_new_rescue: bool
+    notify_new_post: bool
     whatsapp_opt_in: bool
     has_push: bool
 

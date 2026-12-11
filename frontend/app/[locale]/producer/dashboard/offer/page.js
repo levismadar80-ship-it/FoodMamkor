@@ -3,11 +3,13 @@
 
 /**
  * Module:   producer/dashboard/offer/page
- * Purpose:  «הטבה» — the business's one offer to customers (OffersCard), on a
- *           page of its own reached from «כלים» › «להציע ללקוחות», beside
- *           events, group buys and surprise bags.
- * Touches:  GET /producers/me (the profile the card reads); the card itself
- *           saves `active_offer` on PUT /producers/me.
+ * Purpose:  «עדכונים והטבות» — the updates a business writes on its page
+ *           (PostsCard, MEH-4569) on top, and its one offer to customers
+ *           (OffersCard) below, on a page of its own reached from «כלים» ›
+ *           «להציע ללקוחות», beside events, group buys and surprise bags.
+ * Touches:  GET /producers/me (the profile the cards read); OffersCard
+ *           saves `active_offer` on PUT /producers/me; PostsCard reads and
+ *           writes /producers/me/posts itself.
  * Does NOT: own the form — that is edit/cards/OffersCard.jsx, unchanged and
  *           still exported from edit/cards.jsx. Render the public badge
  *           (components/OfferBadge.jsx).
@@ -15,7 +17,11 @@
  *           (`offer` → dashboard.home "tools").
  * History:  MEH-3785 (moved out of עריכה › מוצרים ומחירים; Shopify keeps
  *           discounts in their own admin section, apart from products; the
- *           unsaved-edit guard came with it, hooks/useUnsavedGuard.js).
+ *           unsaved-edit guard came with it, hooks/useUnsavedGuard.js) ·
+ *           MEH-4569 (one entry for updates and the offer, like Google
+ *           Business Profile's one «Add update» button with Update/Offer
+ *           types; the data stays in two tables because only the offer shows
+ *           on cards and the map).
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -26,6 +32,7 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import { OffersCard } from "../edit/cards/OffersCard";
+import { PostsCard } from "./PostsCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import PageHeader from "@/components/ui/PageHeader";
 
@@ -53,6 +60,7 @@ export default function ProducerDashboardOfferPage() {
   const router = useRouter();
   const t = useTranslations("dashboard.producer");
   const tOffer = useTranslations("producer.offer");
+  const tPosts = useTranslations("producer.posts");
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const { user, authLoading, profile, setProfile, error, retry } = useProfile();
 
@@ -67,15 +75,20 @@ export default function ProducerDashboardOfferPage() {
 
   // The card reports an unsaved edit; leaving with one asks first, as the
   // edit tab did when the card lived there (MEH-1100, review of MEH-3785).
-  const [dirty, setDirty] = useState(false);
-  const reportDirty = useCallback((/** @type {string} */ _key, /** @type {boolean} */ isDirty) => setDirty(isDirty), []);
-  useUnsavedGuard(dirty, t("unsaved_guard.confirm"));
+  // MEH-4569: two cards now, so the guard holds while either is dirty.
+  const [dirtyKeys, setDirtyKeys] = useState(/** @type {Record<string, boolean>} */ ({}));
+  const reportDirty = useCallback(
+    (/** @type {string} */ key, /** @type {boolean} */ isDirty) =>
+      setDirtyKeys((prev) => (Boolean(prev[key]) === isDirty ? prev : { ...prev, [key]: isDirty })),
+    [],
+  );
+  useUnsavedGuard(Object.values(dirtyKeys).some(Boolean), t("unsaved_guard.confirm"));
 
   if (authLoading || !user || user.role !== "producer") return null;
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="offer-page">
-      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tOffer("card_title")} />
+      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tPosts("page_title")} />
       {error && (
         <div role="alert" data-testid="offer-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
@@ -86,7 +99,13 @@ export default function ProducerDashboardOfferPage() {
       )}
       {!error && !profile && <p className="text-center text-fg-muted py-6">{t("loading_data")}</p>}
       {profile && profile.kind !== "organizer" && (
+        <div className="bg-surface border border-border rounded-lg p-5 mb-4">
+          <PostsCard approved={profile.status === "approved"} reportDirty={reportDirty} />
+        </div>
+      )}
+      {profile && profile.kind !== "organizer" && (
         <div className="bg-surface border border-border rounded-lg p-5">
+          <h2 className="font-headline-md text-lg font-bold mb-3">{tOffer("card_title")}</h2>
           <OffersCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}

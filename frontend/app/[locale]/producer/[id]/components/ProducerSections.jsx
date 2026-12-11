@@ -31,6 +31,7 @@ import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import OwnerCard from "./OwnerCard";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
+import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
 import { ProducerHoursSection } from "./OrderWindowStrip";
@@ -405,6 +406,10 @@ export default function ProducerSections({
           its own section here, in the same place. Self-gates: null only when
           there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
       {!producer.description && <OwnerCard producer={producer} />}
+
+      {/* MEH-4569: «עדכונים מבית העסק» — the newest update above the products,
+          older ones folded. Self-gates: nothing when there are none. */}
+      <ProducerPosts posts={producer.posts} />
 
       {/* Products (premium only) + the signature product at the top.
           MEH-1146 chunk B: the section also renders when only the signature

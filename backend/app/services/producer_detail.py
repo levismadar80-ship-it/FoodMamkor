@@ -28,6 +28,7 @@ from app.schemas.schemas import KashrutCertRef, ProducerDetailOut
 from app.services import retired_slugs  # MEH-2534
 from app.services.cert_badges import attach_page_badges
 from app.services.kashrut_cert_proxy import servable_kashrut_certs
+from app.services.producer_posts import public_posts  # MEH-4569
 from app.services.producer_listing import is_business, is_business_row
 from app.services import order_places  # MEH-4198
 from app.services.next_handover import attach_upcoming  # MEH-4166
@@ -157,4 +158,5 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
         KashrutCertRef(badge_code=c.badge_code)
         for c in servable_kashrut_certs(db, producer)
     ]
+    result.posts = public_posts(db, producer.id)  # MEH-4569
     return result

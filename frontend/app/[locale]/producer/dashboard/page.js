@@ -829,8 +829,10 @@ export default function ProducerDashboardPage() {
           orders (ADR-036). */}
       {/* MEH-3079: approved only. A pending business saw a locked switch it
           could not use or understand (new-business walkthrough 18/11). */}
+      {/* MEH-4569: id="availability" so «מצב חופשה» in the updates card
+          (offer/PostsCard.jsx) can link here. */}
       {!isOrganizer && isApproved && (
-      <div className="bg-surface border border-border rounded-lg p-6 mb-8">
+      <div id="availability" className="bg-surface border border-border rounded-lg p-6 mb-8 scroll-mt-20">
         <p className="text-sm uppercase tracking-wider text-fg-muted mb-1">
           <span id="availability-heading">{t("availability.heading")}</span>
         </p>

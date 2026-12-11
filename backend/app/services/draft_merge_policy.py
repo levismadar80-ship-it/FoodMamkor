@@ -234,6 +234,7 @@ APPEND_TABLES = frozenset(
         "events",
         "group_buys",
         "producer_recipes",
+        "producer_posts",  # MEH-4569: her page updates join the draft's
         "kashrut_badge_requests",
         "producer_name_change_requests",
         "category_requests",

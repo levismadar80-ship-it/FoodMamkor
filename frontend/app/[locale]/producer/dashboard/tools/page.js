@@ -72,7 +72,7 @@ export default function ProducerDashboardToolsPage() {
   const tFeat = useTranslations("business_features.items");
   const tNav = useTranslations("nav");
   // MEH-3669: «קבוצת רכישה» already lives here; reuse it (messages-hygiene-guard).
-  const tOffer = useTranslations("producer.offer");
+  const tPosts = useTranslations("producer.posts");
   const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState(null);
   // MEH-1777: a rejected fetch used to leave `data` null forever, and
@@ -219,12 +219,14 @@ export default function ProducerDashboardToolsPage() {
                 other thing offered to customers is here (Shopify keeps
                 discounts apart from products). No lock line: the offer saves
                 on PUT /producers/me, open before approval like every edit
-                card. Never an organizer — she had no products group either. */}
+                card. Never an organizer — she had no products group either.
+                MEH-4569: the same page now carries the business's updates on
+                top, so the tile is «עדכונים והטבות». */}
             {!isOrganizer && (
               <Link href="/producer/dashboard/offer" data-testid="tools-offer-tile" className={CARD}>
                 <Tag size={24} className="text-primary mb-2" aria-hidden="true" />
-                <p className="font-headline-md text-lg font-bold mb-1">{tOffer("card_title")}</p>
-                <p className="text-sm text-fg-muted">{tFeat("offer.label")}</p>
+                <p className="font-headline-md text-lg font-bold mb-1">{tPosts("page_title")}</p>
+                <p className="text-sm text-fg-muted">{tPosts("tile_sub")}</p>
               </Link>
             )}
           </div>
