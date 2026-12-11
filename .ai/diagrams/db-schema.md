@@ -842,6 +842,12 @@ erDiagram
 > widened to `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`,
 > so a business sold only through other stores is storable. New column, no new table.
 
+> **MEH-4423 market stand (migration `654539e3d1c9`):** `producers.sells_at_markets`
+> (`BOOLEAN NOT NULL DEFAULT false`) — the business sells at a market stand; the
+> stands are `producer_locations` rows of kind `market_stand`. `producer_location_mode`
+> is widened again to `… OR cardinality(partner_stores) > 0 OR sells_at_markets`, so a
+> stand-only business is storable. New column, no new table.
+
 ## 4. Analytics + marketing
 
 ```mermaid

@@ -541,6 +541,7 @@ producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
+producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page

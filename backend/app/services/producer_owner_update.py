@@ -431,6 +431,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-3977: «נמכר דרך חנויות אחרות» — names normalised in
         # schemas/partner_stores.py, effective state in ensure_location_mode.
         "partner_stores",
+        # MEH-4423: «דוכן בשוק» — the owner's own declaration; effective state
+        # in ensure_location_mode, the last stand guarded on delete.
+        "sells_at_markets",
         # MEH-4379: «המטבח שלכם». The owner's own declaration; public outputs
         # show it only beside admin-verified kashrut, so no re-review.
         "kashrut_dairy",

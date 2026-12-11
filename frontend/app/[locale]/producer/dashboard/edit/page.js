@@ -242,6 +242,7 @@ function EditPageInner() {
   const tName = useTranslations("dashboard.producer.name_change");
   const tProducts = useTranslations("settings.products");
   const tLoc = useTranslations("settings.locations");
+  const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
   // MEH-3788: «ספרו לנו על העסק» is for a page that is still empty (no
@@ -602,7 +603,8 @@ function EditPageInner() {
     delivery:
       profile.has_physical_location !== false ||
       Boolean(profile.offers_delivery) ||
-      (profile.partner_stores || []).length > 0, // MEH-3977
+      (profile.partner_stores || []).length > 0 || // MEH-3977
+      Boolean(profile.sells_at_markets), // MEH-4423: «דוכן בשוק» answers it too
     // MEH-1544: opt-in field — "filled" means at least one day accepts orders.
     orderWindow: Object.keys(profile.order_window || {}).length > 0,
     // MEH-2264: "filled" = at least one override still ahead. Clock-derived,
@@ -1081,6 +1083,8 @@ function EditPageInner() {
               profile.offers_delivery ? tAcc("delivery_mode_delivery") : null,
               // MEH-3977: «נמכר דרך חנויות אחרות».
               (profile.partner_stores || []).length > 0 ? tAcc("delivery_mode_partner_stores") : null,
+              // MEH-4423: «דוכן בשוק» — the box's own label, not a second copy.
+              profile.sells_at_markets ? tStands("field_label") : null,
             ]
               .filter(Boolean)
               .join(" · ") || tAcc("delivery_none")

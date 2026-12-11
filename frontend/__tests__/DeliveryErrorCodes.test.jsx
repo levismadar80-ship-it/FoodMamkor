@@ -78,7 +78,8 @@ describe("makeDeliveryCodeResolver", () => {
   });
 
   it("the code set is exactly the server's codes", () => {
-    expect(CODES).toHaveLength(3);
+    // Four since MEH-4423: market_stand_required (stand-only, no stand row).
+    expect(CODES).toHaveLength(4);
     expect([...DELIVERY_ERROR_CODES].sort()).toEqual([...CODES].sort());
   });
 });

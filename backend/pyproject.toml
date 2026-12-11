@@ -289,6 +289,7 @@ files = [
     "app/schemas/product_restock.py",
     "app/services/own_page_link.py",  # MEH-3999
     "app/schemas/partner_stores.py",
+    "app/schemas/market_stands.py",  # MEH-4423
     "app/routers/partner_stores.py",  # MEH-4272
     "app/services/dietary_scope_conflict.py",  # MEH-3982
     "app/schemas/payment_link.py",
