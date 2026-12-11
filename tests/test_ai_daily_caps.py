@@ -74,6 +74,10 @@ NOT_GENERATION = {
     "app.services.moderation_common": "moderation on save (shared helper)",
     "app.services.producer_risk": "moderation on save",
     "app.routers.reviews": "moderation of a review / reply on save",
+    # MEH-3034: the check of a review photo before it is stored. Sign-in
+    # required, 15/hour (REVIEW_PHOTO_LIMIT); a full ceiling must not wave an
+    # unchecked photo through, so it stays out of the ceiling like the text.
+    "app.services.review_photos": "moderation of a review photo on upload",
     # Visitor chat: no business to key on; per-IP 10/min + 30/hour, the
     # global daily ceiling is MEH-3498.
     "app.routers.chat": "visitor chat, global ceiling MEH-3498",
@@ -206,6 +210,7 @@ BUDGET_EXEMPT = {
     "app.services.moderation_common": "moderation on save",
     "app.services.producer_risk": "moderation on save",
     "app.routers.reviews": "moderation on save",
+    "app.services.review_photos": "moderation of a review photo on upload (MEH-3034)",
     "app.services.chat_intent_router": "spent by its caller, routers/chat.py _live_data_context",
 }
 

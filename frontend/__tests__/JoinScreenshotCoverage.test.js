@@ -53,6 +53,9 @@ function mappedIds() {
  * manufacture honestly (demand_cities, drop_point_hosts, completeness).
  */
 const NO_VISUAL = new Set([
+  // MEH-4271: the demo business has no approved praise screenshot to shoot,
+  // and an invented customer message would be a fabricated testimonial.
+  "testimonial_screenshots",
   "draft_claim",
   "ai_writer",
   "guides",

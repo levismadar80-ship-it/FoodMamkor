@@ -27,6 +27,7 @@ POST /events/{event_id}/registrations	guests sign up to an event without an acco
 POST /experiences/validate	checks a workshop form while it is filled in; stores nothing; spends AI budget with only a per-IP cap (30/hour), no site-wide cap
 POST /experiences/{experience_id}/registrations	guests sign up to a workshop without an account
 POST /mcp	public read-only AI connector (MEH-2109); no personal data
+POST /mcp/admin	AI connector for the admin account; OAuth bearer token (admin role + passkey) checked in the handler; off unless MCP_ADMIN_ENABLED
 POST /mcp/customer	AI connector for a customer; OAuth bearer token checked in the handler; off unless MCP_CUSTOMER_ENABLED
 POST /mcp/owner	AI connector for a business owner; OAuth bearer token checked in the handler
 POST /newsletter	newsletter signup; double opt-in by e-mail
@@ -65,3 +66,5 @@ POST /webhook/resend	Resend webhook; Svix signature verified in the handler
 POST /webhook/whatsapp	Meta webhook; X-Hub-Signature verified in the handler
 POST /weekly-summary/unsubscribe	the e-mailed token is the credential
 POST /weekly-summary/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential
+POST /owner-emails/unsubscribe	the e-mailed token is the credential
+POST /owner-emails/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential
