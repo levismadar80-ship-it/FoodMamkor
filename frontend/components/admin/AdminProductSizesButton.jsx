@@ -25,13 +25,14 @@ import ProductVariantsField from "@/components/dashboard/ProductVariantsField";
 
 /**
  * @param {{
- *   productId: string,
- *   name: string,
- *   variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[],
+ *   product: { id: string, name: string,
+ *     variants?: { id: string, name: string, price_agorot?: number | null, in_stock: boolean }[] },
  *   onSaved: (variants: any[]) => void,
  * }} props
  */
-export default function AdminProductSizesButton({ productId, name, variants = [], onSaved }) {
+export default function AdminProductSizesButton({ product, onSaved }) {
+  const { id: productId, name } = product;
+  const variants = product.variants || [];
   const t = useTranslations("product_variants");
   const [open, setOpen] = useState(false);
   const label = t("list_title");

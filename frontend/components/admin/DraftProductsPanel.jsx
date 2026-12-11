@@ -80,6 +80,8 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   const [deletingId, setDeletingId] = useState(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  /** @param {string} id @param {object} change */
+  const patchRow = (id, change) => setProducts((list) => list.map((x) => (x.id === id ? { ...x, ...change } : x)));
 
   const add = async (e) => {
     e.preventDefault();
@@ -176,14 +178,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 productId={p.id}
                 initialSource={p.source_producer ?? null}
               />
-              <AdminProductSizesButton
-                productId={p.id}
-                name={p.name}
-                variants={p.variants || []}
-                onSaved={(variants) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, variants } : x)))
-                }
-              />
+              <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>

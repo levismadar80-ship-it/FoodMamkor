@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe("AdminProductSizesButton (MEH-4554)", () => {
   it("0 sizes: closed, the label has no count", () => {
-    wrap(<AdminProductSizesButton productId={PID} name="מאפינס" variants={[]} onSaved={() => {}} />);
+    wrap(<AdminProductSizesButton product={{ id: PID, name: "מאפינס", variants: [] }} onSaved={() => {}} />);
     const btn = screen.getByTestId("admin-product-sizes");
     expect(btn.textContent).toBe(V.list_title);
     expect(btn.getAttribute("aria-expanded")).toBe("false");
@@ -58,15 +58,15 @@ describe("AdminProductSizesButton (MEH-4554)", () => {
   });
 
   it("1 size and many sizes: the label counts them", () => {
-    const { unmount } = wrap(<AdminProductSizesButton productId={PID} name="מאפינס" variants={[SMALL]} onSaved={() => {}} />);
+    const { unmount } = wrap(<AdminProductSizesButton product={{ id: PID, name: "מאפינס", variants: [SMALL] }} onSaved={() => {}} />);
     expect(screen.getByTestId("admin-product-sizes").textContent).toBe(`${V.list_title} (1)`);
     unmount();
-    wrap(<AdminProductSizesButton productId={PID} name="מאפינס" variants={[SMALL, BIG]} onSaved={() => {}} />);
+    wrap(<AdminProductSizesButton product={{ id: PID, name: "מאפינס", variants: [SMALL, BIG] }} onSaved={() => {}} />);
     expect(screen.getByTestId("admin-product-sizes").textContent).toBe(`${V.list_title} (2)`);
   });
 
   it("opens the editor with the current sizes, and closes it", () => {
-    wrap(<AdminProductSizesButton productId={PID} name="מאפינס" variants={[SMALL, BIG]} onSaved={() => {}} />);
+    wrap(<AdminProductSizesButton product={{ id: PID, name: "מאפינס", variants: [SMALL, BIG] }} onSaved={() => {}} />);
     const btn = screen.getByTestId("admin-product-sizes");
     fireEvent.click(btn);
     expect(btn.getAttribute("aria-expanded")).toBe("true");

@@ -38,6 +38,9 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
   /** @param {string} id @param {string} url */
   const setImage = (id, url) =>
     setProducts((list) => list.map((p) => (p.id === id ? { ...p, image_url: url } : p)));
+  /** @param {string} id @param {any[]} variants */
+  const setVariants = (id, variants) =>
+    setProducts((list) => list.map((p) => (p.id === id ? { ...p, variants } : p)));
 
   return (
     <section
@@ -64,14 +67,7 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
               productId={p.id}
               initialSource={p.source_producer ?? null}
             />
-            <AdminProductSizesButton
-              productId={p.id}
-              name={p.name}
-              variants={p.variants || []}
-              onSaved={(variants) =>
-                setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, variants } : x)))
-              }
-            />
+            <AdminProductSizesButton product={p} onSaved={(variants) => setVariants(p.id, variants)} />
           </li>
         ))}
       </ul>
