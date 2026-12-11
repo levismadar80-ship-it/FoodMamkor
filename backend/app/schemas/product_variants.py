@@ -6,7 +6,8 @@ Touches:  No side effects. Pure Pydantic.
 Does NOT: count against the per-product cap — the route does that
           (app/limits.py `enforce_cap(..., "variants")`, a 409 in Hebrew).
 Related:  app/routers/product_variants.py, app/models/catalog.py::ProductVariant
-History:  MEH-3617 (creation)
+History:  MEH-3617 (creation); MEH-4554 (clean_variant_name shared with
+          the menu import)
 """
 
 import re
@@ -30,6 +31,15 @@ TOO_MANY_IN_LIST_DETAIL = f"אפשר לשלוח עד {MAX_SMALL_LIST} אפשרו
 _NAME_CHAR = re.compile(r"[א-תa-zA-Z0-9]")
 
 
+def clean_variant_name(value: str) -> str:
+    """One space between words, and at least one letter or digit. Shared by
+    the sizes editor and the menu import (MEH-4554)."""
+    cleaned = " ".join(value.split())
+    if not _NAME_CHAR.search(cleaned):
+        raise ValueError(VARIANT_NAME_DETAIL)
+    return cleaned
+
+
 class ProductVariantIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -48,10 +58,7 @@ class ProductVariantIn(BaseModel):
     @field_validator("name")
     @classmethod
     def _real_name(cls, value: str) -> str:
-        cleaned = " ".join(value.split())
-        if not _NAME_CHAR.search(cleaned):
-            raise ValueError(VARIANT_NAME_DETAIL)
-        return cleaned
+        return clean_variant_name(value)
 
 
 class ProductVariantsIn(BaseModel):

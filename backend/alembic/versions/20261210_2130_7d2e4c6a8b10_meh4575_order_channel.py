@@ -1,7 +1,7 @@
 """product_orders.channel: where a site order came from (QR, WhatsApp, ...)
 
 Revision ID: 7d2e4c6a8b10
-Revises: 5c7e9a1b3d24
+Revises: a7c3e9d1f5b2
 Create Date: 2026-12-10 21:30:00.000000+00:00
 
 MEH-4575 (idea from ntor, Sapir 10/12): the owner's «סיכום החודש» shows how
@@ -24,7 +24,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7d2e4c6a8b10"
-down_revision: Union[str, None] = "5c7e9a1b3d24"
+down_revision: Union[str, None] = "a7c3e9d1f5b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

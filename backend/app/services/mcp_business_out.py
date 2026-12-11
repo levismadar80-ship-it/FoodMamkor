@@ -20,6 +20,7 @@ from typing import Any
 
 from app.diet_tags import DIET_TAGS
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.availability_validation import opening_soon  # MEH-4571
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 
 AGOROT_PER_SHEKEL = 100
@@ -63,6 +64,10 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "on_break_until": card.vacation_until.isoformat()
         if on_break and card.vacation_until
         else None,
+        # MEH-4571: a break with no return date is «סגור זמנית».
+        "temporarily_closed": bool(on_break and not card.vacation_until),
+        # MEH-4571: «נפתח בקרוב» — the day it opens, while that is still ahead.
+        "opens_on": card.opening_date.isoformat() if opening_soon(card) else None,
         "in_season": card.in_season,
         "grass_fed": card.grass_fed,
         "reservist_owned": card.reservist_owned,
@@ -118,6 +123,8 @@ def detail_extra(detail: Any, clip: Any) -> dict[str, Any]:
         "lactose_free_kitchen": detail.lactose_free_facility,
         "order_hours": detail.order_window,
         "special_hours": detail.special_hours,
+        # MEH-4563: a service with hours of its own (a 24/7 self-service fridge).
+        "more_hours": detail.extra_hours,
         "payment": detail.payment_info,
         "places": [_place(loc) for loc in detail.locations[:20]],
         "sold_in_stores": list(detail.partner_stores)[:30],
@@ -214,6 +221,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "has_listed_experience",
         "availability_state",
         "vacation_until",
+        "opening_date",  # MEH-4571: as opens_on (and temporarily_closed)
         "in_season",
         "grass_fed",
         "reservist_owned",
@@ -237,6 +245,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "lactose_free_facility",
         "order_window",
         "special_hours",
+        "extra_hours",
         "payment_info",
         "locations",
         "partner_stores",
@@ -307,6 +316,8 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "product_groups": "Menu sections; each product is listed on its own.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
     "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
+    # MEH-4271: screenshots the business chose; the site does not verify them.
+    "testimonial_images": "Unverified praise screenshots, not reviews; rating answers quality.",
 }
 
 PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(

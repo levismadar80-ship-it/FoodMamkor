@@ -22,7 +22,8 @@ import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
 import ReviewExcerpt from "./ReviewExcerpt";
 import { parseHasLocation } from "./ProducerSections";
-import { categoryListingHref, getVacationReturnDate } from "../lib/producer-format";
+import { categoryListingHref, getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
+import { israelToday } from "@/lib/israel-date";
 import { resolveCategoryGlyph, styleForProducer } from "@/lib/category-registry";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
@@ -199,6 +200,8 @@ export default function ProducerHeader({
     isVacation,
     orderStatus,
     takesSiteOrders: takesSiteOrdersFirst(producer),
+    // MEH-4571: «נפתח ב־…» until the opening day (useNow → same on server and hydration).
+    openingDate: getOpeningSoonDate(producer, locale, israelToday(now)),
   });
   const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
   const statusLabel =

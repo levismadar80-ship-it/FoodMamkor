@@ -192,40 +192,77 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     expect(document.querySelector("#section-location")).toBeNull();
   });
 
-  it("both-different (the demo seed, Friday differs), closed: two labelled sets, orders first", () => {
+  // Design pass 09/12 (Sapir chose it): two readable weekly sets that differ
+  // are ONE table — a row per day, a column per set — not two cards.
+  it("both-different (the demo seed, Friday differs): one table, matching days merged, orders column first", () => {
     const { onError } = renderPage({
       order_window: SEED_ORDER_WINDOW,
       opening_hours: SEED_STORE,
       has_physical_location: true,
       locations: [PIN],
     });
-    expect(sets().map(labelOf)).toEqual([HOURS.label_orders, HOURS.label_visit]);
-    // The Hebrew store string now parses (AC 7) and, option ב׳, both sets share
-    // one structure: summary rows shown at once, the label as the card's header.
-    const visitRows = within(sets()[1]).getAllByTestId("visit-hours-schedule-row");
-    expect(visitRows.map((r) => r.textContent)).toEqual([
-      expect.stringContaining("7:00–14:00"),
-      expect.stringContaining("6:30–13:00"),
-    ]);
-    expect(within(sets()[0]).getAllByTestId("order-window-schedule-row")).toHaveLength(2);
-    expect(within(within(sets()[0]).getByTestId("order-window-schedule")).getByTestId("hours-set-label").textContent).toBe(HOURS.label_orders);
-    expect(within(within(sets()[1]).getByTestId("visit-hours-schedule")).getByTestId("hours-set-label").textContent).toBe(HOURS.label_visit);
+    expect(sets()).toHaveLength(0);
+    const table = screen.getByTestId("hours-table");
+    const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+    expect(heads).toEqual([HOURS.label_orders, HOURS.label_visit]);
+    // Closed: Sunday–Thursday match in both columns → one row; Friday its own.
+    const merged = within(table).getAllByTestId("hours-table-row");
+    expect(merged.map((r) => [r.dataset.day, r.dataset.dayTo])).toEqual([["0", "4"], ["5", undefined]]);
+    expect(merged[0].children[1].textContent).toContain("7:00–14:00");
+    // Open: «כל השבוע» shows a row per day (MEH-1917's second layer).
+    const toggle = within(table.parentElement).getByTestId("hours-table-week-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const rows = within(table).getAllByTestId("hours-table-row");
+    expect(rows.map((r) => r.dataset.day)).toEqual(["0", "1", "2", "3", "4", "5"]);
+    const [, orders, visit] = rows[5].children; // Friday: day · orders · visit
+    expect(orders.textContent).toContain("6:30–10:00");
+    expect(orders.textContent).toContain("11:00–13:00");
+    expect(visit.textContent).toContain("6:30–13:00");
+    expect(rows[0].children[1].textContent).toContain("7:00–14:00");
     expect(screen.queryByTestId("hours-raw")).toBeNull();
-    expect(screen.queryByTestId("hours-toggle")).toBeNull();
     expect(screen.getAllByRole("heading", { name: HOURS.heading })).toHaveLength(1);
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it("both-different, open: each disclosure opens inside its own set", () => {
-    renderPage({ order_window: SEED_ORDER_WINDOW, opening_hours: SEED_STORE });
-    fireEvent.click(screen.getByTestId("order-window-week-toggle"));
-    fireEvent.click(screen.getByTestId("visit-hours-week-toggle"));
-    const [orders, visit] = sets();
-    expect(within(orders).getByTestId("order-window-week")).toBeTruthy();
-    expect(within(visit).getByTestId("visit-hours-week")).toBeTruthy();
-    // Friday's split order window vs the store's single Friday range, side by side.
-    expect(within(orders).getByTestId("order-window-week").textContent).toContain("6:30–10:00");
-    expect(within(visit).getByTestId("visit-hours-week").textContent).toContain("6:30–13:00");
+  it("a day only one set is open: «סגור» in the other column", () => {
+    renderPage({
+      order_window: { ...SEED_ORDER_WINDOW, saturday: range("09:00", "12:00") },
+      opening_hours: SEED_STORE,
+    });
+    fireEvent.click(screen.getByTestId("hours-table-week-toggle"));
+    const rows = within(screen.getByTestId("hours-table")).getAllByTestId("hours-table-row");
+    const sat = rows.find((r) => r.dataset.day === "6");
+    expect(sat.children[1].textContent).toContain("9:00–12:00");
+    expect(sat.children[2].textContent).toBe(he.opening_hours.closed_day);
+    // Seven rows, so today is one of them whatever the day: marked in words.
+    const today = rows.filter((r) => r.dataset.today === "true");
+    expect(today).toHaveLength(1);
+    expect(within(today[0]).getByTestId("hours-table-today-chip").textContent).toBe(
+      he.producer.detail.order_window.today,
+    );
+  });
+
+  // 5-state: no day merges (every row already its own day) → no «כל השבוע».
+  it("no two neighbouring days match: a row per day and no week toggle", () => {
+    renderPage({
+      order_window: { sunday: range("08:00", "12:00"), tuesday: range("08:00", "12:00") },
+      opening_hours: "א' 09:00-13:00, ג' 10:00-14:00",
+    });
+    const rows = within(screen.getByTestId("hours-table")).getAllByTestId("hours-table-row");
+    expect(rows.map((r) => r.dataset.day)).toEqual(["0", "2"]);
+    expect(screen.queryByTestId("hours-table-week-toggle")).toBeNull();
+  });
+
+  it("a business with stored special dates keeps the two cards (no layout swap after mount)", () => {
+    renderPage({
+      order_window: SEED_ORDER_WINDOW,
+      opening_hours: SEED_STORE,
+      special_hours: { "2020-01-01": { ranges: [] } }, // past: never listed, still decides the layout
+    });
+    expect(screen.queryByTestId("hours-table")).toBeNull();
+    expect(sets().map(labelOf)).toEqual([HOURS.label_orders, HOURS.label_visit]);
   });
 
   it("a store string that parses to no well-formed range keeps its card, shown as typed", () => {

@@ -1,0 +1,158 @@
+/**
+ * MEH-3327 — /admin/social-posts reads GET /admin/social-posts?view=… and
+ * records an outcome with POST /admin/social-posts/{id}/outcome.
+ *
+ * Cells (count × the outcome form, open/closed):
+ *   0 rows                 → the empty line for the tab
+ *   1 queued, form closed  → caption, @handle, the three actions
+ *   1 queued, form open    → «סימון: עלה» shows via + link; saving posts them and
+ *                            the row leaves the waiting list
+ *   many, history tab      → statuses read in Hebrew, no actions, link to post
+ * Plus: «לא לפרסם» posts {status: skipped}; a 409 shows the server's reason
+ * and drops the row; a failed load shows an error, not «no posts»; a deleted business reads «בית עסק שנמחק». Real he.json.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import Page from "@/app/[locale]/admin/social-posts/page";
+
+const apiMock = vi.hoisted(() => ({ lists: {}, get: vi.fn(), post: vi.fn() }));
+const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("@/lib/api", () => ({
+  default: {
+    get: (url, opts) => {
+      apiMock.get(url, opts);
+      if (apiMock.failLoad) return Promise.reject(new Error("down"));
+      return Promise.resolve({ data: apiMock.lists[opts?.params?.view] || [] });
+    },
+    post: (url, body) => apiMock.post(url, body),
+  },
+}));
+vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+const post = (over = {}) => ({
+  id: "p1",
+  status: "queued",
+  scheduled_for: "2026-12-11T10:00:00+00:00",
+  image_url: "https://res.cloudinary.com/x/image/upload/c_fill/v1/a.jpg",
+  caption: "בית עסק חדש במהמקור: משק הגליל, כרמיאל\n#מהמקור",
+  consent_at: "2026-12-09T08:00:00+00:00",
+  collaborator: "galil.farm",
+  producer_id: "b1",
+  producer_name: "משק הגליל",
+  producer_slug: "galil",
+  producer_status: "approved",
+  ...over,
+});
+
+const renderPage = () =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <Page />
+    </NextIntlClientProvider>,
+  );
+
+beforeEach(() => {
+  apiMock.get.mockClear();
+  apiMock.post.mockReset();
+  toastMock.error.mockClear();
+  apiMock.lists = {};
+  apiMock.failLoad = false;
+});
+
+describe("admin social posts", () => {
+  it("0 rows → the empty line", async () => {
+    renderPage();
+    expect(await screen.findByText(he.admin.social_posts.empty_open)).toBeTruthy();
+    expect(apiMock.get).toHaveBeenCalledWith("/admin/social-posts", { params: { view: "open" } });
+  });
+
+  it("1 queued, form closed → caption, handle and the three actions", async () => {
+    apiMock.lists.open = [post()];
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    expect(within(row).getByText("@galil.farm")).toBeTruthy();
+    expect(within(row).getByText(/בית עסק חדש במהמקור: משק הגליל/)).toBeTruthy();
+    const a = he.admin.social_posts.actions;
+    for (const label of [a.published, a.failed, a.skipped]) {
+      expect(within(row).getByRole("button", { name: label })).toBeTruthy();
+    }
+  });
+
+  it("form open → published with via and link, and the row leaves", async () => {
+    apiMock.lists.open = [post()];
+    apiMock.post.mockResolvedValue({ data: post({ status: "published" }) });
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    const s = he.admin.social_posts;
+    fireEvent.click(within(row).getByRole("button", { name: s.actions.published }));
+    fireEvent.change(within(row).getByLabelText(s.fields.via), { target: { value: "meta" } });
+    fireEvent.change(within(row).getByLabelText(s.fields.post_url), {
+      target: { value: " https://www.instagram.com/p/AbC/ " },
+    });
+    fireEvent.click(within(row).getByRole("button", { name: he.admin.common.save }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/outcome", {
+        status: "published",
+        via: "meta",
+        post_url: "https://www.instagram.com/p/AbC/",
+      }),
+    );
+    expect(await screen.findByText(s.empty_open)).toBeTruthy();
+  });
+
+  it("«לא לפרסם» posts skipped; a 409 says why in the server's words and drops the row", async () => {
+    apiMock.lists.open = [post()];
+    apiMock.post.mockRejectedValue({
+      response: {
+        status: 409,
+        data: { detail: { code: "social_post_not_queued", message: "x", params: {} } },
+      },
+    });
+    renderPage();
+    const row = await screen.findByTestId("social-post-row");
+    fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.skipped }));
+    await waitFor(() =>
+      expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/outcome", { status: "skipped" }),
+    );
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(he.error.api.social_post_not_queued));
+    expect(await screen.findByText(he.admin.social_posts.empty_open)).toBeTruthy();
+  });
+
+  it("a failed load says so, never «no posts»", async () => {
+    apiMock.failLoad = true;
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", he.admin.social_posts.load_error);
+    expect(screen.queryByText(he.admin.social_posts.empty_open)).toBeNull();
+  });
+
+  it("many, history tab → Hebrew statuses, no actions, a link to the post", async () => {
+    apiMock.lists.done = [
+      post({ id: "d1", status: "published", published_via: "metricool", post_url: "https://www.instagram.com/p/X/" }),
+      post({ id: "d2", status: "cancelled", producer_id: null, producer_name: null }),
+      post({ id: "d3", status: "failed", error: "quota" }),
+    ];
+    renderPage();
+    await screen.findByText(he.admin.social_posts.empty_open);
+    fireEvent.click(screen.getByRole("tab", { name: he.admin.social_posts.tabs.done }));
+    const rows = await screen.findAllByTestId("social-post-row");
+    expect(rows).toHaveLength(3);
+    const st = he.admin.social_posts.status;
+    expect(within(rows[0]).getByText(st.published)).toBeTruthy();
+    expect(within(rows[0]).getByRole("link", { name: he.admin.social_posts.view_post }).getAttribute("href")).toBe(
+      "https://www.instagram.com/p/X/",
+    );
+    expect(within(rows[1]).getByText(st.cancelled)).toBeTruthy();
+    expect(within(rows[1]).getByText(he.admin.social_posts.deleted_business)).toBeTruthy();
+    expect(within(rows[2]).getByText("quota")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: he.admin.social_posts.actions.skipped })).toBeNull();
+  });
+});

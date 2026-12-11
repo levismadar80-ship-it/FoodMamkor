@@ -59,6 +59,7 @@ OWNER_WINS = (
     "google_place_id",
     "kosher",
     "kashrut_badges",
+    "testimonial_images",  # MEH-4271: her own uploads
     "kashrut_verified_at",
     "kashrut_expires_at",
     "kashrut_dairy",  # MEH-4372
@@ -78,15 +79,21 @@ OWNER_WINS = (
     "payment_info",
     "order_window",
     "special_hours",
+    "extra_hours",
     "custom_questions",
     "coverage_cta_enabled",
     "weekly_summary_opt_out",
     "weekly_summary_sent_at",
+    # Notifications audit 10/12: the categories the owner stopped, and when
+    # the kashrut WhatsApp last went: hers, like the weekly-summary switch.
+    "email_opt_outs",
+    "kashrut_reminder_sent_at",
     "is_available_today",
     "availability_status",
     "availability_state",
     "availability_confirmed_at",
     "vacation_until",
+    "opening_date",  # MEH-4571: the draft's «נפתח בקרוב» date, set by the admin
     "last_active_at",
     "last_confirmed_at",
     "freshness_email_sent_at",
@@ -112,6 +119,10 @@ OWNER_WINS = (
     "email_followup_5_sent_at",
     "email_pending_nudge_sent_at",
     "dismissed_hints",  # MEH-4463: the hints she marked «לא רלוונטי»
+    # MEH-3325: consent to a brand post is hers to give. Her answer (or none)
+    # replaces the draft's, so a post never rests on a consent she did not give.
+    "social_consent_at",
+    "social_consent_source",
 )
 # The admin's prose stays; hers fills only a blank.
 FILL_IF_BLANK = ("description", "short_description", "owner_bio", "opening_hours")
@@ -254,6 +265,8 @@ REPLACE_TABLES = frozenset(
 # (one live primary; one row per source), and the consent belongs to the page
 # the owner connected. The other page's connections go with it; its moved
 # products keep their values and stop syncing until the owner reconnects.
+# social_posts (MEH-3325): a brand post queued for her old row is not moved
+# (one queued row per business); the merged page is queued on its own approval.
 LEFT_TABLES = frozenset(
     {
         "phone_otp_tokens",
@@ -261,6 +274,7 @@ LEFT_TABLES = frozenset(
         "share_links",
         "oauth_grants",
         "catalog_connections",
+        "social_posts",
     }
 )
 

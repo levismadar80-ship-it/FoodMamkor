@@ -166,6 +166,7 @@ const ROUTES = {
   "/reset-password": { kind: "noindex" },
   "/settings": { kind: "noindex" },
   "/unsubscribe/weekly": { kind: "noindex" },
+  "/unsubscribe/owner": { kind: "noindex" },
   "/verify-email": { kind: "noindex" },
   "/p/[slug]": { kind: "redirect" },
 };

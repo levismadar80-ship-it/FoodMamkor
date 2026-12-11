@@ -11,6 +11,7 @@ Follow-up (29/11): a business also needs one product the order menu lists
 """
 
 import uuid
+from datetime import timedelta
 
 import pytest
 
@@ -19,6 +20,7 @@ from app.models.catalog import Product
 from app.models.product_orders import ProducerOrderSettings
 from app.services import product_order_menu
 from app.services.product_order_menu import takes_orders
+from app.utils.clock import israel_today
 from tests.conftest import make_producer
 
 
@@ -64,6 +66,12 @@ def _business(  # noqa: PLR0913 — one knob per shape
     return producer
 
 
+def _opening_soon(producer, db, days=1):
+    producer.opening_date = israel_today() + timedelta(days=days)
+    db.commit()
+    return producer
+
+
 def _shapes(db):
     """Every way a business can answer, by name."""
     return {
@@ -71,6 +79,10 @@ def _shapes(db):
         "switched_off": _business(db, enabled=False),
         "never_set": _business(db, enabled=None),
         "no_business_number": _business(db, enabled=True, business_id_number=None),
+        # MEH-4571: «נפתח בקרוב» — ordering on, but not open until tomorrow.
+        "opening_soon": _opening_soon(_business(db, enabled=True), db),
+        # …and the opening day itself is open.
+        "opens_today": _opening_soon(_business(db, enabled=True), db, days=0),
     }
 
 
@@ -82,7 +94,7 @@ def _ids(res):
 def test_the_filter_keeps_only_the_business_that_takes_orders(client, db, flag_on):
     shapes = _shapes(db)
     got = _ids(client.get("/producers", params={"site_orders": "true"}))
-    assert got == {str(shapes["takes_orders"].id)}
+    assert got == {str(shapes["takes_orders"].id), str(shapes["opens_today"].id)}
 
 
 def test_the_filter_and_the_card_flag_agree_for_every_shape(client, db, flag_on):
@@ -109,8 +121,9 @@ def test_x_total_count_counts_the_filtered_rows(client, db, flag_on):
     _shapes(db)
     _business(db, enabled=True)
     res = client.get("/producers", params={"site_orders": "true"})
-    assert res.headers["X-Total-Count"] == "2"
-    assert len(res.json()) == 2
+    # takes_orders + opens_today (MEH-4571) + the one above.
+    assert res.headers["X-Total-Count"] == "3"
+    assert len(res.json()) == 3
 
 
 def test_a_test_business_is_never_in_the_filter(client, db, flag_on):

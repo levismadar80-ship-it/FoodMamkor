@@ -24,6 +24,7 @@
     "declaration_accepted": { "signup": "text:auth.register.producer.terms.declaration" },
     "farmer_declaration_accepted": { "shown_with": "category_ids" },
     "terms_accepted": { "signup": "text:auth.register.producer.terms.intro" },
+    "social_consent": { "signup": "testid:social-consent-checkbox", "dashboard": "contact-channels" },
     "referral_source": { "signup": "testid:register-referral-source" },
     "referral_source_other": { "shown_with": "referral_source" },
     "has_physical_location": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },

@@ -67,6 +67,7 @@ from app.config import settings
 from app.models import Producer, User
 from app.services.send_stamp import send_stamp
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
 from app.services.email_layout import frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
 
@@ -331,6 +332,10 @@ class _Candidate:
 
 
 def _candidates(db: Session, now: datetime) -> list[_Candidate]:
+    # Notifications audit 10/12: a Sunday that is a festival (Pesach, Shavuot,
+    # Sukkot) skips the week; the numbers are in the dashboard meanwhile.
+    if prefs.rest_day_today(now.astimezone(FIRE_TZ).date()):
+        return []
     cutoff = now - RESEND_AFTER
     rows: list[Any] = (
         db.query(

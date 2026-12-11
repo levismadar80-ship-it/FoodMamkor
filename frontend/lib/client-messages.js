@@ -129,8 +129,8 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/self-check": ["google_profile", "settings", "terms", "whats_this"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings", "whats_this"],
   "account-deleted": ["account_deleted"],
-  "c/[token]": ["auth", "claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
-  "claim": ["auth", "claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
+  "c/[token]": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "claim": ["auth", "claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
@@ -238,8 +238,8 @@ export const ROUTE_NAMESPACES = {
   "producers/holiday": ["holidays"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "search", "whats_this"],
   "register": ["auth", "forms"],
-  "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],
-  "register/producer": ["badges", "category_names", "map", "map_category_chips", "search"],
+  "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search", "social_consent"],
+  "register/producer": ["badges", "category_names", "map", "map_category_chips", "search", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["common", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map_category_chips", "process", "rescue", "search"],
   "rescue/[offerId]": ["badges", "category_names", "directory", "map", "prepay", "settings"],
@@ -248,6 +248,7 @@ export const ROUTE_NAMESPACES = {
   "staff-invite": ["staff_invite"],
   "stories/[slug]": ["badges", "category_names", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "opening_hours", "rescue", "settings", "stories", "trust", "whats_this"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
+  "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],
   "v/[token]": [
     "badges",
     "category_names",
