@@ -11390,7 +11390,7 @@
     "rule_one_optional": "One, optional",
     "rule_any": "Any number",
     "rule_custom": "A set number",
-    "rule_range": "{min, plural, =0 {Up to {max}} other {{min} to {max}}}",
+    "rule_range": "{min, plural, =0 {Up to {max}} one {1 to {max}} other {{min} to {max}}}",
     "hint_one_required": "E.g. bread type: customers must pick one before adding the dish.",
     "hint_one_optional": "E.g. a drink with the dish: pick one or skip.",
     "hint_any": "E.g. sauces or «no onion»: pick as many as you like, or none.",
