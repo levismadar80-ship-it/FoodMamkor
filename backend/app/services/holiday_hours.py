@@ -321,11 +321,11 @@ def apply_choice(
 # ---------------------------------------------------------------------------
 
 
-def create_token(producer_id: UUID, now: datetime | None = None) -> str:
+def create_holiday_token(producer_id: UUID, now: datetime | None = None) -> str:
     return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now)
 
 
-def decode_token(token: str) -> UUID | None:
+def decode_holiday_token(token: str) -> UUID | None:
     """The producer id, or None on ANY failure. Never raises."""
     return read_producer_token(token, LINK_SCOPE)
 
@@ -344,7 +344,9 @@ def live_business(db: Session, producer_id: UUID) -> Any:
     return row
 
 
-def opt_out(db: Session, producer_id: UUID, now: datetime | None = None) -> None:
+def stop_holiday_reminders(
+    db: Session, producer_id: UUID, now: datetime | None = None
+) -> None:
     """«לא לשלוח לי תזכורות לפני חג». Idempotent."""
     stamp = (
         (now or datetime.now(timezone.utc))
@@ -502,7 +504,7 @@ def send_holiday_hours_emails(
                 counters["already"] += 1
                 continue
             claimed = True
-            token = create_token(pid, now)
+            token = create_holiday_token(pid, now)
             link = f"{base}{CONFIRM_PATH}?token={token}"
             subject, body = build_holiday_email(
                 season,

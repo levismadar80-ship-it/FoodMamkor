@@ -66,7 +66,7 @@ def _link(body: str, choice: str) -> tuple[str, str]:
     payload = query["token"][0].split(".")[1]
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     assert claims["scope"] == "holiday_hours"
-    return hh.create_token(UUID(claims["producer_id"])), query["choice"][0]
+    return hh.create_holiday_token(UUID(claims["producer_id"])), query["choice"][0]
 
 
 class TestCalendar:
@@ -292,7 +292,7 @@ class TestLinks:
 
     def test_dead_links_share_one_body(self, client, db):
         p = _business(db)
-        expired = hh.create_token(
+        expired = hh.create_holiday_token(
             p.id, now=datetime.now(timezone.utc) - timedelta(days=31)
         )
         for token in ("nope", expired):
@@ -352,7 +352,7 @@ class TestReview:
 
     def test_the_off_switch_is_honoured_by_the_claim_itself(self, db):
         p = _business(db)
-        hh.opt_out(db, p.id)
+        hh.stop_holiday_reminders(db, p.id)
         assert hh._claim_season(db, p.id, "5787-pesach", NOW) is False
 
     def test_another_scope_is_a_dead_link(self, client, db):
@@ -371,7 +371,7 @@ class TestReview:
         db.commit()
         res = client.post(
             "/holiday-hours/confirm",
-            json={"token": hh.create_token(p.id), "choice": "closed"},
+            json={"token": hh.create_holiday_token(p.id), "choice": "closed"},
         )
         assert res.status_code == 404
         db.refresh(p)
@@ -382,14 +382,14 @@ class TestReview:
         p = _business(db)
         res = client.post(
             "/holiday-hours/confirm",
-            json={"token": hh.create_token(p.id), "choice": "as_usual"},
+            json={"token": hh.create_holiday_token(p.id), "choice": "as_usual"},
         )
         assert res.status_code == 404
         assert res.json()["detail"]["code"] == "holiday_hours_dead_link"
 
     def test_a_second_answer_writes_nothing(self, client, db, on_opening_day):
         p = _business(db)
-        token = hh.create_token(p.id)
+        token = hh.create_holiday_token(p.id)
         first = client.post(
             "/holiday-hours/confirm", json={"token": token, "choice": "closed"}
         )
@@ -409,7 +409,7 @@ class TestReview:
         db.commit()
         res = client.post(
             "/holiday-hours/confirm",
-            json={"token": hh.create_token(p.id), "choice": "closed"},
+            json={"token": hh.create_holiday_token(p.id), "choice": "closed"},
         )
         assert res.status_code == 409
         assert res.json()["detail"]["code"] == "holiday_hours_cannot_save"
