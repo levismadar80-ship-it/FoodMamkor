@@ -108,6 +108,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/staff-invite": _FLOW,
     "/oauth/authorize": _FLOW,  # owner MCP consent, opened by Claude/ChatGPT
     "/unsubscribe/weekly": _FLOW,
+    "/unsubscribe/owner": _FLOW,
     "/verify-email": _FLOW,
 }
 

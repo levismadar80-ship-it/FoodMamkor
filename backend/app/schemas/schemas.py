@@ -339,6 +339,59 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
     return normalized
 
 
+# MEH-4563: hours of a service beside the opening hours (Google «More hours»).
+# The display name derives from `kind` (approved copy «מקרר בשירות עצמי»), so
+# there is no free text and each kind appears at most once; the list is capped
+# at the number of kinds.
+EXTRA_HOURS_KINDS: tuple[str, ...] = (
+    "self_service",
+    # 10/12 Sapir («תחקור מה גוגל עושים ותעשה גם», restaurants may join):
+    # Google's food «More hours» types (support.google.com/business/answer/9876800,
+    # seroundtable 11/12/2024). Drive-through, senior and religious hours left
+    # out: no business on the site has them.
+    "kitchen",
+    "takeout",
+    "delivery",
+    "breakfast",
+    "brunch",
+    "lunch",
+    "dinner",
+    "happy_hours",
+)
+
+
+def _extra_hours_validator(v: Any) -> list[dict[str, Any]] | None:
+    """Validate producers.extra_hours on write (MEH-4563).
+
+    Shape: [{"kind": "self_service", "always_open": true, "hours": null}, ...].
+    `always_open` true stores `hours` as null (a full day cannot be a range:
+    _HHMM_REGEX stops at 23:59). Otherwise `hours` is order_window's day shape,
+    validated by `_order_window_validator` reused verbatim, and must name at
+    least one day. None or [] clears the field. Returns the normalised list.
+    """
+    if v is None:
+        return None
+    if not isinstance(v, list):
+        raise ValueError("שעות נוספות חייבות להיות רשימה")
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in v:
+        if not isinstance(item, dict):
+            raise ValueError("כל שירות בשעות הנוספות חייב להיות אובייקט")
+        kind = item.get("kind")
+        if kind not in EXTRA_HOURS_KINDS:
+            raise ValueError("סוג השירות בשעות הנוספות לא תקין")
+        if kind in seen:
+            raise ValueError("כל סוג שירות יכול להופיע פעם אחת בשעות הנוספות")
+        seen.add(kind)
+        always_open = item.get("always_open") is True
+        hours = None if always_open else _order_window_validator(item.get("hours"))
+        if not always_open and not hours:
+            raise ValueError("צריך לבחור שעות לשירות, או לסמן שהוא פתוח 24 שעות")
+        out.append({"kind": kind, "always_open": always_open, "hours": hours})
+    return out or None
+
+
 def clean_display_city(value: str | None) -> str:
     """MEH-2475 (review #3728): the registration city rule as a plain function
     — bleach (`sanitize_text`, 100 chars) then ≥1 letter — for the one write

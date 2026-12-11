@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-477 routes. admin: 158 · verified business owner: 7 · business owner: 89 · signed in: 94 · anyone (sign-in optional): 20 · anyone: 109
+489 routes. admin: 163 · verified business owner: 7 · business owner: 92 · signed in: 95 · anyone (sign-in optional): 20 · anyone: 112
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -35,6 +35,7 @@
 | GET | `/.well-known/oauth-protected-resource/api/mcp/customer` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | anyone | 120 per 1 minute |
 | GET | `/admin/analytics` | admin | — |
+| GET | `/admin/analytics/liquidity` | admin | — |
 | GET | `/admin/audit-log` | admin | — |
 | GET | `/admin/billing/overview` | admin | 60 per 1 minute |
 | GET | `/admin/categories` | admin | — |
@@ -142,6 +143,7 @@
 | POST | `/admin/producers/{producer_id}/revoke-verified` | admin | — |
 | PUT | `/admin/producers/{producer_id}/social-consent` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/story-card` | admin | — |
+| PUT | `/admin/producers/{producer_id}/testimonials/{testimonial_id}` | admin | — |
 | POST | `/admin/producers/{producer_id}/toggle-status` | admin | — |
 | DELETE | `/admin/producers/{producer_id}/video` | admin | 60 per 1 minute |
 | PUT | `/admin/producers/{producer_id}/video` | admin | 60 per 1 minute |
@@ -160,6 +162,8 @@
 | POST | `/admin/reports/{report_id}/resolve` | admin | — |
 | GET | `/admin/rescue/metrics` | admin | 30 per 1 minute |
 | POST | `/admin/rescue/users/{user_id}/clear-block` | admin | 30 per 1 minute |
+| PUT | `/admin/review-photos/{photo_id}/hide` | admin | — |
+| PUT | `/admin/review-photos/{photo_id}/unhide` | admin | — |
 | GET | `/admin/reviews` | admin | — |
 | PUT | `/admin/reviews/{review_id}/clear-reply` | admin | — |
 | PUT | `/admin/reviews/{review_id}/hide` | admin | — |
@@ -175,6 +179,7 @@
 | GET | `/admin/stats` | admin | — |
 | GET | `/admin/test-businesses` | admin | — |
 | PUT | `/admin/test-businesses/{producer_id}` | admin | — |
+| GET | `/admin/testimonials` | admin | — |
 | GET | `/admin/users` | admin | — |
 | DELETE | `/admin/users/{user_id}` | admin | — |
 | POST | `/admin/users/{user_id}/block` | admin | — |
@@ -292,9 +297,12 @@
 | GET | `/openapi-public.json` | anyone | 60 per 1 minute |
 | GET | `/organizers` | anyone | 120 per 1 minute |
 | GET | `/organizers/{slug}` | anyone | 120 per 1 minute |
+| POST | `/owner-emails/unsubscribe` | anyone | 20 per 1 hour |
+| GET | `/owner-emails/unsubscribe/one-click` | anyone | 60 per 1 hour |
+| POST | `/owner-emails/unsubscribe/one-click` | anyone | 300 per 1 hour |
 | POST | `/page-freshness/confirm` | anyone | 20 per 1 hour |
 | GET | `/partner-stores` | anyone | 60 per 1 minute |
-| POST | `/pricing/ai-fill` | anyone | 300 per 1 day; 15 per 1 day; 5 per 1 hour |
+| POST | `/pricing/ai-fill` | anyone | 300 per 1 day; 60 per 1 day; 20 per 1 hour |
 | POST | `/pricing/ai-fill-image` | anyone | 40 per 1 day; 3 per 1 hour; 6 per 1 day |
 | POST | `/producer-access-request` | anyone (sign-in optional) | 10 per 1 day; 3 per 1 hour |
 | POST | `/producer-claim` | signed in | 10 per 1 hour |
@@ -412,6 +420,9 @@
 | POST | `/producers/me/staff` | business owner | 10 per 1 hour |
 | DELETE | `/producers/me/staff/{staff_id}` | business owner | 30 per 1 hour |
 | POST | `/producers/me/submit-for-review` | business owner | 5 per 1 hour |
+| GET | `/producers/me/testimonials` | business owner | — |
+| POST | `/producers/me/testimonials` | business owner | 30 per 1 hour |
+| DELETE | `/producers/me/testimonials/{testimonial_id}` | business owner | 60 per 1 hour |
 | POST | `/producers/me/verify-phone` | business owner | 3 per 10 minute |
 | POST | `/producers/me/verify-phone/confirm` | business owner | 3 per 1 minute |
 | DELETE | `/producers/me/video` | business owner | 10 per 1 minute |
@@ -481,6 +492,7 @@
 | POST | `/upload/owner-photo` | signed in | 10 per 1 hour |
 | POST | `/upload/owner-photo/{producer_id}` | admin | 30 per 1 hour |
 | POST | `/upload/product-image/{product_id}` | admin | 60 per 1 hour |
+| POST | `/upload/review-photo` | signed in | 15 per 1 hour |
 | PATCH | `/users/me` | signed in | 10 per 1 hour |
 | GET | `/users/me/email-status` | signed in | 60 per 1 minute |
 | GET | `/users/me/favorites` | signed in | — |

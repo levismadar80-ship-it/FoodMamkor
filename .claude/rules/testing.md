@@ -315,6 +315,12 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 
 ## Tests that pass for the wrong reason (MEH-3295)
 
+**A test input is never edited so the test passes (Sapir 10/12).** When a
+realistic input fails, the code is fixed. Adding a digit next to a time
+written in words («שעתיים וחצי, שעה 2.5») hid the pricing reader's bug
+from every run. A fixture that stands for what users write is copied from
+what a user wrote (workflow rule 47).
+
 A green test is evidence only if it would go red when the code broke. Four
 mechanical checks, then one rule for the threads:
 
@@ -354,6 +360,23 @@ or shows a concept a second feature now shows, which the rule of two moves to
 its comment. `auth.py` / `upload.py` / permissions / `backend/app/routers/**` also get
 the built-in `/security-review`, and `auth.py` / `upload.py` / permissions a
 web-search CVE check ([security.md](./security.md)).
+
+**The cold read: Hebrew copy is read by someone who did not write it (MEH-4124, Sapir 10/12).**
+A PR that adds or changes Hebrew in `frontend/messages/he.json` gets a reader that
+did not write the copy: a fresh subagent, given only the strings of each screen the
+diff touches (every string on that screen, the old ones next to the new, never the
+code). As a business owner or a customer, it says in its own words what each string
+asks or tells. A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
+points at nothing on the screen, is rewritten and read again. The PR body records it:
+`Cold read: <who read, which screens, N strings, M fixed>`
+(`hebrew-copy-skills-guard.sh`, blocking from 17/12). Why a second reader: the
+author knows what she meant, so her own words always read as clear to her; the
+skills (`hebrew-content-writer`, `clarify`) let the author check herself, and on
+10/12 the pricing calculator passed both and still shipped «כמה יחידות יוצאות
+ממנה» and «לאן הולך המחיר». Industry: GOV.UK «2i», no content goes live before a
+second person who did not write it reads it; GOV.UK and 18F test words by asking a
+reader what a sentence means. The persona pass chosen on 04/12 (MEH-4320) lived
+only in project memory and never ran again; this is that pass, written down.
 
 **RED-tier PRs: the fresh reviewer runs on Fable (Sapir 15/11, MEH-3271).** For a
 RED-tier PR (auth, schema/Alembic, security, central components, prod — ADR-016)
@@ -413,8 +436,9 @@ as-of claim here before acting on it.
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
-jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
-before. Workflow rule 46: open as a draft, then mark ready once.
+jobs skip and `CI gate` reads them from that run. A run whose own `Paths
+filter` failed is not read (MEH-4545: its skipped shards made the aggregators
+report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
 **Since MEH-4226 such an event waits for the code run instead of running beside
 it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
 filter` timeout 45) for the runs of the same commit that were created before
@@ -513,6 +537,27 @@ push). Staging only — the seed refuses production. Details:
 `staging.mehamakor.co.il/api/…` with the headers above.
 
 ---
+
+## A sweep of "every page" starts from the route table (design pass 3, 10/12)
+
+A design or QA pass that claims to cover the whole site takes its page list
+from the route table in `docs/FEATURES.md`, never from the menus or memory.
+The table is complete by construction (`features-route-guard.sh` fails a PR
+that adds a page without a row). Pages reached only from an email or WhatsApp
+link appear in no menu. On 10/12 a list built from the menus said «67 pages»
+and missed 37 of the 108 that were not the owner dashboard or `dev/`.
+
+- Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
+  `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
+  and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- A page that answered 404 or showed the not-found page was not checked. A
+  local seed without that category, diet or region does not count as the page
+  working: seed it, or say which pages were not seen. Measured 10/12:
+  `/producers/bakery` was 404 locally (the seed has no «bakery»), and pass 2
+  counted it as checked.
+- The count in the reply comes from the tool's line («routes in
+  docs/FEATURES.md: N · covered … · not covered …»), not from the list's
+  length.
 
 ## QA-artifacts screenshot size discipline (MEH-1156)
 

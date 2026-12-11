@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-82 tables, 1043 columns.
+83 tables, 1055 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -74,7 +74,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 142 | products, users |
+| `producers` | 147 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -94,6 +94,7 @@
 | `rescue_reviews` | 8 | rescue_orders |
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 4 | producers |
+| `review_photos` | 7 | producer_reviews |
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
@@ -1385,16 +1386,19 @@
 | `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
+| `opening_date` | `DATE` | yes |  |  | business |
 | `availability_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `opening_hours` | `VARCHAR` | yes |  |  | business |
 | `order_window` | `JSONB` | yes |  |  | business |
 | `payment_info` | `JSONB` | yes |  |  | business |
 | `product_groups` | `JSONB` | yes |  |  | business |
 | `delivery_zones` | `JSONB` | yes |  |  | business |
+| `testimonial_images` | `JSONB` | yes |  |  | business |
 | `delivery_days_min` | `SMALLINT` | yes |  |  | business |
 | `delivery_days_max` | `SMALLINT` | yes |  |  | business |
 | `delivery_min_order` | `INTEGER` | yes |  |  | business |
 | `special_hours` | `JSONB` | yes |  |  | business |
+| `extra_hours` | `JSONB` | yes |  |  | business |
 | `has_physical_location` | `BOOLEAN` | NOT NULL | app: `True` |  | business |
 | `offers_delivery` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
@@ -1449,6 +1453,8 @@
 | `freshness_email_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `weekly_summary_opt_out` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
+| `kashrut_reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 
 **CHECK**
 
@@ -2045,6 +2051,30 @@
 **Indexes**
 
 - `ix_retired_slugs_producer_id` (producer_id)
+
+### `review_photos`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
+| `review_id` | `UUID` | NOT NULL |  | FK → `producer_reviews.id` ON DELETE CASCADE | ugc |
+| `url` | `VARCHAR(500)` | NOT NULL |  |  | ugc |
+| `position` | `INTEGER` | NOT NULL |  |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_review_photos_position`: `position >= 0`
+
+**UNIQUE**
+
+- `uq_review_photos_position`: (review_id, position)
+
+**Indexes**
+
+- `ix_review_photos_review_id` (review_id)
 
 ### `saved_items`
 

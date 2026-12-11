@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import HolidayHoursReminder, Producer
 from app.schemas.schemas import _special_hours_validator
+from app.services import owner_email_prefs as prefs
 from app.services.email import send_email
 
 # REUSES: services/page_freshness.py _owner — the earliest verified owner.
@@ -46,7 +47,6 @@ from app.services.hebrew_calendar import (
     SIVAN,
     TISHRI,
     hebrew_to_gregorian,
-    is_rest_day,
 )
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -451,7 +451,7 @@ def _askable(db: Session) -> list[Any]:
 
 def sends_today(today: date) -> Season | None:
     """The season whose email may go today, or None."""
-    if today.weekday() in NO_SEND_WEEKDAYS or is_rest_day(today):
+    if today.weekday() in NO_SEND_WEEKDAYS or prefs.rest_day_today(today):
         return None
     season = current_season(today)
     if season is None:
@@ -471,6 +471,7 @@ def send_holiday_hours_emails(
         "nothing_missing": 0,
         "no_owner": 0,
         "already": 0,
+        "waiting": 0,
         "failed": 0,
     }
     now = now or datetime.now(timezone.utc)
@@ -492,6 +493,11 @@ def send_holiday_hours_emails(
             if owner is None:
                 counters["no_owner"] += 1
                 continue
+            # Stopped «info_reminders» (owner email categories), or another
+            # reminder went out today: a later day of the send window sends it.
+            if prefs.send_block_reason(producer, prefs.INFO, now) is not None:
+                counters["waiting"] += 1
+                continue
             if not _claim_season(db, pid, season.key, now):
                 counters["already"] += 1
                 continue
@@ -508,11 +514,15 @@ def send_holiday_hours_emails(
                     "stop_url": f"{link}&choice=stop",
                 },
             )
+            # Its own «not before holidays» link stays in the body; the
+            # category line and the one-click header stop every reminder.
+            stop_line, stop_headers = prefs.stop_footer(pid, prefs.INFO)
             send_email(
                 owner.email,
                 subject,
-                body,
+                f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(producer.is_test) or bool(owner.is_test),
+                headers=stop_headers,
                 kind="holiday_hours",
             )
             counters["sent"] += 1

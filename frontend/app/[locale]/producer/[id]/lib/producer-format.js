@@ -9,6 +9,7 @@
  */
 
 import { formatDate } from "@/lib/format-date";
+import { isOpeningSoon } from "@/lib/availability";
 import { producerPath } from "@/lib/producer-path";
 
 /**
@@ -53,6 +54,19 @@ export function getRenderableImages(images) {
 // ("בחופשה · חוזרים ב־{date}"). Local-date parse (not UTC) +
 // FSI…PDI isolation so the date never reorders in RTL; null when no
 // vacation_until → caller falls back to the date-less status string.
+// MEH-4571: «נפתח ב־{date}» — the opening date, formatted and isolated like
+// the return date below; null when the business is already open (see
+// lib/availability.js isOpeningSoon) or the date cannot be formatted.
+export function getOpeningSoonDate(producer, locale, todayIso) {
+  if (!isOpeningSoon(producer, todayIso)) return null;
+  try {
+    const date = formatDate(producer.opening_date, locale, "dayMonth");
+    return date ? `\u2068${date}\u2069` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getVacationReturnDate(producer, locale) {
   if (!producer.vacation_until) return null;
   try {

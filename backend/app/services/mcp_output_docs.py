@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.market import MARKET  # MEH-4444
-from app.services.mcp_paging import NEXT_OFFSET_DOC
+from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
 
 # MEH-4444: the currency sign of the market, not a literal.
 _CUR = MARKET.currency_symbol
@@ -112,8 +112,17 @@ _BUSINESS_CARD: Docs = {
         "event, experience. The search_* tools list them."
     ),
     "on_break_until": (
-        "Date (YYYY-MM-DD) it returns from a break; null when not on a break. "
+        "Date (YYYY-MM-DD) it returns from a break; null when not on a break, "
+        "or on a break with no return date (see temporarily_closed). "
         "On a break it takes no orders."
+    ),
+    "temporarily_closed": (
+        "True = on a break with no return date; the page says «סגור זמנית». "
+        "It takes no orders."
+    ),
+    "opens_on": (
+        "Date (YYYY-MM-DD) it opens, while that is still ahead; the page says "
+        "«נפתח ב־…» and it takes no orders before it. Null = already open."
     ),
     "in_season": (
         "The category slug in season this month for what it sells (e.g. "
@@ -264,6 +273,7 @@ def _owner_write(extra: Docs) -> Docs:
 OUTPUT_DOCS: dict[str, Docs] = {
     "search_businesses": {
         **_ENVELOPE,
+        "next_cursor": NEXT_CURSOR_DOC,  # MEH-4548
         **_under("results[].", _BUSINESS_CARD),
     },
     "get_business": {
@@ -301,6 +311,41 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
             "that day, and an optional Hebrew note. null: none."
         ),
+        "more_hours": (
+            "Services with hours of their own beside the opening hours, e.g. a "
+            "self-service fridge or a restaurant's kitchen: kind, always_open "
+            "(true = 24/7), and hours per English weekday as lists of {open, "
+            "close} when not always open. The business may be closed while one "
+            "is open. Returned as stored, also while the business is on "
+            "vacation (then nothing is open). null: none."
+        ),
+        "more_hours[].kind": (
+            "One of self_service (a fridge or stand in self service), kitchen, "
+            "takeout, delivery, breakfast, brunch, lunch, dinner, happy_hours "
+            "(schemas.EXTRA_HOURS_KINDS)."
+        ),
+        "more_hours[].always_open": "true: open 24 hours, every day.",
+        "more_hours[].hours": (
+            "When not always open: per English weekday, lists of {open, close} "
+            "in Israel time; a day absent = closed. null when always_open."
+        ),
+        **{
+            f"more_hours[].hours.{d}{tail}": text
+            for d in (
+                "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+            )
+            for tail, text in (
+                ("", f"{d.capitalize()}'s time ranges."),
+                ("[].open", "Opens, HH:MM 24h, Israel time."),
+                ("[].close", "Closes, HH:MM 24h."),
+            )
+        },
         "payment": (
             "How it is paid, as the business declared: methods (bit, paybox, "
             "bank_transfer, cash, credit_card), timing (advance, on_pickup, "
@@ -606,7 +651,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "availability_state": (
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
-        "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+        "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
         **_ORDER_WINDOW,
         "special_hours": ("Dates with their own order hours (holidays). Empty = none."),
         "special_hours[].date": "The date, YYYY-MM-DD.",
@@ -649,7 +694,7 @@ _PAGE_STATE: Docs = {
 }
 _AVAILABILITY: Docs = {
     "state": "accepting_orders, or on_vacation (a break shown on the page).",
-    "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+    "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
 }
 
 

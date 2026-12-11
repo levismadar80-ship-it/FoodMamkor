@@ -182,6 +182,43 @@ class TestSend:
         assert "יום רביעי, 28 באפריל: שביעי של פסח" in email["body"]
         assert email["kind"] == "holiday_hours"
 
+    def test_the_email_carries_the_reminders_stop_line_and_one_click_header(
+        self, db, sent
+    ):
+        _business(db)
+        assert hh.send_holiday_hours_emails(db, now=NOW)["sent"] == 1
+        email = sent[0]
+        assert "לא לשלוח לי תזכורות לפני חג" in email["body"]
+        assert (
+            email["body"]
+            .rstrip()
+            .splitlines()[-1]
+            .startswith("להפסקת התזכורות לעדכון פרטי העסק: ")
+        )
+        assert "kind=info_reminders" in email["body"]
+        assert email["headers"]["List-Unsubscribe-Post"] == (
+            "List-Unsubscribe=One-Click"
+        )
+
+    def test_stopped_info_reminders_send_nothing_and_claim_nothing(self, db, sent):
+        p = _business(db)
+        p.email_opt_outs = ["info_reminders"]
+        db.commit()
+        out = hh.send_holiday_hours_emails(db, now=NOW)
+        assert out["sent"] == 0 and out["waiting"] == 1
+        assert sent == []
+        assert db.get(HolidayHoursReminder, p.id) is None
+
+    def test_another_reminder_today_waits_for_a_later_day(self, db, sent):
+        p = _business(db)
+        p.freshness_email_sent_at = NOW - timedelta(hours=2)
+        db.commit()
+        assert hh.send_holiday_hours_emails(db, now=NOW)["waiting"] == 1
+        assert sent == []
+        assert (
+            hh.send_holiday_hours_emails(db, now=NOW + timedelta(days=1))["sent"] == 1
+        )
+
     def test_no_email_on_friday_or_after_the_first_week(self, db, sent):
         _business(db)
         friday = datetime(2027, 4, 16, 8, 0, tzinfo=timezone.utc)

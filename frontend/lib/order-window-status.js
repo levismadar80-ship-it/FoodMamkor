@@ -130,7 +130,8 @@ function dayRanges(orderWindow, dayIndex) {
 
 // ── MEH-2264: per-date overrides (special_hours) ─────────────────────────────
 
-function hasAnyOverride(specialHours) {
+/** Any per-date override stored, past or future — clock-free, so safe on the server pass. */
+export function hasAnyOverride(specialHours) {
   return (
     !!specialHours &&
     typeof specialHours === "object" &&

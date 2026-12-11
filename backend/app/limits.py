@@ -59,6 +59,9 @@ MAX_GALLERY_IMAGES = 20
 # ADR-044 §7: catalog sources a business may connect (sheet, CSV, a shop),
 # revoked ones not counted. One is primary; more than three is a mistake.
 MAX_CATALOG_CONNECTIONS = 3
+# MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
+# a request-list cap like product groups.
+MAX_TESTIMONIAL_IMAGES = 10
 # MEH-4229: the caps the owner's dashboard, the admin form and registration
 # show for the business description. Tighter than the sanitize ceilings in
 # schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer

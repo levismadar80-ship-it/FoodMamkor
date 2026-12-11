@@ -46,6 +46,7 @@ vi.mock("@phosphor-icons/react", () => {
     Bell: make("Bell"),
     CaretDown: make("CaretDown"),
     ChatCircle: make("ChatCircle"),
+    DotsThree: make("DotsThree"),
     EnvelopeSimple: make("EnvelopeSimple"),
     FacebookLogo: make("FacebookLogo"),
     Globe: make("Globe"),
@@ -72,8 +73,14 @@ const base = {
   contact_email: "hi@shikma.co.il",
   primary_contact_method: "whatsapp",
 };
-const renderCard = (extra = {}) =>
-  render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+// Opens «עוד» when the card collapsed its channels (design pass 09/12): the
+// WhatsApp link is the last channel, so it sits behind it on a full card.
+const renderCard = (extra = {}) => {
+  const r = render(<ContactCard producer={{ ...base, ...extra }} isVacation={false} />);
+  const more = screen.queryByTestId("contact-channels-more");
+  if (more) fireEvent.click(more);
+  return r;
+};
 const bell = () => screen.queryByTestId("contact-channel-whatsapp_group");
 
 beforeEach(() => vi.clearAllMocks());

@@ -40,6 +40,7 @@ graph LR
     App --> MenuImport[menu_import.router<br/>/producers/me/menu-import/read POST · /publish POST<br/>MEH-3430 read a menu with Claude, nothing saved; publish the reviewed rows]
     App --> OwnerGoogleProfile[producer_google_profile.router<br/>/producers/me/google-profile (GET status · PUT link/unlink, name-or-phone match, 409)<br/>/candidates · /check — live Places, nothing stored, 10/hour (MEH-3641)]
     App --> ProductOrganize[product_organize.router<br/>/producers/me/product-groups<br/>/producers/me/product-groups/assign (MEH-3477) · /suggest (MEH-3478, AI; 10/day per business, MEH-3497)<br/>/producers/me/product-order<br/>/producers/me/products/:id/group]
+    App --> Testimonials[testimonials.router<br/>/producers/me/testimonials (GET, POST upload, DELETE /:id) + admin_router /admin/testimonials (queue) + /admin/producers/:producer_id/testimonials/:id (approve/reject) — MEH-4271]
     App --> ProductDescribe[product_describe.router<br/>/producers/me/product-description/suggest POST · /admin/producers/:id/product-description/suggest POST<br/>MEH-3479 Claude suggests a product description, nothing saved]
     App --> PageFill[page_fill.router<br/>/producers/me/page-fill/read POST · /admin/producers/:id/page-fill/read POST<br/>MEH-3483 Claude drafts the page fields from the owner's text, nothing saved]
     App --> FormFill[form_fill.router<br/>/producers/me/ai-fill/:form POST<br/>MEH-3740 Claude drafts a dashboard form from the owner's text, one field map per form, nothing saved; MEH-4057 form=delivery checks cities against the cities table; 04/12 /admin/producers/:id/ai-fill/:form POST, event + experience only, for the admin's on-behalf forms; /producers/me/ai-fill-image + /admin/producers/:id/ai-fill-image POST, a post's photo to its text; MEH-4124 /pricing/ai-fill POST, public, the pricing calculator from free text, then questions and fixes on it; /pricing/ai-fill-image POST, public, a photo of the message to its text]
@@ -250,6 +251,7 @@ graph TD
     ReviewsAdmin --> RevClearReply[PUT /admin/reviews/{id}/clear-reply<br/>🛡️ MEH-3259 remove owner reply]
 
     Analytics[/admin/analytics page] --> AdminAnalytics[GET /admin/analytics<br/>🛡️ charts + heatmap + top producers<br/>+ zero-result searches MEH-4098]
+    Analytics --> AdminLiquidity[GET /admin/analytics/liquidity<br/>🛡️ views + contacts per business, 7d vs prior 7d MEH-4553]
 
     ExperiencesAdmin[/admin/experiences page] --> AdminExpList[GET /admin/experiences?status=<br/>🛡️ 5-tab queue]
     ExperiencesAdmin --> ExpApprove[POST /admin/experiences/{id}/approve<br/>🛡️]
@@ -288,6 +290,7 @@ graph LR
     WeeklyUnsub[POST /weekly-summary/unsubscribe<br/>🌐 20/hour · signed token, MEH-3079] -->|weekly_summary_opt_out = true| ProducersTable[(producers)]
     WeeklyOneClick[POST /weekly-summary/unsubscribe/one-click<br/>🌐 300/hour · List-Unsubscribe header, MEH-3212<br/>GET → 303 to the page, changes nothing] -->|weekly_summary_opt_out = true| ProducersTable
     WeeklyToggle[GET·PATCH /producers/me/weekly-summary<br/>👤 owner switch on «תובנות», MEH-3212] -->|weekly_summary_opt_out = !enabled| ProducersTable
+    OwnerUnsub[POST /owner-emails/unsubscribe + /one-click<br/>🌐 20/hour · 300/hour · signed token per category] -->|email_opt_outs += kind| ProducersTable
     FreshConfirm[POST /page-freshness/confirm<br/>🌐 20/hour · signed token, 404 on any dead link] -->|last_confirmed_at = now| ProducersTable
     HolidayConfirm[POST /holiday-hours/confirm<br/>🌐 20/hour · signed token, MEH-4568] -->|special_hours / opt-out| ProducersTable
     HolidayOwner[GET·POST /producers/me/holiday-hours<br/>👤 owner, MEH-4568] -->|special_hours| ProducersTable

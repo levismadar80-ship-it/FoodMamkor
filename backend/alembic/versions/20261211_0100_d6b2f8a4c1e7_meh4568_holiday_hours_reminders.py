@@ -1,7 +1,7 @@
 """holiday_hours_reminders: the pre-holiday hours reminder, once per season
 
 Revision ID: d6b2f8a4c1e7
-Revises: a8d4e2c6f1b3
+Revises: a7c3e9d1f5b2
 Create Date: 2026-12-11 01:00:00.000000+00:00
 
 MEH-4568. About ten days before a holiday season (Tishrei, Pesach, Shavuot)
@@ -23,7 +23,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "d6b2f8a4c1e7"
-down_revision: Union[str, None] = "a8d4e2c6f1b3"
+down_revision: Union[str, None] = "a7c3e9d1f5b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
