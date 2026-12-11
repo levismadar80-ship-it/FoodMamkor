@@ -244,6 +244,20 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "ירקן"]);
   });
 
+  it("MEH-3080: a free-text match that names the phrase comes before a side-line business", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const greengrocer = producer(60, { name: "ירקן", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [greengrocer, oil(1), oil(2)], text: [NAMES_IT] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
+  });
+
+  it("MEH-3080: a side-line business whose own description names the phrase leads (read before parsing)", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const farm = producer(61, { name: "משק", description: "ירקות, פירות ושמן זית מהמסיק", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [farm, oil(1), oil(2), oil(3)] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["משק", "בית בד 1", "בית בד 2", "בית בד 3"]);
+  });
+
   it("1 business → renders nothing", async () => {
     await mount({ rows: many(1) });
     expect(categoryCalls(), "control: the shelf did ask").toHaveLength(1);

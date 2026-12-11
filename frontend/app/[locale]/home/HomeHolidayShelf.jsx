@@ -142,8 +142,11 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near, query]);
 
+  // The first list holds: the grid grows as people scroll, and the shelf
+  // should not reshuffle under them.
+  const [firstShown] = useState(() => shownIds);
   if (!holiday) return null;
-  const rows = withoutShown(result.query === query ? result.rows : [], shownIds);
+  const rows = withoutShown(result.query === query ? result.rows : [], firstShown);
   // Nothing on screen until there are enough businesses; the 1px sentinel is
   // what lets the shelf know the reader is getting close.
   if (rows.length < SEASONAL_MIN_PRODUCERS || !result.href) {

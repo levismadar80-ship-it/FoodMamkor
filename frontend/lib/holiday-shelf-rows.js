@@ -170,26 +170,31 @@ export async function loadHolidayShelfRows(holiday, max, get = browserGet, minRo
     return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}`, categoryCount: 0 };
   }
   const id = await categoryIdFor(slug, get);
-  const inCategory = id === null ? [] : await fetchFeedOrEmpty(get, { category: id, limit: TEXT_CANDIDATES });
   // MEH-3080 (11/12): a business tagged with the category only as a side
   // line (Farmerim: ירקות, פירות, then שמנים) read as wrong under «שמן זית
-  // מהמסיק של השנה». The category's own businesses (it is their first,
-  // primary category: models.py orders `categories` by position) and those
-  // whose text names the phrase lead; side-line ones only fill the shelf up
-  // to its minimum.
-  // A row that does not say its categories counts as the category's own.
-  const leads = (/** @type {any} */ p) =>
-    !p?.categories?.[0]?.slug || p.categories[0].slug === slug || (q ? namesPhrase(p, q) : false);
-  const lead = inCategory.filter(leads);
-  const side = inCategory.filter((p) => !leads(p));
-  let rows = [...lead, ...side.slice(0, Math.max(0, minRows - lead.length))].slice(0, max);
+  // מהמסיק של השנה». The category's own businesses lead: it is their first,
+  // primary category (models.py orders `categories` by position), or their own
+  // text names the phrase, or the row does not say its categories. Then the
+  // free-text fill; side-line businesses come last, only to reach the minimum.
+  // Read on the RAW rows: parsing drops `description` (see fetchFeed).
+  const leadIds = new Set();
+  /** @param {any} p */
+  const markLead = (p) => {
+    const first = p?.categories?.[0]?.slug;
+    if (!first || first === slug || (q && namesPhrase(p, q))) leadIds.add(String(p?.id));
+    return true;
+  };
+  const inCategory = id === null ? [] : await fetchFeedOrEmpty(get, { category: id, limit: TEXT_CANDIDATES }, markLead);
+  const side = inCategory.filter((p) => !leadIds.has(String(p.id)));
+  let rows = inCategory.filter((p) => leadIds.has(String(p.id))).slice(0, max);
   if (rows.length < max && q) {
-    const seen = new Set(rows.map((p) => p.id));
+    const seen = new Set(inCategory.map((p) => p.id));
     const named = (await fetchFeedOrEmpty(get, { q, limit: TEXT_CANDIDATES }, (p) => namesPhrase(p, q))).filter(
       (p) => !seen.has(p.id),
     );
     rows = [...rows, ...named].slice(0, max);
   }
+  if (rows.length < minRows) rows = [...rows, ...side.slice(0, minRows - rows.length)];
   const href = id !== null ? `/producers?category=${id}` : q ? `/producers?q=${encodeURIComponent(q)}` : null;
   // MEH-4285: how many rows came from the category itself — the shelf links
   // to the holiday page only when that page has enough to be indexed.
