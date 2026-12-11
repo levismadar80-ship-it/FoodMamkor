@@ -37,7 +37,7 @@ GAP_KEYS: tuple[str, ...] = (
 SHORT_STORY = 80
 
 
-def _has_hours(card: dict[str, Any]) -> bool:
+def _card_has_hours(card: dict[str, Any]) -> bool:
     if card.get("opening_hours") or card.get("order_hours"):
         return True
     return any(place.get("opening_hours") for place in card.get("places") or [])
@@ -58,7 +58,7 @@ def gaps_in_card(card: dict[str, Any]) -> list[str]:
     """The GAP_KEYS the card leaves unanswered, in GAP_KEYS order."""
     products = card.get("products") or []
     missing = {
-        "hours": not _has_hours(card),
+        "hours": not _card_has_hours(card),
         "delivery": not _gets_food_to_people(card),
         "products": not products,
         "prices": bool(products) and not any(p.get("price") for p in products),
