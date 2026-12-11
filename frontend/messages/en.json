@@ -11001,9 +11001,6 @@
     "wa_pickup_plain": "I'd like to order for pickup. What can I order?"
   },
   "mcp_docs": {
-    "copy": "Copy",
-    "copied": "Copied",
-    "copy_failed": "Copying failed. You can select the link and copy it manually.",
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor for AI assistants",

@@ -69,16 +69,20 @@ const ltrLabel = (chunks) => (
 
 /** @typedef {Awaited<ReturnType<typeof getTranslations>>} T */
 
-/** The copy button's words, for ServerUrl. @param {T} tr */
-const copyLabels = (tr) => ({ copy: tr("copy"), copied: tr("copied"), copyFailed: tr("copy_failed") });
-/** @type {{ id: string, renderBody: (tr: T) => import("react").ReactNode }[]} */
+/**
+ * The copy button's words, for ServerUrl. They are the site's one approved
+ * copy-button strings, read from the key that already holds them
+ * (messages-hygiene-guard: one string, one key). @param {T} tc
+ */
+const copyLabels = (tc) => ({ copy: tc("copy"), copied: tc("copied"), copyFailed: tc("copy_failed") });
+/** @type {{ id: string, renderBody: (tr: T, labels: ReturnType<typeof copyLabels>) => import("react").ReactNode }[]} */
 const SECTIONS = [
   { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
   {
     id: "address",
-    renderBody: (tr) => (
+    renderBody: (tr, labels) => (
       <>
-        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={copyLabels(tr)} className="mb-3" />
+        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={labels} className="mb-3" />
         <p>{tr.rich("sections.address.body", { ui: ltrLabel })}</p>
       </>
     ),
@@ -135,16 +139,16 @@ const SECTIONS = [
   {
     // MEH-2109: customers order through their own assistant (customer MCP).
     id: "customers",
-    renderBody: (tr) => (
+    renderBody: (tr, labels) => (
       <div data-testid="mcp-customers">
         <p className="mb-2">{tr("sections.customers.body")}</p>
-        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" copyLabels={copyLabels(tr)} />
+        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" copyLabels={labels} />
       </div>
     ),
   },
   {
     id: "business",
-    renderBody: (tr) => (
+    renderBody: (tr, labels) => (
       <div data-testid="mcp-business">
         <p className="mb-3">{tr.rich("sections.business.intro", { ui: ltrLabel })}</p>
         <ul className="list-disc ps-6 space-y-2 mb-3">
@@ -154,7 +158,7 @@ const SECTIONS = [
         </ul>
         <p className="mb-3">{tr("sections.business.safety")}</p>
         <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
-        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" copyLabels={copyLabels(tr)} />
+        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" copyLabels={labels} />
       </div>
     ),
   },
@@ -177,6 +181,7 @@ export default async function McpDocsPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const tr = await getTranslations({ locale, namespace: "mcp_docs" });
+  const labels = copyLabels(await getTranslations({ locale, namespace: "admin.producers.claim" }));
   return (
     <LegalPage
       testId="mcp-docs-page"
@@ -185,7 +190,7 @@ export default async function McpDocsPage({ params }) {
       sections={SECTIONS.map((section) => ({
         id: section.id,
         title: tr(`sections.${section.id}.title`),
-        body: section.renderBody(tr),
+        body: section.renderBody(tr, labels),
       }))}
     />
   );

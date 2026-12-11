@@ -21,9 +21,9 @@ import { buildMcpMd } from "@/lib/agent-twins";
 
 const OWNER = "https://mehamakor.co.il/api/mcp/owner";
 const LABELS = {
-  copy: he.mcp_docs.copy,
-  copied: he.mcp_docs.copied,
-  copyFailed: he.mcp_docs.copy_failed,
+  copy: he.admin.producers.claim.copy,
+  copied: he.admin.producers.claim.copied,
+  copyFailed: he.admin.producers.claim.copy_failed,
 };
 
 /** @param {string} url */
@@ -82,9 +82,9 @@ describe("ServerUrl copy button", () => {
     stubClipboard(writeText);
     renderBox(OWNER);
     const button = screen.getByTestId("u-copy");
-    expect(button).toHaveTextContent(he.mcp_docs.copy);
+    expect(button).toHaveTextContent(he.admin.producers.claim.copy);
     fireEvent.click(button);
-    await waitFor(() => expect(button).toHaveTextContent(he.mcp_docs.copied));
+    await waitFor(() => expect(button).toHaveTextContent(he.admin.producers.claim.copied));
     expect(writeText).toHaveBeenCalledWith(OWNER);
     expect(screen.queryByTestId("u-copy-failed")).toBeNull();
     // A screen reader hears which address this button copies.
@@ -101,15 +101,15 @@ describe("ServerUrl copy button", () => {
       await act(async () => {
         fireEvent.click(button);
       });
-      expect(button).toHaveTextContent(he.mcp_docs.copied);
+      expect(button).toHaveTextContent(he.admin.producers.claim.copied);
       await act(async () => {
         vi.advanceTimersByTime(COPIED_MS - 1);
       });
-      expect(button).toHaveTextContent(he.mcp_docs.copied);
+      expect(button).toHaveTextContent(he.admin.producers.claim.copied);
       await act(async () => {
         vi.advanceTimersByTime(1);
       });
-      expect(button).toHaveTextContent(he.mcp_docs.copy);
+      expect(button).toHaveTextContent(he.admin.producers.claim.copy);
     } finally {
       vi.useRealTimers();
     }
@@ -121,8 +121,8 @@ describe("ServerUrl copy button", () => {
     document.execCommand = vi.fn().mockReturnValue(false);
     renderBox(OWNER);
     fireEvent.click(screen.getByTestId("u-copy"));
-    expect(await screen.findByTestId("u-copy-failed")).toHaveTextContent(he.mcp_docs.copy_failed);
-    expect(screen.getByTestId("u-copy")).toHaveTextContent(he.mcp_docs.copy);
+    expect(await screen.findByTestId("u-copy-failed")).toHaveTextContent(he.admin.producers.claim.copy_failed);
+    expect(screen.getByTestId("u-copy")).toHaveTextContent(he.admin.producers.claim.copy);
     // A later copy that works clears the failure line.
     stubClipboard(vi.fn().mockResolvedValue(undefined));
     fireEvent.click(screen.getByTestId("u-copy"));
