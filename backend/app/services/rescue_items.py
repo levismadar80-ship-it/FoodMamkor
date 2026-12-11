@@ -122,7 +122,7 @@ def check_point_day_room(
         if base.filter(RescueOffer.item_name.is_(None)).first():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="יש כבר סל פעיל בנקודה הזאת בתאריך הזה",
+                detail="יש כבר סל פעיל בנקודת האיסוף הזאת בתאריך הזה",
             )
         return
     items = base.filter(RescueOffer.item_name.isnot(None)).count()
@@ -131,7 +131,7 @@ def check_point_day_room(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail(
                 "rescue_items_cap",
-                "אפשר לפרסם עד {max} פריטים בנקודה ביום",
+                "אפשר לפרסם עד {max} פריטים ביום בכל נקודת איסוף",
                 max=RESCUE_MAX_ITEMS_PER_POINT_DAY,
             ),
         )

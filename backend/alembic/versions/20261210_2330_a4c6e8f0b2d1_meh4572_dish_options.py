@@ -1,7 +1,7 @@
 """Dish options: a business's add-on groups, the dishes that use them, and the picks on an order line
 
 Revision ID: a4c6e8f0b2d1
-Revises: 5c7e9a1b3d24
+Revises: a7c3e9d1f5b2
 Create Date: 2026-12-10 23:30:00.000000+00:00
 
 Refs MEH-4572 (Sapir 10/12: restaurants are joining; «בלי בצל», «תוספת
@@ -29,7 +29,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "a4c6e8f0b2d1"
-down_revision: Union[str, None] = "5c7e9a1b3d24"
+down_revision: Union[str, None] = "a7c3e9d1f5b2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

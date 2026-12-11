@@ -323,7 +323,17 @@ def test_a_confirmed_order_is_picked_up_at_its_point_not_the_primary(db):
         )
     )
     order = stored_order(db, shop, status="confirmed", pickup_location_id=south.id)
-    assert views.pickup_address(db, order) == "הגפן 2, חדרה"
+    # MEH-4186 pilot: by its name too, as the buyer picked it.
+    assert views.pickup_address(db, order) == "דרום, הגפן 2, חדרה"
+
+
+def test_a_point_that_keeps_its_street_off_the_site_still_gives_its_name(db):
+    """MEH-4186 pilot: an approximate point gave the buyer «חיפה» alone, so the
+    approved order never said where to collect."""
+    shop = Shop(db)
+    point = _point(db, shop, "צרכניית כרמל", "חורב 5", precision="approximate")
+    order = stored_order(db, shop, status="confirmed", pickup_location_id=point.id)
+    assert views.pickup_address(db, order) == "צרכניית כרמל, חדרה"
 
 
 def test_a_confirmed_order_whose_point_is_gone_reads_its_kept_text(db):

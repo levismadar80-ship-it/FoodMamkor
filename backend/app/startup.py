@@ -204,6 +204,24 @@ def _check_single_replica(worker_values: dict[str, str | None]) -> str | None:
     return None
 
 
+def _end_admin_connections_if_off() -> None:
+    """Admin MCP (10/12/2026): while MCP_ADMIN_ENABLED is off no admin
+    connection survives a deploy, so switching it on later starts clean. Runs
+    before the seed, so a seed failure cannot skip it (Fable review 10/12)."""
+    from app.database import SessionLocal
+    from app.services.oauth_server import end_admin_connections_if_off
+
+    db = SessionLocal()
+    try:
+        ended = end_admin_connections_if_off(db)
+        if ended:
+            log.info("[bg] admin MCP is off: ended %d admin connection(s)", ended)
+    except Exception:  # noqa: BLE001 — boot must not fail on this sweep
+        log.exception("[bg] admin MCP sweep failed")
+    finally:
+        db.close()
+
+
 def _run_db_init_sync() -> None:
     log.info("[bg 1/2] importing models...")
     from app.models import models  # noqa: F401
@@ -221,6 +239,7 @@ def _run_db_init_sync() -> None:
             bind=engine
         )  # MEH-352: dev/CI safety net; checkfirst=True → no-op when tables exist
     log.info("[bg 1/2] models imported OK")
+    _end_admin_connections_if_off()
 
     log.info("[bg 2/2] running seed_data.seed()...")
     from seed_data import seed

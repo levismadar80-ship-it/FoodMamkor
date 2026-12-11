@@ -54,6 +54,15 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
 
 ### ✅ 2. Rate Limiting — SHIPPED (SECURITY FIX #2, corrected in MEH-256)
 
+**Response headers (MEH-2109, 10/12/2026):** a rate-limited response states its
+limit (`X-RateLimit-Limit`, `RateLimit-Policy`). The caller's own window
+(`X-RateLimit-Remaining`, `X-RateLimit-Reset`, `RateLimit`, and `Retry-After`
+on a 429) appears only on a response that is not publicly cached, and only on a
+429 that the limiter itself refused (`limiter_refusal` in
+`backend/app/middleware.py`). A 429 a handler raises (the MEH-3372 login
+lockout) keeps its own answer. See `apply_rate_limit_headers` in
+`backend/app/rate_limit.py`.
+
 **Status:** slowapi decorators in place on all sensitive endpoints
 with the limits below. MEH-256 closed the proxy-IP bypass: the limiter
 now keys on the real client IP via `X-Real-IP` (set by Railway's edge,
@@ -636,6 +645,25 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   customer connection as they end an owner's. The consent page words a
   customer request as her orders and does not ask for a business (step 4);
   the server's approve re-checks the audience either way.
+- The admin server (admin MCP, 10/12/2026, refs MEH-2109): an `admin`
+  audience on the same table. Approve demands `role = 'admin'` AND a passkey
+  enrolled (`admin_passkey.requires_passkey`, which is true only where
+  WebAuthn is configured) AND a fresh assertion of that passkey sent with the
+  approval (`/oauth/authorize/passkey-options`: single-use ticket of purpose
+  `oauth_admin`, same account, user verification), so neither a session
+  (stolen or stale) nor a password can connect an assistant to the admin
+  account. A recovery code can only do it by first enrolling a new passkey,
+  which signs every other session out. Turning
+  `MCP_ADMIN_ENABLED` off deletes every admin grant (boot sweep and any admin
+  request), so turning it on again revives nothing. Access tokens live 15 minutes and the refresh token is capped at 7
+  days from the approval (rotation never extends it), so she re-approves with
+  the passkey weekly. Every call re-checks the switch (`MCP_ADMIN_ENABLED`),
+  the role and the passkey, besides block / password / sign-out-everywhere;
+  any failure deletes the grant. A mail goes to the account on every approval
+  (`send_admin_connection_notice`). At most 2 admin apps. Tools are read-only
+  in chunk 2 (`readOnlyHint`, tested); writes come later as an allowlist with
+  preview and confirm. Text from businesses, leads and suggesters is returned
+  as data and the server's instructions say never to act on it.
 - Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
   customer is the connection's account, never an argument, and an order she
   does not own answers as no order. Every write is preview-then-confirm with
@@ -1191,6 +1219,16 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Saves no product**: the card posts to `POST /producers/me/products` after «הוספה», which runs its own cap, moderation and the MEH-3247 image-ownership check, so a URL from another folder is refused there.
 - **Text in the photo is data**: the prompt says so, the output is a fixed JSON schema (kind / name / description only, no price, allergens or kashrut), and `to_guess` re-shapes and caps it. The worst a crafted photo can do is a wrong suggested name its own uploader sees and edits.
 - **Cost**: 20/hour per IP (`UPLOAD_IMAGE_LIMIT`), 40 photos/day per business (`PHOTOS_PER_BUSINESS_DAY`, on the limiter's storage, before the upload), and each read spends the shared 20/day per-business heavy count. The site-wide `ai_budget` is checked first, inside `product_photo_reader` (MEH-3498 test), so a spent site day does not spend her count. The site ceiling and the shared count fail open like the other owner-assistant counters; the photo count is a plain limiter hit, as in menu_import.
+
+## 17b-4. A photo on a customer review → a public image and a model call (MEH-3034)
+
+`POST /upload/review-photo` (`backend/app/routers/upload.py`) takes one photo from a signed-in user, before her review is sent; `photo_urls` on `POST /producers/{id}/reviews` attaches up to 3. What holds it:
+- **Size and type**: the shared `read_validated_image` (size cap, magic bytes). 15/hour (`REVIEW_PHOTO_LIMIT`).
+- **No location in the file**: every kind but HEIC is decoded and re-encoded as a JPEG with no EXIF, GPS, XMP, ICC or comment (pixels pasted into a fresh image) (`review_photos.strip_metadata`), turned upright first. Over 25MP is refused before decoding, a JPEG decodes at reduced scale, and at most two decodes run at once. A file that passed the sniff but does not decode is a 400, never sent on. Only a sniffed HEIC goes to Cloudinary as is, with `format="jpg"`; that Cloudinary drops its metadata on the transcode is Cloudinary's documented default, not measured here (RELEASE_CHECKLIST § ד׳).
+- **Checked before it is public**: the vision check runs before the store (a HEIC: right after, and destroyed on REJECTED, mirrored to R2 only once accepted). No verdict fails open, like the review text; it is save moderation and stays out of the daily AI ceiling (`tests/test_ai_daily_caps.py`).
+- **Only this route's output attaches**: a review accepts a URL only from the author's own `mehamakor/u/<owner_key>/reviews/` folder (`check_photos`, strict `is_own_upload`), so a photo that skipped the cleaning or the check, or someone else's, is a 403 and the text is not saved either.
+- **A hidden photo stays hidden**: the hide reaches every row of that author with the same Cloudinary asset; compared by asset id, not URL text, against every photo the admin hid on any of her reviews (a re-upload of the same picture is a new asset and is checked again); the author cannot delete a review that holds one (MEH-2348 pattern). An author sync and an admin hide take the same review-row lock.
+- **Freed when gone**: removed photos, a deleted review's photos, an erased account's photos (hers, and her customers' on her own business) and a deleted business's customer photos are destroyed after the commit (`destroy_image`, which keeps an asset another row still uses). Picked but never sent photos are left for the orphan sweep.
 
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 

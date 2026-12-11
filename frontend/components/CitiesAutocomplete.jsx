@@ -1,7 +1,8 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
@@ -45,7 +46,43 @@ import Pressable from "@/components/ui/Pressable";
  * chips, unknown ones are listed under the field instead of dropped
  * (components/cities-paste.js). Every consumer gets it; the hint line shows in
  * the delivery contexts (showRegionChips), where long lists are pasted.
+ *
+ * MEH-4541 — a typed city and a tap on «שמירה» saved nothing (pilot, 10/12).
+ * Two causes, both fixed here:
+ *   1. Enter came before the debounced suggestions, so it matched nothing and
+ *      added nothing. Enter now fetches at once and adds the exact (or only)
+ *      match, as «Enter to add» promises.
+ *   2. A tap blurs the input on mousedown, and the blur added the city at
+ *      once. The parent then grew (the delivery card adds a row per city), the
+ *      Save button moved 452 px before mouseup, and the click went to an
+ *      ancestor: no request, no error (the MEH-3449 shape). On iOS Safari a
+ *      tap on a button does not blur the input at all, so nothing was added.
+ *      Now every instance listens for clicks on the document, capture phase:
+ *      a click outside the input and the list, while a typed city matches,
+ *      adds it inside flushSync before React sees the click. The click lands
+ *      on the button it started on, and its handler already sees the new
+ *      list. A blur during a press leaves the text for that click; a blur
+ *      with no press behind it (Tab, autofill) adds at once, as before.
+ *   A city typed and tapped away before its suggestions arrived is still not
+ *   added (no list to match it against): the text clears, as MEH-1254 shows.
  */
+
+// MEH-4541: is a press in progress (pointerdown seen, its click not yet)?
+// On touch the order is pointerdown, pointerup, mousedown + blur, click, so
+// pointerup does not end it. Module scope: one pair of listeners for all.
+let pressActive = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", () => { pressActive = true; }, true);
+  for (const ev of ["click", "pointercancel"]) {
+    document.addEventListener(ev, () => { pressActive = false; }, true);
+  }
+}
+// A press whose click never comes (a drag, a press on a disabled button,
+// which gets no click event) still adds the city after this long.
+const PRESS_CLICK_WAIT_MS = 1500;
+
+const sameCity = (c, q) => c.trim().normalize() === q.normalize();
+
 export default function CitiesAutocomplete({
   value = [],
   onChange,
@@ -60,6 +97,13 @@ export default function CitiesAutocomplete({
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const listboxId = `cities-listbox-${useId()}`;
+  // MEH-4541: what the document listener and late callbacks read, always
+  // the latest render's (no stale list after an await or a timer).
+  const latest = useRef({ value, query, suggestions, onChange });
+  useLayoutEffect(() => {
+    latest.current = { value, query, suggestions, onChange };
+  });
+  const pressTimerRef = useRef(null);
   const { pasteResult, onPaste, clearPasteResult } = useCitiesPaste({ value, onChange });
 
   const fetchSuggestions = useCallback((q) => {
@@ -81,8 +125,37 @@ export default function CitiesAutocomplete({
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      clearTimeout(pressTimerRef.current);
     };
   }, []);
+
+  // MEH-4541: add a typed city that matches before a click elsewhere runs
+  // (see the header). Returns whether it added one.
+  const commitTyped = useCallback(() => {
+    const { value: v, query: q0, suggestions: sug, onChange: change } = latest.current;
+    const q = q0.trim();
+    const city = q ? sug.find((c) => sameCity(c, q)) : null;
+    if (!city) return false;
+    clearTimeout(pressTimerRef.current);
+    flushSync(() => {
+      if (!v.includes(city)) change([...v, city]);
+      setQuery("");
+      setSuggestions([]);
+      setOpen(false);
+      setActiveIdx(-1);
+    });
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const onClickCapture = (e) => {
+      if (inputRef.current?.contains(e.target)) return;
+      if (listRef.current?.contains(e.target)) return;
+      commitTyped();
+    };
+    document.addEventListener("click", onClickCapture, true);
+    return () => document.removeEventListener("click", onClickCapture, true);
+  }, [commitTyped]);
 
   const handleInput = (e) => {
     const q = e.target.value;
@@ -135,6 +208,35 @@ export default function CitiesAutocomplete({
       ? suggestions.find((c) => c.trim().normalize() === q.normalize()) || null
       : null;
 
+  // MEH-4541: Enter with typed text and no match yet. Skip the debounce, ask
+  // now, and add the exact match (or the only result). Anything else opens
+  // the list as a normal fetch would. A newer keystroke wins over this answer.
+  const resolveNow = async (q) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    try {
+      const r = await api.get("/cities", { params: { q } });
+      if (latest.current.query.trim() !== q) return;
+      const cur = latest.current.value;
+      const results = (r.data || []).filter((c) => !cur.includes(c));
+      const exact =
+        results.find((c) => sameCity(c, q)) ||
+        (results.length === 1 ? results[0] : null);
+      if (exact) {
+        if (!cur.includes(exact)) latest.current.onChange([...cur, exact]);
+        setQuery("");
+        setSuggestions([]);
+        setOpen(false);
+        setActiveIdx(-1);
+      } else {
+        setSuggestions(results);
+        setOpen(results.length > 0);
+        setActiveIdx(-1);
+      }
+    } catch {
+      // Same as a failed debounced fetch: nothing to add.
+    }
+  };
+
   const handleKeyDown = (e) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -151,6 +253,9 @@ export default function CitiesAutocomplete({
         addCity(exact);
       } else if (query.trim() && suggestions.length === 1) {
         addCity(suggestions[0]);
+      } else if (query.trim()) {
+        // MEH-4541: Enter before the suggestions arrived — fetch now.
+        resolveNow(query.trim());
       }
     } else if (e.key === "Backspace" && !query && value.length > 0) {
       removeCity(value[value.length - 1]);
@@ -162,14 +267,20 @@ export default function CitiesAutocomplete({
 
   // MEH-1254: commit an exact match on blur (click on "שמירה" must not lose
   // the typed city); clear non-matching text so it's obvious it wasn't saved.
-  // Commit/clear runs synchronously — the parent reads state right after blur
-  // on a save click. Dropdown options preventDefault on mousedown, so picking
-  // one never triggers this path.
+  // A blur with no press behind it commits synchronously; a press's blur
+  // leaves the text for that press's click (MEH-4541, above), so the save
+  // handler sees the city and the button has not moved. Dropdown options preventDefault on
+  // mousedown, so picking one never triggers this path.
   const handleBlur = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const q = query.trim();
     const exact = exactMatch(q);
-    if (exact) {
+    if (exact && pressActive) {
+      // MEH-4541: a press caused this blur — its click adds the city
+      // (commitTyped). If no click comes, add it after a wait.
+      clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = setTimeout(commitTyped, PRESS_CLICK_WAIT_MS);
+    } else if (exact) {
       addCity(exact, { refocus: false });
     } else if (q) {
       setQuery("");
