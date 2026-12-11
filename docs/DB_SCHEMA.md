@@ -2050,7 +2050,7 @@
 | `position` | `INTEGER` | NOT NULL |  |  | ugc |
 | `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | — missing — |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
 
 **CHECK**
 
