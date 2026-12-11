@@ -425,8 +425,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // four lines at 390. A pre-order business keeps its «הזמנה מראש» line, so
   // the card still says site orders are possible. Vacation already wins
   // inside openExtraService. Same render moment as the order line.
-  // Train 8: «נפתח ב־…» (MEH-4571) wins over a service's open line, like vacation.
-  const extraOpen = orderLineOpen || orderLineStatus?.branch === "opening_soon" ? null : openExtraService(producer, now);
+  const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
   const reopenDay =
     extraOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
       ? israelDayKey(orderLineStatus.nextChange)
@@ -895,7 +894,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
           <p
             className={`flex items-start gap-1 text-xs ${statusTone}`}
-            data-testid={orderLineStatus.branch === "opening_soon" ? "card-opening-soon" : extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
+            data-testid={orderLineStatus?.branch === "opening_soon" ? "card-opening-soon" : extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
             <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
             <span className="min-w-0">{statusText}</span>

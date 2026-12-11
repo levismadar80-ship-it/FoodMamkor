@@ -19,7 +19,7 @@
 
 import { DAY_ABBR, parseHours } from "./hours.js";
 import { getOrderWindowStatus, ORDER_DAY_KEYS } from "./order-window-status.js";
-import { isOnVacation } from "./availability.js";
+import { isOnVacation, isOpeningSoon } from "./availability.js";
 import { israelToday } from "./israel-date.js";
 import SHARED from "./server-constants.json";
 
@@ -92,7 +92,12 @@ function closedToday(specialHours, now) {
  * @returns {(item: {always_open: boolean, hours: any}) => boolean}
  */
 export function extraOpenAt(producer, now) {
-  const shut = isOnVacation(producer) || closedToday(producer?.special_hours, now);
+  // Train 8: a business not open yet («נפתח ב־…», MEH-4571) shows no open
+  // service either, on the card and on its page alike.
+  const shut =
+    isOnVacation(producer) ||
+    isOpeningSoon(producer, israelToday(now)) ||
+    closedToday(producer?.special_hours, now);
   return (item) => {
     if (shut) return false;
     if (item.always_open) return true;
@@ -102,8 +107,8 @@ export function extraOpenAt(producer, now) {
 }
 
 /**
- * The first extra service open at `now`, or null. Vacation wins: a business on
- * vacation shows no open service.
+ * The first extra service open at `now`, or null. Vacation and a future
+ * opening date win: such a business shows no open service.
  * @param {any} producer
  * @param {Date} [now]
  */
