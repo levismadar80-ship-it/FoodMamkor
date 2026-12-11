@@ -4065,6 +4065,16 @@
       "rejected_toast": "The video was rejected",
       "update_error": "The update failed",
       "load_error": "Loading the videos failed"
+    },
+    "business_posts": {
+      "title": "Updates from the business",
+      "intro": "The updates this business wrote that show on its page now. You can delete one that doesn't fit the site.",
+      "empty": "No live updates.",
+      "load_error": "We couldn't load the updates.",
+      "dates": "Posted {from}, shown until {to}",
+      "delete_confirm": "Yes, delete",
+      "deleted": "Update deleted",
+      "delete_error": "Couldn't delete it"
     }
   },
   "events": {
