@@ -42,6 +42,7 @@ from app.services.admin_producer_reads import (
     admin_producer_or_404,
     admin_stats,
 )
+from app.services.mcp_admin_draft_sections import SECTION_HANDLERS, SECTION_TOOLS
 from app.services.mcp_admin_writes import WRITE_HANDLERS, WRITE_TOOLS
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_protocol import McpServer
@@ -427,7 +428,7 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 ADMIN_SERVER = McpServer(
-    tools=[*TOOLS, *WRITE_TOOLS],
+    tools=[*TOOLS, *WRITE_TOOLS, *SECTION_TOOLS],
     handlers={
         "list_pending_businesses": list_pending_businesses,
         "admin_search_businesses": admin_search_businesses,
@@ -436,6 +437,7 @@ ADMIN_SERVER = McpServer(
         "list_audit_log": admin_list_audit_log,
         "get_admin_stats": get_admin_stats,
         **WRITE_HANDLERS,
+        **SECTION_HANDLERS,
     },
     instructions=INSTRUCTIONS,
     server_info={
