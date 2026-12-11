@@ -3,7 +3,7 @@
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import { Eye, Sparkle, Warning, WhatsappLogo, X } from "@phosphor-icons/react";
+import { Eye, Sparkle, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
@@ -41,15 +41,10 @@ import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate
 // staging alias, never public-facing. SITE_URL is the mehamakor.co.il origin.
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
-import Button from "@/components/ui/Button";
-import { SwitchTrack } from "@/components/ui/Switch";
 import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppChatHref } from "@/lib/utils";
-import Input from "@/components/ui/Input";
-import Checkbox from "@/components/ui/Checkbox"; // MEH-4571
+import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCard"; // MEH-2697 · MEH-4467
 import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
-import IconButton from "@/components/ui/IconButton";
-import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
 import ExternalLink from "@/components/ui/ExternalLink";
@@ -276,6 +271,19 @@ export default function ProducerDashboardPage() {
         setVacationUntil("");
         setNoReturnDate(false);
       }
+      // MEH-4467: the status line reads producer.vacation_until, so keep it in
+      // step with what was just saved (no date = «סגור זמנית»).
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              producer: {
+                ...prev.producer,
+                vacation_until: state === "on_vacation" ? vacationUntil || null : null,
+              },
+            }
+          : prev,
+      );
       markConfirmed(new Date().toISOString()); // MEH-2697: saving the state confirms it
     } catch (err) {
       // MEH-989: surface the backend's Hebrew detail (e.g. missing vacation
@@ -415,25 +423,19 @@ export default function ProducerDashboardPage() {
   };
   const isApproved = producer.status === "approved";
 
-  // MEH-2759: the switch reads ON while vacation is saved OR selected-but-not-
-  // yet-confirmed (MEH-999 reveal-then-confirm). MEH-1092 F4: pre-approval it
-  // shows OFF — a locked control must not read as a live status.
+  // The stored state; legacy values read as open (MEH-2759).
   const savedAvailability = producer.availability_state || "accepting_orders";
-  const pauseOn = vacationSelected || savedAvailability === "on_vacation";
-  const togglePause = () => {
-    if (!pauseOn) {
-      // Reveal the date field first; the POST waits for «שמרו» so it always
-      // carries a return date (MEH-999).
-      setVacationSelected(true);
-      setVacationDateError("");
-    } else if (savedAvailability === "on_vacation") {
-      setVacationSelected(false);
-      setAvailabilityState("accepting_orders");
-    } else {
-      // Selected but never saved — nothing to undo on the server.
-      setVacationSelected(false);
-      setVacationDateError("");
-    }
+  // MEH-4467: «יציאה להפסקה» opens the return date; the POST waits for
+  // «שמרו», so it always carries one (MEH-999). «ביטול» drops an unsaved pick.
+  const startPause = () => {
+    setVacationSelected(true);
+    setVacationDateError("");
+  };
+  const cancelPause = () => {
+    setVacationSelected(false);
+    setVacationUntil(""); // nothing is saved yet, so drop the abandoned date too
+    setNoReturnDate(false);
+    setVacationDateError("");
   };
 
   // MEH-1134: state-aware card order. While the business is pending OR the
@@ -570,7 +572,7 @@ export default function ProducerDashboardPage() {
           // MEH-3216: on-site ordering, once, before «חדש במהמקור».
           <OrdersIntroCard fallback={<WhatsNewCard />} settings={ordersSettings} />
         ))}
-      <OwnerAttentionCard attention={data?.attention} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
+      <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
       <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
 
       {/* MEH-1025 Chunk B: admin completion-request banner. Renders only when
@@ -832,105 +834,32 @@ export default function ProducerDashboardPage() {
       {/* MEH-4569: id="availability" so «מצב חופשה» in the updates card
           (offer/PostsCard.jsx) can link here. */}
       {!isOrganizer && isApproved && (
-      <div id="availability" className="bg-surface border border-border rounded-lg p-6 mb-8 scroll-mt-20">
-        <p className="text-sm uppercase tracking-wider text-fg-muted mb-1">
-          <span id="availability-heading">{t("availability.heading")}</span>
-        </p>
-        <p className="text-fg-muted text-sm mb-4">
-          {t("availability.intro")}
-        </p>
-        {/* MEH-2759: the MEH-1773 «מה זה?» explainer that sat here named the
-            removed states («עמוס השבוע … זמין היום»); with one switch left the
-            intro line above already says it. Its order-window twin in
-            edit/page.js stays. */}
-        <Pressable
-          type="button"
-          role="switch"
-          data-testid="availability-pause-switch"
-          aria-checked={pauseOn}
-          // MEH-3079: the card renders for an approved business only, so the
-          // MEH-964 1D locked state (disabled + why-locked hint) is gone.
-          onClick={togglePause}
-          // MEH-2759: same switch as CoverageCtaToggle.jsx (house pattern).
-          className="group inline-flex items-center gap-3 min-h-touch text-sm font-medium text-text focus-visible:outline-none"
-        >
-          <SwitchTrack on={pauseOn} />
-          {t("availability.options.on_vacation")}
-        </Pressable>
-        {/* MEH-999: reachable as soon as vacation is selected — not gated on the
-            server already being on_vacation — so the return date can be picked
-            and submitted together (combined mini-form). */}
-        {(vacationSelected || (producer.availability_state || "accepting_orders") === "on_vacation") && (
-          <div className="mt-4">
-            <div className="flex items-center gap-3 flex-wrap">
-              <label htmlFor="vacation-until" className="text-sm text-fg-muted whitespace-nowrap">
-                {t("availability.vacation_return_label")}
-              </label>
-              <Input inline size="sm"
-                id="vacation-until"
-                type="date"
-                value={vacationUntil}
-                // MEH-1983: Israel's today, not UTC's — the server validates
-                // vacation_until against israel_today(), so the UTC date
-                // offered a value the server would then reject.
-                min={today}
-                disabled={noReturnDate}
-                onChange={(e) => { setVacationUntil(e.target.value); setVacationDateError(""); }}
-                dir="ltr"
-                aria-invalid={vacationDateError ? "true" : undefined}
-                aria-describedby={vacationDateError ? "vacation-until-error" : undefined}
-              />
-              {vacationUntil && !noReturnDate && (
-                <IconButton
-                  onClick={() => { setVacationUntil(""); setVacationDateError(""); }}
-                  className="text-fg-muted hover:text-danger-600 transition inline-flex"
-                  label={t("availability.remove_vacation_date_aria")}
-                >
-                  <X size={14} weight="bold" aria-hidden="true" />
-                </IconButton>
-              )}
-              <Button
-                type="button"
-                onClick={() => setAvailabilityState("on_vacation")}
-                variant="primary" size="sm"
-              >
-                {t("availability.vacation_confirm")}
-              </Button>
-            </div>
-            {/* MEH-4571: a pause with no return date = «סגור זמנית». */}
-            <Checkbox
-              className="mt-3 text-sm text-fg-muted"
-              data-testid="availability-no-return-date"
-              checked={noReturnDate}
-              onChange={(e) => {
-                setNoReturnDate(e.target.checked);
-                if (e.target.checked) setVacationUntil("");
-                setVacationDateError("");
-              }}
-            >
-              {t("availability.no_return_date")}
-            </Checkbox>
-            {vacationDateError && (
-              <p id="vacation-until-error" role="alert" className="mt-2 text-sm text-danger-600">
-                {vacationDateError}
-              </p>
-            )}
-          </div>
-        )}
-        {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
-        <OpeningDateField
-          openingDate={producer.opening_date}
-          onSaved={(value) =>
-            setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
-          }
-        />
-        <AvailabilityStillRight
+        <AvailabilityStatusCard
+          saved={savedAvailability}
+          savedUntil={producer.vacation_until}
+          selected={vacationSelected}
+          vacationUntil={vacationUntil}
+          setVacationUntil={setVacationUntil}
+          dateError={vacationDateError}
+          clearDateError={() => setVacationDateError("")}
+          today={today}
+          onPause={startPause}
+          onResume={() => setAvailabilityState("accepting_orders")}
+          onCancel={cancelPause}
+          onSave={() => setAvailabilityState("on_vacation")}
+          noReturnDate={noReturnDate}
+          setNoReturnDate={setNoReturnDate}
           confirmedAt={producer.availability_confirmed_at}
-          state={producer.availability_state}
-          vacationUntil={producer.vacation_until}
           onConfirmed={markConfirmed}
-        />
-      </div>
+        >
+          {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
+          <OpeningDateField
+            openingDate={producer.opening_date}
+            onSaved={(value) =>
+              setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
+            }
+          />
+        </AvailabilityStatusCard>
       )}
 
       {/* MEH-3767: the always-on rescue-bags card (MEH-2884) and «הלינק
@@ -1081,31 +1010,33 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
 
   return (
     <div className="space-y-4 mb-10">
-      {/* KPI strip — identical mobile + desktop: three 7-day counters under
-          one window label, then the all-time rating. No deltas/arrows (data
+      {/* KPI strip — identical mobile + desktop. No deltas/arrows (data
           reality; see header). */}
       <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
-      <div data-testid="overview-kpi-strip" className="space-y-3">
-        <p data-testid="overview-kpi-window" className="text-xs text-fg-muted">{t("kpi.window_7d")}</p>
-        <div className="grid grid-cols-3 gap-2">
-          {kpis.map((kpi) => (
-            <div key={kpi.key} className="bg-surface border border-border rounded-lg p-3 text-center flex flex-col justify-between">
-              <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
-              <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
-            </div>
-          ))}
+      {/* MEH-4467: the four numbers in one strip. MEH-4451 still holds: the
+          7-day label sits over the three counters only, and the rating (every
+          review ever) is its own cell, past a divider, with its review count. */}
+      <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg flex">
+        <div className="flex-[3] min-w-0 p-3">
+          <p data-testid="overview-kpi-window" className="text-xs text-fg-muted mb-2">{t("kpi.window_7d")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {kpis.map((kpi) => (
+              <div key={kpi.key} className="text-center flex flex-col justify-between">
+                <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
+                <p className="font-headline-lg text-2xl font-bold text-primary">{kpi.value}</p>
+              </div>
+            ))}
+          </div>
         </div>
         <div
           data-testid="overview-kpi-rating"
-          className="bg-surface border border-border rounded-lg p-4 flex items-center justify-between gap-3"
+          className="flex-1 min-w-0 border-s border-border p-3 text-center flex flex-col justify-end"
         >
-          <p className="text-xs text-fg-muted">{t("kpi.rating")}</p>
-          <p className="flex items-baseline gap-2">
-            <span className="font-headline-lg text-2xl font-bold text-primary">
-              {average_rating ? average_rating.toFixed(1) : "—"}
-            </span>
-            <span className="text-xs text-fg-muted">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</span>
+          <p className="text-xs text-fg-muted mb-1">{t("kpi.rating")}</p>
+          <p className="font-headline-lg text-2xl font-bold text-primary">
+            {average_rating ? average_rating.toFixed(1) : "—"}
           </p>
+          <p className="text-xs text-fg-muted">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
         </div>
       </div>
 

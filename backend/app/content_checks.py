@@ -317,7 +317,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "not_content",
             "key",
-            "one key from a closed list (ALLOWED_HINTS), anything else is a 422; never shown",
+            "one key from a closed list (is_allowed_hint), anything else is a 422; never shown",
         ),
     ),
     # MEH-4424: one more place her orders go. Seen only by the business, the
