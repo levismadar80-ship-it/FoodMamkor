@@ -9,11 +9,14 @@ what came back or what is in the database.
 
 from datetime import timedelta
 
+from sqlalchemy.orm import object_session
+
 from conftest import SUBMIT_READY_IMAGE, auth_header, make_producer, make_user
 
-from _draft_preview_tokens import mint_old_draft_preview_token
 from app.models.admin_ops import AdminAuditLog
 from app.models.models import Event
+from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
+from app.services.share_links import mint_share_code
 from app.utils.clock import israel_today
 
 
@@ -69,7 +72,15 @@ def _audit_details(db, action_prefix):
 
 
 def _preview_events(client, producer):
-    token = mint_old_draft_preview_token(producer.id)[0]
+    db = object_session(producer)
+    token = mint_share_code(
+        db,
+        producer_id=producer.id,
+        scope="draft_preview",
+        ttl_days=DRAFT_PREVIEW_TTL_DAYS,
+        created_by=None,
+    )[0]
+    db.commit()
     return client.get(f"/producer-preview/{token}/events")
 
 

@@ -22,12 +22,14 @@ from app.auth import _jwt_key, create_producer_claim_token
 from app.config import settings
 from app.constants import LICENSE_REQUIRED_CATEGORIES
 from app.models import Producer
-from app.services.share_links import resolve_share_code
-from app.services.draft_preview import (
-    DRAFT_PREVIEW_SCOPE,
-    decode_draft_preview_token,
-)
-from _draft_preview_tokens import mint_old_draft_preview_token
+from sqlalchemy.orm import object_session
+
+from app.services.share_links import mint_share_code, resolve_share_code
+from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
+
+# The scope the old (pre-MEH-3896) preview JWT carried. MEH-4072 removed its
+# decoder; the tests below forge one to prove it no longer opens anything.
+OLD_JWT_SCOPE = "producer_draft_preview"
 
 CONSENT = {"consent_confirmed": True, "consent_note": "אישרו בוואטסאפ, 17.11"}
 
@@ -57,13 +59,23 @@ def _own(db, producer):
 
 
 def _token(producer):
-    return mint_old_draft_preview_token(producer.id)[0]
+    """A live /v/<code> preview link, as the admin route mints it."""
+    db = object_session(producer)
+    code = mint_share_code(
+        db,
+        producer_id=producer.id,
+        scope="draft_preview",
+        ttl_days=DRAFT_PREVIEW_TTL_DAYS,
+        created_by=None,
+    )[0]
+    db.commit()
+    return code
 
 
 def _forged(
     producer_id,
     *,
-    scope=DRAFT_PREVIEW_SCOPE,
+    scope=OLD_JWT_SCOPE,
     exp_delta=timedelta(days=1),
     with_exp=True,
 ):
@@ -144,9 +156,10 @@ def test_read_refused_for_a_claim_token(client, db):
 
 
 def test_a_preview_token_cannot_claim(client, db):
-    """…and a preview link is not a claim link."""
+    """…and an old preview JWT is not a claim link. (Since MEH-4370 a live
+    /v/ preview CODE does claim; the JWT never did, and MEH-4072 keeps it so.)"""
     p = _draft(db)
-    r = client.post("/producer-claim/preview", json={"token": _token(p)})
+    r = client.post("/producer-claim/preview", json={"token": _forged(p.id)})
     assert r.status_code == 404
 
 
@@ -156,6 +169,15 @@ def test_read_refused_for_an_expired_token(client, db):
         client.get(_read(_forged(p.id, exp_delta=timedelta(seconds=-5)))).status_code
         == 404
     )
+
+
+def test_read_refused_for_an_old_jwt_link_that_has_not_expired(client, db):
+    """MEH-4072: the JWT era is over. A correctly signed preview JWT with the
+    old scope and a future `exp` no longer opens the draft."""
+    p = _draft(db)
+    assert client.get(_read(_forged(p.id))).status_code == 404
+    # Control: the same draft opens through a live code.
+    assert client.get(_read(_token(p))).status_code == 200
 
 
 def test_read_refused_for_a_token_without_exp(client, db):
