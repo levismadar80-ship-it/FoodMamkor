@@ -54,7 +54,7 @@
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
       "brand_line": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
-      "brand_tagline": "Straight from the source — local businesses, all in one place",
+      "brand_tagline": "Mehamakor: your business's first home online. Where the story begins.",
       "instagram_aria": "Mehamakor's Instagram page — opens in new tab",
       "facebook_aria": "Mehamakor's Facebook page — opens in new tab",
       "tiktok_aria": "Mehamakor's TikTok page — opens in new tab",
@@ -633,7 +633,7 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "Straight from the source. Every business here was approved by a person before it went live.",
+      "subtitle": "Straight from the source. We chose and approved every business here, one by one.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
       "greeting": {
         "morning": "Good morning.",
@@ -9631,7 +9631,7 @@
     "chanuka": {
       "name": "Hanukkah",
       "shelf_heading": "This year's olive oil harvest",
-      "tagline": "Extra virgin, straight from the press. Every business here was approved by a person.",
+      "tagline": "Extra virgin, straight from the press.",
       "cta": "All olive oils",
       "dashboard_hint": "Hanukkah: anything special for the holiday? Add it to your page"
     },

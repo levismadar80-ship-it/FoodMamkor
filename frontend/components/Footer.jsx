@@ -338,34 +338,37 @@ export default function Footer({ year }) {
                       </Pressable>
                     )}
                   </h3>
-                  {/* MEH-3080: folds with its list on a phone (same open
-                      state), always shown from md. */}
-                  {group.intro && (
-                    <p
-                      className={`${open ? "block" : "hidden"} md:block text-sm leading-relaxed max-w-xs text-green-50 pb-3 md:pb-0 md:mb-3`}
-                      data-testid="footer-business-tagline"
-                    >
-                      {group.intro}
-                    </p>
-                  )}
-                  <ul
+                  {/* MEH-3080: the element the heading button controls
+                      (aria-controls) holds the group's intro line, if any,
+                      and its links, so both fold together on a phone. */}
+                  <div
                     id={group.id}
-                    className={`${open ? "flex" : "hidden"} md:flex flex-col gap-3 pb-4 md:gap-2 md:pb-0 ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
+                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
                   >
-                    {group.links.map((link) => (
-                      <li key={link.href + link.label}>
-                        {/* MEH-1103: inline fontSize → utility class (13px unchanged)
-                            — interactive text carries no inline font sizing. */}
-                        <Link prefetch={false}
-                          href={link.href}
-                          {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                          className="text-sm text-green-100 hover:text-white transition"
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                    {group.intro && (
+                      <p
+                        className="text-sm leading-relaxed max-w-xs text-green-50 pb-3 md:pb-0 md:mb-3"
+                        data-testid="footer-business-tagline"
+                      >
+                        {group.intro}
+                      </p>
+                    )}
+                    <ul className="flex flex-col gap-3 pb-4 md:gap-2 md:pb-0">
+                      {group.links.map((link) => (
+                        <li key={link.href + link.label}>
+                          {/* MEH-1103: inline fontSize → utility class (13px unchanged)
+                              — interactive text carries no inline font sizing. */}
+                          <Link prefetch={false}
+                            href={link.href}
+                            {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
+                            className="text-sm text-green-100 hover:text-white transition"
+                          >
+                            {link.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               );
             })}

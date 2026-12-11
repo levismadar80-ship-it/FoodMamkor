@@ -76,6 +76,15 @@ describe("RatingCompactGuard (MEH-3071)", () => {
     }
   });
 
+  // MEH-3080: every surface that shows the card rating also shows the bare
+  // count at 1–2 reviews, so the list card and the map card never disagree.
+  it("every card that shows the rating also uses cardReviewCountOnly", () => {
+    for (const rel of ["components/ProducerCard.jsx", "components/MapProducerCard.jsx", "components/rescue/BagRow.jsx"]) {
+      const src = files.find((f) => f.rel === rel).src;
+      expect(src, rel).toMatch(/cardReviewCountOnly\(/);
+    }
+  });
+
   it("hasCardRating: 0 / 2 / 3+ reviews, bad averages", () => {
     expect(CARD_RATING_MIN_REVIEWS).toBe(3);
     expect(hasCardRating({ reviews_count: 0, avg_rating: 4.5 })).toBe(false);

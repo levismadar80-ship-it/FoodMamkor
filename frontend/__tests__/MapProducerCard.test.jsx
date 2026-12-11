@@ -181,6 +181,30 @@ describe("MapProducerCard — rating (🔒 §5/§7 ★ X.X (N), reserved height)
     expect(screen.getByTestId("map-rating-row")).toBeInTheDocument();
   });
 
+  // MEH-3080: the list card shows the count alone at 1–2 reviews; the map
+  // card must match, inside the same fixed-height row.
+  it.each([1, 2])("%i review(s): the count alone, no star or average", (n) => {
+    const { container } = render(
+      <MapProducerCard producer={{ ...producer, avg_rating: 5, reviews_count: n }} />,
+    );
+    const count = screen.getByTestId("map-review-count");
+    expect(count).toHaveTextContent("producer.detail.header.review_count");
+    expect(screen.getByTestId("map-rating-row")).toContainElement(count);
+    expect(screen.queryByTestId("map-rating")).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/5\.0/);
+  });
+
+  it("0 reviews and 3+ reviews: no count line", () => {
+    const { unmount } = render(
+      <MapProducerCard producer={{ ...producer, avg_rating: 0, reviews_count: 0 }} />,
+    );
+    expect(screen.queryByTestId("map-review-count")).not.toBeInTheDocument();
+    unmount();
+    render(<MapProducerCard producer={{ ...producer, avg_rating: 4.5, reviews_count: 7 }} />);
+    expect(screen.getByTestId("map-rating")).toBeInTheDocument();
+    expect(screen.queryByTestId("map-review-count")).not.toBeInTheDocument();
+  });
+
   it("hides the rating when avg_rating is null even with many reviews", () => {
     render(
       <MapProducerCard

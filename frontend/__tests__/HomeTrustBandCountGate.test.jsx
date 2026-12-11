@@ -345,9 +345,9 @@ describe("MEH-1692 — positive guards (surfaces that must NOT change)", () => {
 
   // MEH-3080 (11/12): the hero subtitle's own «בתי עסק שכבר בדקנו בשבילכם»
   // was the overclaim this band dropped in MEH-1692; it now says what is
-  // true — a person approved every business before it went up.
+  // true — we chose and approved every business, one by one.
   it("the hero subtitle says what is true, with no «בדקנו» claim", () => {
-    expect(he.home.hero.subtitle).toBe("ישר מהמקור אליכם. כל בית עסק כאן אושר אישית לפני שעלה.");
+    expect(he.home.hero.subtitle).toBe("ישר מהמקור אליכם. את כל בתי העסק כאן בחרנו ואישרנו אחד אחד.");
     expect(he.home.hero.subtitle).not.toMatch(/בדקנו/);
     expect(en.home.hero.subtitle).not.toMatch(/vetted|checked/i);
   });
