@@ -38,6 +38,12 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.42 (11/12): merge train 6: the brand-post consent and social_posts
+  // queue (MEH-3325..3327), the admin MCP server's read tools, agent API
+  // headers, paging, ETag and problem documents (MEH-2109), privacy text,
+  // pilot fixes (MEH-4540..4544) and admin phone fixes. The pending list
+  // was empty, so items: 0. Release PR #6344.
+  { version: "1.5.42", key: "v1_5_42", date: "2026-12-11", items: 0 },
   // 1.5.41 (10/12): merge trains 4 and 5: the order card, order search,
   // product photos on order lines and free items in a manual order
   // (MEH-4518), one /board read for the orders tab, Intl formatter caching
