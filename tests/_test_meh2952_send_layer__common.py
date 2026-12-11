@@ -775,6 +775,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         AUTH,
         "wrapper param ← user.is_test (users_me.change_password, auth.reset_password)",
     ),
+    # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
+    ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (oauth._approve_admin_connection)",
+    ),
     # MEH-2974: the invite itself. There is no `users` row yet — the whole
     # point of the flow — so the only is_test signal available is the
     # BUSINESS's, which is what the caller passes.
@@ -1009,6 +1015,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         CON,
         "wrapper param ← producer.is_test (the business that replied)",
+    ),
+    ("services/content_notifications.py", "notify_owner_brand_post", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test or owner.is_test (MEH-3327)",
     ),
     # --- delivery waitlist ---
     ("services/delivery_waitlist.py", "_notify_cities", "send_email"): (

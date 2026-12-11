@@ -195,6 +195,7 @@ OWNED_TABLE_EXEMPT = {
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
+    "social_posts": "system-written (MEH-3325): a row is made only when a consenting business is approved, at most one queued row per business (uq_social_posts_one_queued) and one queued or published post per Israel day (uq_social_posts_one_per_day); no route writes it",
     "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 

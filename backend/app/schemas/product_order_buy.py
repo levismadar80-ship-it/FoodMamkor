@@ -272,7 +272,8 @@ class BuyerOrderOut(_OrderOut):
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
     producer_image_url: str | None = None
     # MEH-3216 stage 5a: confirmed pickups only; city only for an
-    # approximate location (services/product_order_views.pickup_address).
+    # approximate location, a pickup point by its name first (MEH-4186)
+    # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
     phone_masked: str
     # Present only while the order is confirmed or ready.

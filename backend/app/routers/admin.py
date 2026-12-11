@@ -25,6 +25,7 @@ from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
 from app.services.product_order_guards import refuse_delete_with_open_orders  # MEH-3262
 from app.services import retired_slugs  # MEH-2528
 from app.services import indexnow  # MEH-2852
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
 # MEH-1242: SITE_DOMAIN is the single canonical domain constant. Import it —
 # never re-declare the literal.
@@ -271,7 +272,11 @@ def toggle_producer_status(
     db.commit()
     # MEH-2852: hidden or back on the site — either way the page changed.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
-    return {"detail": "Status toggled", "status": producer.status}
+    new_status = producer.status
+    if not was_approved:
+        # MEH-3327: back on the site — a post the pause cancelled is queued again.
+        queue_social_post_after_commit(db, producer_id)
+    return {"detail": "Status toggled", "status": new_status}
 
 
 @router.delete("/producers/{producer_id}", response_model=None)

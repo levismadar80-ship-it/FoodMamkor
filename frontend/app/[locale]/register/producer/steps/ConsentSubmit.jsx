@@ -16,13 +16,14 @@ import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 
 /**
  * @param {Record<string, any>} props
  * `beforeSubmit` runs first and returns false to stop (the step's own gate,
  * e.g. the category + license checks); `onBack` is the step's back action.
  */
-export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, submitTestId, t }) {
+export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
   const submit = () => {
     // Clear stale error first so the next failure renders a
     // visible reset (otherwise the same error text appears
@@ -111,6 +112,10 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           </span>
         </Checkbox>
       )}
+
+      {/* MEH-3326: optional, unticked — consent to one post about the
+          business on Mehamakor's Instagram and Facebook. Never required. */}
+      <SocialConsentCheckbox {...socialConsentBox} />
 
       {/* MEH-328 Chunk D: emailExistsSubmitError render block removed.
           Non-upgrade collisions return identical 200 ack → step 3

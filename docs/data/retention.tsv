@@ -18,3 +18,4 @@ registrations	purge:30d after the event or session date (created_at when undated
 rescue_no_show_tombstones	purge:30d after the bag's pickup_end	backend/app/services/retention_purge.py
 share_links	purge:90d after expires_at	backend/app/services/retention_purge.py
 user_phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
+social_posts	keep:the record of what Mehamakor posted about a business on its own Instagram and Facebook, kept for a takedown request after the business leaves (producer_id SET NULL)	backend/app/models/social_posts.py

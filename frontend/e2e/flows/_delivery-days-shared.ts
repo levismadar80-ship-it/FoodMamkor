@@ -117,3 +117,49 @@ export async function tokenOf(context: BrowserContext): Promise<string> {
   const entry = state.origins[0]?.localStorage.find((item) => item.name === "token");
   return entry?.value ?? "";
 }
+
+/**
+ * The orders backend/scripts/seed_delivery_days_demo.py adds for the
+ * delivery-days business (SEEDED_*), two Israel days after the seed ran. The
+ * specs read them instead of adding orders: the add route allows 60 an hour
+ * per IP and a burn-in runs a spec 20 times from one IP (MEH-4233).
+ */
+export const SEEDED = {
+  pickupA: "נקודה א מוכנה",
+  delivery: "משלוח כרמל מוכן",
+  pickupB: "נקודה ב מוכנה",
+  krayot: "משלוח קריות מוכן",
+};
+/** What each seeded order holds: the seed's first product (PRODUCTS[0]). */
+export const SEEDED_PRODUCT = "לחם כפרי לימי משלוח";
+
+/**
+ * Each seeded order's full name (one read of the owner's list) and their
+ * Israel day. A local DB that outlived a day holds older sets too: the
+ * latest wins, and all four must share its day.
+ */
+export async function seededOrders(owner: BrowserContext): Promise<Record<keyof typeof SEEDED, string> & { day: string }> {
+  const headers = { Authorization: `Bearer ${await tokenOf(owner)}` };
+  // At most SEEDED_ORDERS_AHEAD (2) days ahead; a long-lived local DB holds
+  // many runs' orders in those days, so every page is read.
+  const orders: { customer_name: string; slot_start: string }[] = [];
+  const range = `from=${israelDayPlus(0)}&to=${israelDayPlus(3)}`;
+  for (let offset = 0; ; offset += 50) {
+    const res = await owner.request.get(`/api/producers/me/product-orders?status=confirmed&${range}&newest=true&limit=50&offset=${offset}`, { headers });
+    expect(res.status(), await res.text()).toBe(200);
+    const page = (await res.json()) as { orders: { customer_name: string; slot_start: string }[]; total: number };
+    orders.push(...page.orders);
+    if (page.orders.length === 0 || orders.length >= page.total) break;
+  }
+  const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(iso));
+  const found = {} as Record<keyof typeof SEEDED, string>;
+  let day = "";
+  for (const key of Object.keys(SEEDED) as (keyof typeof SEEDED)[]) {
+    const order = orders.find((o) => o.customer_name.startsWith(SEEDED[key]));
+    expect(order, `the seed's order «${SEEDED[key]}» (seed_delivery_days_demo.py)`).toBeTruthy();
+    day ||= dayOf(order!.slot_start);
+    expect(dayOf(order!.slot_start), `«${order!.customer_name}» on the seed's day`).toBe(day);
+    found[key] = order!.customer_name;
+  }
+  return { ...found, day };
+}
