@@ -50,6 +50,9 @@ export const instant = false;
 import PageTitle from "@/components/ui/PageTitle";
 
 const ROUTE = "/[locale]/organizers/[slug]";
+// MEH-4605: the cover's delivered width and its 16:9 height.
+const COVER_W = 1100;
+const COVER_H = Math.round((COVER_W * 9) / 16);
 
 // REUSES: app/[locale]/[slug]/page.js:25 (MEH-1754) — `null` means ONE thing,
 // "no such public organizer". Every other failure throws to error.js, so a
@@ -171,7 +174,12 @@ export default async function OrganizerPage(props) {
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper
             <img
-              src={optimizeCloudinary(image, { aspectRatio: "16:9", width: 1100 })}
+              src={optimizeCloudinary(image, { aspectRatio: "16:9", width: COVER_W })}
+              // MEH-4605: the delivered size (16:9 at COVER_W). The classes
+              // below still set the drawn size; the attributes give the box
+              // its shape before the file arrives, as every other <img> has.
+              width={COVER_W}
+              height={COVER_H}
               alt="" // decorative: the h1 below names the organizer (review #3812)
               data-testid="organizer-cover"
               className="w-full h-[170px] md:h-[320px] object-cover md:rounded-xl bg-border"
