@@ -1019,7 +1019,7 @@ _DRAFT_EVENT_STATE: Docs = {
     "price_on_request": "True = the price is given on request.",
     "max_participants": "Places, when limited.",
     "registration_url": "Outside sign-up link.",
-    "registration_method": "How people sign up (external_url, none, ...).",
+    "registration_method": "How people sign up: external_url, whatsapp, phone or none.",
 }
 _BUSINESS_ID: Docs = {"business_id": "The draft."}
 OUTPUT_DOCS.update(
@@ -1036,7 +1036,7 @@ OUTPUT_DOCS.update(
                 _DRAFT_PRODUCT_STATE,
                 {**_BUSINESS_ID, "products": "How many products the draft has."},
             ),
-            "product": "The new product as saved.",
+            "product": "The new product: its id and the values applied.",
             **_under("product.", {"id": "Its id.", **_DRAFT_PRODUCT_STATE}),
             "admin_edit_url": "Its admin edit page (add the photo there).",
         },
@@ -1046,7 +1046,7 @@ OUTPUT_DOCS.update(
                 _DRAFT_EVENT_STATE,
                 {**_BUSINESS_ID, "events": "How many events the draft has."},
             ),
-            "event": "The new event as saved.",
+            "event": "The new event: its id and the values applied.",
             **_under("event.", {"id": "Its id.", **_DRAFT_EVENT_STATE}),
             "admin_edit_url": "Its admin edit page.",
         },

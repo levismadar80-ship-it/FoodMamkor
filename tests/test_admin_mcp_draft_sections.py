@@ -28,6 +28,7 @@ from app.models.admin_ops import AdminAuditLog
 from app.models.share_links import ShareLink
 from app.services import mcp_admin_draft_sections as sections
 from app.services import mcp_admin_writes
+from app.services.mcp_directory import ToolInputError
 from app.utils.clock import israel_today, utc_now
 from tests.conftest import make_producer, make_user
 from tests.test_admin_mcp import _call, admin_on  # noqa: F401
@@ -77,6 +78,13 @@ def _draft(db, name="טיוטה"):
     return make_producer(db, status="draft", name=name)
 
 
+def _delivering_draft(db, name="טיוטה"):
+    draft = _draft(db, name=name)
+    draft.offers_delivery = True
+    db.commit()
+    return draft
+
+
 def _future(days=10):
     return (israel_today() + timedelta(days=days)).isoformat()
 
@@ -85,7 +93,7 @@ def _future(days=10):
 
 
 def test_order_settings_preview_saves_nothing_and_confirm_saves(client, db, conn):
-    draft = _draft(db)
+    draft = _delivering_draft(db)
     args = {
         "business_id": str(draft.id),
         "order_window": {"sunday": [{"open": "09:00", "close": "17:00"}]},
@@ -112,12 +120,74 @@ def test_order_settings_preview_saves_nothing_and_confirm_saves(client, db, conn
 
 
 def test_delivery_cities_replace_the_list(client, db, conn):
-    draft = _draft(db)
+    draft = _delivering_draft(db)
     base = {"business_id": str(draft.id)}
     _apply(client, conn["token"], ORDER, {**base, "delivery_cities": ["חיפה", "עכו"]})
     _apply(client, conn["token"], ORDER, {**base, "delivery_cities": ["נהריה"]})
     cities = [c for (c,) in db.query(DeliveryArea.city).filter_by(producer_id=draft.id)]
     assert cities == ["נהריה"]
+
+
+def test_the_previewed_city_list_is_the_saved_list(client, db, conn):
+    draft = _delivering_draft(db)
+    args = {
+        "business_id": str(draft.id),
+        "delivery_cities": [" חיפה ", "", "חיפה", "עכו"],
+    }
+    preview = _preview(client, conn["token"], ORDER, args)
+    assert preview["will_apply"]["delivery_cities"] == ["חיפה", "עכו"]
+    _ok(_confirm(client, conn["token"], ORDER, args, preview))
+    cities = sorted(
+        c for (c,) in db.query(DeliveryArea.city).filter_by(producer_id=draft.id)
+    )
+    assert cities == ["חיפה", "עכו"]
+
+
+def test_cities_on_a_nationwide_draft_are_refused(client, db, conn):
+    draft = _delivering_draft(db)
+    draft.delivery_nationwide = True
+    db.commit()
+    args = {"business_id": str(draft.id), "delivery_cities": ["חיפה"]}
+    assert "nationwide" in _err(_call(client, conn["token"], ORDER, args))
+    assert db.query(DeliveryArea).filter_by(producer_id=draft.id).count() == 0
+
+
+def test_cities_on_a_draft_without_delivery_are_refused(client, db, conn):
+    draft = _draft(db)
+    args = {"business_id": str(draft.id), "delivery_cities": ["חיפה"]}
+    assert "offers_delivery" in _err(_call(client, conn["token"], ORDER, args))
+
+
+@pytest.mark.parametrize("tool", ["ORDER", "PRODUCT", "LINK"])
+def test_an_organizer_draft_has_no_business_sections(client, db, conn, tool):
+    draft = _draft(db)
+    draft.kind = "organizer"
+    db.commit()
+    name = {"ORDER": ORDER, "PRODUCT": PRODUCT, "LINK": LINK}[tool]
+    text = _err(_call(client, conn["token"], name, _args_for(db, name, draft)))
+    assert "Only a business page" in text
+
+
+def test_the_page_argument_check_holds_without_the_schema(db, conn):
+    """The JSON schema refuses an unknown field first; the handler's own check
+    is the second wall, for a call that reaches it directly."""
+
+    class Session:
+        def has_scope(self, _scope):
+            return True
+
+    class Ctx:
+        def __init__(self):
+            self.db = db
+            self.session = Session()
+
+    draft = _draft(db)
+    with pytest.raises(ToolInputError, match="Unknown argument.*status"):
+        sections.admin_update_draft_order_settings(
+            Ctx(), {"business_id": str(draft.id), "status": "approved"}
+        )
+    db.refresh(draft)
+    assert draft.status == "draft"
 
 
 def test_order_settings_need_a_field(client, db, conn):
@@ -251,13 +321,37 @@ def test_an_event_with_a_link_signs_up_there(client, db, conn):
     assert event.price == 120
 
 
-def test_an_event_in_the_past_is_refused(client, db, conn):
+def test_an_event_in_the_past_is_refused_at_preview(client, db, conn):
     draft = _draft(db)
     args = _event_args(
         draft, event_date=(israel_today() - timedelta(days=2)).isoformat()
     )
-    preview = _ok(_call(client, conn["token"], EVENT, args))
-    _err(_confirm(client, conn["token"], EVENT, args, preview))
+    _err(_call(client, conn["token"], EVENT, args))
+    assert db.query(Event).filter_by(producer_id=draft.id).count() == 0
+
+
+def test_the_sites_own_sign_up_form_is_refused(client, db, conn):
+    draft = _draft(db)
+    args = _event_args(draft, registration_method="site_form", price=50)
+    _err(_call(client, conn["token"], EVENT, args))
+    assert "site_form" not in sections._METHODS
+    with pytest.raises(ToolInputError):
+        sections._event_data({**args, "registration_method": "site_form"})
+    assert db.query(Event).filter_by(producer_id=draft.id).count() == 0
+
+
+def test_a_price_with_price_on_request_is_refused(client, db, conn):
+    draft = _draft(db)
+    args = _event_args(draft, price=50, price_on_request=True)
+    assert "price_on_request" in _err(_call(client, conn["token"], EVENT, args))
+
+
+def test_a_whatsapp_sign_up_needs_a_mobile_at_preview(client, db, conn):
+    draft = _draft(db)
+    draft.phone = None
+    db.commit()
+    args = _event_args(draft, registration_method="whatsapp")
+    _err(_call(client, conn["token"], EVENT, args))
     assert db.query(Event).filter_by(producer_id=draft.id).count() == 0
 
 
@@ -328,10 +422,41 @@ def test_a_draft_published_between_preview_and_confirm_is_refused(
     preview = _preview(client, conn["token"], tool, args)
     draft.status = "approved"
     db.commit()
-    _err(_confirm(client, conn["token"], tool, args, preview))
+    text = _err(_confirm(client, conn["token"], tool, args, preview))
+    assert "Only a draft page" in text
     assert db.query(Product).filter_by(producer_id=draft.id).count() == 0
     assert db.query(Event).filter_by(producer_id=draft.id).count() == 0
     assert db.query(ShareLink).filter_by(producer_id=draft.id).count() == 0
+
+
+@pytest.mark.parametrize("tool", [ORDER, EVENT])
+def test_a_draft_claimed_between_preview_and_confirm_is_refused(client, db, conn, tool):
+    draft = _draft(db)
+    args = _args_for(db, tool, draft)
+    preview = _preview(client, conn["token"], tool, args)
+    owner = make_user(db, role="producer", email=f"claim-{tool}@example.com")
+    owner.producer_id = draft.id
+    db.commit()
+    assert "belongs to a business owner" in _err(
+        _confirm(client, conn["token"], tool, args, preview)
+    )
+    assert db.query(Event).filter_by(producer_id=draft.id).count() == 0
+
+
+def test_a_preview_link_token_cannot_mint_after_another_link(client, db, conn):
+    """The bound state counts the live links, so a token whose spent mark was
+    lost still cannot mint a second link once one exists."""
+    draft = _draft(db)
+    args = {"business_id": str(draft.id)}
+    preview = _preview(client, conn["token"], LINK, args)
+    from app.services.share_links import mint_share_code
+
+    mint_share_code(
+        db, producer_id=draft.id, scope="draft_preview", ttl_days=14, created_by=None
+    )
+    db.commit()
+    _err(_confirm(client, conn["token"], LINK, args, preview))
+    assert db.query(ShareLink).filter_by(producer_id=draft.id).count() == 1
 
 
 @pytest.mark.parametrize("tool", [ORDER, PRODUCT, EVENT])

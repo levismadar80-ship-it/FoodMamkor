@@ -29,12 +29,14 @@ from typing import Any, Callable
 from sqlalchemy.orm import Session
 
 from app.models import DeliveryArea, Event, Product
-from app.routers.events import VALID_CATEGORIES, create_event_for
+from app.models.share_links import ShareLink
+from app.routers.events import VALID_CATEGORIES, _producer_phone, create_event_for
 from app.routers.producer_claim import add_admin_product
 from app.schemas.catalog import ProductCreate
 from app.schemas.events import EventCreate
 from app.schemas.producer import ProducerAdminUpdate
 from app.services.admin_producer_writes import admin_update_producer_row
+from app.services.date_rules import past_date_problem
 from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 from app.services.mcp_admin_writes import (
     _admin_preview,
@@ -51,6 +53,8 @@ from app.services.mcp_admin_writes import (
     _write_token_ok,
 )
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.registrations import method_problem
+from app.utils.clock import utc_now
 from app.services.mcp_owner_page import _order_window, _payment, _special_hours
 from app.services.mcp_owner_page_writes import (
     PAGE_FIELDS,
@@ -96,11 +100,54 @@ EVENT_ARGS = (
     "registration_url",
     "registration_method",
 )
-_METHODS = ("site_form", "whatsapp", "phone", "external_url", "none")
+# Not "site_form": the site's own sign-up form is the owner's to turn on once
+# the page is hers (and a priced one is a paid tool), never the admin's.
+_METHODS = ("whatsapp", "phone", "external_url", "none")
 
 
 def _business_id(arguments: dict[str, Any]) -> uuid.UUID:
     return _row_uuid(arguments.get("business_id"), "business_id")
+
+
+def _business_draft(db: Session, producer_id: uuid.UUID, *, lock: bool) -> Any:
+    """``_draft_for_update`` for the business-page sections (order settings,
+    products, the preview link): an organizer's draft has none of them."""
+    producer = _draft_for_update(db, producer_id, lock=lock)
+    if producer.kind != "producer":
+        db.rollback()
+        raise ToolInputError("Only a business page has this section")
+    return producer
+
+
+def _clean_cities(cities: Any) -> Any:
+    """The list as _apply_delivery_cities will store it: trimmed, no blanks,
+    each city once. The preview shows this list, so it is what is saved."""
+    if not isinstance(cities, list):
+        return cities
+    out: list[Any] = []
+    for city in cities:
+        city = city.strip() if isinstance(city, str) else city
+        if city == "" or city in out:
+            continue
+        out.append(city)
+    return out
+
+
+def _check_cities(producer: Any, args: dict[str, Any]) -> None:
+    """The schema checks nationwide-XOR-cities on the payload only; here the
+    stored row decides, as the admin form's own save does."""
+    if not args.get("delivery_cities"):
+        return
+    if producer.delivery_nationwide:
+        raise ToolInputError(
+            "This draft delivers nationwide: turn delivery_nationwide off with "
+            "admin_update_draft_business before giving a city list"
+        )
+    if not producer.offers_delivery:
+        raise ToolInputError(
+            "This draft does not offer delivery: turn offers_delivery on with "
+            "admin_update_draft_business before giving a city list"
+        )
 
 
 def _seen_warning(db: Session, producer: Any) -> str | None:
@@ -137,17 +184,14 @@ def _order_view(db: Session, producer: Any, args: dict[str, Any]) -> dict[str, A
 # ------------------------------------------------------------ order settings
 
 
-def admin_update_draft_order_settings(
-    ctx: Any, arguments: dict[str, Any]
-) -> dict[str, Any]:
-    _require_write_scope(ctx)
-    _known_page_args(arguments, {"business_id", *ORDER_FIELDS})
-    confirm = _confirm_flag(arguments)
-    producer_id = _business_id(arguments)
+def _order_args(arguments: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+    """The validated update and its arguments as the preview shows them."""
     data = _page_update(arguments, [])
     for arg, field in _ORDER_EXTRA.items():
         if arg in arguments:
             data[field] = arguments[arg]
+    if "delivery_area_cities" in data:
+        data["delivery_area_cities"] = _clean_cities(data["delivery_area_cities"])
     if not data:
         raise ToolInputError("Nothing to change: give at least one field")
     validated = _page_validated(ProducerAdminUpdate, data)
@@ -159,9 +203,25 @@ def admin_update_draft_order_settings(
         args["payment"] = _payment(args["payment"])
     if "order_window" in args:
         args["order_window"] = _order_window(args["order_window"])
+    return validated, args
+
+
+def admin_update_draft_order_settings(
+    ctx: Any, arguments: dict[str, Any]
+) -> dict[str, Any]:
+    _require_write_scope(ctx)
+    _known_page_args(arguments, {"business_id", *ORDER_FIELDS})
+    confirm = _confirm_flag(arguments)
+    producer_id = _business_id(arguments)
+    validated, args = _order_args(arguments)
     tool = "admin_update_draft_order_settings"
     db: Session = ctx.db
-    producer = _draft_for_update(db, producer_id, lock=confirm)
+    producer = _business_draft(db, producer_id, lock=confirm)
+    try:
+        _check_cities(producer, args)
+    except ToolInputError:
+        db.rollback()
+        raise
     before = _order_view(db, producer, args)
     state = {**before, "updated_at": _version(producer)}
     bound = {"business_id": str(producer_id), **args}
@@ -213,7 +273,7 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     args = {k: v for k, v in _product_args(validated.model_dump()).items() if k in sent}
     tool = "admin_add_draft_product"
     db: Session = ctx.db
-    producer = _draft_for_update(db, producer_id, lock=confirm)
+    producer = _business_draft(db, producer_id, lock=confirm)
     count = int(db.query(Product).filter(Product.producer_id == producer_id).count())
     state = {"products": count}
     bound = {"business_id": str(producer_id), **args}
@@ -263,6 +323,14 @@ def _event_data(arguments: dict[str, Any]) -> dict[str, Any]:
         "registration_method",
         "external_url" if data.get("registration_url") else "none",
     )
+    if data["registration_method"] not in _METHODS:
+        raise ToolInputError(
+            "registration_method must be one of: " + ", ".join(_METHODS)
+        )
+    if data.get("price_on_request") and data.get("price"):
+        # create_event_for stores 0 for «price on request»: refuse rather
+        # than preview a price that would not be saved.
+        raise ToolInputError("Give a price or price_on_request, not both")
     return data
 
 
@@ -278,9 +346,22 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         for k, v in validated.model_dump(include=set(EVENT_ARGS)).items()
         if k in data
     }
+    # The save's own checks, here too, so a preview is never issued for an
+    # event the confirm would refuse.
+    past = past_date_problem(validated.event_date)
+    if past:
+        raise ToolInputError(past)
     tool = "admin_add_draft_event"
     db: Session = ctx.db
     producer = _draft_for_update(db, producer_id, lock=confirm)
+    problem = method_problem(
+        validated.registration_method,
+        phone=_producer_phone(db, producer_id),
+        registration_url=validated.registration_url,
+    )
+    if problem:
+        db.rollback()
+        raise ToolInputError(str(problem["message"]))
     count = int(db.query(Event).filter(Event.producer_id == producer_id).count())
     state = {"events": count}
     bound = {"business_id": str(producer_id), **args}
@@ -331,14 +412,23 @@ def admin_create_draft_preview_link(
     producer_id = _business_id(arguments)
     tool = "admin_create_draft_preview_link"
     db: Session = ctx.db
-    producer = _draft_for_update(db, producer_id, lock=confirm)
-    if producer.kind != "producer":
-        # The preview read (routers/producer_draft_preview) shows a business
-        # page only: a link to anything else would open nothing.
-        db.rollback()
-        raise ToolInputError("A preview link is only for a business page")
+    # The preview read (routers/producer_draft_preview) shows a business
+    # page only: a link to anything else would open nothing.
+    producer = _business_draft(db, producer_id, lock=confirm)
     bound = {"business_id": str(producer_id)}
-    state = {"updated_at": _version(producer)}
+    # A mint moves no column of the page, so the live links count is bound
+    # too: the same token cannot mint a second link even if the spent-token
+    # store was lost (a deploy).
+    live = int(
+        db.query(ShareLink)
+        .filter(
+            ShareLink.producer_id == producer_id,
+            ShareLink.scope == "draft_preview",
+            ShareLink.expires_at > utc_now(),
+        )
+        .count()
+    )
+    state = {"updated_at": _version(producer), "preview_links": live}
     if not confirm:
         return _admin_preview(
             ctx,
