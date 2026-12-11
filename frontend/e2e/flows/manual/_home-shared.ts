@@ -64,7 +64,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *   FRI    Friday-strip i18n fix (סרגל שישי)
  *   788    MEH-788 — hero דף הבית: תמונת תוצרת + Ken Burns
  *   607    Stats counter reframe + skeleton (MEH-607)
- *   604    HomepageMiniMap above the fold (MEH-604)
+ *   604    HomepageMiniMap above the fold (MEH-604; map removed from home, MEH-3080)
  *   CCI    Category card images — dairy + care          (0 converted — STALE)
  *   IOS    iOS Safari parallax verification             (0 converted — DEVICE-ONLY)
  *   T9     Producer cards — 2-column mobile grid (task 9)

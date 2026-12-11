@@ -38,8 +38,7 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       the US writes month/day. Format from the locale (`Intl.DateTimeFormat`)
       instead.
 - [ ] **Map centre and bounds.** Fixed on Israel
-      (`frontend/components/MapComponent.jsx`,
-      `frontend/components/HomepageMiniMap.jsx`).
+      (`frontend/components/MapComponent.jsx`).
 - [ ] **Site domain.** `mehamakor.co.il` is written in ~45 files (links,
       emails, SEO). Read it from settings.
 
