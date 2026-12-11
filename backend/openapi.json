@@ -15828,6 +15828,34 @@
         "title": "PhoneCodeIn",
         "type": "object"
       },
+      "PrepAddOnOut": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "name",
+          "confirmed",
+          "waiting"
+        ],
+        "title": "PrepAddOnOut",
+        "type": "object"
+      },
       "PrepBagsOut": {
         "description": "MEH-4462: one surprise-bag offer of that day — counts, never codes.",
         "properties": {
@@ -15962,6 +15990,14 @@
       },
       "PrepLineOut": {
         "properties": {
+          "add_ons": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PrepAddOnOut"
+            },
+            "title": "Add Ons",
+            "type": "array"
+          },
           "confirmed": {
             "title": "Confirmed",
             "type": "integer"
