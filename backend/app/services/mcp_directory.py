@@ -64,7 +64,7 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     cut = text[: limit - 1]
     # MEH-4607: end at the last space, never inside a word (a card showed
     # «...במרעה פת…»). One very long word has no space to end at.
-    space = cut.rfind(" ")
+    space = max(cut.rfind(c) for c in " \n\t")
     if space > limit // 2:
         cut = cut[:space]
     return cut.rstrip() + "…"

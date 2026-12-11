@@ -16,6 +16,8 @@ History:  MEH-2109 (08/12: the agent saw 4 of 28 product fields and no diet
 
 from __future__ import annotations
 
+import re
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.diet_tags import DIET_TAGS
@@ -52,16 +54,15 @@ def offers_now(card: Any) -> list[str]:
     return [k for k, on in flags.items() if on]
 
 
+_PLAIN_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+
+
 def _shekel_text(part: str) -> str:
     # The site's canon (frontend/lib/utils.js formatPrice): the grouped number,
-    # at most two decimals, then the sign.
-    digits = f"{float(part):,.2f}".rstrip("0").rstrip(".")
+    # at most two decimals (rounded half up, as Intl does), then the sign.
+    amount = Decimal(part).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    digits = f"{amount:,.2f}".rstrip("0").rstrip(".")
     return f"{digits}{MARKET.currency_symbol}"
-
-
-def _plain_number(part: str) -> bool:
-    whole, _, fraction = part.partition(".")
-    return whole.isdigit() and (not fraction or fraction.isdigit())
 
 
 def price_range_text(label: str | None) -> str | None:
@@ -73,7 +74,10 @@ def price_range_text(label: str | None) -> str | None:
     if not text:
         return None
     parts = [p.strip() for p in text.replace("–", "-").split("-")]
-    if len(parts) > 2 or not all(_plain_number(p) for p in parts):
+    # ASCII digits only, as the site's /^\d+$/; a 100-digit label stays text.
+    if len(parts) > 2 or not all(
+        _PLAIN_NUMBER.fullmatch(p) and len(p) <= 12 for p in parts
+    ):
         return text
     low, high = _shekel_text(parts[0]), _shekel_text(parts[-1])
     return low if low == high else f"{low}–{high}"

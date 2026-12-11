@@ -88,6 +88,8 @@ def test_get_business_counts_every_product_beside_the_ones_it_lists(client, db):
         ("אחת שתיים שלוש ארבע", 12, "אחת שתיים…"),
         # One long word has no space to cut at: cut it.
         ("א" * 20, 10, "א" * 9 + "…"),
+        # A line break is a place between words too.
+        ("אחת שתיים\nשלוש ארבע", 13, "אחת שתיים…"),
     ],
 )
 def test_clip_cuts_between_words(text, limit, expected):
@@ -103,6 +105,13 @@ def test_clip_cuts_between_words(text, limit, expected):
         ("35-60", "35₪–60₪"),
         ("35 – 60", "35₪–60₪"),
         ("40-40", "40₪"),
+        ("1234.5", "1,234.5₪"),
+        ("1.005", "1.01₪"),
+        # Not a plain ASCII number: left as written, never an error.
+        ("28.", "28."),
+        ("²", "²"),
+        ("٣٥", "٣٥"),
+        ("9" * 40, "9" * 40),
         # Words stay as the business wrote them.
         ("מ-₪28 לתריסר", "מ-₪28 לתריסר"),
         ("45₪/ק״ג", "45₪/ק״ג"),
