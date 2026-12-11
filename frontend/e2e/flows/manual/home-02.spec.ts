@@ -394,6 +394,11 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
   // measurement only needs it resolved. Which form each tile takes is asserted
   // exactly by the MEH-3080 test right below.
   const RESOLVED = /^\/(en\/)?producers(\/[a-z-]+|\?category=\d+)$/;
+  /** The first tile whose category exists on the backend but has no clean page. */
+  const tileWithoutPage = (categories: Array<{ id: number | string; slug?: string | null }>, pages: string[]) =>
+    CARDS.map((card) => ({ slug: card.slug, cat: categories.find((x) => x.slug === card.slug) }))
+      .filter(({ slug, cat }) => cat !== undefined && !pages.includes(slug))
+      .map(({ slug, cat }) => ({ slug, id: cat!.id }))[0];
 
   // MEH-3080 — a tile with a clean category page (REGION_PAGE_MIN businesses
   //   or more, the page's own 404 gate) links to /producers/<slug>; one with
@@ -405,36 +410,27 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
-    let catalog: { producers: unknown; categories: Array<{ id: number | string; slug?: string | null }> } | null = null;
-    try {
-      const [p, c] = await Promise.all([page.request.get("/api/producers"), page.request.get("/api/categories")]);
-      if (p.ok() && c.ok()) catalog = { producers: await p.json(), categories: await c.json() };
-    } catch {
-      catalog = null; // no backend at all
-    }
-    test.skip(
-      !catalog,
-      "no backend: the server read no catalog, so every tile takes the query form (HomeCategoryGridLinks.test.jsx)",
-    );
-    const { producers, categories } = catalog!;
-    const pages = categoryPageSlugs(producers as never, categories) ?? [];
+    // Every e2e target has a backend (the PR's own on localhost, else staging).
+    const [p, c] = await Promise.all([page.request.get("/api/producers"), page.request.get("/api/categories")]);
+    expect(p.ok(), "the backend the server read answers GET /producers").toBe(true);
+    expect(c.ok(), "the backend the server read answers GET /categories").toBe(true);
+    const categories = CategoriesResponseSchema.parse(await c.json()) as Array<{ id: number | string; slug?: string | null }>;
+    const pages = categoryPageSlugs(await p.json(), categories) ?? [];
     // «לחמים ואפייה» has its page on every e2e target: the PR seed alone gives
     // it eight approved businesses (seed_data, seed_demo_producers,
     // seed_demo_business, seed_order_journey_demo, seed_delivery_days_demo).
     const WITH_PAGE = "bread";
-    if (!pages.includes(WITH_PAGE))
-      throw new Error(`premise: «${WITH_PAGE}» must have ${REGION_PAGE_MIN}+ businesses on this backend (a seed change?)`);
-    const withoutPage = CARDS.find((c) => !pages.includes(c.slug) && categories.some((x) => x.slug === c.slug));
-    if (!withoutPage)
-      throw new Error(`premise: one tile category must have fewer than ${REGION_PAGE_MIN} businesses on this backend`);
-    const id = categories.find((x) => x.slug === withoutPage.slug)!.id;
+    expect(pages, `premise: «${WITH_PAGE}» has ${REGION_PAGE_MIN}+ businesses on this backend`).toContain(WITH_PAGE);
+    const withoutPage = tileWithoutPage(categories, pages);
+    expect(withoutPage, `premise: one tile category has fewer than ${REGION_PAGE_MIN} businesses here`).toBeDefined();
+    const { slug, id } = withoutPage!;
 
     await gotoHome(page);
     await expect(catCards(page)).toHaveCount(CARDS.length, FIRST_PAINT);
     await expect(tileOf(page, WITH_PAGE)).toHaveAttribute("href", /^\/(en\/)?producers\/bread$/, FIRST_PAINT);
-    await expect(tileOf(page, withoutPage.slug)).toHaveAttribute(
+    await expect(tileOf(page, slug)).toHaveAttribute(
       "href",
-      new RegExp(`^/(en/)?producers\\?category=${id}$`),
+      new RegExp(String.raw`^/(en/)?producers\?category=${id}$`),
     );
   });
 
