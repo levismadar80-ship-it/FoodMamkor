@@ -13,6 +13,7 @@
  * Related:  lib/order-sheet.js (bodies + calls), components/public/OrderBar.jsx
  *           (opens it), app/[locale]/order/[id]/ (where it lands)
  * History:  MEH-3216 stage 5c (creation); MEH-3216 the seller line («מספר עוסק»);
+ *           MEH-4231: the city field starts with her saved city (readUserCity).
  *           MEH-3658 ways and slots as buttons, the note behind a link, the
  *           total on the send button, four disclosure lines down to two
  *           MEH-3618 (slots only on days every picked product is made)
@@ -46,7 +47,7 @@ import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import DialogFooter from "@/components/ui/DialogFooter";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
-import { NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
+import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
@@ -54,6 +55,7 @@ import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { detailToMessage } from "@/lib/errors";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
@@ -63,8 +65,10 @@ import {
   cancelDeadline,
   fulfilmentsOffered,
   newOrderKey,
+  onlyPickupPlace,
   orderBody,
   pickupPlaces,
+  servedCities,
   quoteBody,
   quoteOrder,
   sameIlPhone,
@@ -140,7 +144,10 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       fulfilment: ways[0] ?? "pickup",
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
-      city: "",
+      // MEH-4231: the city she saved on the site (or in her profile) starts
+      // the field; read when the sheet opens on her tap, so nothing moves
+      // under her eyes (MEH-3857). Never on the owner's own order (MEH-4200).
+      city: manual ? "" : (readUserCity() ?? ""),
       address: "",
       name: me?.name ?? "",
       phone: me?.phone_verified ? (me.phone ?? "") : "",
@@ -180,8 +187,10 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const [answer, setAnswer] = useState(/** @type {{ body: string, quote: any } | null} */ (null));
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Kept apart from `error`: a quote that arrives after a failed send must
-  // not wipe the send's message.
-  const [quoteError, setQuoteError] = useState(/** @type {string | null} */ (null));
+  // not wipe the send's message. MEH-4231: `code` tells a city the business
+  // does not serve from the other refusals; `body` is the request it answers,
+  // so a refusal of the city she just changed is not shown for the new one.
+  const [quoteErrorAt, setQuoteError] = useState(/** @type {{ text: string | null, code: string | null, body: string } | null} */ (null));
   const [busy, setBusy] = useState(false);
   // MEH-4518: the page is kept alive after the send; leave it empty and closed.
   const sentRef = useResetAfterSend(() => {
@@ -201,6 +210,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // only its days and times. A kept point no longer offered is dropped.
   const places = fulfilment === "pickup" ? pickupPlaces(openSlots, menu.pickup_points) : [];
   const place = places.some((point) => point.id === form.place) ? form.place : "";
+  // MEH-4231: one place or none to choose: the sheet still says where.
+  const onlyPlace = fulfilment === "pickup" && places.length === 0 ? onlyPickupPlace(openSlots, { points: menu.pickup_points, locations: producer.locations }) : null;
   // MEH-4207: a delivery is offered only at hours that reach her city, so a
   // business with zones or delivery days asks the city before the time.
   // The business adding an order she agreed by phone may pick any hour.
@@ -220,6 +231,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const inert = usePreviewMode() && !manual;
   useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
   const quote = answer && answer.body === body ? answer.quote : null;
+  // Only a city refusal is dropped when the form moved on: another refusal
+  // (a product sold out since the page loaded) still explains the change.
+  const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;
+  // MEH-4231: the server said the business does not deliver to her city.
+  // Not for the business adding an order: she knows where she delivers.
+  const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
 
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
@@ -248,6 +265,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     }
   };
 
+  // MEH-4231: no delivery to her city: one tap back to pickup, when offered.
+  const toPickup = () => set({ fulfilment: "pickup", slot: "" });
   const deadline = slot ? cancelDeadline(slot, menu.cancel_cutoff_hours) : null;
   // MEH-4010: none of the times suits her. The note opens with an opener; the
   // order still needs a slot (letting it go without one is MEH-4012).
@@ -272,6 +291,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
+        {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {delivery && (
           <>
             <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
@@ -291,10 +311,20 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </div>
         ) : openSlots.length === 0 ? (
           <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
+        ) : cityRefused ? (
+          // MEH-4231: said where she typed the city, in place of times that
+          // cannot reach it, with the cities it does reach and pickup.
+          <div data-testid="order-sheet-city-refused">
+            <InlineMessage tone="error">{quoteError?.text}</InlineMessage>
+            <NoDeliveryHelp cities={servedCities(producer.delivery_areas)} canPickup={ways.includes("pickup")} onPickup={toPickup} />
+          </div>
         ) : cityFirst ? (
           <p className="text-sm text-fg-muted" data-testid="order-sheet-city-first">{t("city_first")}</p>
         ) : reachSlots.length === 0 ? (
-          <InlineMessage tone="info"><span data-testid="order-sheet-no-city-slots">{t("no_city_slots")}</span></InlineMessage>
+          <>
+            <InlineMessage tone="info"><span data-testid="order-sheet-no-city-slots">{t("no_city_slots")}</span></InlineMessage>
+            <NoDeliveryHelp cities={[]} canPickup={ways.includes("pickup")} onPickup={toPickup} />
+          </>
         ) : (
           <>
             <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
@@ -322,7 +352,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       </div>
       <OrderTotals quote={quote} delivery={delivery} />
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
-      {quoteError && <InlineMessage tone="error" className="mt-3">{quoteError}</InlineMessage>}
+      {quoteError?.text && !cityRefused && <InlineMessage tone="error" className="mt-3">{quoteError.text}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
@@ -335,7 +365,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
-        <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
+        <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0 || (!cityFirst && reachSlots.length === 0)} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
       </DialogFooter>
     </Dialog>
   );
@@ -355,7 +385,8 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
         .then((quote) => { if (live) { setAnswer({ body, quote }); setError(null); } })
         .catch((err) => {
           if (!live) return;
-          setError(detailToMessage(err?.response?.data?.detail));
+          const detail = err?.response?.data?.detail;
+          setError({ text: detailToMessage(detail), code: typeof detail?.code === "string" ? detail.code : null, body });
           if (err?.response?.status === CONFLICT) onStale();
         });
     }, QUOTE_DELAY_MS);

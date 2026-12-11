@@ -307,6 +307,20 @@ async def _init_db_background(app: FastAPI) -> None:
         app.state.alembic_head = "unknown"
 
 
+def _run_holiday_hours(db: Any) -> None:
+    """MEH-4568: the pre-holiday hours email, inside the daily tick. A crash
+    is reported and never stops the jobs after it."""
+    from app.services.holiday_hours import send_holiday_hours_emails
+
+    try:
+        asked = send_holiday_hours_emails(db)
+        log.info("[HOLIDAY-HOURS] daily run complete counts=%s", asked)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="holiday_hours")
+        log.error("[HOLIDAY-HOURS] daily run crashed", exc_info=True)
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("onboarding-followups-daily", cron_monitor_config(FOLLOWUP_CRON))
 def _run_followup_job() -> None:
@@ -380,6 +394,9 @@ def _run_followup_job() -> None:
             db.rollback()
             capture_background_exception(exc, task="page_freshness")
             log.error("[PAGE-FRESHNESS] daily run crashed", exc_info=True)
+        # MEH-4568: about 10 days before a holiday season, one email per
+        # business whose festival days are not set yet.
+        _run_holiday_hours(db)
         # Sunday only: the admin gets the pages unconfirmed for 60+ days.
         try:
             listed = send_stale_digest(db)

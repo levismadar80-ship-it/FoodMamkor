@@ -578,6 +578,7 @@ _VALID_CONTACT_METHODS = frozenset(
         "whatsapp_group",
         "facebook",
         "external_order",
+        "reservation",  # MEH-4564
     }
 )
 

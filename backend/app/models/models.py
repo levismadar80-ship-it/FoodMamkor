@@ -128,6 +128,7 @@ class Producer(ProducerNotificationColumns, Base):
     # (schemas.ProducerUpdate, http(s) only). Free-text columns, no enum.
     facebook = Column(String(200), nullable=True)
     external_order_form = Column(String(500), nullable=True)
+    reservation_url = Column(String(500), nullable=True)  # MEH-4564: booking link
     # MEH-1612: free String(20) — no enum, no DB CHECK constraint. The
     # authoritative enumeration is the admin filter pattern in
     # routers/admin.py's list_producers (`status` Query pattern):
@@ -599,6 +600,9 @@ class Producer(ProducerNotificationColumns, Base):
         default=[],
         server_default=text("'{}'::text[]"),
     )
+    sells_at_markets = Column(  # MEH-4423: market stands (producer_locations kind='market_stand'); meets producer_location_mode alone.
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # MEH-1577: structured delivery cost, producer-level (NOT per delivery_area
     # — delivery_areas.min_order below already owns the per-city dimension).
     # NULL = not stated → the public DeliveryBlock renders no line at all;
@@ -1002,8 +1006,11 @@ class Producer(ProducerNotificationColumns, Base):
         # them idempotently (IF NOT EXISTS) so it's a no-op where they exist.
         # MEH-3977: widened — a business sold only through other stores
         # (partner_stores) is reachable too. Migration b2d4f6a8c0e3.
+        # MEH-4423: widened again — a market stand alone (sells_at_markets).
+        # Migration 654539e3d1c9.
         CheckConstraint(
-            "has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0",
+            "has_physical_location OR offers_delivery "
+            "OR cardinality(partner_stores) > 0 OR sells_at_markets",
             name="producer_location_mode",
         ),
         CheckConstraint(

@@ -267,6 +267,9 @@ class ProducerListOut(BaseModel):
     # MEH-3977: «נמכר דרך חנויות אחרות» — the page line (PartnerStoresLine)
     # and the card's «נמכר בחנויות» tag. On the list so the card can read it.
     partner_stores: list[str] = []
+    # MEH-4423 (T9): sells at a market stand (its stands are `locations` rows
+    # of kind market_stand). Read by the submit-gate mirror and DeliveryCard.
+    sells_at_markets: bool = False
     # MEH-902: serialize the rich delivery relation so MapProducerCard's
     # "delivers to your city" pill can render — it needs per-row `city` +
     # `delivery_day`, which the flat `delivery_cities` above doesn't carry.
@@ -514,6 +517,8 @@ class ProducerDetailOut(ProducerListOut):
     # MEH-296: extra contact channels (mirror website; owner-editable).
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (contact channel "reservation").
+    reservation_url: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
     # true so a row written before the column existed (or any client reading an
     # older payload) keeps the CTA rather than silently losing it -- the failure

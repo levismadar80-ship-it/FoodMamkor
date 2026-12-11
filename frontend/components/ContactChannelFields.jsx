@@ -32,6 +32,7 @@ const CONTACT_CHANNEL_FIELDS = [
   "contact_email",
   "facebook",
   "external_order_form",
+  "reservation_url", // MEH-4564
 ];
 
 /**
@@ -61,6 +62,14 @@ function fieldProps(t) {
     contact_email: { type: "email", inputMode: "email", maxLength: 254, label: t("field_email"), placeholder: t("email_placeholder") },
     facebook: { type: "url", maxLength: URL_MAX, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
     external_order_form: { type: "url", maxLength: URL_MAX, label: t("field_external_order") },
+    // MEH-4564: the table-booking link (Ontopo, Tabit…).
+    reservation_url: {
+      type: "url",
+      maxLength: URL_MAX,
+      label: t("field_reservation"),
+      placeholder: t("reservation_placeholder"),
+      helperText: t("reservation_helper"),
+    },
   };
 }
 

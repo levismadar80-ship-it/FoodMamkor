@@ -258,6 +258,7 @@ files = [
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/routers/mcp_admin.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
+    "app/services/mcp_admin_writes.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
     "app/services/product_order_menu_view.py",  # MEH-2109
@@ -288,6 +289,7 @@ files = [
     "app/schemas/product_restock.py",
     "app/services/own_page_link.py",  # MEH-3999
     "app/schemas/partner_stores.py",
+    "app/schemas/market_stands.py",  # MEH-4423
     "app/routers/partner_stores.py",  # MEH-4272
     "app/services/dietary_scope_conflict.py",  # MEH-3982
     "app/schemas/payment_link.py",
@@ -600,6 +602,11 @@ files = [
     "app/routers/newsletter_one_click.py",
     "app/services/holiday_campaigns.py",
     "app/services/holiday_campaigns_job.py",
+    "app/models/holiday_hours.py",  # MEH-4568
+    "app/schemas/holiday_hours.py",
+    "app/routers/holiday_hours.py",
+    "app/services/holiday_hours.py",
+    "app/services/producer_link_token.py",
     "app/models/product_order_notes.py",
     "app/routers/product_order_notes.py",
     "app/schemas/product_order_notes.py",

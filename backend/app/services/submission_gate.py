@@ -133,11 +133,17 @@ def _has_location(producer: Producer) -> bool:
     """
     # MEH-3977: sold only through other stores (no place, no delivery) — the
     # store names are its location signal; it has no coordinates to give.
+    # MEH-4423 (T9): or at a market stand — a market_stand row with a town.
     if (
         producer.has_physical_location is False  # type: ignore[comparison-overlap]
         and not producer.offers_delivery
     ):
-        return any((name or "").strip() for name in (producer.partner_stores or []))
+        if any((name or "").strip() for name in (producer.partner_stores or [])):
+            return True
+        return any(
+            loc.kind == "market_stand" and (loc.city or "").strip()
+            for loc in producer.locations or []
+        )
     delivery_only = producer.has_physical_location is False and bool(  # type: ignore[comparison-overlap]
         producer.offers_delivery
     )

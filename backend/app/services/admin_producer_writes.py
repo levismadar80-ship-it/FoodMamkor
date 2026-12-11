@@ -32,6 +32,7 @@ from app.schemas.schemas import (
 from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-2528
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
 from app.services.availability_validation import (  # MEH-2758
@@ -262,6 +263,7 @@ def admin_create_producer_row(
         # MEH-296 3d: admin-create parity for the new channels.
         facebook=data.facebook,
         external_order_form=data.external_order_form,
+        reservation_url=data.reservation_url,  # MEH-4564
         slug=stored_slug,
         top_product_name=data.top_product_name,
         price_range=data.price_range,
@@ -287,6 +289,7 @@ def admin_create_producer_row(
         # rejected excluded-without-nationwide on create.
         delivery_excluded_cities=data.delivery_excluded_cities,
         partner_stores=data.partner_stores,  # MEH-3977
+        sells_at_markets=data.sells_at_markets,  # MEH-4423
         # MEH-903 A: the legacy delivery_cities column is no longer written —
         # delivery_areas (via _apply_delivery_cities below) is the single store.
         # Column stays declared (drop = Chunk C); new rows keep the [] default.
@@ -425,6 +428,7 @@ def admin_update_producer_row(
     for field, value in payload.items():
         setattr(producer, field, value)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
+    refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
     # Grill B8: an admin-typed number is not one the owner verified (MEH-745).
     reset_verification_if_phone_changed(db, producer, payload, old_phone)

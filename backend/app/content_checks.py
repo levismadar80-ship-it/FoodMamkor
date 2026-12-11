@@ -129,7 +129,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "primary_contact_method vegan_scope vegetarian_scope "
             "gluten_free_facility lactose_free_facility order_window extra_hours images "
             "logo_url owner_photo_url website instagram facebook whatsapp_group "
-            "external_order_form producer_license_number contact_name",
+            "external_order_form reservation_url producer_license_number contact_name",
             "fixed values, cities, times, URLs (a swapped link pings the admin: "
             "SENSITIVE_FIELDS) and the owner's own name (prints on her page — known "
             "and accepted, not AI-checked, like PERSON_NAME); image files are "
@@ -147,13 +147,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "producer_name description short_description address instagram "
             "website external_order_form referral_source referral_source_other "
-            "producer_license_number",
+            "producer_license_number market_stands.label market_stands.opening_hours",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(
             "not_content",
             "name city delivery_areas.city delivery_areas.delivery_day "
-            "delivery_areas.delivery_days delivery_cities primary_contact_method",
+            "delivery_areas.delivery_days delivery_cities primary_contact_method "
+            "market_stands.city",
             f"{PERSON_NAME}; {CITY_ETC}",
         ),
     ),
@@ -184,7 +185,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d(
             "not_content",
-            "city order_cutoff_day order_cutoff_time pickup_days",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
     ),
@@ -197,7 +198,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d(
             "not_content",
-            "city order_cutoff_day order_cutoff_time pickup_days",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
     ),

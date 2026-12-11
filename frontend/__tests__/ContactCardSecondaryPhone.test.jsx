@@ -28,7 +28,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     DotsThree: Stub,
     EnvelopeSimple: Stub, FacebookLogo: Stub, Globe: Stub, InstagramLogo: Stub, Phone: Stub,
-    Receipt: Stub, WhatsappLogo: Stub, Megaphone: Stub, UsersThree: Stub, ChatCircle: Stub, CaretDown: Stub,
+    Receipt: Stub, CalendarCheck: Stub, WhatsappLogo: Stub, Megaphone: Stub, UsersThree: Stub, ChatCircle: Stub, CaretDown: Stub,
   };
 });
 

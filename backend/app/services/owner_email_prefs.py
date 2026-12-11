@@ -60,6 +60,7 @@ CATALOG: dict[str, str] = {
     "onboarding_5": TIPS,
     "pending_nudge": TIPS,
     "page_freshness": INFO,
+    "holiday_hours": INFO,  # MEH-4568 pre-holiday hours question
     "review_new": CUSTOMER_ACTIVITY,
 }
 

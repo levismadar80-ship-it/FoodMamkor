@@ -196,3 +196,68 @@ def test_release_gate_flag(monkeypatch):
     assert swipe_host.gate()
     monkeypatch.setenv("IOS_GATE", "0")
     assert not swipe_host.gate()
+
+
+# MEH-4167 11/12: on a cold runner simulator the first app launches hung
+# without one line for 180-240 s each (runs 48683900974, 48704982309), and the
+# gate ran out of its 20 minutes. launch() stops a launch that prints no LOAD
+# within silent_s. Real child processes stand in for `simctl launch`.
+def _py(code):
+    return [sys.executable, "-c", code]
+
+
+def test_a_launch_that_never_prints_load_is_cut_at_the_silent_limit():
+    import time
+
+    import swipe_host
+    t0 = time.monotonic()
+    out, silent = swipe_host.launch(_py("import time; time.sleep(30)"), None, timeout=30, silent_s=1)
+    assert silent
+    assert time.monotonic() - t0 < 10
+    assert "SWIPEHOST silent" in out
+
+
+def test_a_launch_that_prints_load_runs_to_its_end_and_keeps_its_log():
+    import swipe_host
+    code = ("import time, sys; print('SWIPEHOST 1.0 LOAD https://x rounds 2', flush=True); "
+            "time.sleep(2); print('SWIPEHOST 3.0 ROUND 0 canGoBack true', flush=True)")
+    out, silent = swipe_host.launch(_py(code), None, timeout=30, silent_s=5)
+    assert not silent
+    assert "ROUND 0" in out
+    assert "timeout" not in out
+
+
+def test_a_launch_past_its_timeout_is_marked_timeout_not_silent():
+    import swipe_host
+    code = "import time; print('SWIPEHOST 1.0 LOAD https://x', flush=True); time.sleep(30)"
+    out, silent = swipe_host.launch(_py(code), None, timeout=2, silent_s=1.5)
+    assert not silent
+    assert out.rstrip().endswith("SWIPEHOST timeout")
+
+
+def test_warm_up_stops_at_the_first_load():
+    import time
+
+    import swipe_host
+    code = "import time; print('SWIPEHOST 1.0 LOAD https://x', flush=True); time.sleep(30)"
+    t0 = time.monotonic()
+    out, silent = swipe_host.launch(_py(code), None, timeout=30, silent_s=5, stop_on_load=True)
+    assert not silent
+    assert time.monotonic() - t0 < 5
+    assert "timeout" not in out
+
+
+def test_a_launch_that_ends_without_load_counts_as_silent():
+    import swipe_host
+    out, silent = swipe_host.launch(_py("print('simctl: failed to launch', flush=True)"), None, timeout=30, silent_s=5)
+    assert silent
+    assert "failed to launch" in out
+
+
+def test_bad_bytes_from_the_app_do_not_stop_the_reader():
+    import swipe_host
+    code = ("import sys, time; sys.stdout.buffer.write(b'\\xff\\xfe junk\\n'); sys.stdout.flush(); "
+            "time.sleep(0.5); print('SWIPEHOST 1.0 LOAD https://x', flush=True)")
+    out, silent = swipe_host.launch(_py(code), None, timeout=30, silent_s=3)
+    assert not silent
+    assert " LOAD " in out
