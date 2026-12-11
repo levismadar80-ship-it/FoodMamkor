@@ -9,7 +9,7 @@ import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
-import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
+import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -213,13 +213,15 @@ export function HomeHero({
           // set could never apply. ≥640px: the same w_1920 url as before.
           // The phone class is gated on <html lang="he"> (layout.js sets it per
           // locale), so /en never matches it and keeps --hero-bg.
-          className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)]"
+          className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)] max-[420px]:[html[lang=he]_&]:[background-image:var(--hero-narrow)]"
           data-testid="hero-image-layer"
           // CSS custom properties are not in React's CSSProperties type.
           style={/** @type {import("react").CSSProperties} */ ({
             inset: "-5%",
             "--hero-bg": `url(${HERO_IMAGE})`,
             "--hero-phone": HERO_IMAGE_SET_PHONE,
+            // MEH-4519: ≤420px, the centred 4:3 of the same frame (lib/home-hero-image.js).
+            "--hero-narrow": HERO_IMAGE_SET_NARROW,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
