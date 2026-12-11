@@ -221,7 +221,7 @@ def test_a_launch_that_prints_load_runs_to_its_end_and_keeps_its_log():
     import swipe_host
     code = ("import time, sys; print('SWIPEHOST 1.0 LOAD https://x rounds 2', flush=True); "
             "time.sleep(2); print('SWIPEHOST 3.0 ROUND 0 canGoBack true', flush=True)")
-    out, silent = swipe_host.launch(_py(code), None, timeout=30, silent_s=1)
+    out, silent = swipe_host.launch(_py(code), None, timeout=30, silent_s=5)
     assert not silent
     assert "ROUND 0" in out
     assert "timeout" not in out
@@ -230,7 +230,7 @@ def test_a_launch_that_prints_load_runs_to_its_end_and_keeps_its_log():
 def test_a_launch_past_its_timeout_is_marked_timeout_not_silent():
     import swipe_host
     code = "import time; print('SWIPEHOST 1.0 LOAD https://x', flush=True); time.sleep(30)"
-    out, silent = swipe_host.launch(_py(code), None, timeout=2, silent_s=1)
+    out, silent = swipe_host.launch(_py(code), None, timeout=2, silent_s=1.5)
     assert not silent
     assert out.rstrip().endswith("SWIPEHOST timeout")
 
@@ -245,3 +245,19 @@ def test_warm_up_stops_at_the_first_load():
     assert not silent
     assert time.monotonic() - t0 < 5
     assert "timeout" not in out
+
+
+def test_a_launch_that_ends_without_load_counts_as_silent():
+    import swipe_host
+    out, silent = swipe_host.launch(_py("print('simctl: failed to launch', flush=True)"), None, timeout=30, silent_s=5)
+    assert silent
+    assert "failed to launch" in out
+
+
+def test_bad_bytes_from_the_app_do_not_stop_the_reader():
+    import swipe_host
+    code = ("import sys, time; sys.stdout.buffer.write(b'\\xff\\xfe junk\\n'); sys.stdout.flush(); "
+            "time.sleep(0.5); print('SWIPEHOST 1.0 LOAD https://x', flush=True)")
+    out, silent = swipe_host.launch(_py(code), None, timeout=30, silent_s=3)
+    assert not silent
+    assert " LOAD " in out

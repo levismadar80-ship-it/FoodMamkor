@@ -30,6 +30,9 @@ ROUNDS = 4
 # Seconds of simulator sessions before the rest are skipped: the job has 30
 # minutes, ~3 go to setup and the Safari rounds of back_check run after this.
 BUDGET_S = 14 * 60
+# The release gate's job has 20 minutes (ios-safari-check.yml), ~5 of them
+# setup and build; a healthy gate run needs about 10.5 minutes of sessions.
+GATE_BUDGET_S = 12 * 60
 # A page with no framework: if the gap shows here too, it is WebKit's own and
 # not something the site does.
 BASELINE = ("https://example.com/", "a")
@@ -103,7 +106,8 @@ def launch(cmd, env, timeout, silent_s=None, stop_on_load=False):
     import threading
 
     silent_s = SILENT_S if silent_s is None else silent_s
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            errors="replace", env=env)
     lines = []
     reader = threading.Thread(target=lambda: lines.extend(iter(proc.stdout.readline, "")), daemon=True)
     reader.start()
@@ -125,7 +129,10 @@ def launch(cmd, env, timeout, silent_s=None, stop_on_load=False):
         proc.kill()
         proc.wait()
     reader.join(timeout=5)
+    proc.stdout.close()
     out = "".join(lines)
+    # An app that ended without one LOAD line never ran either.
+    silent = silent or not any(" LOAD " in ln for ln in lines)
     if silent:
         out += f"\nSWIPEHOST silent — no LOAD within {silent_s}s"
     elif timed_out:
@@ -133,7 +140,7 @@ def launch(cmd, env, timeout, silent_s=None, stop_on_load=False):
     return out, silent
 
 
-def warm_up(udid, env, tries=3):
+def warm_up(udid, env, deadline=None, tries=3):
     """Launch the app until it answers, before any recorded session. A launch
     that stays silent twice gets a simulator reboot (11/12: the first launches
     on a cold runner hung; later ones in the same job worked)."""
@@ -148,13 +155,20 @@ def warm_up(udid, env, tries=3):
             return True
         print(f"swipe_host: warm-up launch {attempt} silent", file=sys.stderr)
         if attempt == 2:
-            subprocess.run(["xcrun", "simctl", "shutdown", udid], env=env, capture_output=True)
-            subprocess.run(["xcrun", "simctl", "boot", udid], env=env, capture_output=True)
-            subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], env=env, timeout=600, capture_output=True)
+            if deadline is not None and time.monotonic() + 240 > deadline:
+                return False
+            try:
+                subprocess.run(["xcrun", "simctl", "shutdown", udid], env=env, capture_output=True, timeout=60)
+                subprocess.run(["xcrun", "simctl", "boot", udid], env=env, capture_output=True, timeout=60)
+                subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], env=env, timeout=180,
+                               capture_output=True)
+            except subprocess.TimeoutExpired:
+                print("swipe_host: simulator reboot timed out", file=sys.stderr)
+                return False
     return False
 
 
-def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
+def session(udid, out, name, url, rounds, selector, env=None, mode="plain", retry_until=None):
     """One launch: record, stream WebKit's swipe log, return (app log, frames)."""
     video = os.path.join(out, f"host-{name}.mp4")
     wk_path = os.path.join(out, f"host-{name}-webkit.log")
@@ -172,10 +186,6 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     cmd = ["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
            udid, BUNDLE, url, str(rounds), selector, mode]
     app_log, silent = launch(cmd, launch_env(env, url), 120 + rounds * 30)
-    if silent:
-        # A launch the app never answered: try once more, in the same recording.
-        subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE], env=env, capture_output=True)
-        app_log, _ = launch(cmd, launch_env(env, url), 120 + rounds * 30)
     t_end = time.monotonic()
     time.sleep(2)
     rec.send_signal(2)
@@ -184,6 +194,14 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     except subprocess.TimeoutExpired:
         rec.kill()
     wk.terminate()
+    if silent:
+        subprocess.run(["xcrun", "simctl", "terminate", udid, BUNDLE], env=env, capture_output=True)
+        # A launch the app never answered: once more, with a new recording, when
+        # a whole session still fits before the deadline (the frames of the
+        # silent try would shift the control-frame placement).
+        if retry_until is not None and time.monotonic() + 120 + rounds * 30 < retry_until:
+            print(f"swipe_host [{name}]: app silent, launching once more", file=sys.stderr)
+            return session(udid, out, name, url, rounds, selector, env, mode)
     with open(wk_path) as fh:
         wk_lines = [ln.rstrip() for ln in fh if "SWIPEHOST" not in ln]
     lines = [ln.strip() for ln in app_log.splitlines() if "SWIPEHOST" in ln]
@@ -311,7 +329,8 @@ def ios26(out):
 def one_device(label, udid, env, app, origin, share, out, deadline=None):
     subprocess.run(["xcrun", "simctl", "ui", udid, "appearance", "dark"], env=env)
     subprocess.run(["xcrun", "simctl", "install", udid, app], env=env, check=True)
-    warm_up(udid, env)
+    if not warm_up(udid, env, deadline):
+        print(f"swipe_host [{label}]: the app never answered a warm-up launch", file=sys.stderr)
     reports = []
     site = share or origin + "/producers"
     card = '[data-testid="producer-card"]'
@@ -329,12 +348,14 @@ def one_device(label, udid, env, app, origin, share, out, deadline=None):
         ("page-rescue", origin + "/rescue", 2, 'main a[href*="/rescue/"]', "plain"),
         ("site-cache", site, ROUNDS, card, "cache"),
     ):
-        if gate() and name == "site-cache":
+        # The gate skips the example.com baseline too: the warm-up already
+        # proves the app runs, and the verdict reads only the site's pages.
+        if gate() and name in ("site-cache", "baseline"):
             continue
         if deadline is not None and time.monotonic() > deadline:
             print(f"swipe_host [{label}-{name}]: skipped — over budget", file=sys.stderr)
             continue
-        lines, a, wk_lines = session(udid, out, f"{label}-{name}", url, rounds, sel, env, mode)
+        lines, a, wk_lines = session(udid, out, f"{label}-{name}", url, rounds, sel, env, mode, deadline)
         rep = analyse(f"{label}-{name}", lines, a)
         rep["webkit"] = wk_swipes(wk_lines)
         for k, sw in enumerate(rep["webkit"]):
@@ -353,8 +374,8 @@ def run(udid, base, out):
     # The default device runs before the iOS 26 one is created: booting a
     # simulator of the other Xcode first left the default one unable to
     # launch the app (run 48416288313, every default session timed out).
-    # A budget keeps the job inside its 30-minute limit.
-    deadline = time.monotonic() + BUDGET_S
+    # A budget keeps the job inside its limit (30 minutes, 20 for the gate).
+    deadline = time.monotonic() + (GATE_BUDGET_S if gate() else BUDGET_S)
     reports = []
     for label in ("default",) if gate() else ("default", "ios26"):
         if time.monotonic() > deadline:
