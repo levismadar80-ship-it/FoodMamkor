@@ -98,7 +98,7 @@ BODY = """\
 כן, הכול נכון:
 {confirm_url}
 
-רוצה לעדכן:
+רוצים לעדכן:
 {dashboard_url}
 
 צוות מהמקור
@@ -115,7 +115,7 @@ class MonthLead:
 
 
 # MEH-4463: one customer question the page does not answer yet.
-QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: {question}\n\n"
+QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: {question}\n\n"
 
 
 def build_email(

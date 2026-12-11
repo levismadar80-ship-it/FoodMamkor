@@ -12,6 +12,7 @@ Related:  services/producer_listing.py:126 (is_business — the one "live
 History:  MEH-2109 (creation).
 """
 
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import HTTPException
@@ -19,7 +20,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
-from app.services.mcp_paging import next_offset, offset_of
+from app.services.mcp_paging import cursor_of, next_cursor, next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
@@ -179,6 +180,9 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "limit": _limit(arguments),
         "offset": offset_of(arguments),
     }
+    cursor = cursor_of(arguments)  # MEH-4548
+    if cursor is not None:
+        filters["offset"], filters["created_before"] = cursor
     region = _optional_text(arguments, "region")
     if region:
         # MEH-2790: `cities` = located in any of them (a region is 7-18 towns).
@@ -211,12 +215,15 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Approved businesses matching the filters, newest first, at most 20."""
     filters = _search_filters(db, arguments)
+    # MEH-4548: page 1 pins the walk to now; later pages keep the cursor's moment.
+    as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     return {
         "total": total,
         "returned": len(results),
         "next_offset": next_offset(filters["offset"], len(results), total),
+        "next_cursor": next_cursor(filters["offset"], len(results), total, as_of),
         "results": results,
         "more_results_url": site_url("producers"),
     }

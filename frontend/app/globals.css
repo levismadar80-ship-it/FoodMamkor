@@ -320,11 +320,11 @@ html {
 @media (min-width: 768px) {
   /* md — BottomNav is `md:hidden`, so its 5rem drops out. The banner is still
      there (CookieBanner.jsx:72 `md:bottom-0`, flush to the viewport edge), so
-     its live height is the inset, plus the chat launcher's room while it is
-     shown (MEH-4300: ChatWidget publishes 72px from md up; without it the
-     launcher covered the footer's last row at the end of every page). */
+     its live height is the inset. The chat launcher's room is added by the
+     site footer alone (MEH-4300, rule beside MEH-2824's footer rule below),
+     so routes without the site footer (dashboard, /admin) keep 0 here. */
   html {
-    --bottom-inset: calc(var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px));
+    --bottom-inset: var(--cookie-banner-h, 0px);
   }
 }
 
@@ -507,6 +507,20 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   }
   footer[data-site-footer] {
     padding-bottom: var(--bottom-inset);
+  }
+  /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
+     launcher (24px from the bottom + its 48px pill), which covered the
+     footer's last row («צרו קשר», «הגדרות עוגיות») at the end of every page.
+     Fixed, not published by ChatWidget: the widget is lazy and remounts on a
+     route change, so a published reserve arrived after the page was shown and
+     the page grew 72px after Back from a business page (spec 58, staging
+     10/12). Pages with the site footer but no launcher (a business page,
+     /favorites) keep it too, as green inside the footer, so Back changes
+     nothing. */
+  @media (min-width: 768px) {
+    footer[data-site-footer] {
+      padding-bottom: calc(var(--bottom-inset) + 72px);
+    }
   }
   /* MEH-3198: /map sizes its shell to the viewport (calc(100dvh - header)),
      and its bottom sheet clears the nav pill itself, so the nav part of the

@@ -13,10 +13,13 @@
 > (§2b: v1.5.0 adds revision `e4c9a2f71b58`). Rolling back *to* v1.5.0 after a
 > later revision is §2c.
 >
-> ⚠️ **Only one path here has been drilled:** rollback mode (§2d), on staging,
-> 11/11/2026 (record in §2e). The manual procedures (§2b, §2c), the schema
-> downgrade (§3) and the data restore (§4) have not (§A.4 waits for the
-> MEH-1517 secret). Until they are, those steps are a plan, not a proven path.
+> ⚠️ **Drilled on staging:** backend rollback mode (§2d), 11/11/2026 (record in
+> §2e); frontend rollback by deployment id, 09/12/2026 (record in §2f); and the
+> restore of the real staging data into a scratch database, every week since
+> MEH-1517 (`backup-restore-verify.yml`, job `staging-drill`: every row count
+> matches, e.g. run 47747711357 on 07/12/2026). **Not drilled:** the manual
+> procedures (§2b, §2c) and the schema downgrade (§3) on real rows. Until they
+> are, those steps are a plan, not a proven path.
 
 ## 0 · Decide what is broken
 
@@ -140,6 +143,26 @@ INFO:     Uvicorn running on http://0.0.0.0:8080
 E2E on staging `52db547`, run 43088988697, 19:39–19:49 UTC, which spans the rollback window. From the merged report: `executed=1553 (expected=1553 unexpected=0 flaky=0 skipped=119)`. Both blocking shards: `success`.
 
 What this proves: an image with `migrate_on_boot.py` boots in rollback mode on a database one expand-only revision ahead of it, and serves. What it does not prove: a downgrade (§2b, §2c, §3), a data restore (§4), or rollback mode on production.
+
+### 2f · Drill record: frontend rollback on staging (09/12/2026)
+
+Anchor plan §A.4 step 3, run on staging only (MEH-2892). The staging domain is a Vercel alias, so a rollback is the same move as on production: point the domain at an earlier deployment by its id, with no rebuild.
+
+**Marker:** every HTML page names the deployment that served it: `<html data-dpl-id="dpl_…">`, and `dpl=dpl_…` on its image URLs (12 hits on the page read). The drill read it from `https://staging.mehamakor.co.il/he/drill-marker-404` through the Vercel MCP `web_fetch_vercel_url`, which reaches the protected host.
+
+| Time (UTC) | Step | Deployment the page named |
+|---|---|---|
+| 18:55:05 | Before: alias `staging.mehamakor.co.il` on `dpl_FKnZydDh98vNKGFEzs4a7wsBz3iX` (staging `7ca7ee7`, #6203) | `dpl_FKnZ…` ×12 |
+| 18:55:41 | Rollback: `assign_alias` → `dpl_2HuZiVoTg3T5zVKtxoodLN17QHp4` (staging `6e7abb3`, #6135, the READY deployment before it) | — |
+| 18:55:45 | Read back | `dpl_2HuZ…` ×12 (4 s after the call) |
+| 18:55:58 | Roll forward: `assign_alias` → `dpl_FKnZ…`, still the newest READY staging deployment (the later `624e33c` build was CANCELED, docs only) | — |
+| 18:56:00 | Read back | `dpl_FKnZ…` ×12 |
+
+Total time on the older frontend: 19 s. No E2E job was running against staging (PR runs use their own local stack; checked in the Actions list first).
+
+What this proves: a frontend rollback by deployment id takes effect within seconds and is undone the same way. What it does not prove: the production promote path (§1, Vercel «Promote» / Instant Rollback, which also stops auto-assigning the domain), which stays Sapir's.
+
+**On production use the dashboard steps of §1, not `assign_alias`:** an alias assigned by hand is overwritten by the next production deployment, while Instant Rollback pins the domain until someone promotes.
 
 ## 3 · Schema (Alembic): only if a revision itself is the problem
 

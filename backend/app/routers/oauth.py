@@ -34,13 +34,17 @@ from app.auth import get_current_user, require_producer
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
+from app.schemas.admin_passkey import CeremonyOptions
 from app.schemas.oauth import (
+    AuthorizeApproveIn,
     AuthorizeCheckOut,
     AuthorizeDecisionOut,
     AuthorizeParams,
+    PasskeyProof,
     ConnectionOut,
 )
-from app.services import oauth_connections, oauth_refusals, oauth_server
+from app.services import admin_passkey, oauth_connections, oauth_refusals, oauth_server
+from app.services.auth_emails import send_admin_connection_notice
 from app.services.oauth_clients import ClientError, register_client, return_host
 from app.services.oauth_server import OAuthError, RedirectableError
 
@@ -100,6 +104,15 @@ def protected_resource_customer(request: Request) -> Response:
     return JSONResponse(oauth_server.protected_resource_metadata(oauth_server.CUSTOMER))
 
 
+@router.get("/.well-known/oauth-protected-resource/api/mcp/admin", response_model=None)
+@limiter.limit("120/minute")
+def protected_resource_admin(request: Request) -> Response:
+    """Admin MCP (10/12/2026): the admin server's metadata; 404 while it is off."""
+    if not oauth_server.admin_enabled():
+        return Response(status_code=404)
+    return JSONResponse(oauth_server.protected_resource_metadata(oauth_server.ADMIN))
+
+
 @router.get("/.well-known/oauth-authorization-server", response_model=None)
 @limiter.limit("120/minute")
 def authorization_server(request: Request) -> JSONResponse:
@@ -141,7 +154,11 @@ async def oauth_register(
 
 
 def _checked(params: AuthorizeParams) -> oauth_server.AuthorizeRequest:
-    return oauth_server.check_authorize(params.model_dump())
+    # Only the authorize request itself; the approve body's passkey proof is
+    # not an OAuth parameter.
+    return oauth_server.check_authorize(
+        params.model_dump(include=set(AuthorizeParams.model_fields))
+    )
 
 
 @router.post("/oauth/authorize/check", response_model=AuthorizeCheckOut)
@@ -177,7 +194,7 @@ def _bad_request() -> HTTPException:
 @limiter.limit("20/hour")
 def authorize_approve(
     request: Request,
-    body: AuthorizeParams,
+    body: AuthorizeApproveIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AuthorizeDecisionOut:
@@ -186,6 +203,10 @@ def authorize_approve(
         req = _checked(body)
     except (ClientError, RedirectableError):
         raise _bad_request()
+    if req.audience == oauth_server.ADMIN:
+        return AuthorizeDecisionOut(
+            redirect_to=_approve_admin_connection(db, user, req, body.passkey)
+        )
     if req.audience == oauth_server.CUSTOMER:
         # MEH-2109: any signed-in account may connect an app to her own
         # orders; what an order needs (a verified phone) is asked when one
@@ -197,10 +218,89 @@ def authorize_approve(
             status_code=403,
             detail=api_error_detail(
                 "oauth_no_business",
-                "החיבור מיועד לבעלות בית עסק, והחשבון הזה לא מחובר לאף עסק.",
+                "החיבור מיועד לבעלי בתי עסק, והחשבון הזה לא מחובר לאף עסק.",
             ),
         )
     return AuthorizeDecisionOut(redirect_to=oauth_server.approve(db, user, req))
+
+
+# The passkey ceremony of an admin approval has its own ticket purpose: an
+# assertion made for the passkey settings page never approves a connection,
+# and the reverse (Fable re-review 10/12, finding 5).
+OAUTH_ADMIN_PURPOSE = "oauth_admin"
+
+
+def _admin_may_connect(db: Session, user: User) -> None:
+    """403 unless an admin account with a passkey enrolled."""
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "oauth_not_admin", "החיבור הזה מיועד לחשבון מנהלת בלבד."
+            ),
+        )
+    if not admin_passkey.requires_passkey(db, user):
+        raise HTTPException(
+            status_code=403,
+            detail=api_error_detail(
+                "oauth_admin_needs_passkey",
+                "כדי לחבר עוזרת לחשבון המנהלת צריך קודם להוסיף מפתח גישה (passkey) בהגדרות האבטחה.",
+            ),
+        )
+
+
+@router.post("/oauth/authorize/passkey-options", response_model=CeremonyOptions)
+@limiter.limit("10/minute")
+def authorize_passkey_options(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CeremonyOptions:
+    """The passkey ceremony the consent page runs before an admin approval."""
+    _admin_may_connect(db, user)
+    options, ticket = admin_passkey.authentication_options(
+        db, user, OAUTH_ADMIN_PURPOSE
+    )
+    return CeremonyOptions(ticket=ticket, options=options)
+
+
+def _approve_admin_connection(
+    db: Session,
+    user: User,
+    req: oauth_server.AuthorizeRequest,
+    proof: PasskeyProof | None,
+) -> str:
+    """Admin MCP (10/12/2026): only an admin account that has a passkey, and
+    only with a fresh assertion of one of them made on this page for this
+    purpose (/oauth/authorize/passkey-options). The session alone or a
+    password never connects; a recovery code does not either, except by first
+    enrolling a new passkey, which signs every other session out (Fable
+    reviews 10/12). A mail to the account follows every approval: a
+    connection she did not make is the one she must hear about."""
+    _admin_may_connect(db, user)
+    refused = HTTPException(
+        status_code=403,
+        detail=api_error_detail(
+            "oauth_admin_passkey_failed",
+            "לא הצלחנו לאשר עם מפתח הגישה. כדאי לנסות שוב.",
+        ),
+    )
+    if proof is None:
+        raise refused
+    try:
+        ticket_user, challenge, _jti = admin_passkey.open_ticket(
+            db, proof.ticket, OAUTH_ADMIN_PURPOSE
+        )
+        if ticket_user.id != user.id:
+            raise admin_passkey.PasskeyError("other account")
+        admin_passkey.authenticate(db, user, challenge, proof.credential)
+    except admin_passkey.PasskeyError:
+        raise refused
+    redirect_to = oauth_server.approve(db, user, req)
+    send_admin_connection_notice(
+        str(user.email), req.client.name, test_cause=bool(user.is_test)
+    )
+    return redirect_to
 
 
 @router.post("/oauth/authorize/deny", response_model=AuthorizeDecisionOut)

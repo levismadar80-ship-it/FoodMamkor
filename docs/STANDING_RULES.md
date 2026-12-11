@@ -151,8 +151,11 @@ These are the cross-cutting rules:
 
 ## Social and brand
 
-- **Posting only through Metricool** (connector): Claude drafts, Sapir
-  approves, then schedule; 1–2 posts a day, no delete/repost. No
+- **Posting through Metricool** (connector): Claude drafts, Sapir
+  approves, then schedule; 1–2 posts a day, no delete/repost. When
+  Metricool's monthly quota is spent (it renews on the 1st), the same
+  approved post goes out through the Meta Graph API instead, still only
+  after her «כן» (Sapir 09/12, MEH-3324). No
   Chrome-driven Instagram actions beyond approved DMs (Meta restricted the
   account for "automation" on 22/11). Media goes in Drive folder
   «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
