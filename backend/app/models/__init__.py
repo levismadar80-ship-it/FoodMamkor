@@ -81,6 +81,9 @@ from app.models.billing import (
 # MEH-4568: own module, registered here for the same reason as billing.
 from app.models.holiday_hours import HolidayHoursReminder
 
+# MEH-4424: own module (ADR-045), registered here like holiday_hours (models.py is at its 1500-line cap).
+import app.models.order_destinations  # noqa: E402,F401
+
 __all__ = [
     "BillableEvent",
     "HolidayHoursReminder",

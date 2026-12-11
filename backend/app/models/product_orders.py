@@ -746,7 +746,27 @@ class ProductOrderPhoneCode(Base):
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
-class ProductOrderNotification(Base):
+class OutboxRowColumns:
+    """The delivery columns every order-message outbox row carries: whether it
+    went out, when it is due, how often it was tried. MEH-4424: shared by
+    product_order_notifications and product_order_destination_deliveries
+    (models/order_destinations.py), so the two lanes cannot drift apart."""
+
+    # Named `outcome`, not `status`: only an order has a status, and only
+    # product_order_state writes it (the single-writer probe reads `.status`).
+    outcome = Column(
+        String(10), default="pending", nullable=False, server_default=text("'pending'")
+    )
+    send_after = Column(DateTime, nullable=False)
+    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
+    # A short code, never a message body or an address: "unconfigured",
+    # "provider", "no_address", "stale".
+    last_error = Column(String(20), nullable=True)
+    sent_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+
+class ProductOrderNotification(OutboxRowColumns, Base):
     """One message an order owes someone, written in the same transaction as
     the status move that caused it (services/product_order_outbox.py).
 
@@ -792,15 +812,3 @@ class ProductOrderNotification(Base):
     )
     kind = Column(String(20), nullable=False)
     channel = Column(String(10), nullable=False)
-    # Named `outcome`, not `status`: only an order has a status, and only
-    # product_order_state writes it (the single-writer probe reads `.status`).
-    outcome = Column(
-        String(10), default="pending", nullable=False, server_default=text("'pending'")
-    )
-    send_after = Column(DateTime, nullable=False)
-    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    # A short code, never a message body or an address: "unconfigured",
-    # "provider", "no_address", "stale".
-    last_error = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)

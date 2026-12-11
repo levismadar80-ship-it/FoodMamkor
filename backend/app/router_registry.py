@@ -13,6 +13,7 @@ from app.routers import (
     admin_kashrut,
     admin_holiday_campaigns,
     admin_outreach,
+    admin_order_destinations,  # MEH-4424
     admin_producer_locations,
     admin_product_import,
     admin_product_stamps,  # MEH-4254
@@ -52,12 +53,14 @@ from app.routers import (
     mcp_owner,
     newsletter_one_click,
     oauth,
+    order_destination_unsubscribe,
     organizers,
     producer_claim,
     producer_draft_preview,
     producer_me,
     producer_me_analytics,
     producer_me_locations,
+    producer_me_order_destinations,  # MEH-4432
     producer_me_review,
     producer_me_weekly_summary,
     owner_email_unsubscribe,
@@ -120,6 +123,9 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(producer_me_review.router)
     app.include_router(producer_me_locations.router)
     app.include_router(catalog_connections.router)
+    # MEH-4432: owner adds order destinations; staff confirm (ADR-045).
+    app.include_router(producer_me_order_destinations.router)
+    app.include_router(producer_me_order_destinations.public_router)
     app.include_router(producer_me_weekly_summary.router)  # MEH-3212
     app.include_router(menu_import.router)  # MEH-3430: /producers/me/menu-import
     # MEH-3479: owner + admin «הצעת תיאור» (no /producers/me prefix on the router)
@@ -161,6 +167,8 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(producer_me_weekly_summary.one_click_router)
     # 10/12 notifications audit: the «להפסקת…» link of every owner email category.
     app.include_router(owner_email_unsubscribe.router)
+    # MEH-4429: the way out of a business's order copies, by email link.
+    app.include_router(order_destination_unsubscribe.router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
     # MEH-4568: the pre-holiday hours question (dashboard row + email link).
@@ -282,6 +290,8 @@ def _register_admin_on_behalf(app: FastAPI) -> None:
     register_routers sits at ruff's 50-statement cap (PLR0915)."""
     # MEH-3333: admin CRUD for a business's locations (pickup points).
     app.include_router(admin_producer_locations.router)
+    # MEH-4424: admin adds where else a business's new orders go (ADR-045).
+    app.include_router(admin_order_destinations.router)
     # MEH-3873: admin writes a business's events + experiences, with consent.
     app.include_router(admin_business_content.router)
 

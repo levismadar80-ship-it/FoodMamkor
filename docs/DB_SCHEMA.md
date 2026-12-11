@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-83 tables, 1058 columns.
+85 tables, 1084 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -65,6 +65,7 @@
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
+| `producer_order_destinations` | 16 | producer_locations, producer_staff, producers |
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
@@ -75,6 +76,7 @@
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 149 | products, users |
+| `product_order_destination_deliveries` | 10 | producer_order_destinations, product_orders |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1095,6 +1097,41 @@
 
 - `uq_producer_offers_active_per_producer` UNIQUE (producer_id) WHERE `is_active`
 
+### `producer_order_destinations`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
+| `channel` | `VARCHAR(10)` | NOT NULL |  |  | orders |
+| `address` | `VARCHAR(254)` | NOT NULL |  |  | orders |
+| `label` | `VARCHAR(60)` | yes |  |  | orders |
+| `step` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | orders |
+| `pickup_location_id` | `UUID` | yes |  | FK → `producer_locations.id` ON DELETE CASCADE | orders |
+| `staff_id` | `UUID` | yes |  | FK → `producer_staff.id` ON DELETE CASCADE | orders |
+| `verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `verify_hash` | `VARCHAR(64)` | yes |  |  | orders |
+| `verify_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `failures` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | orders |
+| `paused_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `pause_reason` | `VARCHAR(20)` | yes |  |  | orders |
+| `removed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+
+**CHECK**
+
+- `producer_order_destinations_channel_check`: `channel IN ('whatsapp', 'email')`
+- `producer_order_destinations_failures_check`: `failures >= 0`
+- `producer_order_destinations_pause_reason_check`: `pause_reason IN ('failures', 'opted_out') OR pause_reason IS NULL`
+- `producer_order_destinations_step_check`: `step IN (1, 2)`
+
+**Indexes**
+
+- `ix_producer_order_destinations_pickup_location_id` (pickup_location_id)
+- `ix_producer_order_destinations_producer_id` (producer_id)
+- `ix_producer_order_destinations_staff_id` (staff_id)
+- `uq_producer_order_destinations_address` UNIQUE (producer_id, channel, address) WHERE `removed_at IS NULL`
+
 ### `producer_order_settings`
 
 | column | type | null | default | key | privacy |
@@ -1483,6 +1520,32 @@
 - `idx_producers_name` USING `gin` (to_tsvector('simple', name))
 - `ix_producers_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_producers_owner_invite_token_hash` (owner_invite_token_hash)
+
+### `product_order_destination_deliveries`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `destination_id` | `UUID` | NOT NULL |  | FK → `producer_order_destinations.id` ON DELETE CASCADE | orders |
+| `order_id` | `UUID` | NOT NULL |  | FK → `product_orders.id` ON DELETE CASCADE | orders |
+| `kind` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | orders |
+| `send_after` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
+| `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
+| `last_error` | `VARCHAR(20)` | yes |  |  | orders |
+| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+
+**CHECK**
+
+- `product_order_destination_deliveries_kind_check`: `kind IN ('new_order', 'buyer_cancelled')`
+- `product_order_destination_deliveries_outcome_check`: `outcome IN ('pending', 'sent', 'failed', 'skipped')`
+
+**Indexes**
+
+- `ix_product_order_destination_deliveries_destination_id` (destination_id)
+- `ix_product_order_destination_deliveries_due` (send_after) WHERE `outcome = 'pending'`
+- `uq_product_order_destination_deliveries_once` UNIQUE (order_id, kind, destination_id)
 
 ### `product_order_events`
 

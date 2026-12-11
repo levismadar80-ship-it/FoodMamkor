@@ -36,6 +36,8 @@ MAX_UPCOMING_EXPERIENCES = 30
 MAX_OPEN_GROUP_BUYS = 30
 # MEH-3526: people a business invited to handle its orders (pending + active).
 MAX_STAFF = 5
+# MEH-4424: extra places a business's new orders go (ADR-045 §2).
+MAX_ORDER_DESTINATIONS = 5
 # MEH-3617: sizes or flavours of ONE product (product_variants).
 MAX_VARIANTS_PER_PRODUCT = 10
 # MEH-3933: active weekly repeats of an order, per business.
@@ -96,6 +98,9 @@ _CAP_DETAIL = {
     "experiences": f"אפשר להוסיף עד {MAX_UPCOMING_EXPERIENCES} חוויות עתידיות. כדי להוסיף חוויה חדשה, צריך קודם למחוק אחת קיימת.",
     "group_buys": f"אפשר להוסיף עד {MAX_OPEN_GROUP_BUYS} קבוצות רכישה פתוחות. כדי להוסיף קבוצה חדשה, צריך קודם לסגור אחת קיימת.",
     "staff": f"אפשר להזמין עד {MAX_STAFF} עובדים. כדי להזמין עובד חדש, צריך קודם להסיר אחד מהצוות.",
+    # MEH-4424: the 13/11 structure («אותו מבנה גם לשאר הסוגים»); listed
+    # for Sapir's word-for-word check with the schema PR (rule 22).
+    "order_destinations": f"אפשר להוסיף עד {MAX_ORDER_DESTINATIONS} יעדים להזמנות. כדי להוסיף יעד חדש, צריך קודם להסיר אחד קיים.",
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
@@ -134,6 +139,7 @@ CAPS = {
     "experiences": MAX_UPCOMING_EXPERIENCES,
     "group_buys": MAX_OPEN_GROUP_BUYS,
     "staff": MAX_STAFF,
+    "order_destinations": MAX_ORDER_DESTINATIONS,
     "variants": MAX_VARIANTS_PER_PRODUCT,
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
@@ -160,6 +166,8 @@ OWNED_TABLE_CAPS = {
     "events": "events",
     "group_buys": "group_buys",
     "producer_staff": "staff",
+    # MEH-4424: the ones not removed (removed_at IS NULL).
+    "producer_order_destinations": "order_destinations",
     # MEH-3933: active ones; a stopped repeat is history, like a closed order.
     "product_order_repeats": "order_repeats",
     # MEH-4038: one row per customer; an empty note deletes it.

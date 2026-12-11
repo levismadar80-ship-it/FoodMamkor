@@ -1095,6 +1095,21 @@ product_order_notifications (id uuid PK, order_id FK→product_orders CASCADE,
                         attempts int default 0, last_error varchar(20),
                         sent_at, created_at;
                         UNIQUE (order_id, kind, channel))             -- MEH-3296
+producer_order_destinations (id uuid PK, producer_id FK→producers CASCADE,
+                        channel whatsapp|email, address, label nullable,
+                        step 1|2, pickup_location_id FK→producer_locations
+                        CASCADE nullable, staff_id FK→producer_staff CASCADE
+                        nullable, verified_at, verify_hash, verify_expires_at,
+                        failures smallint default 0, paused_at, pause_reason
+                        failures|opted_out, removed_at, created_at;
+                        UNIQUE (producer_id, channel, address)
+                        WHERE removed_at IS NULL)                     -- MEH-4424
+product_order_destination_deliveries (id uuid PK, order_id FK→product_orders
+                        CASCADE, destination_id FK→producer_order_destinations
+                        CASCADE, kind new_order|buyer_cancelled, outcome
+                        default 'pending', send_after, attempts int,
+                        last_error varchar(20), sent_at, created_at;
+                        UNIQUE (order_id, kind, destination_id))      -- MEH-4424
 email_outbox (id uuid PK, kind varchar(40), to_email, subject text, body, html,
                         reply_to (all nullable: cleared when finished),
                         outcome default 'pending', send_after, attempts int
@@ -1254,6 +1269,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-3216 stage 5c — the price before sending:** `POST /product-orders/quote` `{producer_id, items[{product_id, qty}] (≤30), fulfilment, delivery_city? (required for a delivery)}` → `{subtotal_agorot, delivery_fee_agorot, total_agorot, has_estimate}`. The same pricing as `POST /product-orders` (`services/product_order_create.py::order_lines`, a range at its high end; the fee from `services/product_order_delivery.py::quote`) and the same Hebrew refusals for what a quote can know: 404 business not taking orders, 409 a product no longer orderable, below the minimum, above 100,000 ₪, city not served / no published fee (since MEH-4231 a city not served answers `{code: "city_not_served", message, params}`, so the sheet can list the served cities and offer pickup; `POST /product-orders` still answers the plain sentence). Writes nothing; no phone, slot or age check. 60/minute per IP, `Cache-Control: no-store`, 404 while `PRODUCT_ORDERS_ENABLED` is off.
 
 > **MEH-3296 — on-site ordering, stage 3: messages and timers (15/11/2026):** still dark behind `PRODUCT_ORDERS_ENABLED`. Revision `a8d2c6f4e1b7` on `f7c1a5e9b3d2`, additive: table `product_order_notifications` (an **outbox**: one row per message an order owes, UNIQUE per order × kind × channel, so a retry or a double move never writes a second). Every status move writes its rows **in the same transaction** through `services/product_order_outbox.py::on_status`, called from `product_order_state.py` (`apply_transition` and `record_created`). What is owed: new order → WhatsApp + email to the business, and a reminder after 4 active hours if still pending; confirmed → WhatsApp to the buyer, plus «מחר» 24 h before the slot when the slot is at least 26 h away; change proposed, declined / expired / cancelled by the business → WhatsApp to the buyer; cancelled by the buyer → email to the business. An account deletion sends nothing to the buyer. **Dispatcher** (`dispatch_due`, at least once): picks due `pending` rows with `SKIP LOCKED`, sends, marks, commits per row; a 5xx / network failure retries after 5 min doubling, up to 5 tries; a 4xx (e.g. a template Meta has not approved) is final `failed`; a row more than 6 h late is `skipped`, and a reminder whose order moved on is `skipped`. Test businesses and test buyers are never messaged (`is_test`). The buyer link is `/he/order/{id}#t={token}`: the token sits in the fragment, never sent to a server. **Shabbat and chagim** are computed from the Hebrew calendar (`services/hebrew_calendar.py`, arithmetic, no library, Israel one-day festivals): rest runs 14:00 on the eve to 21:00 on the day, adjacent days merged. The 24-hour answer window and the 4-hour reminder count only hours outside rest (`product_order_clock.active_deadline`), and the answer window never runs past the slot's start (`answer_deadline`, MEH-3956; for a proposed change, the proposed slot's start); no hand-over slot is offered inside rest; a Shabbat-observant business gets no message during rest (postponed to its end) and takes no new order then (409 «ההזמנות נפתחות שוב במוצאי שבת»). **Timer** (`services/product_order_sweeper.py::expire_due`): moves `pending` / `change_proposed` past `expires_at` to `expired` as `system`. Both run every 2 minutes in the app scheduler, each step guarded on its own, and the job is registered **only while the flag is on**. An order the business auto-confirms tells the business by email only («הזמנה חדשה התקבלה ואושרה»; the WhatsApp template asks for approval, so it is not sent). The business WhatsApp goes to `producers.phone` in international form; a landline gets email only. The account-deletion case is recognised only when the system cancels with its own note. The six WhatsApp templates (`ProductOrder*V1` in `whatsapp_templates.py`; WhatsApp Manager shows five as UTILITY and `product_order_change_v1` as MARKETING, MEH-3596; since 08/12/2026 a proposed change is sent on `product_order_change_v2`, approved as UTILITY, MEH-4157) must be approved by Meta before buyers get messages; until then those rows end `failed` and the business still gets its email. Not in this stage: the purge of closed guest orders (stage 6), any screen.
+
+> **MEH-4424 — order destinations, schema only (08/12/2026):** revision `4adbd83a87df` on `e8a4c2f6b1d9`, expand-only: two new tables. `producer_order_destinations` = extra places a business's new orders go besides its own route (a staff member's phone or email, a branch tied to one pickup point, a backup at step 2). `product_order_destination_deliveries` = one message per (order, kind, destination), the same outbox shape as `product_order_notifications` in its own table, because swapping that table's unique index would break the running code's `ON CONFLICT` during a deploy. The engine (`services/order_destination_outbox.py`) and the admin routes (`routers/admin_order_destinations.py`) came in the next PR: `_owe_born` in `product_order_outbox.py` also owes each live destination (step 1 now, step 2 at the owner's 4-hour reminder, a pickup point's destination only for that point's orders, a revoked staff member's never); a buyer's cancel is owed to the email destinations that were sent the order; the order tick runs `dispatch_due` of both lanes. Three address failures pause a destination (`pause_reason="failures"`, an admin can resume it), an opt-out pauses it at once (`"opted_out"`, never resumed by an admin). Design and edge cases: [ADR-045](./decisions/ADR-045-order-delivery-routes.md).
 
 > **MEH-4066 — the buyer's order emails (30/11/2026):** revision `b3e7f1a9c5d2` on `253d84bdd6cf` widens the `kind` CHECK of `product_order_notifications` with `received` and `closed_email` (expand-only; downgrade deletes those rows first). A buyer **with an account** is now owed, by **email** only: `received` at birth (subject «ההזמנה נשלחה ל{business}», what she ordered, slot, total, the order link; `skipped` as `not_relevant` once the order is no longer `pending`), and `closed_email` on `declined`, `cancelled` by the business or `expired` (subject per status, the business's note when there is one, the order link; not on her own cancel, which stays `buyer_cancelled`). The `confirmed` email (MEH-4008) now lists the items («מה הזמנתם:», `qty × name · variant`). Both new kinds need a **verified** email (`no_address` otherwise); a guest gets none of them and her WhatsApps are unchanged. Two kinds and not an email channel on `closed`: during the deploy overlap the older dispatcher would send a (`closed`, `email`) row as a second WhatsApp; on an unknown kind it raises, so the row ends `failed` and nothing wrong is sent. `GET /producers/me/product-orders/customer-messages` returns both new rows (`received` first, `closed_email` after `closed`).
 
@@ -2224,6 +2241,21 @@ DELETE /producers/me/locations/{id}               producer  — delete. Cross-ow
                                                               automatically — that had no kind filter, so deleting the primary
                                                               could make a pickup point the business's navigation target.
                                                               Deleting the last row is allowed.
+GET    /admin/producers/{producer_id}/order-destinations   admin  — MEH-4424 (ADR-045 phase 1): extra places a
+POST   /admin/producers/{producer_id}/order-destinations   admin    business's new orders go. Add = admin attestation
+DELETE /admin/producers/{producer_id}/order-destinations/{destination_id}  admin  (verified_at=now); refuses the
+POST   /admin/producers/{producer_id}/order-destinations/{destination_id}/resume  admin  owner's own address, a
+       duplicate, a 6th (409 cap) and another business's pickup point (404). Delete is soft once the destination
+       received an order. Resume lifts a failure pause only, 409 on an opt-out.
+GET    /producers/me/order-destinations   producer  — MEH-4432 (ADR-045 §2): the owner's own destinations.
+POST   /producers/me/order-destinations   producer    Same checks as the admin add, but verified_at stays NULL:
+POST   /producers/me/order-destinations/{destination_id}/send-code  producer  WhatsApp → a 6-digit code + wa.me link
+DELETE /producers/me/order-destinations/{destination_id}  producer  the person sends from that very number (the
+       inbound webhook matches it, HMAC bound to the number, 48 h); email → a link, 7 days, one email per 10 min.
+       send-code 409 once confirmed. The business comes from the token, never the path.
+POST   /producers/me/order-destinations/{destination_id}/sample     producer  one sample order to a confirmed, unpaused address of active staff → {sent}; 409 otherwise; 1 per address per 10 min, 10/day per business (MEH-4432)
+POST   /order-destinations/verify   public  — MEH-4432: the email link's «מאשרים» press (token = authorization;
+       400 for a bad, used or expired token).
 GET    /admin/producers/{producer_id}/locations   admin     — MEH-3333: the same CRUD for any business, mounted on
 POST   /admin/producers/{producer_id}/locations   admin       the admin edit page (LocationsEditor basePath). Same
 PUT    /admin/producers/{producer_id}/locations/{location_id}  admin  invariants, imported from producer_me_locations.py
@@ -2873,6 +2905,13 @@ POST /owner-emails/unsubscribe   public — { token } → adds the token's categ
                                  400 «הקישור אינו תקין או שפג תוקפו.»; idempotent 200; 20/hour
 POST /owner-emails/unsubscribe/one-click?token=  public — RFC 8058 one-click target of the same emails, 300/hour
 GET  /owner-emails/unsubscribe/one-click?token=  public — changes nothing; 303 to /unsubscribe/owner; 60/hour
+POST /order-destinations/unsubscribe public — { token } → the destination paused as `opted_out` (MEH-4429)
+                                 rate-limited 20/hour per IP; token scope `order_destination_unsubscribe`,
+                                 sub = destination id; 400 `unsubscribe_link_invalid`; idempotent 200; an opt-out
+                                 replaces a failure pause, and the admin resume refuses it
+POST /order-destinations/unsubscribe/one-click?token=  public — RFC 8058 target of the order copy email's
+                                 List-Unsubscribe header; same token and effect, 300/hour
+GET  /order-destinations/unsubscribe/one-click?token=  public — changes nothing; 303 to /unsubscribe/order-copies
 POST /page-freshness/confirm     public — { token } → producers.last_confirmed_at = now (page freshness)
                                  rate-limited 20/hour per IP; token scope `page_freshness_confirm`,
                                  sub = producer id, exp 21 days; one 404 body for every dead link

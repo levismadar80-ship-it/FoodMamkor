@@ -12489,6 +12489,235 @@
         "title": "OrderCreatedOut",
         "type": "object"
       },
+      "OrderDestinationCreate": {
+        "properties": {
+          "address": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Address",
+            "type": "string"
+          },
+          "channel": {
+            "enum": [
+              "whatsapp",
+              "email"
+            ],
+            "title": "Channel",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          },
+          "step": {
+            "default": 1,
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "channel",
+          "address"
+        ],
+        "title": "OrderDestinationCreate",
+        "type": "object"
+      },
+      "OrderDestinationOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "paused_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused At"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "address",
+          "label",
+          "step",
+          "pickup_location_id",
+          "verified_at",
+          "failures",
+          "paused_at",
+          "pause_reason",
+          "created_at"
+        ],
+        "title": "OrderDestinationOut",
+        "type": "object"
+      },
+      "OrderDestinationSampleOut": {
+        "description": "MEH-4432: a sample order sent to a confirmed destination. `sent` is\nFalse when the send failed (or was skipped outside production).",
+        "properties": {
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "title": "OrderDestinationSampleOut",
+        "type": "object"
+      },
+      "OrderDestinationStarted": {
+        "description": "MEH-4432: an owner's add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago, or the send failed).\n`verify_link` is None when our WhatsApp number could not be read.",
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/OrderDestinationOut"
+          },
+          "email_sent": {
+            "default": false,
+            "title": "Email Sent",
+            "type": "boolean"
+          },
+          "verify_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Code"
+          },
+          "verify_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Link"
+          }
+        },
+        "required": [
+          "destination"
+        ],
+        "title": "OrderDestinationStarted",
+        "type": "object"
+      },
+      "OrderDestinationVerifyIn": {
+        "properties": {
+          "token": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "OrderDestinationVerifyIn",
+        "type": "object"
+      },
       "OrderHistoryEventOut": {
         "description": "«היסטוריית ההזמנה»: one status change of one order.",
         "properties": {
@@ -37048,6 +37277,223 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/order-destinations": {
+      "get": {
+        "operationId": "admin_list_order_destinations_admin_producers__producer_id__order_destinations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderDestinationOut"
+                  },
+                  "title": "Response Admin List Order Destinations Admin Producers  Producer Id  Order Destinations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin List Order Destinations",
+        "tags": [
+          "admin-order-destinations"
+        ]
+      },
+      "post": {
+        "operationId": "admin_create_order_destination_admin_producers__producer_id__order_destinations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Create Order Destination",
+        "tags": [
+          "admin-order-destinations"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/order-destinations/{destination_id}": {
+      "delete": {
+        "operationId": "admin_delete_order_destination_admin_producers__producer_id__order_destinations__destination_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Delete Order Destination",
+        "tags": [
+          "admin-order-destinations"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/order-destinations/{destination_id}/resume": {
+      "post": {
+        "operationId": "admin_resume_order_destination_admin_producers__producer_id__order_destinations__destination_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Resume Order Destination",
+        "tags": [
+          "admin-order-destinations"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/order-settings": {
       "get": {
         "description": "MEH-3524: what the admin's alcohol switch reads before it writes. Read\nonly, and it creates no row: a business that never saved gets the defaults,\nthe same shape the owner's GET returns.",
@@ -45440,6 +45886,187 @@
         ]
       }
     },
+    "/order-destinations/unsubscribe": {
+      "post": {
+        "description": "The page's POST. The token is the authorization; idempotent.",
+        "operationId": "unsubscribe_order_copies_order_destinations_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklySummaryUnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unsubscribe Order Copies Order Destinations Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Order Copies",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/order-destinations/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL lands on the email link's page,\nwhich POSTs on its own. Always our own page; the token is only quoted.",
+        "operationId": "one_click_landing_order_copies_order_destinations_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Landing Order Copies",
+        "tags": [
+          "orders"
+        ]
+      },
+      "post": {
+        "description": "RFC 8058: only a POST changes anything; a scanner's GET does not.",
+        "operationId": "one_click_unsubscribe_order_copies_order_destinations_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response One Click Unsubscribe Order Copies Order Destinations Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Unsubscribe Order Copies",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/order-destinations/verify": {
+      "post": {
+        "description": "The email page's «מאשרים» press. The token is the authorization.",
+        "operationId": "confirm_order_destination_order_destinations_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Confirm Order Destination Order Destinations Verify Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
     "/organizers": {
       "get": {
         "description": "Slugs of every public organizer — the sitemap's source for\n/organizers/{slug} (MEH-2461: organizer pages are public, so they are\nlisted; never under /producers).",
@@ -48550,6 +49177,217 @@
         "summary": "Request Name Change",
         "tags": [
           "producer-name-requests"
+        ]
+      }
+    },
+    "/producers/me/order-destinations": {
+      "get": {
+        "operationId": "list_my_order_destinations_producers_me_order_destinations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderDestinationOut"
+                  },
+                  "title": "Response List My Order Destinations Producers Me Order Destinations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Order Destinations",
+        "tags": [
+          "order-destinations"
+        ]
+      },
+      "post": {
+        "operationId": "add_my_order_destination_producers_me_order_destinations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add My Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
+    "/producers/me/order-destinations/{destination_id}": {
+      "delete": {
+        "operationId": "remove_my_order_destination_producers_me_order_destinations__destination_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove My Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
+    "/producers/me/order-destinations/{destination_id}/sample": {
+      "post": {
+        "operationId": "send_my_order_destination_sample_producers_me_order_destinations__destination_id__sample_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationSampleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send My Order Destination Sample",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
+    "/producers/me/order-destinations/{destination_id}/send-code": {
+      "post": {
+        "operationId": "resend_my_order_destination_code_producers_me_order_destinations__destination_id__send_code_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Resend My Order Destination Code",
+        "tags": [
+          "order-destinations"
         ]
       }
     },

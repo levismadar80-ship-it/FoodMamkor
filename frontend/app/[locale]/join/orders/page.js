@@ -64,6 +64,8 @@ const SHOTS = {
 };
 const FAQ = ["no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
 const ACTIONS = ["confirm", "propose", "decline"];
+// MEH-4432: staff with an account, a copy by WhatsApp or email, a courier.
+const MORE_WAYS = ["staff", "copy", "courier"];
 const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
 // Steps that happen only for some orders: the reminder (approved at least 26 h
 // before the slot, outbox DAY_BEFORE_MIN_NOTICE), «ready» (pickup only), the review email (customers with an account).
@@ -245,6 +247,21 @@ export default async function OrdersGuidePage({ params }) {
               {after("setup_5_body")}
             </Step>
           </ol>
+        </section>
+
+        {/* MEH-4432: who else can get the orders, and how. The owner card
+            «לשלוח הזמנות גם למישהו נוסף» links here (#more). */}
+        <section id="more" className="mb-12 scroll-mt-24" data-testid="orders-guide-more">
+          <SectionHeading className="mb-2">{t("more_title")}</SectionHeading>
+          <p className="mb-4 leading-relaxed text-text/85">{t("more_lead")}</p>
+          <div className="flex flex-col gap-3">
+            {MORE_WAYS.map((key) => (
+              <div key={key} className={`${CARD} leading-relaxed`} data-testid="orders-guide-more-way">
+                <p className="mb-1 font-semibold">{t(`more_${key}_title`)}</p>
+                <p className="text-text/85">{t(`more_${key}_body`, v)}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="mb-12" data-testid="orders-guide-share">

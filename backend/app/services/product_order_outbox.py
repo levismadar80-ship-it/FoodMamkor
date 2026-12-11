@@ -15,7 +15,9 @@ Does NOT: change an order's status (product_order_state / product_order_sweeper)
 Related:  app/services/product_order_state.py (calls on_status on every move),
           app/services/product_order_sweeper.py (expiry),
           app/startup.py (the two scheduler jobs)
-History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-3624 (the «איך היה?»
+History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
+          a buyer's cancel also owe the business's extra destinations, through
+          order_destination_outbox); MEH-3624 (the «איך היה?»
           email a day after the hand-over); MEH-4066 (the buyer's «נשלחה» and
           «closed» emails, and what she ordered in «נשלחה» and «אושרה»);
           MEH-4113 («מוכנה»: a WhatsApp to every buyer, an email to an
@@ -31,8 +33,10 @@ stuck in.
 import logging
 import re
 from collections.abc import Callable
+from typing import Any
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from types import ModuleType
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -269,6 +273,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe(db, order, "change_proposed", ("whatsapp",), now)
     elif to_status == "cancelled" and actor_kind == "customer":
         _owe(db, order, "buyer_cancelled", ("email",), now)
+        _destinations().owe_buyer_cancelled(db, order, now)  # MEH-4424
     elif (
         to_status == "cancelled"
         and actor_kind == "system"
@@ -303,6 +308,15 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         business,
         active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
     )
+    _destinations().owe_born(db, order, now)  # MEH-4424: staff, branches, backup
+
+
+def _destinations() -> ModuleType:
+    """MEH-4424: the business's extra destinations (ADR-045), the second lane.
+    Imported late: that module reads this one's composer."""
+    from app.services import order_destination_outbox
+
+    return order_destination_outbox
 
 
 def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -460,10 +474,17 @@ def _wa(to: str, template: wt.WhatsAppTemplate, test: bool) -> Callable[[], str]
     return send
 
 
-def _mail(to: str, subject: str, body: str, test: bool, kind: str) -> Callable[[], str]:
+def _mail(  # noqa: PLR0913 — headers is the destination lane's (MEH-4429)
+    to: str,
+    subject: str,
+    body: str,
+    test: bool,
+    kind: str,
+    headers: dict[str, str] | None = None,
+) -> Callable[[], str]:
     def send() -> str:
         return email_service.send_email_result(
-            to, subject, body, test_cause=test, kind=kind
+            to, subject, body, test_cause=test, kind=kind, headers=headers
         )
 
     return send
@@ -835,15 +856,12 @@ def _owner_mobile(owner: User | None) -> str | None:
     return canonical_il_msisdn(str(owner.phone or ""))
 
 
-def _compose(
-    db: Session,
-    row: ProductOrderNotification,
-    order: ProductOrder,
-    producer: Producer,
-    now: datetime,
-) -> _Message | str:
-    """The message to send, or the skip code that says why there is none."""
-    # MEH-3965: the earliest linked account, so the recipient is not arbitrary.
+def order_people(
+    db: Session, producer: Producer, order: ProductOrder
+) -> tuple[User | None, User | None, bool]:
+    """The business's first linked account, the buyer's account, and whether
+    the send is a test (MEH-3965: the earliest account, so the recipient is
+    not arbitrary). Shared by both order lanes (MEH-4424)."""
     owner = (
         db.query(User)
         .filter(User.producer_id == producer.id)
@@ -860,6 +878,34 @@ def _compose(
         or (owner is not None and owner.is_test)
         or (buyer is not None and buyer.is_test)
     )
+    return owner, buyer, test
+
+
+def held_for_rest(db: Session, row: Any, producer: Producer, now: datetime) -> bool:
+    """Every message of an observant business's order waits out Shabbat and
+    festivals, the buyer's too: they go out in its name. Not an attempt.
+    True when `row` was moved to the end of the rest. Shared by both lanes."""
+    observant = (
+        db.query(ProducerOrderSettings.shabbat_observant)
+        .filter(ProducerOrderSettings.producer_id == producer.id)
+        .scalar()
+    )
+    rest_end = rest_end_if_inside(now) if observant else None
+    if rest_end is None:
+        return False
+    row.send_after = rest_end
+    return True
+
+
+def _compose(
+    db: Session,
+    row: ProductOrderNotification,
+    order: ProductOrder,
+    producer: Producer,
+    now: datetime,
+) -> _Message | str:
+    """The message to send, or the skip code that says why there is none."""
+    owner, buyer, test = order_people(db, producer, order)
     buyer_email = row.kind in _BUYER_EMAIL_KINDS or (
         row.kind == "confirmed" and row.channel == "email"
     )
@@ -973,16 +1019,7 @@ def _handle(db: Session, row: ProductOrderNotification, now: datetime) -> None:
     if not _still_relevant(row, order, now):
         _finish(row, "not_relevant", now)
         return
-    observant = (
-        db.query(ProducerOrderSettings.shabbat_observant)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .scalar()
-    )
-    rest_end = rest_end_if_inside(now) if observant else None
-    if rest_end is not None:
-        # Every message of an observant business's order waits, the buyer's
-        # too: they go out in its name. Not an attempt.
-        row.send_after = rest_end  # type: ignore[assignment]
+    if held_for_rest(db, row, producer, now):
         return
     message = _compose(db, row, order, producer, now)
     outcome = message if isinstance(message, str) else message.send()
@@ -1016,39 +1053,52 @@ def _fall_back_to_email(
 def dispatch_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> int:
     """Send up to `limit` due messages, one short transaction each. Returns
     how many rows were handled (sent, retried later, or closed)."""
-    now = now or utc_now()
+    return drain(db, ProductOrderNotification, _handle, now or utc_now(), limit)
+
+
+def drain(
+    db: Session,
+    model: Any,
+    handle: Callable[[Session, Any, datetime], None],
+    now: datetime,
+    limit: int,
+) -> int:
+    """The at-least-once loop both order lanes share (MEH-4424): lock one due
+    row with SKIP LOCKED, handle it, commit; a row that raises is closed as
+    failed and the batch goes on. `model` is an outbox table with
+    OutboxRowColumns (product_order_notifications, or the destinations'
+    deliveries)."""
     handled = 0
     while handled < limit:
         row = (
-            db.query(ProductOrderNotification)
-            .filter(
-                ProductOrderNotification.outcome == "pending",
-                ProductOrderNotification.send_after <= now,
-            )
-            .order_by(ProductOrderNotification.send_after)
+            db.query(model)
+            .filter(model.outcome == "pending", model.send_after <= now)
+            .order_by(model.send_after)
             .with_for_update(skip_locked=True)
             .first()
         )
         if row is None:
             break
         try:
-            _handle(db, row, now)
+            handle(db, row, now)
             db.commit()
         except Exception:  # noqa: BLE001 — one bad row must not stop the batch
             db.rollback()
             log.exception(
-                "product orders: outbox row failed (notification_id=%s)", row.id
+                "product orders: outbox row failed (%s id=%s)",
+                model.__tablename__,
+                row.id,
             )
             # Only while still pending: after the rollback another worker may
             # have taken and sent the row, and "sent" must not become "failed".
             failed = (
-                db.query(ProductOrderNotification)
+                db.query(model)
                 .filter_by(id=row.id, outcome="pending")
                 .with_for_update()
                 .first()
             )
             if failed is not None:
-                failed.outcome, failed.last_error = "failed", "error"  # type: ignore[assignment]
+                failed.outcome, failed.last_error = "failed", "error"
             db.commit()
         handled += 1
     return handled

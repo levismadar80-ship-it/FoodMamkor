@@ -78,6 +78,18 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     expect(text).not.toMatch(/[{}]/);
   });
 
+  // MEH-4432: who else can get the orders — three ways, the staff cap stated,
+  // and the anchor the owner card links to.
+  it("names three ways to share the orders, at #more", async () => {
+    const { text, doc } = await page(locale);
+    const g = MESSAGES[locale].orders_guide;
+    const more = doc.querySelector("#more");
+    expect(more).not.toBeNull();
+    expect(more.querySelectorAll('[data-testid="orders-guide-more-way"]')).toHaveLength(3);
+    expect(text).toContain(g.more_staff_body.replace("{maxStaff}", ORDERS_GUIDE_NUMBERS.maxStaff));
+    expect(more.textContent).toContain(g.more_courier_title);
+  });
+
   it("links to the price list, signup, the orders tab and contact", async () => {
     const { doc } = await page(locale);
     /** @param {string} id */

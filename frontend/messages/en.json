@@ -516,6 +516,15 @@
       "orders_range_too_long": "Up to {days} days can be shown at once",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "city_not_served": "The business doesn't deliver to this city",
+      "order_destination_point_not_found": "Pickup point not found",
+      "order_destination_not_found": "This address was not found",
+      "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",
+      "order_destination_bad_email": "This email address isn't valid. For example: name@example.com",
+      "order_destination_owner_route": "Orders already reach this address, no need to add it",
+      "order_destination_duplicate": "This address was already added",
+      "order_destination_opted_out": "They asked to stop getting orders at this address, so it can't be resumed",
+      "order_destination_sample_unavailable": "A sample order can go only to a confirmed address that receives orders.",
+      "order_destination_already_verified": "This address is already confirmed",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -4899,12 +4908,26 @@
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
+  "order_destination_verify": {
+    "meta_title": "Confirm order emails",
+    "title": "Get orders at this email?",
+    "body": "The business named in the email asked for its new orders to reach this address too. Orders start arriving only after you tap «Confirm».",
+    "button": "Confirm",
+    "success_title": "Confirmed",
+    "success_body": "New orders will now reach this address too. Every email has a link to stop them."
+  },
   "newsletter_confirm": {
     "meta_title": "Confirm signup",
     "title": "Confirm your signup for Mehamakor updates",
     "button": "Confirm signup",
     "success_title": "You're signed up.",
     "success_body": "We'll write when there's something worth telling."
+  },
+  "order_copies_unsubscribe": {
+    "meta_title": "Stop order emails",
+    "success_title": "No more orders will be sent here",
+    "success_body": "This address will no longer receive orders from the business. Orders still reach the business itself.",
+    "error_title": "This link isn't valid"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
@@ -7964,6 +7987,45 @@
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history. Try again."
         },
+        "destinations": {
+          "title": "Send orders to someone else too",
+          "intro": "Today every new order reaches you. You can also send a copy to someone on your team or another email, without giving them access to the site. Everyone you add has to confirm first, and orders are sent only after that.",
+          "guide_link": "In the guide: three ways to share your orders",
+          "open": "Add someone",
+          "empty": "You haven't added anyone yet. Orders reach only you.",
+          "failed": "We couldn't load the list. Try refreshing the page.",
+          "status": {
+            "live": "Orders go there",
+            "waiting": "Not confirmed yet",
+            "opted_out": "Asked to stop",
+            "failing": "We couldn't send there"
+          },
+          "failing_hint": "Check the number or email is right, remove it and add it again. Re-adding needs a new confirmation.",
+          "form": {
+            "duty": "Add only people who handle your orders: an order includes the customer's name, phone and address.",
+            "channel": "How to send",
+            "phone_label": "WhatsApp number the orders go to",
+            "email_label": "Email address the orders go to",
+            "label_label": "Name (optional)",
+            "label_placeholder": "e.g. Dana from deliveries",
+            "submit": "Add to the list"
+          },
+          "wa_after": "One more step: send this message to the number you added. Orders start arriving there once they tap the link and send the message that opens, from that same number.",
+          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}",
+          "email_after": "We sent a confirm email to {address}. Orders start arriving there after the link in it is clicked.",
+          "email_not_sent": "We didn't send a new email just now. If a confirm email went out in the last ten minutes, check the spam folder too. Otherwise try again in a few minutes.",
+          "opted_out_hint": "They asked to stop getting orders at this address, so it can't be added again.",
+          "resend_whatsapp": "New confirm link",
+          "resend_email": "Send the confirm email again",
+          "sample": "Send a sample order",
+          "sample_aria": "Send a sample order to {who}",
+          "sample_sent": "We sent a sample order. Check with the person who got it that it arrived.",
+          "sample_failed": "We couldn't send the sample order. Try again in a few minutes.",
+          "resend_aria": "New confirm request for {who}",
+          "remove_aria": "Remove {who} from the list",
+          "wa_no_link": "We couldn't prepare the confirm link. Tap «New confirm link» in a few minutes.",
+          "too_many": "You've reached today's number of requests. Try again tomorrow."
+        },
         "customer_messages": {
           "title": "What customers receive",
           "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
@@ -10441,6 +10503,14 @@
     "setup_5": "Check it as a customer",
     "setup_5_alt": "Preview: how customers see the order",
     "setup_5_body": "Tap “How customers see it” and go through an order as a customer. Nothing is sent from there.",
+    "more_title": "Who else can get your orders",
+    "more_lead": "Someone helps you with orders? There are three ways, depending on what they need to do.",
+    "more_staff_title": "A team member who answers orders",
+    "more_staff_body": "Invite them under «Tools», in the «Order team» card, up to {maxStaff} people. They sign in with their own account, see the orders and can confirm them. They don't see the business settings.",
+    "more_copy_title": "A copy of every order by WhatsApp or email",
+    "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. A copy gives no access to the site: you or a team member confirm the order.",
+    "more_courier_title": "A courier or delivery company",
+    "more_courier_body": "A courier who takes deliveries by WhatsApp or email? Add their number or email exactly as above, and they get every order with the customer's address and phone. An automatic link to a delivery company's system doesn't exist yet.",
     "share_title": "Now tell your customers",
     "share_body": "The same screen has a ready message called “What's on this week”: what can be ordered, on which days, and a link to your page. Tap “Send on WhatsApp” and choose who gets it, a group or your status.",
     "faq_title": "Questions",

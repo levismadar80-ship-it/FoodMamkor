@@ -78,6 +78,8 @@ left in v1" vs "what's planned for v2".
 | `/delivery-waitlist/unsubscribe` | Leave a delivery-area waitlist |
 | `/unsubscribe/weekly` | Stop the weekly owner summary email (MEH-3079) |
 | `/unsubscribe/owner` | Stop one category of owner emails (tips, info reminders, review alerts, weekly summary) — notifications audit 10/12 |
+| `/order-destinations/verify` | The email address a business added confirms it wants the business's new orders; a button click, never on open (MEH-4432) |
+| `/unsubscribe/order-copies` | Stop a business's order copies to this inbox (MEH-4429) |
 | `/freshness/confirm` | «כן, הכול נכון» landing from the monthly owner freshness email (MEH-3393) |
 | `/holiday-hours/confirm` | Landing for the pre-holiday hours email: «פתוחים כרגיל» / «סגורים בחג» / stop the reminder (MEH-4568) |
 | `/draft-preview/[token]` | Token link: an owner previews her draft business page and consents to publish (MEH-3377) |
