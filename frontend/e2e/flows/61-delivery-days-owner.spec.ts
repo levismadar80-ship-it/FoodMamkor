@@ -61,7 +61,7 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
       await expect(board.getByTestId("order-windows-zone")).toHaveCount(2);
       await board.getByTestId("orders-section-tab-settings").click();
       const hours = board.getByTestId("order-windows");
-      await hours.locator("summary").click();
+      await hours.locator(":scope > summary").click();
       await expect(hours).toHaveAttribute("open", "");
       await expect(zone(ZONE_KRAYOT.name).getByRole("checkbox")).toBeChecked();
       await expect(zone(ZONE_CARMEL.name).getByRole("checkbox")).not.toBeChecked();
