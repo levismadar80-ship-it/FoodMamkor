@@ -56,7 +56,7 @@
 * `frontend/lib/pricing-md.js` — בניית ‏/pricing.md.
 * `frontend/lib/page-md.js` — בניית תאומי הדפים ודף ה-404 ב-Markdown, מאותן הודעות שהדפים מציגים.
 * `frontend/lib/agent-twins.js` — תאומי ‏/mcp, הדפים ש-`llms.txt` מונה ובתי העסק (09/12).
-* `frontend/components/mcp/ServerUrl.jsx` — תיבת כתובת שרת בדף ‏/mcp: בנייד שוברת שורה רק לפני «/», לא באמצע מילה (11/12). ב-11/12 גם «שאלות ותקלות» בדף וב-‏/mcp.md עברה ממייל לדף ‏/contact. השומר: `frontend/__tests__/McpServerUrl.test.jsx`, והבדיקה ברוחב 390 ב-`frontend/e2e/flows/manual/mcp-docs.spec.ts`.
+* `frontend/components/mcp/ServerUrl.jsx` — תיבת כתובת שרת בדף ‏/mcp: בנייד שוברת שורה רק לפני «/», לא באמצע מילה, ומתחתיה כפתור «העתקה» (`frontend/components/mcp/CopyUrlButton.jsx`) (11/12). ב-11/12 גם «שאלות ותקלות» בדף וב-‏/mcp.md עברה ממייל לדף ‏/contact. השומר: `frontend/__tests__/McpServerUrl.test.jsx`, והבדיקה ברוחב 390 ב-`frontend/e2e/flows/manual/mcp-docs.spec.ts`.
 * `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.

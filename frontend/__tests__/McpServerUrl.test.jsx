@@ -4,18 +4,38 @@
  * break only before a "/" of the path, and the /mcp.md twin points the
  * «שאלות ותקלות» section at the contact page, not a mailto.
  *
+ * Same day: a «העתקה» button under each address copies exactly that address.
+ *
  * DISCRIMINATION: the old box rendered the address as one text node with no
  * <wbr> and `break-all` (the render cases go red on it); the old twin listed
  * `mailto:` under the contact section (the twin case goes red on it).
  */
-import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import ServerUrl, { urlParts } from "@/components/mcp/ServerUrl";
 import { buildMcpMd } from "@/lib/agent-twins";
 
 const OWNER = "https://mehamakor.co.il/api/mcp/owner";
+const LABELS = {
+  copy: he.mcp_docs.copy,
+  copied: he.mcp_docs.copied,
+  copyFailed: he.mcp_docs.copy_failed,
+};
+
+/** @param {string} url */
+const renderBox = (url) =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <ServerUrl url={url} testId="u" copyLabels={LABELS} />
+    </NextIntlClientProvider>,
+  );
+
+/** @param {(text: string) => Promise<void>} writeText */
+const stubClipboard = (writeText) =>
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 
 describe("urlParts", () => {
   it.each([
@@ -30,7 +50,7 @@ describe("urlParts", () => {
 
 describe("ServerUrl", () => {
   it("offers a break only before each / of the path, and keeps the copied text whole", () => {
-    const { getByTestId } = render(<ServerUrl url={OWNER} testId="u" />);
+    const { getByTestId } = renderBox(OWNER);
     const box = getByTestId("u");
     expect(box.textContent).toBe(OWNER);
     // The text that follows each <wbr> is where a line may start.
@@ -38,6 +58,36 @@ describe("ServerUrl", () => {
     expect(starts).toEqual(["/api", "/mcp", "/owner"]);
     // `break-all` would let the browser cut inside «owner» anyway.
     expect(box.className).not.toMatch(/\bbreak-all\b/);
+  });
+});
+
+describe("ServerUrl copy button", () => {
+  const execCommand = document.execCommand;
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.execCommand = execCommand;
+  });
+
+  it("copies exactly the address and says so", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubClipboard(writeText);
+    renderBox(OWNER);
+    const button = screen.getByTestId("u-copy");
+    expect(button).toHaveTextContent(he.mcp_docs.copy);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toHaveTextContent(he.mcp_docs.copied));
+    expect(writeText).toHaveBeenCalledWith(OWNER);
+    expect(screen.queryByTestId("u-copy-failed")).toBeNull();
+  });
+
+  it("says the copy failed and how to copy by hand", async () => {
+    stubClipboard(vi.fn().mockRejectedValue(new Error("denied")));
+    // The fallback path (a hidden textarea + execCommand) fails too.
+    document.execCommand = vi.fn().mockReturnValue(false);
+    renderBox(OWNER);
+    fireEvent.click(screen.getByTestId("u-copy"));
+    expect(await screen.findByTestId("u-copy-failed")).toHaveTextContent(he.mcp_docs.copy_failed);
+    expect(screen.getByTestId("u-copy")).toHaveTextContent(he.mcp_docs.copy);
   });
 });
 

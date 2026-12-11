@@ -68,6 +68,9 @@ const ltrLabel = (chunks) => (
 );
 
 /** @typedef {Awaited<ReturnType<typeof getTranslations>>} T */
+
+/** The copy button's words, for ServerUrl. @param {T} tr */
+const copyLabels = (tr) => ({ copy: tr("copy"), copied: tr("copied"), copyFailed: tr("copy_failed") });
 /** @type {{ id: string, renderBody: (tr: T) => import("react").ReactNode }[]} */
 const SECTIONS = [
   { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
@@ -75,7 +78,7 @@ const SECTIONS = [
     id: "address",
     renderBody: (tr) => (
       <>
-        <ServerUrl url={MCP_URL} testId="mcp-url" className="mb-3" />
+        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={copyLabels(tr)} className="mb-3" />
         <p>{tr.rich("sections.address.body", { ui: ltrLabel })}</p>
       </>
     ),
@@ -135,7 +138,7 @@ const SECTIONS = [
     renderBody: (tr) => (
       <div data-testid="mcp-customers">
         <p className="mb-2">{tr("sections.customers.body")}</p>
-        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" />
+        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" copyLabels={copyLabels(tr)} />
       </div>
     ),
   },
@@ -151,7 +154,7 @@ const SECTIONS = [
         </ul>
         <p className="mb-3">{tr("sections.business.safety")}</p>
         <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
-        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" />
+        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" copyLabels={copyLabels(tr)} />
       </div>
     ),
   },
