@@ -64,6 +64,7 @@ _ON_THE_PAGE = "self-explanatory where it appears; visitors don't ask the chat"
 NOT_FOR_CHAT: dict[str, str] = {
     "product_orders": _DASHBOARD,
     "video": _ON_THE_PAGE,
+    "testimonial_screenshots": _ON_THE_PAGE,  # MEH-4271
     "gallery_story": _DASHBOARD,
     "page_fill": _DASHBOARD,
     "owner_assistant": _DASHBOARD,

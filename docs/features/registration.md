@@ -34,6 +34,8 @@
 * `backend/app/services/pending_nudge.py` — מיילי ההמשך לעסק שלא סיים.
 * `frontend/lib/business-features.js` — ממנו `/join/tools` מרנדר את רשימת הכלים (`frontend/components/join/JoinFeatures.jsx`); ב-`/join` עצמו יש שלושה יתרונות (`frontend/components/join/JoinBenefits.jsx`).
 
+**פוסט באינסטגרם של מהמקור.** תיבה לא מסומנת בשלב ההסכמות ובשיוך העמוד: [brand-posts.md](./brand-posts.md).
+
 **Flags.** אין.
 
 **טסטים**

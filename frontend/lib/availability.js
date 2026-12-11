@@ -50,6 +50,18 @@ export function deriveAvailability(producer) {
   return producer?.availability_state || AVAILABILITY_STATES.ACCEPTING_ORDERS;
 }
 
+/**
+ * MEH-4571: «נפתח בקרוב» — the business has not opened yet: its
+ * `opening_date` is after today (both `YYYY-MM-DD`, Israel calendar; pass
+ * `israelToday(now)`). The opening day itself is open, so the state ends by
+ * itself. Mirrors backend product_order_menu.opening_soon.
+ * @param {{ opening_date?: string | null } | null | undefined} producer
+ * @param {string} todayIso
+ */
+export function isOpeningSoon(producer, todayIso) {
+  return Boolean(producer?.opening_date && producer.opening_date > todayIso);
+}
+
 /** True when the business is on vacation. */
 export function isOnVacation(producer) {
   return deriveAvailability(producer) === AVAILABILITY_STATES.ON_VACATION;

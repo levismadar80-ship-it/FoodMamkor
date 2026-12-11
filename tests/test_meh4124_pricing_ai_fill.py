@@ -54,6 +54,7 @@ def _answer(**over):
         "fee_pct": None,
         "vat": "exempt",
         "answer": None,
+        "pack_size": None,
     }
     base.update(over)
     return base
@@ -77,6 +78,70 @@ def test_numbers_in_reads_decimals_commas_and_thousands():
     }
 
 
+def test_a_time_and_a_count_written_in_words_fill_their_fields():
+    # 10/12 Sapir on the live calculator: «שעה וחצי», «לעוגה אחת» were dropped
+    # because the text writes them as words, so the steps stayed a question.
+    text = "עוגת גבינה. חומרים 60 ש״ח לעוגה אחת, שעה וחצי עבודה, קופסה 5"
+    draft = pricing_reader.draft_from(
+        _answer(
+            ingredient_items=[], ingredients_total=60, units=1, hours=1.5, packaging=5
+        ),
+        text,
+    )
+    assert (draft["units"], draft["minutes"]) == (1, 90)
+    as_minutes = pricing_reader.draft_from(
+        _answer(units=1, hours=None, minutes=90), text
+    )
+    assert as_minutes["minutes"] == 90
+
+
+def test_hours_in_reads_the_ways_owners_write_time():
+    cases = {
+        "עובדת שעתיים": {2.0},
+        "חצי שעה": {0.5},
+        "רבע שעה": {0.25},
+        "שלוש שעות וחצי": {3.5},
+        "2 שעות ורבע": {2.25},
+        "לוקח לי שעה": {1.0},
+        "שעתיים וחצי": {2.5},
+    }
+    for text, want in cases.items():
+        assert pricing_reader.hours_in(text) == want, text
+
+
+def test_words_that_mean_monday_or_one_of_back_no_number():
+    for text in ("נאסוף ביום שני", "אחד מהם ביקש", "אופה אחת לשבוע"):
+        assert pricing_reader.numbers_in(text) == set(), text
+    assert pricing_reader.hours_in("איסוף שעה 10 בבוקר") == set()
+    assert pricing_reader.hours_in("שתי שעות") == {2.0}
+
+
+def test_a_pack_size_the_text_writes_is_kept_and_one_it_does_not_is_null():
+    text = "מאפינס. חומרים ל-12 מאפינס 30 ש״ח, מוכרת במארז של 6, הקופסה 5 ש״ח"
+    assert (
+        pricing_reader.draft_from(_answer(units=12, pack_size=6), text)["pack_size"]
+        == 6
+    )
+    assert pricing_reader.draft_from(_answer(pack_size=8), text)["pack_size"] is None
+
+
+def test_a_batch_sold_by_weight_keeps_its_kilos():
+    # Selling by weight: units is the kilos one batch makes («2.5 קילו»),
+    # and the calculator's price is then per kilo.
+    text = "ריבת תות: 3 קילו תות ב-45 ש״ח, סוכר 6 ש״ח. יוצאים 2.5 קילו ריבה."
+    assert pricing_reader.draft_from(_answer(units=2.5), text)["units"] == 2.5
+    assert pricing_reader.draft_from(_answer(units=3), text)["units"] == 3
+    # a decimal the text does not write is still null
+    assert pricing_reader.draft_from(_answer(units=1.5), text)["units"] is None
+
+
+def test_a_rate_per_hour_is_not_a_working_time():
+    text = "חומרים 30, עשר עוגיות, 60 ש״ח לשעה"
+    assert pricing_reader.hours_in(text) == set()
+    draft = pricing_reader.draft_from(_answer(units=10, hours=1, minutes=None), text)
+    assert draft["minutes"] is None
+
+
 def test_the_post_becomes_the_calculator_numbers():
     draft = pricing_reader.draft_from(_answer(), POST)
     assert draft == {
@@ -93,6 +158,7 @@ def test_the_post_becomes_the_calculator_numbers():
         "fee_pct": None,
         "vat": "exempt",
         "answer": None,
+        "pack_size": None,
     }
 
 
@@ -264,9 +330,9 @@ def test_too_short_a_text_is_422_before_any_model_call(client, monkeypatch):
 
 def test_the_hourly_limit_holds_before_any_model_call(client, monkeypatch):
     calls = _patch(monkeypatch, _answer())
-    codes = [client.post(URL, json={"text": POST}).status_code for _ in range(6)]
-    assert codes == [200] * 5 + [429]
-    assert len(calls) == 5
+    codes = [client.post(URL, json={"text": POST}).status_code for _ in range(21)]
+    assert codes == [200] * 20 + [429]
+    assert len(calls) == 20
 
 
 # --- the photo (7/12) ----------------------------------------------------

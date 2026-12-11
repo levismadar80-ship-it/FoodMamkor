@@ -19,7 +19,7 @@ import COPY from "./llms-txt.json";
 import staticRoutes from "./static-routes.json";
 
 /** Twins with their own builder in lib/page-md.js / lib/pricing-md.js. */
-const BUILT = ["about", "map", "join/pricing", "mcp"];
+export const BUILT = ["about", "map", "join/pricing", "mcp"];
 
 /**
  * The pages /llms.txt lists, keyed by path: `- [title](url): what it is`.

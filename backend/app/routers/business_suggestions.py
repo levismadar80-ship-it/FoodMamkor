@@ -82,7 +82,11 @@ def _find_existing_lead(db: Session, name: str, city: str) -> OutreachLead | Non
 
 
 def _append_second_suggestion_note(lead: OutreachLead, reason: str | None) -> None:
-    """Record a repeat suggestion on the lead that already exists."""
+    """Record a repeat suggestion on the lead that already exists.
+
+    MEH-2638: the reason is folded onto one line, because the 180-day erase
+    (retention_purge._erase_old_second_suggestions) works line by line."""
+    reason = " ".join(reason.split()) if reason else reason
     line = (
         f"{SECOND_SUGGESTION_PREFIX}: {reason}" if reason else SECOND_SUGGESTION_PREFIX
     )

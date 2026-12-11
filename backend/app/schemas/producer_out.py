@@ -173,6 +173,8 @@ class ProducerListOut(BaseModel):
     availability_state: str = "accepting_orders"
     # MEH-155: optional vacation end date — auto-cleared when past.
     vacation_until: date | None = None
+    # MEH-4571: «נפתח בקרוב» until this Israel day (the frontend compares).
+    opening_date: date | None = None
     # MEH-2697: when the owner last confirmed her availability (tz-aware UTC);
     # None = never, and then nothing is shown.
     availability_confirmed_at: datetime | None = None
@@ -192,6 +194,8 @@ class ProducerListOut(BaseModel):
     # field exists to prevent. Defaults to None; every existing response is
     # byte-identical for a producer with no overrides.
     special_hours: dict[str, Any] | None = None
+    # MEH-4563: «שעות נוספות»; the list card reads it for «המקרר פתוח עכשיו».
+    extra_hours: list[dict[str, Any]] | None = None
     # MEH-17: flexible contact methods.
     primary_contact_method: str = "whatsapp"
     contact_email: str | None = None
@@ -529,6 +533,20 @@ class ProducerDetailOut(ProducerListOut):
     def _null_groups_are_empty(cls, v: Any) -> Any:
         return v or []
 
+    # MEH-4271: customer-praise screenshots, admin-APPROVED URLs only. The
+    # column holds pending/rejected too; this filter is the one public gate
+    # (same rule as services/testimonials.approved_urls). Never a review.
+    testimonial_images: list[str] = []
+
+    @field_validator("testimonial_images", mode="before")
+    @classmethod
+    def _approved_testimonials_only(cls, v: Any) -> list[str]:
+        return [
+            str(e["url"])
+            for e in (v or [])
+            if isinstance(e, dict) and e.get("status") == "approved" and e.get("url")
+        ]
+
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
     created_at: datetime | None = None
@@ -769,6 +787,10 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # MEH-3377: the optional screenshot of the written consent. Same class as
     # the note above — admin-only, never on the public or owner shapes.
     consent_screenshot_url: str | None = None
+    # MEH-3326: the owner's consent to a post on Mehamakor's Instagram and
+    # Facebook — when, and where it was given. Admin-only.
+    social_consent_at: datetime | None = None
+    social_consent_source: str | None = None
     # Derived, never stored — hydrated per response beside `has_owner` by
     # services/admin_producer_reads.py `attach_has_owner`, in that one batched query. None
     # means "this route did not hydrate it", exactly as for `has_owner`: a

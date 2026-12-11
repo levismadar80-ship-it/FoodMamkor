@@ -56,7 +56,9 @@ class OAuthGrant(Base):
         # customer grant (orders in an AI chat) names none.
         Index("ix_oauth_grants_user_id_audience", "user_id", "audience"),
         CheckConstraint(
-            "audience IN ('owner', 'customer')", name="oauth_grants_audience_check"
+            # 'admin' (10/12/2026): Sapir's admin MCP connection, no business.
+            "audience IN ('owner', 'customer', 'admin')",
+            name="oauth_grants_audience_check",
         ),
         CheckConstraint(
             "(audience = 'owner') = (producer_id IS NOT NULL)",

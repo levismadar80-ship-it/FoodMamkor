@@ -32,6 +32,8 @@ import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
+import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
+import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
 
 // MEH-2833 (seed layer, board 4): a reviewer's initial sits on a soft tint of
 // "their" seed — the seed colour mixed ~24% into the cream page, with an inset
@@ -364,6 +366,10 @@ export default function ReviewsSection({
   const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
   const [body, setBody] = useState("");
+  // MEH-3034: the form's photos (URLs already uploaded) and whether one is
+  // still on its way, which holds «פרסום».
+  const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -531,6 +537,7 @@ export default function ReviewsSection({
     setPrefilledFrom(mine);
     setStars(mine.stars);
     setBody(mine.body || "");
+    setPhotos(mine.photos || []);
     setHasClickedWa(true);
   }
 
@@ -549,7 +556,10 @@ export default function ReviewsSection({
     try {
       // MEH-1428 chunk 2: the key is sent only when a token exists, so the
       // WhatsApp-click path posts exactly the body it always did.
-      const payload = inviteToken ? { stars, body, review_token: inviteToken } : { stars, body };
+      // MEH-3034: photo_urls always goes with the form, so removing the last
+      // photo ([]) removes it on the server too.
+      const base = { stars, body, photo_urls: photos };
+      const payload = inviteToken ? { ...base, review_token: inviteToken } : base;
       const r = await api.post(`/producers/${producerId}/reviews`, payload);
       // MEH-3221: one review per user per business, so the previous one is
       // the row with the same id, or the one flagged mine.
@@ -746,6 +756,10 @@ export default function ReviewsSection({
                     {review.body}
                   </p>
                 )}
+                <ReviewPhotoRow
+                  photos={review.photos}
+                  authorName={formatName(review.user_name, anonymousFallback)}
+                />
                 {/* MEH-1039: business reply (display + owner edit). Endpoint
                     lands in CHUNK B (reviews.py, blocked on MEH-1001). */}
                 <ReviewReply
@@ -836,6 +850,7 @@ export default function ReviewsSection({
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
+            <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />
             {error && (
               <InlineMessage>
                 {error}
@@ -844,14 +859,18 @@ export default function ReviewsSection({
             <div className="flex items-center gap-4">
               <Pressable
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || photoBusy}
                 className="min-h-touch bg-primary-dark text-white px-6 py-2 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
               >
                 {submitting ? t("submit_saving") : t("submit")}
               </Pressable>
               <Pressable
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowForm(false);
+                  // MEH-3034: photos picked and not sent are dropped with the form.
+                  setPhotos(mine?.photos || []);
+                }}
                 className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}
