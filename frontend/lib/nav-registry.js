@@ -53,7 +53,7 @@
 
 /** The four nav surfaces, and which component owns each. */
 export const NAV_SURFACES = Object.freeze({
-  /** Desktop pill's main link row — Header.jsx:385-396. */
+  /** Desktop header. Since MEH-3080 (11/12) it carries no page links: logo, search, account. */
   header: "components/Header.jsx",
   /** Desktop avatar dropdown — Header.jsx:569-586 (mounts only when signed in). */
   headerMenu: "components/Header.jsx",

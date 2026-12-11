@@ -24,12 +24,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 // MEH-471: Header reads useTranslations() from next-intl directly.
-// MEH-1176 F3: DICT refreshed to the SHIPPED he.json values (nav.explore
-// "גלו" per ADR-014 plural voice, nav.login "כניסה", account.menu.* for the
+// MEH-1176 F3: DICT refreshed to the SHIPPED he.json values (nav.login
+// "כניסה", account.menu.* for the
 // avatar dropdown) and the mock is now vars-aware for account.menu.aria.
 vi.mock("next-intl", () => {
   const DICT = {
-    "nav.explore": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",

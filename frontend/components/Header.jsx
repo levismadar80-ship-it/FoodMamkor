@@ -33,19 +33,20 @@ import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
+import { buttonLook } from "@/components/ui/Button";
 import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
-const HeaderSearchSheet = dynamic(() => import("@/components/HeaderSearchSheet"), { ssr: false });
+// optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
+// only the sheet is missing.
+const HeaderSearchSheet = dynamic(optionalChunk(() => import("@/components/HeaderSearchSheet"), "HeaderSearchSheet"), { ssr: false });
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
  *
- * This is the chunk 0 finding made concrete: the Header renders
- * home → map → experiences → about while the BottomNav renders
- * home → map → about, so no single declaration order can describe both.
- * Deriving order from the registry would itself be a visual change. The
- * registry supplies each item's `href` and its per-surface `labelKey`; these
- * two arrays supply the sequence, and stay shell-local by design.
+ * Until MEH-3080 the Header kept its own link order here, apart from the
+ * BottomNav's. Now only the account menu's order is kept (below); the
+ * registry supplies each item's `href` and its per-surface `labelKey`.
  *
  * An id listed here that the registry does not declare for this surface is
  * simply dropped — but it cannot go unnoticed, because
@@ -584,7 +585,8 @@ function RegisterAccount({ label }) {
       // one filled button (Wolt / Airbnb). Search stays the widest, centre
       // element; MEH-907's reason for a quiet link (search as the single bold
       // action among many links) no longer holds in a three-item bar.
-      className="hidden md:inline-flex items-center justify-center min-h-touch px-5 rounded-full text-base font-semibold transition-colors duration-fast ease-quart focus-ring bg-action-primary text-white hover:bg-action-primary-hover"
+      // The primary pill from ui/Button (as HostAddCta), shown from md up.
+      className={buttonLook("primary", "md").replace("inline-flex", "hidden md:inline-flex")}
     >
       {label}
     </Link>
