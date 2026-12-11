@@ -16,6 +16,7 @@ business page already shows. Card: MEH-2109.
 | Auth | none |
 | Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
+| Logo | `serverInfo.icons` + `websiteUrl` on all three servers (`SERVER_ICONS` in `mcp_protocol.py`, files in `frontend/public/`). claude.ai does not read them for a custom connector yet: it shows the domain's favicon as Google's favicon service has it, else the first letter of the name (anthropics/claude-ai-mcp#152) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
   connector → the URL above.
@@ -26,7 +27,7 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset`, and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
@@ -126,7 +127,7 @@ every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_si
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, which stays in the registry under the old name; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). 1.2.0 published and active 10/12/2026. Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, marked **deprecated** 10/12/2026 with a pointer to the new name; source now at 1.3.0 (`cursor` on `search_businesses`, MEH-4548), to publish after the release that ships it ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | From Sapir's PC only (Remote Control; the key never leaves it): `mcp-publisher login http --domain mehamakor.co.il --private-key <hex from key.pem>`, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder), then `mcp-publisher logout`. The old `login github` path only manages the deprecated `io.github` entry. An update = a new `version` (a published version is never edited or deleted). Every change to the tool list or a tool description needs one ([API_VERSIONING.md](./API_VERSIONING.md), MEH-4552). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -146,7 +147,7 @@ the result returns that has no description there; a new field is described in
 the same PR.
 
 Every list tool pages the same way (`backend/app/services/mcp_paging.py`): it
-takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
+takes `offset` and answers `next_offset` (null on the last page); `search_businesses` also takes the `GET /producers` `cursor` and answers `next_cursor` (MEH-4548). Added 08/12:
 search returned 20 of 29 businesses with no next page, so an agent never saw
 nine a visitor sees. A tool with a `limit` and no `offset` fails
 `tests/test_meh2109_mcp_output_docs.py`.
@@ -211,12 +212,15 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 * **Load (incident 07/12/2026).** At most 3 MCP calls run at once across the
-  three servers; one more answers 503 with `Retry-After: 2` at once. A call
-  still running after 20 s is cancelled, answered with the same 503 if nothing
-  was sent yet, and logged at ERROR as `mcp_deadline_exceeded`
-  (`MCP_MAX_IN_FLIGHT` / `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`).
+  three servers. A call still running after 20 s is cancelled, answered with
+  503 if nothing was sent yet, and logged at ERROR as `mcp_deadline_exceeded`.
   Before this, hung MCP calls filled the whole server's gate and the site
-  answered 503.
+  answered 503. A 4th call waits up to 3 s for a place, then answers 503 with
+  `Retry-After: 2`; at most 16 wait at once, any more get the 503 at once
+  (MEH-4560: an assistant sends its tool calls in parallel, and 6 of 9 got 503
+  when every extra call was shed at once). `MCP_MAX_IN_FLIGHT`,
+  `MCP_WAIT_SECONDS`, `MCP_MAX_WAITING`, `MCP_DEADLINE_SECONDS` in
+  `backend/app/db_bulkhead.py`.
 
 **Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
 the protocol: initialize, tools/list, tools/call, ping, errors, and both the
@@ -409,6 +413,42 @@ Checked on every call, so a stolen token dies with its cause:
 
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
+
+## The admin server (10/12/2026, refs MEH-2109)
+
+Sapir connects Claude to **her admin account**, so a thread reads admin data
+through a connector instead of driving her Chrome (the Chrome keeper froze it
+again and again, and its queue holds one task at a time). Chunk 2 is
+read-only; writes come later, each a short allowlisted action with a preview
+and her confirmation.
+
+| | |
+|---|---|
+| URL | `https://mehamakor.co.il/api/mcp/admin` |
+| Switch | env `MCP_ADMIN_ENABLED`; off: every admin route 404, an admin `resource` is `invalid_target`, and every admin grant is deleted (at boot, `startup.py`, and on any admin request), so switching it on again never revives an old connection |
+| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), and only with a fresh assertion of that passkey made on the consent page (`passkey: {ticket, credential}` in the approve body, from `/oauth/authorize/passkey-options`, a ticket purpose of its own): the session or a password never connects; a recovery code only by first enrolling a new passkey, which signs every other session out |
+| Tokens | access 15 min; refresh rotated but never past 7 days from the approval: she approves again with the passkey every week |
+| Connections | at most 2 (one per app); a mail to the account on every approval |
+| Scopes | `admin:read` only; `admin:write` joins with the write tools (chunk 3) |
+| Tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
+
+- **Claude:** Settings → Connectors → Add custom connector →
+  `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and
+  its passkey, approve. Her claude.ai connectors are what project threads use,
+  so threads get the tools from there.
+- **Why not an admin API key in the cloud environment:** a key never expires,
+  is not tied to her passkey, and the sandbox proxy refuses POSTs to
+  production anyway. OWASP's MCP cheat sheet and Stripe both steer to scoped,
+  revocable OAuth access instead.
+- **What big companies do, and what is copied:** GitHub's MCP server ships
+  read-only mode and named toolsets (copied: read-only first, a fixed list);
+  GitHub's lockdown mode treats content from other users as untrusted
+  (copied: business, lead and suggester text is data, said in the
+  instructions); Supabase recommends read-only and never production for
+  agents (production is the point here, so the writes will be a short
+  allowlist with preview and confirm).
+- Tool names do not repeat the public server's (`admin_search_businesses`,
+  `admin_get_business`): `OUTPUT_DOCS` is one map keyed by tool name.
 
 ## The customer server (MEH-2109)
 

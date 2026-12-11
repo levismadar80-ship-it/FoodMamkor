@@ -188,7 +188,11 @@ async def admin_read_post_image(
 # guide «איך לתמחר מוצר». Public on purpose: the guide is read before an owner
 # signs up. Per IP, tighter than the owner's route, and under the site-wide
 # AI ceiling (ai_budget) like every other read. Nothing is stored.
-PRICING_DAILY_CAP = "15/day"
+# 10/12 (Sapir «שניהם»): 5/hour ran out after one fill and two fixes in a
+# real test; one product takes a fill plus a few questions. The site cap
+# below still bounds the AI spend.
+PRICING_HOURLY_CAP = "20/hour"
+PRICING_DAILY_CAP = "60/day"
 # All visitors together: the public box cannot spend the fast tier the
 # owners' own fills share (ai_budget), whatever the number of IPs.
 PRICING_SITE_CAP = "300/day"
@@ -201,7 +205,7 @@ def _site_key() -> str:
 
 
 @router.post("/pricing/ai-fill", response_model=PricingFillOut)
-@limiter.limit("5/hour")
+@limiter.limit(PRICING_HOURLY_CAP)
 @limiter.limit(PRICING_DAILY_CAP)
 @limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
 async def fill_pricing_calculator(

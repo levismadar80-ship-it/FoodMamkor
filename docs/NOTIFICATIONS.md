@@ -8,9 +8,11 @@
 
 **מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד. **MEH-4188:** במקום מייל, כל פרסום אוטומטי (יצירה ועריכה) מוסיף שורה אחת לסיכום הבוקר של 08:00, תחת «פורסמו אוטומטית (אושרו ב-AI)», עם קישור ל-`/admin/recipes` או `/admin/experiences`.
 
+**מה בית עסק יכול להפסיק (בדיקת ההתראות, 10/12/2026):** כל מייל לא-תפעולי לבית עסק עובר דרך `backend/app/services/owner_email_prefs.py`, ושם הטבלה `CATALOG` אומרת לאיזו קטגוריה הוא שייך. שלוש קטגוריות, כמו ב-Google Business Profile: `tips` (סדרת הקליטה, תזכורות להשלמת ההרשמה), `info_reminders` (העדכון החודשי), `customer_activity` (ביקורת חדשה). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`). כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» לקטגוריה שלו. מה שלא בטבלה הוא תפעולי ואין לו כיבוי (הזמנה, הרשמה, אישור או דחייה, חשבון), כמו ב-Airbnb. **מייל לא-תפעולי חדש לבית עסק:** מוסיפים אותו ל-`CATALOG`, קוראים ל-`send_block_reason` לפני השליחה ומוסיפים את `stop_footer` לגוף ולכותרות. תזכורת שעוברת בשבת או בחג מחכה ליום החול הבא; טיפים ועדכון חודשי גם לא יוצאים כשבית העסק כבר קיבל מייל לא-תפעולי ב-20 השעות האחרונות.
+
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-102 send sites · 99 on a single channel.
+104 send sites · 101 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -31,6 +33,7 @@
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
 | `services/access_request.py` | `request_access` | מייל | בעלת העסק |
 | `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
+| `services/auth_emails.py` | `send_admin_connection_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_duplicate_attempt_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
@@ -54,6 +57,7 @@
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_owner_brand_post` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |

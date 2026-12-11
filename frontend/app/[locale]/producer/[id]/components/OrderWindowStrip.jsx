@@ -76,7 +76,7 @@
  */
 
 import { Fragment, useMemo, useState } from "react";
-import { CalendarCheck, CaretDown, Storefront } from "@phosphor-icons/react";
+import { CalendarCheck, CaretDown, Clock, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import HoursText from "@/components/HoursText";
 import { parseHours, resolveStoreHours, sameWeeklyHours } from "@/lib/hours";
@@ -86,6 +86,7 @@ import {
   ORDER_DAY_KEYS,
   getOrderWindowRanges,
   getUpcomingSpecialDates,
+  hasAnyOverride,
   israelNowParts,
   normalizeDayEntries,
 } from "@/lib/order-window-status";
@@ -93,6 +94,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
+import { useNow } from "@/lib/use-israel-today";
 
 
 /**
@@ -196,12 +199,16 @@ export function OrderWindowScheduleBlock({
   specialHours = null,
   label = null,
   setKey = "orders",
+  tidPrefix = null,
 }) {
   // MEH-2803 option ב׳: the same card renders the «פתוח למבקרים» set too
   // (store hours converted to the order_window shape), so both sets share ONE
   // structure. Test ids keep their order-window names for the orders set and
   // take a visit-hours prefix for the visit set, so no id repeats on the page.
-  const tid = (part) => (setKey === "visit" ? `visit-hours-${part}` : `order-window-${part}`);
+  // MEH-4563: a «שעות נוספות» set passes its own prefix (one per service), so
+  // two scheduled services never share an id.
+  const tid = (part) =>
+    tidPrefix ? `${tidPrefix}-${part}` : setKey === "visit" ? `visit-hours-${part}` : `order-window-${part}`;
   const t = useTranslations("producer.detail.order_window");
   const tDays = useTranslations("producer.detail.order_window.days");
   const locale = useLocale();
@@ -391,7 +398,7 @@ export function OrderWindowScheduleBlock({
 
 /** MEH-2803 option ב׳ — a set's label as the first row INSIDE its card. */
 function SetHeader({ label, setKey }) {
-  const Icon = setKey === "visit" ? Storefront : CalendarCheck;
+  const Icon = setKey === "visit" ? Storefront : setKey === "extra" ? Clock : CalendarCheck;
   return (
     <h3
       data-testid="hours-set-label"
@@ -400,6 +407,136 @@ function SetHeader({ label, setKey }) {
       <Icon size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
       {label}
     </h3>
+  );
+}
+
+/**
+ * Design pass 09/12 — the two weekly sets as one table: a row for every day
+ * either set is open, Sunday first; a column per set; «סגור» where a set has
+ * no hours that day. Today's row is marked after mount (clock-derived, same
+ * rule as OrderWindowScheduleBlock).
+ */
+function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel, tableLabel }) {
+  const tDays = useTranslations("producer.detail.order_window.days");
+  const tWindow = useTranslations("producer.detail.order_window");
+  // Same as the ordinary hours card above: the day is read on the client
+  // after hydration (useMountMoment), so server HTML marks no day.
+  const mountMoment = useMountMoment();
+  const todayIndex = mountMoment ? israelNowParts(mountMoment).dayIndex : -1;
+  const days = [0, 1, 2, 3, 4, 5, 6].filter(
+    (d) => (ordersMap?.[d]?.length ?? 0) > 0 || (visitMap?.[d]?.length ?? 0) > 0,
+  );
+  // The same two layers as the hours cards (MEH-1917): consecutive days whose
+  // BOTH columns match merge into one row («ראשון–חמישי»), and the full week,
+  // a row per day, sits behind the same «כל השבוע» disclosure.
+  const sameCell = (a, b) =>
+    (a?.length ?? 0) === (b?.length ?? 0) &&
+    (a ?? []).every((r, i) => r.open === b[i].open && r.close === b[i].close);
+  const groups = [];
+  for (const d of days) {
+    const prev = groups[groups.length - 1];
+    if (
+      prev &&
+      prev.to === d - 1 &&
+      sameCell(ordersMap?.[prev.to], ordersMap?.[d]) &&
+      sameCell(visitMap?.[prev.to], visitMap?.[d])
+    ) {
+      prev.to = d;
+    } else {
+      groups.push({ from: d, to: d });
+    }
+  }
+  const hasMergedRows = groups.length < days.length;
+  const [expanded, setExpanded] = useState(false);
+  const rows = expanded || !hasMergedRows ? days.map((d) => ({ from: d, to: d })) : groups;
+  const dayLabel = ({ from, to }) =>
+    from === to
+      ? tDays(DAY_LABEL_KEYS[from])
+      : `${tDays(DAY_LABEL_KEYS[from])}–${tDays(DAY_LABEL_KEYS[to])}`;
+  const cell = (ranges) =>
+    ranges?.length ? (
+      // dir="ltr" keeps the digits in order; items-end puts each range
+      // under its column's heading on the RTL page. rtl-ok
+      <span dir="ltr" className="inline-flex flex-col items-end">
+        {ranges.map((r) => (
+          <span key={`${r.open}-${r.close}`} className="whitespace-nowrap">
+            {humanTime(r.open)}–{humanTime(r.close)}
+          </span>
+        ))}
+      </span>
+    ) : (
+      closedLabel
+    );
+  return (
+    <div className="border border-border rounded-md bg-surface overflow-hidden">
+      <table className="w-full text-sm" data-testid="hours-table" aria-label={tableLabel}>
+        <thead>
+          <tr className="border-b border-border text-text">
+            {/* The day column needs no heading: its cells are day names. */}
+            <td className="px-3.5 py-2.5" />
+            <th scope="col" className="px-2 py-2.5 text-start font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarCheck size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
+                {ordersLabel}
+              </span>
+            </th>
+            <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <Storefront size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
+                {visitLabel}
+              </span>
+            </th>
+          </tr>
+        </thead>
+        <tbody id="hours-table-rows">
+          {rows.map((row) => {
+            const d = row.from;
+            const isToday = todayIndex >= row.from && todayIndex <= row.to;
+            return (
+              <tr
+                key={`${row.from}-${row.to}`}
+                data-testid="hours-table-row"
+                data-day={d}
+                data-day-to={row.to !== row.from ? row.to : undefined}
+                data-today={isToday ? "true" : undefined}
+                className={`align-top ${isToday ? "font-medium text-text" : "text-fg-muted"}`}
+              >
+                <th scope="row" className={`px-3.5 py-1.5 text-start ${isToday ? "font-medium" : "font-normal"}`}>
+                  <span className="flex items-center gap-1.5">
+                    {dayLabel(row)}
+                    {/* The same «היום» chip the week list carries, so today
+                        is said in words, not by weight alone. */}
+                    {isToday && (
+                      <span
+                        data-testid="hours-table-today-chip"
+                        className="rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-normal text-primary-dark"
+                      >
+                        {tWindow("today")}
+                      </span>
+                    )}
+                  </span>
+                </th>
+                <td className="px-2 py-1.5">{cell(ordersMap?.[d])}</td>
+                <td className="px-3.5 py-1.5">{cell(visitMap?.[d])}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {hasMergedRows && (
+        <Pressable
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls="hours-table-rows"
+          data-testid="hours-table-week-toggle"
+          className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border px-3.5 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {expanded ? tWindow("hide_week") : tWindow("show_week")}
+          <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </Pressable>
+      )}
+    </div>
   );
 }
 
@@ -414,6 +551,56 @@ function hoursMapAsOrderWindow(map) {
 function orderWindowAsHoursMap(orderWindow) {
   const days = openDaysOf(orderWindow);
   return days.length ? Object.fromEntries(days.map((d) => [d.dayIndex, d.ranges])) : null;
+}
+
+/**
+ * MEH-4563 «שעות נוספות»: one card per service inside «שעות», its name with
+ * «פתוח עכשיו» while it is open, then «פתוח 24 שעות, כל השבוע» or its week.
+ * The header status stays the business's own: a fridge open at night does not
+ * make the nursery open. Every service of `producer.extra_hours`, or nothing.
+ * @param {{ producer: any }} props
+ */
+export function ExtraHoursSets({ producer }) {
+  const t = useTranslations("producer.extra_hours");
+  const tOpen = useTranslations("opening_hours");
+  // The render moment, not the mount: the status is in the server HTML and
+  // only its text can change on hydration (lib/use-israel-today.js).
+  const now = useNow();
+  const items = extraHoursOf(producer);
+  if (items.length === 0) return null;
+  const isOpen = extraOpenAt(producer, now);
+
+  return items.map((item) => {
+    const label = (
+      <>
+        {t(`kinds.${item.kind}`)}
+        {isOpen(item) && (
+          <span className="text-xs font-semibold text-primary" data-testid="extra-hours-open-now">
+            {tOpen("open_now")}
+          </span>
+        )}
+      </>
+    );
+    // A scheduled service is the same card as the order and visit sets
+    // (OrderWindowScheduleBlock); a 24/7 one has no week to list.
+    if (!item.always_open) {
+      return (
+        <div key={item.kind} data-kind={item.kind}>
+          <OrderWindowScheduleBlock orderWindow={item.hours} label={label} setKey="extra" tidPrefix={`extra-${item.kind}`} />
+        </div>
+      );
+    }
+    return (
+      <div key={item.kind} data-testid="hours-set" data-set="extra" data-kind={item.kind}>
+        <div className="border border-border rounded-md bg-surface overflow-hidden">
+          <SetHeader label={label} setKey="extra" />
+          <p className="px-3.5 py-3.5 text-sm text-fg-muted" data-testid="extra-hours-always-open-line">
+            {t("always_open")}
+          </p>
+        </div>
+      </div>
+    );
+  });
 }
 
 /**
@@ -440,6 +627,7 @@ function orderWindowAsHoursMap(orderWindow) {
  */
 export function ProducerHoursSection({ producer }) {
   const t = useTranslations("producer.detail.hours");
+  const tClosed = useTranslations("opening_hours");
   const orderWindow = producer?.order_window;
   const specialHours = producer?.special_hours ?? null;
   const upcoming = useUpcomingSpecialDates(specialHours);
@@ -455,7 +643,9 @@ export function ProducerHoursSection({ producer }) {
       ? parsedStore
       : null;
   const hasOrders = getOrderWindowRanges(orderWindow).length > 0 || upcoming.length > 0;
-  if (!hasOrders && !storeHours) return null;
+  // MEH-4563: a business whose only hours are a 24/7 fridge still gets «שעות».
+  const hasExtra = extraHoursOf(producer).length > 0;
+  if (!hasOrders && !storeHours && !hasExtra) return null;
   // MEH-2447: «פתוח למבקרים» would contradict her «בתיאום מראש» answer.
   const visitLabel =
     producer.by_arrangement && producer.has_physical_location !== false
@@ -465,6 +655,30 @@ export function ProducerHoursSection({ producer }) {
     hasOrders &&
     upcoming.length === 0 &&
     sameWeeklyHours(orderWindowAsHoursMap(orderWindow), storeMap);
+  // Design pass 09/12 (Sapir chose it): two readable weekly sets that differ
+  // were two near-identical cards, one under the other. They become ONE table,
+  // a row per day, a column per set, so the reader compares a day across the
+  // row. A business with special dates (order overrides) keeps the two
+  // cards: the overrides belong under the orders set only. The test reads the
+  // stored overrides, not the upcoming ones: those are clock-derived and arrive
+  // after mount, and the section must not swap layout after the first frame.
+  const table = hasOrders && !merged && storeMap && !hasAnyOverride(specialHours);
+
+  if (table) {
+    return (
+      <section className="mt-12" data-testid="producer-hours">
+        <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
+        <HoursTable
+          ordersMap={orderWindowAsHoursMap(orderWindow)}
+          visitMap={storeMap}
+          ordersLabel={t("label_orders")}
+          visitLabel={visitLabel}
+          tableLabel={t("heading")}
+          closedLabel={tClosed("closed_day")}
+        />
+      </section>
+    );
+  }
 
   return (
     <section className="mt-12" data-testid="producer-hours">
@@ -499,6 +713,8 @@ export function ProducerHoursSection({ producer }) {
             </div>
           </div>
         )}
+        {/* MEH-4563: «שעות נוספות», after the business's own hours. */}
+        <ExtraHoursSets producer={producer} />
       </div>
     </section>
   );

@@ -105,7 +105,7 @@ export default function RescueSection({ producer }) {
     <section
       id={RESCUE_SECTION_ID}
       data-testid="rescue-section"
-      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
     >
       <SectionHeading size="content">{onlyItems ? tHome("title") : t("section.title")}</SectionHeading>
       {/* MEH-3585: the shared OfferCard — the same card as the group buys under

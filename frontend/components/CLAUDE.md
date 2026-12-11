@@ -92,7 +92,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «→ חזרה» to the previous page · location trail | `HistoryBackLink.jsx` · `Breadcrumb.jsx` | — |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
-| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי עמוד» form (`fields` picks a subset) | `ContactChannelFields.jsx` | — |
+| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי עמוד» form (`fields` picks a subset; `after` puts a caller's row under one field) | `ContactChannelFields.jsx` | — |
+| Consent to a post about the business on Mehamakor's Instagram and Facebook: the optional box (register, claim), the owner's switch (dashboard), the admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
 | Several cities as chips (delivery areas, region chips, paste a whole list — MEH-3867) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
 | The site logo in the page's language (Hebrew lockup images on /he, seeds + «Mehamakor» on /en) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
@@ -151,7 +152,7 @@ when the line is missing.
   Opens another page → a row of links with an underline and `aria-current`
   (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,
   `ListingHubTabs.jsx`). Scrolls to a part of the same long page, hiding
-  nothing → `SectionAnchorNav.jsx` (the business page, the orders guide /join/orders). Shows one panel of
+  nothing → `SectionAnchorNav.jsx` (the business page, the orders guide /join/orders, the admin business edit page, the long business guides). Shows one panel of
   the page and hides the rest → `ui/PillTabs.jsx` (`/settings`, the orders
   page), WAI-ARIA tablist. Never a fourth kind, and never one component that
   does all three: their behaviour and their ARIA differ. A tab row under

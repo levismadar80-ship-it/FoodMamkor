@@ -56,6 +56,7 @@ from app.services.rescue_no_show import (
     active_no_show_counts,
 )  # MEH-3226
 from app.services.admin_dashboard import build_analytics, build_dashboard  # MEH-3538
+from app.services.admin_liquidity import build_liquidity  # MEH-4553
 from app.services.admin_settings import (  # MEH-3538
     read_settings,
     read_vacation_mode,
@@ -402,6 +403,15 @@ def get_analytics(
 ) -> dict[str, Any]:
     """Compact analytics for the admin dashboard."""
     return build_analytics(db)
+
+
+@router.get("/analytics/liquidity", response_model=None)
+def get_liquidity(
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-4553: views and contacts per live business, this week vs last."""
+    return build_liquidity(db)
 
 
 # ============================================================

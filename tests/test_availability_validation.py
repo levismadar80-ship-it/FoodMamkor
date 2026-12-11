@@ -110,10 +110,9 @@ def test_non_vacation_state_clears_vacation_until():
     assert resolve_vacation_until("accepting_orders", date(2099, 1, 1)) is None
 
 
-def test_on_vacation_requires_return_date():
-    with pytest.raises(AvailabilityValidationError) as ei:
-        resolve_vacation_until("on_vacation", None)
-    assert ei.value.kind == "return_date"
+def test_on_vacation_without_return_date_is_temporarily_closed():
+    """MEH-4571: no return date = «סגור זמנית», accepted and stored as None."""
+    assert resolve_vacation_until("on_vacation", None) is None
 
 
 def test_on_vacation_rejects_past_return_date(monkeypatch):
