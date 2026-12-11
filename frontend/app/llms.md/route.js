@@ -8,6 +8,11 @@ import { llmsText } from "@/lib/llms-text";
 
 export async function GET() {
   return new Response(await llmsText(), {
-    headers: { "Content-Type": "text/markdown; charset=utf-8", Vary: "Accept" },
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      Vary: "Accept",
+      // MEH-2109: same text as /llms.txt, which stays the indexable copy.
+      "X-Robots-Tag": "noindex",
+    },
   });
 }

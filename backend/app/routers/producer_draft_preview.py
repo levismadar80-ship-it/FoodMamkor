@@ -57,6 +57,7 @@ from app.schemas.registration import (
 from app.routers.events import _serialize_many
 from app.schemas.schemas import EventOut, KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services.cert_badges import attach_page_badges
 from app.services.draft_preview import (
     DRAFT_PREVIEW_TTL_DAYS,
@@ -308,8 +309,9 @@ def publish_draft_with_consent(  # noqa: PLR0913 — six FastAPI-injected parame
         has_screenshot=body.consent_screenshot_url is not None,
     )
     indexnow.schedule_public_producer(background_tasks, producer)
-    return {
-        "producer_id": producer.id,
-        "status": producer.status,
-        "slug": producer.slug,
-    }
+    out = {"producer_id": producer.id, "status": producer.status, "slug": producer.slug}
+    # MEH-3327: a draft published with the owner's consent is a business going
+    # live like any approval; a «כן» to the brand post recorded on the draft
+    # queues it now.
+    queue_social_post_after_commit(db, producer_id)
+    return out

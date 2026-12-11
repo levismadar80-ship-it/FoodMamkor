@@ -187,6 +187,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/users` | Users |
 | `/admin/content` | Static content pages |
 | `/admin/analytics` | Site analytics |
+| `/admin/social-posts` | Posts queued for Mehamakor's Instagram and Facebook, one per newly approved business that agreed; mark published / failed / skipped (MEH-3327) |
 | `/admin/settings` | Settings |
 | `/admin/help` | «איך עושים…» — searchable admin how-to |
 

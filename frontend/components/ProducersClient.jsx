@@ -1295,7 +1295,8 @@ export default function ProducersClient({
           {!hasActiveChips && (
             <>
               {/* Sentinel: observer triggers loadNextPage when this enters viewport */}
-              <div ref={sentinelRef} className="h-px" aria-hidden="true" />
+              {/* MEH-4547: data-has-more tells 69-viewport-parity.spec.ts the list is not done loading. */}
+              <div ref={sentinelRef} className="h-px" aria-hidden="true" data-has-more={hasMore || undefined} />
               {loadingMore && (
                 <div className="flex justify-center py-8">
                   <span role="status" aria-label={t("discovery.loading_more_aria")} className="text-primary">

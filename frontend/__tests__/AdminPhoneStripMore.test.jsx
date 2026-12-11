@@ -20,6 +20,7 @@ const MORE_HREFS = [
   "/admin/analytics",
   "/admin/billing",
   "/admin/audit-log",
+  "/admin/social-posts", // MEH-3327
   "/admin/settings",
   "/admin/help",
 ];
@@ -64,7 +65,7 @@ describe("admin phone strip: «עוד» folds behind a toggle", () => {
     expect(screen.queryByTestId("admin-more-panel")).toBeNull();
   });
 
-  it("one queue with items, open: that queue is inline, the panel lists all ten «עוד» items", async () => {
+  it("one queue with items, open: that queue is inline, the panel lists all eleven «עוד» items", async () => {
     const strip = await renderAt("/admin", { ...ZERO, pending_kashrut_requests: 2 });
     expect(hrefsIn(strip)).toEqual(["/admin", "/admin/producers", "/admin/reports", "/admin/kashrut"]);
     await act(async () => fireEvent.click(screen.getByTestId("admin-more-toggle")));
@@ -83,7 +84,7 @@ describe("admin phone strip: «עוד» folds behind a toggle", () => {
     expect(screen.queryByTestId("admin-more-panel")).toBeNull();
   });
 
-  it("on a «עוד» page: its tab is first in the strip as the current one, and the panel lists the other nine", async () => {
+  it("on a «עוד» page: its tab is first in the strip as the current one, and the panel lists the other ten", async () => {
     const strip = await renderAt("/admin/outreach", ZERO);
     expect(hrefsIn(strip)).toEqual(["/admin/outreach", "/admin", "/admin/producers", "/admin/reports"]);
     expect(within(strip).getByRole("link", { current: "page" })).toHaveAttribute("href", "/admin/outreach");

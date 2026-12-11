@@ -225,7 +225,7 @@ function changedOnly(payload, form, seed) {
 /** @param {{ title: import("react").ReactNode, children?: import("react").ReactNode, testId?: string }} props */
 function Section({ title, children, testId }) {
   return (
-    <div className="bg-surface rounded-md border border-border p-6" data-testid={testId}>
+    <div className="bg-surface rounded-md border border-border p-4 md:p-6" data-testid={testId}>
       <h2 className="font-semibold text-lg mb-4 text-primary">{title}</h2>
       {children}
     </div>
@@ -832,7 +832,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             );
           })}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
           <Checkbox
             className="flex items-center gap-2 text-sm"
             checked={form.grass_fed}
