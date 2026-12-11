@@ -130,7 +130,7 @@ export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders =
  * header, which owns the vacation date; this returns null for it.
  * `t` is a next-intl translator.
  */
-export function orderStatusLabel(status, t) {
+export function orderStatusLabel(status, t, { compact = false } = {}) {
   if (!status) return null;
   const withDay = (key, fallbackKey) => {
     const dayKey = israelDayKey(status.nextChange);
@@ -147,10 +147,18 @@ export function orderStatusLabel(status, t) {
     // The mapper guarantees nextChange is a Date on these two. The dayKey
     // fallback covers an ICU abbreviation we don't recognise: better the plain
     // copy than `weekdays.undefined`.
+    // `compact` (the business card, 10/12): same branch, shorter words. In a
+    // 2-column grid at 390 the full strings took 3 lines; Google Maps and
+    // Wolt list items say «opens Fri 6:30» / «pre-order» and leave the rest
+    // to the page. The header keeps the full sentence.
     case "orders_closed":
-      return withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
+      return compact
+        ? withDay("producer.detail.header.status.orders_closed_short", "producer.detail.header.status.closed")
+        : withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
     case "preorder":
-      return withDay("producer.detail.header.status.preorder", "producer.detail.header.status.preorder_no_time");
+      return compact
+        ? t("producer.detail.header.status.preorder_no_time")
+        : withDay("producer.detail.header.status.preorder", "producer.detail.header.status.preorder_no_time");
     case "preorder_no_time":
       return t("producer.detail.header.status.preorder_no_time");
     case "orders_open":
