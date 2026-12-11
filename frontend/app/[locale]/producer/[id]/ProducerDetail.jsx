@@ -243,7 +243,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <Breadcrumb
           // MEH-3836: room at the line's end for «חזרה למפה», always, so a
           // long name never runs under it and the link never re-wraps the line.
-          className="hidden lg:block lg:pe-40"
+          // Desktop-only is the component's own rule; the phone's «→ חזרה» is
+          // the line above (it knows about ?from=map), so not the component's.
+          className="lg:pe-40"
+          phoneBack={false}
           items={[
             { href: "/", label: t("producer.detail.breadcrumb_home") },
             ...(primaryCategory

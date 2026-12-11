@@ -98,10 +98,10 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
-    page: /^\/(events\/\[id\]|\[slug\])$/,
+    page: /^\/(events\/\[id\]|group-buys\/\[id\]|\[slug\]|producers)$/,
     side: "desktop",
-    key: /^link \/(events)?$/,
-    reason: "The breadcrumb is desktop only; the phone has «חזרה» in its place (MEH-2989, ProducerDetail.jsx producer-breadcrumb-block).",
+    key: /^link \/(events|group-buys)?$/,
+    reason: "The breadcrumb is desktop only; the phone has «חזרה» in its place (MEH-2989; since 11/12 the rule is inside components/Breadcrumb.jsx).",
     card: "MEH-2989",
   },
 ];
