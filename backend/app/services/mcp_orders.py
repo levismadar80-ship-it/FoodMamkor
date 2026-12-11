@@ -196,7 +196,11 @@ def _menu_group(group: dict[str, Any]) -> dict[str, Any]:
                 "price_ils": _ils(o["price_agorot"]),
                 # A size's own price for this option, by the size's name.
                 **(
-                    {"size_prices_ils": {k: _ils(v) for k, v in o["size_prices"].items()}}
+                    {
+                        "size_prices_ils": {
+                            k: _ils(v) for k, v in o["size_prices"].items()
+                        }
+                    }
                     if o.get("size_prices")
                     else {}
                 ),
@@ -315,7 +319,9 @@ def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     for item in items:
         if not isinstance(item, dict):
             raise ToolInputError("each item must be an object.")
-        _reject_unknown(item, frozenset({"product_id", "variant_id", "option_ids", "qty"}))
+        _reject_unknown(
+            item, frozenset({"product_id", "variant_id", "option_ids", "qty"})
+        )
         line: dict[str, Any] = {
             "product_id": _uuid(item.get("product_id"), "product_id"),
             "qty": item.get("qty"),
