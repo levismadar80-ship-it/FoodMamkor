@@ -281,7 +281,7 @@ def list_producers(
     # MEH-102 — exclude a single producer by UUID (used by similar-producers widget).
     exclude: UUID | None = None,
     # MEH-4562: «לחפש בכל זאת» — the query exactly as typed, with no spelling
-    # correction (the same flag as GET /search, MEH-3415).
+    # correction (MEH-4562; unlike GET /search it does not skip the layout re-read).
     as_typed: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),

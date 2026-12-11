@@ -64,6 +64,17 @@ class TestResultsPage:
         assert _names(typo.json()) == _names(exact.json())
         assert typo.headers["X-Total-Count"] == exact.headers["X-Total-Count"]
 
+    def test_second_page_of_a_corrected_search(self, client, db, no_meaning):
+        _olive_oil(db, semantic_search.TOP_K + 1)
+        pages = [
+            client.get("/producers", params={"q": q, "limit": 5, "offset": 5})
+            for q in ("שמן זית", "שמן זיית")
+        ]
+        exact, typo = pages
+        assert len(typo.json()) == semantic_search.TOP_K + 1 - 5
+        assert _names(typo.json()) == _names(exact.json())
+        assert typo.headers["X-Total-Count"] == str(semantic_search.TOP_K + 1)
+
     def test_response_says_which_query_it_searched(self, client, db, no_meaning):
         _olive_oil(db, 2)
         res = client.get("/producers", params={"q": "שמן זיית"})

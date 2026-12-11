@@ -285,6 +285,22 @@ describe("ProducersClient spelling correction note (MEH-4562)", () => {
     expect(last[1].params.q).toBe("גבינע");
     expect(last[1].params.as_typed).toBeUndefined();
   });
+
+  it("the same typo searched again later is corrected again (A, B, then A)", async () => {
+    api.get.mockImplementation(() => corrected("שמן זית"));
+    params = { q: "שמן זיית" };
+    render(<ProducersClient {...PROPS} />);
+    await screen.findByTestId("producers-search-correction");
+    fireEvent.click(screen.getByText("as-typed"));
+    const box = screen.getByRole("searchbox");
+    for (const term of ["גבינע", "שמן זיית"]) {
+      fireEvent.change(box, { target: { value: term } });
+      fireEvent.submit(box.closest("form"));
+    }
+    const last = api.get.mock.calls.at(-1);
+    expect(last[1].params.q).toBe("שמן זיית");
+    expect(last[1].params.as_typed).toBeUndefined();
+  });
 });
 
 describe("readCorrectedQuery (MEH-4562)", () => {

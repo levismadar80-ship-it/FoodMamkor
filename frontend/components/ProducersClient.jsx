@@ -402,6 +402,7 @@ export default function ProducersClient({
       setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
       setSearchQ(nextQ);
       setSearchInput(nextQ);
+      asTypedRef.current = ""; // MEH-4562: as_typed is not in the URL
       setCategoryFilter(nextCategory);
       // fetchFiltered clears to the unfiltered list itself when nothing is set.
       fetchFiltered(nextChips, nextCity, nextQ, nextCategory);
@@ -775,6 +776,7 @@ export default function ProducersClient({
     // can sit in the DOM before React's state hears it (PrehydrationInputReplay
     // catches up later), and what the visitor sees in the box is what she means.
     const term = (searchInputRef.current?.value ?? searchInput).trim();
+    asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
     setSearchQ(term);
     syncUrl(chips, cityFilter, term, categoryFilter);
@@ -789,6 +791,8 @@ export default function ProducersClient({
     setDayFilters([]);
     setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
+    asTypedRef.current = ""; // MEH-4562
+    setCorrectedQ(null);
     setCategoryFilter([]);
     setFilteredItems(null);
     syncUrl(CHIPS_DEFAULT, null, "", []);
