@@ -1,7 +1,7 @@
 """meh4569_producer_posts
 
 Revision ID: f3a8c5e1d7b9
-Revises: 654539e3d1c9
+Revises: c3e5a7b9d1f2
 Create Date: 2026-12-10 21:00:00.000000+00:00
 
 MEH-4569 (Sapir 10/12 «כן, כל ארבעת השלבים»): updates a business writes on
@@ -33,7 +33,8 @@ from sqlalchemy.dialects import postgresql
 # revision identifiers, used by Alembic.
 revision: str = "f3a8c5e1d7b9"
 # Single head on staging at rebase (11/12): 654539e3d1c9 (MEH-4423).
-down_revision: Union[str, None] = "654539e3d1c9"
+# Train 11 (MEH-3200): re-pointed onto train 10s chain head c3e5a7b9d1f2.
+down_revision: Union[str, None] = "c3e5a7b9d1f2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

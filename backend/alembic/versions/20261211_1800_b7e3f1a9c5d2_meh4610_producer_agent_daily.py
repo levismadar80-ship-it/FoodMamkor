@@ -1,7 +1,7 @@
 """producer_agent_daily: how often AI assistants showed or opened a business
 
 Revision ID: b7e3f1a9c5d2
-Revises: 654539e3d1c9
+Revises: f3a8c5e1d7b9
 Create Date: 2026-12-11 18:00:00.000000+00:00
 
 MEH-4610 (Topaz chose «כל השלושה», 11/12/2026): the owner's insights page
@@ -24,7 +24,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "b7e3f1a9c5d2"
-down_revision: Union[str, None] = "654539e3d1c9"
+down_revision: Union[str, None] = "f3a8c5e1d7b9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
