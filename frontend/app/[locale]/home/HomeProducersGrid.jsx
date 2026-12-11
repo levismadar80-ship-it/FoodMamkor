@@ -11,7 +11,7 @@ import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
@@ -250,8 +250,7 @@ export function HomeProducersGrid({
   // the sticky bar only once the tiles have scrolled away (below lg; lg+ has
   // no sticky bar, so only the tiles). Until then a chip would repeat a tile.
   const tiles = categoryTiles(categoryRow.row, categoryChips);
-  const tilesRef = useRef(null);
-  const tilesPassed = useScrolledPast(tilesRef);
+  const [tilesRef, tilesPassed] = useScrolledPast();
   const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed);
   // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
   // below a list that just got shorter (measured at 390: the map and the stories

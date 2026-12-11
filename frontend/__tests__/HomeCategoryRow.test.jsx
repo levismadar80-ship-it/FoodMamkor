@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import { useRef } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles, GROUP_PHOTO } from "@/lib/home-categories";
 import { categoryGroupRow } from "@/lib/map-chips";
@@ -104,11 +103,24 @@ describe("useScrolledPast — chips take over only after the tiles scroll away",
   });
   afterEach(() => { delete global.IntersectionObserver; });
 
-  function Probe() {
-    const ref = useRef(null);
-    const past = useScrolledPast(ref);
-    return <div ref={ref} data-testid="probe">{past ? "past" : "here"}</div>;
+  function Probe({ mounted = true }) {
+    const [ref, past] = useScrolledPast();
+    return (
+      <>
+        <span data-testid="probe">{past ? "past" : "here"}</span>
+        {mounted && <div ref={ref} />}
+      </>
+    );
   }
+
+  it("sees an element that mounts after the first render (tiles that arrive late)", () => {
+    const { rerender } = render(<Probe mounted={false} />);
+    fire = undefined;
+    rerender(<Probe mounted />);
+    expect(typeof fire).toBe("function");
+    act(() => fire({ isIntersecting: false, boundingClientRect: { bottom: 40 }, rootBounds: { top: 82 } }));
+    expect(screen.getByTestId("probe").textContent).toBe("past");
+  });
 
   it("false on first render, true above the header, false again when back or below", () => {
     render(<Probe />);
