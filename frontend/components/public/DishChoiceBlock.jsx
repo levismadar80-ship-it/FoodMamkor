@@ -157,7 +157,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
                     <span role="group" aria-label={o.name} aria-describedby={priceId} className="flex items-center gap-1" data-testid="dish-option-stepper">
                       <IconButton
                         className={`${ROUND} text-text`}
-                        label={t("one_less", { name: o.name })}
+                        label={tCart("remove_one", { name: o.name })}
                         disabled={n === 0}
                         onClick={() => setCounts(tapOption(g, counts, { id: o.id, step: -1 }))}
                       >
@@ -166,7 +166,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
                       <span className="w-5 text-center tabular-nums" aria-live="polite">{n}</span>
                       <IconButton
                         className={`${ROUND} text-text`}
-                        label={t("one_more", { name: o.name })}
+                        label={tCart("add_one", { name: o.name })}
                         disabled={!o.in_stock || full || n >= (g.max_per_option ?? 1)}
                         onClick={() => setCounts(tapOption(g, counts, { id: o.id, step: 1 }))}
                       >

@@ -11444,8 +11444,6 @@
     "pick_up_to": "Choose up to {max}",
     "pick_range": "Choose {min} to {max}",
     "missing": "Make a choice here to add this to the order",
-    "one_more": "One more: {name}",
-    "one_less": "One less: {name}",
     "qty": "Quantity",
     "qty_more": "One more dish",
     "qty_less": "One dish less",
