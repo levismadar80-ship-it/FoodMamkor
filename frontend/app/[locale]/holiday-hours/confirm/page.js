@@ -12,6 +12,7 @@ export const instant = false;
 // REUSES: app/[locale]/freshness/confirm/page.js — a utility page reached only
 // from an email, kept out of the index (it carries a token).
 
+/** @type {readonly ("as_usual" | "closed" | "stop")[]} */
 const CHOICES = ["as_usual", "closed", "stop"];
 
 /** @param {{ params: Promise<{ locale: string }> }} props */
@@ -36,6 +37,6 @@ export default async function HolidayHoursConfirmPage({ params, searchParams }) 
   const sp = await searchParams;
   const token = typeof sp?.token === "string" ? sp.token : "";
   const raw = typeof sp?.choice === "string" ? sp.choice : "";
-  const choice = CHOICES.includes(raw) ? raw : "";
-  return <HolidayHoursConfirmClient token={choice ? token : ""} choice={choice || "as_usual"} />;
+  const choice = CHOICES.find((c) => c === raw);
+  return <HolidayHoursConfirmClient token={choice ? token : ""} choice={choice ?? "as_usual"} />;
 }
