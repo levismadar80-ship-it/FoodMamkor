@@ -181,6 +181,20 @@ def test_consumer_cannot_post(client, db):
     assert r.status_code == 403
 
 
+def test_event_organizer_cannot_post(client, db, monkeypatch):
+    calls = _verdict(monkeypatch, "APPROVED")
+    producer, user = _owner(db)
+    producer.kind = "organizer"
+    db.commit()
+    r = client.post(
+        "/producers/me/posts", json={"body": "שלום"}, headers=auth_header(user)
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"]["code"] == "post_organizer"
+    assert calls == []
+    assert db.query(ProducerPost).filter_by(producer_id=producer.id).count() == 0
+
+
 # ---------- AI check ----------
 
 

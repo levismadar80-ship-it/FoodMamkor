@@ -44,7 +44,10 @@ router = APIRouter(tags=["producer-posts"])
 
 # MEH-1943: the copy lives in messages/*.json under error.api.<code>.
 _NO_BUSINESS = api_error_detail("post_no_business", "לא נמצא עסק מקושר לחשבון")
-_NOT_FOUND = api_error_detail("post_not_found", "העדכון לא נמצא")
+_NOT_FOUND = api_error_detail("post_not_found", "העדכון כבר נמחק. רעננו את הרשימה.")
+_ORGANIZER = api_error_detail(
+    "post_organizer", "עדכונים זמינים לבתי עסק. למארגני אירועים יש את דף האירועים."
+)
 
 
 def _posting_producer(db: Session, user: User) -> Producer:
@@ -77,6 +80,10 @@ def create_my_post(
     db: Session = Depends(get_db),
 ) -> ProducerPost:
     producer = _posting_producer(db, user)
+    # T10 (docs/business-types.md): an event organizer has no business page to
+    # post on; the dashboard hides the card, and the server agrees.
+    if producer.kind == "organizer":
+        raise HTTPException(status_code=403, detail=_ORGANIZER)
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(live_post_count(db, producer.id), "posts")
     # MEH-3247, strict (MEH-4254): the photo is exactly her own upload to our

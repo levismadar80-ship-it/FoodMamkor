@@ -52,7 +52,7 @@ class ProducerPostCreate(BaseModel):
         if not stripped:
             return None
         if not stripped.startswith("https://"):
-            raise ValueError("כתובת התמונה לא תקינה")
+            raise ValueError("התמונה לא נשמרה. נסו להעלות אותה שוב.")
         return stripped
 
 

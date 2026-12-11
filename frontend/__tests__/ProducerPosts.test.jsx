@@ -60,7 +60,7 @@ describe("ProducerPosts (MEH-4569)", () => {
     const older = document.getElementById(more.getAttribute("aria-controls"));
     expect(older).not.toBeNull();
     expect(older.hidden).toBe(true);
-    expect(more.textContent).toContain("עוד 2 עדכונים");
+    expect(more.textContent).toContain("עוד שני עדכונים");
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
     expect(older.hidden).toBe(false);

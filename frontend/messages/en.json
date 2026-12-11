@@ -628,7 +628,8 @@
       "social_post_not_queued": "This post is no longer queued — refresh the list",
       "social_post_day_taken": "Another post already holds that day — tell Claude",
       "post_no_business": "No business is linked to this account",
-      "post_not_found": "The update was not found"
+      "post_not_found": "This update was already deleted. Refresh the list.",
+      "post_organizer": "Updates are for businesses. Event organizers have the events page."
     }
   },
   "home": {
@@ -8312,7 +8313,7 @@
       "row_new_recipe": "New recipes",
       "row_new_group_buy": "New group buys",
       "row_new_rescue": "Surprise bags",
-      "row_new_post": "New updates",
+      "row_new_post": "Updates from the business",
       "row_whatsapp_opt_in": "Send via WhatsApp",
       "phone_required_prompt": "To get WhatsApp updates we'll need your phone number",
       "phone_save_cta": "Save and enable",
