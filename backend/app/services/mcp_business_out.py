@@ -16,9 +16,12 @@ History:  MEH-2109 (08/12: the agent saw 4 of 28 product fields and no diet
 
 from __future__ import annotations
 
+import re
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.diet_tags import DIET_TAGS
+from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import opening_soon  # MEH-4571
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
@@ -51,6 +54,35 @@ def offers_now(card: Any) -> list[str]:
     return [k for k, on in flags.items() if on]
 
 
+_PLAIN_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+
+
+def _shekel_text(part: str) -> str:
+    # The site's canon (frontend/lib/utils.js formatPrice): the grouped number,
+    # at most two decimals (rounded half up, as Intl does), then the sign.
+    amount = Decimal(part).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    digits = f"{amount:,.2f}".rstrip("0").rstrip(".")
+    return f"{digits}{MARKET.currency_symbol}"
+
+
+def price_range_text(label: str | None) -> str | None:
+    """MEH-4607: the business's price label as the site shows it
+    (priceLabelText in frontend/lib/utils.js). A bare number or range gets the
+    currency sign after each number (tests/test_meh4607_mcp_card.py has the
+    cases); words stay as written; empty is null, as the output docs say."""
+    text = (label or "").strip()
+    if not text:
+        return None
+    parts = [p.strip() for p in text.replace("–", "-").split("-")]
+    # ASCII digits only, as the site's /^\d+$/; a 100-digit label stays text.
+    if len(parts) > 2 or not all(
+        _PLAIN_NUMBER.fullmatch(p) and len(p) <= 12 for p in parts
+    ):
+        return text
+    low, high = _shekel_text(parts[0]), _shekel_text(parts[-1])
+    return low if low == high else f"{low}–{high}"
+
+
 def summary_extra(card: Any) -> dict[str, Any]:
     """The marks the search list carries, beside mcp_directory._summary."""
     on_break = card.availability_state == "on_vacation"
@@ -71,7 +103,7 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "in_season": card.in_season,
         "grass_fed": card.grass_fed,
         "reservist_owned": card.reservist_owned,
-        "price_range": card.price_range,
+        "price_range": price_range_text(card.price_range),
     }
 
 
