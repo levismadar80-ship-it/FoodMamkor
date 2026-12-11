@@ -8,7 +8,7 @@ Touches:  outreach_leads, producers (status 'draft' only), through the same
           functions the /admin pages call (routers/admin_outreach.py,
           services/admin_producer_writes.py), so the same validation and
           duplicate checks run · admin_audit_log (one row per applied write,
-          in the save's own transaction, services/admin_audit.add) · reads
+          in the save's own transaction, services/admin_audit.add_in_transaction) · reads
           users (a draft with an owner is refused) and share_links (the
           preview warns when the business holds a link) · the rate-limit
           store (a write budget per connection, spent tokens).
@@ -241,13 +241,13 @@ def _audited(
     created: type | None,
 ) -> Iterator[None]:
     """One admin_audit_log row per applied write, in the save's own session,
-    so it commits with the change or not at all (services/admin_audit.add).
+    so it commits with the change or not at all (services/admin_audit.add_in_transaction).
 
     A write that creates a row (`created` is its model) does not know the id
     before the save: the audit row joins the first flush that holds the new
     row, with its id."""
     db: Session = ctx.db
-    entry = admin_audit.add(
+    entry = admin_audit.add_in_transaction(
         db,
         {
             "actor_id": ctx.session.user.id,

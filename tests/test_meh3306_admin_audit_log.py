@@ -285,7 +285,7 @@ _MAY_MENTION = {
     "backend/app/routers/admin_extra.py",  # the one reader
     # Admin MCP (MEH-2109): list_audit_log reads it for an admin grant; still scanned.
     "backend/app/services/mcp_admin_tools.py",
-    # Admin MCP writes: adds its row through admin_audit.add in the save's own
+    # Admin MCP writes: adds its row through admin_audit.add_in_transaction in the save's own
     # transaction, and fills target_id of a created row before its flush
     # (never an UPDATE of a stored row); still scanned.
     "backend/app/services/mcp_admin_writes.py",
