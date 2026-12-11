@@ -678,8 +678,7 @@ def site_orders_condition() -> ColumnElement[bool]:
             ProducerOrderSettings.enabled.is_(True),
             ProducerOrderSettings.business_id_number.isnot(None),
             ProducerOrderSettings.business_id_number != "",
-            # Follow-up 29/11: and one product the order menu lists, with the
-            # licence of this same settings row (menu_product_clause).
+            # 29/11: and one product the menu lists, under this row's licence.
             select(Product.id)
             .where(
                 Product.producer_id == ProducerOrderSettings.producer_id,
@@ -689,7 +688,8 @@ def site_orders_condition() -> ColumnElement[bool]:
         )
         .exists()
     )
-    return and_(is_business(), takes)
+    od = Producer.opening_date  # MEH-4571: no orders before opening_date
+    return and_(is_business(), or_(od.is_(None), od <= israel_today()), takes)
 
 
 def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[bool]:

@@ -468,6 +468,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # `note` display-only, and dates older than today-30 rejected (Sapir's
         # ruling ג). Explicit null clears it, same as order_window.
         "special_hours",
+        # MEH-4563: «שעות נוספות», opened in the SAME PR as its editor
+        # (ExtraHoursEditor.jsx) and guidance-audit row. Explicit null clears it.
+        "extra_hours",
         # MEH-3035 chunk 2: how the business takes payment. Chunk 1 shipped the
         # column + _payment_info_validator; the write path opens here in the
         # SAME PR as its editor (PaymentInfoEditor.jsx) and guidance-audit row,
@@ -505,6 +508,8 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # (1800..current year) in ProducerUpdate (schemas.py); this opens
         # the write path.
         "established_year",
+        # MEH-4571: «נפתח בקרוב» date (ProducerUpdate.opening_date).
+        "opening_date",
         # MEH-1577: owner states delivery cost + free-delivery threshold.
         # Validated in ProducerUpdate (both >= 0; free_delivery_above > 0;
         # delivery_fee 0 accepted = "משלוח חינם") — this only opens the write

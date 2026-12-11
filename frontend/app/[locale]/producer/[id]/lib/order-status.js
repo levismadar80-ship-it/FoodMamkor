@@ -47,6 +47,9 @@ export function israelDayKey(date) {
 /**
  * Resolve the single status element. First match wins (MEH-1546):
  *   1 vacation            → gold-deep, copy unchanged
+ *   1b opening soon       → gold-deep, «נפתח ב־{date}» (MEH-4571): the business
+ *                           has not opened, so its order hours say nothing yet.
+ *                           `openingDate` is the formatted date, or null.
  *   (2 full/full_this_week → muted — REMOVED, MEH-2759: pause-only states)
  *   3 order window closed → muted, "orders closed now · reopening {day} at {time}"
  *     3a …and the business takes orders on the site → muted, "pre-order ·
@@ -74,9 +77,12 @@ export function israelDayKey(date) {
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff
  * honestly — no urgency styling, no countdown.
  */
-export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders = false }) {
+export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders = false, openingDate = null }) {
   if (isVacation) {
     return { branch: "vacation", tone: "text-gold-deep", testid: "status-vacation" };
+  }
+  if (openingDate) {
+    return { branch: "opening_soon", tone: "text-gold-deep", testid: "status-opening-soon", openingDate };
   }
   if (orderStatus?.state === "closed") {
     // A window object whose every day is unusable (close <= open on all of
@@ -130,7 +136,7 @@ export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders =
  * header, which owns the vacation date; this returns null for it.
  * `t` is a next-intl translator.
  */
-export function orderStatusLabel(status, t) {
+export function orderStatusLabel(status, t, { compact = false } = {}) {
   if (!status) return null;
   const withDay = (key, fallbackKey) => {
     const dayKey = israelDayKey(status.nextChange);
@@ -142,15 +148,25 @@ export function orderStatusLabel(status, t) {
       : t(fallbackKey);
   };
   switch (status.branch) {
+    case "opening_soon": // MEH-4571
+      return t("producer.detail.header.status.opening_soon", { date: status.openingDate });
     case "closed":
       return t("producer.detail.header.status.closed");
     // The mapper guarantees nextChange is a Date on these two. The dayKey
     // fallback covers an ICU abbreviation we don't recognise: better the plain
     // copy than `weekdays.undefined`.
+    // `compact` (the business card, 10/12): same branch, shorter words. In a
+    // 2-column grid at 390 the full strings took 3 lines; Google Maps and
+    // Wolt list items say «opens Fri 6:30» / «pre-order» and leave the rest
+    // to the page. The header keeps the full sentence.
     case "orders_closed":
-      return withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
+      return compact
+        ? withDay("producer.detail.header.status.orders_closed_short", "producer.detail.header.status.closed")
+        : withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
     case "preorder":
-      return withDay("producer.detail.header.status.preorder", "producer.detail.header.status.preorder_no_time");
+      return compact
+        ? t("producer.detail.header.status.preorder_no_time")
+        : withDay("producer.detail.header.status.preorder", "producer.detail.header.status.preorder_no_time");
     case "preorder_no_time":
       return t("producer.detail.header.status.preorder_no_time");
     case "orders_open":

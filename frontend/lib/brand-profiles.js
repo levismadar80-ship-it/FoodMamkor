@@ -25,6 +25,13 @@ const BRAND_PROFILES = Object.freeze([
   { network: "threads", url: "https://www.threads.com/@meha_makor", footer: false },
   { network: "pinterest", url: "https://www.pinterest.com/mehamakor/", footer: false },
   { network: "youtube-channel", url: "https://www.youtube.com/channel/UCh8a2GIqOtUprieBd6Fxpgw", footer: false },
+  // 11/12: identity profiles agent scanners count (ora.ai «JSON-LD entity
+  // linking»: Wikipedia, Wikidata, LinkedIn, Crunchbase, GitHub). The GitHub
+  // org holds the public agent skill (mehamakor-il/skills); Wikidata item
+  // created 10/12; X handle reserved 10/12. sameAs only.
+  { network: "github", url: "https://github.com/mehamakor-il", footer: false },
+  { network: "wikidata", url: "https://www.wikidata.org/wiki/Q142448483", footer: false },
+  { network: "x", url: "https://x.com/mehamakor", footer: false },
 ]);
 
 export const BRAND_SAME_AS = BRAND_PROFILES.map((profile) => profile.url);

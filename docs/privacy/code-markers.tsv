@@ -181,6 +181,7 @@ host:www.sustainweb.org	none	a source link on an article
 host:www.threads.com	none	our own profile link (sameAs)
 host:www.tiktok.com	none	links
 host:www.w3.org	none	XML / SVG namespace, no request
+host:www.wikidata.org	none	our own profile link (sameAs)
 host:www.x.co.il	none	placeholder example
 host:www.youtube-nocookie.com	youtube	business video after a tap
 host:www.youtube.com	none	a link to a business's YouTube, opened by the user

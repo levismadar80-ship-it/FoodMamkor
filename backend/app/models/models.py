@@ -43,6 +43,7 @@ from app.data.cities import canonical_city
 # MEH-339: pure functions, no app imports — no cycle.
 from app.services.producer_video import video_dict
 from app.database import Base
+from app.models.producer_notifications import ProducerNotificationColumns
 
 # MEH-1823: Producer.active_offer applies the expiry rule in Israel time, the
 # same tz basis as the vacation_until validator. clock.py imports only
@@ -65,7 +66,7 @@ class City(Base):
     created_at = Column(DateTime, default=utc_now)
 
 
-class Producer(Base):
+class Producer(ProducerNotificationColumns, Base):
     __tablename__ = "producers"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -493,6 +494,7 @@ class Producer(Base):
     )
     # MEH-155: optional vacation end date — cleared automatically when past.
     vacation_until = Column(Date, nullable=True)
+    opening_date = Column(Date, nullable=True)  # MEH-4571 «נפתח בקרוב»
     # MEH-2697: when the OWNER last said her availability is still true —
     # tz-aware UTC. Written only by the owner (setting the state, or the
     # «עדיין נכון» confirm route in producer_me.py). NULL = never confirmed:
@@ -532,6 +534,11 @@ class Producer(Base):
     # delivery_areas.zone_name; services/delivery_zones.py is the one writer
     # and copies each zone's values onto its cities.
     delivery_zones = Column(JSONB, nullable=True)
+    # MEH-4271: customer-praise screenshots the business chose, shown under
+    # «עליי» with a fixed label. Ordered [{id, url, status, created_at}],
+    # status pending/approved/rejected, ≤ MAX_TESTIMONIAL_IMAGES (limits.py).
+    # Only `approved` is public; never a review, never in the rating (f1a3c5e7b9d2).
+    testimonial_images = Column(JSONB, nullable=True)
     # MEH-3511 (b4e6a8c0d2f3): «מגיע תוך 3–5 ימי עסקים» for the whole business
     # (zones override it), and a business-wide order minimum — a city row's
     # own min_order still wins. NULL = not stated, renders nothing.
@@ -556,6 +563,7 @@ class Producer(Base):
     # Precedence at the READERS is chunk B — chunk A stores and validates only.
     # Paired migration for the COLUMN: c4e81b7a2f96 (MEH-1889).
     special_hours = Column(JSONB, nullable=True)
+    extra_hours = Column(JSONB, nullable=True)  # MEH-4563 «More hours»
     # MEH-213: location mode. Two independent booleans (not an enum) because
     # a producer can have BOTH a physical store AND offer delivery.
     # CHECK constraint (has_physical_location OR offers_delivery) enforced in DB.
@@ -810,13 +818,6 @@ class Producer(Base):
     # migration a8d41c2e7f90. Sender: services/page_freshness.
     last_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     freshness_email_sent_at = Column(DateTime(timezone=True), nullable=True)
-    # MEH-3079: weekly summary email. opt_out is set by the signed unsubscribe
-    # link; sent_at is the idempotency stamp (skip if < 6 days old). Expand-only
-    # (ADR-007), migration 0cfa83f0f53e. Sender: services/weekly_owner_summary.
-    weekly_summary_opt_out = Column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
-    weekly_summary_sent_at = Column(DateTime(timezone=True), nullable=True)
 
     # MEH-1297: order_by position so categories[0] is deterministic (the
     # producer's primary/first-selected category), not an arbitrary row.
@@ -1429,6 +1430,7 @@ from app.models.engagement import (  # noqa: E402
     FavoriteAlert as FavoriteAlert,
     NewsletterSubscriber as NewsletterSubscriber,
     ProducerReview as ProducerReview,
+    ReviewPhoto as ReviewPhoto,
     Report as Report,
     SAVED_ITEM_TYPES as SAVED_ITEM_TYPES,
     SavedItem as SavedItem,

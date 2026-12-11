@@ -127,7 +127,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "delivery_zones.delivery_days delivery_zones.order_cutoff_day "
             "delivery_zones.order_cutoff_time delivery_zones.previous_name "
             "primary_contact_method vegan_scope vegetarian_scope "
-            "gluten_free_facility lactose_free_facility order_window images "
+            "gluten_free_facility lactose_free_facility order_window extra_hours images "
             "logo_url owner_photo_url website instagram facebook whatsapp_group "
             "external_order_form producer_license_number contact_name",
             "fixed values, cities, times, URLs (a swapped link pings the admin: "
@@ -433,6 +433,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     # ── reviews and reports ──────────────────────────────────────────────
     "POST /producers/{producer_id}/reviews": (
         d("ai_text", "body", "a review, public", REVIEW_CHECK),
+        d(
+            "not_content",
+            "photo_urls",
+            "URLs of the author's own uploads, each AI-checked by "
+            "POST /upload/review-photo (MEH-3034)",
+        ),
     ),
     "PUT /reviews/{review_id}/reply": (
         d("ai_text", "reply", "the business's public reply", REPLY_CHECK),
@@ -588,6 +594,23 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /upload/image": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/avatar": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/owner-photo": (d("gap", "<file>", IMAGES_GAP),),
+    "POST /upload/review-photo": (
+        d(
+            "ai_text",
+            "<file>",
+            "a review photo, public: the AI image check runs before it is kept "
+            "(MEH-3034)",
+            "app.services.review_photos.moderate_photo",
+        ),
+    ),
+    "POST /producers/me/testimonials": (
+        d(
+            "admin_review",
+            "<file>",
+            "MEH-4271: a praise screenshot shows nowhere until an admin approves "
+            "it in /admin/testimonials",
+        ),
+    ),
     "POST /upload/kashrut-cert": (
         d(
             "admin_review",
