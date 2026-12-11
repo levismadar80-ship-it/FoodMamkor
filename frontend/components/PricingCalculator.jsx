@@ -34,7 +34,7 @@ import PricingStep from "@/components/pricing/PricingStep";
 import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
 import PricingAiFill from "@/components/pricing/PricingAiFill";
-import { applyDraft, nowFrom } from "@/lib/pricing-draft";
+import { applyDraft, draftFields, nowFrom } from "@/lib/pricing-draft";
 import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
 
 const VAT_PCT = Math.round(VAT_RATE * 100);
@@ -116,7 +116,11 @@ export default function PricingCalculator({ copy }) {
   const [vat, setVat] = useState(false);
   // Fields the owner's text left out (PricingAiFill): their steps stay open.
   const [asked, setAsked] = useState(/** @type {string[]} */ ([]));
-  const set = (/** @type {string} */ name, /** @type {string} */ value) => setValues((v) => ({ ...v, [name]: value }));
+  // Fields she typed or a fill gave; the rest still hold the example, which
+  // the «ספרו במילים» answer must not read as hers.
+  const [own, setOwn] = useState(() => new Set(/** @type {string[]} */ ([])));
+  const addOwn = (/** @type {string[]} */ names) => setOwn((s) => new Set([...s, ...names]));
+  const set = (/** @type {string} */ name, /** @type {string} */ value) => { setValues((v) => ({ ...v, [name]: value })); addOwn([name]); };
   // A field that is not a number would count as 0 and show a price that is
   // silently too low, so the bar asks for the fix instead (MEH-4124 review).
   const visible = Object.keys(FIELD).filter((name) => (name !== "delivery" && name !== "quantity") || event);
@@ -125,13 +129,14 @@ export default function PricingCalculator({ copy }) {
   const emptyKey = invalid ? "fix_fields" : event ? "empty_event" : "empty";
   // Bumped on reset, so the fill box drops its «מילאנו / חסר לנו» lines too.
   const [round, setRound] = useState(0);
-  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setEvent(false); setVat(false); setAsked([]); setRound((r) => r + 1); };
+  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setOwn(new Set()); setEvent(false); setVat(false); setAsked([]); setRound((r) => r + 1); };
   const fillFromText = (/** @type {Record<string, unknown>} */ draft) => {
     const next = applyDraft(values, draft, PRICING_EXAMPLE);
     if (next.filled === 0) return null;
     // Applied to the values as they are now: a field typed while the text
     // was being read keeps what she typed unless the text gives it.
     setValues((v) => applyDraft(v, draft, PRICING_EXAMPLE).values);
+    addOwn(draftFields(draft));
     if (next.event !== null) setEvent(next.event);
     if (next.vat !== null) setVat(next.vat);
     setAsked(next.missing);
@@ -150,7 +155,7 @@ export default function PricingCalculator({ copy }) {
         onChange={(m) => setEvent(m === "event")}
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
-      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values)} />
+      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values, own)} />
       {event && <div className="mt-3"><PricingField name="quantity" values={values} set={set} t={t} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">

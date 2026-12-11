@@ -294,7 +294,7 @@
 | GET | `/organizers/{slug}` | anyone | 120 per 1 minute |
 | POST | `/page-freshness/confirm` | anyone | 20 per 1 hour |
 | GET | `/partner-stores` | anyone | 60 per 1 minute |
-| POST | `/pricing/ai-fill` | anyone | 300 per 1 day; 15 per 1 day; 5 per 1 hour |
+| POST | `/pricing/ai-fill` | anyone | 300 per 1 day; 60 per 1 day; 20 per 1 hour |
 | POST | `/pricing/ai-fill-image` | anyone | 40 per 1 day; 3 per 1 hour; 6 per 1 day |
 | POST | `/producer-access-request` | anyone (sign-in optional) | 10 per 1 day; 3 per 1 hour |
 | POST | `/producer-claim` | signed in | 10 per 1 hour |

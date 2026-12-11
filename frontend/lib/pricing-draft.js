@@ -66,17 +66,31 @@ function reverseKey(field) {
 }
 
 /**
+ * The calculator fields a draft gives a number for.
+ * @param {Record<string, unknown>} draft
+ * @returns {string[]}
+ */
+export function draftFields(draft) {
+  return Object.entries(DRAFT_FIELDS).filter(([key]) => typeof draft[key] === "number").map(([, field]) => field);
+}
+
+/**
  * The calculator's numbers as the server's `now` (draft keys): what a
- * question's answer may use. An empty or unreadable field is null.
+ * question's answer may use. An empty or unreadable field is null, and so is
+ * one that still holds the example's number she never typed or filled
+ * (10/12: an answer told her «המחשבון ממולא בערכים שלכם» over the jam-jar
+ * example). `own` absent = every field counts as hers.
  * @param {Record<string, string>} values
+ * @param {Set<string>} [own] fields she typed or a fill gave
  * @returns {Record<string, number | null>}
  */
-export function nowFrom(values) {
+export function nowFrom(values, own) {
   /** @type {Record<string, number | null>} */
   const now = {};
   for (const [key, field] of Object.entries(DRAFT_FIELDS)) {
     const n = parseCostInput(values[field]);
-    now[key] = String(values[field] ?? "").trim() === "" || Number.isNaN(n) ? null : n;
+    const empty = String(values[field] ?? "").trim() === "" || Number.isNaN(n);
+    now[key] = empty || (own && !own.has(field)) ? null : n;
   }
   return now;
 }
