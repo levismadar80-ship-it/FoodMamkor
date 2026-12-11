@@ -265,6 +265,9 @@ export function HomeProducersGrid({
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
   const sheetOnlyCount = tagChips.length;
+  // The applied-filter row below has nothing to show (it stays in the HTML,
+  // hidden, so a filtered first paint can hold its line: app/globals.css).
+  const tagRowEmpty = activeCategories.length === 0 && tagChips.length === 0;
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // since the row scrolls sideways on a phone and would clip it. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -458,9 +461,22 @@ export function HomeProducersGrid({
       {/* MEH-3080 (11/12): the category is a tag here again. The department
           chip row that marked it (07/12) left home with improvement 2, and a
           filter that arrives from a link must stay visible and removable. */}
-      {(activeCategories.length > 0 || tagChips.length > 0) && (
-        <div className="mb-6 flex flex-wrap items-center gap-2" aria-live="polite">
-          <span className="text-xs text-fg-muted">{t("home.producers.filter_prefix")}</span>
+      {/* MEH-3080 (review): the row is always in the server HTML. With no tag
+          it is hidden (app/globals.css), except on a first paint whose URL
+          carries a tag filter (html[data-home-filter-tags], set by the inline
+          gate before the grid is parsed): then it holds one line of pills
+          with an invisible stand-in, so the tags that arrive after hydration
+          fill a box that is already there and the skeleton under it does not
+          move (the shift MEH-3887 removed). */}
+      <div
+        className="mb-6 flex flex-wrap items-center gap-2"
+        aria-live="polite"
+        data-home-tag-row
+        data-home-tag-row-empty={tagRowEmpty || undefined}
+        data-testid="home-applied-filters"
+      >
+          {/* No label over an empty set (5-state rule): the stand-in alone holds the line. */}
+          {!tagRowEmpty && <span className="text-xs text-fg-muted">{t("home.producers.filter_prefix")}</span>}
           {/* MEH-2130: each active attribute is now a REMOVABLE tag, matching
               /producers (ProducersClient.jsx) and /map (useMapFilters
               activeFilterTags) — one applied-filter pattern across all three
@@ -509,8 +525,20 @@ export function HomeProducersGrid({
                 {chip.label}
               </Pressable>
           ))}
-        </div>
-      )}
+          {tagRowEmpty && (
+            // The stand-in: a tag's own box (the same classes as the tag above,
+            // HomeDiscoverySeam.test.jsx holds them equal), so the reserved
+            // line is exactly one tag tall. Never seen, never read.
+            <span
+              aria-hidden="true"
+              data-testid="home-tag-row-standin"
+              className="invisible inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
+            >
+              <span className="text-2xs font-bold">×</span>
+              {"\u00A0"}
+            </span>
+          )}
+      </div>
 
       {/* MEH-1269: dismissible location-filter chip (geo "קרוב אליי" or an
           explicit city choice). Self-hides when no location filter is active.

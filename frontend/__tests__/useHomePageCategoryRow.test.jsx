@@ -126,7 +126,9 @@ describe("MEH-3080 — a category filter of the home grid, from the URL", () => 
     await waitFor(() => expect(lastProducerParams()?.category).toEqual(["5"]));
     expect(new URLSearchParams(window.location.search).getAll("category")).toEqual(["5"]);
     expect(result.current.filters.category).toEqual(["5"]);
-    expect(trackEvent).toHaveBeenLastCalledWith("home_category_filter", { category: ["5"], source: "tag" });
+    // A removal is its own event: home_category_filter counts tile picks only.
+    expect(trackEvent).toHaveBeenLastCalledWith("home_category_removed", { category: "4", remaining: ["5"] });
+    expect(trackEvent).not.toHaveBeenCalledWith("home_category_filter", expect.anything());
   });
 
   it("a city and its day survive a tag ✕", async () => {

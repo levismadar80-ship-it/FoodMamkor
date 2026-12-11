@@ -9,7 +9,8 @@ consumer_signup_submitted	a customer submitted the sign-up form
 contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user)
 customer_question_not_relevant	an owner hid a customer question on the dashboard and picked why it does not fit (the question id and the reason only)
 delivery_days_filter	the delivery-days filter was used, on the home page or the business list
-home_category_filter	a category was picked on the home page
+home_category_filter	a category tile was tapped on the home page (source "tile"; the tap opens the category page or the filtered list)
+home_category_removed	a category tag's ✕ was tapped on the home page, removing that category from the filter (the removed id and the ids left)
 home_chip_navigate	a home-page chip that leads to the business list was tapped
 home_chip_toggle	a home-page filter chip was switched on or off
 ios_viewport_drift	diagnostic: the iPhone viewport shifted after load (once per page load, with the readings)

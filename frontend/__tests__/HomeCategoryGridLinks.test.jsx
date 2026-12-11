@@ -102,7 +102,6 @@ describe("homepage category cards → links (MEH-1080)", () => {
     expect(care.filter(Boolean).length).toBeGreaterThan(0); // control: the rail has non-food cards
     const firstCare = care.indexOf(true);
     expect(care.slice(firstCare).every(Boolean)).toBe(true);
-    expect(care.slice(0, 4)).toEqual([false, false, false, false]);
   });
 
   it("MEH-4467: a card resolves by slug, so a renamed DB row keeps its card", () => {

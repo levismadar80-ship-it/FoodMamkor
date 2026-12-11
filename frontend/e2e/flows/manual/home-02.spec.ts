@@ -8,6 +8,8 @@ import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse,
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
+import { categoryPageSlugs } from "../../../lib/home-categories.js";
+import { REGION_PAGE_MIN } from "../../../lib/region-pages.js";
 import {
   FIRST_PAINT,
   scope,
@@ -386,6 +388,55 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › category cards — caption strip + hover zoom (MEH-1224)", () => {
   const catCards = (page: Page) => scope(page).getByTestId("home-category-card");
+  // The tiles render in CARDS order (lib/home-categories.js CATEGORY_CARDS).
+  const tileOf = (page: Page, slug: string) => catCards(page).nth(CARDS.findIndex((c) => c.slug === slug));
+  // A resolved tile is a link in one of the two forms below; the gate before a
+  // measurement only needs it resolved. Which form each tile takes is asserted
+  // exactly by the MEH-3080 test right below.
+  const RESOLVED = /^\/(en\/)?producers(\/[a-z-]+|\?category=\d+)$/;
+
+  // MEH-3080 — a tile with a clean category page (REGION_PAGE_MIN businesses
+  //   or more, the page's own 404 gate) links to /producers/<slug>; one with
+  //   fewer links to /producers?category=<id>, which always answers. The server
+  //   counts over its own unfiltered GET /producers, which page.route cannot
+  //   reach (_home-shared.ts header), so this reads the same catalog past the
+  //   intercept and holds each side to its premise.
+  test("a tile opens the clean category page when it has one, the filtered list otherwise (MEH-3080)", async ({ page }) => {
+    await consent(page);
+    await stubTiles(page);
+    await mockApi(page);
+    let catalog: { producers: unknown; categories: Array<{ id: number | string; slug?: string | null }> } | null = null;
+    try {
+      const [p, c] = await Promise.all([page.request.get("/api/producers"), page.request.get("/api/categories")]);
+      if (p.ok() && c.ok()) catalog = { producers: await p.json(), categories: await c.json() };
+    } catch {
+      catalog = null; // no backend at all
+    }
+    test.skip(
+      !catalog,
+      "no backend: the server read no catalog, so every tile takes the query form (HomeCategoryGridLinks.test.jsx)",
+    );
+    const { producers, categories } = catalog!;
+    const pages = categoryPageSlugs(producers as never, categories) ?? [];
+    // «לחמים ואפייה» has its page on every e2e target: the PR seed alone gives
+    // it eight approved businesses (seed_data, seed_demo_producers,
+    // seed_demo_business, seed_order_journey_demo, seed_delivery_days_demo).
+    const WITH_PAGE = "bread";
+    if (!pages.includes(WITH_PAGE))
+      throw new Error(`premise: «${WITH_PAGE}» must have ${REGION_PAGE_MIN}+ businesses on this backend (a seed change?)`);
+    const withoutPage = CARDS.find((c) => !pages.includes(c.slug) && categories.some((x) => x.slug === c.slug));
+    if (!withoutPage)
+      throw new Error(`premise: one tile category must have fewer than ${REGION_PAGE_MIN} businesses on this backend`);
+    const id = categories.find((x) => x.slug === withoutPage.slug)!.id;
+
+    await gotoHome(page);
+    await expect(catCards(page)).toHaveCount(CARDS.length, FIRST_PAINT);
+    await expect(tileOf(page, WITH_PAGE)).toHaveAttribute("href", /^\/(en\/)?producers\/bread$/, FIRST_PAINT);
+    await expect(tileOf(page, withoutPage.slug)).toHaveAttribute(
+      "href",
+      new RegExp(`^/(en/)?producers\\?category=${id}$`),
+    );
+  });
 
   // MT:1224:1 — the name sits BELOW the photo, and no text is painted over
   //   the image. Asserted geometrically (caption box entirely below the image
@@ -402,7 +453,7 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     // id is an inert <div>, a resolved one a <Link> to /producers/<slug> or
     // /producers?category=<id>, MEH-3080), which DETACHES the first
     // render's nodes. Gate on the resolved form before measuring anything.
-    await expect(catCards(page).first()).toHaveAttribute("href", /\/producers(\/|\?category=)/, FIRST_PAINT);
+    await expect(catCards(page).first()).toHaveAttribute("href", RESOLVED, FIRST_PAINT);
     const card = catCards(page).first();
     await card.scrollIntoViewIfNeeded();
     // Both rects in ONE evaluate: the card enters on a `whileInView` y-slide, so
@@ -429,7 +480,7 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(catCards(page).first()).toHaveAttribute("href", /\/producers(\/|\?category=)/, FIRST_PAINT);
+    await expect(catCards(page).first()).toHaveAttribute("href", RESOLVED, FIRST_PAINT);
     const card = catCards(page).first();
     const img = card.getByTestId("home-category-image");
     await card.scrollIntoViewIfNeeded();
@@ -453,7 +504,7 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(catCards(page).first()).toHaveAttribute("href", /\/producers(\/|\?category=)/, FIRST_PAINT);
+    await expect(catCards(page).first()).toHaveAttribute("href", RESOLVED, FIRST_PAINT);
     const card = catCards(page).first();
     const img = card.getByTestId("home-category-image");
     await card.scrollIntoViewIfNeeded();

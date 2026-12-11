@@ -1050,8 +1050,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   /** @param {string} id one category's tag ✕ drops that id and keeps the rest. */
   const handleRemoveCategory = (id) => {
     const ids = filters.category.filter((c) => c !== String(id));
-    // The event the department row sent on every change (MEH-3080), kept.
-    trackEvent("home_category_filter", { category: ids, source: "tag" });
+    // A removal is its own event, so home_category_filter counts picks only (MEH-3080).
+    trackEvent("home_category_removed", { category: String(id), remaining: ids });
     applyCategory(ids);
   };
   const handleClearCategory = () => applyCategory([]);
