@@ -41,7 +41,6 @@ vi.mock("@/components/LocationBanner", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/home/HomeHolidayShelf", () => ({ default: () => null }));
 vi.mock("@/components/FridayDeliveryStrip", () => ({ default: () => null }));
 vi.mock("@/components/BackToTop", () => ({ default: () => null }));
-vi.mock("@/components/HomepageMiniMapSkeleton", () => ({ default: () => null }));
 // MEH-2859: the events-only preview became the four-type HomeWhatsOn strip.
 // MEH-4110: a marker that prints the seed it was handed (see the last block).
 vi.mock("@/components/HomeWhatsOn", () => ({
