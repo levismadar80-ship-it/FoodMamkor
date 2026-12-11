@@ -28,6 +28,7 @@ from app.models import (
 import logging
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.search_terms import search_terms_summary  # MEH-4613
+from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.producer_insights import (
     agent_appearances,
     group_buy_joins,
@@ -71,6 +72,8 @@ def producer_analytics(
       - search_terms (MEH-4613): {this_month, last_month: [{term, shown,
         clicked, contacted} | {term, rare: true}]} what site searches showed
         the business, and how many of those went on to open and contact it
+      - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the
+        business that its card leaves empty (agent_gaps.GAP_KEYS order)
       - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
         headline metrics — the same length immediately before each window
       - follower_count + new_followers_this_week
@@ -315,6 +318,7 @@ def producer_analytics(
         "traffic_sources": traffic_sources(db, pid),  # MEH-4609
         "agent_appearances": agent_appearances(db, pid),  # MEH-4610
         "search_terms": search_terms_summary(db, pid),  # MEH-4613
+        "agent_gaps": agent_gaps(db, pid),  # MEH-4616
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),

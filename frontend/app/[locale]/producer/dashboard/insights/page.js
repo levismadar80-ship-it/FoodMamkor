@@ -41,6 +41,7 @@ import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
 import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
+import AiGapsCard from "@/components/producer/AiGapsCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -211,6 +212,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
     traffic_sources,
     agent_appearances,
     search_terms,
+    agent_gaps,
     // Absent on an older payload → the line stays hidden.
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
@@ -292,6 +294,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           used to show alone. */}
       <TrafficSourcesCard sources={traffic_sources} period={period} />
       <AiAppearancesCard appearances={agent_appearances} period={period} />
+      <AiGapsCard gaps={agent_gaps} opened={agent_appearances?.last_30d?.opened ?? 0} />
       <SearchTermsCard terms={search_terms} />
 
       {/* Row 2: static cards (followers, reviews) */}
