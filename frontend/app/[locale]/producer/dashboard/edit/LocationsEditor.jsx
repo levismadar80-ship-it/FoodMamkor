@@ -36,6 +36,7 @@ import { useTranslations } from "next-intl";
 import LocationHoursField from "./LocationHoursField";
 // MEH-3512: pickup days + own order cutoff, as fields.
 import PickupScheduleField from "./PickupScheduleField";
+import PlaceFeaturesField from "./PlaceFeaturesField"; // MEH-4478
 import {
   CaretDown,
   CheckCircle,
@@ -53,7 +54,8 @@ import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
-const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch"]);
+// MEH-4423: last_market_stand (409 on deleting the only stand of a stand-only business).
+const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch", "last_market_stand"]);
 import { showToast } from "@/lib/toast";
 import { LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
@@ -110,6 +112,8 @@ const EMPTY_FORM = {
   phone: "",
   // MEH-3593: «הוראות איסוף» for this point.
   pickup_note: "",
+  // MEH-4478: what a visitor finds here.
+  place_features: [],
   location_precision: "exact",
   is_primary: false,
   // MEH-3512
@@ -135,6 +139,9 @@ function buildPayload(form) {
     phone: str(form.phone),
     // MEH-3593: null clears it (the server stores "" as NULL too).
     pickup_note: str(form.pickup_note),
+    // MEH-4478: [] clears. A home point (approximate) shows no picker, and
+    // sends [] so a point switched to «משוער» drops what it had.
+    place_features: form.location_precision === "exact" ? form.place_features || [] : [],
     location_precision: form.location_precision,
     is_primary: !!form.is_primary,
     // MEH-3512: a branch has no pickup schedule — sent empty so switching a
@@ -176,6 +183,7 @@ function toEditForm(loc) {
     opening_hours: loc.opening_hours || "",
     phone: loc.phone || "",
     pickup_note: loc.pickup_note || "",
+    place_features: loc.place_features || [], // MEH-4478
     location_precision: loc.location_precision || "exact",
     is_primary: !!loc.is_primary,
     pickup_days: loc.pickup_days || [],
@@ -1110,6 +1118,16 @@ function LocationForm({
           ) : null}
         </div>
       </details>
+
+      {/* MEH-4478: what a visitor finds here, outside the «more details»
+          disclosure so a restaurant sees it. Not for a home point (approximate):
+          it is not a place people sit in. */}
+      {form.location_precision === "exact" && (
+        <PlaceFeaturesField
+          value={form.place_features || []}
+          onChange={(next) => setForm((f) => ({ ...f, place_features: next }))}
+        />
+      )}
 
       {/* MEH-1563: raw coordinates are an escape hatch, not a required field —
           collapsed by default so the form no longer opens on two unexplained

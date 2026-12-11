@@ -78,8 +78,12 @@ from app.models.billing import (
     BusinessBilling,
 )
 
+# MEH-4568: own module, registered here for the same reason as billing.
+from app.models.holiday_hours import HolidayHoursReminder
+
 __all__ = [
     "BillableEvent",
+    "HolidayHoursReminder",
     "BusinessBilling",
     "BILLING_STATES",
     "BILLABLE_KINDS",

@@ -526,6 +526,10 @@ class ProducerLocation(Base):
     # the address, not on a bag or an order, so every pickup here reads one
     # text. NULL = none; the schema stores "" as NULL.
     pickup_note = Column(Text, nullable=True)
+    # MEH-4478: what a visitor finds here (seating, takeaway, accessibility…),
+    # declared by the business. Closed list app.constants.PLACE_FEATURES,
+    # enforced by the schema. NULL / [] = nothing declared.
+    place_features: Column[list[str]] = Column(ARRAY(String(30)), nullable=True)
     # MEH-3703: the weekly surprise-bag routine at this point — weekdays,
     # window, qty, price, paused, skipped dates. Its shape is
     # schemas/rescue_schedule.py RescueScheduleStored; services/rescue_schedule.py publishes

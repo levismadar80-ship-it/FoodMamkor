@@ -40,6 +40,12 @@ ADMIN_TOOLS = {
     "search_leads",
     "list_audit_log",
     "get_admin_stats",
+    # chunk 3a (tests/test_admin_mcp_writes.py)
+    "admin_create_lead",
+    "admin_update_lead",
+    "admin_create_prefill_link",
+    "admin_create_draft_business",
+    "admin_update_draft_business",
 }
 
 
@@ -311,8 +317,12 @@ def test_the_check_tells_the_page_it_is_an_admin_connection(client, admin_on):
     resp = client.post("/oauth/authorize/check", json=_params(client_id, _pkce()[1]))
     assert resp.json()["ok"] is True
     assert resp.json()["audience"] == "admin"
-    # admin:write joins with the write tools (chunk 3).
     assert resp.json()["scopes"] == ["admin:read"]
+    # An app that names no scope is offered both (chunk 3a write tools).
+    asked_none = _params(client_id, _pkce()[1])
+    del asked_none["scope"]
+    resp = client.post("/oauth/authorize/check", json=asked_none)
+    assert resp.json()["scopes"] == ["admin:read", "admin:write"]
 
 
 def test_no_token_gets_a_401_naming_the_admin_metadata(client, admin_on):
@@ -320,7 +330,7 @@ def test_no_token_gets_a_401_naming_the_admin_metadata(client, admin_on):
     assert resp.status_code == 401
     header = resp.headers["www-authenticate"]
     assert "/.well-known/oauth-protected-resource/api/mcp/admin" in header
-    assert 'scope="admin:read"' in header
+    assert 'scope="admin:read admin:write"' in header
     prm = client.get("/.well-known/oauth-protected-resource/api/mcp/admin").json()
     assert prm["resource"] == oauth_server.resource_url(oauth_server.ADMIN)
 
@@ -609,11 +619,17 @@ def test_the_read_scope_is_required(client, db, admin_on):
     assert result["isError"] is True
 
 
-def test_no_tool_writes_anything(client, db, admin_on):
-    # Chunk 2 is read-only: every tool says so, and no tool changes a row.
+def test_the_read_tools_write_nothing(client, db, admin_on):
+    # The chunk-2 tools say they are read-only, and a call changes no row.
+    from app.services.mcp_admin_tools import TOOLS as READ_TOOLS
+
     _, tokens = _connect_admin(client, _admin(db))
     tools = _mcp(client, tokens["access_token"]).json()["result"]["tools"]
-    assert all(t["annotations"]["readOnlyHint"] is True for t in tools)
+    read_names = {t["name"] for t in READ_TOOLS}
+    assert read_names and read_names < {t["name"] for t in tools}
+    assert all(
+        t["annotations"]["readOnlyHint"] is True for t in tools if t["name"] in read_names
+    )
     before = db.query(Producer).count()
     _call(client, tokens["access_token"], "get_admin_stats")
     assert db.query(Producer).count() == before
@@ -622,7 +638,7 @@ def test_no_tool_writes_anything(client, db, admin_on):
 def test_admin_tool_names_do_not_reuse_another_servers_names():
     # OUTPUT_DOCS is one map keyed by tool name: an admin tool named like a
     # public or owner tool would overwrite that tool's field descriptions.
-    from app.services.mcp_admin_tools import TOOLS as ADMIN
+    from app.services.mcp_admin_tools import ADMIN_SERVER
     from app.services.mcp_customer_tools import CUSTOMER_SERVER
     from app.services.mcp_owner_tools import OWNER_SERVER
     from app.services.mcp_protocol import PUBLIC_SERVER
@@ -632,4 +648,4 @@ def test_admin_tool_names_do_not_reuse_another_servers_names():
         for server in (PUBLIC_SERVER, OWNER_SERVER, CUSTOMER_SERVER)
         for t in server.tools
     }
-    assert {t["name"] for t in ADMIN} & others == set()
+    assert {t["name"] for t in ADMIN_SERVER.tools} & others == set()

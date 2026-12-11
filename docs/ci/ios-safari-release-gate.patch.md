@@ -11,7 +11,7 @@ write `.github/workflows/**`). sha256 of the prepared file:
 
 What changes and why: [ios-safari-check.patch.md](./ios-safari-check.patch.md)
 §5b. In short: `pull_request` to `main` instead of the Monday cron, runs in
-private mode too, gate mode on PRs (one device, about 12 minutes), staging
+private mode too, gate mode on PRs (one device, no example.com baseline, about 11 minutes of sessions within a 12-minute budget; 11/12: a warm-up launch, and a launch silent for 45 s is cut and retried), staging
 reached with the bypass secret in a request header of the host app.
 
 After the paste, in the same PR:

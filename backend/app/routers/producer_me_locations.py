@@ -74,6 +74,46 @@ def _get_owned_location(
     return loc
 
 
+# MEH-4423 (T9): a business whose only way to reach customers is a market
+# stand keeps at least one stand. The copy lives in
+# settings.locations.errors.last_market_stand; `message` is the fallback.
+LAST_MARKET_STAND_DETAIL = {
+    "code": "last_market_stand",
+    "message": "זה הדוכן היחיד של העסק. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
+    "params": {},
+}
+
+
+def _reject_last_market_stand(
+    db: Session, producer_id: UUID, loc: ProducerLocation
+) -> None:
+    """409 when `loc` is the last market stand of a stand-only business (no
+    place, no delivery, no partner store): the page would be left with no way
+    to reach it, and the submit gate would turn red behind her back."""
+    if loc.kind != "market_stand":
+        return
+    producer = db.get(Producer, producer_id)
+    if producer is None or not producer.sells_at_markets:
+        return
+    if (
+        producer.has_physical_location
+        or producer.offers_delivery
+        or (producer.partner_stores or [])
+    ):
+        return
+    other_stand = (
+        db.query(ProducerLocation.id)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.kind == "market_stand",
+            ProducerLocation.id != loc.id,
+        )
+        .first()
+    )
+    if other_stand is None:
+        raise HTTPException(status_code=409, detail=LAST_MARKET_STAND_DETAIL)
+
+
 SAME_CITY_NEEDS_LABEL_CODE = "location_same_city_needs_label"
 
 # Transition-safety string ONLY. Any client that still reads a bare-string
@@ -491,6 +531,10 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
             exclude_id=loc.id,  # type: ignore[arg-type]
         )
 
+    # MEH-4423: re-kinding the last stand away is the same loss as deleting it.
+    if patch.get("kind", loc.kind) != "market_stand":
+        _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]
+
     want_primary = patch.pop("is_primary", None)
     for field, value in patch.items():
         setattr(loc, field, value)
@@ -578,6 +622,7 @@ def delete_my_location(
     # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
 
     # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
     # location becomes primary — the OWNER chooses. This used to promote the

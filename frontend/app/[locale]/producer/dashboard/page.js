@@ -24,6 +24,7 @@ import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
+import HolidayHoursRow from "@/components/producer/HolidayHoursRow"; // MEH-4568
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import SupportContactSheet from "@/components/SupportContactSheet";
 import { useOwnerWelcome } from "@/hooks/useWhatsNew";
@@ -811,6 +812,9 @@ export default function ProducerDashboardPage() {
           </div>
         );
       })()}
+
+      {/* MEH-4568: «{חג}: אתם פתוחים כרגיל?», right after the holiday hint. */}
+      {!isOrganizer && <HolidayHoursRow />}
 
       {/* MEH-2882 PR 1 (placement audit 2026-11): the QR card and «ערכת
           שיתוף» are one-time / occasional jobs, so they live in «כלים» →

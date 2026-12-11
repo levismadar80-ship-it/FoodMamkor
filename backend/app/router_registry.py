@@ -97,6 +97,7 @@ from app.routers import (
     producers,
     registrations,
     page_freshness,
+    holiday_hours,  # MEH-4568
     report_info,
     reports,
     reviews,
@@ -162,6 +163,8 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(owner_email_unsubscribe.router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
+    # MEH-4568: the pre-holiday hours question (dashboard row + email link).
+    app.include_router(holiday_hours.router)
 
 
 def _include_search(app: FastAPI) -> None:

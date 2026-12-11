@@ -419,6 +419,7 @@ EXEMPT_TABLES = {
     "oauth_grants": "owner MCP connections of an AI app — created only when an owner approves on the consent page; tokens are stored as hashes, so a seeded row could never be used",
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",
     "email_events": "MEH-3839 delivery events — written only by the signed Resend webhook at runtime; nothing for a seed to show",
+    "holiday_hours_reminders": "MEH-4568 pre-holiday hours reminder — one row per business per holiday season, written only by the reminder job when it sends and by the owner's answer on the signed link; a seeded row would mark a demo business as already reminded",
     "delivery_waitlist": "MEH-2618 «תודיעו לי כשתגיעו» entries — written only by a visitor's own form submit, like favorites clicks; the demo seed has no visitors",
     # `cities` is EMPTY after a full local seed — measured, not assumed. It is
     # owned by backend/scripts/seed_cities.py, not by seed_data.py, so it is

@@ -265,6 +265,12 @@ holiday_campaigns.send_at	not-personal	the site's own campaign text and schedule
 holiday_campaigns.sent_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.status	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.subject	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_hours_reminders.created_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.opted_out_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.producer_id	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.season	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.sent_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.updated_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
 home_product_ratings.click_id	ugc	a rating of a neighbour's home product
 home_product_ratings.comment	ugc	a rating of a neighbour's home product
 home_product_ratings.created_at	ugc	a rating of a neighbour's home product
@@ -401,6 +407,7 @@ producer_locations.order_cutoff_time	business	a business's branch or pickup poin
 producer_locations.phone	business	a business's branch or pickup point
 producer_locations.pickup_days	business	a business's branch or pickup point
 producer_locations.pickup_note	business	a business's branch or pickup point
+producer_locations.place_features	business	a business's branch or pickup point
 producer_locations.producer_id	business	a business's branch or pickup point
 producer_locations.rescue_schedule	business	a business's branch or pickup point
 producer_locations.updated_at	business	a business's branch or pickup point
@@ -534,6 +541,7 @@ producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
+producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page
@@ -546,6 +554,7 @@ producers.email_followup_5_sent_at	business	a business page
 producers.email_pending_nudge_sent_at	business	a business page
 producers.established_year	business	a business page
 producers.external_order_form	business	a business page
+producers.reservation_url	business	a business page
 producers.facebook	business	a business page
 producers.farmer_declaration_version	business	a business page
 producers.farmer_declared_at	business	a business page

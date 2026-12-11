@@ -94,6 +94,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",
@@ -163,6 +164,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",
@@ -182,6 +184,7 @@ export const ROUTE_NAMESPACES = {
   "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "product_price", "registration", "report"],
   "favorites": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
+  "holiday-hours/confirm": ["page_freshness"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["category_names", "common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
@@ -217,6 +220,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",
@@ -238,8 +242,8 @@ export const ROUTE_NAMESPACES = {
   "producers/holiday": ["holidays"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "search", "whats_this"],
   "register": ["auth", "forms"],
-  "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search", "social_consent"],
-  "register/producer": ["badges", "category_names", "map", "map_category_chips", "search", "social_consent"],
+  "register/organizer": ["badges", "category_names", "map", "map_category_chips", "market_stands", "search", "social_consent"],
+  "register/producer": ["badges", "category_names", "map", "map_category_chips", "market_stands", "search", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["common", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map_category_chips", "process", "rescue", "search"],
   "rescue/[offerId]": ["badges", "category_names", "directory", "map", "prepay", "settings"],
@@ -273,6 +277,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",

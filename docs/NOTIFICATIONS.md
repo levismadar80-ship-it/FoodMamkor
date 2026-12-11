@@ -8,11 +8,11 @@
 
 **מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד. **MEH-4188:** במקום מייל, כל פרסום אוטומטי (יצירה ועריכה) מוסיף שורה אחת לסיכום הבוקר של 08:00, תחת «פורסמו אוטומטית (אושרו ב-AI)», עם קישור ל-`/admin/recipes` או `/admin/experiences`.
 
-**מה בית עסק יכול להפסיק (בדיקת ההתראות, 10/12/2026):** כל מייל לא-תפעולי לבית עסק עובר דרך `backend/app/services/owner_email_prefs.py`, ושם הטבלה `CATALOG` אומרת לאיזו קטגוריה הוא שייך. שלוש קטגוריות, כמו ב-Google Business Profile: `tips` (סדרת הקליטה, תזכורות להשלמת ההרשמה), `info_reminders` (העדכון החודשי), `customer_activity` (ביקורת חדשה). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`). כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» לקטגוריה שלו. מה שלא בטבלה הוא תפעולי ואין לו כיבוי (הזמנה, הרשמה, אישור או דחייה, חשבון), כמו ב-Airbnb. **מייל לא-תפעולי חדש לבית עסק:** מוסיפים אותו ל-`CATALOG`, קוראים ל-`send_block_reason` לפני השליחה ומוסיפים את `stop_footer` לגוף ולכותרות. תזכורת שעוברת בשבת או בחג מחכה ליום החול הבא; טיפים ועדכון חודשי גם לא יוצאים כשבית העסק כבר קיבל מייל לא-תפעולי ב-20 השעות האחרונות.
+**מה בית עסק יכול להפסיק (בדיקת ההתראות, 10/12/2026):** כל מייל לא-תפעולי לבית עסק עובר דרך `backend/app/services/owner_email_prefs.py`, ושם הטבלה `CATALOG` אומרת לאיזו קטגוריה הוא שייך. שלוש קטגוריות, כמו ב-Google Business Profile: `tips` (סדרת הקליטה, תזכורות להשלמת ההרשמה), `info_reminders` (העדכון החודשי, והשאלה על שעות הפעילות לפני חג), `customer_activity` (ביקורת חדשה). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`). כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» לקטגוריה שלו. מה שלא בטבלה הוא תפעולי ואין לו כיבוי (הזמנה, הרשמה, אישור או דחייה, חשבון), כמו ב-Airbnb. **מייל לא-תפעולי חדש לבית עסק:** מוסיפים אותו ל-`CATALOG`, קוראים ל-`send_block_reason` לפני השליחה ומוסיפים את `stop_footer` לגוף ולכותרות. תזכורת שעוברת בשבת או בחג מחכה ליום החול הבא; טיפים ועדכון חודשי גם לא יוצאים כשבית העסק כבר קיבל מייל לא-תפעולי ב-20 השעות האחרונות.
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-104 send sites · 101 on a single channel.
+105 send sites · 102 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -90,6 +90,7 @@
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
 | `services/holiday_campaigns.py` | `_send_one` | מייל | בלי שורת עסק |
+| `services/holiday_hours.py` | `send_holiday_hours_emails` | מייל | בעלת העסק |
 | `services/image_mirror.py` | `check_bucket_size` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |

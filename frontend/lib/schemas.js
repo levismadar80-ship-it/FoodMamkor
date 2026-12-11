@@ -210,6 +210,8 @@ export const ProducerListSchema = z.object({
     // drop a whole producer from the all-or-nothing parse.
     opening_hours: z.string().nullable().optional(),
     phone: z.string().nullable().optional(),
+    // MEH-4478: what a visitor finds at the place (closed list).
+    place_features: z.array(z.string()).nullable().optional(),
     // MEH-3512: a pickup point's days and own order cutoff. The seventh
     // instance of the strip above — caught by the QA screenshots, not by the
     // unit tests, which render PickupSchedule with unparsed objects.
@@ -383,6 +385,7 @@ export const ProducerListSchema = z.object({
   delivery_nationwide: z.boolean().nullable().optional(),
   offers_delivery: z.boolean().nullable().optional(),        // → "משלוחים בלבד" pill, ProducerCard.jsx:356
   partner_stores: z.array(z.string()).nullable().optional(), // → MEH-3977 «נמכר בחנויות» tag, MapProducerCard.jsx
+  sells_at_markets: z.boolean().nullable().optional(),       // → MEH-4423 «דוכן בשוק»; the stands are producer_locations rows
   // NOT read by ProducerCard today, so the card-derived guard below cannot
   // reach it — declared on the backend contract instead (ProducerListOut,
   // schemas.py:1725). MEH-1711's card kashrut label resolves from this array
@@ -435,6 +438,7 @@ export const ProducerListSchema = z.object({
         .object({
           ranges: z.array(OrderWindowRange),
           note: z.string().nullable().optional(),
+          as_usual: z.boolean().optional(), // MEH-4568
         })
         .nullable(),
     )
@@ -517,6 +521,8 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
   external_order_form: z.string().nullable().optional(),
+  // MEH-4564: the table-booking link (contact channel "reservation").
+  reservation_url: z.string().nullable().optional(),
   // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
   // here rather than baselined in KNOWN_UNDECLARED because z.object STRIPS
   // undeclared keys -- an omission would delete the flag from every parsed
@@ -644,6 +650,13 @@ export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) =>
 // description, image_url) + lib/seo.js buildEventJsonLd (:458-529 — id,
 // event_date, event_time, end_time, location, city, lat, lng, producer_name,
 // producer_id, price, registration_url, owner_kind, owner_slug).
+// MEH-4568: GET /producers/me/holiday-hours — the dashboard row's question
+// (null when there is nothing to ask; the row parses and shows nothing then).
+export const HolidayHoursQuestion = z.object({
+  season: z.enum(["tishrei", "pesach", "shavuot"]),
+  days: z.array(z.object({ date: z.string(), holiday: z.string() })),
+});
+
 export const EventMetadataSchema = z.object({
   id: z.union([z.string(), z.number()]),
   title: z.string(),
@@ -805,4 +818,6 @@ export const LocationInputSchema = z.object({
   order_cutoff_time: z.string().nullable().optional(),
   // MEH-3593: the server enforces ≥ 3 letters and one line (Hebrew 422).
   pickup_note: z.string().trim().max(200).nullable().optional(),
+  // MEH-4478: the server keeps only keys of its closed list (Hebrew 422).
+  place_features: z.array(z.string()).max(8).optional(),
 });

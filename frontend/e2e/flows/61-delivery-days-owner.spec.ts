@@ -55,12 +55,13 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
       // (seeded through the API), «הכרמל» uses the shared delivery hours.
       // The hours card is in the «הגדרות» panel and folds once ordering is set
       // up (this business is), so a role query sees its checkboxes only after
-      // both are opened.
+      // both are opened. MEH-4467: the zones list folds too, and starts open
+      // here only because «הקריות» has hours of its own.
       const zone = (name: string) => board.getByTestId("order-windows-zone").filter({ hasText: name });
       await expect(board.getByTestId("order-windows-zone")).toHaveCount(2);
       await board.getByTestId("orders-section-tab-settings").click();
       const hours = board.getByTestId("order-windows");
-      await hours.locator("summary").click();
+      await hours.locator(":scope > summary").click();
       await expect(hours).toHaveAttribute("open", "");
       await expect(zone(ZONE_KRAYOT.name).getByRole("checkbox")).toBeChecked();
       await expect(zone(ZONE_CARMEL.name).getByRole("checkbox")).not.toBeChecked();

@@ -32,6 +32,7 @@ erDiagram
     producers ||--o{ oauth_grants : "AI apps the owner connected (owner MCP)"
     users ||--o{ oauth_grants : "the owner who approved"
     users ||--o{ holiday_campaigns : "approved (MEH-4210)"
+    producers ||--o| holiday_hours_reminders : "holiday hours reminder (MEH-4568)"
     producers ||--o| products : "features (top_product_id, ON DELETE SET NULL — MEH-2137)"
     producers ||--o{ delivery_areas : "delivers_to"
     producers ||--o{ producer_offers : "declares (max 1 ACTIVE)"
@@ -107,6 +108,7 @@ erDiagram
         string_array cuisine_styles "MEH-4368: up to 3 codes from app/cuisine_styles.py; ?cuisine="
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
+        string reservation_url "nullable — MEH-4564, VARCHAR(500) — table-booking link"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"
         text risk_reasoning "nullable — one-sentence Hebrew explanation, truncated to 500 chars"
         timestamp declared_at "nullable — MEH-759, tz-aware; binding tier-2 declaration timestamp"
@@ -840,6 +842,12 @@ erDiagram
 > widened to `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`,
 > so a business sold only through other stores is storable. New column, no new table.
 
+> **MEH-4423 market stand (migration `654539e3d1c9`):** `producers.sells_at_markets`
+> (`BOOLEAN NOT NULL DEFAULT false`) — the business sells at a market stand; the
+> stands are `producer_locations` rows of kind `market_stand`. `producer_location_mode`
+> is widened again to `… OR cardinality(partner_stores) > 0 OR sells_at_markets`, so a
+> stand-only business is storable. New column, no new table.
+
 ## 4. Analytics + marketing
 
 ```mermaid
@@ -879,6 +887,15 @@ erDiagram
         timestamp created_at
         timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
         string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
+    }
+
+    holiday_hours_reminders {
+        uuid producer_id PK "FK producers, CASCADE — MEH-4568, migration d6b2f8a4c1e7"
+        string season "nullable; last season emailed (the claim)"
+        timestamp sent_at "nullable"
+        timestamp opted_out_at "nullable; «לא לשלוח לי תזכורות לפני חג»"
+        timestamp created_at
+        timestamp updated_at
     }
 
     holiday_campaigns {
