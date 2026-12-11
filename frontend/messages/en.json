@@ -7673,6 +7673,12 @@
           "advanced_cta": "Advanced settings",
           "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional.",
           "custom_requests": "Take custom requests, like an event cake or a tray to order",
+          "state_enabled_on": "On: once you save, customers can order from your page",
+          "state_enabled_off": "Off: customers can’t order",
+          "state_auto_on": "On: up to that number orders confirm themselves; any past it waits for you",
+          "state_auto_off": "Off: you confirm every order yourself",
+          "state_custom_on": "On: while site orders are open, customers can send a custom request",
+          "state_custom_off": "Off: customers can’t send a custom request",
           "custom_hint": "Your business page shows a «Something not on the list?» row. A request comes without a price, and you send a price the customer accepts.",
           "custom_lead_days": "Custom request: at least how many days ahead",
           "custom_days": "{days, plural, one {1 day} other {# days}}"
