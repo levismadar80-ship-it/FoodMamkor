@@ -59,7 +59,7 @@ def normalize_term(raw: Any) -> str | None:
     return term
 
 
-def _month(today: date | None = None) -> date:
+def _month_start(today: date | None = None) -> date:
     return (today or israel_today()).replace(day=1)
 
 
@@ -70,7 +70,7 @@ def record_shown(db: Session, producer_ids: Iterable[UUID], raw_term: Any) -> No
     ids = list(dict.fromkeys(producer_ids))
     if term is None or not ids:
         return
-    month = _month()
+    month = _month_start()
     try:
         stmt = insert(ProducerSearchTermMonthly).values(
             [
@@ -103,7 +103,7 @@ def add_step(
         update(ProducerSearchTermMonthly)
         .where(
             ProducerSearchTermMonthly.producer_id == producer_id,
-            ProducerSearchTermMonthly.month == _month(),
+            ProducerSearchTermMonthly.month == _month_start(),
             ProducerSearchTermMonthly.term == term,
         )
         .values({step: column + 1})
@@ -144,7 +144,7 @@ def search_terms_summary(
 ) -> dict[str, list[dict[str, Any]]]:
     """This month's and last month's top terms, most searched first. A term
     with fewer than RARE_BELOW searches carries only `rare: true`."""
-    this_month = _month(today)
+    this_month = _month_start(today)
     last_month = (this_month - timedelta(days=1)).replace(day=1)
     return {
         "this_month": _month_terms(db, producer_id, this_month),

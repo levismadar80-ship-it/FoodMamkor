@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   search-impressions
  * Purpose:  MEH-4613 — tell the server which businesses a site search showed,
