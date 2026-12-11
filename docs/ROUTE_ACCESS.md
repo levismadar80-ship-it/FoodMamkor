@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-474 routes. admin: 158 · verified business owner: 7 · business owner: 87 · signed in: 94 · anyone (sign-in optional): 20 · anyone: 108
+477 routes. admin: 158 · verified business owner: 7 · business owner: 89 · signed in: 94 · anyone (sign-in optional): 20 · anyone: 109
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -264,6 +264,7 @@
 | GET | `/health/places` | anyone | 10 per 1 minute |
 | GET | `/health/readiness` | anyone | — |
 | GET | `/health/whatsapp` | anyone | 10 per 1 minute |
+| POST | `/holiday-hours/confirm` | anyone | 20 per 1 hour |
 | GET | `/holiday-mode` | anyone | 60 per 1 minute |
 | GET | `/internal/leads-sync` | anyone | 10 per 1 minute |
 | GET | `/mcp` | anyone | 60 per 1 minute |
@@ -330,6 +331,8 @@
 | GET | `/producers/me/google-profile/check` | business owner | 10 per 1 hour |
 | GET | `/producers/me/group-buys` | signed in | 120 per 1 minute |
 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | signed in | 60 per 1 minute |
+| GET | `/producers/me/holiday-hours` | business owner | — |
+| POST | `/producers/me/holiday-hours` | business owner | 20 per 1 hour |
 | PUT | `/producers/me/kashrut-none` | business owner | 30 per 1 hour |
 | POST | `/producers/me/kashrut-request` | business owner | 10 per 1 hour |
 | GET | `/producers/me/kashrut-requests` | business owner | 30 per 1 minute |
