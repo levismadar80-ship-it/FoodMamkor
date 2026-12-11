@@ -9,7 +9,7 @@ Touches:  producers (status 'draft', no owner) through
           services/admin_producer_writes.admin_update_producer_row · products
           through routers/producer_claim.add_admin_product · events through
           routers/events.create_event_for · share_links through
-          services/share_links.mint_share_code · admin_audit_log (one row per
+          services/share_links.mint_share_code · the admin audit log (one row per
           applied write, in the save's transaction) · the rate-limit store.
 Does NOT: publish, approve, delete, send anything, touch a page that is not an
           ownerless draft, or set the diet, allergen or kashrut declarations
