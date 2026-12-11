@@ -5,6 +5,7 @@
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import constants from "../lib/server-constants.json";
+import { describe, it, expect } from "vitest";
 
 describe("edit accordion channel labels", () => {
   it.each(constants.contact_methods)("has a label for %s in he and en", (method) => {
