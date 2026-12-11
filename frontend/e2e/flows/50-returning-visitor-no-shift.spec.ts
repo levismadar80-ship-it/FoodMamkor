@@ -59,7 +59,6 @@ function returningVisitor(ids: string[]): Stored {
       meh_events_upcoming_any: cache({ any: true }),
       meh_experiences_count: cache({ count: 5 }),
       home_visible_count: "8",
-      location_banner_dismissed: "1",
       "verify-banner-dismissed": "1",
     },
   };

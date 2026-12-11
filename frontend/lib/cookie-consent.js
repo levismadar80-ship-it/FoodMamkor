@@ -2,11 +2,11 @@
 /**
  * Cookie-consent storage contract — the ONE place that knows the localStorage
  * key, the accepted values and the event name (MEH-2394 reviewer note: the
- * key/values used to be duplicated across CookieBanner, LocationBanner,
- * analytics.js and ClarityScript).
+ * key/values used to be duplicated across CookieBanner, the home location
+ * banner (gone since MEH-3080), analytics.js and ClarityScript).
  *
- * CookieBanner.jsx writes. Readers: LocationBanner.jsx (any answer),
- * analytics.js + ClarityScript.jsx (the "all" answer only). A localStorage
+ * CookieBanner.jsx writes and reads (any answer). Readers of the "all" answer
+ * only: analytics.js + ClarityScript.jsx. A localStorage
  * that throws (private mode, blocked storage) reads as "no consent" — the
  * banner shows itself in that case too.
  */

@@ -167,11 +167,13 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     await expect(layer).toHaveCSS("animation-name", "none");
   });
 
-  // MT:788:2 — headline + subtitle + the chips row are readable OVER the photo.
+  // MT:788:2 — headline + subtitle + the greeting tag are readable OVER the photo.
+  //   (MEH-3080 11/12: the chips row left the hero for the location control
+  //   above the list; the greeting tag is the hero's last line now.)
   //   "Readable" / "no glare" is subjective and is NOT asserted; what IS
   //   asserted is the structural claim underneath it — all three sit inside the
   //   hero band and none is clipped out of the first viewport.
-  test("the headline, subtitle and chips row sit inside the hero band and in the viewport", async ({ page }) => {
+  test("the headline, subtitle and greeting tag sit inside the hero band and in the viewport", async ({ page }) => {
     // MEH-2979: the subtitle swaps to home.hero.friday_subtitle Thu 18:00 →
     // Fri 14:00 Israel (lib/friday-mode.js), so an unfrozen clock reds this
     // every week in that window. Pin a weekday noon, as parity.spec.ts does
@@ -184,13 +186,14 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     await expect(hero).toHaveCount(1, FIRST_PAINT);
     await expect(hero.getByRole("heading", { level: 1, name: HERO.title })).toBeVisible();
     await expect(hero.getByText(HERO.subtitle, { exact: true })).toBeVisible();
-    const chips = scope(page).getByTestId("hero-chips-row");
-    await expect(chips).toBeVisible();
+    // At Wed 12:00 the greeting is «צהריים טובים» (lib/prehydration-flags-inline.js).
+    const tag = hero.getByTestId("hero-greeting");
+    await expect(tag).toBeVisible();
     const vh = await page.evaluate(() => window.innerHeight);
     const heroBox = await box(hero);
     for (const [name, l] of [
       ["h1", hero.getByRole("heading", { level: 1 })],
-      ["chips row", chips],
+      ["greeting tag", tag],
     ] as const) {
       const b = await box(l);
       expect(b.y, `${name} starts inside the hero band`).toBeGreaterThanOrEqual(heroBox.y - 1);

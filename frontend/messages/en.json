@@ -631,26 +631,23 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "Straight from the source. Businesses we've already vetted for you.",
+      "subtitle": "Straight from the source: from the farm, the bakery and the kitchen nearby.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
       "greeting": {
-        "morning": "Good morning.",
-        "afternoon": "Good afternoon.",
-        "evening": "Good evening.",
-        "shana_tova": "Shana tova.",
-        "chag": "Happy holiday.",
-        "chanuka": "Happy Hanukkah.",
-        "purim": "Happy Purim.",
-        "tu_bishvat": "Happy Tu BiShvat."
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening",
+        "shana_tova": "Shana tova",
+        "chag": "Happy holiday",
+        "chanuka": "Happy Hanukkah",
+        "purim": "Happy Purim",
+        "tu_bishvat": "Happy Tu BiShvat"
       },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
-      "near_me": "Near me",
-      "delivery_cta": "Deliveries to me",
-      "delivery_cta_city": "Deliveries to {city}",
       "surprise_me": "Surprise me",
-      "searching": "Searching…",
-      "geo_failure": "We couldn't detect your location — you can pick a city manually"
+      "geo_failure": "We couldn't detect your location — you can pick a city manually",
+      "photos_label": "Some of the businesses on the site"
     },
     "search": {
       "placeholder": "Search fresh veggies, grass-fed beef…",
@@ -709,6 +706,14 @@
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
+    },
+    "location": {
+      "label": "Where are you?",
+      "group_label": "Location for the business list",
+      "city": "Delivery to my city",
+      "city_set": "Delivery to {city}",
+      "near_me": "Near me",
+      "searching": "Searching…"
     },
     "seasonal": {
       "heading": "In season now"
@@ -5206,13 +5211,6 @@
       "unnamed": "You deal directly with the business. Mehamakor is not the seller and not a party to the transaction."
     }
   },
-  "location": {
-    "banner": {
-      "message": "Where are you? We'll find businesses near you",
-      "choose_city": "Choose a city",
-      "close_aria": "Close banner"
-    }
-  },
   "story": {
     "canvas": {
       "kicker": "A new local business on Mehamakor",
@@ -5853,7 +5851,6 @@
     }
   },
   "stories": {
-    "read_more": "Read the story",
     "items": {
       "gindi_farm": {
         "eyebrow": "Olive harvest season",

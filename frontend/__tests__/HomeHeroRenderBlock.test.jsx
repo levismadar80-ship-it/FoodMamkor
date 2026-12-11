@@ -22,8 +22,7 @@ afterEach(() => {
   for (const link of document.head.querySelectorAll('link[rel="expect"]')) link.remove();
 });
 
-const renderHero = () =>
-  render(<HomeHero geoLoading={false} onNearMe={() => {}} onDeliveryCta={() => {}} userCity={null} />);
+const renderHero = () => render(<HomeHero />);
 
 describe("HomeHero holds the first paint until the whole hero is parsed", () => {
   it("puts a render-blocking expect link in <head> that names the hero's end marker", () => {
@@ -34,14 +33,16 @@ describe("HomeHero holds the first paint until the whole hero is parsed", () => 
     expect(links[0].getAttribute("blocking")).toBe("render");
   });
 
-  it("the marker is the last element of the band, after the chips row", () => {
+  // MEH-3080 (first screen): the chips row left the hero; the greeting tag is
+  // the last text block now, so the marker must come after it.
+  it("the marker is the last element of the band, after the greeting tag", () => {
     renderHero();
     const marker = document.querySelector(`#${HERO_END_ID}`);
     expect(marker, "the expect link's target must be in the hero").not.toBeNull();
     const band = marker.parentElement;
     expect(band.lastElementChild).toBe(marker);
-    const chips = screen.getByTestId("hero-chips-row");
-    expect(chips.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tag = screen.getByTestId("hero-greeting");
+    expect(tag.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(marker.hidden).toBe(true);
   });
 });

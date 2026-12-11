@@ -20,4 +20,32 @@ test.describe("Homepage", () => {
     await expectSeen(visibleSearch, "header search");
     await expectSeen(page.getByTestId("producer-card").first(), "first business card", 20_000);
   });
+
+  // MEH-3080 (11/12, first screen): on a 390×844 phone the first screen used
+  // to show no business at all (hero ~312px, then the categories, the trust
+  // band and the filters). The hero is shorter now and the trust band comes
+  // after the first row of cards, so the first card starts on the first
+  // screen. Measured at the size the research used, not at the mobile
+  // project's own (Pixel 5, 393×727). Wednesday noon: no Friday strip and no
+  // holiday above the list.
+  test("on a 390×844 phone the first business card starts on the first screen", async ({ page }, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project (phone vs desktop), which the product cannot move
+    test.skip(!info.project.use.isMobile, "the phone's first screen is the mobile project's");
+    await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z")); // Wed 12:00 IDT
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const card = page.getByTestId("producer-card").first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    const at = await card.evaluate((el) => ({
+      top: el.getBoundingClientRect().top + window.scrollY,
+      vh: window.innerHeight,
+    }));
+    expect(at.vh, "control: the viewport is the phone size under test").toBe(844);
+    expect(at.top, "the first business card starts inside the first screen").toBeLessThan(at.vh);
+    // The trust band comes after the first row of cards, not above them.
+    const band = page.getByTestId("home-trust-band");
+    await expect(band).toHaveCount(1);
+    const bandTop = await band.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(bandTop, "the trust band sits below the first card").toBeGreaterThan(at.top);
+  });
 });

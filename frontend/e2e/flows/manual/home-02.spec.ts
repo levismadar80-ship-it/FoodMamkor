@@ -15,6 +15,7 @@ import {
   desktopOnly,
   mobileOnly,
   HERO,
+  LOCATION,
   PROD,
   CTA,
   LOC_MODAL,
@@ -243,11 +244,14 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
-  // MT:1269:1 + MT:T11:1 — the button is in the hero chips row, with a glyph,
+  // MT:1269:1 + MT:T11:1 — the button is in the one location control above
+  //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
   //   and no location chip exists before it is pressed.
-  test("the near-me button is in the hero chips row and no location chip exists yet", async ({ page }) => {
+  test("the near-me button is in the location control and no location chip exists yet", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
+    await expect(nearMe(page)).toHaveText(LOCATION.near_me);
+    await expect(scope(page).getByTestId("home-location-control")).toContainText(LOCATION.label);
     await expect(nearMe(page).locator("svg")).toHaveCount(1);
     await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
   });
@@ -362,7 +366,8 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   });
 
   // MT:T11:5 — the in-flight label. DRIFT: the row quotes «מחפשת...»; the live
-  //   string is `home.hero.searching`, read from he.json. The matrix marks this
+  //   string is `home.location.searching` (MEH-3080; was home.hero.searching),
+  //   read from he.json. The matrix marks this
   //   row STALE on the grounds that the loading state can never engage —
   //   refuted: use-home-page.js:643 sets it before the prompt.
   test("while locating, the button shows the searching label and is disabled", async ({ page }) => {
@@ -378,7 +383,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     });
     await gotoWithFeed(page);
     await nearMe(page).click();
-    const busy = scope(page).getByTestId("hero-chips-row").getByRole("button", { name: HERO.searching });
+    const busy = scope(page).getByTestId("home-location-control").getByRole("button", { name: LOCATION.searching });
     await expect(busy).toBeVisible(FIRST_PAINT);
     await expect(busy).toBeDisabled();
   });

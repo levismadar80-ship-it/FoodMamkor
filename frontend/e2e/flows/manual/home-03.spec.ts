@@ -134,7 +134,8 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
       (await strangersBetweenGridAndMap(page)).join(" | "),
       "the mini-map is the businesses grid's next block; these sat between them",
     ).toBe("");
-    // …and on screen the trust band (above the grid) is above it, not below.
+    // …and on screen the trust band (inside the grid since MEH-3080 11/12,
+    // after its first row of cards) is above it, not below.
     // `home-minimap` is a `dynamic({ ssr:false, loading })` slot: the skeleton is
     // REPLACED by the live map, which detaches the node a boundingBox() read was
     // about to measure (observed on the mobile project: "element has no box").

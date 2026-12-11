@@ -16,11 +16,15 @@ const MESSAGES = {
   "holidays.sukkot.name": "סוכות",
   "holidays.sukkot.tagline": "פירות העונה",
   "holidays.sukkot.cta": "הצגת פירות",
+  "home.seasonal.heading": "עכשיו בעונה",
+  "stories.items.oil_press.eyebrow": "סיפור לחנוכה",
+  "stories.items.oil_press.title": "השמן של השנה כבר בבקבוקים",
 };
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => {
     const t = (key, vars) => {
-      const msg = MESSAGES[`${ns}.${key}`] ?? `${ns}.${key}`;
+      const full = ns ? `${ns}.${key}` : key;
+      const msg = MESSAGES[full] ?? full;
       return vars ? msg.replace("{name}", vars.name) : msg;
     };
     t.has = (key) => `${ns}.${key}` in MESSAGES;
@@ -59,6 +63,12 @@ vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
 const getActiveHoliday = vi.fn();
 vi.mock("@/lib/holidays", () => ({ getActiveHoliday: (...a) => getActiveHoliday(...a) }));
 
+// MEH-3080 (11/12): the shelf is now the ONE seasonal section; it also picks
+// the holiday's story (through useActiveHoliday, which reads /holiday-mode
+// and the layout's clock). No story holiday unless a test sets one.
+const storyHoliday = vi.hoisted(() => vi.fn(() => null));
+vi.mock("@/lib/use-active-holiday", () => ({ default: () => storyHoliday() }));
+
 import HomeHolidayShelf, { HOLIDAY_SHELF_MAX, withoutShown } from "@/app/[locale]/home/HomeHolidayShelf";
 
 const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" }, categorySlug: "fruit" };
@@ -78,7 +88,7 @@ const NAMES_IT = producer(50, { name: "סנדרה", description: "טחינה ו�
 const WORDS_APART = producer(51, { name: "מאפייה", description: "בלי סוכר, שמן ושמרים. אפשר להוסיף זיתים" });
 
 /** @param {{ rows?: any, text?: any[], fail?: boolean, holiday?: any, mode?: any, categories?: any }} opts */
-async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }) } = {}) {
+async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }), props = {} } = {}) {
   getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : holiday));
   apiGet.mockImplementation((url, opts) => {
     if (url === "/holiday-mode") return mode;
@@ -95,7 +105,7 @@ async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mo
     return Promise.resolve({ data: [] });
   });
   await act(async () => {
-    render(<HomeHolidayShelf />);
+    render(<HomeHolidayShelf {...props} />);
   });
   await settle();
 }
@@ -114,6 +124,8 @@ beforeEach(() => {
   cleanup();
   apiGet.mockReset();
   getActiveHoliday.mockReset();
+  storyHoliday.mockReset();
+  storyHoliday.mockReturnValue(null);
 });
 
 describe("HomeHolidayShelf (MEH-3993)", () => {
@@ -412,5 +424,73 @@ describe("withoutShown — the shelf skips what the grid already shows (MEH-3080
   });
   it("nothing shown → the rows as they were", () => {
     expect(withoutShown([r(1), r(2)], [])).toEqual([r(1), r(2)]);
+  });
+});
+
+// MEH-3080 (11/12): the holiday story, the holiday shelf and «עכשיו בעונה»
+// were three sections at the end of the page. They are one now: one heading,
+// the story as a short line, the shelf rows, then the season's items.
+describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
+  const STORY = {
+    slug: "oil-press",
+    namespace: "stories.items.oil_press",
+    producerSlug: "beit-bad",
+    holidayKey: "chanuka",
+    coverImage: "https://res.cloudinary.com/demo/image/upload/oil.jpg",
+    published: true,
+    structure: [],
+  };
+  const season = (n) => Array.from({ length: n }, (_, i) => producer(80 + i, { name: `עונה ${i}` }));
+  const section = () => screen.queryByTestId("home-season");
+
+  it("holiday shelf + story + season items: one section, one h2, in that order", async () => {
+    storyHoliday.mockReturnValue({ key: "chanuka" });
+    await mount({ rows: many(3), props: { inSeason: season(3), stories: [STORY] } });
+    expect(screen.getAllByTestId("home-season")).toHaveLength(1);
+    const h2s = section().querySelectorAll("h2");
+    expect(h2s).toHaveLength(1);
+    expect(h2s[0].textContent).toBe("שמן זית מהמסיק של השנה");
+    const story = screen.getByTestId("home-holiday-story");
+    const rows = screen.getByTestId("home-holiday-shelf");
+    const items = screen.getByTestId("home-seasonal-now");
+    for (const el of [story, rows, items]) expect(section().contains(el)).toBe(true);
+    expect(story.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rows.compareDocumentPosition(items) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The story is one line with a link, not a card with a cover.
+    expect(story.querySelector("a").getAttribute("href")).toBe("/stories/oil-press");
+    expect(story.textContent).toContain("השמן של השנה כבר בבקבוקים");
+    expect(story.querySelector("img")).toBeNull();
+    // The season's items sit under the holiday's h2 with an h3 of their own.
+    expect(items.querySelector("h3").textContent).toBe("עכשיו בעונה");
+  });
+
+  it("no holiday: the season items alone, under the h2 «עכשיו בעונה»", async () => {
+    await mount({ holiday: null, props: { inSeason: season(3) } });
+    expect(section().querySelector("h2").textContent).toBe("עכשיו בעונה");
+    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+    expect(shelf()).toBeNull();
+    expect(screen.getByTestId("home-seasonal-now").querySelector("h3")).toBeNull();
+  });
+
+  it("a story for the holiday but too few shelf businesses: the holiday heading and the story line", async () => {
+    storyHoliday.mockReturnValue({ key: "chanuka" });
+    await mount({ rows: many(1), props: { stories: [STORY] } });
+    expect(section().querySelector("h2").textContent).toBe("שמן זית מהמסיק של השנה");
+    expect(screen.getByTestId("home-holiday-story")).toBeTruthy();
+    expect(shelf()).toBeNull();
+  });
+
+  it("a story only for another holiday, or only a draft: no story line", async () => {
+    storyHoliday.mockReturnValue({ key: "chanuka" });
+    await mount({ rows: many(3), props: { stories: [{ ...STORY, holidayKey: "sukkot" }, { ...STORY, slug: "d", published: false }] } });
+    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+    expect(shelf()).not.toBeNull();
+  });
+
+  it("no holiday, no story and fewer than 3 season items: nothing at all", async () => {
+    await mount({ holiday: null, props: { inSeason: season(2) } });
+    expect(section()).toBeNull();
+    expect(screen.queryByTestId("home-seasonal-now")).toBeNull();
+    expect(screen.queryByTestId("home-holiday-shelf-sentinel")).toBeNull();
   });
 });

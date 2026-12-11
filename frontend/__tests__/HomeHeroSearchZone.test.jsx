@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
+import he from "../messages/he.json";
 
 // MEH-1812: HomeHero now mounts EnSearchNotice, which calls useLocale() and
 // pulls in LanguageToggle -> @/i18n/navigation. This spec covers HomeHero's own
@@ -73,15 +74,13 @@ vi.mock("@/i18n/navigation", () => ({
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => new Promise(() => {})) },
 }));
-vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: () => "https://img/hero.jpg" }));
+vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: () => "https://img/hero.jpg", IMAGE_RATIOS: { card: "4:3" } }));
+vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ src, alt, fill, sizes, ...rest }) => <img src={src} alt={alt} {...rest} />,
+}));
 
-const baseProps = {
-  fridayMode: false,
-  geoLoading: false,
-  onNearMe: vi.fn(),
-  onDeliveryCta: vi.fn(),
-  userCity: null,
-};
+const baseProps = {};
 
 const renderSheet = () => render(<HeaderSearchSheet open onClose={() => {}} />);
 
@@ -110,44 +109,24 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
     expect(occurrences).toBe(0);
   });
 
-  it("chips row: 0 occurrences of \"גלו בתי עסק\" and 0 underlined links", () => {
-    render(<HomeHero {...baseProps} />);
-    const row = screen.getByTestId("hero-chips-row");
-    expect((row.textContent.match(/גלו בתי עסק/g) || []).length).toBe(0);
-    expect(row.querySelectorAll('[class*="underline"]')).toHaveLength(0);
+  it("0 underlined links in the hero without the photo row", () => {
+    const { container } = render(<HomeHero {...baseProps} />);
+    expect(container.querySelectorAll('[class*="underline"]')).toHaveLength(0);
   });
 });
 
 describe("MEH-1684 — the zone speaks one affordance language", () => {
-  it("renders both chips in the ONE shared chip style", () => {
+  // MEH-3080 (first screen, 11/12): the page asked for a location three
+  // times (two hero chips and a timed banner). It asks once now, in the
+  // control above the list (HomeLocationControl.test.jsx carries the old
+  // chips' wiring assertions). Absence pinned here so the chips cannot creep
+  // back into the hero.
+  it("holds NO location buttons: the one location control is above the list", () => {
     render(<HomeHero {...baseProps} />);
-    const row = screen.getByTestId("hero-chips-row");
-    const chips = [...row.querySelectorAll("button")];
-    expect(chips).toHaveLength(2);
-    // MEH-3080: the two are equal halves of one grid row (not loose pills).
-    expect(chips[0].parentElement.className).toMatch(/(^|\s)grid-cols-2(\s|$)/);
-    for (const chip of chips) {
-      expect(chip.className).toContain("rounded-lg");
-      // MEH-1690: ghost-on-cream → surface fill, because the row moved onto the
-      // scrim (primary green on rgb(28 26 23 / .88) is far under AA). What the
-      // assertion actually protects is unchanged: ONE shared style, and no
-      // second PRIMARY fill competing with the circular submit (MEH-1369).
-      expect(chip.className).toContain("bg-surface");
-      expect(chip.className).toContain("text-primary");
-      expect(chip.className).not.toContain("bg-action-primary");
-    }
-    // Still exactly one style — both chips identical, no drift.
-    expect(chips[0].className).toBe(chips[1].className);
-  });
-
-  it("keeps the near-me and delivery wiring intact behind the restyle", () => {
-    const onNearMe = vi.fn();
-    const onDeliveryCta = vi.fn();
-    render(<HomeHero {...baseProps} onNearMe={onNearMe} onDeliveryCta={onDeliveryCta} />);
-    fireEvent.click(screen.getByText("קרוב אליי"));
-    fireEvent.click(screen.getByTestId("hero-delivery-cta"));
-    expect(onNearMe).toHaveBeenCalledTimes(1);
-    expect(onDeliveryCta).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("hero-chips-row")).toBeNull();
+    expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 
   // MEH-1690 inverts what MEH-1684 pinned here. These are ABSENCE assertions on
@@ -167,13 +146,28 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("איך זה עובד")).not.toBeInTheDocument();
   });
 
-  it("renders the chips row INSIDE the hero image section", () => {
+  // MEH-3080 (11/12): the line that says what the site is comes right under
+  // the title; the greeting is a small tag AFTER it, not words before it.
+  it("says what the site is first, and the greeting after, all inside the hero section", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     const section = container.querySelector("section");
-    const chips = screen.getByTestId("hero-chips-row");
-    // Inside the banded section — the composition fix. If it were to regress to
-    // a sibling of the section (the pre-MEH-1690 shape), this reds.
-    expect(section.contains(chips)).toBe(true);
+    const title = screen.getByRole("heading", { level: 1 });
+    const value = screen.getByTestId("hero-value-line");
+    const tag = screen.getByTestId("hero-greeting");
+    for (const el of [title, value, tag]) expect(section.contains(el)).toBe(true);
+    expect(title.textContent).toBe("אוכל מקומי, במקום אחד");
+    expect(value.textContent).toBe(he.home.hero.subtitle);
+    expect(title.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(value.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The value line carries no greeting word.
+    for (const word of Object.values(he.home.hero.greeting)) expect(value.textContent).not.toContain(word);
+  });
+
+  it("keeps the title, the value line and the tag centred (Sapir 11/12)", () => {
+    render(<HomeHero {...baseProps} />);
+    const box = screen.getByTestId("hero-value-line").parentElement;
+    expect(box.className.split(/\s+/)).toContain("text-center");
+    expect(box.contains(screen.getByTestId("hero-greeting"))).toBe(true);
   });
 
   it("the header's search sheet wraps the field in a full pill with the one filled submit", () => {
@@ -330,5 +324,49 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
     expect(option.textContent).toBe("בית לחם הגלילית");
     const kids = [...option.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
     expect(kids, "one child, so the flex column cannot stack the parts").toHaveLength(1);
+  });
+});
+
+// MEH-3080 (11/12): on wide screens, real business photos under the centred
+// welcome. Built from the producers the server already read, so it is in the
+// first HTML and nothing moves after load; hidden under md (the phone's first
+// screen stays short).
+describe("MEH-3080 — the hero photo row (md and up)", () => {
+  const mk = (id, img = `https://res.cloudinary.com/x/image/upload/v1/p${id}.jpg`) => ({
+    id,
+    slug: `biz-${id}`,
+    name: `עסק ${id}`,
+    images: img ? [img] : [],
+  });
+
+  it("shows nothing when fewer than 3 businesses have a photo", () => {
+    render(<HomeHero {...baseProps} producers={[mk(1), mk(2), mk(3, null), mk(4, null)]} />);
+    expect(screen.queryByTestId("hero-photo-row")).toBeNull();
+  });
+
+  it("shows nothing with no producers at all", () => {
+    render(<HomeHero {...baseProps} />);
+    expect(screen.queryByTestId("hero-photo-row")).toBeNull();
+  });
+
+  it("shows 3 when exactly 3 have photos, skipping the ones without", () => {
+    render(<HomeHero {...baseProps} producers={[mk(1), mk(2, null), mk(3), mk(4)]} />);
+    const links = screen.getAllByTestId("hero-photo");
+    expect(links.map((a) => a.textContent)).toEqual(["עסק 1", "עסק 3", "עסק 4"]);
+  });
+
+  it("caps at 4, each one a link to its business page", () => {
+    render(<HomeHero {...baseProps} producers={[1, 2, 3, 4, 5, 6].map((i) => mk(i))} />);
+    const links = screen.getAllByTestId("hero-photo");
+    expect(links).toHaveLength(4);
+    for (const a of links) expect(a.getAttribute("href")).toMatch(/biz-\d/);
+  });
+
+  it("is hidden on phones and a grid from md", () => {
+    render(<HomeHero {...baseProps} producers={[1, 2, 3, 4].map((i) => mk(i))} />);
+    const cls = screen.getByTestId("hero-photo-row").className.split(/\s+/);
+    expect(cls).toContain("hidden");
+    expect(cls).toContain("md:grid");
+    expect(screen.getByTestId("hero-photo-row")).toHaveAttribute("aria-label", he.home.hero.photos_label);
   });
 });

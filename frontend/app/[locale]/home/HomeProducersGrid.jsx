@@ -12,7 +12,7 @@ import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
@@ -54,6 +54,8 @@ import Pressable from "@/components/ui/Pressable";
 // (components/PromotedServiceChips.jsx). It replaced MEH-2173's «מאומת» +
 // «משלוח» pair; «מאומת» stays in the sheet.
 const PROMOTED_KEYS = SERVICE_CHIP_KEYS;
+/** MEH-3080: how many businesses come before the trust band (one lg row). */
+const FIRST_ROW = 4;
 
 /**
  * MEH-2198: the days a region-fallback producer delivers to the ACTIVE city,
@@ -161,6 +163,11 @@ export function HomeProducersGrid({
   onSelectDay,
   geoEmptyNotice,
   regionFallback,
+  // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
+  // drawn between the heading and the filter row.
+  locationControl = null,
+  // MEH-3080 (11/12): the trust band, drawn after the first four businesses.
+  afterFirstRow = null,
 }) {
   const t = useTranslations();
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
@@ -306,6 +313,8 @@ export function HomeProducersGrid({
   // An empty state is not kept: its copy names the old filter («no delivery to
   // A» while B loads). It gives way to the skeleton, as before.
   const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
+  // MEH-3080: the band sits inside the grid once there is a first row to follow.
+  const bandInGrid = !showSkeleton && visibleProducers.length >= FIRST_ROW;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
     // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
@@ -319,7 +328,9 @@ export function HomeProducersGrid({
           cookie banner and the city banner, and it explained what the cards
           and chips already show. Google / Yelp / Airbnb run no coach-mark tour
           on a listing page. */}
-      <div className="flex items-center justify-between mb-8">
+      {/* MEH-3080 (11/12): mb-8 → mb-3, with the location row under it; the
+          first card row has to start on a 390×844 phone's first screen. */}
+      <div className="flex items-center justify-between mb-3">
         <SectionHeading>
           {/* MEH-1174: default vs "בתי עסק · {name}" when a category is active. */}
           {headingCategory
@@ -337,6 +348,8 @@ export function HomeProducersGrid({
           {t("home.producers.map_link")}
         </Link>
       </div>
+
+      {locationControl}
 
       {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by
           TWO promoted chips plus one "סינון" button opening the grouped
@@ -614,9 +627,18 @@ export function HomeProducersGrid({
               use-home-page.js is now unread (cleanup = MEH-3167 follow-up). */}
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
-              <FadeInSection key={p.id} className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
-                <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
-              </FadeInSection>
+              <Fragment key={p.id}>
+                <FadeInSection className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
+                  <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
+                </FadeInSection>
+                {/* MEH-3080 (11/12): the trust band follows the first four
+                    businesses: one row from lg, two rows of two on a phone.
+                    By DOM position, never by CSS placement (VisualOrderGuard),
+                    so it is drawn once and read where it is seen. */}
+                {bandInGrid && idx === FIRST_ROW - 1 && (
+                  <div className="col-span-2 lg:col-span-4">{afterFirstRow}</div>
+                )}
+              </Fragment>
             ))}
           </div>
           {/* MEH-1645: zero results while a DAY refinement is active → suggest
@@ -816,6 +838,8 @@ export function HomeProducersGrid({
           )}
         </div>
       )}
+      {/* Fewer than four businesses (or none yet): the band follows the list. */}
+      {!bandInGrid && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
     </section>
   );
 }

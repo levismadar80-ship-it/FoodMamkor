@@ -56,7 +56,7 @@ export const SERVER_ONLY_NAMESPACES = [
  * this, every page shipped the whole catalog (~77 KB gzipped on home, most of
  * it read by other pages).
  */
-export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "category_names", "chat", "common", "contact_cta", "error", "errors", "footer", "home", "join", "location", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "search", "share", "share_page", "sweep_tail", "terms"];
+export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "category_names", "chat", "common", "contact_cta", "error", "errors", "footer", "home", "join", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "search", "share", "share_page", "sweep_tail", "terms"];
 
 /**
  * MEH-4088: what each route adds over CORE_NAMESPACES, keyed by its folder

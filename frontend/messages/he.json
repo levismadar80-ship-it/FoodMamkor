@@ -631,26 +631,23 @@
   "home": {
     "hero": {
       "title": "אוכל מקומי, במקום אחד",
-      "subtitle": "ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.",
+      "subtitle": "ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבח הקרוב",
       "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
       "greeting": {
-        "morning": "בוקר טוב,",
-        "afternoon": "צהריים טובים,",
-        "evening": "ערב טוב,",
-        "shana_tova": "שנה טובה,",
-        "chag": "חג שמח,",
-        "chanuka": "חנוכה שמח,",
-        "purim": "פורים שמח,",
-        "tu_bishvat": "ט״ו בשבט שמח,"
+        "morning": "בוקר טוב",
+        "afternoon": "צהריים טובים",
+        "evening": "ערב טוב",
+        "shana_tova": "שנה טובה",
+        "chag": "חג שמח",
+        "chanuka": "חנוכה שמח",
+        "purim": "פורים שמח",
+        "tu_bishvat": "ט״ו בשבט שמח"
       },
       "main_label": "דף הבית — גלו בתי עסק מקומיים",
       "search_area_label": "חיפוש בתי עסק",
-      "near_me": "קרוב אליי",
-      "delivery_cta": "משלוחים אליי",
-      "delivery_cta_city": "משלוחים ל{city}",
       "surprise_me": "הפתיעו אותי",
-      "searching": "בחיפוש…",
-      "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית"
+      "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית",
+      "photos_label": "כמה מבתי העסק באתר"
     },
     "search": {
       "placeholder": "לחם מחמצת",
@@ -709,6 +706,14 @@
       "region_fallback_header_days": "בינתיים — בתי עסק שמגיעים לאזור {region}:",
       "fallback_day_caption": "משלוח ל{city}: {days}",
       "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
+    },
+    "location": {
+      "label": "איפה אתם?",
+      "group_label": "מיקום לרשימת בתי העסק",
+      "city": "משלוח לעיר שלי",
+      "city_set": "משלוח ל{city}",
+      "near_me": "קרוב אליי",
+      "searching": "בחיפוש…"
     },
     "seasonal": {
       "heading": "עכשיו בעונה"
@@ -5199,13 +5204,6 @@
       "unnamed": "את העסקה עושים ישירות מול בית העסק. מהמקור לא המוכרת ולא צד לעסקה."
     }
   },
-  "location": {
-    "banner": {
-      "message": "מאיפה נתחיל? נמצא עסקים קרובים",
-      "choose_city": "בחרו עיר",
-      "close_aria": "סגור באנר"
-    }
-  },
   "story": {
     "canvas": {
       "kicker": "בית עסק חדש במהמקור",
@@ -5846,7 +5844,6 @@
     }
   },
   "stories": {
-    "read_more": "לסיפור המלא",
     "items": {
       "gindi_farm": {
         "eyebrow": "עונת המסיק",

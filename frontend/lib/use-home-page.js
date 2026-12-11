@@ -249,7 +249,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // server's default list is never swapped under the reader.
   useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
-  // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
+  // fetch are in flight, so the home location control's home.location.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
   const [geoLoading, setGeoLoading] = useState(false);
   // MEH-1269: {lat, lng} while a geographic "קרוב אליי" filter is active, else
