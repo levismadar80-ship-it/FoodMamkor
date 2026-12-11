@@ -78,6 +78,12 @@ describe("categoryTotals", () => {
     expect(url).toBe("https://api.example.test/producers?category=12&limit=1&offset=0");
   });
 
+  it("caches the count no longer than the category page does (60 s, not the chips' hour)", async () => {
+    serverFetch.mockResolvedValue(answer(7));
+    await categoryTotals([{ id: 12, slug: "dairy" }]);
+    expect(serverFetch.mock.calls[0][1]).toEqual({ next: { revalidate: 60 } });
+  });
+
   it("fails open to 0 on a failed read, never throws", async () => {
     serverFetch.mockResolvedValue({ ok: false, status: 503, statusText: "x", headers: { get: () => null } });
     await expect(categoryTotals([{ id: 12, slug: "dairy" }])).resolves.toEqual({ 12: 0 });
