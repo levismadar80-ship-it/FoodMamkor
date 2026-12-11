@@ -160,8 +160,13 @@ async function pick(page: Page, r: Locator, title: string, item: string) {
 }
 async function menuItems(page: Page, r: Locator, title: string) {
   await menu(r, title).click();
-  const names = await page.getByRole("menuitem").allTextContents();
+  // The panel portals in after the click; reading before it shows returned []
+  // on mobile (burn-in). Wait for it, and for it to close before the next row.
+  const panel = page.getByRole("menu");
+  await expect(panel).toBeVisible();
+  const names = await panel.getByRole("menuitem").allTextContents();
   await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
   return names;
 }
 
