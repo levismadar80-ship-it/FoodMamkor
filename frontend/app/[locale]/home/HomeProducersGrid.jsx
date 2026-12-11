@@ -478,8 +478,13 @@ export function HomeProducersGrid({
             on_site is data-gated (a new axis), and a promoted chip that
             returns nothing would look broken. An active axis survives every
             gate's carve-out, so a deep link is never stranded. */}
+        {/* Sapir 11/12: with a delivery city set (the hero's «משלוחים אליי»,
+            or a city picked), every result already delivers there
+            (`delivery_city` is strict "delivers to", producers.py), so «משלוח»
+            would be a second control for the same thing. It steps out until
+            the city is cleared; a lit one stays so it can be turned off. */}
         <PromotedServiceChips
-          chips={gatedChips}
+          chips={cityActive && !chips.has_delivery ? gatedChips.filter((c) => c.key !== "has_delivery") : gatedChips}
           chipState={chips}
           onToggle={(key) => onToggleChip(key, "row")}
           testIdPrefix="home-promoted-chip"
