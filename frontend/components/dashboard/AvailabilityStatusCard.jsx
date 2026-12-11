@@ -1,0 +1,153 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   AvailabilityStatusCard
+ * Purpose:  «מצב נוכחי» on the dashboard home: the status in words («פתוח
+ *           להזמנות», or «בהפסקה» and the return date), what a pause does,
+ *           and one button that says what it will do: «יציאה להפסקה» asks for
+ *           a return date before anything is saved, «חזרה לקבל הזמנות» ends it.
+ * Touches:  nothing itself; the page posts /producers/me/availability-state.
+ * Does NOT: save (the page's setAvailabilityState), or stamp «עדיין נכון»
+ *           (AvailabilityStillRight, rendered at the bottom).
+ * Related:  app/[locale]/producer/dashboard/page.js (state + save) ·
+ *           components/dashboard/AvailabilityStillRight.jsx
+ * History:  MEH-2759 (one «בהפסקה» switch) · MEH-4467 (Sapir 09/12: a bare
+ *           switch could be tapped by mistake; a status line and a named
+ *           button instead, the Uber Eats / Wolt «pause» pattern) ·
+ *           MEH-4571 («עוד אין תאריך חזרה» = «סגור זמנית», and the
+ *           «נפתח בקרוב» field, passed in as children)
+ */
+
+import { useLocale, useTranslations } from "next-intl";
+import { X } from "@phosphor-icons/react";
+
+import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
+import IconButton from "@/components/ui/IconButton";
+import Input from "@/components/ui/Input";
+import { formatDate } from "@/lib/format-date";
+import AvailabilityStillRight from "./AvailabilityStillRight";
+
+/**
+ * @param {{ saved: string, savedUntil?: string | null, selected: boolean, vacationUntil: string,
+ *   setVacationUntil: (value: string) => void, dateError: string, clearDateError: () => void, today: string,
+ *   onPause: () => void, onResume: () => void, onCancel: () => void, onSave: () => void,
+ *   noReturnDate: boolean, setNoReturnDate: (value: boolean) => void,
+ *   confirmedAt?: string | null, onConfirmed?: (iso: string) => void, children?: import("react").ReactNode }} props
+ *   saved: the stored availability_state · selected: «יציאה להפסקה» tapped,
+ *   not saved yet (MEH-999: the date is asked before the POST) · noReturnDate:
+ *   MEH-4571 «עוד אין תאריך חזרה», a pause with no date · children: the
+ *   «נפתח בקרוב» field (MEH-4571), rendered under the button.
+ */
+export default function AvailabilityStatusCard(props) {
+  const { saved, savedUntil, selected, confirmedAt, onConfirmed, children } = props;
+  const t = useTranslations("dashboard.producer");
+  const locale = useLocale();
+  const away = saved === "on_vacation";
+  return (
+    <div className="bg-surface border border-border rounded-lg p-5 mb-8" data-testid="availability-card">
+      <p className="text-sm text-fg-muted mb-2" id="availability-heading">{t("availability.heading")}</p>
+      <p className="flex items-center gap-2 font-semibold text-text" data-testid="availability-status" role="status">
+        <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${away ? "bg-fg-muted" : "bg-primary"}`} />
+        {t(away ? "availability.options.on_vacation" : "availability.options.accepting_orders")}
+        {away && savedUntil && (
+          <span className="font-normal text-fg-muted">
+            · {t("availability.vacation_return_label")} <bdi>{formatDate(savedUntil, locale)}</bdi>
+          </span>
+        )}
+      </p>
+      {!away && <p className="mt-1 text-sm text-fg-muted">{t("availability.intro")}</p>}
+      {(selected || away) && <VacationForm {...props} />}
+      {!selected && (
+        <Button
+          variant="outlined"
+          size="sm"
+          className="mt-4"
+          data-testid="availability-pause-switch"
+          onClick={away ? props.onResume : props.onPause}
+        >
+          {t(away ? "availability.resume" : "availability.pause")}
+        </Button>
+      )}
+      {children}
+      <AvailabilityStillRight confirmedAt={confirmedAt} state={saved} vacationUntil={savedUntil} onConfirmed={onConfirmed} />
+    </div>
+  );
+}
+
+/**
+ * The return date and «שמרו» (MEH-999: reachable before the first save, so
+ * the date goes with it); «ביטול» while the pause is not saved yet.
+ * @param {Parameters<typeof AvailabilityStatusCard>[0]} props
+ */
+function VacationForm({
+  selected, vacationUntil, setVacationUntil, dateError, clearDateError, today, onSave, onCancel,
+  noReturnDate, setNoReturnDate,
+}) {
+  const t = useTranslations("dashboard.producer");
+  return (
+    <div className="mt-4">
+      <div className="flex items-center gap-3 flex-wrap">
+        <label htmlFor="vacation-until" className="text-sm text-fg-muted whitespace-nowrap">
+          {t("availability.vacation_return_label")}
+        </label>
+        <Input
+          inline
+          size="sm"
+          id="vacation-until"
+          type="date"
+          value={vacationUntil}
+          // MEH-1983: Israel's today; the server checks against israel_today().
+          min={today}
+          disabled={noReturnDate}
+          onChange={(event) => {
+            setVacationUntil(event.target.value);
+            clearDateError();
+          }}
+          dir="ltr"
+          aria-invalid={dateError ? "true" : undefined}
+          aria-describedby={dateError ? "vacation-until-error" : undefined}
+        />
+        {vacationUntil && !noReturnDate && (
+          <IconButton
+            onClick={() => {
+              setVacationUntil("");
+              clearDateError();
+            }}
+            className="text-fg-muted hover:text-danger-600 transition inline-flex"
+            label={t("availability.remove_vacation_date_aria")}
+          >
+            <X size={14} weight="bold" aria-hidden="true" />
+          </IconButton>
+        )}
+        <Button type="button" onClick={onSave} variant="primary" size="sm">
+          {t("availability.vacation_confirm")}
+        </Button>
+        {selected && (
+          <Button type="button" onClick={onCancel} variant="ghost" size="sm" data-testid="availability-pause-cancel">
+            {t("video.remove_cancel")}
+          </Button>
+        )}
+      </div>
+      {/* MEH-4571: a pause with no return date = «סגור זמנית». */}
+      <Checkbox
+        className="mt-3 text-sm text-fg-muted"
+        data-testid="availability-no-return-date"
+        checked={noReturnDate}
+        onChange={(event) => {
+          setNoReturnDate(event.target.checked);
+          if (event.target.checked) setVacationUntil("");
+          clearDateError();
+        }}
+      >
+        {t("availability.no_return_date")}
+      </Checkbox>
+      {dateError && (
+        <p id="vacation-until-error" role="alert" className="mt-2 text-sm text-danger-600">
+          {dateError}
+        </p>
+      )}
+    </div>
+  );
+}

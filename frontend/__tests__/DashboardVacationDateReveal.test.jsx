@@ -3,7 +3,8 @@
  *
  * Renders the full dashboard page (whole-component convention from
  * DashboardActivityPulse.test.jsx) and drives the availability card.
- * MEH-2759: the four radios are now one «בהפסקה» switch; the reveal-then-
+ * MEH-2759: the four radios became one «בהפסקה» switch, and MEH-4467 the
+ *   «יציאה להפסקה» button; the reveal-then-
  * confirm behaviour below is unchanged.
  *
  * Locked behavior under test:
@@ -116,10 +117,10 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
   it("selecting vacation reveals the return-date field before any POST", async () => {
     render(<ProducerDashboardPage />);
     // Field is hidden until vacation is selected (server state is accepting_orders).
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
+    await screen.findByRole("button", { name: /availability\.pause/ });
     expect(screen.queryByLabelText(/vacation_return_label/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
     // Now the date field is reachable, and no POST has fired yet.
     expect(screen.getByLabelText(/vacation_return_label/)).toBeInTheDocument();
@@ -128,8 +129,8 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
 
   it("confirming vacation WITHOUT a date is blocked client-side (no POST, inline error)", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    await screen.findByRole("button", { name: /availability\.pause/ });
+    fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
     // Confirm with the date still empty.
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
@@ -142,8 +143,8 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
 
   it("confirming vacation WITH a date POSTs { state, vacation_until }", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    await screen.findByRole("button", { name: /availability\.pause/ });
+    fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
     fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
       target: { value: "2099-01-01" },
@@ -189,8 +190,8 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
   // MEH-4571: a pause without a return date is «סגור זמנית».
   it("ticking «no return date yet» POSTs a dateless pause { state } only", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    // MEH-4467: «יציאה להפסקה» is a named button now, not a switch.
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
 
     const noDate = screen.getByRole("checkbox", { name: /no_return_date/ });
     expect(noDate).not.toBeChecked();
@@ -205,8 +206,8 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
 
   it("ticking the box clears a date already typed", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(screen.getByRole("switch", { name: /options\.on_vacation/ }));
+    // MEH-4467: «יציאה להפסקה» is a named button now, not a switch.
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
     fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
       target: { value: "2099-01-01" },
     });

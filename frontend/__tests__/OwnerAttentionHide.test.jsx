@@ -1,0 +1,94 @@
+/**
+ * MEH-4467: «הסתרה» on the suggestion rows of «מה ממתין לטיפול». Only the
+ * menu and allergens rows carry the ⋮ «לא רלוונטי לעסק שלנו»; orders,
+ * reviews and the rest are someone waiting for an answer and never hide.
+ * The allergens row is hidden with its count and comes back when more
+ * products are left unmarked. After a hide, a «ביטול» line stays even when
+ * the card has no row left.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
+}));
+const put = vi.fn();
+vi.mock("@/lib/api", () => ({ default: { put: (...a) => put(...a) } }));
+
+import OwnerAttentionCard from "@/components/producer/OwnerAttentionCard";
+
+const A = he.dashboard.producer.attention;
+const Q = he.dashboard.producer.questions;
+const UNDO = he.rescue.dashboard.leftover_undo;
+
+const none = { unreplied_reviews: 0, new_signups: [], funded_group_buys: 0 };
+const renderCard = (attention, hints = []) =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he}>
+      <OwnerAttentionCard attention={attention} producer={{ id: 7, dismissed_hints: hints }} />
+    </NextIntlClientProvider>,
+  );
+const hideRow = (testId) => {
+  fireEvent.click(within(screen.getByTestId(testId)).getByRole("button", { name: /^אפשרויות עבור: / }));
+  fireEvent.click(screen.getByRole("menuitem", { name: Q.not_relevant }));
+};
+const ok = (hints) => ({ data: { dismissed_hints: hints, customer_questions_missing: [] } });
+
+beforeEach(() => put.mockReset());
+
+describe("OwnerAttentionCard «הסתרה» (MEH-4467)", () => {
+  it("only the menu and allergens rows have the ⋮; orders and reviews do not", () => {
+    renderCard({ ...none, pending_orders: 2, unreplied_reviews: 1, products: 0, products_no_allergens: 0 });
+    expect(within(screen.getByTestId("owner-attention-menu")).getAllByRole("button")).toHaveLength(1);
+    expect(within(screen.getByTestId("owner-attention-orders")).queryByRole("button")).toBeNull();
+    expect(within(screen.getByTestId("owner-attention-reviews")).queryByRole("button")).toBeNull();
+  });
+
+  it("hiding the allergens row saves its count; «ביטול» brings it back", async () => {
+    renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: 3 });
+    put.mockResolvedValueOnce(ok(["attention:allergens:3"]));
+    hideRow("owner-attention-allergens");
+    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "attention:allergens:3", dismissed: true });
+    expect(await screen.findByText(A.allergens_hidden)).toBeTruthy();
+    expect(screen.queryByTestId("owner-attention-allergens")).toBeNull();
+    put.mockResolvedValueOnce(ok([]));
+    fireEvent.click(screen.getByRole("button", { name: UNDO }));
+    expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "attention:allergens:3", dismissed: false });
+    expect(await screen.findByTestId("owner-attention-allergens")).toBeTruthy();
+  });
+
+  it("a hidden allergens row stays hidden at the same or a lower count, and comes back above it", () => {
+    const { unmount } = renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: 3 }, ["attention:allergens:3"]);
+    expect(screen.queryByTestId("owner-attention-allergens")).toBeNull();
+    unmount();
+    const r2 = renderCard({ ...none, unreplied_reviews: 1, products: 4, products_no_allergens: 2 }, ["attention:allergens:3"]);
+    expect(screen.queryByTestId("owner-attention-allergens")).toBeNull();
+    r2.unmount();
+    renderCard({ ...none, unreplied_reviews: 1, products: 6, products_no_allergens: 5 }, ["attention:allergens:3"]);
+    expect(screen.getByTestId("owner-attention-allergens")).toBeTruthy();
+  });
+
+  it("a hidden menu row stays hidden; with nothing else waiting the card is not rendered", () => {
+    const { container } = renderCard({ ...none, products: 0 }, ["attention:menu"]);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("hiding the only row keeps the card with its «ביטול» line", async () => {
+    renderCard({ ...none, products: 0 });
+    put.mockResolvedValueOnce(ok(["attention:menu"]));
+    hideRow("owner-attention-menu");
+    expect(await screen.findByText(A.menu_hidden)).toBeTruthy();
+    expect(screen.queryByTestId("owner-attention-menu")).toBeNull();
+    expect(screen.getByRole("button", { name: UNDO })).toBeTruthy();
+  });
+
+  it("a failed save leaves the row and says so", async () => {
+    renderCard({ ...none, products: 0 });
+    put.mockRejectedValueOnce(new Error("500"));
+    hideRow("owner-attention-menu");
+    expect(await screen.findByText(he.settings.profile.save_error_fallback)).toBeTruthy();
+    expect(screen.getByTestId("owner-attention-menu")).toBeTruthy();
+  });
+});
