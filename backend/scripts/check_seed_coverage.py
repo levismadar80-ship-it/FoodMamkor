@@ -396,6 +396,7 @@ EXEMPT_TABLES = {
     # MEH-3180: a business with no row is in the launch state (every tool
     # open), and nothing writes a row until billing starts.
     "business_billing": "MEH-3180 billing state per business — no row means the launch state; a row is written only once billing starts, so a full seed leaves it empty",
+    "review_photos": "MEH-3034 a customer's own photo on a review, uploaded at runtime; a seeded row would show a photo no customer sent",
     "rescue_reviews": "MEH-2644 rescue-bags pilot — written only after a handed order, runtime only",
     "rescue_typical_items": "MEH-2644 rescue-bags pilot — child rows of rescue_offers, runtime only",
     # MEH-3218 on-site ordering — dark behind product_orders_enabled; a seed
@@ -428,6 +429,7 @@ EXEMPT_TABLES = {
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
     "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",
     "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",
+    "social_posts": "MEH-3325 brand-post queue — a row is written only when a consenting business is approved; no screen reads it until MEH-3327 adds the admin queue, which seeds its own row",
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
 }
 

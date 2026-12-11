@@ -48,6 +48,9 @@ export function buildGuideBlocks(structure, t) {
       type: b.type,
       key: b.key,
       text: t(`body.${b.key}`),
+      // Design pass 3 (10/12): a numbered section's anchor, for the jump row
+      // and the «סעיף N» links in GuideArticle.
+      ...(b.id ? { id: b.id } : {}),
       ...(b.href ? { href: b.href } : {}),
       ...(b.term ? { term: termOf(b.term, t) } : {}),
     };

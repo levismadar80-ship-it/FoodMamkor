@@ -17,6 +17,7 @@
  *           format) · dashboard/tools/page.js (the «ביקורות» tile).
  * History:  MEH-3107 (creation). MEH-3536 (reads move onto lib/use-api.js).
  *           MEH-3786 (the request-a-review card at the top, approved only).
+ *           MEH-4271 (praise screenshots under it, approved only).
  */
 
 import { useEffect } from "react";
@@ -37,9 +38,11 @@ import {
 } from "@/components/ReviewsSection";
 import { avatarInitial } from "@/components/ui/Avatar";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
+import ReviewPhotoRow from "@/components/ReviewPhotoRow";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import PageHeader from "@/components/ui/PageHeader";
 import Pressable from "@/components/ui/Pressable";
+import TestimonialsCard from "@/components/producer/TestimonialsCard";
 
 // Both are untyped JSX components whose inferred props mark every prop
 // required; the dashboard uses their optional subset.
@@ -88,6 +91,8 @@ function OwnerReviewRow({ review, onSaved }) {
         </div>
       </div>
       {review.body && <p className="text-base text-text/85 leading-relaxed whitespace-pre-line">{review.body}</p>}
+      {/* MEH-3034: the photos the customer added, as on the business page. */}
+      <ReviewPhotoRow photos={review.photos} authorName={name} />
       <ReviewReply review={review} isOwner onSaved={onSaved} />
     </li>
   );
@@ -163,6 +168,9 @@ export default function ProducerDashboardReviewsPage() {
       {me.data?.status === "approved" && (
         <div data-testid="owner-reviews-request" className="mb-4">
           <RequestReviewCard />
+          {/* MEH-4271: praise screenshots right under the link, so the
+              nudge after an upload («שלחי לה את הקישור») points at it. */}
+          <TestimonialsCard />
         </div>
       )}
 

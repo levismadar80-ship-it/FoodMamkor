@@ -141,8 +141,9 @@ def _common(order: ProductOrder) -> dict[str, Any]:
 
 
 def pickup_address(db: Session, order: ProductOrder) -> str | None:
-    """Where to pick a confirmed order up: the business's primary location,
-    as public as she made it. An `approximate` location gives the city only
+    """Where to pick a confirmed order up: the order's pickup point by its
+    name (MEH-4186), else the business's primary location, as public as she
+    made it. An `approximate` location gives the city only
     (a home business that keeps her street off the site keeps it off here
     too; the buyer can ask her). None for a delivery, or before the order is
     confirmed."""
@@ -281,7 +282,12 @@ class _BuyerFacts:
             loc = self.points.get(order.pickup_location_id)
             if loc is not None and loc.producer_id != order.producer_id:
                 loc = None  # another business's point is not hers to show
-            return _location_text(loc)
+            # MEH-4186 pilot: the point by its name, as the buyer picked it and
+            # the business sees it («צרכניית כרמל, חיפה»), not its city alone.
+            # The street stays as public as the point is
+            # (order_places.point_text).
+            if loc is not None:
+                return order_places.point_text(loc) or None
         if order.place_label:
             return str(order.place_label)
         return _location_text(self.primary.get(order.producer_id))

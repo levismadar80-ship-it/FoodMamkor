@@ -76,6 +76,28 @@ describe("Schema Feed", () => {
     expect(body).toContain("<sf:contentType>structuredData/schema.org</sf:contentType>");
   });
 
+  it("robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)", () => {
+    const groups = fs
+      .readFileSync(path.join(PUBLIC, "robots.txt"), "utf8")
+      .split(/\n(?=User-agent:)/)
+      .filter((group) => group.startsWith("User-agent:"));
+    const allowing = groups.filter((group) => /^Allow: \/$/m.test(group));
+    const blocking = groups.filter((group) => /^Disallow: \/$/m.test(group));
+    expect(allowing.map((group) => group.split("\n")[0])).toEqual([
+      "User-agent: *",
+      "User-agent: OAI-SearchBot",
+      "User-agent: ChatGPT-User",
+      "User-agent: Claude-SearchBot",
+      "User-agent: Claude-User",
+      "User-agent: PerplexityBot",
+    ]);
+    for (const group of allowing) {
+      expect(group.match(/^Content-Signal: .*$/gm)).toEqual(["Content-Signal: search=yes, ai-input=yes, ai-train=no"]);
+    }
+    expect(blocking.length).toBeGreaterThan(0);
+    for (const group of blocking) expect(group).not.toMatch(/Content-Signal/);
+  });
+
   it("robots.txt names the schemamap", () => {
     expect(fs.readFileSync(path.join(PUBLIC, "robots.txt"), "utf8")).toMatch(/^Schemamap: https:\/\/mehamakor\.co\.il\/schemamap\.xml$/m);
   });

@@ -1,8 +1,7 @@
-import type { BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, MANY, POINT_A, POINT_B, ZONE_CARMEL, ZONE_KRAYOT,
-  ownerContext, tokenOf, slotTexts, pickDay, israelDayPlus,
+  ownerContext, slotTexts, pickDay, seededOrders,
 } from "./_delivery-days-shared";
 
 /**
@@ -15,8 +14,8 @@ import {
  *           lists the delivery under its zone.
  * Touches:  the PR run's own backend: /delivery-days-demo and its owner
  *           (backend/scripts/seed_delivery_days_demo.py). The seed holds a
- *           pickup at point A and a delivery to «הכרמל»; each run adds the
- *           other two (point B, «הקריות») on their day, so the run spends two
+ *           pickup at point A and a delivery to «הכרמל» (`seededOrders`); each
+ *           run adds the other two (point B, «הקריות») on their day, so the run spends two
  *           of the add route's 60 an hour per IP, and the burn-in's twenty
  *           runs fit (MEH-4233: four a run went 429 from the 8th).
  * Does NOT: run against staging or a preview (no such business there).
@@ -28,7 +27,6 @@ const ADD = "/producer/dashboard/orders/new";
 // the day has two (OrderDaySheet.jsx), so both pickups must share a day. The
 // day is read from the seeded order, never from today's clock: a run that
 // crosses midnight still adds on the seed's day, which is a day or two ahead.
-const SEEDED = { pickup: "נקודה א מוכנה", delivery: "משלוח כרמל מוכן" };
 
 test.describe("delivery days: the business owner (MEH-4186)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
@@ -43,7 +41,7 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
       const seeded = await seededOrders(owner);
       const dayA = seeded.day;
       const stamp = Date.now();
-      const names = { a: seeded.pickup, b: `נקודה ב ${stamp}`, carmel: seeded.delivery, krayot: `משלוח קריות ${stamp}` };
+      const names = { a: seeded.pickupA, b: `נקודה ב ${stamp}`, carmel: seeded.delivery, krayot: `משלוח קריות ${stamp}` };
 
       const dayB = await addPickup(board, dayA, 1, POINT_B.first, names.b);
       await addDelivery(board, dayA, ZONE_KRAYOT.city, ZONE_KRAYOT.first, names.krayot);
@@ -91,35 +89,6 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
     }
   });
 });
-
-/**
- * The seed's pickup at point A and delivery to «הכרמל» (one read of the
- * owner's list), and their Israel day. A local DB that outlived a day holds
- * an older pair too: the latest day wins.
- */
-async function seededOrders(owner: BrowserContext) {
-  const headers = { Authorization: `Bearer ${await tokenOf(owner)}` };
-  // The seed's day is at most SEEDED_ORDERS_AHEAD (2) days ahead; a long-lived
-  // local DB holds many runs' orders in those days, so every page is read.
-  const orders: { customer_name: string; slot_start: string }[] = [];
-  const range = `from=${israelDayPlus(0)}&to=${israelDayPlus(3)}`;
-  for (let offset = 0; ; offset += 50) {
-    const res = await owner.request.get(`/api/producers/me/product-orders?status=confirmed&${range}&newest=true&limit=50&offset=${offset}`, { headers });
-    expect(res.status(), await res.text()).toBe(200);
-    const page = (await res.json()) as { orders: { customer_name: string; slot_start: string }[]; total: number };
-    orders.push(...page.orders);
-    if (page.orders.length === 0 || orders.length >= page.total) break;
-  }
-  const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(iso));
-  const find = (prefix: string) => orders.find((o) => o.customer_name.startsWith(prefix));
-  const pickup = find(SEEDED.pickup);
-  const delivery = find(SEEDED.delivery);
-  expect(pickup, "the seed's pickup at point A (seed_delivery_days_demo.py)").toBeTruthy();
-  expect(delivery, "the seed's delivery to «הכרמל» (seed_delivery_days_demo.py)").toBeTruthy();
-  const day = dayOf(pickup!.slot_start);
-  expect(dayOf(delivery!.slot_start)).toBe(day);
-  return { pickup: pickup!.customer_name, delivery: delivery!.customer_name, day };
-}
 
 /** The board's card of one buyer. */
 function cardOf(page: Page, name: string) {

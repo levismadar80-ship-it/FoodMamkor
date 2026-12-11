@@ -10,6 +10,7 @@ POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-
 GET	/producers/{_}/kashrut-cert/{_}	scanner-miss	frontend/components/KashrutBadgeStrip.jsx
 POST	/newsletter/unsubscribe	scanner-miss	frontend/app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx
 POST	/weekly-summary/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/weekly/UnsubscribeClient.jsx
+POST	/owner-emails/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/owner/OwnerUnsubscribeClient.jsx
 GET	/organizers/{_}	scanner-miss	frontend/app/[locale]/organizers/[slug]/page.js
 POST	/producers/me/page-fill/read	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/page.js
 POST	/admin/producers/{_}/page-fill/read	scanner-miss	frontend/app/[locale]/admin/producers/[id]/edit/page.js
@@ -53,6 +54,9 @@ POST	/webhook/whatsapp	webhook
 GET	/mcp/owner	webhook
 POST	/mcp/owner	webhook
 GET	/mcp/customer	webhook
+GET	/mcp/admin	webhook
+POST	/mcp/admin	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/admin	webhook
 POST	/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource/api/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource	webhook
