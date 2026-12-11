@@ -294,6 +294,17 @@ def admin_delete_producer(
     # MEH-1335: the owner photo is read before the delete and destroyed after
     # the commit (personal data). Every other image stays — MEH-4224 below.
     old_owner_photo_url = producer.owner_photo_url
+    # MEH-3034: customers' review photos are their personal data, not the
+    # business's content (MEH-4224 keeps only the latter): freed below.
+    from app.models import ProducerReview, ReviewPhoto
+
+    review_photo_urls = [
+        str(url)
+        for (url,) in db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(ProducerReview.producer_id == producer.id)
+        .all()
+    ]
     # MEH-2852: the page goes with the row — its URL is read before the delete.
     removed_urls = (
         indexnow.producer_urls(producer) if indexnow.is_public_owner(producer) else []
@@ -353,6 +364,8 @@ def admin_delete_producer(
         context="admin.admin_delete_producer owner_photo",
         db=db,  # MEH-3247
     )
+    for url in review_photo_urls:
+        destroy_image(url, context="admin.admin_delete_producer review_photo", db=db)
 
     return {"detail": "Producer deleted"}
 

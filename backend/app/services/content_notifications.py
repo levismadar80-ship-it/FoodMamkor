@@ -17,6 +17,9 @@ it to send_email, which then sends nothing.
 from __future__ import annotations
 
 from app.config import settings
+from typing import Any
+
+from app.services import owner_email_prefs
 from app.services.email import send_email
 
 
@@ -153,8 +156,13 @@ def notify_video_rejected(
 # --- Reviews (reviews.py) ---
 
 
-def notify_owner_new_review(
-    to_email: str, producer_name: str, stars: int, path: str, test_cause: bool = False
+def notify_owner_new_review(  # noqa: PLR0913 — +producer_id for the stop link
+    to_email: str,
+    producer_name: str,
+    stars: int,
+    path: str,
+    test_cause: bool = False,
+    producer_id: Any = None,
 ) -> None:
     subject = f"מהמקור — ביקורת חדשה על {_one_line(producer_name)}"
     body = (
@@ -164,7 +172,21 @@ def notify_owner_new_review(
         f"לביקורת: {_link(path)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
-    send_email(to_email, subject, body, test_cause=test_cause, kind="review_new")
+    headers = None
+    if producer_id is not None:
+        # Notifications audit 10/12: the «customer_activity» stop link.
+        stop_line, headers = owner_email_prefs.stop_footer(
+            producer_id, owner_email_prefs.CUSTOMER_ACTIVITY
+        )
+        body = f"{body}\n\n{stop_line}\n"
+    send_email(
+        to_email,
+        subject,
+        body,
+        test_cause=test_cause,
+        headers=headers,
+        kind="review_new",
+    )
 
 
 def notify_reviewer_reply(

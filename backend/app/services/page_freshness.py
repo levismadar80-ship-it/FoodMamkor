@@ -42,6 +42,7 @@ from app.market import MARKET
 from app.models import Producer, User
 from app.services.send_stamp import send_stamp
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
 from app.services.customer_questions import email_question  # MEH-4463
 from app.services import freshness_month_numbers as monthly
 from app.utils.clock import ISRAEL_TZ
@@ -312,6 +313,9 @@ class _Candidate:
 
 
 def _candidates(db: Session, now: datetime) -> list[_Candidate]:
+    # Notifications audit 10/12: a festival on a weekday waits like Shabbat.
+    if prefs.rest_day_today(now.astimezone(ISRAEL_TZ).date()):
+        return []
     # created_at is naive UTC; a business younger than a month is not asked.
     young = (now - FRESHNESS_WINDOW).astimezone(timezone.utc).replace(tzinfo=None)
     rows: list[Any] = (
@@ -371,6 +375,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
         "sent": 0,
         "no_owner": 0,
         "already_claimed": 0,
+        "waiting": 0,
         "failed": 0,
     }
     if not freshness_enabled():
@@ -391,6 +396,15 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 continue
             owner_email = owner.email
             owner_is_test = bool(owner.is_test)
+            # Stopped «info_reminders», or another reminder went out today
+            # (a later run this week still sends it).
+            row = db.get(Producer, pid)
+            if (
+                row is not None
+                and prefs.send_block_reason(row, prefs.INFO, now) is not None
+            ):
+                counters["waiting"] += 1
+                continue
             if not _claim(db, pid, now):
                 counters["already_claimed"] += 1
                 continue
@@ -406,11 +420,13 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
             )
             # send_email is fail-open and never raises: from here the stamp
             # means "handed to the sender", as in weekly_owner_summary.
+            stop_line, stop_headers = prefs.stop_footer(pid, prefs.INFO)
             send_email(
                 owner_email,
                 subject,
-                body,
+                f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=cand.test_business or owner_is_test,
+                headers=stop_headers,
                 kind="page_freshness",  # MEH-3839: Resend events split by kind
             )
             counters["sent"] += 1

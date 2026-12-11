@@ -16,6 +16,7 @@ from scripts.cleanup_cloudinary_orphans import (
     BATCH_SIZE_HARD_CAP,
     DEFAULT_MIN_AGE_HOURS,
     DEFAULT_PREFIXES,
+    JSONB_URL_SOURCES,
     SCALAR_URL_SOURCES,
     _add_array_urls,
     _add_scalar_urls,
@@ -219,6 +220,8 @@ class TestSourceConstants:
             ("ProductOrder", "inspiration_image_url"),
             # MEH-3325: the photo a queued or published social post uses.
             ("SocialPost", "image_url"),
+            # MEH-3034: a photo on a customer review.
+            ("ReviewPhoto", "url"),
         ]
 
     def test_array_sources_is_two_specific_columns(self):
@@ -233,7 +236,8 @@ class TestSourceConstants:
         # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
         # MEH-4390: +1 (a custom request's photo). MEH-4421: +1 (an item's photo).
         # MEH-3325: +1 (a social post's photo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 18
+        # MEH-3034: +1 (a review photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 19
 
 
 class TestAddScalarUrls:
@@ -339,7 +343,7 @@ class TestBuildReferencedUrlSet:
     def _empty_table(self) -> dict:
         """One empty rowset per source — minimum to satisfy the stub
         coverage assertion."""
-        return {col: [] for col in SCALAR_URL_SOURCES + ARRAY_URL_SOURCES}
+        return {col: [] for col in SCALAR_URL_SOURCES + ARRAY_URL_SOURCES + JSONB_URL_SOURCES}
 
     def test_all_eight_sources_queried_with_empty_data(self):
         # If build_referenced_url_set ever skips a source, the stub raises

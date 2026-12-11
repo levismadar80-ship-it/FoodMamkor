@@ -82,6 +82,9 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     expect(Array.isArray(org.sameAs)).toBe(true);
     expect(org.sameAs.length).toBeGreaterThan(0);
     expect(org.sameAs).toEqual(BRAND_SAME_AS);
+    // MEH-2109: identity profiles an agent scanner counts (GitHub, Wikidata).
+    expect(org.sameAs.some((u) => u.startsWith("https://github.com/"))).toBe(true);
+    expect(org.sameAs.some((u) => u.startsWith("https://www.wikidata.org/wiki/Q"))).toBe(true);
     // A sameAs nobody can resolve asserts an identity that cannot be checked,
     // which is worse than omitting the field.
     for (const url of org.sameAs) {

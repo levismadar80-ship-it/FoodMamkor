@@ -29,6 +29,7 @@ import { primaryPoint } from "@/lib/producer-points";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
 import OwnerCard from "./OwnerCard";
+import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -707,6 +708,11 @@ export default function ProducerSections({
       {!(producer.products?.length > 0 || hasSignature) && (
         <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
       )}
+
+      {/* MEH-4271: approved praise screenshots, right after «מוצרים» (Sapir
+          09/12): next to the choice to order, and away from «ביקורות» so
+          they are not read as reviews. */}
+      <TestimonialShots images={producer.testimonial_images} />
 
       {/* MEH-3489: the way into the site chat, scoped to this business — a
           block in the page, not a floating button (MEH-1168). Sapir 20/11:
