@@ -1,7 +1,7 @@
 """review_photos: up to 3 photos on a customer review
 
 Revision ID: 7b2e4c9a1d58
-Revises: 5c7e9a1b3d24
+Revises: a4d8f2c6e913
 Create Date: 2026-12-10 23:00:00.000000+00:00
 
 MEH-3034 (Sapir 10/12, «מאשרת» on the Google Business Profile adoption
@@ -26,7 +26,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "7b2e4c9a1d58"
-down_revision: Union[str, None] = "5c7e9a1b3d24"
+down_revision: Union[str, None] = "a4d8f2c6e913"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

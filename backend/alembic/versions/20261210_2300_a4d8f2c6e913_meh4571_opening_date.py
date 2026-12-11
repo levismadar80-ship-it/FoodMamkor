@@ -1,7 +1,7 @@
 """producers.opening_date: «נפתח בקרוב» until the day the business opens
 
 Revision ID: a4d8f2c6e913
-Revises: 5c7e9a1b3d24
+Revises: b3e7d1a9c524
 Create Date: 2026-12-10 23:00:00.000000+00:00
 
 MEH-4571 (Sapir 10/12, Google's «opening date»): a business can be on the
@@ -23,7 +23,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a4d8f2c6e913"
-down_revision: Union[str, None] = "5c7e9a1b3d24"
+down_revision: Union[str, None] = "b3e7d1a9c524"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
