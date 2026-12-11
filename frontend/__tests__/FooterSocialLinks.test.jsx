@@ -1,7 +1,7 @@
 /**
- * MEH-2311 — the footer links all four Mehamakor profiles (BRAND_SAME_AS).
- * The Organization JSON-LD `sameAs` declares these four plus the identity
- * profiles of ORG_IDENTITY_SAME_AS, which the footer does not show (MEH-2109).
+ * MEH-2311 — the footer links all four Mehamakor profiles. The Organization
+ * JSON-LD `sameAs` declares these four plus the sameAs-only profiles of
+ * lib/brand-profiles.js, which the footer does not show (MEH-2109).
  *
  * Renders the real Footer under the real he/en messages, so the accessible
  * names asserted are the strings a screen reader announces. The expected
@@ -51,6 +51,9 @@ const PROFILES = {
   threads: "https://www.threads.com/@meha_makor", // sameAs only
   pinterest: "https://www.pinterest.com/mehamakor/", // sameAs only
   youtubeChannel: "https://www.youtube.com/channel/UCh8a2GIqOtUprieBd6Fxpgw", // sameAs only
+  github: "https://github.com/mehamakor-il", // sameAs only
+  wikidata: "https://www.wikidata.org/wiki/Q142448483", // sameAs only
+  x: "https://x.com/mehamakor", // sameAs only
 };
 
 const APPROVED = {
@@ -78,7 +81,7 @@ function outboundLinks(locale, messages) {
 }
 
 describe("Footer social links (MEH-2311)", () => {
-  it("sameAs holds the eight canonical profiles, in order (MEH-2109 added LinkedIn, Threads, Pinterest, the YouTube channel id)", () => {
+  it("sameAs holds the eleven canonical profiles, in order (MEH-2109 added LinkedIn, Threads, Pinterest, the YouTube channel id, GitHub, Wikidata, X)", () => {
     expect(BRAND_SAME_AS).toEqual([
       PROFILES.instagram,
       PROFILES.facebook,
@@ -88,6 +91,9 @@ describe("Footer social links (MEH-2311)", () => {
       PROFILES.threads,
       PROFILES.pinterest,
       PROFILES.youtubeChannel,
+      PROFILES.github,
+      PROFILES.wikidata,
+      PROFILES.x,
     ]);
   });
 
