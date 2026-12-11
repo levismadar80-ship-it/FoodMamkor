@@ -5,6 +5,7 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
+import { R2_IMAGE_HOST } from "../../../lib/cloudinary.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
 import { CUISINE_STYLE_CODES, FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
@@ -121,7 +122,7 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
   //   both kenburns keyframes under that query — so without the override this
   //   test would be green for the wrong reason on an app that had lost the
   //   animation entirely.
-  test("the hero shows the Cloudinary produce photo and drifts (Ken Burns) when motion is allowed", async ({ page }) => {
+  test("the hero shows the produce photo from our R2 copy and drifts (Ken Burns) when motion is allowed", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await consent(page);
     await stubTiles(page);
@@ -144,9 +145,9 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
           });
           return style.image;
         },
-        { message: "the hero photo is served from Cloudinary", timeout: 10_000 },
+        { message: "the hero photo is served from our R2 copy (MEH-4190)", timeout: 10_000 },
       )
-      .toContain("res.cloudinary.com");
+      .toContain(`${R2_IMAGE_HOST}/16x9/`);
     expect(style.image, "…and is the produce hero, not the old stock frame").toContain("home/hero-produce");
     expect(style.size).toBe("cover");
     expect(style.animation, "the Ken Burns drift is running").toBe("kenburns-right");

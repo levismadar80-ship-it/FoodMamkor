@@ -40,7 +40,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
 import { MARKET } from "@/lib/site-region";
 
-const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-40";
+const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-50";
 
 /**
  * @param {{

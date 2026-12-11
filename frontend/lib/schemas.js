@@ -566,7 +566,15 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // them into filter chips. Declared because z.object strips undeclared keys:
   // without it, any strict parse of this payload drops every chip.
   product_groups: z
-    .array(z.object({ id: z.string(), name: z.string() }))
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        // MEH-4572 chunk D: {start, end} HH:MM on the Israel clock; null =
+        // served whenever the business takes orders.
+        hours: z.object({ start: z.string(), end: z.string() }).nullable().optional(),
+      }),
+    )
     .nullable()
     .optional(),
   // MEH-4271: admin-approved praise screenshots (URLs only). Declared for the
