@@ -121,7 +121,10 @@ function askedTab() {
   return asked && /** @type {readonly string[]} */ (TABS).includes(asked) ? asked : "link";
 }
 
-/** @param {boolean} ready the panels exist */
+/**
+ * @param {boolean} ready the panels exist
+ * @returns {[string, (next: string) => void]}
+ */
 function useShareTab(ready) {
   const [picked, setPicked] = useState(/** @type {string | null} */ (null));
   // Chosen once, when the data arrives (set during render, so no frame shows
