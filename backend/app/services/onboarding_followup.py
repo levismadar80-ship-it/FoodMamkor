@@ -400,7 +400,7 @@ def send_due_followups(db: Session) -> dict[int, int]:
             try:
                 # Stopped «tips», or already mailed today (this tick's earlier
                 # step included): wait, unstamped, for a later run.
-                if prefs.skip_reason(p, prefs.TIPS, now) is not None:
+                if prefs.send_block_reason(p, prefs.TIPS, now) is not None:
                     continue
                 user = db.query(User).filter(User.producer_id == p.id).first()
                 if not user or not user.email:
