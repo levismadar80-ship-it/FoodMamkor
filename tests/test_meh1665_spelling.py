@@ -12,7 +12,7 @@ import uuid
 from sqlalchemy import text
 
 from app.models.models import Product
-from app.services.spelling import best_word, correct_query, edit_distance
+from app.services.spelling import best_split, best_word, correct_query, edit_distance
 from conftest import make_category, make_producer
 
 
@@ -59,6 +59,23 @@ class TestBestWord:
 
     def test_nothing_close_is_none(self):
         assert best_word("פלאפל", ["גבינה", "דבש"]) is None
+
+
+class TestBestSplit:
+    """MEH-4562: two words typed without the space between them."""
+
+    def test_two_words_that_stand_together_in_a_name(self):
+        assert best_split("שמןזית", ["שמן זית כתית מעולה"]) == "שמן זית"
+
+    def test_regular_letter_before_the_cut_reads_as_final(self):
+        assert best_split("שמנזית", ["שמן זית כתית"]) == "שמן זית"
+
+    def test_words_from_different_names_are_not_joined(self):
+        # both halves are catalog words, but never next to each other
+        assert best_split("דבשזית", ["דבש פרחי בר", "שמן זית"]) is None
+
+    def test_a_word_that_is_not_two_words_stays(self):
+        assert best_split("גבינע", ["גבינה צפתית"]) is None
 
 
 class TestCorrectQuery:
@@ -114,6 +131,12 @@ class TestCorrectQuery:
             text("select current_setting('pg_trgm.word_similarity_threshold')")
         ).scalar_one()
         assert after == before
+
+    def test_missing_space_is_put_back(self, db):
+        # MEH-4562: «שמןזית» on production found 4 of 9 olive-oil businesses
+        p = make_producer(db, name="בית הבד", city="חיפה")
+        _product(db, p, "שמן זית כתית מעולה")
+        assert correct_query(db, "שמןזית") == "שמן זית"
 
 
 class TestWhatIsCorrected:

@@ -13,7 +13,8 @@ Does NOT: change what an exact query finds or how it ranks — it only runs
 Related:  app/services/natural_search.py (fallback_queries),
           app/services/producer_listing.py (_token_search_filter, is_business),
           revision 20261206_1400_b7d3e9a1c5f2 (pg_trgm + the name indexes).
-History:  MEH-1665 (creation, Sapir's go 06/12/2026).
+History:  MEH-1665 (creation, Sapir's go 06/12/2026). MEH-4562: two words
+          typed without the space between them («שמןזית» → «שמן זית»).
 
 How a word is corrected
 -----------------------
@@ -32,6 +33,12 @@ How a word is corrected
    or 2 when the typed word has LONG_LEN letters or more (4 and 8 are
    Algolia's documented defaults, minWordSizefor1Typo / minWordSizefor2Typos).
    Ties go to the word that appears in more names.
+4. MEH-4562: a word with no such fix may be two catalog words typed without
+   the space («שמןזית»). It is split where both halves are words of the
+   same candidate names, standing next to each other in one of them («שמן
+   זית כתית»), so a real word is never cut into two unrelated ones. A first
+   half that ends in a regular letter is read with its final form too
+   («שמנזית» → «שמן זית»).
 
 Calibration and its limits (06/12/2026, qa-artifacts/MEH-1665/calibration.md)
 -----------------------------------------------------------------------------
@@ -66,6 +73,10 @@ MIN_LEN = 4
 LONG_LEN = 8
 SHORTLIST = 0.2
 CANDIDATES = 30
+MIN_PART = 2  # «יין», «שמן», «זית» are 3; two letters is the floor of a word
+
+# A letter typed mid-word in its regular form, as it ends a word (MEH-4562).
+_FINAL = str.maketrans("כמנפצ", "ךםןףץ")
 
 _HEBREW_WORD = re.compile(r"[א-ת]+")
 _SPLIT = re.compile(r"[^א-ת]+")
@@ -100,6 +111,24 @@ def best_word(token: str, names: list[str]) -> str | None:
         distance = edit_distance(token, word)
         if distance <= max_distance:
             scored.append((distance, -count, word))
+    return min(scored)[2] if scored else None
+
+
+def best_split(token: str, names: list[str]) -> str | None:
+    """`token` as two words that stand next to each other in one of `names`
+    («שמןזית» → «שמן זית»), or None. Ties go to the pair found in more names,
+    then to the longer first word."""
+    pairs: Counter[tuple[str, str]] = Counter()
+    for name in names:
+        words = [w for w in _SPLIT.split(name) if w]
+        pairs.update(zip(words, words[1:], strict=False))
+    scored = []
+    for i in range(MIN_PART, len(token) - MIN_PART + 1):
+        left, right = token[:i], token[i:]
+        for first in {left, left[:-1] + left[-1].translate(_FINAL)}:
+            count = pairs.get((first, right), 0)
+            if count:
+                scored.append((-count, -len(first), f"{first} {right}"))
     return min(scored)[2] if scored else None
 
 
@@ -205,7 +234,8 @@ def correct_query(db: Session, query: str) -> str | None:
         for token in targets:
             if _matches_anything(db, token):
                 continue
-            fixed = best_word(token, _candidate_names(db, token))
+            names = _candidate_names(db, token)
+            fixed = best_word(token, names) or best_split(token, names)
             if fixed:
                 fixes[token] = fixed
         db.execute(

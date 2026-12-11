@@ -75,6 +75,13 @@ class TestResultsPage:
         assert _names(typo.json()) == _names(exact.json())
         assert typo.headers["X-Total-Count"] == str(semantic_search.TOP_K + 1)
 
+    def test_missing_space_finds_the_same_businesses(self, client, db, no_meaning):
+        _olive_oil(db, semantic_search.TOP_K + 1)
+        exact = client.get("/producers", params={"q": "שמן זית"})
+        joined = client.get("/producers", params={"q": "שמןזית"})
+        assert _names(joined.json()) == _names(exact.json())
+        assert unquote(joined.headers["X-Corrected-Query"]) == "שמן זית"
+
     def test_response_says_which_query_it_searched(self, client, db, no_meaning):
         _olive_oil(db, 2)
         res = client.get("/producers", params={"q": "שמן זיית"})
