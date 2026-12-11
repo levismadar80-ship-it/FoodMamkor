@@ -237,9 +237,12 @@ function DeepAnalyticsSection({ analytics, profile }) {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
+          (gap-px over the border colour), not four separate boxes. */}
+      <div className={METRIC_GROUP + " grid-cols-2 lg:grid-cols-4"} data-testid="insights-metrics">
         <WindowedMetricCard
           label={t("windowed.profile_views")}
+          corner={METRIC_CORNERS[0]}
           icon={Eye}
           windows={profile_views}
           previous={previous["profile_views"]}
@@ -248,6 +251,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         />
         <WindowedMetricCard
           label={t("windowed.search_appearances")}
+          corner={METRIC_CORNERS[1]}
           icon={MagnifyingGlass}
           windows={search_appearances}
           previous={previous["search_appearances"]}
@@ -260,6 +264,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
             profile/search tiles already use; no new component. */}
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
+          corner={METRIC_CORNERS[2]}
           icon={ChatCircle}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
@@ -268,6 +273,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         />
         <WindowedMetricCard
           label={t("windowed.contact_clicks")}
+          corner={METRIC_CORNERS[3]}
           icon={Phone}
           windows={contact_clicks}
           previous={previous["contact_clicks"]}
@@ -281,9 +287,10 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
 
       {/* Row 2: static cards (followers, reviews) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className={METRIC_GROUP + " grid-cols-2"} data-testid="insights-audience">
         <SimpleCard
           label={t("simple_cards.followers_label")}
+          corner="rounded-s-lg"
           icon={Leaf}
           value={follower_count}
           sub={t("simple_cards.followers_sub_template", { count: new_followers_this_week })}
@@ -328,6 +335,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         />
         <SimpleCard
           label={t("simple_cards.rating_label")}
+          corner="rounded-e-lg"
           icon={Star}
           value={average_rating ? average_rating.toFixed(1) : "—"}
           sub={t("simple_cards.rating_sub_template", { count: total_reviews })}
@@ -461,22 +469,37 @@ function CoverageRequestsCard({ data }) {
   );
 }
 
-function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period }) {
+// Outer corners per cell: 2×2 on a phone, one row from lg.
+const METRIC_CORNERS = [
+  "rounded-ss-lg lg:rounded-es-lg",
+  "rounded-se-lg lg:rounded-se-none",
+  "rounded-es-lg lg:rounded-es-none",
+  "rounded-ee-lg lg:rounded-se-lg",
+];
+
+// One card holding several numbers: the 1px gap shows the border colour
+// between the cells, so they read as one block with hairline dividers.
+// No overflow-hidden: InfoTooltip's bubble is absolute inside the cell and
+// would be clipped. Each cell rounds its own outer corners instead.
+const METRIC_GROUP = "grid gap-px rounded-lg border border-border bg-border";
+const METRIC_CELL = "bg-surface p-4 md:p-5";
+
+function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period, corner }) {
   const locale = useLocale();
   return (
-    <div className="bg-surface border border-border rounded-lg p-5" data-testid="windowed-card">
-      <div className="flex items-center justify-between mb-3">
-        <Icon size={24} className="text-primary" aria-hidden="true" />
-      </div>
-      <p className="text-sm text-fg-muted mb-2">
-        {label}
-        {tooltip && <InfoTooltip content={tooltip} />}
+    <div className={`${METRIC_CELL} ${corner}`} data-testid="windowed-card">
+      <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
+        <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+        <span>
+          {label}
+          {tooltip && <InfoTooltip content={tooltip} />}
+        </span>
       </p>
       {/* MEH-2570: one full number for the chosen period. Full, not compact
           (1,834, not 1.8K): with one value per card there is room at every
           breakpoint, which is what MEH-1433's compact notation was working
           around when three values shared the row. */}
-      <p className="font-headline-lg text-4xl font-bold text-primary tabular-nums" data-testid="windowed-value">
+      <p className="font-headline-lg text-3xl font-bold text-primary tabular-nums" data-testid="windowed-value">
         {numberFormat(locale).format(windows?.[period] ?? 0)}
       </p>
       <PeriodChange current={windows?.[period]} previous={previous} period={period} />
@@ -485,21 +508,21 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
 }
 
 /**
- * @param {{ label: string, icon: import("react").ElementType, value: import("react").ReactNode, sub: import("react").ReactNode, empty?: import("react").ReactNode, action?: import("react").ReactNode }} props
+ * @param {{ label: string, icon: import("react").ElementType, value: import("react").ReactNode, sub: import("react").ReactNode, empty?: import("react").ReactNode, corner: string, action?: import("react").ReactNode }} props
  */
-function SimpleCard({ label, icon: Icon, value, sub, empty, action = null }) {
+function SimpleCard({ label, icon: Icon, value, sub, empty, corner, action = null }) {
   return (
-    <div className="bg-surface border border-border rounded-lg p-5">
-      <div className="flex items-center justify-between mb-3">
-        <Icon size={24} className="text-primary" aria-hidden="true" />
-      </div>
-      <p className="text-sm text-fg-muted mb-2">{label}</p>
+    <div className={`${METRIC_CELL} ${corner}`}>
+      <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
+        <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+        <span>{label}</span>
+      </p>
       {empty ? (
         // MEH-1101: zero-state replacement — CTA line instead of value + sub.
         empty
       ) : (
         <>
-          <p className="font-headline-lg text-4xl font-bold text-primary">{value}</p>
+          <p className="font-headline-lg text-3xl font-bold text-primary">{value}</p>
           <p className="text-xs text-fg-muted mt-1">{sub}</p>
         </>
       )}
