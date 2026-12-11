@@ -129,6 +129,19 @@ function feedTotal(response) {
   return Number.isFinite(total) && total >= 0 && response?.headers?.["x-total-count"] != null ? total : null;
 }
 
+/**
+ * MEH-3080: the total the grid can deliver. X-Total-Count counts the rows the
+ * API has; ProducersFeedSchema drops a malformed one, so each row it dropped
+ * from this page is a business the «show more» button would promise and never
+ * bring. null when the header is missing (the rows are then all of it).
+ */
+function keptTotal(response, rows) {
+  const total = feedTotal(response);
+  if (total == null) return null;
+  const sent = Array.isArray(response?.data) ? response.data.length : rows.length;
+  return Math.max(rows.length, total - (sent - rows.length));
+}
+
 function readHomeUrl(search) {
   const p = new URLSearchParams(search);
   const initFilters = {
@@ -587,7 +600,7 @@ export function useHomePage({
         // crashing on a malformed row.
         const parsed = ProducersFeedSchema.safeParse(r.data);
         const rows = parsed.success ? parsed.data : [];
-        const total = parsed.success ? feedTotal(r) : null;
+        const total = parsed.success ? keptTotal(r, rows) : null;
         // MEH-3821: an empty city result waits for its region fallback and
         // lands with it. Committing the empty grid first showed the one-line
         // "no delivery" note, then the fallback grid a moment later — the
@@ -746,7 +759,7 @@ export function useHomePage({
         })
         .then((r) => {
           const parsed = ProducersFeedSchema.safeParse(r.data);
-          return parsed.success ? { rows: parsed.data, total: feedTotal(r) } : { rows: [], total: null };
+          return parsed.success ? { rows: parsed.data, total: keptTotal(r, parsed.data) } : { rows: [], total: null };
         });
     fetchAtRadius(GEO_RADIUS_KM)
       .then((page) =>

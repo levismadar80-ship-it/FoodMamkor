@@ -221,14 +221,17 @@ export function HomeProducersGrid({
         status: catalogSnapshot.status,
         complete: catalogSnapshot.complete,
         // A failed snapshot gates on the feed home loaded (MEH-2131's source
-        // for open-now), so no guard drops out on a network blip.
+        // for open-now), so no guard drops out on a network blip. MEH-3080:
+        // that feed holds at most the page budget, so it is the whole catalog
+        // only when the total says so; otherwise a chip whose businesses sit
+        // past it is not hidden.
         fallbackCatalog: producers,
-        fallbackComplete: true,
+        fallbackComplete: producers.length >= producersTotal,
         chipState: chips,
         now: openNowClock,
         pendingCounts: initialChipGate,
       }),
-    [catalogSnapshot, chips, openNowClock, producers, initialChipGate],
+    [catalogSnapshot, chips, openNowClock, producers, producersTotal, initialChipGate],
   );
 
   // MEH-2173: the promoted pair, resolved out of CHIPS_CONFIG — the same
@@ -252,15 +255,15 @@ export function HomeProducersGrid({
   // UNFILTERED catalog has a business in it (MEH-1088's dead-end rule, over the
   // snapshot the chip gate above already reads); until that snapshot is
   // complete every category is offered, and a selected one always is.
-  // MEH-3080: while the snapshot waits, the server's ids (read off the same
-  // whole catalog) decide, so the row does not offer an empty category and
-  // then take it away.
+  // MEH-3080: while the snapshot waits, or after it failed, the server's ids
+  // (read off the same whole catalog) decide, so the row does not offer an
+  // empty category and then take it away.
   const visibleCategories = useMemo(() => {
     let loaded = null;
     if (catalogSnapshot.complete && catalogSnapshot.catalog) {
       loaded = new Set();
       for (const p of catalogSnapshot.catalog) for (const c of p?.categories ?? []) loaded.add(String(c.id));
-    } else if (catalogSnapshot.status === "pending" && Array.isArray(initialCategoryIds)) {
+    } else if (catalogSnapshot.status !== "ready" && Array.isArray(initialCategoryIds)) {
       loaded = new Set(initialCategoryIds.map(String));
     }
     if (!loaded) return categories;

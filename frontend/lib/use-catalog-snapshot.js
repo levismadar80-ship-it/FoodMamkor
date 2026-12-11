@@ -34,6 +34,8 @@ let cached = null;
 let cachedAt = 0;
 // MEH-4088: whether this tab ever filled the snapshot (seed or fetch).
 let filledOnce = false;
+// MEH-3080: deferred hooks waiting for another reader (the mini-map) to ask.
+const waiting = new Set();
 
 /**
  * MEH-4088: the same cached promise, for a caller that is not a hook — the
@@ -65,6 +67,7 @@ export function fetchCatalogSnapshot() {
         throw error;
       });
     cached = request;
+    for (const wake of [...waiting]) wake();
   }
   return cached;
 }
@@ -101,6 +104,7 @@ export function resetCatalogSnapshotCache() {
   cached = null;
   cachedAt = 0;
   filledOnce = false;
+  waiting.clear();
 }
 
 /**
@@ -111,8 +115,10 @@ export function resetCatalogSnapshotCache() {
  * @param {{ defer?: boolean }} [options]
  *   MEH-3080: `defer` — do not ASK for the catalog while true; a seed, or a
  *   copy another reader already asked for, is still used. The status stays
- *   "pending" until it turns false. Home passes it while the server's counts
- *   stand in for the catalog (its page budget left the rows out).
+ *   "pending" until it turns false, or until another reader (the home
+ *   mini-map, fetchCatalogSnapshot) asks: the hook listens for that request
+ *   and takes its answer. Home passes it while the server's counts stand in
+ *   for the catalog (its page budget left the rows out).
  */
 export function useCatalogSnapshot(seed = null, { defer = false } = {}) {
   const [state, setState] = useState({ catalog: null, status: "pending", complete: undefined });
@@ -122,15 +128,27 @@ export function useCatalogSnapshot(seed = null, { defer = false } = {}) {
       seededRef.current = true;
       if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
     }
-    if (defer && !cached) return;
     let alive = true;
-    fetchCatalogSnapshot()
-      .then(({ catalog, complete }) => {
-        if (alive) setState({ catalog, status: "ready", complete });
-      })
-      .catch(() => {
-        if (alive) setState({ catalog: null, status: "failed", complete: undefined });
-      });
+    const read = () =>
+      fetchCatalogSnapshot()
+        .then(({ catalog, complete }) => {
+          if (alive) setState({ catalog, status: "ready", complete });
+        })
+        .catch(() => {
+          if (alive) setState({ catalog: null, status: "failed", complete: undefined });
+        });
+    if (defer && !cached) {
+      const wake = () => {
+        waiting.delete(wake);
+        if (alive) read();
+      };
+      waiting.add(wake);
+      return () => {
+        alive = false;
+        waiting.delete(wake);
+      };
+    }
+    read();
     return () => {
       alive = false;
     };

@@ -14,7 +14,7 @@
  * helper test and fail this one.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, renderHook, screen, act } from "@testing-library/react";
+import { render, renderHook, screen, act, waitFor } from "@testing-library/react";
 import { ProducerDetailSchema } from "@/lib/schemas";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 import { budgetHomeFeed, HOME_FIRST_PAGE, HOME_SSR_PRODUCER_BUDGET } from "@/lib/home-feed-budget";
@@ -71,11 +71,11 @@ const row = (i, extra = {}) =>
 const catalog = (n) => Array.from({ length: n }, (_, i) => row(i));
 
 /** A serverFetch that answers every path with an empty list, and /producers with `rows`. */
-function answer(rows) {
+function answer(rows, total = rows.length) {
   serverFetch.mockImplementation(async (url) => {
     const path = String(url).replace(/^.*?\/(producers|categories|stats|recipes)/, "/$1");
     const body = path === "/producers" ? rows : path === "/stats" ? {} : [];
-    const headers = new Headers(path === "/producers" ? { "x-total-count": String(rows.length) } : {});
+    const headers = new Headers(path === "/producers" ? { "x-total-count": String(total) } : {});
     return { ok: true, headers, json: async () => body };
   });
 }
@@ -134,6 +134,18 @@ describe("server render guard: never more than the budget", () => {
     expect(props.initialChipGate?.complete).toBe(true);
   });
 
+  // The API stops at 100 rows: past that the answer is not the whole catalog.
+  it("100 rows of 130: 24 sent, the total is 130, and nothing claims the catalog is whole", async () => {
+    answer(catalog(100), 130);
+    const props = await serverRender();
+    expect(props.initialProducers).toHaveLength(HOME_SSR_PRODUCER_BUDGET);
+    expect(props.initialProducersTotal).toBe(130);
+    expect(props.initialCatalogWhole).toBe(false);
+    // A category may sit in the 30 rows the API did not send.
+    expect(props.initialCategoryIds).toBeNull();
+    expect(props.initialChipGate?.complete).not.toBe(true);
+  });
+
   it("a recommended business past the budget is still the «היכרות» pick", async () => {
     const rows = catalog(HOME_SSR_PRODUCER_BUDGET + 5);
     rows[HOME_SSR_PRODUCER_BUDGET + 2] = row(99, { is_recommended: true, short_description: "גבינות עיזים" });
@@ -180,6 +192,22 @@ describe("the grid against the total, not the rows held", () => {
     // shows the link to /producers (it was the button's twin before MEH-3080).
     expect(result.current.hasMore).toBe(true);
     expect(api.get).not.toHaveBeenCalledWith("/producers", expect.anything());
+  });
+
+  it("a row the schema drops is not counted: the total is what can arrive", async () => {
+    const rows = catalog(HOME_SSR_PRODUCER_BUDGET);
+    rows[3] = { id: "not-a-business" };
+    api.get.mockImplementation((url) =>
+      url === "/producers"
+        ? Promise.resolve({ data: rows, headers: { "x-total-count": "40" } })
+        : Promise.resolve({ data: [] }),
+    );
+    const { result } = renderHook(() =>
+      useHomePage({ initialProducers: null, initialCategories: [], initialProducersTotal: null, initialFeatured: null }),
+    );
+    await waitFor(() => expect(result.current.producers).toHaveLength(HOME_SSR_PRODUCER_BUDGET - 1));
+    expect(result.current.producersTotal).toBe(39);
+    api.get.mockImplementation(() => Promise.resolve({ data: [] }));
   });
 
   it("the server's «היכרות» pick stands until a browser fetch replaces the list", async () => {

@@ -2,12 +2,12 @@
  * MEH-2767 — the unfiltered catalog home and /producers count chip gates on.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor, act } from "@testing-library/react";
 
 const get = vi.fn();
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a) } }));
 
-import { useCatalogSnapshot, resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
+import { useCatalogSnapshot, resetCatalogSnapshotCache, fetchCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 
 const ROW = { id: "11111111-1111-1111-1111-111111111111", name: "עסק", slug: "a" };
 
@@ -77,6 +77,19 @@ describe("useCatalogSnapshot", () => {
     expect(result.current.status).toBe("pending");
     rerender({ defer: false });
     await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("defer: a catalog another reader asks for later (the mini-map) is taken, with no second request", async () => {
+    get.mockResolvedValue({ data: [ROW] });
+    const { result } = renderHook(() => useCatalogSnapshot(null, { defer: true }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(get).not.toHaveBeenCalled();
+    await act(async () => {
+      await fetchCatalogSnapshot();
+    });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(result.current.catalog).toHaveLength(1);
     expect(get).toHaveBeenCalledTimes(1);
   });
 
