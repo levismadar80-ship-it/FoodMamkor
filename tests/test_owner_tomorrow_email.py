@@ -12,7 +12,7 @@ from app.models.product_orders import ProductOrderItem
 from app.services import owner_tomorrow_email as tomorrow
 from app.utils.clock import ISRAEL_TZ
 from tests import test_meh3263_order_route as route
-from tests._test_meh3263_order_route__common import Shop, stored_order
+from tests._test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
 
 flag_on = route.flag_on
 
@@ -109,7 +109,10 @@ def test_tomorrows_orders_are_listed_once(client, db, flag_on):
     assert "יום חמישי 10.12" in body
     # Sorted by hour; first names only; no phone.
     assert body.index("· רונית ·") < body.index("· דנה · 2 × חלה")
-    assert "לוי" not in body and "972" not in body
+    # The phone's local digits, not a bare "972": the shop's random hex suffix
+    # («מאפייה 5972dc») can contain 972 (MEH-4365, red on #6354).
+    assert "לוי" not in body
+    assert PHONE_STORED[3:] not in body
     assert "סכום ההזמנות: 170 ₪" in body
     assert "מתוכם עוד לא שולמו: 120 ₪" in body
     assert "הזמנה אחת למחר עוד מחכה לאישור שלכם." in body
