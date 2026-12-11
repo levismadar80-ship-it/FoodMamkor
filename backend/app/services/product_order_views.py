@@ -454,4 +454,7 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),
         "margin": order_margin(order) if owner else None,  # MEH-3962: «נשאר לכם»
+        # MEH-4572 chunk E: a decline may mark the menu «אזל»; the menu is the
+        # owner's, so a staff view does not offer it.
+        "can_mark_sold_out": owner,
     }

@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
@@ -25,7 +26,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { detailToMessage } from "@/lib/errors";
-import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsText } from "@/lib/product-orders";
+import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsText, soldOutChoices } from "@/lib/product-orders";
 import SHARED from "@/lib/server-constants.json";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
@@ -116,9 +117,28 @@ export function DeclineDialog({ order, onClose, onDone }) {
   const [busy, error, run] = useAction({ order, onDone });
   const [reason, setReason] = useState(/** @type {string} */ (REASONS[0]));
   const [other, setOther] = useState("");
+  // MEH-4572 chunk E: «אזל המלאי» can also mark what ran out on the site, so
+  // the next customer does not order it. Nothing is ticked until she ticks it.
+  const choices = soldOutChoices(order);
+  const canMark = reason === "reason_stock" && order.can_mark_sold_out && choices.dishes.length + choices.addOns.length > 0;
+  const [gone, setGone] = useState(/** @type {Set<string>} */ (new Set()));
+  const toggle = (/** @type {string} */ key) => {
+    const next = new Set(gone);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setGone(next);
+  };
   const submit = () => {
     const note = reason === "reason_other" ? other.trim() : t(reason);
-    run({ action: "decline", body: note ? { note } : {} });
+    /** @type {Record<string, any>} */
+    const body = note ? { note } : {};
+    if (canMark) {
+      const dishes = choices.dishes.filter((d) => gone.has(`p:${d.id}`)).map((d) => d.id);
+      const addOns = choices.addOns.filter((o) => gone.has(`o:${o.id}`)).map((o) => o.id);
+      if (dishes.length) body.sold_out_product_ids = dishes;
+      if (addOns.length) body.sold_out_option_ids = addOns;
+    }
+    run({ action: "decline", body });
   };
   return (
     <FormDialog id="order-decline-dialog" title={t("decline_title")} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
@@ -129,6 +149,24 @@ export function DeclineDialog({ order, onClose, onDone }) {
       </Select>
       {reason === "reason_other" && (
         <Textarea label={t("reason_text")} value={other} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setOther(e.target.value)} />
+      )}
+      {canMark && (
+        <fieldset className="space-y-1" data-testid="decline-sold-out">
+          <legend className="font-medium text-text">{t("sold_out_title")}</legend>
+          <p className="text-sm text-fg-muted">{t("sold_out_help")}</p>
+          <div className="flex flex-col">
+            {choices.dishes.map((d) => (
+              <Checkbox key={d.id} checked={gone.has(`p:${d.id}`)} onChange={() => toggle(`p:${d.id}`)}>
+                {d.name}
+              </Checkbox>
+            ))}
+            {choices.addOns.map((o) => (
+              <Checkbox key={o.id} checked={gone.has(`o:${o.id}`)} onChange={() => toggle(`o:${o.id}`)}>
+                {t("sold_out_add_on", { name: o.name, group: o.group })}
+              </Checkbox>
+            ))}
+          </div>
+        </fieldset>
       )}
     </FormDialog>
   );

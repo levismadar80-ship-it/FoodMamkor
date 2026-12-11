@@ -348,6 +348,9 @@ class BusinessOrderOut(_OrderOut):
     # business (services/product_order_margin.py). None when a line has no
     # cost, is a size or weighed, or the final price is not set yet.
     margin: OrderMarginOut | None = None
+    # MEH-4572 chunk E: true for the owner, whose decline can mark what ran
+    # out «אזל» (DeclineIn); false for staff.
+    can_mark_sold_out: bool = False
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):
@@ -443,6 +446,18 @@ class NoteIn(BaseModel):
     @classmethod
     def _collapse(cls, value: str | None) -> str | None:
         return _clean(value)
+
+
+class DeclineIn(NoteIn):
+    """MEH-4572 chunk E: a decline may name what ran out, to be marked «אזל»
+    on the site with it (the order's own dishes and add-ons only)."""
+
+    sold_out_product_ids: list[UUID] = Field(
+        default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES
+    )
+    sold_out_option_ids: list[UUID] = Field(
+        default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES * MAX_LINE_OPTIONS
+    )
 
 
 class ProposeChangeIn(BaseModel):

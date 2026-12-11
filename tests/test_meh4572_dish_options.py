@@ -7,6 +7,8 @@ group's max_per_option), the server checks each group's min / max, prices
 each option for the line's size, and keeps a copy of what was picked.
 """
 
+import uuid
+
 from app import limits
 from app.models.product_orders import ProductOrder
 from tests import test_meh3263_order_route as route
@@ -216,9 +218,9 @@ def test_an_order_line_adds_the_option_prices_and_keeps_a_copy(client, db, flag_
     item = db.query(ProductOrder).one().items[0]
     assert item.unit_price_agorot == 2800 + 500 + 300 + 200
     assert item.options == [
-        {"group": "תוספות", "name": "גבינה", "price_agorot": 500, "qty": 1},
-        {"group": "תוספות", "name": "זיתים", "price_agorot": 300, "qty": 1},
-        {"group": "לחם", "name": "מלא", "price_agorot": 200, "qty": 1},
+        {"id": ids["גבינה"], "group": "תוספות", "name": "גבינה", "price_agorot": 500, "qty": 1},
+        {"id": ids["זיתים"], "group": "תוספות", "name": "זיתים", "price_agorot": 300, "qty": 1},
+        {"id": ids["מלא"], "group": "לחם", "name": "מלא", "price_agorot": 200, "qty": 1},
     ]
 
 
@@ -232,7 +234,7 @@ def test_twice_of_one_option_counts_twice_up_to_its_limit(client, db, flag_on, s
     assert res.status_code in (200, 201), res.text
     item = db.query(ProductOrder).one().items[0]
     assert item.unit_price_agorot == 2800 + 2 * 500
-    assert item.options[0] == {"group": "תוספות", "name": "גבינה", "price_agorot": 500, "qty": 2}
+    assert item.options[0] == {"id": ids["גבינה"], "group": "תוספות", "name": "גבינה", "price_agorot": 500, "qty": 2}
     three = _order(client, shop, sent, _line(ids, "גבינה", "גבינה", "גבינה", "לבן"))
     assert three.status_code == 422, three.text
 
@@ -301,7 +303,7 @@ def test_the_buyer_sees_her_options_on_the_order(client, db, flag_on, sent):
     ids = _setup(client, shop)
     out = _order(client, shop, sent, _line(ids, "מלא")).json()
     lines = out.get("items") or out["order"]["items"]
-    assert lines[0]["options"] == [{"group": "לחם", "name": "מלא", "price_agorot": 200, "qty": 1}]
+    assert lines[0]["options"] == [{"id": ids["מלא"], "group": "לחם", "name": "מלא", "price_agorot": 200, "qty": 1}]
 
 
 def test_the_quote_prices_the_options_like_the_order(client, db, flag_on):
@@ -507,3 +509,75 @@ def test_an_ai_reader_sees_the_groups_and_quotes_with_option_ids(client, db, fla
     for bad in ("not-a-list", ["not-a-uuid"], [ids["גבינה"]] * 41):
         res = _mcp(client, "quote_order", {"slug": "bakery-options", "items": [{**line, "option_ids": bad}], "fulfilment": "pickup"})
         assert res["isError"] is True, bad
+
+
+# --- Chunk E: a decline for «אזל» marks what ran out ---------------------------
+
+ORDERS = "/producers/me/product-orders"
+
+
+def _group_stock(client, shop):
+    groups = client.get(GROUPS_URL, headers=shop.headers).json()
+    return {o["name"]: o["in_stock"] for g in groups for o in g["options"]}
+
+
+def test_the_line_copy_keeps_each_option_id(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    res = _order(client, shop, sent, _line(ids, "גבינה", "מלא"))
+    assert res.status_code in (200, 201), res.text
+    order = db.get(ProductOrder, res.json()["id"])
+    assert {o["id"] for o in order.items[0].options} == {ids["גבינה"], ids["מלא"]}
+
+
+def test_a_decline_marks_the_named_dish_and_add_on_sold_out(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    res = _order(client, shop, sent, _line(ids, "גבינה", "מלא"))
+    order_id = res.json()["id"]
+    listed = client.get(ORDERS, headers=shop.headers).json()["orders"]
+    assert next(o for o in listed if o["id"] == order_id)["can_mark_sold_out"] is True
+    out = client.post(
+        f"{ORDERS}/{order_id}/decline",
+        json={"note": "אזל המלאי", "sold_out_product_ids": [str(shop.bread.id)], "sold_out_option_ids": [ids["גבינה"]]},
+        headers=shop.headers,
+    )
+    assert out.status_code == 200, out.text
+    assert out.json()["status"] == "declined"
+    db.expire_all()
+    assert shop.bread.in_stock is False
+    stock = _group_stock(client, shop)
+    assert stock["גבינה"] is False
+    assert stock["מלא"] is True  # not named: left alone
+
+
+def test_a_decline_touches_nothing_outside_the_order(client, db, flag_on, sent):
+    shop, other = Shop(db), Shop(db)
+    ids = _setup(client, shop)
+    other_ids = _setup(client, other)
+    res = _order(client, shop, sent, _line(ids, "מלא"))
+    out = client.post(
+        f"{ORDERS}/{res.json()['id']}/decline",
+        json={
+            # another business's dish and add-on, and an add-on of hers not in this order
+            "sold_out_product_ids": [str(other.bread.id)],
+            "sold_out_option_ids": [other_ids["מלא"], ids["גבינה"]],
+        },
+        headers=shop.headers,
+    )
+    assert out.status_code == 200, out.text
+    db.expire_all()
+    assert other.bread.in_stock is True and shop.bread.in_stock is True
+    assert all(_group_stock(client, other).values())
+    assert all(_group_stock(client, shop).values())
+
+
+def test_a_decline_with_too_many_ids_is_refused(client, db, flag_on, sent):
+    shop = Shop(db)
+    res = send(client, shop, sent, items=[{"product_id": str(shop.bread.id), "qty": 1}])
+    out = client.post(
+        f"{ORDERS}/{res.json()['id']}/decline",
+        json={"sold_out_product_ids": [str(uuid.uuid4()) for _ in range(500)]},
+        headers=shop.headers,
+    )
+    assert out.status_code == 422

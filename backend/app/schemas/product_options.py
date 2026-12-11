@@ -204,6 +204,9 @@ class OwnerOptionGroupOut(ProductOptionGroupOut):
 class OrderLineOptionOut(BaseModel):
     """One option on an order line, as copied when the order was sent."""
 
+    # MEH-4572 chunk E: the option's id, so the owner can mark it «אזל» when
+    # she declines. Lines sent before it was copied have none.
+    id: str | None = None
     group: str
     name: str
     price_agorot: int

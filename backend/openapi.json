@@ -2806,6 +2806,11 @@
             "title": "Age Declared",
             "type": "boolean"
           },
+          "can_mark_sold_out": {
+            "default": false,
+            "title": "Can Mark Sold Out",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4720,6 +4725,44 @@
           "note"
         ],
         "title": "CustomerNoteOut",
+        "type": "object"
+      },
+      "DeclineIn": {
+        "additionalProperties": false,
+        "description": "MEH-4572 chunk E: a decline may name what ran out, to be marked «אזל»\non the site with it (the order's own dishes and add-ons only).",
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "sold_out_option_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1200,
+            "title": "Sold Out Option Ids",
+            "type": "array"
+          },
+          "sold_out_product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Sold Out Product Ids",
+            "type": "array"
+          }
+        },
+        "title": "DeclineIn",
         "type": "object"
       },
       "DeliveryAreaCreate": {
@@ -12249,6 +12292,17 @@
             "title": "Group",
             "type": "string"
           },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -14651,6 +14705,11 @@
         "properties": {
           "age_declared": {
             "title": "Age Declared",
+            "type": "boolean"
+          },
+          "can_mark_sold_out": {
+            "default": false,
+            "title": "Can Mark Sold Out",
             "type": "boolean"
           },
           "created_at": {
@@ -48299,7 +48358,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteIn"
+                "$ref": "#/components/schemas/DeclineIn"
               }
             }
           },

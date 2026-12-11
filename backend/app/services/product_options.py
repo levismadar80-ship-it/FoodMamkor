@@ -137,6 +137,8 @@ def choose_options(
             extra += price * qty
             picked.append(
                 {
+                    # MEH-4572 chunk E: the id lets a decline mark it «אזל».
+                    "id": str(option["id"]),
                     "group": group["name"],
                     "name": option["name"],
                     "price_agorot": price,
@@ -288,6 +290,48 @@ def set_option_stock(
             group.options = options  # type: ignore[assignment]
             return
     raise OptionRefused(OPTION_NOT_FOUND_DETAIL, 404)
+
+
+def mark_order_sold_out(
+    db: Session, order: Any, product_ids: list[UUID], option_ids: list[UUID]
+) -> None:
+    """MEH-4572 chunk E: a decline for «אזל המלאי» marks what ran out, so the
+    next customer does not order it. Only dishes and add-ons this order holds,
+    of its own business, are touched; any other id is left alone (the owner's
+    form offers only the order's own). Add-ons sent before ids were copied
+    (no "id" in the copy) cannot be named, so they are not offered."""
+    in_order = {item.product_id for item in order.items if item.product_id}
+    dishes = set(product_ids) & in_order
+    if dishes:
+        rows = (
+            db.query(Product)
+            .filter(
+                Product.id.in_(dishes),
+                Product.producer_id == order.producer_id,
+            )
+            .all()
+        )
+        for row in rows:
+            row.in_stock = False  # type: ignore[assignment]
+    picked = {
+        str(o.get("id"))
+        for item in order.items
+        for o in (item.options or [])
+        if isinstance(o, dict) and o.get("id")
+    }
+    wanted = {str(i) for i in option_ids} & picked
+    if not wanted:
+        return
+    groups = (
+        db.query(ProductOptionGroup)
+        .filter(ProductOptionGroup.producer_id == order.producer_id)
+        .with_for_update()
+        .all()
+    )
+    for group in groups:
+        for option in _options(group):
+            if option["id"] in wanted:
+                set_option_stock(group, UUID(option["id"]), False)
 
 
 def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]:
