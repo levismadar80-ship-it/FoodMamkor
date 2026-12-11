@@ -43,6 +43,7 @@ import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { useMountMoment } from "@/lib/use-client-store";
+import { useNow } from "@/lib/use-israel-today";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
@@ -108,9 +109,14 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
   // mount moment, so the prerender never reads the clock); the admin override
   // (/holiday-mode) only replaces it.
   const mountMoment = useMountMoment();
+  // Without a seed (the server's read failed or ran out of time), the first
+  // render still knows the date's holiday from the layout's render time, the
+  // same moment the server drew with, so the heading is the holiday's from
+  // the first HTML and is not swapped in when the rows arrive (MEH-3080 review).
+  const renderNow = useNow();
   const dateHoliday = useMemo(
-    () => (mountMoment ? getActiveHoliday(null, mountMoment) : seeded),
-    [mountMoment, seeded]
+    () => (mountMoment ? getActiveHoliday(null, mountMoment) : seeded ?? getActiveHoliday(null, renderNow)),
+    [mountMoment, seeded, renderNow]
   );
   const [forcedHoliday, setForcedHoliday] = useState(/** @type {any} */ (null));
   const holiday = forcedHoliday ?? dateHoliday;
@@ -166,9 +172,15 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
   const [firstShown] = useState(() => shownIds);
   const rows = holiday ? withoutShown(result.query === query ? result.rows : [], firstShown) : [];
   const shelfShown = rows.length >= SEASONAL_MIN_PRODUCERS && !!result.href;
+  // The holiday's rows are not read yet (no seed): its heading and subline
+  // hold their place, so nothing is swapped or added above when they arrive.
+  const shelfPending = !!holiday && result.query !== query;
   const seasonRows = Array.isArray(inSeason) && inSeason.length >= SEASONAL_MIN_PRODUCERS ? inSeason : [];
-  // The holiday part leads when the shelf or the story is there.
-  const headHoliday = shelfShown ? holiday : story ? storyHoliday : null;
+  // The holiday part leads when the shelf (or its pending read) or the story is there.
+  const headHoliday = shelfShown || shelfPending ? holiday : story ? storyHoliday : null;
+  // The story line only under the holiday it belongs to: the shelf's holiday
+  // and the story's holiday come from two reads and can disagree for a moment.
+  const headStory = headHoliday && story && headHoliday.key === storyHoliday?.key ? story : null;
   // The 1px sentinel is what lets the shelf know the reader is getting close,
   // so it stays in the page while the shelf still waits for its businesses.
   const sentinel = holiday && !shelfShown
@@ -205,8 +217,8 @@ export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason 
         </span>
       )}
       <SectionHeading id="home-season-heading">{heading}</SectionHeading>
-      {shelfShown && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
-      <HomeHolidayStory story={headHoliday ? story : null} />
+      {(shelfShown || shelfPending) && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
+      <HomeHolidayStory story={headStory} />
       {shelfShown && <HolidayShelfRows holiday={holiday} rows={rows} result={result} intent={intent} />}
       {sentinel}
       <HomeSeasonalNow producers={seasonRows} withHeading={!!headHoliday} />

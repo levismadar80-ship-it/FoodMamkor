@@ -46,7 +46,8 @@ import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 import { restoreScrollTo } from "@/lib/restore-scroll";
 
-const PAGE_SIZE = 8;
+// Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
+export const PAGE_SIZE = 8;
 
 // MEH-2714: the last /stats answer, kept for the life of the JS document. On a
 // back-navigation the trust band used to start from its skeleton again (90px)

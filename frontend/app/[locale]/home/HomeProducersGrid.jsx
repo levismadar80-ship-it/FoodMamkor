@@ -313,8 +313,11 @@ export function HomeProducersGrid({
   // An empty state is not kept: its copy names the old filter («no delivery to
   // A» while B loads). It gives way to the skeleton, as before.
   const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
-  // MEH-3080: the band sits inside the grid once there is a first row to follow.
+  // MEH-3080: the band sits inside the grid once there is a first row to
+  // follow, and in the same slot of the skeleton before that, so it does not
+  // jump from under the list into the grid when the cards arrive.
   const bandInGrid = !showSkeleton && visibleProducers.length >= FIRST_ROW;
+  const bandInSkeleton = showSkeleton && !!afterFirstRow;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
     // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
@@ -585,7 +588,7 @@ export function HomeProducersGrid({
 
       {showSkeleton ? (
         <div data-home-filter-hide>
-          <SkeletonProducerGrid count={8} />
+          <SkeletonProducerGrid count={8} slot={afterFirstRow} slotAfter={FIRST_ROW} />
         </div>
       ) : (
         <div
@@ -838,8 +841,8 @@ export function HomeProducersGrid({
           )}
         </div>
       )}
-      {/* Fewer than four businesses (or none yet): the band follows the list. */}
-      {!bandInGrid && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
+      {/* Fewer than four businesses: the band follows the list. */}
+      {!bandInGrid && !bandInSkeleton && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
     </section>
   );
 }

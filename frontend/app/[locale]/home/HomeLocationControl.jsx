@@ -40,11 +40,15 @@ const ACTIVE = "bg-green-50 text-primary border-primary";
  *   userCity?: string | null,
  *   onNearMe: () => void,
  *   onCity: () => void,
+ *   onPickCity: () => void,
  * }} props
  *   cityActive — the city the list is filtered to (delivers there), if any.
  *   userCity — the city saved on this device; one tap applies it.
+ *   onCity — applies the saved city, or opens the picker when none is saved
+ *     (use-home-page handleDeliveryCta, MEH-1643).
+ *   onPickCity — opens the picker: the tap while a list city is in use, to change it.
  */
-export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onNearMe, onCity }) {
+export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onNearMe, onCity, onPickCity }) {
   const t = useTranslations("home.location");
   const city = cityActive || userCity;
   return (
@@ -59,10 +63,12 @@ export default function HomeLocationControl({ geoLoading = false, geoActive = fa
         {t("label")}
       </span>
       <Pressable
-        onClick={onCity}
         // With no list city yet and none saved, or to change the one in use,
         // it opens the city picker; with a saved city it applies it.
+        onClick={cityActive ? onPickCity : onCity}
         aria-haspopup={cityActive || !userCity ? "dialog" : undefined}
+        // The in-use state is said, not only coloured (WCAG 1.4.1, MEH-3080 review).
+        aria-pressed={Boolean(cityActive)}
         data-active={cityActive ? "" : undefined}
         data-testid="home-location-city"
         className={`${BUTTON} ${cityActive ? ACTIVE : IDLE}`}
@@ -73,6 +79,7 @@ export default function HomeLocationControl({ geoLoading = false, geoActive = fa
       <Pressable
         onClick={onNearMe}
         disabled={geoLoading}
+        aria-pressed={Boolean(geoActive)}
         data-active={geoActive ? "" : undefined}
         data-testid="home-location-near-me"
         className={`${BUTTON} ${geoActive ? ACTIVE : IDLE}`}

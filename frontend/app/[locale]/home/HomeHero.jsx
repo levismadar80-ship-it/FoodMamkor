@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { producerPath } from "@/lib/producer-path";
+import { PAGE_SIZE } from "@/lib/use-home-page";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
@@ -128,7 +129,9 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * (Sapir 11/12). The value line comes first and the greeting after it, as a
  * small tag, so the first thing read under the title says what the site is.
  * From md a row of 3–4 real business photos from the server's first list sits
- * under it, linking to their pages; fewer than 3 with a photo → no row. It is
+ * under it, linking to their pages: businesses after the grid's first page,
+ * so the row never repeats the cards just below; fewer than 3 with a photo →
+ * no row. It is
  * picked from the server's list only, so it is in the first HTML and never
  * appears later (no layout shift); phones never show it.
  *
@@ -175,9 +178,14 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
 const PHOTO_ROW_MIN = 3;
 const PHOTO_ROW_MAX = 4;
 
-/** @param {any[] | null | undefined} producers */
+/**
+ * The row's businesses: never one of the grid's first page (PAGE_SIZE cards,
+ * just below the hero), or the same photos would show twice on one screen
+ * (MEH-3080 review). Fewer than 3 others with a photo → no row.
+ * @param {any[] | null | undefined} producers
+ */
 function photoProducers(producers) {
-  const withPhoto = (Array.isArray(producers) ? producers : []).filter(
+  const withPhoto = (Array.isArray(producers) ? producers : []).slice(PAGE_SIZE).filter(
     (p) => p && typeof p.images?.[0] === "string" && p.images[0] && producerPath(p),
   );
   return withPhoto.length >= PHOTO_ROW_MIN ? withPhoto.slice(0, PHOTO_ROW_MAX) : [];

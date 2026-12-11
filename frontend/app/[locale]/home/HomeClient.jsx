@@ -191,9 +191,10 @@ export default function HomeClient({
             cityActive={cityActive}
             userCity={userCity}
             onNearMe={handleNearMe}
-            // A list city in use → change it in the picker; else the saved
-            // city applies, or the picker opens (handleDeliveryCta, MEH-1643).
-            onCity={cityActive ? () => setLocationModalOpen(true) : handleDeliveryCta}
+            // The saved city applies, or the picker opens (MEH-1643); with a
+            // list city in use the tap opens the picker to change it.
+            onCity={handleDeliveryCta}
+            onPickCity={() => setLocationModalOpen(true)}
           />
         }
         afterFirstRow={

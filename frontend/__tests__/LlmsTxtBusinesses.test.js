@@ -52,7 +52,7 @@ describe("buildLlmsTxt (MEH-3953)", () => {
 
   // MEH-3080 (11/12): /index.md (the home page's Markdown twin) is this text,
   // so it describes the home page as it is: the hero line, one location
-  // question above the list, the trust line after the first row, and ONE
+  // question above the list, the trust line after the first four businesses, and ONE
   // seasonal section. The old timed location banner is not mentioned.
   it("describes the home page, after the pages and before when-to-use", () => {
     const txt = buildLlmsTxt([tasty]);
@@ -62,7 +62,9 @@ describe("buildLlmsTxt (MEH-3953)", () => {
     const section = txt.slice(at("## דף הבית"), at("## מתי להשתמש במהמקור"));
     expect(section).toContain("«אוכל מקומי, במקום אחד»");
     expect(section).toContain("שאלה אחת על המיקום");
-    expect(section).toContain("אחרי השורה הראשונה של בתי העסק");
+    // Four businesses: one row from lg, two rows of two on a phone.
+    expect(section).toContain("אחרי ארבעת בתי העסק הראשונים");
+    expect(section).not.toContain("אחרי השורה הראשונה");
     expect(section).toContain("פרק אחד לעונה");
     expect(section).not.toContain("באנר");
   });

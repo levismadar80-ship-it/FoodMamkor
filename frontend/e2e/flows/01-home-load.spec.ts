@@ -42,6 +42,17 @@ test.describe("Homepage", () => {
     }));
     expect(at.vh, "control: the viewport is the phone size under test").toBe(844);
     expect(at.top, "the first business card starts inside the first screen").toBeLessThan(at.vh);
+    // The card's photo, not only its first pixel row: its top edge is inside
+    // the 390×844 screen as the page first draws it (review of PR #6408).
+    const photo = card.locator('[class*="aspect-square"]').first();
+    await expect(photo).toHaveCount(1);
+    const box = await photo.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top + window.scrollY, height: r.height };
+    });
+    expect(box.height, "control: the photo frame has its size").toBeGreaterThan(0);
+    expect(box.top, "the photo starts below the top of the screen").toBeGreaterThanOrEqual(0);
+    expect(box.top, "the photo's top edge is inside the first screen").toBeLessThan(at.vh);
     // The trust band comes after the first row of cards, not above them.
     const band = page.getByTestId("home-trust-band");
     await expect(band).toHaveCount(1);

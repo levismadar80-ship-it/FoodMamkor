@@ -41,7 +41,6 @@ vi.mock("framer-motion", () => {
 vi.mock("@/components/HeroSearch", () => ({ default: () => <div data-testid="hero-search" /> }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: () => "https://img/hero.jpg" }));
 vi.mock("@/components/ProducerCard", () => ({ default: ({ producer }) => <div data-testid="card">{producer.name}</div> }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div /> }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 // MEH-1774: this suite pulls use-home-page transitively (HomeProducersGrid
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
@@ -143,8 +142,18 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     expect(cards[2].compareDocumentPosition(screen.getByTestId("band")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("while the list loads (skeleton) the band still shows once", () => {
+  // Review of PR #6408: the band sat after the skeleton, then jumped into the
+  // grid when the cards came. It takes the same slot in the skeleton now.
+  it("while the list loads, the band holds its slot in the skeleton: after the 4th card, spanning the row", () => {
     render(<HomeProducersGrid {...gridProps} producersLoading visibleProducers={[]} afterFirstRow={band} />);
     expect(screen.getAllByTestId("band")).toHaveLength(1);
+    const b = screen.getByTestId("band");
+    const skeleton = b.parentElement.parentElement;
+    const cells = Array.from(skeleton.children).filter((el) => el.tagName === "DIV");
+    expect(cells.indexOf(b.parentElement), "four skeleton cards before it").toBe(4);
+    expect(cells.length - 5, "four after it").toBe(4);
+    expect(b.parentElement.className).toContain("col-span-2");
+    expect(b.parentElement.className).toContain("lg:col-span-4");
+    expect(skeleton.className).toContain("grid-cols-2");
   });
 });

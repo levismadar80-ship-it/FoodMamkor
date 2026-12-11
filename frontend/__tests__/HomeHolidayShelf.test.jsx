@@ -385,8 +385,8 @@ describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
     const html = renderToString(<HomeHolidayShelf seed={SEED} />);
     expect(html).toContain('data-testid="home-holiday-shelf"');
     expect(html.match(/data-testid="card"/g)).toHaveLength(3);
-    // Control: the same render with no seed is the sentinel alone, which is
-    // what moved the page once the rows arrived.
+    // Control: the same render with no seed has no rows yet (it holds the
+    // holiday's heading and reads them in the browser).
     const bare = renderToString(<HomeHolidayShelf />);
     expect(bare).not.toContain('data-testid="home-holiday-shelf"');
   });
@@ -485,6 +485,36 @@ describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
     await mount({ rows: many(3), props: { stories: [{ ...STORY, holidayKey: "sukkot" }, { ...STORY, slug: "d", published: false }] } });
     expect(screen.queryByTestId("home-holiday-story")).toBeNull();
     expect(shelf()).not.toBeNull();
+  });
+
+  // Review of PR #6408: the heading follows the shelf's holiday, the story the
+  // layout's; when the two disagree the story line is left out.
+  it("a story for another holiday than the shelf's heading: no story line under it", async () => {
+    storyHoliday.mockReturnValue({ key: "sukkot" });
+    await mount({ rows: many(3), props: { stories: [{ ...STORY, holidayKey: "sukkot" }] } });
+    expect(section().querySelector("h2").textContent, "control: the shelf's holiday heads").toBe("שמן זית מהמסיק של השנה");
+    expect(shelf()).not.toBeNull();
+    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+  });
+
+  // Review of PR #6408: with no server seed the heading started as «עכשיו
+  // בעונה» and turned into the holiday's when the rows came, adding an h3.
+  it("no seed: the holiday's heading is in the first HTML and stays when the rows arrive", async () => {
+    const { renderToString } = await import("react-dom/server");
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : CHANUKA));
+    const html = renderToString(<HomeHolidayShelf inSeason={season(3)} />);
+    expect(html).toContain("שמן זית מהמסיק של השנה");
+    expect(html).toContain("כתית מעולה, ישר מבית הבד.");
+    expect(html).not.toContain(">עכשיו בעונה</h2>");
+    await mount({ rows: many(3), props: { inSeason: season(3) } });
+    expect(section().querySelector("h2").textContent).toBe("שמן זית מהמסיק של השנה");
+    expect(shelf()).not.toBeNull();
+  });
+
+  it("no seed and the holiday's rows come back short: the section falls back to «עכשיו בעונה»", async () => {
+    await mount({ rows: many(1), props: { inSeason: season(3) } });
+    expect(section().querySelector("h2").textContent).toBe("עכשיו בעונה");
+    expect(shelf()).toBeNull();
   });
 
   it("no holiday, no story and fewer than 3 season items: nothing at all", async () => {
