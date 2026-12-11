@@ -62,6 +62,7 @@ import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useMountMoment } from "@/lib/use-client-store";
+import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
 import Pressable from "@/components/ui/Pressable";
@@ -256,6 +257,11 @@ export default function ProducersClient({
   const matchOn = personalMatchOn(initialTotal);
   const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), enabled: matchOn });
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
+  // MEH-4613: which businesses this search showed, for their owners' insights.
+  // Not while a fetch is in flight: the list on screen still answers the last search.
+  useEffect(() => {
+    if (searchQ && !loading) reportSearchImpressions(searchQ, shownItems);
+  }, [searchQ, loading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
@@ -1278,7 +1284,7 @@ export default function ProducersClient({
             {shownItems.map((p, i) => (
               <div key={p.id} className="relative">
                 <ProducerCard
-                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
+                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined} searchTerm={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}

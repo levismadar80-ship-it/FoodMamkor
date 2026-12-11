@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-84 tables, 1063 columns.
+85 tables, 1069 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -73,6 +73,7 @@
 | `producer_recipes` | 15 | producers |
 | `producer_review_checks` | 6 | admin_checklist_items, producers, users |
 | `producer_reviews` | 13 | producers, users |
+| `producer_search_terms_monthly` | 6 | producers |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 149 | products, users |
@@ -1270,6 +1271,17 @@
 **UNIQUE**
 
 - `uq_one_review_per_producer_per_user`: (producer_id, user_id)
+
+### `producer_search_terms_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
+| `month` | `DATE` | NOT NULL |  | PK | cookies |
+| `term` | `VARCHAR(60)` | NOT NULL |  | PK | cookies |
+| `shown` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `clicked` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `contacted` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 
 ### `producer_staff`
 

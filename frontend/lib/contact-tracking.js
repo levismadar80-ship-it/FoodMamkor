@@ -54,6 +54,23 @@ import { recordContact } from "@/lib/contact-history";
 import { trackEvent } from "@/lib/analytics";
 import { externalSourceTag } from "@/lib/traffic-source";
 
+/**
+ * MEH-4613: the site search that led here — ProducerCard adds `?st=` to a
+ * card link on a search's results. Sent back with the view and the contact
+ * clicks so the owner sees which searches turned into visits and contacts.
+ * The server only adds to a term a real search already stored, and drops
+ * anything with a digit, «@» or «/».
+ */
+export function searchTermTag() {
+  try {
+    const raw = new URLSearchParams(globalThis.location?.search || "").get("st");
+    const term = raw ? raw.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    return term.length >= 2 ? term : null;
+  } catch {
+    return null;
+  }
+}
+
 export function trackContactClick(producerId, method) {
   if (!producerId) return;
   // MEH-2999: any contact channel opens the first-review gate server-side
@@ -72,6 +89,11 @@ export function resendContactClick(producerId, method) {
   postContactClick(producerId, method);
 }
 
+function withSearchTerm() {
+  const term = searchTermTag();
+  return term ? { search_term: term } : {};
+}
+
 function postContactClick(producerId, method) {
   // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
@@ -81,7 +103,7 @@ function postContactClick(producerId, method) {
     fetch(`/api/producers/${producerId}/contact-click`, {
       method: "POST",
       headers,
-      body: JSON.stringify({ method }),
+      body: JSON.stringify({ method, ...withSearchTerm() }),
       keepalive: true,
     }).catch(() => {});
   } catch {
@@ -99,6 +121,13 @@ export function pingWhatsAppBeacon(producerId, city = null) {
   // behaviour byte for byte, which is why the parameter defaults to null
   // rather than to "".
   const coverageCity = typeof city === "string" && city.trim() ? city.trim() : null;
+  // MEH-4613: a search term is a JSON body too, so it takes the same path.
+  const term = searchTermTag();
+  const body = {
+    ...(coverageCity ? { city: coverageCity } : {}),
+    ...(term ? { search_term: term } : {}),
+  };
+  const hasBody = Object.keys(body).length > 0;
   // MEH-1426: sendBeacon cannot attach an Authorization header, so a logged-in
   // click landed with user_id=NULL and could never satisfy the reviews WA-gate
   // (reviews.py guard 3). When a token is present, POST via fetch(keepalive:true)
@@ -116,16 +145,16 @@ export function pingWhatsAppBeacon(producerId, city = null) {
   // because sendBeacon cannot set Content-Type: application/json.
   // eslint-disable-next-line no-restricted-syntax -- the session token, read to send a request or pick a code path; it is never painted
   const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
-  if (token || coverageCity) {
+  if (token || hasBody) {
     /** @type {Record<string, string>} */
     const headers = {};
     if (token) headers["Authorization"] = `Bearer ${token}`;
-    if (coverageCity) headers["Content-Type"] = "application/json";
+    if (hasBody) headers["Content-Type"] = "application/json";
     try {
       fetch(`/api/producers/${producerId}/whatsapp-click`, {
         method: "POST",
         headers,
-        ...(coverageCity ? { body: JSON.stringify({ city: coverageCity }) } : {}),
+        ...(hasBody ? { body: JSON.stringify(body) } : {}),
         keepalive: true,
       }).catch(() => {});
     } catch {
@@ -248,7 +277,7 @@ export function trackProducerView(producerId, referrer) {
       headers,
       // MEH-4609: with no `?from=` tag, send where the visit came from outside
       // the site (google, ai, whatsapp…), one word of a fixed set.
-      body: JSON.stringify({ referrer: referrer || externalSourceTag() }),
+      body: JSON.stringify({ referrer: referrer || externalSourceTag(), ...withSearchTerm() }),
       keepalive: true,
     }).catch(() => {});
   } catch {

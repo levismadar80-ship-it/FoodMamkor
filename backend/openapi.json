@@ -4590,6 +4590,17 @@
           "method": {
             "title": "Method",
             "type": "string"
+          },
+          "search_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Term"
           }
         },
         "required": [
@@ -25714,6 +25725,17 @@
               }
             ],
             "title": "Referrer"
+          },
+          "search_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Term"
           }
         },
         "title": "ProducerViewIn",
@@ -31615,6 +31637,33 @@
         "title": "SavedRecipeOut",
         "type": "object"
       },
+      "SearchImpressionsIn": {
+        "description": "MEH-4613: body of POST /producers/search-impressions — the term a\nvisitor searched on /producers and the businesses the page showed for it.\n\nSent by the browser, not counted on GET /producers, because the list is\nedge-cached (30 s) and also fetched by the server render: the backend\nsees neither every search nor only real ones. Soft on purpose like the\nview beacon: services/search_terms normalizes the term (or drops it) and\nonly approved businesses are counted.",
+        "properties": {
+          "producer_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "title": "Producer Ids",
+            "type": "array"
+          },
+          "search_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Term"
+          }
+        },
+        "title": "SearchImpressionsIn",
+        "type": "object"
+      },
       "SearchOut": {
         "properties": {
           "categories": {
@@ -33100,6 +33149,17 @@
               }
             ],
             "title": "City"
+          },
+          "search_term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Term"
           }
         },
         "title": "WhatsAppClickIn",
@@ -47287,7 +47347,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique\n    views by where they came from (producer_insights.SOURCE_KEYS order)\n  - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,\n    assistants: [{name, shown, opened}]}} how often AI assistants showed\n    the business in their search results and opened its card\n  - search_terms (MEH-4613): {this_month, last_month: [{term, shown,\n    clicked, contacted} | {term, rare: true}]} what site searches showed\n    the business, and how many of those went on to open and contact it\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -51996,6 +52056,41 @@
           }
         },
         "summary": "Random Producer",
+        "tags": [
+          "producers"
+        ]
+      }
+    },
+    "/producers/search-impressions": {
+      "post": {
+        "description": "MEH-4613: the businesses a /producers search showed, for the owner's\n«מה חיפשו כשמצאו אתכם». Only approved businesses count; a bot's beacon,\nan empty or unsafe term (search_terms.normalize_term) counts nothing.",
+        "operationId": "record_search_impressions_producers_search_impressions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchImpressionsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Search Impressions",
         "tags": [
           "producers"
         ]

@@ -404,6 +404,9 @@ class ContactIn(BaseModel):
 # the record_contact_click handler) stay in the router.
 class ContactClickIn(BaseModel):
     method: str
+    # MEH-4613: the search term from `?st=` on the page url, if any. Checked
+    # and normalized by services/search_terms (it only adds to a stored row).
+    search_term: str | None = None
 
 
 # MEH-1677: 60 chars after trim. The cap and producer_whatsapp_clicks.city's
@@ -430,6 +433,8 @@ class WhatsAppClickIn(BaseModel):
     """
 
     city: str | None = None
+    # MEH-4613: as ContactClickIn.search_term.
+    search_term: str | None = None
 
     @field_validator("city", mode="before")
     @classmethod
@@ -541,6 +546,20 @@ class DeliveryWaitlistHostConfirmIn(BaseModel):
     token: str = Field(..., min_length=1)
 
 
+class SearchImpressionsIn(BaseModel):
+    """MEH-4613: body of POST /producers/search-impressions — the term a
+    visitor searched on /producers and the businesses the page showed for it.
+
+    Sent by the browser, not counted on GET /producers, because the list is
+    edge-cached (30 s) and also fetched by the server render: the backend
+    sees neither every search nor only real ones. Soft on purpose like the
+    view beacon: services/search_terms normalizes the term (or drops it) and
+    only approved businesses are counted."""
+
+    search_term: str | None = None
+    producer_ids: list[UUID] = Field(default_factory=list, max_length=60)
+
+
 class ProducerViewIn(BaseModel):
     """MEH-2159: body of POST /producers/{id}/view.
 
@@ -558,6 +577,10 @@ class ProducerViewIn(BaseModel):
     """
 
     referrer: str | None = None
+    # MEH-4613: the search term from `?st=`, if the visitor came from a
+    # search. Same soft handling: services/search_terms normalizes it and only
+    # adds to a row a real search stored, so a stray value is a no-op.
+    search_term: str | None = None
 
 
 # --- Admin: vacation mode (admin_extra.py) ---

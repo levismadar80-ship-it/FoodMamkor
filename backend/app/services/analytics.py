@@ -49,6 +49,7 @@ from app.models import (
     ProducerWhatsAppClick,
     User,
 )
+from app.services import search_terms  # MEH-4613
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -282,6 +283,10 @@ class EventContext:
     # None, so the stored NULL means "not a coverage click" -- see the column
     # comment on ProducerWhatsAppClick.city.
     city: Optional[str] = None
+    # MEH-4613: the search term the visitor found the business with (`?st=`
+    # on the page url). page_view adds a `clicked`, a click a `contacted`, to
+    # a row a real search already stored (search_terms.add_step); never new.
+    search_term: Optional[str] = None
 
 
 def record_analytics_event(
@@ -362,6 +367,15 @@ def record_analytics_event(
             raise ValueError(f"unknown analytics event: {event!r}")
 
         db.add(row)
+        if ctx.search_term:
+            # Inside the gates above: a bot's or the owner's own visit adds
+            # nothing to the funnel either.
+            search_terms.add_step(
+                db,
+                producer_id,
+                ctx.search_term,
+                "clicked" if event == "page_view" else "contacted",
+            )
         db.commit()
     except Exception as exc:  # noqa: BLE001 — fail-open by design
         logger.warning(

@@ -6951,6 +6951,15 @@
           "other": "Other assistants",
           "opened_count": "{count, plural, one {Full details opened once} other {Full details opened # times}}",
           "empty": "No AI assistant has shown you yet. When an assistant like ChatGPT shows you to someone, it will appear here."
+        },
+        "search_terms": {
+          "title": "What people searched when they found you",
+          "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",
+          "this_month": "This month",
+          "last_month": "Last month",
+          "funnel": "Shown {shown} times · {clicked} opened your page · {contacted} contacted you",
+          "rare": "Fewer than 5 searches",
+          "empty": "No site search has shown you this month yet. When someone searches and finds you, it will appear here."
         }
       },
       "questions": {
