@@ -418,6 +418,17 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d("not_content", "image_url", "the image URL"),
     ),
+    # MEH-4569: every business, approved or not (its posts go public at
+    # approval); FLAGGED sends no follower alert.
+    "POST /producers/me/posts": (
+        d(
+            "ai_text",
+            "body",
+            "an update on the business page",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+        d("not_content", "image_url", "the image URL"),
+    ),
     "POST /group-buys": (
         d(
             "ai_text",

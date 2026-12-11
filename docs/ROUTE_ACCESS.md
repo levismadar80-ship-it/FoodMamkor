@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-489 routes. admin: 163 · verified business owner: 7 · business owner: 92 · signed in: 95 · anyone (sign-in optional): 20 · anyone: 112
+494 routes. admin: 165 · verified business owner: 8 · business owner: 94 · signed in: 95 · anyone (sign-in optional): 20 · anyone: 112
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -116,6 +116,8 @@
 | POST | `/admin/producers/{producer_id}/owner-invite` | admin | 10 per 1 hour |
 | POST | `/admin/producers/{producer_id}/owner-invite/resend` | admin | 10 per 1 hour |
 | POST | `/admin/producers/{producer_id}/page-fill/read` | admin | 60 per 1 hour |
+| GET | `/admin/producers/{producer_id}/posts` | admin | — |
+| DELETE | `/admin/producers/{producer_id}/posts/{post_id}` | admin | — |
 | POST | `/admin/producers/{producer_id}/preview-link` | admin | 30 per 1 hour |
 | POST | `/admin/producers/{producer_id}/product-description/suggest` | admin | 60 per 1 hour |
 | GET | `/admin/producers/{producer_id}/product-drafts` | admin | — |
@@ -359,6 +361,9 @@
 | PUT | `/producers/me/order-windows` | business owner | 30 per 1 hour |
 | GET | `/producers/me/orders/prep` | signed in | 120 per 1 minute |
 | POST | `/producers/me/page-fill/read` | business owner | 20 per 1 day; 10 per 1 hour |
+| GET | `/producers/me/posts` | business owner | 120 per 1 minute |
+| POST | `/producers/me/posts` | verified business owner | 20 per 1 hour |
+| DELETE | `/producers/me/posts/{post_id}` | business owner | 60 per 1 hour |
 | POST | `/producers/me/product-description/suggest` | business owner | 30 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/product-groups` | business owner | — |
 | PUT | `/producers/me/product-groups` | business owner | 60 per 1 hour |

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-83 tables, 1058 columns.
+84 tables, 1066 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -41,7 +41,7 @@
 | `email_outbox` | 13 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
-| `favorite_alerts` | 13 | producers, users |
+| `favorite_alerts` | 14 | producers, users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
@@ -68,6 +68,7 @@
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
+| `producer_posts` | 7 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
 | `producer_recipes` | 15 | producers |
 | `producer_review_checks` | 6 | admin_checklist_items, producers, users |
@@ -568,6 +569,7 @@
 | `notify_new_recipe` | `BOOLEAN` | yes | app: `True` |  | cookies |
 | `notify_new_group_buy` | `BOOLEAN` | yes | app: `True` |  | cookies |
 | `notify_new_rescue` | `BOOLEAN` | yes | app: `True` |  | cookies |
+| `notify_new_post` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `push_subscription` | `JSON` | yes |  |  | technical |
 | `whatsapp_opt_in` | `BOOLEAN` | yes | app: `False` |  | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
@@ -1170,6 +1172,27 @@
 
 - `ix_producer_page_views_created_at` (created_at)
 - `ix_producer_page_views_producer_id` (producer_id)
+
+### `producer_posts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `body` | `TEXT` | NOT NULL |  |  | business |
+| `image_url` | `TEXT` | yes |  |  | business |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `producer_posts_body_length_check`: `char_length(body) BETWEEN 1 AND 300`
+
+**Indexes**
+
+- `ix_producer_posts_expires_at` (expires_at)
+- `ix_producer_posts_producer_id_expires_at` (producer_id, expires_at)
 
 ### `producer_recipe_products`
 

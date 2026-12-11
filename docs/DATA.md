@@ -838,6 +838,22 @@ producer_recipe_products (
 )
 ```
 
+### Producer posts (owner-written page updates — MEH-4569)
+
+```sql
+producer_posts (
+  id uuid PK,
+  producer_id FK → producers.id ON DELETE CASCADE,
+  body text NOT NULL,                -- 1–300 chars (CHECK), markup stripped
+  image_url text,                    -- Cloudinary, her own upload
+  expires_at timestamp NOT NULL,     -- naive UTC; created_at + 7, 30 or 90 days
+  created_at, updated_at
+  -- Indexes: (producer_id, expires_at) for the page read and the cap;
+  -- expires_at for the retention purge (90 days after expiry).
+)
+-- favorite_alerts.notify_new_post bool NOT NULL DEFAULT true (7th alert type).
+```
+
 ### Analytics (feature/producer-analytics, April 2026)
 
 ```sql
