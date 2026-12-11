@@ -82,7 +82,11 @@ export function HomeCategoryGrid({ categoryCards }) {
           viewport vertically, and the cards stagger from that single trigger
           (variants). Per-card whileInView fired again for each card as it was
           SWIPED in sideways on a phone, so cards slid up late mid-swipe. */}
+      {/* MEH-3080 (11/12): the phone chat button sat on the rail's last tiles
+          and caught taps meant for them. data-chat-hide steps it aside while
+          the rail is on screen (ChatWidget.jsx, MEH-2835 PR 2); desktop keeps it. */}
       <div
+        data-chat-hide=""
         className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-5 lg:grid-cols-10 md:gap-4"
         data-testid="home-category-rail"
         ref={railRef}

@@ -16,22 +16,49 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
  * the user opened recently (7-day TTL applied by the hook). Hidden
  * when the list is empty. MEH-1391: desktop scroll arrows via the
  * shared useScrollAffordance hook.
+ *
+ * MEH-3080 (11/12): back near the top, under «המועדפים שלך», so a returning
+ * visitor picks up where they were (Etsy, Wolt). MEH-912 had moved it to the
+ * foot to keep it off the categories → businesses path; it now sits above
+ * that path instead of inside it. Up here a late strip would push the page
+ * down, so it holds its height like the favorites strip (MEH-2743): hidden in
+ * the server HTML, shown before the first paint by an inline script when
+ * storage holds a view from the last 7 days, and kept as empty frames until
+ * the businesses load (`settled`).
  */
-export function HomeRecentlyViewed({ items }) {
+// Server render has no layout effects; this only flips `mounted` on the client.
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const RECENT_PLACEHOLDER_CARDS = 3;
+// Reads the same key and the same TTL as lib/recently-viewed.js (tested).
+export const RECENT_PREPAINT_SCRIPT =
+  `(function(s){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(RECENT_STORAGE_KEY)})||"[]"),t=Date.now()-${RECENT_TTL_MS};` +
+  'if(Array.isArray(a)&&a.some(function(e){return e&&typeof e==="object"&&e.viewedAt>t}))s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)';
+
+export function HomeRecentlyViewed({ items, settled = true }) {
   const t = useTranslations();
+  const [mounted, setMounted] = useState(false);
+  const [expected, setExpected] = useState(false);
+  useIsomorphicLayoutEffect(() => {
+    setExpected(getRecentlyViewedIds().length > 0);
+    setMounted(true);
+  }, []);
   return (
     <HomeProducerStrip
       items={items}
       heading={t("home.recent.heading")}
-      className="pb-10"
+      className="pt-6 pb-2"
+      placeholderCount={!mounted || (expected && !settled) ? RECENT_PLACEHOLDER_CARDS : 0}
+      prepaintScript={mounted ? null : RECENT_PREPAINT_SCRIPT}
       testIds={{
         section: "home-recently-viewed",
+        placeholder: "home-recent-placeholder",
         rail: "home-recent-rail",
         card: "home-recent-card",
         image: "home-recent-card-image",
@@ -60,8 +87,6 @@ const FAVORITES_PLACEHOLDER_CARDS = 3;
 const FAVORITES_PREPAINT_SCRIPT =
   '(function(s){try{if(localStorage.getItem("token")&&localStorage.getItem("fav_strip_hint")==="1")s.hidden=false}catch(e){}})(document.currentScript.previousElementSibling)';
 
-// Server render has no layout effects; this only flips `mounted` on the client.
-const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function HomeFavoritesStrip({ items, reserve = false }) {
   const t = useTranslations();

@@ -619,7 +619,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   //   grid and calls it «ביקרת לאחרונה». MEH-912 demoted it to a band just above
   //   the closing CTA (BELOW the grid), and the live heading is
   //   `home.recent.heading`. Both are asserted as they live.
-  test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
+  test("the recently-viewed band renders from storage, above the grid, and its cards navigate", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
@@ -629,18 +629,19 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(items).toHaveCount(2);
     await expect(items.first()).toContainText(P1.name);
     await expect(items.first()).toContainText(String(P1.city));
-    // Position: BELOW the producer grid (MEH-912), ABOVE the closing CTA.
-    const [g, b, c] = [
-      await box(scope(page).getByTestId("home-producers-grid")),
+    // Position (MEH-3080, 11/12): right under the hero, ABOVE the categories
+    // and the producer grid (MEH-912 had it at the foot).
+    const [b, k, g] = [
       await box(band),
-      await box(scope(page).getByTestId("home-cta")),
+      await box(scope(page).getByTestId("home-category-grid")),
+      await box(scope(page).getByTestId("home-producers-grid")),
     ];
-    expect(b.y, "the band sits below the producer grid").toBeGreaterThan(g.y + g.height - 1);
-    expect(b.y, "…and above the closing CTA").toBeLessThan(c.y);
+    expect(b.y + b.height, "the band ends above the categories").toBeLessThanOrEqual(k.y + 1);
+    expect(b.y, "…and so above the producer grid").toBeLessThan(g.y);
     // MEH-3486 (WebKit, 20/11, passed on retry): the click left the page on «/».
-    // The band sits at the foot of a page whose grid is still settling, so the
-    // card can move between mousedown and mouseup and the click is lost with no
-    // error (MEH-3449). Scroll it in and wait for it to be still first.
+    // The card can move between mousedown and mouseup while the page settles,
+    // and the click is lost with no error (MEH-3449). Scroll it in and wait
+    // for it to be still first.
     await items.first().scrollIntoViewIfNeeded();
     await layoutSettled(items.first());
     await items.first().click();

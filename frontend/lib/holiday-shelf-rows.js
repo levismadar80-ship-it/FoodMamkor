@@ -19,6 +19,8 @@ import { ProducersFeedSchema } from "@/lib/schemas";
 
 /** At most this many cards on the shelf; its link carries the rest. */
 export const HOLIDAY_SHELF_MAX = 5;
+/** The shelf shows nothing below this many (HomeSeasonalNow's SEASONAL_MIN_PRODUCERS). */
+const HOLIDAY_SHELF_MIN = 3;
 
 /**
  * How many free-text results to read before the phrase check. The free text
@@ -155,9 +157,10 @@ async function fetchFeedOrEmpty(get, params, keep) {
  * @param {{ categorySlug?: string, searchParams?: { q?: string } }} holiday
  * @param {number} max
  * @param {ShelfGet} [get] the reader; the browser's `api` when left out.
+ * @param {number} [minRows] side-line category members fill up to this many.
  * @returns {Promise<{ rows: any[], href: string | null, categoryCount: number }>}
  */
-export async function loadHolidayShelfRows(holiday, max, get = browserGet) {
+export async function loadHolidayShelfRows(holiday, max, get = browserGet, minRows = HOLIDAY_SHELF_MIN) {
   const q = holiday?.searchParams?.q;
   const slug = holiday?.categorySlug;
   if (!slug) {
@@ -167,8 +170,19 @@ export async function loadHolidayShelfRows(holiday, max, get = browserGet) {
     return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}`, categoryCount: 0 };
   }
   const id = await categoryIdFor(slug, get);
-  const inCategory = id === null ? [] : await fetchFeedOrEmpty(get, { category: id, limit: max });
-  let rows = inCategory.slice(0, max);
+  const inCategory = id === null ? [] : await fetchFeedOrEmpty(get, { category: id, limit: TEXT_CANDIDATES });
+  // MEH-3080 (11/12): a business tagged with the category only as a side
+  // line (Farmerim: ירקות, פירות, then שמנים) read as wrong under «שמן זית
+  // מהמסיק של השנה». The category's own businesses (it is their first,
+  // primary category: models.py orders `categories` by position) and those
+  // whose text names the phrase lead; side-line ones only fill the shelf up
+  // to its minimum.
+  // A row that does not say its categories counts as the category's own.
+  const leads = (/** @type {any} */ p) =>
+    !p?.categories?.[0]?.slug || p.categories[0].slug === slug || (q ? namesPhrase(p, q) : false);
+  const lead = inCategory.filter(leads);
+  const side = inCategory.filter((p) => !leads(p));
+  let rows = [...lead, ...side.slice(0, Math.max(0, minRows - lead.length))].slice(0, max);
   if (rows.length < max && q) {
     const seen = new Set(rows.map((p) => p.id));
     const named = (await fetchFeedOrEmpty(get, { q, limit: TEXT_CANDIDATES }, (p) => namesPhrase(p, q))).filter(

@@ -52,12 +52,30 @@ function queryOf(holiday) {
 }
 
 /**
- * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null }} props
+ * The shelf's rows, minus businesses the grid above already shows: with 34
+ * businesses on the site, משק פנחס sat in the grid and again on the shelf
+ * (MEH-3080, 11/12). A shown business stays only while the shelf needs it to
+ * reach its minimum, so a small category keeps its shelf.
+ * @param {any[]} rows @param {Array<string | number>} shownIds
+ */
+export function withoutShown(rows, shownIds) {
+  if (!shownIds?.length) return rows;
+  const shown = new Set(shownIds.map(String));
+  const fresh = rows.filter((p) => !shown.has(String(p.id)));
+  if (fresh.length >= SEASONAL_MIN_PRODUCERS) return fresh;
+  const repeats = rows.filter((p) => shown.has(String(p.id)));
+  return [...fresh, ...repeats.slice(0, SEASONAL_MIN_PRODUCERS - fresh.length)];
+}
+
+/**
+ * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number> }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
  *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
+ * shownIds — the businesses the grid above already shows (MEH-3080, 11/12):
+ *   the shelf leaves them out while it still has its minimum without them.
  */
-export default function HomeHolidayShelf({ seed = null }) {
+export default function HomeHolidayShelf({ seed = null, shownIds = [] }) {
   const t = useTranslations("group_buys.holiday_banner");
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
@@ -125,7 +143,7 @@ export default function HomeHolidayShelf({ seed = null }) {
   }, [near, query]);
 
   if (!holiday) return null;
-  const rows = result.query === query ? result.rows : [];
+  const rows = withoutShown(result.query === query ? result.rows : [], shownIds);
   // Nothing on screen until there are enough businesses; the 1px sentinel is
   // what lets the shelf know the reader is getting close.
   if (rows.length < SEASONAL_MIN_PRODUCERS || !result.href) {

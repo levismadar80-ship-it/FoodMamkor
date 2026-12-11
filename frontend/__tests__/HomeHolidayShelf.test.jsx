@@ -59,7 +59,7 @@ vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
 const getActiveHoliday = vi.fn();
 vi.mock("@/lib/holidays", () => ({ getActiveHoliday: (...a) => getActiveHoliday(...a) }));
 
-import HomeHolidayShelf, { HOLIDAY_SHELF_MAX } from "@/app/[locale]/home/HomeHolidayShelf";
+import HomeHolidayShelf, { HOLIDAY_SHELF_MAX, withoutShown } from "@/app/[locale]/home/HomeHolidayShelf";
 
 const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" }, categorySlug: "fruit" };
 const FORCED = { sukkot: SUKKOT };
@@ -139,10 +139,10 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(routerPrefetch).toHaveBeenCalledWith("/producers/holiday/hanukkah");
   });
 
-  it("asks for the holiday's category (by its id here) with a limit of 5; a full category needs no free text; shows at most 5", async () => {
+  it("asks for the holiday's category (by its id here), 20 rows to choose from; a full category needs no free text; shows at most 5", async () => {
     await mount({ rows: many(7), text: [NAMES_IT] });
     expect(producersCalls()).toHaveLength(1);
-    expect(producersCalls()[0][1]).toEqual({ params: { category: 19, limit: HOLIDAY_SHELF_MAX } });
+    expect(producersCalls()[0][1]).toEqual({ params: { category: 19, limit: 20 } });
     expect(HOLIDAY_SHELF_MAX).toBe(5);
     expect(shelf().querySelectorAll("li")).toHaveLength(5);
   });
@@ -228,6 +228,20 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(producersCalls()[0][1]).toEqual({ params: { q: "כשר לפסח", limit: HOLIDAY_SHELF_MAX } });
     expect(apiGet.mock.calls.filter(([url]) => url === "/categories")).toHaveLength(0);
     expect(shelf().querySelector("a[href]").getAttribute("href")).toBe(`/producers?q=${encodeURIComponent("כשר לפסח")}`);
+  });
+
+  it("MEH-3080: a business with the category only as a side line (vegetables first) yields to the category's own", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const greengrocer = producer(60, { name: "ירקן", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [greengrocer, oil(1), oil(2), oil(3)] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "בית בד 3"]);
+  });
+
+  it("MEH-3080: a side-line business still fills the shelf up to its minimum of 3", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const greengrocer = producer(60, { name: "ירקן", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [greengrocer, oil(1), oil(2)] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "ירקן"]);
   });
 
   it("1 business → renders nothing", async () => {
@@ -371,5 +385,18 @@ describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
     expect(shelf()).not.toBeNull();
     expect(shelf().querySelectorAll("li")).toHaveLength(3);
     expect(producersCalls()).toHaveLength(0);
+  });
+});
+
+describe("withoutShown — the shelf skips what the grid already shows (MEH-3080)", () => {
+  const r = (id) => ({ id });
+  it("drops businesses the grid shows while 3 or more remain", () => {
+    expect(withoutShown([r(1), r(2), r(3), r(4), r(5)], [2, "5"]).map((p) => p.id)).toEqual([1, 3, 4]);
+  });
+  it("keeps just enough shown ones, after the fresh ones, to reach 3", () => {
+    expect(withoutShown([r(1), r(2), r(3), r(4)], [1, 2, 3]).map((p) => p.id)).toEqual([4, 1, 2]);
+  });
+  it("nothing shown → the rows as they were", () => {
+    expect(withoutShown([r(1), r(2)], [])).toEqual([r(1), r(2)]);
   });
 });
