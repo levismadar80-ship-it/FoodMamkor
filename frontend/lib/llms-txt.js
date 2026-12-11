@@ -47,5 +47,7 @@ export function buildLlmsTxt(producers) {
       return `- [${oneLine(p.name).replace(/[[\]]/g, "")}](${SITE_URL}${path})${what ? `: ${what}` : ""}`;
     });
   if (rows.length) parts.push("", COPY.businessesHeading, "", ...rows);
+  // MEH-4556: the llms.txt convention keeps secondary links under "## Optional".
+  parts.push("", "## Optional", "", `- [llms-full.txt](${SITE_URL}/llms-full.txt): every page and business above in one Markdown file`);
   return `${parts.join("\n")}\n`;
 }

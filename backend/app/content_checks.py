@@ -235,6 +235,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "a menu heading becomes a public product-group chip",
             LIST_CHECK,
         ),
+        # MEH-4554: a size name is public (the size picker); it joins the
+        # product names in the same one-call batch check.
+        d(
+            "ai_text",
+            "products.variants.name",
+            "size names ride in the product-name text of the batch check",
+            PRODUCT_CHECK,
+        ),
         d(
             "not_content",
             "products.allergens products.may_contain products.image_url",

@@ -417,7 +417,7 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     lines = [first]
     if cancelled_any:
         lines.append(
-            "שריונים לסלי הצלה, הרשמות לאירועים וקבוצות רכישה פתוחות בוטלו, "
+            "שריונים לסלי הפתעה, הרשמות לאירועים וקבוצות רכישה פתוחות בוטלו, "
             "והלקוחות קיבלו על כך מייל."
         )
     # MEH-3768 (copy: Sapir let Claude choose, 24/11).
