@@ -1850,6 +1850,11 @@
             "title": "Notify New Group Buy",
             "type": "boolean"
           },
+          "notify_new_post": {
+            "default": true,
+            "title": "Notify New Post",
+            "type": "boolean"
+          },
           "notify_new_product": {
             "default": true,
             "title": "Notify New Product",
@@ -1908,6 +1913,10 @@
             "title": "Notify New Group Buy",
             "type": "boolean"
           },
+          "notify_new_post": {
+            "title": "Notify New Post",
+            "type": "boolean"
+          },
           "notify_new_product": {
             "title": "Notify New Product",
             "type": "boolean"
@@ -1933,6 +1942,7 @@
           "notify_new_recipe",
           "notify_new_group_buy",
           "notify_new_rescue",
+          "notify_new_post",
           "whatsapp_opt_in",
           "has_push"
         ],
@@ -18697,6 +18707,14 @@
             "title": "Popular Product Ids",
             "type": "array"
           },
+          "posts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProducerPostOut"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
           "price_range": {
             "anyOf": [
               {
@@ -20968,6 +20986,14 @@
               "type": "string"
             },
             "title": "Popular Product Ids",
+            "type": "array"
+          },
+          "posts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProducerPostOut"
+            },
+            "title": "Posts",
             "type": "array"
           },
           "price_range": {
@@ -24188,6 +24214,14 @@
             "title": "Popular Product Ids",
             "type": "array"
           },
+          "posts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProducerPostOut"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
           "price_range": {
             "anyOf": [
               {
@@ -24591,6 +24625,85 @@
           "email"
         ],
         "title": "ProducerOwnerSummary",
+        "type": "object"
+      },
+      "ProducerPostCreate": {
+        "properties": {
+          "body": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "days": {
+            "default": 30,
+            "enum": [
+              7,
+              30,
+              90
+            ],
+            "title": "Days",
+            "type": "integer"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "ProducerPostCreate",
+        "type": "object"
+      },
+      "ProducerPostOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ProducerPostOut",
         "type": "object"
       },
       "ProducerRandomOut": {
@@ -38589,6 +38702,114 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/posts": {
+      "get": {
+        "operationId": "admin_list_posts_admin_producers__producer_id__posts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProducerPostOut"
+                  },
+                  "title": "Response Admin List Posts Admin Producers  Producer Id  Posts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin List Posts",
+        "tags": [
+          "producer-posts"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/posts/{post_id}": {
+      "delete": {
+        "operationId": "admin_delete_post_admin_producers__producer_id__posts__post_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Delete Post",
+        "tags": [
+          "producer-posts"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/preview-link": {
       "post": {
         "description": "Mint a 14-day read-only link to the draft's full page. MEH-3896: a\nshort /v/<code> link backed by a share_links row (the only write here); a\nnew link does not cancel an earlier one. Every link dies when the draft\nis published, claimed or deleted (the read checks the row).",
@@ -50611,6 +50832,126 @@
         "summary": "Read My Page Text",
         "tags": [
           "producer-management"
+        ]
+      }
+    },
+    "/producers/me/posts": {
+      "get": {
+        "operationId": "list_my_posts_producers_me_posts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProducerPostOut"
+                  },
+                  "title": "Response List My Posts Producers Me Posts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Posts",
+        "tags": [
+          "producer-posts"
+        ]
+      },
+      "post": {
+        "operationId": "create_my_post_producers_me_posts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerPostCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProducerPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create My Post",
+        "tags": [
+          "producer-posts"
+        ]
+      }
+    },
+    "/producers/me/posts/{post_id}": {
+      "delete": {
+        "operationId": "delete_my_post_producers_me_posts__post_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete My Post",
+        "tags": [
+          "producer-posts"
         ]
       }
     },

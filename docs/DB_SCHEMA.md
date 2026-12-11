@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-87 tables, 1103 columns.
+90 tables, 1122 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -41,7 +41,7 @@
 | `email_outbox` | 13 | — |
 | `events` | 20 | producers |
 | `experiences` | 36 | users |
-| `favorite_alerts` | 13 | producers, users |
+| `favorite_alerts` | 14 | producers, users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
@@ -58,6 +58,7 @@
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
+| `producer_agent_daily` | 5 | producers |
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
@@ -69,10 +70,12 @@
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
+| `producer_posts` | 7 | producers |
 | `producer_recipe_products` | 2 | producer_recipes, products |
 | `producer_recipes` | 15 | producers |
 | `producer_review_checks` | 6 | admin_checklist_items, producers, users |
 | `producer_reviews` | 13 | producers, users |
+| `producer_search_terms_monthly` | 6 | producers |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 149 | products, users |
@@ -572,6 +575,7 @@
 | `notify_new_recipe` | `BOOLEAN` | yes | app: `True` |  | cookies |
 | `notify_new_group_buy` | `BOOLEAN` | yes | app: `True` |  | cookies |
 | `notify_new_rescue` | `BOOLEAN` | yes | app: `True` |  | cookies |
+| `notify_new_post` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | cookies |
 | `push_subscription` | `JSON` | yes |  |  | technical |
 | `whatsapp_opt_in` | `BOOLEAN` | yes | app: `False` |  | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
@@ -956,6 +960,16 @@
 
 - `ix_phone_otp_tokens_producer_id` (producer_id)
 
+### `producer_agent_daily`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `day` | `DATE` | NOT NULL |  | PK | not-personal |
+| `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
+| `family` | `VARCHAR(20)` | NOT NULL |  | PK | not-personal |
+| `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+
 ### `producer_analytics_daily`
 
 | column | type | null | default | key | privacy |
@@ -1211,6 +1225,27 @@
 - `ix_producer_page_views_created_at` (created_at)
 - `ix_producer_page_views_producer_id` (producer_id)
 
+### `producer_posts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `body` | `TEXT` | NOT NULL |  |  | business |
+| `image_url` | `TEXT` | yes |  |  | business |
+| `expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `producer_posts_body_length_check`: `char_length(body) BETWEEN 1 AND 300`
+
+**Indexes**
+
+- `ix_producer_posts_expires_at` (expires_at)
+- `ix_producer_posts_producer_id_expires_at` (producer_id, expires_at)
+
 ### `producer_recipe_products`
 
 | column | type | null | default | key | privacy |
@@ -1299,6 +1334,17 @@
 **UNIQUE**
 
 - `uq_one_review_per_producer_per_user`: (producer_id, user_id)
+
+### `producer_search_terms_monthly`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
+| `month` | `DATE` | NOT NULL |  | PK | cookies |
+| `term` | `VARCHAR(60)` | NOT NULL |  | PK | cookies |
+| `shown` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `clicked` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `contacted` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 
 ### `producer_staff`
 
