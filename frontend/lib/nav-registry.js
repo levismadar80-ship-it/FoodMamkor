@@ -31,12 +31,10 @@
  * That is not tidiness — fusing would change rendered output, which is the
  * one thing this ticket forbids:
  *
- *   1. The home item uses `nav.explore` in the Header (Header.jsx:180) and
- *      `nav.discover` in the BottomNav (BottomNav.jsx:143). In he.json both
- *      render "גלו", so the split is INVISIBLE in Hebrew — but en.json has
- *      "Explore" vs "Discover", so picking one key would change what /en
- *      renders on one of the two surfaces. Header.jsx:171-173 records the
- *      split as deliberate (MEH-732, ADR-014).
+ *   1. The home item used `nav.explore` in the Header and `nav.discover` in
+ *      the BottomNav (MEH-732, ADR-014): the same word in Hebrew, different
+ *      words in /en. Since MEH-3080 the desktop header has no page links, so
+ *      only the BottomNav key is left; the split is history, not a rule.
  *   2. `favorites` and `settings` were auth-gated in the desktop dropdown
  *      (they live inside UserMenu, which only mounts for a logged-in user)
  *      but UNGATED in the mobile sheet. MEH-2982 gated the sheet too, so both
