@@ -65,6 +65,29 @@ describe("useCatalogSnapshot", () => {
     now.mockRestore();
   });
 
+  // MEH-3080: past home's page budget the server sends counts, not the catalog.
+  // The full list is asked for only once a reader needs it (the filter sheet).
+  it("defer: no GET /producers while deferred; asks once it turns false", async () => {
+    get.mockResolvedValue({ data: [ROW] });
+    const { result, rerender } = renderHook(({ defer }) => useCatalogSnapshot(null, { defer }), {
+      initialProps: { defer: true },
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(get).not.toHaveBeenCalled();
+    expect(result.current.status).toBe("pending");
+    rerender({ defer: false });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("defer: a seed (the whole catalog) is still taken, with no request", async () => {
+    const { result } = renderHook(() =>
+      useCatalogSnapshot({ catalog: [ROW], complete: true }, { defer: true }),
+    );
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it("starts pending, then ready with the payload of ONE unfiltered GET /producers", async () => {
     get.mockResolvedValue({ data: [ROW] });
     const { result } = renderHook(() => useCatalogSnapshot());

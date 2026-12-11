@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
 import { catalogLengthComplete } from "@/lib/catalog-complete";
@@ -108,12 +108,22 @@ export function resetCatalogSnapshotCache() {
  *   MEH-4088: the server's copy of the same catalog (seedCatalogSnapshot), read
  *   once on mount, and only if `when()` (read then, in the browser) says the
  *   server's read is this load's.
+ * @param {{ defer?: boolean }} [options]
+ *   MEH-3080: `defer` — do not ASK for the catalog while true; a seed, or a
+ *   copy another reader already asked for, is still used. The status stays
+ *   "pending" until it turns false. Home passes it while the server's counts
+ *   stand in for the catalog (its page budget left the rows out).
  */
-export function useCatalogSnapshot(seed = null) {
+export function useCatalogSnapshot(seed = null, { defer = false } = {}) {
   const [state, setState] = useState({ catalog: null, status: "pending", complete: undefined });
+  const seededRef = useRef(false);
   useEffect(() => {
+    if (!seededRef.current) {
+      seededRef.current = true;
+      if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
+    }
+    if (defer && !cached) return;
     let alive = true;
-    if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
     fetchCatalogSnapshot()
       .then(({ catalog, complete }) => {
         if (alive) setState({ catalog, status: "ready", complete });
@@ -125,6 +135,6 @@ export function useCatalogSnapshot(seed = null) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once, on mount: a later seed is the same server read
-  }, []);
+  }, [defer]);
   return state;
 }

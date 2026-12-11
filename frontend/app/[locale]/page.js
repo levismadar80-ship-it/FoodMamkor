@@ -6,6 +6,8 @@
  *           carries producer cards, then hands them to HomeClient.
  * Touches:  GET /producers (the feed, in season, Friday delivery) and GET
  *           /categories via serverFetch (revalidate 60).
+ *           MEH-3080: the feed reaches the browser cut to the page budget
+ *           (lib/home-feed-budget.js), with its total beside it.
  * Does NOT: own any interactivity — geo, chips, friday strip,
  *           recently-viewed and every effect live in home/HomeClient.jsx.
  * Related:  app/[locale]/home/HomeClient.jsx (the moved client body),
@@ -28,6 +30,7 @@ import { HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
 import { getTranslations } from "next-intl/server";
 import { preloadHeroImage } from "@/lib/home-hero-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
+import { budgetHomeFeed } from "@/lib/home-feed-budget"; // MEH-3080
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -50,20 +53,19 @@ export async function generateMetadata({ params }) {
 // the locale layout (app/[locale]/layout.js; `dynamicParams` is not supported
 // under cacheComponents, MEH-3987). That 404 is kept for 60 s per path.
 
-// MEH-1832: the server fetches the SAME feed the client used to — deliberately
-// unlimited, matching the old `loadProducers({})` call exactly.
+// MEH-1832: the server fetches the SAME feed the client used to: the whole
+// unfiltered GET /producers. MEH-3080 keeps the fetch whole and cuts what goes
+// to the BROWSER: budgetHomeFeed (lib/home-feed-budget.js) sends the first
+// HOME_SSR_PRODUCER_BUDGET rows (the grid's cap, so every card home can show is
+// in the page) and, read off the whole answer, the total, the «היכרות» business
+// and the categories that have businesses.
 //
-// It is tempting to fetch only the 8 rows the first viewport paints. That is
-// what shipped first, and it was a regression: `producers` never grows on a
-// plain load any more (the client fetch is skipped), so an 8-row payload made
-// `hasMore = visibleCount < producers.length` permanently FALSE and the
-// "load more" button vanished. `selectFeaturedProducer` likewise scans the
-// whole array, so it would have chosen from 8 rows instead of the catalog.
-//
-// The first-viewport contract is honoured by `visibleCount` (PAGE_SIZE = 8),
-// which slices what is RENDERED — not by truncating what is FETCHED. Trimming
-// the payload is real, and it is MEH-1834's ticket, which stopped for exactly
-// this reason: section presence depends on rows far down the array.
+// Why the fetch stays whole: the 8-row fetch MEH-1832 shipped first made
+// `hasMore = visibleCount < producers.length` permanently false and the «show
+// more» button vanished, and `selectFeaturedProducer` chose from 8 rows. Both
+// read the TOTAL and the server's featured pick now, and the chip gate below
+// still counts the whole catalog, so a short list cannot hide either again
+// (__tests__/HomeSsrFeedNotTruncated.test.jsx, HomeFeedBudget.test.jsx).
 
 /**
  * Both fetches fail soft to `null`, which is the signal use-home-page reads as
@@ -125,8 +127,14 @@ async function fetchFirstPaint() {
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
+  const feed = budgetHomeFeed(slimCardList(producers), totals["/producers"]);
   return {
-    producers: slimCardList(producers),
+    // MEH-3080: at most HOME_SSR_PRODUCER_BUDGET rows reach the browser.
+    producers: feed.producers,
+    producersTotal: feed.total,
+    featured: feed.featured,
+    catalogWhole: feed.whole,
+    categoryIds: feed.categoryIds,
     categories,
     inSeason: slimCardList(inSeason),
     seasonalRecipes,
@@ -144,8 +152,10 @@ async function fetchFirstPaint() {
 export default async function HomePage({ params }) {
   const { locale } = await params;
   preloadHeroImage(locale);
-  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes } =
-    await fetchFirstPaint();
+  const {
+    producers, producersTotal, featured, catalogWhole, categoryIds,
+    categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes,
+  } = await fetchFirstPaint();
 
   return (
     <>
@@ -165,6 +175,10 @@ export default async function HomePage({ params }) {
       <RouteMessagesProvider pick={routeMessages("/")}>
         <HomeClient
           initialProducers={producers}
+          initialProducersTotal={producersTotal}
+          initialFeatured={featured}
+          initialCatalogWhole={catalogWhole}
+          initialCategoryIds={categoryIds}
           initialCategories={categories}
           initialInSeason={inSeason}
           initialSeasonalRecipes={seasonalRecipes}
