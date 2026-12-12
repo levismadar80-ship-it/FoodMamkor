@@ -1,5 +1,9 @@
 """Refs MEH-2109 (07/12/2026): counting AI assistants that call the MCP servers.
 
+12/12/2026: the card counted every POST (14,392 in 5 days) and our own uptime
+journey as Other. It now shows tool calls by AI assistants only ("call" rows)
+and says how many it left out.
+
 Behaviour only: real JSON-RPC calls to POST /mcp, then the counts read back
 from `agent_usage_daily` and from GET /admin/analytics (the admin card
 «סוכני AI באתר»).
@@ -11,7 +15,7 @@ import pytest
 
 import app.services.agent_usage as agent_usage_module
 from app.models import AgentUsageDaily
-from app.services.agent_usage import OTHER, agent_family, summary
+from app.services.agent_usage import OTHER, OURS, agent_family, summary
 from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_user
 
@@ -24,11 +28,11 @@ def _fresh_buffer():
     agent_usage_module._pending.clear()
 
 
-def _post(client, method, params=None, user_agent="Claude-User/1.0"):
+def _post(client, method, params=None, user_agent="Claude-User/1.0", path="/mcp"):
     body = {"jsonrpc": "2.0", "id": 1, "method": method}
     if params is not None:
         body["params"] = params
-    resp = client.post("/mcp", json=body, headers={"user-agent": user_agent})
+    resp = client.post(path, json=body, headers={"user-agent": user_agent})
     assert resp.status_code == 200, resp.text
     return resp.json()
 
@@ -52,8 +56,16 @@ def test_user_agents_fold_into_a_fixed_family():
         "": OTHER,
         None: OTHER,
         "Mozilla/5.0 (Windows NT 10.0) Firefox/133.0": OTHER,
+        # Our own uptime journey (scripts/checks/mcp_journey.py) and smoke run.
+        "mehamakor-mcp-journey/1.0 (+https://mehamakor.co.il)": OURS,
+        "mehamakor-smoke/1.0": OURS,
     }
     assert {ua: agent_family(ua) for ua in cases} == cases
+
+
+def test_the_team_connector_mark_makes_a_claude_call_ours():
+    assert agent_family("Claude-User/1.0", "via=mehamakor") == OURS
+    assert agent_family("Claude-User/1.0", "") == "Claude"
 
 
 def test_each_post_counts_the_assistant_and_each_tool_call_counts_the_tool(client, db):
@@ -64,7 +76,28 @@ def test_each_post_counts_the_assistant_and_each_tool_call_counts_the_tool(clien
         ("mehamakor", "client", "Claude"): 2,
         ("mehamakor", "client", "ChatGPT"): 1,
         ("mehamakor", "tool", "list_categories"): 1,
+        ("mehamakor", "call", "Claude:list_categories"): 1,
     }
+
+
+def test_a_handshake_is_a_connection_not_a_call(client, db):
+    _post(
+        client,
+        "initialize",
+        {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}},
+    )
+    rows = _rows(db)
+    assert rows[("mehamakor", "connect", "Claude")] == 1
+    assert not [key for key in rows if key[1] == "call"]
+
+
+def test_our_own_journey_is_counted_as_ours(client, db):
+    ua = "mehamakor-mcp-journey/1.0 (+https://mehamakor.co.il)"
+    _post(client, "tools/call", {"name": "list_categories", "arguments": {}}, user_agent=ua)
+    _post(client, "tools/call", {"name": "list_categories", "arguments": {}}, path="/mcp?via=mehamakor")
+    rows = _rows(db)
+    assert rows[("mehamakor", "call", "Mehamakor:list_categories")] == 2
+    assert ("mehamakor", "call", "Claude:list_categories") not in rows
 
 
 def test_an_unknown_tool_is_not_stored_as_a_name(client, db):
@@ -82,15 +115,14 @@ def test_a_broken_writer_never_breaks_the_call_and_keeps_the_counts(client, db, 
     monkeypatch.setattr(agent_usage_module, "FLUSH_SECONDS", 0.0)
     reply = _post(client, "tools/call", {"name": "list_categories", "arguments": {}})
     assert reply["result"]["isError"] is False
-    assert dict(agent_usage_module._pending) == {
+    expected = {
         ("mehamakor", "client", "Claude"): 1,
         ("mehamakor", "tool", "list_categories"): 1,
+        ("mehamakor", "call", "Claude:list_categories"): 1,
     }
+    assert dict(agent_usage_module._pending) == expected
     monkeypatch.undo()
-    assert _rows(db) == {
-        ("mehamakor", "client", "Claude"): 1,
-        ("mehamakor", "tool", "list_categories"): 1,
-    }
+    assert _rows(db) == expected
 
 
 def test_a_call_writes_nothing_until_the_flush_is_due(client, db, monkeypatch):
@@ -100,7 +132,7 @@ def test_a_call_writes_nothing_until_the_flush_is_due(client, db, monkeypatch):
     _post(client, "tools/call", {"name": "list_categories", "arguments": {}})
     db.expire_all()
     assert db.query(AgentUsageDaily).count() == 0
-    assert sum(agent_usage_module._pending.values()) == 2
+    assert sum(agent_usage_module._pending.values()) == 3
 
 
 def test_a_due_flush_after_the_call_writes_the_counts(client, db, monkeypatch):
@@ -111,14 +143,27 @@ def test_a_due_flush_after_the_call_writes_the_counts(client, db, monkeypatch):
     assert not agent_usage_module._pending
 
 
-def test_admin_analytics_shows_the_last_30_days_only(client, db):
+def test_admin_analytics_shows_assistant_questions_of_the_last_30_days(client, db):
     today = israel_today()
+
+    def row(day, kind, name, calls):
+        return AgentUsageDaily(day=day, server="mehamakor", kind=kind, name=name, calls=calls)
+
     db.add_all(
         [
-            AgentUsageDaily(day=today, server="mehamakor", kind="client", name="Claude", calls=5),
-            AgentUsageDaily(day=today - timedelta(days=29), server="mehamakor", kind="client", name="ChatGPT", calls=2),
-            AgentUsageDaily(day=today - timedelta(days=30), server="mehamakor", kind="client", name="Gemini", calls=9),
-            AgentUsageDaily(day=today, server="mehamakor", kind="tool", name="search_businesses", calls=4),
+            # Protocol traffic and the old per-POST rows are not questions.
+            row(today, "client", "Claude", 500),
+            row(today, "tool", "search_businesses", 40),
+            row(today, "connect", "Claude", 3),
+            row(today, "connect", "Mehamakor", 50),
+            row(today, "call", "Claude:search_businesses", 4),
+            row(today, "call", "Claude:get_business", 1),
+            row(today - timedelta(days=29), "call", "ChatGPT:search_businesses", 2),
+            row(today - timedelta(days=30), "call", "Gemini:search_businesses", 9),
+            # Our uptime journey and a script: left out, and counted apart.
+            row(today, "call", "Mehamakor:quote_order", 48),
+            row(today, "call", "Script:search_businesses", 6),
+            row(today, "call", "Other:get_business", 1),
         ]
     )
     db.commit()
@@ -127,14 +172,24 @@ def test_admin_analytics_shows_the_last_30_days_only(client, db):
     assert resp.status_code == 200, resp.text
     assert resp.json()["agent_usage"] == {
         "days": 30,
-        "requests": 7,
+        "since": (today - timedelta(days=30)).isoformat(),
+        "questions": 7,
+        "connections": 3,
         "active_days": 2,
-        "clients": [{"name": "Claude", "count": 5}, {"name": "ChatGPT", "count": 2}],
-        "tools": [{"name": "search_businesses", "count": 4}],
+        "assistants": [{"name": "Claude", "count": 5}, {"name": "ChatGPT", "count": 2}],
+        "tools": [{"name": "search_businesses", "count": 6}, {"name": "get_business", "count": 1}],
+        "left_out": {"ours": 48, "other": 7},
     }
 
 
 def test_no_calls_is_an_empty_summary(db):
     assert summary(db) == {
-        "days": 30, "requests": 0, "active_days": 0, "clients": [], "tools": [],
+        "days": 30,
+        "since": None,
+        "questions": 0,
+        "connections": 0,
+        "active_days": 0,
+        "assistants": [],
+        "tools": [],
+        "left_out": {"ours": 0, "other": 0},
     }
