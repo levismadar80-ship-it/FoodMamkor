@@ -54,8 +54,10 @@
  *   host).
  *
  * EXIT CODES
- *   0 — no broken internal links
- *   1 — at least one broken link, or the base URL was unreachable
+ *   0 — no broken internal links and no failing SEO finding
+ *   1 — at least one broken link, a page whose canonical is the home page or
+ *       a page with two <main> (MEH-4605, see seoFindings), or the base URL
+ *       was unreachable. Pages with no canonical are listed, not failed.
  *
  * WHY IT HONOURS robots.txt
  *   The disallowed paths are authenticated or noindex surfaces (/admin/,
@@ -166,6 +168,8 @@ function smokeTargets(slug) {
 const HREF_RE = /<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi;
 const ID_RE = /\bid\s*=\s*["']([^"']+)["']/gi;
 const NAME_RE = /<a\b[^>]*?\bname\s*=\s*["']([^"']+)["']/gi;
+// MEH-4605: seoFindings() kinds that fail the run; the rest are listed only.
+const SEO_FAILING = new Set(["canonical-to-home", "nested-main"]);
 
 // ---------------------------------------------------------------- robots.txt
 
@@ -499,6 +503,16 @@ if (args.includes("--self-test")) {
     { name: "vercel count: staging host is billed", got: () => vercelRequestCount("https://staging.mehamakor.online", 57), want: 57 },
     { name: "vercel count: a preview host is billed", got: () => vercelRequestCount("https://food-mamkor-abc.vercel.app", 3), want: 3 },
     { name: "vercel count: unparseable base is counted, not zeroed", got: () => vercelRequestCount("not a url", 4), want: 4 },
+    // MEH-4605: page-level SEO checks. Each "want" fails on a crawler without them.
+    { name: "seo: a page whose canonical is the home page is flagged", got: () => seoFindings('<link rel="canonical" href="https://x.test/"><main></main>', "https://x.test/rescue/7").map((f) => f.kind).join(), want: "canonical-to-home" },
+    { name: "seo: /en canonical on an /en page is flagged too", got: () => seoFindings('<link rel="canonical" href="https://x.test/en">', "https://x.test/en/events/3").map((f) => f.kind).join(), want: "canonical-to-home" },
+    { name: "seo: the home page itself is not flagged", got: () => seoFindings('<link rel="canonical" href="https://x.test/">', "https://x.test/").length, want: 0 },
+    { name: "seo: a page's own canonical is clean", got: () => seoFindings('<link href="/producers" rel="canonical"><main></main>', "https://x.test/producers?category=3").length, want: 0 },
+    { name: "seo: two <main> are flagged", got: () => seoFindings('<link rel="canonical" href="/a"><main id="m"><main class="x"></main></main>', "https://x.test/a").map((f) => f.kind).join(), want: "nested-main" },
+    { name: "seo: a <main> inside a script is not counted", got: () => seoFindings('<link rel="canonical" href="/a"><main></main><script>self.x("<main>")</script>', "https://x.test/a").length, want: 0 },
+    { name: "seo: a noindex page is not asked for a canonical", got: () => seoFindings('<meta name="robots" content="noindex, follow"><link rel="canonical" href="/">', "https://x.test/rescue").length, want: 0 },
+    { name: "seo: an indexable page with no canonical is listed", got: () => seoFindings("<main></main>", "https://x.test/a").map((f) => f.kind).join(), want: "no-canonical" },
+    { name: "seo: no-canonical does not fail the run", got: () => SEO_FAILING.has("no-canonical"), want: false },
     { name: `smoke: a run with a business fetches <= ${SMOKE_MAX_URLS} URLs`, got: () => smokeTargets("x").length <= SMOKE_MAX_URLS, want: true },
     { name: "smoke: home, list, map, health and a business page are all in it", got: () => ["/", "/producers", "/map", "/api/health/liveness", "/x"].every((p) => smokeTargets("x").some(([, q]) => q === p)), want: true },
     { name: "smoke: no business found → no business page fetched", got: () => smokeTargets(null).some(([k]) => k === "business page"), want: false },
@@ -584,6 +598,52 @@ function extractAnchors(html) {
   for (const m of html.matchAll(ID_RE)) ids.add(m[1]);
   for (const m of html.matchAll(NAME_RE)) ids.add(m[1]);
   return ids;
+}
+
+/**
+ * MEH-4605: page-level SEO / landmark checks, on pages the crawl already
+ * fetched (no extra requests). Each kind is a bug the live check of 11/12
+ * found by hand, so the weekly production crawl now finds the next one:
+ *   canonical-to-home  an indexable page whose canonical is the home page
+ *                      (the root layout's fallback leaked into every page
+ *                      that set none; Google drops such a page as a duplicate)
+ *   nested-main        more than one <main> (screen readers' "main" jump
+ *                      lands on the outer one; MEH-915 removed seven, they
+ *                      came back)
+ *   no-canonical       an indexable page with no canonical at all. Reported,
+ *                      not failed: the page is still indexed, Google picks.
+ * A noindex page is skipped for the canonical kinds: its canonical is moot.
+ * Scripts are stripped first, so a "<main" inside the RSC payload or an
+ * inline JSON-LD string is not counted.
+ * @param {string} html
+ * @param {string} pageUrl  absolute URL the HTML was served at (after redirects)
+ * @returns {{kind: "canonical-to-home" | "nested-main" | "no-canonical", detail: string}[]}
+ */
+function seoFindings(html, pageUrl) {
+  const out = [];
+  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  const mains = (markup.match(/<main\b/gi) || []).length;
+  if (mains > 1) out.push({ kind: "nested-main", detail: `${mains} <main> elements` });
+  const robots = /<meta\b[^>]*\bname\s*=\s*["']robots["'][^>]*>/i.exec(markup)?.[0] || "";
+  if (/noindex/i.test(robots)) return out;
+  const tag = /<link\b[^>]*\brel\s*=\s*["']canonical["'][^>]*>/i.exec(markup)?.[0];
+  const href = tag && /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+  if (!href) {
+    out.push({ kind: "no-canonical", detail: "no <link rel=canonical>" });
+    return out;
+  }
+  const isHome = (pathname) => /^\/(en\/?)?$/.test(pathname);
+  let canonicalPath;
+  try {
+    canonicalPath = new URL(href, pageUrl).pathname;
+  } catch {
+    out.push({ kind: "no-canonical", detail: `unparseable canonical ${href}` });
+    return out;
+  }
+  if (isHome(canonicalPath) && !isHome(new URL(pageUrl).pathname)) {
+    out.push({ kind: "canonical-to-home", detail: `canonical=${href}` });
+  }
+  return out;
 }
 
 /**
@@ -787,6 +847,7 @@ const referrers = new Map();
 const skippedByRobots = new Set();
 const external = new Set();
 const anchorTargets = []; // {from, to, hash}
+const seo = []; // MEH-4605: {page, kind, detail}
 
 const noteRef = (target, from) => {
   if (!referrers.has(target)) referrers.set(target, new Set());
@@ -821,6 +882,9 @@ while (queue.length) {
   fetchedPages.push(path);
   seen.set(path, result);
   if (!result.body) continue;
+  if (result.status === 200) {
+    for (const f of seoFindings(result.body, result.final)) seo.push({ page: path, ...f });
+  }
 
   const anchorIds = extractAnchors(result.body);
   for (const raw of extractHrefs(result.body)) {
@@ -893,6 +957,7 @@ for (const a of anchorTargets) {
 const broken = [...seen.entries()].filter(([, r]) => r.status === 0 || r.status < 0 || r.status >= 400);
 const redirects = [...seen.entries()].filter(([, r]) => r.chain.length > 0);
 const chains = redirects.filter(([, r]) => r.chain.length > 1);
+const seoFailing = seo.filter((f) => SEO_FAILING.has(f.kind));
 
 if (asJson) {
   console.log(
@@ -913,6 +978,7 @@ if (asJson) {
         broken: broken.map(([u, r]) => ({ url: u, status: r.status, error: r.error, from: [...(referrers.get(u) || [])] })),
         redirects: redirects.map(([u, r]) => ({ url: u, hops: r.chain })),
         deadAnchors,
+        seo,
         skippedByRobots: [...skippedByRobots],
         external: [...external],
       },
@@ -968,6 +1034,7 @@ if (asJson) {
   console.log(`redirects:          ${redirects.length} (${chains.length} multi-hop)`);
   console.log(`dead anchors:       ${deadAnchors.length}`);
   console.log(`broken:             ${broken.length}`);
+  console.log(`seo:                ${seoFailing.length} failing · ${seo.length - seoFailing.length} listed (no canonical)`);
   if (redirects.length) {
     console.log("\n--- redirects ---");
     for (const [u, r] of redirects) {
@@ -978,6 +1045,12 @@ if (asJson) {
     console.log("\n--- dead anchors ---");
     for (const a of deadAnchors) console.log(`  ${a.from}  →  ${a.to}#${a.hash}`);
   }
+  if (seo.length) {
+    console.log("\n--- seo (MEH-4605) ---");
+    for (const f of [...seoFailing, ...seo.filter((x) => !SEO_FAILING.has(x.kind))]) {
+      console.log(`  ${SEO_FAILING.has(f.kind) ? "FAIL" : "note"}  ${f.kind}  ${f.page}  ${f.detail}`);
+    }
+  }
   if (broken.length) {
     console.log("\n--- BROKEN ---");
     for (const [u, r] of broken) {
@@ -987,4 +1060,4 @@ if (asJson) {
   }
 }
 
-process.exit(broken.length ? 1 : 0);
+process.exit(broken.length || seoFailing.length ? 1 : 0);
