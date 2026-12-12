@@ -38,6 +38,10 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.46 (12/12): focused patch release with #6372, which avoids repeating
+  // the «משלוח» category when a city is selected. No new business tool or
+  // owner-facing workflow; the pending list is empty, so items: 0.
+  { version: "1.5.46", key: "v1_5_46", date: "2026-12-12", items: 0 },
   // 1.5.45 (11/12): merge train 9: the AI-assistants links in the footer,
   // the reservation link, order-sheet fixes, the owner-email and admin
   // phone fixes and the CI and flake fixes of train 9, with one additive
