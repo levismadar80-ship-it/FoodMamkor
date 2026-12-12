@@ -76,12 +76,13 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       .then((r) => setPosts(Array.isArray(r.data) ? r.data : []))
       .catch(() => setLoadError(true));
   }, []);
+  // The state updates happen after the network request resolves, not during render.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- async API load updates the posts and error states on completion
   useEffect(load, [load]);
 
   // A written but unpublished update counts as an unsaved edit (the page's
   // useUnsavedGuard asks before leaving).
   const dirty = body.trim() !== "" || imageUrl !== "";
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the page combines this child draft with the offer draft in one navigation guard
   useEffect(() => {
     reportDirty("posts", dirty);
     return () => reportDirty("posts", false);
