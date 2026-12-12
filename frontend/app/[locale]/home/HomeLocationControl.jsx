@@ -55,7 +55,7 @@ export default function HomeLocationControl({ geoLoading = false, geoActive = fa
     <div
       role="group"
       aria-label={t("group_label")}
-      className="mb-3 flex flex-wrap items-center gap-2"
+      className="mb-3 flex flex-wrap items-center justify-center gap-2"
       data-testid="home-location-control"
     >
       <span className="inline-flex items-center gap-1 text-sm text-fg-muted" aria-hidden="true">
