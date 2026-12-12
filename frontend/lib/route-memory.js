@@ -24,7 +24,7 @@
  * fresh, a client-side navigation keeps it. That is exactly the boundary we
  * want — a reload is a new visit, a back-navigation is not.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 // A reveal is also rendered on the server; React 18 warns about a
@@ -134,15 +134,17 @@ export function consumeHistoryReturn() {
  * development, by StrictMode's double run, where a quiet load is harmless).
  *
  * Returns `shownAgain(key)`: true when `key` equals the key of the previous
- * call from this component. Call it once per effect run, with the effect's
- * inputs joined into a string.
+ * call from this component. Call it once per effect run, before any early
+ * return that should not count as a run, with the effect's inputs joined
+ * into a string.
  * @returns {(key: string) => boolean}
  */
 export function useShownAgain() {
   const lastKey = useRef(/** @type {string | null} */ (null));
-  return (key) => {
+  // Stable, so it is safe in a dependency list.
+  return useCallback((key) => {
     const again = lastKey.current === key;
     lastKey.current = key;
     return again;
-  };
+  }, []);
 }
