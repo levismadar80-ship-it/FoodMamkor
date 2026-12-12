@@ -6,6 +6,7 @@ import BusyTimesCard from "@/components/producer/BusyTimesCard";
 // marked; the contacts row only when some day has contacts.
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? JSON.stringify(v) : ""}`,
+  useLocale: () => "en",
 }));
 
 const days = (views, contacts = [0, 0, 0, 0, 0, 0, 0]) =>
@@ -25,7 +26,7 @@ describe("BusyTimesCard", () => {
     const top = screen.getByTestId("insights-busy-times-top").textContent;
     expect(top).toContain('"from":"08:00"');
     expect(top).toContain('"to":"11:00"');
-    expect(top).toContain("days_long.5");
+    expect(top).toContain('"day":"Friday"');
     expect(screen.queryByTestId("insights-busy-contacts-5")).toBeNull();
   });
 

@@ -18,8 +18,8 @@
 
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
-import { Sparkle, Info } from "@phosphor-icons/react";
-import Tooltip from "@/components/ui/Tooltip";
+import { Sparkle } from "@phosphor-icons/react";
+import CardInfoTooltip from "@/components/producer/CardInfoTooltip";
 import Heading from "@/components/ui/Heading";
 import { numberFormat } from "@/lib/intl-cache";
 
@@ -36,7 +36,6 @@ const Payload = z.object({ last_7d: Window, last_30d: Window }).partial();
  */
 export default function AiAppearancesCard({ appearances, period }) {
   const t = useTranslations("dashboard.producer.analytics.agent_appearances");
-  const tInfo = useTranslations("common.info_tooltip");
   const tk = useTranslations("dashboard.producer.analytics.kpi");
   const ts = useTranslations("dashboard.producer.analytics.traffic_sources");
   const locale = useLocale();
@@ -55,12 +54,7 @@ export default function AiAppearancesCard({ appearances, period }) {
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
         <Sparkle size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
-        <Tooltip content={t("tooltip")}>
-          <span className="inline-flex text-fg-muted">
-            <Info size={16} aria-hidden="true" />
-            <span className="sr-only">{tInfo("trigger_aria")}</span>
-          </span>
-        </Tooltip>
+        <CardInfoTooltip content={t("tooltip")} />
       </Heading>
       <p className="text-xs text-fg-muted mb-4" data-testid="insights-ai-appearances-window">
         {window === "last_7d" ? tk("window_7d") : ts("window_30d")}
