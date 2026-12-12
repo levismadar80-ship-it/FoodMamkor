@@ -1,6 +1,6 @@
 # Claude project instructions — the source Sapir pastes from
 
-**Last reviewed:** 2026-12-04 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
+**Last reviewed:** 2026-12-11 · **Owner:** Sapir · **Decision:** [ADR-035](./decisions/ADR-035-one-home-per-fact.md) (MEH-2344)
 
 The block below is the text of the Claude project's instructions. **Edit it here,
 in a PR, then paste it into the project.** Never edit the pasted copy first:
@@ -50,8 +50,8 @@ LOCK (שינוי רק ב-ADR חדש)
 - אישור ידני לכל בית עסק.
 - מי מצטרף (ADR-040): לייצר או לגדל בעצמו זו העדפה, לא תנאי. מי שמוכר רק
   מוצרים של אחרים (חנות, מעדנייה, מסעדה) — מקרה לגופו, באישורי.
-- רישוי דו-שכבתי (ADR-022): מאומת / מוצהר. הרישיון קובע תג, לא כניסה.
-  בישול ביתי ללא רישיון נדרש נשאר בחוץ.
+- רישוי דו-שכבתי (ADR-022): מאומת / מוצהר. הרישיון קובע תג, לא כניסה:
+  בית עסק בלי רישיון, גם בישול, מאושר בלי תג «מאומת» (תיקון 21/11).
 - אסור בשיווק: «שכנות מבשלות מהבית» / «מהמטבח של השכן». («אוכל ביתי» מותר מ-27/11.)
 - בממשק: «בית עסק», לא «יצרן» (ADR-024). עברית RTL, start-/end- בלבד.
 - צבעים: #2e6853, רקע #F5F0E8. קוד/routes/DB באנגלית.

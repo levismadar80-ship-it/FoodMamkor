@@ -15,6 +15,44 @@ of project memory (03/12/2026) and read by any session on any account.
   shadows the repo one (03/12: a stale copy sent «פרסומת · מהמקור» to a
   business). Both accounts work in a project connected to this repo.
 
+## Where the rules live (Sapir 11/12/2026, MEH-4604)
+
+Until 11/12 her rules sat in five places: this repo, the Mehamekor project's
+instructions, that project's memory, the memory imported from the old
+claude.ai project, and the Claude Duet memory. Some contradicted each other.
+She approved one home: the repo, in the order of `docs/CONTEXT.md` §3 «Truth
+Hierarchy» (ADR-035), with her standing rules in this file.
+
+- **Why one home and not a precedence note.** Anthropic's own docs say that
+  when two instructions contradict each other, Claude «may pick one
+  arbitrarily» (code.claude.com/docs/en/memory). So a contradiction is
+  removed, not ranked: the older line is deleted where it lives.
+- **The project instructions are a paste of
+  [PROJECT_INSTRUCTIONS.md](./PROJECT_INSTRUCTIONS.md).** On 11/12 the
+  Mehamekor project still held a long text from before ADR-035, which is
+  where most of the conflicts below came from. Change that file in a PR,
+  then paste it into the project.
+- **Memories hold a pointer, not rules** (Mehamekor, Duet, any account).
+  A session that finds a memory line that disagrees with the repo deletes
+  the line, or, if the line is newer and the repo lacks it, moves it here
+  in a docs-only PR the same day.
+- **The memory imported from the old claude.ai project is history.** Don't
+  act on it.
+
+Conflicts settled on 11/12 (the repo's answer, which wins):
+
+| Topic | Out of date | Current |
+|---|---|---|
+| Plan before code | a plan and «go» for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and «go» |
+| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below). Mehamekor and Duet alike: green → staging without asking her; `main` only with her word |
+| A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022, amendments 21/11; Sapir 17/11, 24/11, 06/12) |
+| Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
+| «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
+| Brand source | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` |
+| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone and desktop itself; CHANGELOG/HANDOFF in a separate docs PR (testing.md DoD, rule 31) |
+| The site | mehamakor.online | mehamakor.co.il |
+| The name on her messages | the account name | ספיר (30/11, «Messages» below) |
+
 ---
 
 ## How to work with Sapir
@@ -62,6 +100,18 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
   irreversible steps still need her yes.
+- **Free first (30/11).** She does not want to pay for services. Prefer the
+  free option, and say before building anything that would spend money
+  (an API call past a free tier, a paid plan).
+- **Documents for her go to Google Drive (07/12).** She works from more
+  than one account, and a doc or artifact one account made may not open on
+  the other. Put a document meant for her in her Drive, or copy it there.
+- **Thread model (30/11).** New threads start on Opus. A light thread that
+  will not commit to the repo (a message draft, a photo swap, an admin edit
+  of a business page, Linear cleanup, screenshots, research) may start on
+  Sonnet. A thread that may commit starts on Opus (`builder-model-guard.sh`
+  rejects a commit by the reviewer's model). Subagents:
+  [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the
   business's own wording.
@@ -129,6 +179,10 @@ These are the cross-cutting rules:
   removal line goes only at the end of the first message, never after the
   business has replied.
 - **No emoji, ever (01/12)**, even where a skill allows one.
+- **No «!» either (29/11).** She says emoji and exclamation marks make a
+  message read as written by AI.
+- **Sign as ספיר (30/11).** Her name is ספיר; older notes that call her
+  סמדר are wrong. Messages sent in her name are signed ספיר.
 - **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
@@ -148,6 +202,10 @@ These are the cross-cutting rules:
   A privacy deletion demand goes to Sapir.
 - **Admin edits on a business's behalf** need the «אישר בכתב» box on every
   save; no stored standing consent (25/11).
+- **Business page gallery: up to 3 main photos (29/11).**
+- **Back up before removing a photo (30/11).** Removing a photo in the admin
+  gallery deletes it from Cloudinary for good. Copy it first to
+  `mehamakor/backup/<business>/`.
 
 ## Social and brand
 
