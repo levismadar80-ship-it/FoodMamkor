@@ -37,6 +37,7 @@ from app.schemas.schemas import (
     DeliveryWaitlistOut,
     DeliveryWaitlistHostConfirmIn,
     DeliveryWaitlistUnsubscribeIn,
+    ItemClickIn,
     ProducerDetailOut,
     ProducerListOut,
     ProducerRandomOut,
@@ -56,6 +57,7 @@ from app.services.analytics import (
     record_analytics_event,
 )
 from app.services.search_terms import record_shown  # MEH-4613
+from app.services.item_interest import record_item_click  # MEH-4623
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor  # MEH-2109
@@ -531,6 +533,30 @@ def record_search_impressions(
         .all()
     ]
     record_shown(db, ids, data.search_term)
+
+
+@router.post("/producers/{producer_id}/item-click", status_code=204)
+@limiter.limit("20/minute")
+def record_item_click_beacon(
+    request: Request,
+    producer_id: UUID,
+    data: ItemClickIn,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_current_user_optional),
+) -> None:
+    """MEH-4623: a visitor opened a product's sheet or a gallery photo on the
+    business page, for the owner's «מה מעניין אצלכם». Counts nothing for a
+    bot, the owner or an admin, a business that is not approved, or an item
+    that is not this business's own."""
+    # Same skips as record_analytics_event (MEH-2156, MEH-2160), applied here
+    # because this count has its own table.
+    if is_bot_user_agent(request.headers.get("user-agent")):
+        return
+    producer = get_producer_or_404(db, producer_id)
+    if producer.status != "approved" or is_internal_viewer(current_user, producer_id):
+        return
+    images: list[str] | None = producer.images  # type: ignore[assignment]
+    record_item_click(db, producer_id, images, data.kind, data.item)
 
 
 @router.post("/producers/{producer_id}/whatsapp-click", response_model=None)

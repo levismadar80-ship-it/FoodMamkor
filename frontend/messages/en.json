@@ -7035,6 +7035,14 @@
           "contacts_note": "Under each day: contacts on WhatsApp and other ways.",
           "day_sr": "{day}: {views, plural, one {1 visit} other {# visits}}, {contacts, plural, =0 {no contacts} one {1 contact} other {# contacts}}"
         },
+        "item_interest": {
+          "title": "What interests people",
+          "intro": "What visitors opened most on your page in the last 30 days.",
+          "products_title": "Products people opened",
+          "photos_title": "Gallery photos people opened",
+          "opens": "{count, plural, one {opened once} other {opened # times}}",
+          "photo_alt": "Gallery photo {n}"
+        },
         "search_terms": {
           "title": "What people searched when they found you",
           "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",

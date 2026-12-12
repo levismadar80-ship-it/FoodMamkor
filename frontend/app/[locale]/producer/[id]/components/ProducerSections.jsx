@@ -69,6 +69,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 // flows/68-minimap-reserves-its-box holds it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -303,6 +304,13 @@ export default function ProducerSections({
     // beats silently showing whatever now sits at position 0.
     setOpenIndex(i >= 0 ? i : null);
   };
+  // MEH-4623: the owner's «מה מעניין אצלכם» counts every product whose sheet
+  // the visitor sees: opened from the list, paged to with prev/next, or
+  // opened by a `?product=` link. lib/item-clicks sends each once per load.
+  const openProductId = openIndex === null ? null : sheetProducts[openIndex]?.id ?? null;
+  useEffect(() => {
+    if (openProductId) trackItemClick(producer?.id, { kind: "product", item: openProductId });
+  }, [openProductId, producer?.id]);
   // Stable identities on purpose: ProductSheet's modal effect depends on
   // `onClose`, and that effect moves focus and re-captures the
   // previously-focused element every time it runs. An inline arrow would hand
