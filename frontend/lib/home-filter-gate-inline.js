@@ -34,6 +34,7 @@ import { homeParamFor } from "@/lib/filter-taxonomy";
 import { REVEAL_GATE_TIMEOUT_MS } from "@/lib/reveal-gate-inline";
 
 export const HOME_FILTER_GATE_ATTR = "data-home-filtered";
+export const HOME_FILTER_READY_ATTR = "data-home-filter-ready";
 
 /** Params that filter the feed with any non-empty value. */
 const VALUE_PARAMS = ["category", "city"];
@@ -60,9 +61,17 @@ export function scriptJson(value) {
   return JSON.stringify(value).replaceAll(/[<>/\u2028\u2029]/g, (ch) => SCRIPT_UNSAFE.get(ch) ?? ch);
 }
 
-export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");setTimeout(function(){if(!window.__revealReady)d.removeAttribute("${HOME_FILTER_GATE_ATTR}")},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
+export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(p.get("city"))d.setAttribute("data-home-city-filtered","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("data-home-city-filtered")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
 
 /** Called by the home hook once the filtered list is on screen (or it gave up). */
-export function releaseHomeFilterGate() {
-  if (typeof document !== "undefined") document.documentElement.removeAttribute(HOME_FILTER_GATE_ATTR);
+export function releaseHomeFilterGate({ reserveResults = false } = {}) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (reserveResults && root.hasAttribute(HOME_FILTER_GATE_ATTR)) {
+    root.setAttribute(HOME_FILTER_READY_ATTR, "");
+  } else {
+    root.removeAttribute(HOME_FILTER_READY_ATTR);
+  }
+  root.removeAttribute("data-home-city-filtered");
+  root.removeAttribute(HOME_FILTER_GATE_ATTR);
 }

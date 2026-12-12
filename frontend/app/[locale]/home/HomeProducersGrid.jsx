@@ -625,7 +625,7 @@ export function HomeProducersGrid({
           the chip, the server's default list and every section after this one
           are hidden, and the slot below holds one screen until the filtered
           list lands. They come back as new boxes, which is not a layout shift. */}
-      <div data-home-filter-hide>
+      <div data-home-filter-hide data-home-filter-reserve>
         <ActiveFilterChip
           geoActive={geoActive}
           cityActive={cityActive}
@@ -645,6 +645,7 @@ export function HomeProducersGrid({
       ) : (
         <div
           data-home-filter-hide
+          data-home-filter-result
           data-testid="home-producers-results"
           aria-busy={producersLoading || undefined}
           className={`transition-opacity duration-base ${producersLoading ? "opacity-60" : ""}`}

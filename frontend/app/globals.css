@@ -419,9 +419,17 @@ html[data-home-filtered] [data-home-filter-pending] {
   display: block;
   min-height: 100svh;
 }
+html[data-home-filter-ready] [data-home-filter-result] {
+  min-height: 100svh;
+}
 html[data-home-filtered] [data-home-filter-hide],
 html[data-home-filtered] #producers-grid ~ * {
   display: none;
+}
+html[data-home-filtered][data-home-city-filtered] [data-home-filter-reserve] {
+  display: block;
+  min-height: 3.25rem;
+  visibility: hidden;
 }
 
 /* A fixed bar is not drawn until its last child is parsed (10/12/2026).
