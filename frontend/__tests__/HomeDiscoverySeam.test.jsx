@@ -96,6 +96,18 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     });
   }
 
+  // Sapir 12/12: the heading is not shown on screen, in either variant; it
+  // stays an h2 for screen readers, and the map link is the row's only
+  // visible item.
+  it.each([
+    ["no category", noCategory],
+    ["one category", withCategory],
+  ])("the h2 is screen-reader only (%s); the map link is not", (_label, filters) => {
+    render(<HomeProducersGrid {...baseProps} filters={filters} />);
+    expect(screen.getByRole("heading", { level: 2 }).className.split(/\s+/)).toContain("sr-only");
+    expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
+  });
+
   it("C — a tile tap hands the whole group; a lit tile drops its group (Sapir 11/12)", () => {
     const onCategorySelect = vi.fn();
     const { rerender } = render(
