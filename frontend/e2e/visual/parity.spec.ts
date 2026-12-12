@@ -683,9 +683,10 @@ test.describe("Visual parity — MEH-991", () => {
     await page.addStyleTag({ content: '[data-testid="hero-photo-row"]{display:none !important}' });
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
-      // Live data: featured grid + events preview (the mini-map left home in MEH-3080).
+      // Live data: featured grid + events preview + homepage mini-map.
       mask: [
         page.locator("#producers-grid"),
+        page.locator(".leaflet-container"),
         page.locator('[data-testid="producer-card"]'),
       ],
     });

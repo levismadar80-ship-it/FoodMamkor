@@ -10,7 +10,7 @@
  * Does NOT: render the map (MiniMap.jsx) or decide where it goes (the page).
  * Related:  lib/mini-map-points.js (which box MiniMap will draw) ·
  *           components/NavAppGlyphs.jsx MiniMapNavRow (the shared row) ·
- *           the former home mini-map (HomepageMiniMapLazy, removed in MEH-3080) (the home page's own map, same idea).
+ *           HomepageMiniMapLazy.jsx (the home page's own map, same idea).
  * History:  MEH-4452 — the business page's map mounted with no placeholder and
  *           pushed the fine print and footer down 368px after load (CLS 0.111
  *           on /golden-rescue, run 48082549889). Six pages had their own copy

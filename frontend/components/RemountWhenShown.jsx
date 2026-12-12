@@ -18,7 +18,7 @@
  *           Nor end a Leaflet zoom animation: a map removed mid-zoom has a
  *           250 ms timer that reads its removed pane («e._leaflet_pos»), so a
  *           map inside moves itself with `animate: false` (MEH-4194).
- * Related:  the former home mini-map (HomepageMiniMap, removed in MEH-3080), components/MiniMap.jsx (the two
+ * Related:  components/HomepageMiniMap.jsx, components/MiniMap.jsx (the two
  *           react-leaflet maps), the Next guide «preserving UI state»
  *           (`useLayoutEffect` cleanup runs before the page is hidden).
  * History:  MEH-3987 (creation); MEH-1522 (react-leaflet 5 keeps the behaviour).

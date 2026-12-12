@@ -85,7 +85,7 @@ function isSecondaryKind(kind) {
 // 2020, still present in the 1.9.4 we ship. Pinning an explicit VERTICAL
 // direction sidesteps the horizontal decision entirely, which is both the
 // upstream workaround and the pattern already in this repo.
-// REUSES: the former home mini-map (HomepageMiniMap, removed in MEH-3080) — same `direction="top"`
+// REUSES: frontend/components/HomepageMiniMap.jsx:262 — same `direction="top"`
 // + negative-y offset idiom.
 //
 // That file is NOT a bug-free control group, though it was read as one: the
@@ -184,7 +184,7 @@ function LocationPins({ points, producer, fallbackLabel, onExpand }) {
         // MEH-1659: a pin tap expands, same as a tap on the canvas. Leaflet
         // delivers a marker click to the MARKER and not to the map, so the
         // canvas handler below cannot cover this case (same split as
-        // the former home mini-map (HomepageMiniMap, removed in MEH-3080)). `undefined` in the overlay, where the
+        // HomepageMiniMap.jsx:253-260). `undefined` in the overlay, where the
         // pins are already at their destination.
         eventHandlers={onExpand ? { click: onExpand } : undefined}
         // MEH-1619: `title` only. An `alt` here would be type-valid and inert:
@@ -270,7 +270,7 @@ function InvalidateOnBox({ box }) {
 // DomEvent.disableClickPropagation on their containers — zoom buttons at
 // leaflet-src.js:5559-5560, attribution at :5774 — so pressing +/− or the OSM
 // link never reaches this handler and never opens the overlay.
-// REUSES: the former home mini-map (HomepageMiniMap, removed in MEH-3080) (same canvas-click
+// REUSES: frontend/components/HomepageMiniMap.jsx:104-115 (same canvas-click
 // idiom, different destination).
 function CanvasClickToExpand({ onExpand }) {
   const map = useMap();
@@ -342,9 +342,9 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           MEH-1659: `zoomControl` is now absent for the same reason and by
           the same mechanism — its default is true, and the +/− buttons are
           the inline preview's only zoom affordance.
-          The string below is byte-identical to the former home mini-map (HomepageMiniMap, removed in MEH-3080) —
+          The string below is byte-identical to HomepageMiniMap.jsx:236 —
           legal text, never translated.
-          REUSES: the former home mini-map (HomepageMiniMap, removed in MEH-3080) */}
+          REUSES: frontend/components/HomepageMiniMap.jsx:233,236 */}
       {/* MEH-3077: per-tile referrerPolicy — OSM 403s a tile with no Referer;
           set on the <img>, it wins over any page-level policy. */}
       <TileLayer

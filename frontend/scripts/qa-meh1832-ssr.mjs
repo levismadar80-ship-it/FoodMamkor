@@ -76,7 +76,7 @@ try {
     plainLoad: plain,
     controlFilteredUrl: filtered,
     verdicts: {
-      // The home GRID's fetch is the subject. the former home mini-map (HomepageMiniMap, removed in MEH-3080) is a
+      // The home GRID's fetch is the subject. HomepageMiniMap.jsx:183 is a
       // SEPARATE, pre-existing consumer that lazily calls /producers on
       // intersection — the card scopes the mini-map block as keep-as-is, so
       // its call is expected and is not a duplicate feed fetch.

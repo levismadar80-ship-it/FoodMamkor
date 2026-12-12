@@ -23,7 +23,8 @@ import { ProducersFeedSchema } from "@/lib/schemas";
  * Does NOT: filter anything, or feed what the page LISTS. It only decides
  *           which chips exist.
  *
- * Shared, not per mount (through fetchCatalogSnapshot): the promise is cached at module level for
+ * Shared, not per mount (MEH-4088: also by the home mini-map, through
+ * fetchCatalogSnapshot): the promise is cached at module level for
  * SNAPSHOT_TTL_MS, so home → /producers in the same tab reuses it, while a
  * long-lived tab still picks up a newly approved business within minutes. A
  * failure is not cached — the next mount tries again.
@@ -33,13 +34,13 @@ let cached = null;
 let cachedAt = 0;
 // MEH-4088: whether this tab ever filled the snapshot (seed or fetch).
 let filledOnce = false;
-// MEH-3080: deferred hooks waiting for another reader (a hook without `defer`) to ask.
+// MEH-3080: deferred hooks waiting for another reader (the mini-map) to ask.
 const waiting = new Set();
 
 /**
- * MEH-4088: the same cached promise the hook reads, so no reader sends its
- * own GET /producers (34 KB gzipped). The home mini-map that also read it
- * was removed in MEH-3080.
+ * MEH-4088: the same cached promise, for a caller that is not a hook — the
+ * home mini-map (components/HomepageMiniMap.jsx) plots this catalog instead
+ * of sending its own GET /producers (34 KB gzipped twice on every home load).
  * @returns {Promise<{ catalog: any[], complete: boolean | undefined }>}
  */
 export function fetchCatalogSnapshot() {
@@ -114,8 +115,8 @@ export function resetCatalogSnapshotCache() {
  * @param {{ defer?: boolean }} [options]
  *   MEH-3080: `defer` — do not ASK for the catalog while true; a seed, or a
  *   copy another reader already asked for, is still used. The status stays
- *   "pending" until it turns false, or until another reader (a hook
- *   without `defer`, through fetchCatalogSnapshot) asks: the hook listens for that request
+ *   "pending" until it turns false, or until another reader (the home
+ *   mini-map, fetchCatalogSnapshot) asks: the hook listens for that request
  *   and takes its answer. Home passes it while the server's counts stand in
  *   for the catalog (its page budget left the rows out).
  */

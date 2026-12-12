@@ -594,8 +594,8 @@ describe("MEH-1682 — tooltip anchored above the pin, not auto-placed", () => {
       expect(offsetY).toBeLessThan(0);
       // The invariant that matters: the tooltip's anchor edge sits ABOVE the
       // circle. iconAnchor is the pin CENTRE, so anything within half the pin
-      // renders on top of it. This is what rejects reusing the offset of the former home mini-map (HomepageMiniMap, removed in
-      // MEH-3080): -8 (correct for its 24px pin, 8 < 16 = inside the 32px primary pin).
+      // renders on top of it. This is what rejects reusing HomepageMiniMap's
+      // -8 (correct for its 24px pin, 8 < 16 = inside the 32px primary pin).
       expect(Math.abs(offsetY)).toBeGreaterThan(pinPx / 2);
     }
   });

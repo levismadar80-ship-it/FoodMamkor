@@ -80,7 +80,7 @@ describe("useCatalogSnapshot", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
-  it("defer: a catalog another reader asks for later (fetchCatalogSnapshot) is taken, with no second request", async () => {
+  it("defer: a catalog another reader asks for later (the mini-map) is taken, with no second request", async () => {
     get.mockResolvedValue({ data: [ROW] });
     const { result } = renderHook(() => useCatalogSnapshot(null, { defer: true }));
     await new Promise((r) => setTimeout(r, 20));

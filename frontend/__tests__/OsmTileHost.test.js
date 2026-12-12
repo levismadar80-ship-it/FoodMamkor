@@ -24,10 +24,11 @@ const walk = (dir) =>
     return /\.(jsx?|tsx?)$/.test(e.name) ? [rel] : [];
   });
 const SOURCE_FILES = ["components", "app", "lib"].flatMap(walk);
-// The two tile layers known today (the home mini-map left in MEH-3080) — anchors: the scan below must find them.
+// The three tile layers known today (anchors: the scan below must find them).
 const TILE_LAYER_FILES = [
   "components/MapComponent.jsx",
   "components/MiniMap.jsx",
+  "components/HomepageMiniMap.jsx",
 ];
 const SINGLE_HOST = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const SHARD = /(\{s\}|\b[abc])\.tile\.openstreetmap\.org/;

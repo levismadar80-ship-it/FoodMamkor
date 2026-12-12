@@ -117,7 +117,7 @@ function escapeHtmlAttr(str) {
 
 // MEH-2004: the colour arrives already validated from styleForProducer
 // (lib/category-registry.js -> safeCategoryColor). MEH-1998 fixed this file
-// alone with a local validator, which left MiniMap + the former home mini-map (HomepageMiniMap, removed in MEH-3080) injecting
+// alone with a local validator, which left MiniMap + HomepageMiniMap injecting
 // the same registry value raw; the check now lives on the single source of
 // truth, so all three consumers are covered by construction. Do NOT
 // reintroduce a local copy — a second copy is free to drift from the one that

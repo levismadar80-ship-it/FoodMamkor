@@ -187,7 +187,7 @@ export const CATEGORY_LEGEND = Object.freeze(
 
 // MEH-2004: the category colour is interpolated into RAW MARKUP by every pin
 // consumer — MapComponent's three divIcon builders, MiniMap's locationIcon,
-// the former home mini-map's createPreviewMarker (removed in MEH-3080) — and in one of those it lands inside
+// HomepageMiniMap's createPreviewMarker — and in one of those it lands inside
 // a JS string literal (createCategoryMarker's `onerror` handler). That nesting
 // (HTML attribute -> JS source) is why this is a VALIDATOR and not an escape:
 // the browser decodes character references BEFORE the handler is parsed as JS,

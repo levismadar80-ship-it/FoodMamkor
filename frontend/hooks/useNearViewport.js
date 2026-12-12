@@ -11,7 +11,7 @@
  *           request once this turns true.
  * Related:  components/HomeWhatsOn.jsx (the «מה קורה» rows) and
  *           app/[locale]/home/HomeHolidayShelf.jsx — the two callers;
- *           the former home mini-map (HomepageMiniMapLazy, removed in MEH-3080) (why the decision is an
+ *           components/HomepageMiniMapLazy.jsx:40-42 (why the decision is an
  *           effect, not the first render).
  * History:  MEH-3993 (moved out of HomeWhatsOn.jsx when the holiday shelf
  *           became the second caller).
@@ -32,7 +32,7 @@ export default function useNearViewport(margin, enabled = true) {
     if (near || !enabled) return undefined;
     // Deliberately a setState in the effect, not a lazy useState initialiser:
     // the server renders the sentinel, so deciding on the first render would
-    // be a hydration mismatch (the former home mini-map (HomepageMiniMapLazy, removed in MEH-3080)).
+    // be a hydration mismatch (HomepageMiniMapLazy.jsx:40-42).
     if (typeof window.IntersectionObserver !== "function") {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
       setNear(true);
