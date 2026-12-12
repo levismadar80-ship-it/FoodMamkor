@@ -40,7 +40,10 @@ export function ProductSearchEmpty({ query, onClear }) {
   const t = useTranslations("producer.detail.sections.products");
   return (
     <div className="py-6 text-center border-t border-border" role="status" data-testid="product-search-empty">
-      <p className="text-sm text-fg-muted mb-2">{t("search_empty", { query: query.trim() })}</p>
+      {/* The visitor's own words, up to 60 characters and maybe with no
+          space: they break only where they cannot fit, so the line stays on
+          the screen at 390 (MEH-3200 placement audit). */}
+      <p className="text-sm text-fg-muted mb-2 [overflow-wrap:anywhere]" data-testid="product-search-empty-text">{t("search_empty", { query: query.trim() })}</p>
       <Button size="sm" variant="outlined" onClick={onClear}>
         {t("search_clear")}
       </Button>
