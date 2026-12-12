@@ -157,7 +157,7 @@ export default async function HolidayLandingPage({ params }) {
   });
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="holiday-page">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="holiday-page">
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       )}
@@ -197,6 +197,6 @@ export default async function HolidayLandingPage({ params }) {
       <p className="mt-10">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>
-    </main>
+    </div>
   );
 }
