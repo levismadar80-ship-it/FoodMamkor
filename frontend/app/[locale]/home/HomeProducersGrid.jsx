@@ -329,8 +329,12 @@ export function HomeProducersGrid({
           cookie banner and the city banner, and it explained what the cards
           and chips already show. Google / Yelp / Airbnb run no coach-mark tour
           on a listing page. */}
-      <div className="flex items-center justify-between mb-8">
-        <SectionHeading>
+      {/* Sapir 12/12: «בתי עסק מקומיים» over the grid told her nothing the
+          page did not already say, and the category name is on its lit chip.
+          The h2 stays for screen readers (heading navigation, the section's
+          name); on screen the row holds the map link alone, at the end. */}
+      <div className="flex items-center justify-end mb-3">
+        <SectionHeading className="sr-only">
           {/* MEH-1174: default vs "בתי עסק · {name}" when a category is active. */}
           {headingCategory
             ? t("home.producers.heading_category", { name: headingCategory })
