@@ -15,6 +15,45 @@ of project memory (03/12/2026) and read by any session on any account.
   shadows the repo one (03/12: a stale copy sent «פרסומת · מהמקור» to a
   business). Both accounts work in a project connected to this repo.
 
+## Where the rules live (Sapir 11/12/2026, MEH-4604)
+
+Until 11/12 her rules sat in five places: this repo, the Mehamekor project's
+instructions, that project's memory, the memory imported from the old
+claude.ai project, and the Claude Duet memory. Some contradicted each other.
+She approved one home: the repo, in the order of `docs/CONTEXT.md` §3 «Truth
+Hierarchy» (ADR-035), with her standing rules in this file.
+
+- **Why one home and not a precedence note.** Anthropic's own docs say that
+  when two instructions contradict each other, Claude «may pick one
+  arbitrarily» (code.claude.com/docs/en/memory). So a contradiction is
+  removed, not ranked: the older line is deleted where it lives.
+- **The project instructions are a paste of
+  [PROJECT_INSTRUCTIONS.md](./PROJECT_INSTRUCTIONS.md).** On 11/12 the
+  Mehamekor project still held a long text from before ADR-035, which is
+  where most of the conflicts below came from. Change that file in a PR,
+  then paste it into the project.
+- **Memories hold tool access, account quirks and a pointer here, not rules
+  or preferences** (Mehamekor, Duet, any account; ADR-035 amended 11/12).
+  A session that finds a memory line that disagrees with the repo deletes
+  the line, or, if the line is newer and the repo lacks it, moves it here
+  in a docs-only PR the same day.
+- **The memory imported from the old claude.ai project is history.** Don't
+  act on it.
+
+Conflicts settled on 11/12 (the repo's answer, which wins):
+
+| Topic | Out of date | Current |
+|---|---|---|
+| Plan before code | a plan and «go» for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and «go» |
+| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check. An Alembic revision, a `do-not-merge` label or copy she has not approved still waits for her; `main` only with her word |
+| A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022 amendments 21/11 and 24/11; Sapir 17/11, 24/11, MEH-3743) |
+| Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
+| «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
+| Brand rules | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` (Drive keeps drafts and the inspiration file, CONTEXT.md §17) |
+| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone and desktop itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
+| The site | mehamakor.online | mehamakor.co.il |
+| The name on messages sent for her | the account name | ספיר (30/11, «Messages» below) |
+
 ---
 
 ## How to work with Sapir
@@ -53,7 +92,7 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
 - **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
-  test pass only on retry (a PR run, staging, the nightly, the merge train)
+  test pass only on retry (a PR run, staging, the nightly, the merge queue)
   fixes it at the root the same day, in its own PR: find the cause, never add
   retries or longer timeouts. If it cannot, it opens the card (test, line, run
   link, error) and asks for a fix thread that day. She does not see flakes
@@ -62,6 +101,18 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
   irreversible steps still need her yes.
+- **Free first (30/11).** She does not want to pay for services. Prefer the
+  free option, and say before building anything that would spend money
+  (an API call past a free tier, a paid plan).
+- **Documents for her go to Google Drive (07/12).** She works from more
+  than one account, and a doc or artifact one account made may not open on
+  the other. Put a document meant for her in her Drive, or copy it there.
+- **Thread model (30/11).** New threads start on Opus. A light thread that
+  will not commit to the repo (a message draft, a photo swap, an admin edit
+  of a business page, Linear cleanup, screenshots, research) may start on
+  Sonnet. A thread that may commit starts on Opus (`builder-model-guard.sh`
+  rejects a commit by the reviewer's model). Subagents:
+  [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the
   business's own wording.
@@ -81,8 +132,8 @@ of project memory (03/12/2026) and read by any session on any account.
   uploads, and flags anything that looks wrong; the session reads only the
   flagged ones. VRT covers the key pages.
 - **Token efficiency (18/11, 02/12):** don't poll CI; end the turn and come
-  back. Green PRs go into a merge train / release train run by one thread,
-  not merged one by one (no GitHub merge queue on her plan). Open PRs as
+  back. Green PRs go into the merge queue (below), not merged one by one
+  (until 08/12 a merge train run by one thread did this). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
   More (09/12): a light model (Haiku) reads CI logs and collects files, and
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
@@ -129,6 +180,9 @@ These are the cross-cutting rules:
   removal line goes only at the end of the first message, never after the
   business has replied.
 - **No emoji, ever (01/12)**, even where a skill allows one.
+- **No «!» either (29/11).** She says emoji and exclamation marks make a
+  message read as written by AI.
+- **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
 - **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
@@ -138,7 +192,7 @@ These are the cross-cutting rules:
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
-  no home-cooking wording, no home street address, city + category set.
+  no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
 - **Events go into the draft before outreach (02/12)**, so the business
   approves page and event together. Publishing only after written consent.
 - **A business that asks for more:** do it, then send the claim link (draft)
@@ -148,6 +202,9 @@ These are the cross-cutting rules:
   A privacy deletion demand goes to Sapir.
 - **Admin edits on a business's behalf** need the «אישר בכתב» box on every
   save; no stored standing consent (25/11).
+- **Back up before removing a photo (30/11).** Removing a photo in the admin
+  gallery deletes it from Cloudinary for good. Copy it first to
+  `mehamakor/backup/<business>/`.
 
 ## Social and brand
 

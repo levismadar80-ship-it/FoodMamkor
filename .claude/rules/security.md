@@ -16,9 +16,9 @@ Full threat model, header list, CORS config, and 3-step audit protocol:
 - **JWT secret from env.** `JWT_SECRET_KEY` (or `SECRET_KEY`) is
   **required** in production — a missing secret raises `RuntimeError` at
   boot (`_load_settings` in `config.py`), it does not fall back. Ephemeral
-  in dev only (same function, the branch after the `RuntimeError`). HS256 (`config.py:28`).
-  **TTL: 15-minute access token** (`config.py:35`), 14-day refresh
-  (`config.py:36`). The access token also carries a `scope` claim, a
+  in dev only (same function, the branch after the `RuntimeError`). HS256 (`algorithm` in `config.py`).
+  **TTL: 15-minute access token** (`access_token_expire_minutes`), 14-day refresh
+  (`refresh_token_expire_days`, both in `config.py`). The access token also carries a `scope` claim, a
   `token_version` counter, password-change invalidation and a fingerprint
   binding, all enforced in `get_current_user` (`auth.py`: `_validate_access_scope`,
   `_check_password_change_invalidation`, `_check_token_version`,
@@ -111,7 +111,7 @@ exit 2 = block).
 `git reset --hard` is blocked by a `permissions.deny` entry in
 `.claude/settings.json`, **not** by `check-bash-safety.sh`. The hook cannot
 see it: a segment matching `^git[[:space:]]` is `continue`d before any
-pattern runs (`check-bash-safety.sh:58`), because git cannot execute its own
+pattern runs (the `continue` after the `^git` match in `check-bash-safety.sh`), because git cannot execute its own
 arguments as shell. So there is nothing to add to the hook, and adding
 something would change nothing — the deny fires first either way.
 
