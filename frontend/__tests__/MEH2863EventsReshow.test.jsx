@@ -165,4 +165,23 @@ describe("/events shown again (Back)", () => {
     expect(api.get.mock.calls.at(-1)[1].params.city).toBe("חיפה");
     expect(screen.getAllByText("event 1").length).toBeGreaterThan(0);
   });
+
+  it("after a failed load, a reshow keeps saying it failed", async () => {
+    window.history.replaceState(null, "", "/events?city=%D7%97%D7%99%D7%A4%D7%94");
+    params = { city: "חיפה" };
+    api.get.mockImplementation(() => Promise.reject(new Error("down")));
+    const Page = ({ mode }) => (
+      <Activity mode={mode}>
+        <EventsClient />
+      </Activity>
+    );
+    const { rerender } = render(<Page mode="visible" />);
+    await waitFor(() => expect(screen.getByTestId("events-load-error")).toBeTruthy());
+
+    await act(async () => rerender(<Page mode="hidden" />));
+    await act(async () => rerender(<Page mode="visible" />));
+    await waitFor(() => expect(screen.getByTestId("events-load-error")).toBeTruthy());
+    expect(screen.queryByTestId("events-empty-dataset")).toBeNull();
+    expect(screen.queryByTestId("events-no-results")).toBeNull();
+  });
 });
