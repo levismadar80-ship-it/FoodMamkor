@@ -50,7 +50,7 @@ class BusyTimes(TypedDict):
     top_to_hour: int  # exclusive, 0–24
 
 
-def _local(col: Any) -> Any:
+def _israel_wall_clock(col: Any) -> Any:
     """A naive-UTC column as Israel wall-clock time."""
     return func.timezone(MARKET.time_zone, func.timezone("UTC", col))
 
@@ -80,8 +80,8 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
     try:
         since = _window_start_utc()
         day = israel_day_of(ProducerPageView.created_at)
-        dow = extract("dow", _local(ProducerPageView.created_at))
-        hour = extract("hour", _local(ProducerPageView.created_at))
+        dow = extract("dow", _israel_wall_clock(ProducerPageView.created_at))
+        hour = extract("hour", _israel_wall_clock(ProducerPageView.created_at))
         in_window = (
             ProducerPageView.producer_id == producer_id,
             ProducerPageView.created_at >= since,
@@ -102,7 +102,7 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
 
         contacts: dict[int, int] = {}
         for model in (ProducerWhatsAppClick, ContactClick):
-            cdow = extract("dow", _local(model.clicked_at))
+            cdow = extract("dow", _israel_wall_clock(model.clicked_at))
             rows = (
                 db.query(cdow, func.count(model.id))
                 .filter(model.producer_id == producer_id, model.clicked_at >= since)
