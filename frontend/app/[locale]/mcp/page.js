@@ -11,15 +11,15 @@
  *           below is copy; docs/MCP.md is the engineering source).
  * Related:  backend/app/routers/mcp.py, backend/app/services/mcp_protocol.py,
  *           docs/MCP.md, components/legal/LegalPage.jsx (the shell).
- * History:  MEH-2109 (creation, 03/12/2026).
+ * History:  MEH-2109 (creation, 03/12/2026; 11/12: contact → /contact,
+ *           addresses wrap only before a "/", components/mcp/ServerUrl).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Envelope } from "@phosphor-icons/react/ssr";
-import { CONTACT_EMAIL } from "@/lib/env.client";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
+import ServerUrl from "@/components/mcp/ServerUrl";
 
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
@@ -28,19 +28,6 @@ const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
 // The owner server (OAuth): a business connects its own assistant to its account.
 const MCP_OWNER_URL = `https://${MARKET.siteDomain}/api/mcp/owner`;
 const MCP_CUSTOMER_URL = `https://${MARKET.siteDomain}/api/mcp/customer`;
-
-// A signed-in server's address, in a box that selects whole on tap.
-function ServerUrl({ url, testId }) {
-  return (
-    <p
-      dir="ltr"
-      className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-all select-all"
-      data-testid={testId}
-    >
-      {url}
-    </p>
-  );
-}
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -81,20 +68,21 @@ const ltrLabel = (chunks) => (
 );
 
 /** @typedef {Awaited<ReturnType<typeof getTranslations>>} T */
-/** @type {{ id: string, renderBody: (tr: T) => import("react").ReactNode }[]} */
+
+/**
+ * The copy button's words, for ServerUrl. They are the site's one approved
+ * copy-button strings, read from the key that already holds them
+ * (messages-hygiene-guard: one string, one key). @param {T} tc
+ */
+const copyLabels = (tc) => ({ copy: tc("copy"), copied: tc("copied"), copyFailed: tc("copy_failed") });
+/** @type {{ id: string, renderBody: (tr: T, labels: ReturnType<typeof copyLabels>) => import("react").ReactNode }[]} */
 const SECTIONS = [
   { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
   {
     id: "address",
-    renderBody: (tr) => (
+    renderBody: (tr, labels) => (
       <>
-        <p
-          dir="ltr"
-          className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 mb-3 break-all select-all"
-          data-testid="mcp-url"
-        >
-          {MCP_URL}
-        </p>
+        <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={labels} className="mb-3" />
         <p>{tr.rich("sections.address.body", { ui: ltrLabel })}</p>
       </>
     ),
@@ -151,16 +139,16 @@ const SECTIONS = [
   {
     // MEH-2109: customers order through their own assistant (customer MCP).
     id: "customers",
-    renderBody: (tr) => (
+    renderBody: (tr, labels) => (
       <div data-testid="mcp-customers">
         <p className="mb-2">{tr("sections.customers.body")}</p>
-        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" />
+        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" copyLabels={labels} />
       </div>
     ),
   },
   {
     id: "business",
-    renderBody: (tr) => (
+    renderBody: (tr, labels) => (
       <div data-testid="mcp-business">
         <p className="mb-3">{tr.rich("sections.business.intro", { ui: ltrLabel })}</p>
         <ul className="list-disc ps-6 space-y-2 mb-3">
@@ -170,23 +158,22 @@ const SECTIONS = [
         </ul>
         <p className="mb-3">{tr("sections.business.safety")}</p>
         <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
-        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" />
+        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" copyLabels={labels} />
       </div>
     ),
   },
   {
     id: "contact",
-    renderBody: (tr) => (
-      <>
-        {tr("sections.contact.body")}
-        <br />
-        <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
-        {/* whitespace-nowrap, not break-all: break-all splits the address mid-word on a phone. */}
-        <Link href={`mailto:${CONTACT_EMAIL}`} className="whitespace-nowrap" dir="ltr">
-          {CONTACT_EMAIL}
-        </Link>
-      </>
-    ),
+    // Sapir 11/12: the site's contact form, not a mailto (it also shows the
+    // address, for whoever wants to write by mail).
+    renderBody: (tr) =>
+      tr.rich("sections.contact.body", {
+        link: (chunks) => (
+          <Link href="/contact" data-testid="mcp-contact-link">
+            {chunks}
+          </Link>
+        ),
+      }),
   },
 ];
 
@@ -194,6 +181,7 @@ export default async function McpDocsPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const tr = await getTranslations({ locale, namespace: "mcp_docs" });
+  const labels = copyLabels(await getTranslations({ locale, namespace: "admin.producers.claim" }));
   return (
     <LegalPage
       testId="mcp-docs-page"
@@ -202,7 +190,7 @@ export default async function McpDocsPage({ params }) {
       sections={SECTIONS.map((section) => ({
         id: section.id,
         title: tr(`sections.${section.id}.title`),
-        body: section.renderBody(tr),
+        body: section.renderBody(tr, labels),
       }))}
     />
   );
