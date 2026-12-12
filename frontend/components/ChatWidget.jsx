@@ -288,6 +288,17 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
     };
   }, [clearance]);
+  // MEH-3080/MEH-4467: a layout-effect cleanup or a second lazy mount can
+  // briefly remove the room even while the launcher remains mounted. Keep the
+  // same root var stable in the passive effect; the layout effect paints it
+  // first and this one repairs any cleanup race before the next user frame.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const root = document.documentElement;
+    if (clearance) root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
+    else root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
+    return undefined;
+  }, [clearance]);
 
   // ── "chatWasOpened" — shrink desktop pill to icon after first use ──
   // Icon-only on the server and while hydrating (the default until checked);

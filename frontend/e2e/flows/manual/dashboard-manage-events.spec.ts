@@ -164,6 +164,7 @@ async function menuItems(page: Page, r: Locator, title: string) {
   // on mobile (burn-in). Wait for it, and for it to close before the next row.
   const panel = page.getByRole("menu");
   await expect(panel).toBeVisible();
+  await expect(panel.getByRole("menuitem").first()).toBeVisible();
   const names = await panel.getByRole("menuitem").allTextContents();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
