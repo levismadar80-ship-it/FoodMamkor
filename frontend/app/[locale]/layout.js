@@ -36,8 +36,6 @@ import { rootClientMessages } from "@/lib/client-messages";
 import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION, brandNameFor } from "@/lib/constants";
 import { routing } from "@/i18n/routing";
 import {
-  buildAlternates,
-  urlForLocalePath,
   OG_LOCALE,
   OG_ALTERNATE_LOCALES,
 } from "@/lib/i18n-seo";
@@ -190,12 +188,11 @@ export async function generateMetadata({ params }) {
     keywords: [...t.raw("keywords"), BRAND_NAME],
     openGraph: {
       ...BASE_METADATA.openGraph,
-      // MEH-0000: the LOCALE's home, not SITE_URL. On /en a static SITE_URL
-      // made og:url the Hebrew home, so a shared /en link previewed — and,
-      // for a crawler that trusts og:url, canonicalised — to the wrong page.
-      // This stays in sync with alternates.canonical below because both come
-      // from urlForLocalePath.
-      url: urlForLocalePath("/", locale),
+      // MEH-4605: no og:url here. Next merges metadata per field, so a url on
+      // this shared object became the og:url of every page that set none of
+      // its own: a surprise bag, a story, a guide all told crawlers they were
+      // the home page. Each page names its own url; the home page does so in
+      // app/[locale]/page.js.
       siteName: brandNameFor(locale),
       // MEH-2853: no og title here either. A page that sets no openGraph of
       // its own inherits this object, and a title in it made the page's
@@ -227,7 +224,8 @@ export async function generateMetadata({ params }) {
       description: t("twitter_description"),
       images: [ogImageUrl],
     },
-    alternates: buildAlternates("/", locale),
+    // MEH-4605: no alternates either, for the same reason: the home canonical
+    // leaked to every page without its own. No canonical beats a wrong one.
     // MEH-4380: the home-screen app name on /en is the Latin brand, and an
     // /en install reads the English manifest.
     appleWebApp: { ...BASE_METADATA.appleWebApp, title: brandNameFor(locale) },
