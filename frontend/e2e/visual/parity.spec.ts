@@ -672,6 +672,15 @@ test.describe("Visual parity — MEH-991", () => {
     // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
     await expectCopy(page, "home.location.near_me");
+    // v1.5.47 (12/12): the md+ hero photo row is live data — it takes the
+    // businesses after the grid's first page of the server's list and shows
+    // only when 3+ of them have a photo (HomeHero photoProducers). Which ones
+    // land there depends on the CI backend's catalog and its order, so the row
+    // was in the e84fe1e baseline and absent on dd34ad4, and the whole page
+    // below moved ~100px. A mask cannot hold that (it changes the hero's
+    // height), so the row is taken out of this frame; the grid is masked for
+    // the same reason. The row itself is covered by HomeHeroSearchZone.test.jsx.
+    await page.addStyleTag({ content: '[data-testid="hero-photo-row"]{display:none !important}' });
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
