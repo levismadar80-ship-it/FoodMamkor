@@ -436,7 +436,7 @@
 | POST | `/producers/{producer_id}/contact-click` | anyone | 10 per 1 minute |
 | POST | `/producers/{producer_id}/delivery-waitlist` | anyone (sign-in optional) | 10 per 1 minute |
 | GET | `/producers/{producer_id}/google-rating` | anyone | 60 per 1 minute |
-| POST | `/producers/{producer_id}/item-click` | anyone | 60 per 1 minute |
+| POST | `/producers/{producer_id}/item-click` | anyone | 20 per 1 minute |
 | GET | `/producers/{producer_id}/kashrut-cert/{badge_code}` | anyone | 30 per 1 minute |
 | GET | `/producers/{producer_id}/order-menu` | anyone | 60 per 1 minute |
 | POST | `/producers/{producer_id}/report` | signed in | 5 per 1 hour |
