@@ -133,12 +133,10 @@ const RESCUE_OFFERS_RE = /\/api\/rescue\/offers(?:\?[^#]*)?$/;
 // pin. Anchored at `$`/`?` so `/experiences/count` and `/experiences/<id>`
 // (both matched elsewhere) are left alone.
 const EXPERIENCES_LIST_RE = /\/api\/experiences(?:\?[^#]*)?$/;
-// MEH-2804: the home trust band reads GET /stats — LIVE staging counts
-// («31 בתי עסק», «18 קטגוריות» on 07/11), so every home frame moved whenever the
-// data did, and a regen baked today's numbers into the baseline. Pinned for
-// every frame, ABOVE TRUST_COUNT_THRESHOLD (25) so the band's count line (MEH-2804
-// follow-up: sentence + «31 בתי עסק שהצטרפו עד היום») is what the shots hold; the
-// numbers are noise, the layout is the subject.
+// MEH-2804: GET /stats returns LIVE staging counts («31 בתי עסק», «18 קטגוריות»
+// on 07/11), so a frame that shows one moved whenever the data did. Pinned for
+// every frame; the numbers are noise, the layout is the subject. (The home trust
+// band's count line and its element shot left with ADR-046, 12/12.)
 const STATS_RE = /\/api\/stats(?:\?[^#]*)?$/;
 const PINNED_STATS = JSON.stringify({ producers_count: 31, categories_count: 18 });
 
@@ -690,39 +688,6 @@ test.describe("Visual parity — MEH-991", () => {
         page.locator('[data-testid="producer-card"]'),
       ],
     });
-  });
-
-  // MEH-2804 follow-up (07/11) — the home trust band as an ELEMENT shot,
-  // desktop + mobile: the locked sentence, and under it the count line
-  // («31 בתי עסק שהצטרפו עד היום», /stats pinned in preparePage). The #4143
-  // fact row this shot first froze was rejected. Named "home …" so
-  // vrt-regen:home reaches it. Same fixed/sticky hiding as the events shot.
-  test("home trust band", async ({ page }) => {
-    await preparePage(page);
-    // MEH-4164: `domcontentloaded`, not the default `load`. The band is gated
-    // below on its own count and on settle(); `load` also waits for every
-    // image and third-party script of the whole home page, and once on CI
-    // that never came within the 30 s test budget (page.goto timeout, run
-    // 46882184244, 3.0 s on retry). settle() waits for the fonts.
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    // MEH-3209: scoped to #main-content. During the page-transition window a
-    // second copy of the page tree exists briefly OUTSIDE the landmark (the
-    // MEH-1792 shape, _home-shared.ts:201-209), and a page-wide locator then
-    // resolved to two bands, one aria-busy (run 43628535416). Not `.first()`:
-    // a real permanent double-mount inside the landmark must still fail.
-    const main = page.locator("#main-content");
-    const band = main.locator('[data-testid="home-trust-band"]');
-    await expect(band.locator('[data-testid="trust-count"]')).toBeVisible({ timeout: 20_000 });
-    await band.scrollIntoViewIfNeeded();
-    await settle(page);
-    await page.evaluate(() => {
-      for (const el of Array.from(document.querySelectorAll("body *"))) {
-        const pos = getComputedStyle(el).position;
-        if (pos === "fixed" || pos === "sticky") el.setAttribute("data-vrt-hide", "");
-      }
-    });
-    await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(band).toHaveScreenshot("home-trust-band.png", SHOT);
   });
 
   // MEH-2859 — the «מה קורה אצל בתי העסק» strip as an ELEMENT shot, desktop +

@@ -64,6 +64,7 @@ Permanent architectural decisions recorded once, never re-litigated.
 | [042](./ADR-042-revenue-model-v3.md) | Revenue model v3 — base page free, prices published from day one, billing per business after a results threshold, booking commissions allowed; money never buys ranking (supersedes parts of ADR-010/027/030) | Accepted | 2026-11-14 | MEH-3163 |
 | [044](./ADR-044-catalog-sync-open-api.md) | One catalog ingest pipeline for every source, with an open Catalog API (OpenAPI spec in `docs/api/catalog-v1.openapi.yaml`) as one of its doors; catalog and stock only, never orders | Accepted | 2026-12-08 | MEH-4412 |
 | [045](./ADR-045-order-delivery-routes.md) | A new order reaches the business on every route it works with (destinations per business: WhatsApp, email; later push, webhook, SMS), with a fallback ladder; the dashboard stays the one place an order is answered | Proposed | 2026-12-08 | MEH-4424 |
+| [046](./ADR-046-home-section-order.md) | The home page section order, one visitor question per section, each place with its reason; `HomeSectionOrderAdr.test.js` holds the code to the table | Accepted | 2026-12-12 | MEH-3080 |
 
 ## Rulings logs
 - [`rulings-2026-11-17.md`](./rulings-2026-11-17.md) — every decision that was waiting on Sapir on 17/11 (reports + 58 Linear cards), ruled by CC on her instruction; execution still goes through the RED / Alembic / `.github` gates.

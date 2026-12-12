@@ -674,8 +674,7 @@
       }
     },
     "trust": {
-      "lead": "No middleman in between · pickup or delivery, straight from the business",
-      "count_line": "<num>{count}</num> businesses joined so far"
+      "lead": "No middleman in between · pickup or delivery, straight from the business"
     },
     "featured": {
       "eyebrow": "Get to know",

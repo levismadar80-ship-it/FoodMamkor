@@ -161,7 +161,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *           `hero-search-history` (inside `header-search-sheet` since
  *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
  *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
- *           `trust-lead` · `trust-count` · `trust-count-value` · `trust-count-skeleton` · `home-filter-row` ·
+ *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
  *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·

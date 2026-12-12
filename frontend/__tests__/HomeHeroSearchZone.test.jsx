@@ -117,12 +117,12 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
 });
 
 describe("MEH-1684 — the zone speaks one affordance language", () => {
-  // MEH-3080 (first screen, 11/12): the page asked for a location three
-  // times (two hero chips and a timed banner). It asks once now, in the
-  // control above the list (HomeLocationControl.test.jsx carries the old
-  // chips' wiring assertions). Absence pinned here so the chips cannot creep
-  // back into the hero.
-  it("holds NO location buttons: the one location control is above the list", () => {
+  // MEH-3080 (11/12): the page asked for a location three times (two hero
+  // chips and a timed banner). It asks once, in HomeLocationControl, which
+  // ADR-046 (12/12) places right under the hero (HomeSectionOrderAdr.test.js
+  // holds that order; HomeLocationControl.test.jsx the buttons' wiring).
+  // Absence pinned here so a second ask cannot creep into the hero itself.
+  it("holds NO location buttons: the one location control is its own row under the hero", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
@@ -140,6 +140,20 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("כל בית עסק נבדק ואושר ידנית")).not.toBeInTheDocument();
     // The accent token is the gold; nothing above the fold may carry it here.
     expect(container.querySelectorAll(".text-accent")).toHaveLength(0);
+  });
+
+  // ADR-046 (Sapir 12/12): the one trust line, «בלי מתווך באמצע…», sits right
+  // under the value line, as plain text: no seal, no gold, no count.
+  it("puts the one trust line right under the value line, and nothing between them", () => {
+    const { container } = render(<HomeHero {...baseProps} />);
+    const value = screen.getByTestId("hero-value-line");
+    const trust = screen.getByTestId("trust-lead");
+    expect(container.querySelector("section").contains(trust)).toBe(true);
+    expect(trust.textContent).toBe(he.home.trust.lead);
+    expect(value.nextElementSibling).toBe(trust);
+    expect(trust.compareDocumentPosition(screen.getByTestId("hero-greeting")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId("trust-count")).toBeNull();
+    expect(trust.querySelector("svg, img")).toBeNull();
   });
 
   it('no longer renders "איך זה עובד" in the hero zone', () => {

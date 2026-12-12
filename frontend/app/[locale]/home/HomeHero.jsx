@@ -160,11 +160,13 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * stranded on empty cream. Three things left the hero zone entirely, and the
  * removals are the point of the ticket, not a side effect:
  *   · the trust line — an accent-gold seal glyph plus the hand-checked claim.
- *     It duplicated the claim the social-proof bar makes immediately below
- *     (`home.trust.lead`, strengthened in MEH-1686), and under a search field
- *     the eye is looking for a hint about SEARCH, not a claim about the
- *     directory. Its gold seal was also the only accent-coloured mark above the
- *     fold, pulling the eye to the least important point in the zone.
+ *     It duplicated the claim the social-proof bar made immediately below,
+ *     and under a search field the eye is looking for a hint about SEARCH, not
+ *     a claim about the directory. Its gold seal was also the only
+ *     accent-coloured mark above the fold. (ADR-046, 12/12: the band's own
+ *     sentence, `home.trust.lead`, now sits in the hero under the value line
+ *     as plain text with no seal, and the band below is gone, so nothing is
+ *     said twice.)
  *   · the how-it-works text link. The block it pointed at (`#how-it-works`)
  *     was itself removed from home in MEH-2441, so there is no anchor left.
  * Neither the removed copy nor its message keys are quoted anywhere in this
@@ -269,6 +271,13 @@ export function HomeHero({ producers = null }) {
                 right under the title, at every hour, Friday too. */}
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
+            </p>
+            {/* ADR-046 row 2: the one trust line sits right under the value
+                line, because trust works next to the promise it backs, not in
+                the middle of a list (Sapir 12/12). It needs no data, so it is
+                in the first HTML. */}
+            <p className="mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-white text-balance" data-testid="trust-lead">
+              {t("home.trust.lead")}
             </p>
             {/* The greeting (small delight 7) or, in Friday mode, the Friday
                 line, as a small tag AFTER the value line. Every word is in the

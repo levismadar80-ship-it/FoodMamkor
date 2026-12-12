@@ -2,16 +2,17 @@
 /**
  * Module:   HomeLocationControl
  * Purpose:  The home page's ONE place that asks where the visitor is
- *           (MEH-3080, 11/12): a short row right above the businesses list,
- *           «איפה אתם?» with a city button and «קרוב אליי». Either one
- *           changes the list under it.
+ *           (MEH-3080, 11/12): a short row, «איפה אתם?» with a city button and
+ *           «קרוב אליי». Either one changes the businesses list. Placed right
+ *           under the hero, at the top of the screen (ADR-046 row 3, Sapir
+ *           12/12): the filter that changes everything below it comes first.
  * Touches:  nothing itself. The city button opens the page's LocationModal or
  *           applies the saved city (use-home-page handleDeliveryCta); «קרוב
  *           אליי» is use-home-page handleNearMe (MEH-41 / MEH-1269 browser
  *           geolocation, unchanged).
  * Does NOT: clear a location (the ActiveFilterChip under the filter row does),
  *           filter by delivery day (DeliveryDayRow) or keep any state.
- * Related:  HomeProducersGrid.jsx (the slot), HomeClient.jsx (the wiring).
+ * Related:  HomeClient.jsx (the place and the wiring), ADR-046.
  * History:  Until MEH-3080 the same question was asked three times: two chips
  *           in the hero («קרוב אליי», «משלוחים אליי») and a banner that slid in
  *           seconds after the page loaded (LocationBanner, MEH-41 / MEH-2634).
