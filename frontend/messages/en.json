@@ -2112,13 +2112,6 @@
       },
       "heading_ssr": "Businesses on the map"
     },
-    "homepage_mini": {
-      "loading": "Loading map…",
-      "pre_launch_hint": "Coming very soon — first businesses join this week",
-      "aria": "Map preview",
-      "dot_caption": "Every business on the map",
-      "open_full": "Open the full map"
-    },
     "component": {
       "geo_invalid": "The location received is invalid",
       "geo_failure": "We couldn't get your location",

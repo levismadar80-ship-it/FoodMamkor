@@ -141,7 +141,7 @@ export function HomeProducersGrid({
   // gatedAxisCounts), used until the browser's own catalog snapshot is ready.
   initialChipGate = null,
   // MEH-4088: the unfiltered catalog the server read for the first paint, so
-  // the chip gate (and the mini-map, through the same snapshot) need not ask again.
+  // the chip gate need not ask again.
   // MEH-3080: only when that catalog fit the page budget; otherwise null.
   catalogSeed = null,
   // MEH-3080: the category ids with businesses, read by the server off the whole
@@ -212,8 +212,8 @@ export function HomeProducersGrid({
   // MEH-3080: when the server sent its counts but not the whole catalog (past
   // the page budget), the full list is not asked for on every home load: the
   // server's counts gate the chips and its category ids gate the row until the
-  // filter sheet opens (the mini-map asks for the same list when it nears the
-  // screen, lib/use-catalog-snapshot.js fetchCatalogSnapshot).
+  // filter sheet opens (lib/use-catalog-snapshot.js `defer`; the home
+  // mini-map that also asked for it is gone since MEH-3080).
   const catalogSnapshot = useCatalogSnapshot(
     {
       catalog: catalogSeed,
@@ -346,7 +346,7 @@ export function HomeProducersGrid({
   // MEH-3821: the skeleton is for the first load only. A filter change (city,
   // day, category) keeps the current results on screen, dimmed, until the new
   // set arrives — as Nielsen Norman's faceted-search guidance does. Swapping
-  // them for 8 skeleton cards collapsed the grid and shot the mini-map up and
+  // them for 8 skeleton cards collapsed the grid and shot the sections below it up and
   // back down (≈ 0.4 CLS on a phone, after the tap's 500 ms grace).
   const [paintedOnce, setPaintedOnce] = useState(!producersLoading);
   if (!producersLoading && !paintedOnce) setPaintedOnce(true);
@@ -360,10 +360,9 @@ export function HomeProducersGrid({
   const bandInSkeleton = showSkeleton && !!afterFirstRow;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
-    // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
-    // ~104px. MEH-2747: the mini-map follows this grid on desktop too now, so
-    // the same pb-8 applies there (pb-8 + the map's md:mt-12 = 80px, the
-    // spacing desktop had below this grid before).
+    // MEH-2712: pb-8 under the grid on every viewport (MEH-2747). The home
+    // mini-map that followed it is gone since MEH-3080; the next section
+    // keeps its own top margin.
     <section id="producers-grid" className="max-w-7xl mx-auto px-4 pb-8">
       {/* MEH-2394: the first-visit coach-mark tour (step 0 here, step 1 by the
           chips, steps 2–3 on the bottom nav) is gone. On a first visit it was

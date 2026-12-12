@@ -64,7 +64,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *   FRI    Friday-strip i18n fix (סרגל שישי)
  *   788    MEH-788 — hero דף הבית: תמונת תוצרת + Ken Burns
  *   607    Stats counter reframe + skeleton (MEH-607)
- *   604    HomepageMiniMap above the fold (MEH-604)
+ *   604    HomepageMiniMap above the fold (MEH-604; map removed from home, MEH-3080)
  *   CCI    Category card images — dairy + care          (0 converted — STALE)
  *   IOS    iOS Safari parallax verification             (0 converted — DEVICE-ONLY)
  *   T9     Producer cards — 2-column mobile grid (task 9)
@@ -912,52 +912,3 @@ export async function grantGps(context: BrowserContext): Promise<void> {
   await context.setGeolocation(GPS);
 }
 
-/**
- * The blocks sitting between the businesses grid and the mini-map, as DESCRIPTIONS rather
- * than a bare count: a red that prints "1" says nothing about what is there,
- * and this row's whole subject is which block is second.
- *
- * `template` and the other non-rendering tags are skipped, and that is the fix
- * for a MEASURED flake rather than a convenience. On CI the order row went red
- * once and passed on retry with exactly ONE element between the two sections;
- * sampling the live DOM 40x over a second (04/09, mobile, 1 run in 8) caught it
- * at t0 and it was gone by t+25ms: `template.(no class)` — React's streaming-SSR
- * placeholder, which renders nothing and is removed as hydration completes. A
- * `<template>` is not a block, so counting it was the bug; skipping it makes the
- * read deterministic instead of racing hydration.
- *
- * Its own self-test lives in the test below, and drives THIS function — not a
- * copy of it — on three inputs whose answers are known.
- */
-const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
-
-// MEH-2747: the rescue-bags module is the one block that may sit between the
-// grid and the map (MEH-2648 puts it right after the grid); it renders null
-// unless the pilot is on for the visitor's town.
-const ALLOWED_BETWEEN = ["rescue-home-module"];
-
-export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {
-  return page.evaluate(([skip, allowed]) => {
-    const heroEl = document.getElementById("producers-grid");
-    const mapEl = document.querySelector('[data-testid="home-minimap"]');
-    if (!heroEl || !mapEl) return ["(businesses grid or mini-map is not in the document)"];
-    // `?? heroEl` rather than a non-null assertion, and the symmetry with the
-    // map branch below is the point: if the hero ever renders outside a
-    // <section>, the assertion must report the strangers it finds — not throw a
-    // TypeError out of page.evaluate, which reads as harness breakage rather
-    // than as the structural regression it would be.
-    const hero = heroEl.closest("section") ?? heroEl;
-    const mapSection = mapEl.closest("section") ?? mapEl;
-    const out: string[] = [];
-    let n: Element | null = hero.nextElementSibling;
-    while (n && n !== mapSection && !n.contains(mapSection)) {
-      const tag = n.tagName.toLowerCase();
-      if (!skip.includes(tag) && !allowed.includes(n.getAttribute("data-testid") ?? "")) {
-        const testid = n.getAttribute("data-testid");
-        out.push(`${tag}${testid ? `[${testid}]` : ""}.${n.className || "(no class)"}`.slice(0, 90));
-      }
-      n = n.nextElementSibling;
-    }
-    return n ? out : ["(the mini-map is not a following sibling of the businesses grid at all)"];
-  }, [NON_RENDERING, ALLOWED_BETWEEN] as const);
-}

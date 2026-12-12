@@ -22,10 +22,6 @@ import { useHomePage } from "@/lib/use-home-page";
 import { useFavoriteProducers } from "@/lib/use-favorite-producers";
 
 import RescueHomeModule from "@/components/rescue/RescueHomeModule";
-// MEH-538 + MEH-604 + MEH-2850 C: the mini-map's SSR-disabled dynamic import
-// and its Leaflet-free skeleton live in HomepageMiniMapLazy, which starts the
-// import only when the visitor scrolls near the map.
-import HomepageMiniMapLazy from "@/components/HomepageMiniMapLazy";
 import { SkeletonBlock } from "@/components/Skeleton";
 
 // MEH-1688: the standalone "newest businesses" section is GONE, and with it
@@ -217,22 +213,14 @@ export default function HomeClient({
       {/* MEH-2648: rescue-bags module, AFTER the businesses grid (Sapir 5/11:
           «אחרי בתי העסק» — the directory leads, a one-town pilot does not
           take the slot under the hero). Renders null while the pilot is off,
-          with no town, or when the town has no bags today. Before the
-          mini-map on every viewport (MEH-2747). */}
+          with no town, or when the town has no bags today. */}
       <RescueHomeModule city={userCity} />
 
-      {/* MEH-2747 (Sapir 6/11: one order on phone and desktop): the mini-map
-          comes AFTER the businesses grid on every viewport, by DOM position.
-          MEH-2635 got the same picture on phones with a flex wrapper +
-          `order-last`, which moved the map only visually — VoiceOver and the
-          keyboard still reached it before the businesses (WCAG 1.3.2 / 2.4.3),
-          and desktop kept a different order. Never reorder sections with CSS:
-          __tests__/VisualOrderGuard.test.js fails on a new `order-*` /
-          `*-reverse` outside its reasoned allowlist. The MEH-538/604 "map right
-          under the hero" placement is retired by this ticket on both viewports.
-          The skeleton still reserves height on first paint; since MEH-2850 C
-          Leaflet + tiles load only when the visitor scrolls near the map. */}
-      <HomepageMiniMapLazy />
+      {/* MEH-3080 (Sapir 11/12): no mini-map on home. «הצגה במפה» beside the
+          businesses heading (it carries the active filters) and the «מפה» tab
+          are the ways into the map, as Airbnb's "Show map"; a third entry here
+          repeated them. Sections are never reordered with CSS (no `order-last`,
+          __tests__/VisualOrderGuard.test.js). */}
 
       {/* =========================
           MEET A PRODUCER (P5 §10 · MEH-542) — fed by the first is_recommended
