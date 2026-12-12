@@ -7,6 +7,10 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import HistoryBackLink from "@/components/HistoryBackLink";
 
 /**
+ * Module:   Breadcrumb
+ * Purpose:  RTL breadcrumb trail on a computer; on a phone, the shared
+ *           «→ חזרה» (HistoryBackLink) in its place (MEH-4603).
+ *
  * RTL-friendly breadcrumb trail.
  *
  * Usage:
@@ -27,6 +31,7 @@ import HistoryBackLink from "@/components/HistoryBackLink";
  * A page that already renders its own back control (the business page with
  * its «חזרה למפה» logic, event / experience / group-buy pages whose «→ חזרה»
  * shows on every width) passes `phoneBack={false}`, so there is never two.
+ * `className` reaches only the `<nav>`; the phone back link is not moved by it.
  * Big sites: NN/g (mobile: show the last level or two, Best Buy links only the
  * parent); eBay's design system collapses every parent on small web screens;
  * native apps use a back action, not a trail.

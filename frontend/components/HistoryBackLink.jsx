@@ -4,7 +4,9 @@
 /**
  * Module:   HistoryBackLink
  * Purpose:  MEH-2857 — «→ חזרה» on an item page (group buy, event, experience,
- *           recipe) that returns to the exact page the visitor came from, with
+ *           recipe), and since MEH-4603 on a phone on every page that uses
+ *           Breadcrumb (listings, favorites, landing pages), that returns to
+ *           the exact page the visitor came from, with
  *           its scroll and filters (router.back). It shows only when there IS
  *           such a page inside the site; a visitor who landed from WhatsApp or
  *           Google sees the page's location breadcrumb on desktop only; the
