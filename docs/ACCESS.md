@@ -34,7 +34,8 @@ Secret **values** never go here. Names, scopes and owners only.
 | Linear, Linear Code | Linear | — | — | Issue ↔ PR linking, auto-close |
 | Railway App | Railway | — | — | Auto-deploy on push |
 | Vercel | Vercel | — | — | Frontend deploys |
-| **`mehamakor-cc`** | Sapir (`levismadar80-ship-it`), created 2026-09-02 | **All repositories, current and future** | Contents RW · Pull requests RW · **Workflows RW** · Metadata R. No webhook | **Not recorded.** Sapir confirmed it is hers (26/10) |
+| ~~`mehamakor-cc`~~ | Sapir | — | — | **Deleted 2026-12-03** on Sapir's word (purpose never recorded; held Workflows RW on all repos) |
+| `mehamakor-vrt-bot` (App ID 6049358) | Sapir, created 2026-12-03 | **FoodMamkor only** | Contents RW · Pull requests RW · Metadata R. No webhook, no Workflows | `vrt-update.yml` push token, so the gates run on a baseline regen (MEH-4249). Secrets `VRT_BOT_APP_ID`, `VRT_BOT_PRIVATE_KEY` |
 
 ## 3. OAuth apps and personal tokens (account `levismadar80-ship-it`)
 
@@ -160,10 +161,8 @@ Then Claude Code updates this file (a docs-only PR), including `Last reviewed:`.
 
 ## 7. Open items (26/10)
 
-- [ ] `mehamakor-cc`: record its purpose. Reduce it from "all repositories" to
-  FoodMamkor only, or uninstall it if nothing uses it. It holds **Workflows RW**,
-  so it can edit `.github/workflows/**`, the path that convention reserves for
-  Sapir (`.claude/rules/security.md`).
+- [x] `mehamakor-cc`: deleted 2026-12-03 (Sapir). Replaced, for the one job a
+  bot needs, by `mehamakor-vrt-bot` (FoodMamkor only, no Workflows permission).
 - [ ] `mehamakor-bot`: record its purpose, or remove it as a collaborator if unused.
 - [ ] GitHub iOS holds `admin:org`. Fine if intentional; revoke if the app isn't used.
 
