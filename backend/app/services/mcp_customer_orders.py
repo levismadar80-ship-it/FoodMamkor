@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
+from app.services.mcp_owner_orders import line_options
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
@@ -140,6 +141,7 @@ def _order_out(
             {
                 "name": line["name"],
                 "variant": line["variant_name"],
+                "options": line_options(line.get("options")),
                 "qty": line["qty"],
                 "unit_price": _shekels(line["unit_price_agorot"]),
                 "price_is_estimate": bool(line["price_is_estimate"]),

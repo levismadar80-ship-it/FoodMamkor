@@ -22,8 +22,8 @@
 import { REGION_PAGE_MIN, RESERVED_CATEGORY_SLUGS, getRegion, regionCitiesQuery } from "./region-pages";
 import { isSlugShaped } from "./slug";
 import { isOwnerPreview } from "./owner-preview";
+import { cachedLookup, existenceFetch } from "./existence-lookup";
 
-const TIMEOUT_MS = 3000;
 /**
  * MEH-3336: the only slug a `slug_moved` 404 may send us to — plain Latin, so
  * a hostile body can never turn the 301 into an off-site or path-escape jump.
@@ -65,7 +65,8 @@ export function _resetCategoriesMemo() {
  */
 async function get(url, report) {
   try {
-    return await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // MEH-4605: the 3 s bound plus the timeout breaker (lib/existence-lookup.js).
+    return await existenceFetch(url);
   } catch (err) {
     report(`fetch threw for ${url} — failing open`, err);
     return null;
@@ -184,23 +185,27 @@ async function listingReachesMin(apiUrl, query, report) {
  */
 export async function producerIdTarget(apiUrl, id, report) {
   const url = `${apiUrl}/producers/${encodeURIComponent(id)}`;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (res.status === 404 || res.status === 422) return false;
-    if (!res.ok) {
-      report(`backend answered ${res.status} for ${url} — failing open`);
-      return true;
-    }
+  // MEH-4605: an answered lookup is reused for 60 s (lib/existence-lookup.js);
+  // a fault is never kept.
+  return cachedLookup(url, async () => {
     try {
-      const slug = (await res.json())?.slug;
-      return typeof slug === "string" && slug ? { slug } : true;
-    } catch {
-      return true;
+      const res = await existenceFetch(url);
+      if (res.status === 404 || res.status === 422) return { value: false, keep: true };
+      if (!res.ok) {
+        report(`backend answered ${res.status} for ${url} — failing open`);
+        return { value: true, keep: false };
+      }
+      try {
+        const slug = (await res.json())?.slug;
+        return { value: typeof slug === "string" && slug ? { slug } : true, keep: true };
+      } catch {
+        return { value: true, keep: false };
+      }
+    } catch (err) {
+      report(`fetch threw for ${url} — failing open`, err);
+      return { value: true, keep: false };
     }
-  } catch (err) {
-    report(`fetch threw for ${url} — failing open`, err);
-    return true;
-  }
+  });
 }
 
 /** MEH-3708: a permanent redirect that keeps the method (308, not 301). */

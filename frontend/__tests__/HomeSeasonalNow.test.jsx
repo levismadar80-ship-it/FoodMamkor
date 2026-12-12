@@ -49,11 +49,20 @@ describe("HomeSeasonalNow", () => {
     expect(screen.queryByText("עכשיו בעונה")).toBeNull();
   });
 
+  // MEH-3080 (11/12): the items are part of the one seasonal section
+  // (HomeHolidayShelf). That section's h2 says «עכשיו בעונה» when there is no
+  // holiday; with one, the h2 is the holiday's and these items get an h3.
   it("renders at exactly three, the threshold", () => {
     render(<HomeSeasonalNow producers={rows(3)} />);
     expect(screen.getByTestId("home-seasonal-now")).toBeTruthy();
-    expect(screen.getByText("עכשיו בעונה")).toBeTruthy();
     expect(screen.getAllByTestId("seasonal-card")).toHaveLength(3);
+    // No heading of its own: the section above it carries it.
+    expect(screen.queryByText("עכשיו בעונה")).toBeNull();
+  });
+
+  it("under a holiday heading, names itself with an h3", () => {
+    render(<HomeSeasonalNow producers={rows(3)} withHeading />);
+    expect(screen.getByRole("heading", { level: 3, name: "עכשיו בעונה" })).toBeTruthy();
   });
 
   it("renders every business above the threshold, not just the first three", () => {

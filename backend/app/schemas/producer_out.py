@@ -35,6 +35,7 @@ from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
 from app.schemas.producer_video import VideoOut
+from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
 class KashrutCertRef(BaseModel):
@@ -582,6 +583,10 @@ class ProducerDetailOut(ProducerListOut):
     # and how many days ahead a request must be. None = it does not. Set by
     # the business page route only (product_order_custom.custom_request_lead_days).
     custom_request_lead_days: int | None = None
+    # MEH-4572: «הכי מוזמנים» — up to 4 product ids the business's customers
+    # ordered most, site and hand-added orders (services/popular_products.py). Business page
+    # route only, and only while it takes site orders; [] everywhere else.
+    popular_product_ids: list[str] = []
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = None
     # MEH-1490: admin-mapped Google Maps Place ID. Exposed on read so the admin
@@ -599,6 +604,10 @@ class ProducerDetailOut(ProducerListOut):
     # MEH-339: the approved, still-reachable video, or None. Read from the model
     # property `Producer.video`, never from the pending columns.
     video: VideoOut | None = None
+    # MEH-4569: the business's live page updates, newest first (at most
+    # MAX_LIVE_POSTS). Filled by services/producer_detail.detail_payload for
+    # the public page; every other builder leaves it empty (no ORM attribute).
+    posts: list[ProducerPostOut] = []
 
     model_config = {"from_attributes": True}
 

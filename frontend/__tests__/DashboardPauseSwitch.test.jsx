@@ -1,16 +1,16 @@
 /**
- * MEH-2759 (MEH-2757 chunk 2) — the dashboard availability card is ONE
- * «בהפסקה» switch. It replaced four radios (פתוח להזמנות / זמין היום / עמוס
- * השבוע / בהפסקה) and their MEH-2199 arrow-key layer; this file replaces that
- * layer's test.
+ * MEH-2759 (MEH-2757 chunk 2) made the availability card one «בהפסקה»
+ * switch; MEH-4467 (Sapir 09/12: a bare switch could be tapped by mistake)
+ * made it a status line and one named button. This file pins that button.
  *
  * Cells pinned (state × action):
- *   - accepting_orders → OFF; click reveals the date, POSTs nothing (MEH-999).
- *   - revealed-but-unsaved → click again hides the date, POSTs nothing.
- *   - on_vacation saved → ON; click POSTs accepting_orders.
- *   - legacy available_today / full_this_week → OFF (the server's read-only
- *     values never light anything, and no radio for them exists).
- *   - not approved → no switch (MEH-3079; was disabled, MEH-964 1D).
+ *   - accepting_orders → «פתוח להזמנות»; «יציאה להפסקה» reveals the date,
+ *     POSTs nothing (MEH-999).
+ *   - revealed-but-unsaved → «ביטול» hides the date, POSTs nothing.
+ *   - on_vacation saved → «בהפסקה» + the date; «חזרה לקבל הזמנות» POSTs
+ *     accepting_orders.
+ *   - legacy available_today / full_this_week → open (read-only values).
+ *   - not approved → no card (MEH-3079).
  *
  * Scaffolding mirrors __tests__/DashboardVacationDateReveal.test.jsx.
  */
@@ -76,7 +76,8 @@ vi.mock("@/lib/api", () => ({
 const availabilityPost = () =>
   postSpy.mock.calls.filter((c) => c[0] === "/producers/me/availability-state");
 
-const pauseSwitch = () => screen.getByRole("switch", { name: /options\.on_vacation/ });
+const actionButton = () => screen.getByTestId("availability-pause-switch");
+const status = () => screen.getByTestId("availability-status");
 const dateField = () => screen.queryByLabelText(/vacation_return_label/);
 
 const boot = (producer) => {
@@ -91,71 +92,73 @@ beforeEach(() => {
   boot({});
 });
 
-describe("Dashboard pause switch (MEH-2759)", () => {
-  it("renders one switch and no radios — the four-option group is gone", async () => {
+describe("Dashboard availability status + pause button (MEH-4467)", () => {
+  it("no switch and no radios: a status line and one button", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    await screen.findByTestId("availability-status");
+    expect(screen.queryAllByRole("switch")).toHaveLength(0);
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(actionButton()).toHaveTextContent("availability.pause");
   });
 
-  it("accepting_orders → OFF; click reveals the return date and posts nothing", async () => {
+  it("accepting_orders → «פתוח להזמנות»; «יציאה להפסקה» reveals the date and posts nothing", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "false");
+    await screen.findByTestId("availability-status");
+    expect(status()).toHaveTextContent("availability.options.accepting_orders");
     expect(dateField()).not.toBeInTheDocument();
 
-    fireEvent.click(pauseSwitch());
+    fireEvent.click(actionButton());
 
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "true");
     expect(dateField()).toBeInTheDocument();
+    expect(screen.queryByTestId("availability-pause-switch")).toBeNull();
     expect(availabilityPost()).toHaveLength(0);
   });
 
-  it("revealed but never saved → a second click hides the date and still posts nothing", async () => {
+  it("revealed but never saved → «ביטול» hides the date and still posts nothing", async () => {
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    fireEvent.click(pauseSwitch());
-    fireEvent.click(pauseSwitch());
+    await screen.findByTestId("availability-status");
+    fireEvent.click(actionButton());
+    fireEvent.click(screen.getByTestId("availability-pause-cancel"));
 
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "false");
     expect(dateField()).not.toBeInTheDocument();
+    expect(actionButton()).toHaveTextContent("availability.pause");
     expect(availabilityPost()).toHaveLength(0);
   });
 
-  it("saved on_vacation → ON; click resumes with accepting_orders", async () => {
+  it("saved on_vacation → «בהפסקה» and its date; «חזרה לקבל הזמנות» resumes with accepting_orders", async () => {
     boot({ availability_state: "on_vacation", vacation_until: "2099-01-01" });
     render(<ProducerDashboardPage />);
-    await screen.findByRole("switch", { name: /options\.on_vacation/ });
-    expect(pauseSwitch()).toHaveAttribute("aria-checked", "true");
+    await screen.findByTestId("availability-status");
+    expect(status()).toHaveTextContent("availability.options.on_vacation");
+    expect(status()).toHaveTextContent("2099");
+    expect(actionButton()).toHaveTextContent("availability.resume");
+    expect(screen.queryByTestId("availability-pause-cancel")).toBeNull();
 
-    fireEvent.click(pauseSwitch());
+    fireEvent.click(actionButton());
 
     expect(availabilityPost()).toHaveLength(1);
     expect(availabilityPost()[0][1]).toEqual({ state: "accepting_orders" });
   });
 
   it.each(["available_today", "full_this_week"])(
-    "legacy %s → OFF, and pausing still works from it",
+    "legacy %s → open, and pausing still works from it",
     async (state) => {
       boot({ availability_state: state });
       render(<ProducerDashboardPage />);
-      await screen.findByRole("switch", { name: /options\.on_vacation/ });
-      expect(pauseSwitch()).toHaveAttribute("aria-checked", "false");
-      fireEvent.click(pauseSwitch());
+      await screen.findByTestId("availability-status");
+      expect(status()).toHaveTextContent("availability.options.accepting_orders");
+      fireEvent.click(actionButton());
       expect(dateField()).toBeInTheDocument();
       expect(availabilityPost()).toHaveLength(0);
     },
   );
 
-  // MEH-3079: was «disabled, inert» (MEH-964 1D). The switch now waits for
-  // approval; the page still renders and nothing is posted.
-  it("not approved → no switch, nothing posted", async () => {
+  // MEH-3079: the card waits for approval; the page still renders and nothing is posted.
+  it("not approved → no card, nothing posted", async () => {
     boot({ status: "pending" });
     render(<ProducerDashboardPage />);
     await screen.findByTestId("producer-overview");
-    expect(screen.queryByRole("switch", { name: /options\.on_vacation/ })).toBeNull();
+    expect(screen.queryByTestId("availability-status")).toBeNull();
     expect(availabilityPost()).toHaveLength(0);
   });
 });

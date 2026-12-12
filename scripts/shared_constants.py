@@ -53,6 +53,7 @@ def build() -> dict[str, object]:
         payment_link,
         product_order_buy,
         product_order_owner_add,
+        product_options,
         recipes_outreach,
         site,
     )
@@ -164,6 +165,14 @@ def build() -> dict[str, object]:
         "max_staff": limits.MAX_STAFF,
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
+        # MEH-4572: a business's add-on groups.
+        "max_option_groups_per_business": limits.MAX_OPTION_GROUPS_PER_BUSINESS,
+        "max_option_groups_per_product": product_options.MAX_OPTION_GROUPS,
+        "max_options_per_group": product_options.MAX_OPTIONS_PER_GROUP,
+        "max_option_group_select": product_options.MAX_GROUP_SELECT,
+        "max_per_option": product_options.MAX_PER_OPTION,
+        "option_name_max": product_options.OPTION_NAME_MAX,
+        "option_price_max_agorot": product_options.OPTION_PRICE_MAX_AGOROT,
         "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
         "max_testimonial_images": limits.MAX_TESTIMONIAL_IMAGES,  # MEH-4271
         # Form fields.

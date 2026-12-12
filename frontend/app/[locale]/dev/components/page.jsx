@@ -58,7 +58,7 @@ export default function DevComponentsPage() {
   if (process.env.NODE_ENV === "production") notFound();
 
   return (
-    <main className="mx-auto max-w-[1100px] px-5 py-12 flex flex-col gap-12">
+    <div className="mx-auto max-w-[1100px] px-5 py-12 flex flex-col gap-12">
       <header className="flex flex-col gap-2">
         <Heading level={1} variant="hero">
           Atomic components
@@ -242,7 +242,7 @@ export default function DevComponentsPage() {
           ))}
         </div>
       </Section>
-    </main>
+    </div>
   );
 }
 

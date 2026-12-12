@@ -203,7 +203,7 @@ function LoginPageBody() {
   // single asset serves both layouts without distortion.
   // REUSES: components/HomeProductCard.jsx:26 (optimizeCloudinary + next/image fill)
   const heroSrc = optimizeCloudinary(
-    "https://res.cloudinary.com/dfzpscjks/image/upload/login/hero-produce-crate.jpg"
+    "https://res.cloudinary.com/dfzpscjks/image/upload/v1781201314/login/hero-produce-crate.jpg"
   );
 
   // Inline field-level validation.

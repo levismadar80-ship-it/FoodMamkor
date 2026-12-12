@@ -5,6 +5,7 @@ import {
   TTL_MS,
   getRecentlyViewedIds,
   pushRecentlyViewed,
+  forgetRecentlyViewed,
 } from "@/lib/recently-viewed";
 
 const NOW = 1_717_000_000_000; // arbitrary fixed "now" for deterministic tests
@@ -130,6 +131,22 @@ describe("recently-viewed", () => {
       pushRecentlyViewed("new", NOW);
       // The "old" entry was stamped 8 days before NOW so it's expired now.
       expect(getRecentlyViewedIds(NOW)).toEqual(["new"]);
+    });
+  });
+
+  describe("forgetRecentlyViewed (MEH-3080)", () => {
+    it("drops only the ids it is given, keeping the rest in order", () => {
+      pushRecentlyViewed("a", NOW - 3);
+      pushRecentlyViewed(7, NOW - 2);
+      pushRecentlyViewed("c", NOW - 1);
+      forgetRecentlyViewed(["7"]);
+      expect(getRecentlyViewedIds(NOW)).toEqual(["c", "a"]);
+    });
+
+    it("an empty list leaves storage as it was", () => {
+      pushRecentlyViewed("a", NOW);
+      forgetRecentlyViewed([]);
+      expect(getRecentlyViewedIds(NOW)).toEqual(["a"]);
     });
   });
 });

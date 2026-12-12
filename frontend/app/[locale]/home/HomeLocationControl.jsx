@@ -1,0 +1,92 @@
+// @ts-check
+/**
+ * Module:   HomeLocationControl
+ * Purpose:  The home page's ONE place that asks where the visitor is
+ *           (MEH-3080, 11/12): a short row right above the businesses list,
+ *           «איפה אתם?» with a city button and «קרוב אליי». Either one
+ *           changes the list under it.
+ * Touches:  nothing itself. The city button opens the page's LocationModal or
+ *           applies the saved city (use-home-page handleDeliveryCta); «קרוב
+ *           אליי» is use-home-page handleNearMe (MEH-41 / MEH-1269 browser
+ *           geolocation, unchanged).
+ * Does NOT: clear a location (the ActiveFilterChip under the filter row does),
+ *           filter by delivery day (DeliveryDayRow) or keep any state.
+ * Related:  HomeProducersGrid.jsx (the slot), HomeClient.jsx (the wiring).
+ * History:  Until MEH-3080 the same question was asked three times: two chips
+ *           in the hero («קרוב אליי», «משלוחים אליי») and a banner that slid in
+ *           seconds after the page loaded (LocationBanner, MEH-41 / MEH-2634).
+ *           The chips' handlers moved here unchanged; the banner is gone.
+ */
+"use client";
+
+import { Crosshair, MapPin, Truck } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
+
+// The filter row's chip look (HomeProducersGrid «סינון»), so the two rows read
+// as one set of controls over the list. 44px tall: a tap target on its own.
+// max-w-full + a truncating label: a long saved city name never pushes the
+// button past the row (44-text-scale.spec.ts reads it at 200% text).
+const BUTTON = "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap px-3 min-h-11 rounded-md text-sm font-medium border transition disabled:opacity-50";
+const IDLE = "bg-surface text-text border-border hover:border-primary hover:text-primary";
+const ACTIVE = "bg-green-50 text-primary border-primary";
+
+/**
+ * @param {{
+ *   geoLoading?: boolean,
+ *   geoActive?: boolean,
+ *   cityActive?: string | null | false,
+ *   userCity?: string | null,
+ *   onNearMe: () => void,
+ *   onCity: () => void,
+ *   onPickCity: () => void,
+ * }} props
+ *   cityActive — the city the list is filtered to (delivers there), if any.
+ *   userCity — the city saved on this device; one tap applies it.
+ *   onCity — applies the saved city, or opens the picker when none is saved
+ *     (use-home-page handleDeliveryCta, MEH-1643).
+ *   onPickCity — opens the picker: the tap while a list city is in use, to change it.
+ */
+export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onNearMe, onCity, onPickCity }) {
+  const t = useTranslations("home.location");
+  const city = cityActive || userCity;
+  return (
+    <div
+      role="group"
+      aria-label={t("group_label")}
+      className="mb-3 flex flex-wrap items-center justify-center gap-2"
+      data-testid="home-location-control"
+    >
+      <span className="inline-flex items-center gap-1 text-sm text-fg-muted" aria-hidden="true">
+        <MapPin size={16} weight="bold" />
+        {t("label")}
+      </span>
+      <Pressable
+        // With no list city yet and none saved, or to change the one in use,
+        // it opens the city picker; with a saved city it applies it.
+        onClick={cityActive ? onPickCity : onCity}
+        aria-haspopup={cityActive || !userCity ? "dialog" : undefined}
+        // The in-use state is said, not only coloured (WCAG 1.4.1, MEH-3080 review).
+        aria-pressed={Boolean(cityActive)}
+        data-active={cityActive ? "" : undefined}
+        data-testid="home-location-city"
+        className={`${BUTTON} ${cityActive ? ACTIVE : IDLE}`}
+      >
+        <Truck size={16} weight="bold" aria-hidden="true" className="shrink-0" />
+        <span className="min-w-0 truncate">{city ? t("city_set", { city }) : t("city")}</span>
+      </Pressable>
+      <Pressable
+        onClick={onNearMe}
+        disabled={geoLoading}
+        aria-pressed={Boolean(geoActive)}
+        data-active={geoActive ? "" : undefined}
+        data-testid="home-location-near-me"
+        className={`${BUTTON} ${geoActive ? ACTIVE : IDLE}`}
+      >
+        {geoLoading ? <ButtonSpinner size={16} /> : <Crosshair size={16} weight="bold" aria-hidden="true" className="shrink-0" />}
+        {geoLoading ? t("searching") : t("near_me")}
+      </Pressable>
+    </div>
+  );
+}

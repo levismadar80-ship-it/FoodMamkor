@@ -46,7 +46,7 @@ import api from "@/lib/api";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
@@ -243,8 +243,8 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
   const locale = useLocale();
@@ -323,7 +323,12 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
 
   const baseHref = producerPath(producer);
-  const producerHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  // MEH-4613: the search that showed this card, read back by contact-tracking
+  // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
+  const producerHref = searchTerm
+    ? `${taggedHref}${taggedHref.includes("?") ? "&" : "?"}st=${encodeURIComponent(searchTerm.trim().slice(0, 60))}`
+    : taggedHref;
 
   const firstCategory = producer.categories?.[0];
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;
@@ -345,6 +350,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const hasRating = hasCardRating(producer);
+  // MEH-3080: 1–2 reviews → the count alone, in the rating's slot.
+  const reviewCountOnly = cardReviewCountOnly(producer);
 
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
@@ -785,13 +792,26 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               data-testid="card-rating"
             />
           )}
+          {/* MEH-3080 (home research 11/12): one or two reviews → how many,
+              in the rating's own slot and text size, so a card with it, a card
+              with stars and a card with neither stay one height. No star and
+              no average: the count is a fact, an average of two is not
+              (MEH-1243). Copy is the business page header's count. */}
+          {reviewCountOnly > 0 && (
+            <span
+              className="shrink-0 justify-self-start sm:justify-self-auto whitespace-nowrap text-sm text-fg-muted"
+              data-testid="card-review-count"
+            >
+              {t("producer.detail.header.review_count", { count: reviewCountOnly })}
+            </span>
+          )}
           {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
               only (stacked under the name there; from sm it sits beside the
               name and takes no height). The category line then sits at one
               height across a phone grid row, as on the map card (MEH-1243),
               and a Google rating can fill the slot later without a shift. An empty
               line of the rating's text size: no star, no «0.0», even hidden. */}
-          {!hasRating && (
+          {!hasRating && reviewCountOnly === 0 && (
             <span
               aria-hidden="true"
               className="invisible sm:hidden text-sm"

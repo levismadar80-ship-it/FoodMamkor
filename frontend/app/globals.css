@@ -419,9 +419,17 @@ html[data-home-filtered] [data-home-filter-pending] {
   display: block;
   min-height: 100svh;
 }
+html[data-home-filter-ready] [data-home-filter-result] {
+  min-height: 100svh;
+}
 html[data-home-filtered] [data-home-filter-hide],
 html[data-home-filtered] #producers-grid ~ * {
   display: none;
+}
+html[data-home-filtered][data-home-city-filtered] [data-home-filter-reserve] {
+  display: block;
+  min-height: 3.25rem;
+  visibility: hidden;
 }
 
 /* A fixed bar is not drawn until its last child is parsed (10/12/2026).
@@ -692,7 +700,13 @@ html[data-greeting="chag"] [data-greeting-word="chag"],
 html[data-greeting="chanuka"] [data-greeting-word="chanuka"],
 html[data-greeting="purim"] [data-greeting-word="purim"],
 html[data-greeting="tu_bishvat"] [data-greeting-word="tu_bishvat"] {
-  display: inline;
+  display: inline-block;
+}
+/* MEH-3080: the greeting is its own small line under the hero's value line.
+   With no greeting (night) and no Friday line there is nothing to show, so
+   the line takes no room; decided before the first paint like the words. */
+html:not([data-greeting]):not([data-friday-mode]) [data-hero-tag] {
+  display: none;
 }
 /* A stored session sees a «loading» line instead of an empty pane. */
 html[data-has-token] [data-auth-pending] [data-auth-pending-note] {

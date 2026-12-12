@@ -137,6 +137,12 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
                 "product_id": str(line.product_id),
                 "variant_id": str(line.variant_id) if line.variant_id else None,
                 "qty": int(line.qty),
+                # MEH-4572: the same add-ons every week; absent when none.
+                **(
+                    {"option_ids": [str(i) for i in line.option_ids]}
+                    if line.option_ids
+                    else {}
+                ),
                 # MEH-4073: the dish note rides each week; absent when empty.
                 **({"note": line.note} if line.note else {}),
             }

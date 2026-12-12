@@ -360,6 +360,9 @@ EXEMPT_TABLES = {
     # unrolled day beneath it, for every producer, permanently. The seed writes
     # only at or below the watermark for that reason.
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
+    "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
+    "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
+    "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
     "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",
     "favorites": f"consumer action — item 11; {_SEEDED_MAY_BE_EMPTY}",
@@ -408,8 +411,12 @@ EXEMPT_TABLES = {
     "product_order_events": "MEH-3218 on-site ordering — status log of an order, runtime only",
     "product_order_phone_codes": "MEH-3263 on-site ordering — one-time phone codes, ten minutes each, runtime only",
     "product_tags": "MEH-4237 who set each diet tag — written by the owner's product save and the migration backfill; nothing reads it yet (part A)",
+    "product_option_groups": "MEH-4572 add-on and removal groups — a business's own list, set by an owner at runtime in the order settings; a demo dish with none orders as before",
+    "product_option_links": "MEH-4572 which dish shows which add-on group — child rows of product_option_groups, set by an owner at runtime",
     "product_variants": "MEH-3617 sizes or flavours — optional per product, set by an owner at runtime; a demo product with none reads as before",
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
+    "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
+    "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
     "product_order_repeats": "MEH-3933 weekly repeat orders — written only when a signed-in buyer asks for a repeat; a seeded row would make the hourly job place real orders",
     "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",

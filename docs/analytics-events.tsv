@@ -45,4 +45,5 @@ producers_clear_all	«clear all» was used on the business list
 producers_empty_category_pick	from an empty result, a suggested category was picked
 producers_filter_results	how many businesses a filter change returned
 producers_sort_change	the business list sort order was changed
+search_as_typed	on the business list, «לחפש בכל זאת» was tapped after a spelling correction (MEH-4562; the surface only, never the query)
 video_click	a business video was opened (with the provider)

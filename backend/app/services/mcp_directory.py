@@ -13,13 +13,15 @@ History:  MEH-2109 (creation).
 """
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
+from app.services import agent_usage  # MEH-4610
 from app.services.mcp_paging import cursor_of, next_cursor, next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
@@ -59,7 +61,15 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     if not text:
         return None
     text = text.strip()
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    # MEH-4607: end at the last space, never inside a word (a card showed
+    # «...במרעה פת…»). One very long word has no space to end at.
+    space = max(cut.rfind(c) for c in " \n\t")
+    if space > limit // 2:
+        cut = cut[:space]
+    return cut.rstrip() + "…"
 
 
 def _kashrut_answer(certified: bool, none_said: bool) -> str:
@@ -219,6 +229,8 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
+    # MEH-4610: each business on this page was shown to an assistant.
+    agent_usage.record_producers(agent_usage.SHOWN, (cast(UUID, p.id) for p in rows))
     return {
         "total": total,
         "returned": len(results),
@@ -253,6 +265,8 @@ def _delivery_summary(detail: Any) -> dict[str, Any]:
         "delivers": detail.delivers,
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
+        # MEH-4607: the count beside the list, so «ועוד N» is never short.
+        "areas_total": len({a.city for a in detail.delivery_areas}),
         "offers_pickup": detail.offers_pickup,
         "walk_in_store": detail.sells_on_site,
         "sells_on_site": detail.sells_on_site,
@@ -279,9 +293,19 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """One approved business: what it sells, where, how to reach it."""
     _reject_unknown(arguments, frozenset({"slug"}))
     producer = business_by_slug(db, arguments)
+    agent_usage.record_producers(agent_usage.OPENED, (producer.id,))  # MEH-4610
+    return business_card(db, producer)
+
+
+def business_card(db: Session, producer: Any) -> dict[str, Any]:
+    """What get_business answers for one business, counting nothing. MEH-4616:
+    the owner's «שאלות שעוזרי AI לא מוצאים להן תשובה» reads the same card."""
     detail = detail_payload(db, producer)
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)
+    # MEH-4607: the line the business wrote for its card; the chat card shows
+    # it in place of the long text.
+    summary["short_description"] = _clip(detail.short_description, 300)
     return {
         **summary,
         "opening_hours": detail.opening_hours,
