@@ -6586,6 +6586,12 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_47": {
+            "i0": "A dish can now have add-ons to choose from (bread, sauces, «no onion»), each with its own price, and customers pick them when they order on the site.",
+            "i1": "When you decline an order because something ran out, you can mark right then which dishes and add-ons are sold out, and they are not offered to the next customers.",
+            "i2": "A menu group can have serving hours (for example breakfast until 12:00), and customers can only pick a time within those hours for its dishes.",
+            "i3": "Post short updates on your business page, for example about a new product or what is happening today."
+          },
           "v1_5_44": {
             "i0": "You can now add «extra hours» for a service with hours of its own, such as a self-service fridge open 24/7. When the business is closed and the fridge is open, its card in search shows «the fridge is open now».",
             "i1": "You can now take a break with no return date (the page shows «temporarily closed»), and add an opening date for a business that has not opened yet («opening on…»).",
