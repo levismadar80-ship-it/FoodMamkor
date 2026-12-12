@@ -657,12 +657,9 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // Scoped to the hero's role="search" card — the header mounts a second
-    // (hidden) HeroSearch instance, so the bare testid is ambiguous under
-    // strict mode.
-    await expect(
-      page.getByRole("search").locator('[data-testid="hero-search"]')
-    ).toBeVisible({ timeout: 20_000 });
+    // MEH-3080: the hero has no chips any more; the one location control
+    // above the business list is the first block the server renders after it.
+    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -671,8 +668,19 @@ test.describe("Visual parity — MEH-991", () => {
     // green). MEH-2634 deleted that row's `chips_prefix` label, so the guard
     // moved to `near_me` — the first chip in the same row, still rendered, so
     // the row keeps a named copy assertion rather than losing one.
+    // MEH-3080 (first screen): the hero chips were removed; the near-me button
+    // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.hero.near_me");
+    await expectCopy(page, "home.location.near_me");
+    // v1.5.47 (12/12): the md+ hero photo row is live data — it takes the
+    // businesses after the grid's first page of the server's list and shows
+    // only when 3+ of them have a photo (HomeHero photoProducers). Which ones
+    // land there depends on the CI backend's catalog and its order, so the row
+    // was in the e84fe1e baseline and absent on dd34ad4, and the whole page
+    // below moved ~100px. A mask cannot hold that (it changes the hero's
+    // height), so the row is taken out of this frame; the grid is masked for
+    // the same reason. The row itself is covered by HomeHeroSearchZone.test.jsx.
+    await page.addStyleTag({ content: '[data-testid="hero-photo-row"]{display:none !important}' });
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.

@@ -962,6 +962,7 @@ function EditPageInner() {
             topProductName={profile.top_product_name}
             topProductId={profile.top_product_id}
             onTopProductChange={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
+            takesOrders={Boolean(profile.takes_site_orders)}
           />
         </EditAccordionCard>
 

@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LinkEverywhere, { LINK_PLACES } from "@/components/producer/LinkEverywhere";
-import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
 
-// MEH-3331 — «קישור אחד לכל מקום» rows and the insights share-visits line.
-// Toggle states per row: unticked / ticked, persisted per business, and the
-// card survives storage that throws. Count states for the line: absent / 0
-// (hidden) / 1 / many.
+// MEH-3331 — «קישור אחד לכל מקום» rows. Toggle states per row: unticked /
+// ticked, persisted per business, and the card survives storage that throws.
+// The visits these links bring are the «קישורים ששיתפתם» row of
+// TrafficSourcesCard (MEH-4609, tested in TrafficSourcesCard.test.jsx).
 
 const copyMock = vi.hoisted(() => ({ copyText: vi.fn(() => Promise.resolve(true)) }));
 vi.mock("@/lib/clipboard", () => copyMock);
@@ -126,21 +125,5 @@ describe("LinkEverywhere", () => {
   it("renders nothing for a business without a public slug", () => {
     const { container } = render(<LinkEverywhere producer={{ id: "p2" }} />);
     expect(container.innerHTML).toBe("");
-  });
-});
-
-describe("ShareVisitsLine", () => {
-  it("is hidden on a payload without the key, and at 0", () => {
-    const a = render(<ShareVisitsLine windows={undefined} />);
-    expect(a.container.innerHTML).toBe("");
-    const b = render(<ShareVisitsLine windows={{ last_7d: 0, last_30d: 0, total: 4 }} />);
-    expect(b.container.innerHTML).toBe("");
-  });
-
-  it("shows the 30-day count, for one visit and for many", () => {
-    const { rerender } = render(<ShareVisitsLine windows={{ last_30d: 1 }} />);
-    expect(screen.getByTestId("insights-share-visits").textContent).toContain('share_visits{"count":1}');
-    rerender(<ShareVisitsLine windows={{ last_7d: 2, last_30d: 7, total: 9 }} />);
-    expect(screen.getByTestId("insights-share-visits").textContent).toContain('share_visits{"count":7}');
   });
 });

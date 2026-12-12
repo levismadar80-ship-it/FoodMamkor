@@ -67,7 +67,22 @@ async function settle(page: Page, path: string, { phone = false } = {}) {
   // mounts, a reserve that never arrives, or a footer that never reaches the
   // screen bottom each time out and red the test.
   await page.locator('[data-testid="chat-launcher"]').waitFor({ state: "attached", timeout: 15_000 });
-  if (phone) await expect.poll(() => rootVar(page, "--chat-fab-clearance"), { timeout: 10_000 }).not.toBe("");
+  //
+  // MEH-3080 (11/12, #6385): on /he the category grid carries data-chat-hide,
+  // so at the top of the home page the launcher steps aside and the reserve is
+  // unset by design. The reserve this spec cares about is the one at the
+  // footer, so read it at the end of the page, where nothing hides the
+  // launcher. A reserve that never arrives there still times out and reds.
+  if (phone)
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          return rootVar(page, "--chat-fab-clearance");
+        },
+        { timeout: 10_000 },
+      )
+      .not.toBe("");
   let last = -1;
   let lastFab = "";
   let lastNav = "";

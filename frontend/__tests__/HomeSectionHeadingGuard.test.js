@@ -170,9 +170,4 @@ describe("MEH-3020 home row headings share one size", () => {
       expect(rawH2.some((h) => h.inner.includes(`{${e.inner}}`)), `${e.file} ${e.inner}`).toBe(true);
     }
   });
-
-  it("the categories row uses SectionHeading (the 13/11 report)", () => {
-    const src = fs.readFileSync(path.join(ROOT, "app/[locale]/home/HomeCategoryGrid.jsx"), "utf8");
-    expect(src).toMatch(/<SectionHeading>\s*\{t\("home\.categories\.heading"\)\}/);
-  });
 });

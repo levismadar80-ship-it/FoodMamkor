@@ -43,7 +43,9 @@ vi.mock("@/components/ShareButton", () => ({ default: () => <span data-testid="s
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u, IMAGE_RATIOS: {} }));
 vi.mock("@/components/Breadcrumb", () => ({
-  default: ({ className }) => <nav data-testid="breadcrumb" className={className} />,
+  default: ({ className, phoneBack = true }) => (
+    <nav data-testid="breadcrumb" className={className} data-phone-back={String(phoneBack)} />
+  ),
 }));
 vi.mock("@/lib/israel-date", () => ({ israelToday: () => "2026-10-29" }));
 
@@ -305,10 +307,12 @@ describe("MEH-2989 — no repeated information", () => {
     expect(screen.getByTestId("event-date-tile").parentElement.querySelector("p").textContent).toBe(expected);
   });
 
-  it("the breadcrumb is desktop only — «חזרה» covers the phone", async () => {
+  // MEH-4603: Breadcrumb itself is desktop only and adds «→ חזרה» on a phone
+  // (Breadcrumb.test.jsx). This page shows its own «→ חזרה» on every width,
+  // so it must turn the component's off, or a phone shows two.
+  it("the breadcrumb adds no second «חזרה» on a phone", async () => {
     await renderEvent();
-    const crumb = screen.getByTestId("breadcrumb");
-    expect(crumb.className.split(" ")).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+    expect(screen.getByTestId("breadcrumb").dataset.phoneBack).toBe("false");
   });
 
   it("category «אחר» → no chip", async () => {

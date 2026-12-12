@@ -35,6 +35,7 @@ import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 import PageTitle from "@/components/ui/PageTitle";
+import Heading from "@/components/ui/Heading";
 
 // MEH-821: brand colors via canonical ADR-019 token classes (text-primary,
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
@@ -369,9 +370,9 @@ export default async function GuideArticle({
                     className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
                   >
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-headline-md text-base font-bold text-primary-dark">
+                      <Heading level={3} size={4} className="text-primary-dark">
                         {tAll(`guides.${g.nsKey}.title`)}
-                      </h3>
+                      </Heading>
                       <span className="block text-xs text-accent mt-0.5">
                         {tAll("dashboard.producer.guides.minutes", { minutes: g.readMinutes })}
                       </span>

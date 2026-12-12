@@ -35,6 +35,7 @@ import { israelToday } from "@/lib/israel-date";
 import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
 import { landingMetadata } from "@/lib/landing-listing";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
+import { categoryHref } from "@/lib/region-pages";
 import PageTitle from "@/components/ui/PageTitle";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
@@ -65,7 +66,7 @@ async function fetchHolidayProducers(categorySlug) {
   if (!catRes.ok) throw listingError("categories", catRes);
   const cats = await catRes.json();
   const category = (Array.isArray(cats) ? cats : []).find((c) => c?.slug === categorySlug);
-  if (!category) return { categoryId: null, items: [], total: 0 }; // answered: no such category
+  if (!category) return { category: null, items: [], total: 0 }; // answered: no such category
   const url = `${API_URL}/producers?category=${encodeURIComponent(category.id)}&limit=${PER_PAGE}&offset=0`;
   const res = await serverFetch(url, { next: { revalidate: 60 } });
   if (!res.ok) throw listingError("listing", res);
@@ -73,7 +74,7 @@ async function fetchHolidayProducers(categorySlug) {
   const total = Number(rawTotal);
   if (rawTotal === null || !Number.isFinite(total)) throw listingError("X-Total-Count", res);
   const items = await res.json();
-  return { categoryId: category.id, items: Array.isArray(items) ? items : [], total };
+  return { category, items: Array.isArray(items) ? items : [], total };
 }
 
 /**
@@ -127,7 +128,7 @@ export default async function HolidayLandingPage({ params }) {
   setRequestLocale(locale);
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
-  const { entry, items, total, categoryId } = resolved;
+  const { entry, items, total, category } = resolved;
   const { tH, tP, tType, name, heading, tagline } = await pageWords(entry.key, locale);
   // The holiday's next occurrence, from the Israel day of the request (this
   // year's while it is still on). Read after every 404 decision: a clock read
@@ -140,7 +141,11 @@ export default async function HolidayLandingPage({ params }) {
   const offers = day ? await loadHolidayOffers(day, today) : [];
   const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "long") }) : "";
   const path = holidayPagePath(entry.slug);
-  const listHref = categoryId ? `/producers?category=${categoryId}` : null;
+  // MEH-4605: the category page when it exists AND shows them all (it lists
+  // one page of PER_PAGE, no pagination — the same first page as this grid);
+  // past that, «to all of them» must reach all of them: the filtered list.
+  // `total` is the same national count the category page gates on.
+  const listHref = category ? categoryHref(category, total <= PER_PAGE ? total : null) : null;
 
   // The diet page's ItemList + BreadcrumbList builder: label, url, intro and
   // items are all it reads; no FAQ here, so no FAQPage entity is emitted.
@@ -157,7 +162,7 @@ export default async function HolidayLandingPage({ params }) {
   });
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="holiday-page">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="holiday-page">
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       )}
@@ -197,6 +202,6 @@ export default async function HolidayLandingPage({ params }) {
       <p className="mt-10">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>
-    </main>
+    </div>
   );
 }

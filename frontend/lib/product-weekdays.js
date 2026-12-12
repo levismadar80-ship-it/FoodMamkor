@@ -13,7 +13,9 @@
  *           components/public/OrderSheet.jsx (the slots)
  * History:  MEH-3618 (creation) · MEH-3932 (`lead_days`: a product ordered
  *           some days ahead takes only slots that far off, on the same
- *           Israel clock as services/product_lead_days.py)
+ *           Israel clock as services/product_lead_days.py) · MEH-4572 chunk D
+ *           (`serve_hours`: a dish of a group with serving hours takes only
+ *           slots that start inside them, as services/product_group_hours.py)
  */
 
 import { israelToday } from "@/lib/israel-date";
@@ -45,7 +47,17 @@ export function isOpen(mask, weekday) {
 
 /** @param {any} product */
 function isLimited(product) {
-  return typeof product?.available_weekdays === "number" || typeof product?.lead_days === "number";
+  return typeof product?.available_weekdays === "number" || typeof product?.lead_days === "number" || hasHours(product);
+}
+
+/** @param {any} product */
+function hasHours(product) {
+  return typeof product?.serve_hours?.start === "string" && typeof product?.serve_hours?.end === "string";
+}
+
+/** The Israel-clock HH:MM a slot starts at. @param {string} iso */
+export function israelHhmm(iso) {
+  return dateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TZ }).format(new Date(iso));
 }
 
 const DAY_MS = 86400000;
@@ -56,12 +68,17 @@ export function daysAhead(today, iso) {
 }
 
 /**
- * The product takes a slot: made on its day (MEH-3618) and at least
- * `lead_days` Israel days off (MEH-3932).
+ * The product takes a slot: made on its day (MEH-3618), at least
+ * `lead_days` Israel days off (MEH-3932) and, when its group has serving
+ * hours, starting inside them (MEH-4572; start included, end not).
  * @param {any} product @param {string} iso @param {string} today YYYY-MM-DD
  */
 export function takesSlot(product, iso, today) {
   if (!isOpen(product?.available_weekdays, israelWeekday(iso))) return false;
+  if (hasHours(product)) {
+    const at = israelHhmm(iso);
+    if (at < product.serve_hours.start || at >= product.serve_hours.end) return false;
+  }
   return typeof product?.lead_days !== "number" || daysAhead(today, iso) >= product.lead_days;
 }
 
@@ -74,6 +91,7 @@ export function takesSlot(product, iso, today) {
 export function availabilityLine(product, t) {
   const parts = [weekdaysLine(product?.available_weekdays, t)];
   if (typeof product?.lead_days === "number") parts.push(t("lead_line", { n: product.lead_days }));
+  if (hasHours(product)) parts.push(t("hours_line", { start: product.serve_hours.start, end: product.serve_hours.end }));
   const text = parts.filter(Boolean).join(" · ");
   return text || null;
 }

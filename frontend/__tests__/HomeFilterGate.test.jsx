@@ -14,7 +14,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
-vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => false }));
+vi.mock("@/lib/route-memory", async (importOriginal) => ({
+  ...(await importOriginal()),
+  consumeHistoryReturn: () => false,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
@@ -22,7 +25,7 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
-import { HOME_FILTER_GATE_ATTR, HOME_FILTER_GATE_SCRIPT, scriptJson } from "@/lib/home-filter-gate-inline";
+import { HOME_FILTER_GATE_ATTR, HOME_FILTER_READY_ATTR, HOME_FILTER_GATE_SCRIPT, scriptJson } from "@/lib/home-filter-gate-inline";
 import { useHomeFilterGate, HOME_FILTER_GATE_CAP_MS } from "@/lib/use-home-filter-gate";
 import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
@@ -34,12 +37,16 @@ const flagged = () => html.hasAttribute(HOME_FILTER_GATE_ATTR);
 const runAt = (search) => {
   window.history.replaceState(null, "", `/${search}`);
   html.removeAttribute(HOME_FILTER_GATE_ATTR);
+  html.removeAttribute(HOME_FILTER_READY_ATTR);
+  html.removeAttribute("data-home-city-filtered");
   new Function(HOME_FILTER_GATE_SCRIPT)();
   return flagged();
 };
 
 afterEach(() => {
   html.removeAttribute(HOME_FILTER_GATE_ATTR);
+  html.removeAttribute(HOME_FILTER_READY_ATTR);
+  html.removeAttribute("data-home-city-filtered");
   delete window.__revealReady;
   vi.useRealTimers();
   window.history.replaceState(null, "", "/");
@@ -60,6 +67,7 @@ describe("inline gate ↔ readHomeUrl parity", () => {
   it.each(urls)("%s", (search) => {
     const scriptSays = runAt(search);
     expect(scriptSays).toBe(!homeUrlIsDefaultFeed());
+  expect(html.hasAttribute("data-home-city-filtered")).toBe(new URLSearchParams(search).has("city") && Boolean(new URLSearchParams(search).get("city")));
   });
 
   it("control: the list covers both answers", () => {
@@ -79,6 +87,8 @@ describe("useHomeFilterGate", () => {
     expect(flagged()).toBe(true);
     rerender({ loading: false });
     expect(flagged()).toBe(false);
+    expect(html.hasAttribute(HOME_FILTER_READY_ATTR)).toBe(true);
+    expect(html.hasAttribute("data-home-city-filtered")).toBe(false);
   });
 
   it("flagged but not loading yet stays held; an unflagged page has nothing to hold", () => {
@@ -93,6 +103,8 @@ describe("useHomeFilterGate", () => {
     expect(flagged()).toBe(true);
     vi.advanceTimersByTime(HOME_FILTER_GATE_CAP_MS + 1);
     expect(flagged()).toBe(false);
+    expect(html.hasAttribute(HOME_FILTER_READY_ATTR)).toBe(false);
+    expect(html.hasAttribute("data-home-city-filtered")).toBe(false);
   });
 });
 

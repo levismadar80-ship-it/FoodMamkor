@@ -10,7 +10,7 @@ import { HUB_FAQ } from "@/lib/hub-faq";
 import RescueList from "@/components/rescue/RescueList";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { buildAlternates } from "@/lib/i18n-seo";
-import { getHubCount } from "@/lib/listing-supply";
+import { getHubCount, hubRobots } from "@/lib/listing-supply";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -23,14 +23,26 @@ export const instant = false;
  * Does NOT: exist while the pilot is off. notFound() rather than an empty
  *           page, matching the backend, which 404s every /rescue route behind
  *           the same switch — one answer from both layers.
- * History:  MEH-2648 (creation) · MEH-3013 (shared HubShell head)
+ * History:  MEH-2648 (creation) · MEH-3013 (shared HubShell head) ·
+ *           MEH-4605 (noindex while known empty)
  */
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "rescue" });
+  // MEH-4605: a list KNOWN to hold no bag is noindex, follow (an empty
+  // listing reads as a soft 404) — the MEH-2369 rule the other hubs already
+  // follow, and the same count the sitemap uses (lib/listing-supply.js HUBS),
+  // so a URL is never noindex and in the sitemap at once (MEH-803). Unknown
+  // (API down, pilot off) stays indexable. Bags are same-day, so the answer
+  // flips with supply, like the sitemap entry (MEH-3265 accepted that).
+  const [t, rescueCount] = await Promise.all([
+    getTranslations({ locale, namespace: "rescue" }),
+    getHubCount("rescue"),
+  ]);
+  const robots = hubRobots(rescueCount);
   // MEH-3177: without its own alternates the page inherited the layout's
   // home canonical + hreflang, which tells Google /rescue is a copy of /.
   return {
+    ...(robots ? { robots } : {}),
     title: t("page.title"),
     description: t("page.description"),
     alternates: buildAlternates("/rescue", locale),

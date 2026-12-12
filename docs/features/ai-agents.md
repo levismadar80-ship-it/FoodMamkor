@@ -17,7 +17,7 @@
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt`, `llms-full.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
-* `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
+* `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown. בטקסט הזה יש פרק «דף הבית» שמתאר מה יש בדף הבית מלמעלה למטה (`home` ב-`frontend/lib/llms-txt.json`, MEH-3080 11/12), כי ‏/index.md הוא התאום של דף הבית.
 * `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown. מ-10/12 כל תשובת Markdown (התאומים, ה-404, ‏/llms.md, ‏/index.md ו-‏/pricing.md) נושאת `X-Robots-Tag: noindex`, כדי שדף ה-HTML הוא שיופיע בחיפוש; ‏/llms.txt נשאר בר-אינדוקס.
 * `frontend/middleware.js` (`markdownTwin`) — מ-09/12: סוכן שמבקש `Accept: text/markdown`, או עוזר שגולש בשביל אדם (ChatGPT-User, Claude-User, Perplexity-User) בלי לבקש HTML, מקבל את תאום ה-Markdown באותה כתובת, עם `Vary: Accept`. מי מבקש ואיזה דף יש לו תאום: `frontend/lib/md-twins.js`. השומר: `frontend/__tests__/AgentMarkdownNegotiation.test.js`.
 * `frontend/public/.well-known/agent-skills/index.json` · `frontend/public/.well-known/agent-skills/mehamakor/SKILL.md` — skill לסוכנים (Agent Skills discovery 0.2.0): איך משתמשים בשרת הציבורי. ה-digest באינדקס הוא sha256 של הקובץ; שינוי ב-SKILL.md דורש לחשב אותו מחדש. השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
@@ -36,7 +36,7 @@
 * אותו cursor גם בכלי `search_businesses` של שרת ה-MCP (MEH-4548): הארגומנט `cursor` והשדה `next_cursor`, ב-`backend/app/services/mcp_paging.py`; ‏`offset` ממשיך לעבוד. גרסת השרת 1.3.0. טסט: `tests/test_meh4548_mcp_cursor.py`.
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
-* `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.
+* `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`. מ-11/12 (MEH-4607) כרטיס העסק מראה את התיאור הקצר (`short_description` ב-`get_business`), מחיר עם יחידה כמו באתר («229.9₪ לק״ג»), שורת תיאור מתחת לכל מוצר, «ועוד N», וכפתור לבן גם במצב כהה; ‏`price_range` שהוא מספר בלבד חוזר עם ₪ («28₪»), וריק חוזר null. טסט: `tests/test_meh4607_mcp_card.py`. בחלק השני של MEH-4607 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags` ו-`get_order_menu` מוצגים ככרטיסים (באותה תצוגה), וכרטיס העסק מראה כפתור הזמנה, קטגוריה, אזורי משלוח (‏`delivery.areas_total`) ותגיות כשרות, מרעה ומשלוח חינם. מטבע, אזור זמן ושפה מגיעים מ-`backend/app/market.py`. טסט: `tests/test_meh4607_mcp_cards_part2.py`.
 * `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, טוקן Bearer, מפתח הגבלת קצב לחיבור. את הגוף קורא הנתיב (`request.body()`), ו-`backend/app/services/mcp_sdk.py` מעביר אותו ל-SDK, כי Sentry כבר קרא אותו לפני הנתיב (תקלה 07/12/2026).
 * `backend/app/services/mcp_directory.py` — שלושת כלי בתי העסק, מעל אותם קוראים של הקטלוג באתר.
 * `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.
@@ -60,7 +60,7 @@
 * `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
-* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109).
+* `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109). מאז 11/12 (MEH-4610) גם לכל בית עסק: כמה פעמים עוזר הציג אותו ב-`search_businesses` או פתח אותו ב-`get_business`, לטבלה `producer_agent_daily`, לכרטיס של בעל העסק «עוזרי AI הציגו אתכם».
 
 **Flags.** אין.
 

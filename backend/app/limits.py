@@ -36,8 +36,13 @@ MAX_UPCOMING_EXPERIENCES = 30
 MAX_OPEN_GROUP_BUYS = 30
 # MEH-3526: people a business invited to handle its orders (pending + active).
 MAX_STAFF = 5
+# MEH-4424: extra places a business's new orders go (ADR-045 §2).
+MAX_ORDER_DESTINATIONS = 5
 # MEH-3617: sizes or flavours of ONE product (product_variants).
 MAX_VARIANTS_PER_PRODUCT = 10
+# MEH-4572: a business's add-on groups (product_option_groups), shared by its
+# dishes; a big menu reuses «רטבים» and «שתייה», it does not need hundreds.
+MAX_OPTION_GROUPS_PER_BUSINESS = 60
 # MEH-3933: active weekly repeats of an order, per business.
 MAX_ACTIVE_ORDER_REPEATS = 300
 # MEH-4038: private notes on customers — one per customer, so the same bound
@@ -62,6 +67,9 @@ MAX_CATALOG_CONNECTIONS = 3
 # MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
 # a request-list cap like product groups.
 MAX_TESTIMONIAL_IMAGES = 10
+# MEH-4569: live updates a business shows on its page at once. Expired ones are
+# not counted; the retention purge deletes them 90 days after they expire.
+MAX_LIVE_POSTS = 10
 # MEH-4229: the caps the owner's dashboard, the admin form and registration
 # show for the business description. Tighter than the sanitize ceilings in
 # schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
@@ -96,9 +104,15 @@ _CAP_DETAIL = {
     "experiences": f"אפשר להוסיף עד {MAX_UPCOMING_EXPERIENCES} חוויות עתידיות. כדי להוסיף חוויה חדשה, צריך קודם למחוק אחת קיימת.",
     "group_buys": f"אפשר להוסיף עד {MAX_OPEN_GROUP_BUYS} קבוצות רכישה פתוחות. כדי להוסיף קבוצה חדשה, צריך קודם לסגור אחת קיימת.",
     "staff": f"אפשר להזמין עד {MAX_STAFF} עובדים. כדי להזמין עובד חדש, צריך קודם להסיר אחד מהצוות.",
+    # MEH-4424: the 13/11 structure («אותו מבנה גם לשאר הסוגים»); listed
+    # for Sapir's word-for-word check with the schema PR (rule 22).
+    "order_destinations": f"אפשר להוסיף עד {MAX_ORDER_DESTINATIONS} יעדים להזמנות. כדי להוסיף יעד חדש, צריך קודם להסיר אחד קיים.",
+    "option_groups": f"אפשר להוסיף עד {MAX_OPTION_GROUPS_PER_BUSINESS} קבוצות תוספות. כדי להוסיף קבוצה חדשה, צריך קודם למחוק אחת קיימת.",
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
+    # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
+    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בעמוד. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
@@ -134,10 +148,13 @@ CAPS = {
     "experiences": MAX_UPCOMING_EXPERIENCES,
     "group_buys": MAX_OPEN_GROUP_BUYS,
     "staff": MAX_STAFF,
+    "order_destinations": MAX_ORDER_DESTINATIONS,
     "variants": MAX_VARIANTS_PER_PRODUCT,
+    "option_groups": MAX_OPTION_GROUPS_PER_BUSINESS,
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
+    "posts": MAX_LIVE_POSTS,
 }
 
 
@@ -160,6 +177,9 @@ OWNED_TABLE_CAPS = {
     "events": "events",
     "group_buys": "group_buys",
     "producer_staff": "staff",
+    # MEH-4424: the ones not removed (removed_at IS NULL).
+    "producer_order_destinations": "order_destinations",
+    "product_option_groups": "option_groups",
     # MEH-3933: active ones; a stopped repeat is history, like a closed order.
     "product_order_repeats": "order_repeats",
     # MEH-4038: one row per customer; an empty note deletes it.
@@ -167,6 +187,9 @@ OWNED_TABLE_CAPS = {
     # ADR-044: live ones; a revoked connection is history (and is reused when
     # the same source is connected again).
     "catalog_connections": "catalog_connections",
+    # MEH-4569: live ones; an expired post is deleted 90 days after expiry by
+    # the daily retention purge (services/retention_purge.py).
+    "producer_posts": "posts",
 }
 
 OWNED_TABLE_EXEMPT = {
@@ -192,6 +215,8 @@ OWNED_TABLE_EXEMPT = {
     "phone_otp_tokens": "rate-limited OTP send (MEH-4370: the claim code is also capped at 5 per draft a day, services/claim_phone_code.py); deleted one day after expiry by the daily retention purge (MEH-3171)",
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",
     "producer_analytics_daily": "one row per business per day, system-written",
+    "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
+    "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",

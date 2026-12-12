@@ -15,7 +15,8 @@ Related:  services/product_order_margin.py (order_margin, one order's figure),
           services/product_order_month.py (a different count: handed site
           orders for the «דרך האתר» line),
           services/product_order_payments.py:47 (to_pay_agorot, the price)
-History:  MEH-3962 (creation, 09/12/2026)
+History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (top_products, 10/12/2026) ·
+          MEH-4575 (channels, 10/12/2026)
 """
 
 from datetime import UTC, date, datetime
@@ -27,7 +28,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api_errors import api_error_detail
 from app.models.product_order_payments import ProductOrderPayment
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import PRODUCT_ORDER_CHANNELS, ProductOrder
 from app.services.billing_summary import Month
 from app.services.product_order_margin import order_margin
 
@@ -42,6 +43,8 @@ NOT_COUNTED = ("declined", "cancelled", "expired", "no_show")
 # One month of a small business; a cap keeps one response bounded.
 MAX_ORDERS = 5000
 MAX_PAYMENTS = 5000
+# «מה נמכר הכי הרבה»: a short list, read at a glance.
+TOP_PRODUCTS = 5
 TOO_MANY_DETAIL = api_error_detail(
     "orders_month_too_many",
     "בחודש הזה יש יותר הזמנות ממה שאפשר לסכם כאן. כתבו לנו ונעזור.",
@@ -54,6 +57,51 @@ class PaymentRow(TypedDict):
     order_day: date
     method: str
     amount_agorot: int
+
+
+class TopProduct(TypedDict):
+    name: str
+    variant_name: str | None
+    qty: int
+    total_agorot: int
+
+
+def _top_products(orders: list[Any]) -> list[TopProduct]:
+    """The month's lines grouped by product and option, largest sum first.
+    A line with no product (a free line, MEH-4518) groups by its name. The
+    sum, not the count, ranks: a kilo and a unit do not add up, shekels do."""
+    rows: dict[tuple[Any, ...], TopProduct] = {}
+    for order in orders:
+        for line in order.items:
+            key = (line.product_id or line.name, line.variant_name)
+            row = rows.setdefault(
+                key,
+                {
+                    "name": line.name,
+                    "variant_name": line.variant_name,
+                    "qty": 0,
+                    "total_agorot": 0,
+                },
+            )
+            row["qty"] += int(line.qty)
+            row["total_agorot"] += int(line.unit_price_agorot) * int(line.qty)
+    ranked = sorted(
+        rows.values(), key=lambda r: (-r["total_agorot"], -r["qty"], r["name"])
+    )
+    return ranked[:TOP_PRODUCTS]
+
+
+def _channels(orders: list[Any]) -> dict[str, int]:
+    """MEH-4575: the month's site orders by where they came from. «other»
+    is a site order whose way in is not known (no `?src=`, an AI app, an
+    order from before the column). The business's own orders are not here:
+    the site did not bring them."""
+    counts = dict.fromkeys((*PRODUCT_ORDER_CHANNELS, "other"), 0)
+    for order in orders:
+        if order.source != "site":
+            continue
+        counts[order.channel or "other"] += 1
+    return counts
 
 
 def _israel_day(when: datetime) -> date:
@@ -126,4 +174,6 @@ def month_report(db: Session, producer_id: UUID, month: Month) -> dict[str, Any]
         "left_agorot": sum(m["left_agorot"] for m in known) if known else None,
         "without_cost": len(margins) - len(known),
         "payments": payments,
+        "top_products": _top_products(orders),
+        "channels": _channels(orders),
     }
