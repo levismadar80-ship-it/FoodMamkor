@@ -7038,8 +7038,8 @@
         "item_interest": {
           "title": "What interests people",
           "intro": "What visitors opened most on your page in the last 30 days.",
-          "products_title": "Products",
-          "photos_title": "Gallery photos",
+          "products_title": "Products people opened",
+          "photos_title": "Gallery photos people opened",
           "opens": "{count, plural, one {opened once} other {opened # times}}",
           "photo_alt": "Gallery photo {n}"
         },

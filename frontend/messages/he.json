@@ -7031,8 +7031,8 @@
         "item_interest": {
           "title": "מה מעניין אצלכם",
           "intro": "מה פתחו הכי הרבה בעמוד שלכם ב-30 הימים האחרונים.",
-          "products_title": "מוצרים",
-          "photos_title": "תמונות מהגלריה",
+          "products_title": "המוצרים שפתחו",
+          "photos_title": "התמונות שפתחו מהגלריה",
           "opens": "{count, plural, one {פתחו פעם אחת} other {פתחו # פעמים}}",
           "photo_alt": "תמונה {n} מהגלריה"
         },
