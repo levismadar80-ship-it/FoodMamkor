@@ -215,6 +215,8 @@ OWNED_TABLE_EXEMPT = {
     "phone_otp_tokens": "rate-limited OTP send (MEH-4370: the claim code is also capped at 5 per draft a day, services/claim_phone_code.py); deleted one day after expiry by the daily retention purge (MEH-3171)",
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",
     "producer_analytics_daily": "one row per business per day, system-written",
+    "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
+    "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",

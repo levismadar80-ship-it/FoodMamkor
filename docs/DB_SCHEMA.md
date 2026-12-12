@@ -58,7 +58,7 @@
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
-| `producer_agent_daily` | 5 | producers |
+| `producer_agent_daily` | 7 | producers |
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
@@ -75,7 +75,7 @@
 | `producer_recipes` | 15 | producers |
 | `producer_review_checks` | 6 | admin_checklist_items, producers, users |
 | `producer_reviews` | 13 | producers, users |
-| `producer_search_terms_monthly` | 6 | producers |
+| `producer_search_terms_monthly` | 8 | producers |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 149 | products, users |
@@ -969,6 +969,8 @@
 | `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
 | `family` | `VARCHAR(20)` | NOT NULL |  | PK | not-personal |
 | `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | not-personal |
 
 ### `producer_analytics_daily`
 
@@ -1345,6 +1347,8 @@
 | `shown` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 | `clicked` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 | `contacted` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | cookies |
 
 ### `producer_staff`
 

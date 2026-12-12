@@ -17,10 +17,9 @@
 
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
-import { MagnifyingGlass, Info } from "@phosphor-icons/react";
-import Tooltip from "@/components/ui/Tooltip";
-import Heading from "@/components/ui/Heading";
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
+import InsightCardFrame from "./InsightCardFrame";
 
 const Count = z.number().int().nonnegative();
 const Term = z.union([
@@ -35,7 +34,6 @@ const Payload = z.object({ this_month: Month, last_month: Month }).partial();
  */
 export default function SearchTermsCard({ terms }) {
   const t = useTranslations("dashboard.producer.analytics.search_terms");
-  const tInfo = useTranslations("common.info_tooltip");
   const locale = useLocale();
   const parsed = Payload.safeParse(terms);
   // A payload from before MEH-4613 has no key: show nothing new.
@@ -48,20 +46,13 @@ export default function SearchTermsCard({ terms }) {
   const fmt = numberFormat(locale);
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-search-terms">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
-        <MagnifyingGlass size={18} aria-hidden="true" className="text-primary shrink-0" />
-        {t("title")}
-        <Tooltip content={t("tooltip")}>
-          <span className="inline-flex text-fg-muted">
-            <Info size={16} aria-hidden="true" />
-            <span className="sr-only">{tInfo("trigger_aria")}</span>
-          </span>
-        </Tooltip>
-      </Heading>
-      <p className="text-xs text-fg-muted mb-4" data-testid="insights-search-terms-window">
-        {useLast ? t("last_month") : t("this_month")}
-      </p>
+    <InsightCardFrame
+      testId="insights-search-terms"
+      icon={<MagnifyingGlass size={18} aria-hidden="true" className="text-primary shrink-0" />}
+      title={t("title")}
+      tooltip={t("tooltip")}
+      windowLabel={useLast ? t("last_month") : t("this_month")}
+    >
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted" data-testid="insights-search-terms-empty">
           {t("empty")}
@@ -88,6 +79,6 @@ export default function SearchTermsCard({ terms }) {
           ))}
         </ul>
       )}
-    </section>
+    </InsightCardFrame>
   );
 }

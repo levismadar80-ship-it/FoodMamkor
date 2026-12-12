@@ -640,12 +640,34 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/{producer_id}/view": (
         d("not_content", "referrer", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
     ),
     "POST /producers/{producer_id}/whatsapp-click": (
         d("not_content", "city", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
     ),
     "POST /producers/{producer_id}/contact-click": (
         d("not_content", "method", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/search-impressions": (
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
     ),
     "POST /producers/{producer_id}/delivery-waitlist": (
         d("not_content", "city", "a city from the list"),

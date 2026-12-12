@@ -18,10 +18,9 @@
 
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
-import { Sparkle, Info } from "@phosphor-icons/react";
-import Tooltip from "@/components/ui/Tooltip";
-import Heading from "@/components/ui/Heading";
+import { Sparkle } from "@phosphor-icons/react";
 import { numberFormat } from "@/lib/intl-cache";
+import InsightCardFrame from "./InsightCardFrame";
 
 // The backend's family for everything it could not name.
 const OTHER = "Other";
@@ -36,7 +35,6 @@ const Payload = z.object({ last_7d: Window, last_30d: Window }).partial();
  */
 export default function AiAppearancesCard({ appearances, period }) {
   const t = useTranslations("dashboard.producer.analytics.agent_appearances");
-  const tInfo = useTranslations("common.info_tooltip");
   const tk = useTranslations("dashboard.producer.analytics.kpi");
   const ts = useTranslations("dashboard.producer.analytics.traffic_sources");
   const locale = useLocale();
@@ -51,20 +49,13 @@ export default function AiAppearancesCard({ appearances, period }) {
   const fmt = numberFormat(locale);
 
   return (
-    <section className="bg-surface border border-border rounded-lg p-5" data-testid="insights-ai-appearances">
-      <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
-        <Sparkle size={18} aria-hidden="true" className="text-primary shrink-0" />
-        {t("title")}
-        <Tooltip content={t("tooltip")}>
-          <span className="inline-flex text-fg-muted">
-            <Info size={16} aria-hidden="true" />
-            <span className="sr-only">{tInfo("trigger_aria")}</span>
-          </span>
-        </Tooltip>
-      </Heading>
-      <p className="text-xs text-fg-muted mb-4" data-testid="insights-ai-appearances-window">
-        {window === "last_7d" ? tk("window_7d") : ts("window_30d")}
-      </p>
+    <InsightCardFrame
+      testId="insights-ai-appearances"
+      icon={<Sparkle size={18} aria-hidden="true" className="text-primary shrink-0" />}
+      title={t("title")}
+      tooltip={t("tooltip")}
+      windowLabel={window === "last_7d" ? tk("window_7d") : ts("window_30d")}
+    >
       {rows.length === 0 ? (
         <p className="text-sm text-fg-muted" data-testid="insights-ai-appearances-empty">
           {t("empty")}
@@ -103,6 +94,6 @@ export default function AiAppearancesCard({ appearances, period }) {
           </ul>
         </>
       )}
-    </section>
+    </InsightCardFrame>
   );
 }

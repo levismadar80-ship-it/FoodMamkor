@@ -13,6 +13,8 @@ phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.
 producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py
 producer_page_views	purge:90d after created_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 producer_posts	purge:90d after expires_at	backend/app/services/retention_purge.py
+producer_agent_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/agent_usage.py
+producer_search_terms_monthly	keep:business-level monthly counts of normalized safe terms only	backend/app/services/search_terms.py
 producer_whatsapp_clicks	purge:90d after clicked_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 product_order_payments	keep:the business's own record of money for its order; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_order_payments.py
 registrations	purge:30d after the event or session date (created_at when undated); «interested» rows 180d after created_at	backend/app/services/retention_purge.py

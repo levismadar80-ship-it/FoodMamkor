@@ -270,6 +270,8 @@ REPLACE_TABLES = frozenset(
         "delivery_waitlist",
         "alert_log",
         "producer_analytics_daily",
+        "producer_agent_daily",
+        "producer_search_terms_monthly",
         "producer_page_views",
         "producer_contact_clicks",
         "producer_whatsapp_clicks",

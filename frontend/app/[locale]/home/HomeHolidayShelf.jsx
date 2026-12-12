@@ -81,7 +81,7 @@ export function withoutShown(rows, shownIds) {
 }
 
 /**
- * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number> }} props
+ * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number>, inSeason?: any[] | null, stories?: import("@/lib/stories").Story[] }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
  *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.

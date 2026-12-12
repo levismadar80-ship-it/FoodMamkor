@@ -1,3 +1,7 @@
+/**
+ * Purpose: Full-screen-on-phone search sheet opened from the site header.
+ * Reuses HeroSearch for autocomplete; see MEH-3080.
+ */
 // @ts-check
 "use client";
 

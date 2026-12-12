@@ -54,6 +54,7 @@ from app.models.models import (
     StaticPage,
     User,
 )
+
 # MEH-4610: from analytics directly — models.py is at the file-size cap.
 from app.models.analytics import (  # noqa: E402
     ProducerAgentDaily,
@@ -86,11 +87,13 @@ from app.models.billing import (
 
 # MEH-4568: own module, registered here for the same reason as billing.
 from app.models.holiday_hours import HolidayHoursReminder
+
 # MEH-4569: registered here, not at the foot of models.py (that file is at its
 # 1500-line cap); the package import runs before any `from app.models.models`.
 from app.models.producer_posts import ProducerPost  # noqa: E402,F401
 
-# MEH-4424: own module (ADR-045), registered here like holiday_hours (models.py is at its 1500-line cap).
+# MEH-4424: own module (ADR-045), registered here like holiday_hours
+# (models.py is at its 1500-line cap).
 import app.models.order_destinations  # noqa: E402,F401
 
 __all__ = [

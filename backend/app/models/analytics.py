@@ -295,6 +295,8 @@ class ProducerAgentDaily(Base):
     kind = Column(String(10), primary_key=True)
     family = Column(String(20), primary_key=True)
     calls = Column(Integer, nullable=False, server_default="0")
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
 class ProducerSearchTermMonthly(Base):
@@ -329,3 +331,5 @@ class ProducerSearchTermMonthly(Base):
     shown = Column(Integer, nullable=False, server_default="0")
     clicked = Column(Integer, nullable=False, server_default="0")
     contacted = Column(Integer, nullable=False, server_default="0")
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)

@@ -37,6 +37,8 @@ def upgrade() -> None:
         sa.Column("kind", sa.String(length=10), nullable=False),
         sa.Column("family", sa.String(length=20), nullable=False),
         sa.Column("calls", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("created_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
         sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
         # Business first: the owner's card reads one business's recent days.
         sa.PrimaryKeyConstraint("producer_id", "day", "kind", "family"),

@@ -31,6 +31,7 @@ import api from "@/lib/api";
 import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import { OffersCard } from "../edit/cards/OffersCard";
 import { PostsCard } from "./PostsCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
@@ -105,7 +106,7 @@ export default function ProducerDashboardOfferPage() {
       )}
       {profile && profile.kind !== "organizer" && (
         <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">{tOffer("card_title")}</h2>
+          <Heading level={2} size={3} className="mb-3">{tOffer("card_title")}</Heading>
           <OffersCard
             profile={profile}
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}

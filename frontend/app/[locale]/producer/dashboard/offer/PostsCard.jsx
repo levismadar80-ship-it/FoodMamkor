@@ -29,6 +29,7 @@ import { detailToMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format-date";
 import { parseNaiveUtc } from "@/lib/dates";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
@@ -80,6 +81,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
   // A written but unpublished update counts as an unsaved edit (the page's
   // useUnsavedGuard asks before leaving).
   const dirty = body.trim() !== "" || imageUrl !== "";
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the page combines this child draft with the offer draft in one navigation guard
   useEffect(() => {
     reportDirty("posts", dirty);
     return () => reportDirty("posts", false);
@@ -147,7 +149,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
   return (
     <div className="space-y-4" data-testid="posts-card">
       <div>
-        <h2 className="font-headline-md text-lg font-bold mb-1">{t("card_title")}</h2>
+        <Heading level={2} size={3} className="mb-1">{t("card_title")}</Heading>
         <p className="text-sm text-fg-muted">{t("intro")}</p>
         {!approved && (
           <p className="text-xs text-fg-muted mt-1" data-testid="posts-not-approved">
@@ -281,7 +283,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
       )}
 
       <div className="pt-2 border-t border-border">
-        <h3 className="text-sm font-semibold mb-2">{t("list_heading")}</h3>
+        <Heading level={3} size={4} className="mb-2">{t("list_heading")}</Heading>
         {loadError && (
           <div className="flex items-center gap-3" data-testid="posts-load-error">
             <p className="text-sm text-fg-muted">{t("load_error")}</p>

@@ -32,7 +32,8 @@ confirm token or a write budget.
 from __future__ import annotations
 
 import uuid
-from typing import Any, Callable
+from datetime import datetime
+from typing import Any, Callable, cast
 
 from fastapi import HTTPException
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -148,7 +149,7 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
     if producer.owner_invite_sent_at is not None and producer.owner_invite_token_hash:
         notes.append(
             "An invite is already open (sent "
-            f"{_iso(producer.owner_invite_sent_at)}). A new one replaces it, "
+            f"{_iso(cast(datetime | None, producer.owner_invite_sent_at))}). A new one replaces it, "
             "and the old link stops working."
         )
     if producer.status == "inactive":
@@ -187,7 +188,7 @@ def admin_prepare_claim_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     if producer.claim_link_sent_at is not None:
         notes.append(
             "A claim link was made on "
-            f"{_iso(producer.claim_link_sent_at)}. A new link cancels it."
+            f"{_iso(cast(datetime | None, producer.claim_link_sent_at))}. A new link cancels it."
         )
     press = (
         "On the business's admin page, in the owner section, the admin presses "
@@ -313,7 +314,7 @@ def admin_prepare_thank_suggester(
             )
     if lead.suggester_thanked_at is not None:
         problems.append(
-            f"A thank-you was already sent ({_iso(lead.suggester_thanked_at)})."
+            f"A thank-you was already sent ({_iso(cast(datetime | None, lead.suggester_thanked_at))})."
         )
     if lead.status != THANKABLE_STATUS:
         problems.append(

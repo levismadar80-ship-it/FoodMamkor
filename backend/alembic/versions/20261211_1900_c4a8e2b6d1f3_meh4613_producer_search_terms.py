@@ -39,6 +39,8 @@ def upgrade() -> None:
         sa.Column("shown", sa.Integer(), server_default="0", nullable=False),
         sa.Column("clicked", sa.Integer(), server_default="0", nullable=False),
         sa.Column("contacted", sa.Integer(), server_default="0", nullable=False),
+        sa.Column("created_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), server_default=sa.func.now(), nullable=False),
         sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("producer_id", "month", "term"),
     )

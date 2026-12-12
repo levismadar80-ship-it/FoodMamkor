@@ -12,7 +12,8 @@ History:  MEH-4569 (creation).
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
+from uuid import UUID
 
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
@@ -64,7 +65,7 @@ def fire_new_post_alert(
     background_tasks.add_task(
         fire_alerts,
         db,
-        post.producer_id,
+        cast(UUID, post.producer_id),
         "new_post",
         AlertContent(
             title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
