@@ -77,7 +77,10 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *     footer down when they arrive.
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
- *     owners, opens the «לבתי עסק» group (nav.footer.brand_tagline).
+ *     owners, opened the «לבתי עסק» group (nav.footer.brand_tagline).
+ *   - MEH-3200 (Sapir 12/12): that tagline left the footer — on a phone it
+ *     opened the folded «לבתי עסק» group as a paragraph before the links and
+ *     she was not sure it belonged there. The group is links only now.
  */
 // MEH-3847: «גלו» gets up to four links (events, experiences, group buys,
 // rescue bags) only once their checks answer, after the first paint. On
@@ -304,8 +307,8 @@ export default function Footer({ year }) {
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
               { id: "footer-group-about", heading: t("nav.footer.group_about_heading"), links: aboutLinks },
-              // MEH-3080: the ADR-011 tagline opens the group it speaks to.
-              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks, intro: t("nav.footer.brand_tagline") },
+              // MEH-3200: no intro line — the ADR-011 tagline left the footer.
+              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks },
             ].map((group) => {
               const open = openGroup === group.id;
               return (
@@ -338,21 +341,12 @@ export default function Footer({ year }) {
                       </Pressable>
                     )}
                   </h3>
-                  {/* MEH-3080: the element the heading button controls
-                      (aria-controls) holds the group's intro line, if any,
-                      and its links, so both fold together on a phone. */}
+                  {/* The element the heading button controls (aria-controls)
+                      holds the group's links, so they fold on a phone. */}
                   <div
                     id={group.id}
                     className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
                   >
-                    {group.intro && (
-                      <p
-                        className="text-sm leading-relaxed max-w-xs text-green-50 pb-3 md:pb-0 md:mb-3"
-                        data-testid="footer-business-tagline"
-                      >
-                        {group.intro}
-                      </p>
-                    )}
                     <ul className="flex flex-col gap-3 pb-4 md:gap-2 md:pb-0">
                       {group.links.map((link) => (
                         <li key={link.href + link.label}>

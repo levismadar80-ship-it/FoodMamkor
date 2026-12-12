@@ -437,10 +437,10 @@
 ### Footer brand tagline
 | Field | Value |
 |---|---|
-| **Current** | `ישר מהמקור אליך — בתי עסק מקומיים, כולם במקום אחד.` |
-| **i18n key** | `nav.footer.brand_tagline` |
-| **Status** | ✅ |
-| **Why** | Reinforces the brand name as a direction ("מהמקור" = from the source). |
+| **Current** | — (removed from the footer, MEH-3200, 12/12/2026) |
+| **i18n key** | `nav.footer.brand_tagline` (removed) |
+| **Status** | ❌ retired from the site; the ADR-011 wording stays locked for presenting the site to businesses |
+| **Why** | Sapir was not sure it belonged in the footer; on a phone it opened the folded «לבתי עסק» group before the links. |
 
 ### Footer CTA pitch (business owner)
 | Field | Value |
@@ -480,6 +480,7 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-12 | MEH-3200 | The ADR-011 tagline left the footer's «לבתי עסק» group (`nav.footer.brand_tagline` removed, he+en) | `מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.` above the business links | the group is links only | Sapir 12/12 (phone screenshots): not sure it belongs in the footer. Wording unchanged and still locked (ADR-011); no site surface now. Guards: `adr011-tagline.test.js`, `FooterMobileAccordion.test.jsx`. |
 | 2026-12-11 | MEH-3080 | Home trust copy says what is true (`home.hero.subtitle`, `holidays.chanuka.tagline`, he+en); footer brand line speaks to buyers (`nav.footer.brand_line` new, `nav.footer.brand_tagline` moved to the «לבתי עסק» group) | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` · `כתית מעולה, ישר מבית הבד. בתי עסק שבדקנו בשבילכם.` · footer brand column: the ADR-011 tagline | `ישר מהמקור אליכם. את כל בתי העסק כאן בחרנו ואישרנו אחד אחד.` · `כתית מעולה, ישר מבית הבד.` (the approval clause dropped: during Hanukkah it repeated the hero) · footer brand column: `CANONICAL_SENTENCE` | Home research 11/12: «בדקנו בשבילכם» promises a check of the food that nobody makes (MEH-1692); what is true is that we chose and approved every business, one by one. English `nav.footer.brand_tagline` (it opens «For businesses») became the owner line: `Mehamakor: your business's first home online. Where the story begins.` The footer's brand column is read by buyers, and BRAND.md §1b gives a consumer surface the brand sentence. Owner delegated the wording to Claude (11/12). Guards: `HomeTrustBandCountGate.test.jsx`, `HolidayCopyMessages.test.js`, `adr011-tagline.test.js`. |
 | 2026-12-03 | MEH-4136 (follow-up 2) | No promise that people find the business (`join.subhead`, `join.faq.a_google`, `draft_preview.about.body`, he+en) | `…במהמקור מוצאים דווקא אותם: עמוד עם התמונות והסיפור שלכם…` · `…ומוצאים דווקא בתי עסק קטנים, וכל עמוד בנוי כך שגם גוגל ימצא אותו…` · `…ואצלנו מוצאים דווקא אותם…` | `בגוגל עסקים קטנים נבלעים מתחת לגדולים. במהמקור מקבלים עמוד עם התמונות והסיפור שלכם, ומחפשים באתר לפי אזור ולפי סוג אוכל. הלקוחות פונים אליכם ישירות, בערוץ שתבחרו. בחינם.` · `…אצלנו מחפשים לפי אזור ולפי סוג אוכל, וכל עמוד בנוי כך שגוגל יוכל למצוא אותו…` · `אתר חדש שעוזר לאנשים למצוא אוכל מבתי עסק קטנים ומקומיים, לפי אזור ולפי סוג אוכל. לכל עסק יש עמוד עם התמונות והסיפור שלו. העמוד בחינם, והלקוחות פונים אליכם ישירות.` | Sapir 03/12: «אל תכתוב שמוצאים דווקא אותם כי זה לא משהו שאני יכולה להבטיח». Describe what is on the site, not an outcome. Approved word by word in the project thread. Guard: `RegistrationJourneyCopyLock.test.js`. `join.h1` and `join.benefits.found_title` still carry «ימצאו אתכם», pending Sapir. |
 | 2026-12-03 | MEH-4136 (follow-up 3) | /join headline and «found» benefit say what the page does, not that customers will come (`join.h1`, `join.benefits.found_title`, `join.benefits.found_text`, he+en) | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם ימצאו אתכם.` · `ימצאו אתכם` · `לקוחות מהאזור מגיעים לעמוד שלכם מהמפה ומהחיפוש באתר.` | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם יכולים למצוא אתכם.` · `קל למצוא אתכם` · `העמוד שלכם מופיע במפה ובחיפוש באתר.` | Sapir 03/12 «תחקור מה הכי כדאי ותחליט»: delegated the choice. Same rule as follow-up 2 (no guaranteed result; FTC and LocalHarvest wording). The tool-group labels «שימצאו אתכם» (`business_features.groups.found.*`) stay: they name a goal in a parallel set (שיפנו אליכם, שיחזרו לקנות, שיסמכו עליכם), not a claim. Guard: `RegistrationJourneyCopyLock.test.js`. |
