@@ -180,6 +180,7 @@ def page_payoffs(db: Session, producer_id: UUID) -> list[Payoff]:
             )
         return out
     except Exception:  # noqa: BLE001 — an insights extra never breaks the page
+        db.rollback()  # a failed statement aborts the transaction (review)
         return []
 
 
