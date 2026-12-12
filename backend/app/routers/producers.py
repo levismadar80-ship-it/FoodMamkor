@@ -536,7 +536,7 @@ def record_search_impressions(
 
 
 @router.post("/producers/{producer_id}/item-click", status_code=204)
-@limiter.limit("60/minute")
+@limiter.limit("20/minute")
 def record_item_click_beacon(
     request: Request,
     producer_id: UUID,

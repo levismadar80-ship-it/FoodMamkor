@@ -149,6 +149,7 @@ def item_interest(db: Session, producer_id: UUID, images: list[str] | None) -> I
         photos.sort(key=lambda p: -p["clicks"])  # stable: page order breaks ties
         return {"products": products[:TOP], "photos": photos[:TOP]}
     except Exception:  # noqa: BLE001 — an insights extra never breaks the page
+        db.rollback()  # a failed statement aborts the transaction (MEH-4623 review)
         return empty
 
 

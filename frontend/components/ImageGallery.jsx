@@ -2,7 +2,7 @@
 "use client";
 
 import SeedMark from "@/components/brand/SeedMark";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { CaretLeft, Images, SealCheck } from "@phosphor-icons/react";
 import { Link as LocaleLink } from "@/i18n/navigation";
@@ -122,12 +122,19 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // grid cells open at their own index; the mobile carousel opens at `current`.
   const openLightbox = useCallback((index, trigger) => {
     setCurrent(index);
-    // MEH-4623: the owner's «מה מעניין אצלכם» counts which photo was opened.
-    trackItemClick(producerId, { kind: "photo", item: images[index] });
     // MEH-1247: remember the invoker so focus returns to it on close.
     if (trigger) triggerRef.current = trigger;
     setLightboxOpen(true);
-  }, [producerId, images]);
+  }, []);
+
+  // MEH-4623: the owner's «מה מעניין אצלכם» counts every photo the visitor
+  // sees large: the one they opened and each one they page or swipe to (the
+  // desktop grid shows only the first three, so counting only the open would
+  // never reach the rest). lib/item-clicks sends each photo once per load.
+  const openPhoto = lightboxOpen ? images[current] : null;
+  useEffect(() => {
+    if (openPhoto) trackItemClick(producerId, { kind: "photo", item: openPhoto });
+  }, [openPhoto, producerId]);
 
   // MEH-2833: the supergraphic bloom on the imageless masthead — 280px from md;
   // 200px on a phone (CSS below), where board 1's bloom is about half the card.

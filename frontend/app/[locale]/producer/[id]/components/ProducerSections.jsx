@@ -303,9 +303,14 @@ export default function ProducerSections({
     // list). If it ever happens the list moved under an open sheet, and closing
     // beats silently showing whatever now sits at position 0.
     setOpenIndex(i >= 0 ? i : null);
-    // MEH-4623: the owner's «מה מעניין אצלכם» counts this open.
-    if (i >= 0) trackItemClick(producer?.id, { kind: "product", item: product.id });
   };
+  // MEH-4623: the owner's «מה מעניין אצלכם» counts every product whose sheet
+  // the visitor sees: opened from the list, paged to with prev/next, or
+  // opened by a `?product=` link. lib/item-clicks sends each once per load.
+  const openProductId = openIndex === null ? null : sheetProducts[openIndex]?.id ?? null;
+  useEffect(() => {
+    if (openProductId) trackItemClick(producer?.id, { kind: "product", item: openProductId });
+  }, [openProductId, producer?.id]);
   // Stable identities on purpose: ProductSheet's modal effect depends on
   // `onClose`, and that effect moves focus and re-captures the
   // previously-focused element every time it runs. An inline arrow would hand
