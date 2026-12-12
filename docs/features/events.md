@@ -32,6 +32,7 @@
 **Flags.** אין.
 
 **טסטים**
+* `frontend/__tests__/MEH2863EventsReshow.test.jsx` — «חזרה» ל-`/events` עם סינון, כשהדף נשמר ברקע: הרשימה נשארת על המסך ומתרעננת בשקט, בלי שלד. אחרי טעינה שנכשלה הדף ממשיך להראות שהטעינה נכשלה ולא «אין אירועים» (MEH-2863).
 * `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.
 * `tests/test_events.py` · `tests/test_event_end_time.py` · `tests/test_events_cross_owner.py` · `tests/test_events_mine.py`

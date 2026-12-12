@@ -18,6 +18,7 @@ import CitySearch from "@/components/CitySearch";
 import { useUserCity } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
+import { useShownAgain } from "@/lib/route-memory"; // MEH-2863
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -195,6 +196,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // render breaks react-hooks/refs).
   const [initialList] = useState(() => (Array.isArray(initialItems) ? initialItems : null));
   const seed = useRef(initialList);
+  const shownAgain = useShownAgain(); // MEH-2863
   const [items, setItems] = useState(() => initialList ?? []);
   const [loading, setLoading] = useState(() => !initialList);
   const [error, setError] = useState(false);
@@ -236,8 +238,12 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   useEffect(() => {
     const first = seed.current;
     seed.current = null; // one use only
+    // MEH-2863: the same filters again = the page was kept alive and shown
+    // again (Back); the list on screen is hers, so no skeleton. Not after a
+    // failed load: a quiet load would swap the error for the empty state.
+    const again = shownAgain(`${city}|${statusFilter}`) && !error;
     // MEH-2233: seeded → refresh without the skeleton and keep the seed on failure.
-    load({ quiet: Boolean(first && !city && statusFilter === "open") });
+    load({ quiet: again || Boolean(first && !city && statusFilter === "open") });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, statusFilter]);
 
