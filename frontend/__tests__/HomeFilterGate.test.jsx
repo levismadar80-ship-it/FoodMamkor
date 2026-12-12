@@ -14,7 +14,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
-vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => false }));
+vi.mock("@/lib/route-memory", async (importOriginal) => ({
+  ...(await importOriginal()),
+  consumeHistoryReturn: () => false,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));

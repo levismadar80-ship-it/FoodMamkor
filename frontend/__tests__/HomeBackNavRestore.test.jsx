@@ -9,7 +9,10 @@ import { StrictMode } from "react";
 import { renderHook, act } from "@testing-library/react";
 
 let historyReturn = false;
-vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => historyReturn }));
+vi.mock("@/lib/route-memory", async (importOriginal) => ({
+  ...(await importOriginal()),
+  consumeHistoryReturn: () => historyReturn,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => "/" }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
