@@ -34,6 +34,7 @@ from app.auth import (
     hash_password,
 )
 from app.config import settings
+from app.services.social_consent import consent_columns
 from app.services.auth_emails import (
     send_duplicate_attempt_email as _send_duplicate_attempt_email,
     send_verify_email as _send_verify_email,
@@ -42,7 +43,13 @@ from app.services.auth_emails import (
 from app.services.auth_notifications import (
     notify_producer_registered,
 )
-from app.services.signup_race import commit_new_signup  # MEH-4104
+from app.services.signup_race import (  # MEH-4104
+    commit_new_oauth_user,
+    commit_new_signup,
+    drop_orphan_avatar,
+    user_by_email,  # Refs MEH-4259: one address, any letter case
+)
+from app.services import one_time_secret  # stored tokens are hashes
 from app.services.verify_session import set_signup_marker
 from app.services.producer_risk import score_producer
 from app.services.business_identity import (  # MEH-3884
@@ -62,6 +69,8 @@ from app.services.license_validation import ensure_license_for_categories
 from app.services.producer_queries import (
     create_primary_branch_location,
     persist_registration_delivery_areas,
+    create_market_stand_locations,
+    market_stand_centroids,
 )
 from app.services.password_policy import validate_password
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -226,6 +235,9 @@ async def register_producer(
     farmer_stamp = farmer_declaration_stamp(
         db, data.category_ids, data.farmer_declaration_accepted
     )
+    # MEH-4423 (review F3): a stand in a town with no known centre would have
+    # no point on the map — refused here, before any row is written.
+    market_stand_centroids(db, data.market_stands)
 
     if upgrade_path:
         # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------
@@ -291,6 +303,8 @@ async def register_producer(
             declared_at=datetime.now(timezone.utc),
             declaration_version=DECLARATION_VERSION,
             **farmer_stamp,  # MEH-2923: grower declaration, its own record
+            # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
+            **consent_columns(data.social_consent, "register"),
             # MEH-2100: registration creates a DRAFT, not a queue entry. The
             # business is invisible to the admin review queue until the owner
             # presses "שליחה לבדיקה" (POST /producers/me/submit-for-review),
@@ -326,6 +340,7 @@ async def register_producer(
             offers_delivery=data.offers_delivery,
             by_arrangement=data.by_arrangement,  # MEH-2447
             delivery_nationwide=data.delivery_nationwide,
+            sells_at_markets=data.sells_at_markets,  # MEH-4423
         )
         db.add(producer)
         db.flush()
@@ -363,6 +378,7 @@ async def register_producer(
         # Both branches of this route therefore need the call; covering only
         # the new-email one below would leave OAuth signups with no location.
         create_primary_branch_location(db, producer)
+        create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
         # Link producer to existing user, upgrade role + flag.
         user.producer_id = producer.id
         user.role = "producer"  # type: ignore[assignment]
@@ -518,7 +534,7 @@ async def register_producer(
     # computed unconditionally — discarded on the collision branches.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
 
-    existing_user = db.query(User).filter(User.email == data.email).first()
+    existing_user = user_by_email(db, data.email)
     if existing_user is None:
         # New email — create producer + user. Producer-side rows (Producer,
         # ProducerCategory, DeliveryArea) and producer-specific notifications
@@ -550,6 +566,8 @@ async def register_producer(
             declared_at=datetime.now(timezone.utc),
             declaration_version=DECLARATION_VERSION,
             **farmer_stamp,  # MEH-2923: grower declaration, its own record
+            # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
+            **consent_columns(data.social_consent, "register"),
             # MEH-2100: see the upgrade branch above — same value, same reason.
             # These two branches are the only Producer writers on this route
             # and both had to move; a fix to one alone would have left the
@@ -564,6 +582,7 @@ async def register_producer(
             offers_delivery=data.offers_delivery,
             by_arrangement=data.by_arrangement,  # MEH-2447
             delivery_nationwide=data.delivery_nationwide,
+            sells_at_markets=data.sells_at_markets,  # MEH-4423
         )
         db.add(producer)
         db.flush()
@@ -593,6 +612,7 @@ async def register_producer(
         # upgrade branch above; the two are the only Producer writers on this
         # route, and both need it.
         create_primary_branch_location(db, producer)
+        create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
         verify_token = secrets.token_urlsafe(32)
         verify_expires = utc_now() + timedelta(hours=24)
@@ -616,7 +636,7 @@ async def register_producer(
             ),
             terms_version=TERMS_VERSION if data.terms_accepted else None,
             email_verified=False,
-            email_verify_token=verify_token,
+            email_verify_token=one_time_secret.token_hash(verify_token),
             email_verify_expires=verify_expires,
         )
         db.add(user)
@@ -776,19 +796,8 @@ def register_producer_oauth(
 
     # 2. Fall back to email lookup — MEH-166 takeover guard.
     if not user:
-        user = db.query(User).filter(User.email == email).first() if email else None
-        if user:
-            # Email registered via password or the *other* OAuth provider.
-            # Refuse silent link — same rule as /auth/google and /auth/apple.
-            # MEH-3272: compare the provider id itself (MEH-3104 fixed the
-            # two siblings). `if not getattr(...)` let an account linked to a
-            # DIFFERENT Google/Apple identity through with a full session.
-            if getattr(user, sub_field) != oauth_sub:
-                raise HTTPException(
-                    status_code=409,
-                    detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
-                )
-        else:
+        user = user_by_email(db, email)
+        if not user:
             # MEH-375 (YF-4): re-host the Google avatar only on the
             # new-user creation path. Apple has no picture and the
             # helper short-circuits to None for non-google.
@@ -809,11 +818,27 @@ def register_producer_oauth(
                 kwargs["avatar_url"] = _upload_google_avatar_or_none(
                     user_info.get("picture")
                 )
-            user = User(**kwargs)
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            is_new = True
+            new_user = User(**kwargs)
+            db.add(new_user)
+            # MEH-3883 audit: a parallel signup with this email (or a second
+            # tab of this step) may have committed first; its row takes the
+            # takeover guard below instead of a 500.
+            user = commit_new_oauth_user(db, email, getattr(User, sub_field), oauth_sub)
+            if user is None:
+                db.refresh(new_user)
+                user, is_new = new_user, True
+            else:
+                drop_orphan_avatar(kwargs.get("avatar_url"), db)
+        # Email registered via password or the *other* OAuth provider.
+        # Refuse silent link — same rule as /auth/google and /auth/apple.
+        # MEH-3272: compare the provider id itself (MEH-3104 fixed the
+        # two siblings). `if not getattr(...)` let an account linked to a
+        # DIFFERENT Google/Apple identity through with a full session.
+        if not is_new and getattr(user, sub_field) != oauth_sub:
+            raise HTTPException(
+                status_code=409,
+                detail="מייל זה כבר רשום עם סיסמה. התחברו עם סיסמה במקום.",
+            )
 
     # MEH-669: admin accounts must never enter the producer signup flow,
     # even via the OAuth Step 0. Although this endpoint does not itself

@@ -18,6 +18,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProducersPage from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";
 import { QUEUES } from "@/app/[locale]/admin/queues";
 
@@ -54,7 +55,7 @@ beforeEach(() => {
 describe("MEH-3818 — /admin/producers", () => {
   it("shows the skeleton, not an empty table, until the list answers", async () => {
     api.get.mockImplementation((url) => (url === "/admin/producers" ? held() : Promise.resolve({ data: [] })));
-    render(intl(<ProducersPage />));
+    render(intl(<ProducersPage />), { wrapper: FreshSwr });
     await act(async () => {});
     expect(screen.queryByText(EMPTY)).toBeNull();
     expect(screen.queryByTestId("admin-freshness-stale-toggle")).toBeNull();
@@ -68,7 +69,7 @@ describe("MEH-3818 — /admin/producers", () => {
     api.get.mockImplementation((url) =>
       url === "/admin/producers" ? Promise.reject(new Error("down")) : Promise.resolve({ data: [] }),
     );
-    render(intl(<ProducersPage />));
+    render(intl(<ProducersPage />), { wrapper: FreshSwr });
     expect(await screen.findByTestId("admin-freshness-stale-toggle")).toBeInTheDocument();
     expect(screen.queryByText(EMPTY)).toBeNull();
   });
@@ -90,7 +91,9 @@ describe("MEH-3818 — the phone nav strip", () => {
     const links = stripLinks();
     expect(links).toContain("/admin/kashrut");
     expect(links).not.toContain("/admin/category-requests");
-    expect(links).toContain("/admin/settings");
+    // Design pass 10/12: «עוד» screens (settings…) left the strip for its «עוד»
+    // panel; reports is the last inline tab, drawn only with the queues.
+    expect(links).toContain("/admin/producers");
     expect(placeholder()).toBeNull();
   });
 
@@ -99,14 +102,14 @@ describe("MEH-3818 — the phone nav strip", () => {
     api.get.mockImplementation(() => Promise.reject(new Error("down")));
     render(intl(<AdminLayout><div /></AdminLayout>));
     expect(await screen.findByTestId("admin-mobile-logout")).toBeInTheDocument();
-    expect(stripLinks()).toContain("/admin/settings");
+    expect(stripLinks()).toContain("/admin/reports");
   });
 
   it("keeps its tabs while a refetch after a failure is in flight", async () => {
     api.get.mockImplementation(() => Promise.reject(new Error("down")));
     const { rerender } = render(intl(<AdminLayout><div /></AdminLayout>));
     await act(async () => {});
-    expect(stripLinks()).toContain("/admin/settings");
+    expect(stripLinks()).toContain("/admin/reports");
 
     api.get.mockImplementation(() => held());
     nav.pathname = "/admin/settings";
@@ -127,7 +130,7 @@ describe("MEH-3818 — the phone nav strip", () => {
       await act(async () => { vi.advanceTimersByTime(2499); });
       expect(stripLinks()).toEqual([]);
       await act(async () => { vi.advanceTimersByTime(1); });
-      expect(stripLinks()).toContain("/admin/settings");
+      expect(stripLinks()).toContain("/admin/reports");
     } finally {
       vi.useRealTimers();
     }

@@ -1,0 +1,172 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   admin/videos/page
+ * Purpose:  The video review queue (MEH-339): each business's new link beside
+ *           the one on its page now, a player to check it plays, a short
+ *           checklist, approve or reject with a reason.
+ * Touches:  GET /admin/videos/pending; POST /admin/producers/{id}/video/approve
+ *           and /reject. A YouTube video plays here from youtube-nocookie;
+ *           Instagram and Facebook open in a new tab.
+ * Does NOT: set a video directly (PUT /admin/producers/{id}/video, from the
+ *           business's edit page — not wired yet), or check liveness (phase 2, not built).
+ * Related:  app/[locale]/admin/name-change-requests/page.js (the queue idiom),
+ *           backend/app/routers/producer_video.py.
+ * History:  MEH-339 (creation, 04/12/2026).
+ */
+
+import { useState } from "react";
+import { useTranslations, useLocale } from "next-intl";
+import { formatEventDate } from "@/lib/format-date";
+import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
+import { PendingVideosSchema } from "@/lib/api-responses";
+import { showToast } from "@/lib/toast";
+import { detailToMessage } from "@/lib/errors";
+import { SkeletonList } from "@/components/Skeleton";
+import Button from "@/components/ui/Button";
+import Textarea from "@/components/ui/Textarea";
+import { youtubeEmbedSrc } from "@/components/VideoChip";
+import PageTitle from "@/components/ui/PageTitle";
+
+/** @param {any} data */
+function parseQueue(data) {
+  const parsed = PendingVideosSchema.safeParse(data);
+  return parsed.success ? parsed.data : [];
+}
+
+/** @param {{ video: any, title: string }} props */
+function VideoPreview({ video, title }) {
+  if (video.plays_in_page) {
+    return (
+      <div className="aspect-video w-full max-w-md bg-black rounded-md overflow-hidden">
+        <iframe
+          src={youtubeEmbedSrc(video.id, { autoplay: false })}
+          title={title}
+          className="w-full h-full"
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line design-system/no-html-anchor -- the business's Instagram / Facebook video, outside the site
+    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline break-all text-sm">
+      {video.url}
+    </a>
+  );
+}
+
+/** @param {{ row: any, onDone: (id: string) => void }} props */
+function VideoRow({ row, onDone }) {
+  const t = useTranslations("admin.videos");
+  const locale = useLocale();
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  /** @param {"approve" | "reject"} action */
+  const act = async (action) => {
+    setBusy(true);
+    try {
+      // MEH-4251: name the video that was reviewed; the server answers 409
+      // if the business swapped the link meanwhile.
+      const reviewed = { provider: row.pending.provider, id: row.pending.id };
+      await (action === "approve"
+        ? api.post(`/admin/producers/${row.producer_id}/video/approve`, reviewed)
+        : api.post(`/admin/producers/${row.producer_id}/video/reject`, { ...reviewed, reason: reason.trim() }));
+      showToast.success(action === "approve" ? t("approved_toast") : t("rejected_toast"));
+      onDone(row.producer_id);
+    } catch (error_) {
+      showToast.error(detailToMessage(error_?.response?.data?.detail) || t("update_error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="bg-surface border border-border rounded-md p-5 space-y-4" data-testid="video-queue-row">
+      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+        <p className="font-bold">{row.producer_name}</p>
+        {row.pending_at && <span className="text-xs text-fg-muted">{formatEventDate(row.pending_at, locale)}</span>}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-fg-muted">{t("new_label")}</p>
+          <VideoPreview video={row.pending} title={t("player_title", { name: row.producer_name })} />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-fg-muted">{t("live_label")}</p>
+          {row.live ? (
+            // eslint-disable-next-line design-system/no-html-anchor -- the video on the page now, outside the site
+            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline break-all text-sm">
+              {row.live.url}
+            </a>
+          ) : (
+            <p className="text-sm text-fg-muted">{t("no_live")}</p>
+          )}
+        </div>
+      </div>
+      <ul className="text-sm list-disc ps-5 space-y-0.5" data-testid="video-checklist">
+        <li>{t("check_owner")}</li>
+        <li>{t("check_people")}</li>
+        <li>{t("check_plays")}</li>
+      </ul>
+      <Textarea
+        label={t("reason_label")}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        rows={2}
+        maxLength={300}
+      />
+      <div className="flex gap-3 flex-wrap">
+        <Button size="sm" onClick={() => act("approve")} disabled={busy} data-testid="video-approve">
+          {t("approve")}
+        </Button>
+        <Button
+          size="sm"
+          variant="outlined"
+          onClick={() => act("reject")}
+          disabled={busy || reason.trim().length < 3}
+          data-testid="video-reject"
+        >
+          {t("reject")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminVideosPage() {
+  const t = useTranslations("admin.videos");
+  const tc = useTranslations("admin");
+  const { data, isLoading, error, mutate } = useUserApi("/admin/videos/pending", { transform: parseQueue, view: "admin-video-queue" });
+  const rows = data ?? [];
+
+  if (isLoading) return <SkeletonList count={3} label={tc("common.loading_f")} />;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <PageTitle kind="tool">{t("title")}</PageTitle>
+        <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>
+      </div>
+      {error && <p className="text-sm text-error">{t("load_error")}</p>}
+      {!error && rows.length === 0 && (
+        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="video-queue-empty">
+          {t("empty")}
+        </div>
+      )}
+      {rows.map((row) => (
+        <VideoRow
+          key={row.producer_id}
+          row={row}
+          onDone={(id) => mutate(rows.filter((r) => r.producer_id !== id), { revalidate: false })}
+        />
+      ))}
+    </div>
+  );
+}

@@ -7,7 +7,8 @@
  *           this only decides WHICH tab the keystroke means.
  * Related:  frontend/components/Lightbox.jsx:58 (the house RTL arrow mapping
  *           this follows), frontend/app/[locale]/events/EventsClient.jsx,
- *           frontend/app/[locale]/settings/page.jsx (the two consumers).
+ *           frontend/components/ui/PillTabs.jsx (the two consumers; PillTabs
+ *           serves /settings and the orders page, MEH-4375).
  * History:  MEH-2199 (chunk 2 shipped it inline in EventsClient; chunk 3 lifted
  *           it here when /settings needed the identical behaviour).
  *

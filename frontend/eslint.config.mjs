@@ -150,6 +150,17 @@ export default [
           message:
             "The Israel day, read where it can reach the screen: a page cached before midnight hydrates after it with another day (React 418, MEH-3861). In a component, use useIsraelToday() from lib/use-israel-today.js and pass it on (eventWhen(date, today), matchesWhen(date, when, today)). In a click handler, an effect, or a part drawn only after a browser fetch it is safe: add eslint-disable-next-line no-restricted-syntax -- <where it runs>. A tripwire, not a proof: an alias or new Date() in render gets past it.",
         },
+        {
+          // MEH-4167: an Intl formatter built per call. Building one loads ICU
+          // data; on Safari it is several times slower than in Chrome
+          // (bugs.webkit.org 213454), and a list builds one per card per
+          // render: Back to /producers built 282 and held Safari's first frame.
+          // A module-scope constant is built once and is not flagged.
+          selector:
+            "NewExpression[callee.object.name='Intl']:not(Program > VariableDeclaration > VariableDeclarator > NewExpression):not(Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > NewExpression), CallExpression[callee.object.name='Intl'][callee.property.name=/^(DateTimeFormat|NumberFormat|Collator|ListFormat|RelativeTimeFormat|PluralRules)$/], CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length>0], CallExpression[callee.property.name='localeCompare'][arguments.length>1]",
+          message:
+            "An Intl formatter built on every call (toLocaleString(locale), localeCompare(b, locale) and new Intl.X build one each time). Use dateTimeFormat / numberFormat / listFormat / collator from lib/intl-cache.js, which build each one once (MEH-4167). A formatter kept in a module-scope constant is fine.",
+        },
       ],
     },
   },
@@ -168,7 +179,9 @@ export default [
       "max-depth": ["warn", 4],
       "max-statements": ["warn", 20],
       "id-length": ["warn", { min: 2, exceptions: ["i", "j", "x", "y", "_"] }],
-      "eqeqeq": ["warn", "always"],
+      // `x == null` (null or undefined) stays allowed, as in Airbnb and
+      // Standard; every other loose comparison is still flagged (Sapir 9/12).
+      "eqeqeq": ["warn", "always", { null: "ignore" }],
       "unicorn/prevent-abbreviations": "off",
       "unicorn/filename-case": "off",
       "unicorn/no-null": "off",
@@ -323,6 +336,36 @@ export default [
       // e2e/** is already covered by the config's global `ignores`.
     ],
     rules: { "i18next/no-literal-string": "off" },
+  },
+
+  {
+    // MEH-4277: the browser Sentry SDK (about 100KB) loads after the page. One
+    // static import of it from code that reaches the browser puts it back in
+    // every first load, so app code reports through lib/sentry-capture.js.
+    // Server-only files may import the SDK directly: they ship no browser bytes.
+    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    ignores: [
+      "lib/sentry-browser.js",
+      "lib/sentry-replay.js",     // loaded only by import() from sentry-browser.js, never on first load (MEH-4088)
+      "lib/ssr-entity-fetch.js",
+      "app/og/**",
+      "app/\\[locale\\]/\\[slug\\]/page.js",
+      "app/\\[locale\\]/organizers/\\[slug\\]/page.js",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@sentry/nextjs",
+              message:
+                "Import captureException / captureMessage / setTag from @/lib/sentry-capture: a static import of the SDK puts it back in every page's first load (MEH-4277). A server-only file goes in this block's ignores.",
+            },
+          ],
+        },
+      ],
+    },
   },
 
   // The MEH-1617 files are clean TODAY and must stay clean — error here so a

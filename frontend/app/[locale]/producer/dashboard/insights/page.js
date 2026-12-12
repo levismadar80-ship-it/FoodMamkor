@@ -30,28 +30,43 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import InfoTooltip from "@/components/InfoTooltip";
 import { SITE_URL } from "@/lib/env";
 import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
-import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
+import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
+import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
+import SearchTermsCard from "@/components/producer/SearchTermsCard";
+import SuggestionsCard from "@/components/producer/SuggestionsCard";
+import AiGapsCard from "@/components/producer/AiGapsCard";
+import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
+import PageHeader from "@/components/ui/PageHeader";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
+import { numberFormat } from "@/lib/intl-cache";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
   const t = useTranslations("dashboard.producer");
   const { user, loading: authLoading } = useAuth();
-  const [analytics, setAnalytics] = useState(null);
+  const isProducer = !authLoading && user?.role === "producer";
   // MEH-1777: a rejected analytics fetch used to leave `analytics` null
   // forever, and the loading gate below can't tell "still in flight" from
   // "failed" apart — so it rendered the loading string permanently, with no
-  // way out. analyticsError + analyticsAttempt is the same distinct-error +
-  // retry-counter shape dashboard/page.js already uses for this exact class.
-  const [analyticsError, setAnalyticsError] = useState(false);
+  // way out. A distinct error + a retry counter (the read is keyed on it, so
+  // a retry starts without the old error; lib/use-keyed-read.js).
   const [analyticsAttempt, setAnalyticsAttempt] = useState(0);
+  const analyticsRead = useKeyedRead(isProducer ? `${user.id}|${analyticsAttempt}` : null, () =>
+    api.get("/producers/me/analytics").then((r) => r.data),
+  );
+  const analytics = analyticsRead.data;
+  const analyticsError = Boolean(analyticsRead.error);
   // MEH-1101: the analytics payload has no approved/published flag — the
   // status signal comes from /producers/me (same source as the Overview's
   // isApproved, page.js). null = unknown → banner stays hidden (fail-quiet).
@@ -60,29 +75,17 @@ export default function ProducerDashboardInsightsPage() {
   // A rejected /producers/me fetch is left as this fail-quiet null on
   // purpose (MEH-1777 audit): it only hides the pre-publish banner below,
   // never blocks the page, so it does not get the same error+retry treatment.
-  const [profile, setProfile] = useState(null);
-  const [profileSettled, setProfileSettled] = useState(false);
+  // Read once per signed-in producer (an analytics retry does not re-read it).
+  const profileRead = useKeyedRead(isProducer ? String(user.id) : null, () =>
+    api.get("/producers/me").then((r) => r.data).catch(() => null),
+  );
+  const profile = profileRead.data;
+  const profileSettled = !profileRead.loading;
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    setAnalyticsError(false);
-    api
-      .get("/producers/me/analytics")
-      .then((r) => setAnalytics(r.data))
-      .catch(() => {
-        setAnalytics(null);
-        setAnalyticsError(true);
-      });
-    api
-      .get("/producers/me")
-      .then((r) => setProfile(r.data))
-      .catch(() => setProfile(null))
-      .finally(() => setProfileSettled(true));
-  }, [user, authLoading, router, analyticsAttempt]);
+    if (!user || user.role !== "producer") router.push("/login");
+  }, [user, authLoading, router]);
 
   if (authLoading || !user || user.role !== "producer") return null;
 
@@ -97,13 +100,12 @@ export default function ProducerDashboardInsightsPage() {
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.analytics")}</p>
-          <button
+          <Button variant="primary" size="sm"
             type="button"
             onClick={() => setAnalyticsAttempt((n) => n + 1)}
-            className="inline-block bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition"
           >
             {t("section_errors.retry_cta")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -124,7 +126,7 @@ export default function ProducerDashboardInsightsPage() {
       {/* MEH-2429: every other dashboard page has an h1; this one had none, so
           a screen reader landed on a page with no heading. The visible text is
           the existing nav label — no new copy. */}
-      <h1 className="font-headline-lg text-xl font-bold text-text mb-6">{t("nav.insights")}</h1>
+      <PageHeader title={t("nav.insights")} />
       {/* MEH-1101: pre-publish zero-state — all-zero KPIs read as failure
           without the context that data starts flowing after approval
           (Site Kit hasZeroData pattern). KPI cards still render below. */}
@@ -206,8 +208,13 @@ function DeepAnalyticsSection({ analytics, profile }) {
     coverage_requests = [],
     // MEH-2674: same defence for a pre-MEH-2673 payload.
     pickup_hosts = [],
-    // MEH-3331: absent on a pre-MEH-3331 payload → the line stays hidden.
-    share_visits,
+    // MEH-4609: absent on an older payload → the card stays hidden.
+    traffic_sources,
+    agent_appearances,
+    search_terms,
+    agent_gaps,
+    // Absent on an older payload → the line stays hidden.
+    group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
   } = analytics;
@@ -237,9 +244,12 @@ function DeepAnalyticsSection({ analytics, profile }) {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      {/* MEH-4467: the four numbers sit in ONE card, hairline-divided
+          (gap-px over the border colour), not four separate boxes. */}
+      <div className={METRIC_GROUP + " grid-cols-2 lg:grid-cols-4"} data-testid="insights-metrics">
         <WindowedMetricCard
           label={t("windowed.profile_views")}
+          corner={METRIC_CORNERS[0]}
           icon={Eye}
           windows={profile_views}
           previous={previous["profile_views"]}
@@ -248,6 +258,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         />
         <WindowedMetricCard
           label={t("windowed.search_appearances")}
+          corner={METRIC_CORNERS[1]}
           icon={MagnifyingGlass}
           windows={search_appearances}
           previous={previous["search_appearances"]}
@@ -260,6 +271,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
             profile/search tiles already use; no new component. */}
         <WindowedMetricCard
           label={t("windowed.whatsapp_clicks")}
+          corner={METRIC_CORNERS[2]}
           icon={ChatCircle}
           windows={whatsapp_clicks}
           previous={previous["whatsapp_clicks"]}
@@ -268,6 +280,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         />
         <WindowedMetricCard
           label={t("windowed.contact_clicks")}
+          corner={METRIC_CORNERS[3]}
           icon={Phone}
           windows={contact_clicks}
           previous={previous["contact_clicks"]}
@@ -275,14 +288,26 @@ function DeepAnalyticsSection({ analytics, profile }) {
           tooltip={t("windowed.contact_clicks_tooltip")}
         />
       </div>
-      {/* MEH-3331: visits from links she shared — 30 days, hidden at 0. */}
-      <ShareVisitsLine windows={share_visits} />
+      <GroupBuyJoinsLine joins={group_buy_joins_30d} />
       </div>
 
+      {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
+      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
+
+      {/* MEH-4609: where the visits came from, for the same period (30 days
+          under «הכל»: raw views are kept 90 days). Under the numbers, above
+          the audience cards. Holds the shared-links count ShareVisitsLine
+          used to show alone. */}
+      <TrafficSourcesCard sources={traffic_sources} period={period} />
+      <AiAppearancesCard appearances={agent_appearances} period={period} />
+      <AiGapsCard gaps={agent_gaps} opened={agent_appearances?.last_30d?.opened ?? 0} />
+      <SearchTermsCard terms={search_terms} />
+
       {/* Row 2: static cards (followers, reviews) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className={METRIC_GROUP + " grid-cols-2"} data-testid="insights-audience">
         <SimpleCard
           label={t("simple_cards.followers_label")}
+          corner="rounded-s-lg"
           icon={Leaf}
           value={follower_count}
           sub={t("simple_cards.followers_sub_template", { count: new_followers_this_week })}
@@ -296,14 +321,14 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 {/* MEH-2884 (audit item 9): «שתפו את העמוד» SHARES the page
                     (share sheet, else copy) — it used to navigate to it. */}
                 {shareUrl ? (
-                  <button
+                  <Pressable
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
                     className="text-primary underline underline-offset-2"
                   >
                     {t("simple_cards.followers_zero_share")}
-                  </button>
+                  </Pressable>
                 ) : (
                   t("simple_cards.followers_zero_share")
                 )}
@@ -314,19 +339,20 @@ function DeepAnalyticsSection({ analytics, profile }) {
           // the count AND the share action.
           action={
             follower_count > 0 && shareUrl ? (
-              <button
+              <Pressable
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 text-sm text-primary underline underline-offset-2"
+                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
               >
                 {tShare("trigger")}
-              </button>
+              </Pressable>
             ) : null
           }
         />
         <SimpleCard
           label={t("simple_cards.rating_label")}
+          corner="rounded-e-lg"
           icon={Star}
           value={average_rating ? average_rating.toFixed(1) : "—"}
           sub={t("simple_cards.rating_sub_template", { count: total_reviews })}
@@ -343,7 +369,21 @@ function DeepAnalyticsSection({ analytics, profile }) {
           <ViewsLineChart data={views_by_day} />
         </div>
         <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">{t("top_cities_title")}</h2>
+          <h2 className="font-headline-md text-lg font-bold mb-3">
+            {t("top_cities_title")}
+            {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
+                account city (producer_me_analytics.py top_cities), so the
+                numbers are lower than the views; say so where it is read. */}
+            <InfoTooltip
+              label={t("top_cities_tooltip_title")}
+              content={
+                <>
+                  <span className="block font-bold">{t("top_cities_tooltip_title")}</span>
+                  <span className="block">{t("top_cities_tooltip")}</span>
+                </>
+              }
+            />
+          </h2>
           <TopCitiesBarChart data={top_cities} />
         </div>
       </div>
@@ -391,13 +431,13 @@ function PickupHostsCard({ data }) {
             className="text-sm text-text flex flex-wrap items-baseline gap-x-2"
             data-testid="pickup-host-row"
           >
-            <a
+            <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
               className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
             >
               {row.email}
-            </a>
+            </ExternalLink>
             <span className="text-fg-muted">·</span>
             <span>{row.city}</span>
           </li>
@@ -446,23 +486,38 @@ function CoverageRequestsCard({ data }) {
   );
 }
 
-function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period }) {
+// Outer corners per cell: 2×2 on a phone, one row from lg.
+const METRIC_CORNERS = [
+  "rounded-ss-lg lg:rounded-es-lg",
+  "rounded-se-lg lg:rounded-se-none",
+  "rounded-es-lg lg:rounded-es-none",
+  "rounded-ee-lg lg:rounded-se-lg",
+];
+
+// One card holding several numbers: the 1px gap shows the border colour
+// between the cells, so they read as one block with hairline dividers.
+// No overflow-hidden: InfoTooltip's bubble is absolute inside the cell and
+// would be clipped. Each cell rounds its own outer corners instead.
+const METRIC_GROUP = "grid gap-px rounded-lg border border-border bg-border";
+const METRIC_CELL = "bg-surface p-4 md:p-5";
+
+function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, period, corner }) {
   const locale = useLocale();
   return (
-    <div className="bg-surface border border-border rounded-lg p-5" data-testid="windowed-card">
-      <div className="flex items-center justify-between mb-3">
-        <Icon size={24} className="text-primary" aria-hidden="true" />
-      </div>
-      <p className="text-sm text-fg-muted mb-2">
-        {label}
-        {tooltip && <InfoTooltip content={tooltip} />}
+    <div className={`${METRIC_CELL} ${corner}`} data-testid="windowed-card">
+      <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
+        <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+        <span>
+          {label}
+          {tooltip && <InfoTooltip content={tooltip} />}
+        </span>
       </p>
       {/* MEH-2570: one full number for the chosen period. Full, not compact
           (1,834, not 1.8K): with one value per card there is room at every
           breakpoint, which is what MEH-1433's compact notation was working
           around when three values shared the row. */}
-      <p className="font-headline-lg text-4xl font-bold text-primary tabular-nums" data-testid="windowed-value">
-        {new Intl.NumberFormat(locale).format(windows?.[period] ?? 0)}
+      <p className="font-headline-lg text-3xl font-bold text-primary tabular-nums" data-testid="windowed-value">
+        {numberFormat(locale).format(windows?.[period] ?? 0)}
       </p>
       <PeriodChange current={windows?.[period]} previous={previous} period={period} />
     </div>
@@ -470,21 +525,21 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
 }
 
 /**
- * @param {{ label: string, icon: import("react").ElementType, value: import("react").ReactNode, sub: import("react").ReactNode, empty?: import("react").ReactNode, action?: import("react").ReactNode }} props
+ * @param {{ label: string, icon: import("react").ElementType, value: import("react").ReactNode, sub: import("react").ReactNode, empty?: import("react").ReactNode, corner: string, action?: import("react").ReactNode }} props
  */
-function SimpleCard({ label, icon: Icon, value, sub, empty, action = null }) {
+function SimpleCard({ label, icon: Icon, value, sub, empty, corner, action = null }) {
   return (
-    <div className="bg-surface border border-border rounded-lg p-5">
-      <div className="flex items-center justify-between mb-3">
-        <Icon size={24} className="text-primary" aria-hidden="true" />
-      </div>
-      <p className="text-sm text-fg-muted mb-2">{label}</p>
+    <div className={`${METRIC_CELL} ${corner}`}>
+      <p className="flex items-start gap-1.5 text-sm text-fg-muted mb-2">
+        <Icon size={18} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
+        <span>{label}</span>
+      </p>
       {empty ? (
         // MEH-1101: zero-state replacement — CTA line instead of value + sub.
         empty
       ) : (
         <>
-          <p className="font-headline-lg text-4xl font-bold text-primary">{value}</p>
+          <p className="font-headline-lg text-3xl font-bold text-primary">{value}</p>
           <p className="text-xs text-fg-muted mt-1">{sub}</p>
         </>
       )}

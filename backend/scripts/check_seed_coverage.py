@@ -360,7 +360,11 @@ EXEMPT_TABLES = {
     # unrolled day beneath it, for every producer, permanently. The seed writes
     # only at or below the watermark for that reason.
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
+    "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
+    "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
+    "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
+    "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",
     "favorites": f"consumer action — item 11; {_SEEDED_MAY_BE_EMPTY}",
     # MEH-3592: a row exists only once a group buy is full and a signed-in
     # visitor asks to wait; the demo group is never full.
@@ -386,6 +390,7 @@ EXEMPT_TABLES = {
     "inbound_messages": "messaging runtime",
     "outbound_messages": "messaging runtime",
     "newsletter_subscribers": "runtime opt-ins",
+    "holiday_campaigns": "MEH-4210 holiday email campaigns — created and approved by an admin at runtime; a seeded row could be approved and mailed to real subscribers",
     "phone_otp_tokens": "short-lived auth tokens (MEH-51)",
     "user_phone_otp_tokens": "short-lived user phone-verification codes (MEH-3301)",
     "static_pages": "CMS content, seeded separately when it exists",
@@ -394,6 +399,7 @@ EXEMPT_TABLES = {
     # MEH-3180: a business with no row is in the launch state (every tool
     # open), and nothing writes a row until billing starts.
     "business_billing": "MEH-3180 billing state per business — no row means the launch state; a row is written only once billing starts, so a full seed leaves it empty",
+    "review_photos": "MEH-3034 a customer's own photo on a review, uploaded at runtime; a seeded row would show a photo no customer sent",
     "rescue_reviews": "MEH-2644 rescue-bags pilot — written only after a handed order, runtime only",
     "rescue_typical_items": "MEH-2644 rescue-bags pilot — child rows of rescue_offers, runtime only",
     # MEH-3218 on-site ordering — dark behind product_orders_enabled; a seed
@@ -404,15 +410,23 @@ EXEMPT_TABLES = {
     "product_order_items": "MEH-3218 on-site ordering — lines of a visitor's order, runtime only",
     "product_order_events": "MEH-3218 on-site ordering — status log of an order, runtime only",
     "product_order_phone_codes": "MEH-3263 on-site ordering — one-time phone codes, ten minutes each, runtime only",
+    "product_tags": "MEH-4237 who set each diet tag — written by the owner's product save and the migration backfill; nothing reads it yet (part A)",
+    "product_option_groups": "MEH-4572 add-on and removal groups — a business's own list, set by an owner at runtime in the order settings; a demo dish with none orders as before",
+    "product_option_links": "MEH-4572 which dish shows which add-on group — child rows of product_option_groups, set by an owner at runtime",
     "product_variants": "MEH-3617 sizes or flavours — optional per product, set by an owner at runtime; a demo product with none reads as before",
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
+    "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",
+    "product_order_destination_deliveries": "MEH-4424 copies of an order owed to a destination, written at runtime only (same as product_order_notifications)",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
     "product_order_repeats": "MEH-3933 weekly repeat orders — written only when a signed-in buyer asks for a repeat; a seeded row would make the hourly job place real orders",
+    "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",
     "producer_customer_notes": "MEH-4038 a business's private notes on its customers — written only by an owner at runtime, about a customer who ordered through the site; the demo seed has no orders",
     "producer_staff": "MEH-3526 order staff — written only when an owner invites by email; a seeded invite would be a live token, and a seeded member would give a demo account access to another business's orders",
     "email_outbox": "MEH-3535 durable email queue — an email the site owes, written at runtime only; a seed row would be sent to a real address by the dispatcher",
+    "oauth_grants": "owner MCP connections of an AI app — created only when an owner approves on the consent page; tokens are stored as hashes, so a seeded row could never be used",
     "share_links": "MEH-3896 short preview / claim links — minted only by an admin button at runtime, and a code is never stored, so a seeded row could not be opened",
     "email_events": "MEH-3839 delivery events — written only by the signed Resend webhook at runtime; nothing for a seed to show",
+    "holiday_hours_reminders": "MEH-4568 pre-holiday hours reminder — one row per business per holiday season, written only by the reminder job when it sends and by the owner's answer on the signed link; a seeded row would mark a demo business as already reminded",
     "delivery_waitlist": "MEH-2618 «תודיעו לי כשתגיעו» entries — written only by a visitor's own form submit, like favorites clicks; the demo seed has no visitors",
     # `cities` is EMPTY after a full local seed — measured, not assumed. It is
     # owned by backend/scripts/seed_cities.py, not by seed_data.py, so it is
@@ -421,6 +435,9 @@ EXEMPT_TABLES = {
     # one, so it is out of this gate's reach (see the scope limit above).
     "cities": "owned by seed_cities.py, not the demo seed — see MEH-1349",
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
+    "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",
+    "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",
+    "social_posts": "MEH-3325 brand-post queue — a row is written only when a consenting business is approved; no screen reads it until MEH-3327 adds the admin queue, which seeds its own row",
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
 }
 
@@ -430,7 +447,7 @@ def _classification_drift() -> list[str]:
 
     This is the half that makes a NEW model red the PR: adding a table without
     deciding whether the demo seeds it lands here, exactly as a new table
-    without an EXPECTED_TABLES bump reds the schema gate.
+    without a revision reds the schema-tables gate (scripts/ci/schema_tables.py).
     """
     classified = {s["table"] for s in SEEDED_SURFACES} | set(EXEMPT_TABLES)
     return sorted(set(Base.metadata.tables) - classified)

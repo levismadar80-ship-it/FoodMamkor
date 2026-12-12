@@ -9,6 +9,7 @@ every name is still importable from app.models.models.
 """
 
 import uuid
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -124,6 +126,22 @@ class Product(Base):
     no_allergens = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-4254: «על האריזה: בהשגחת X» — the supervising body as PRINTED on the
+    # package, and the owner's photo of that stamp. A product fact, never the
+    # business's kashrut badge (ADR-022) and never the word «כשר» on the page.
+    # Public only while packaging_stamp_status = 'approved' (admin, /admin/kashrut);
+    # NULL status = nothing submitted. Revision e5b7d9f1a3c6.
+    packaging_supervisor = Column(Text, nullable=True)
+    packaging_stamp_url = Column(Text, nullable=True)
+    packaging_stamp_status = Column(String(10), nullable=True)
+
+    @property
+    def public_packaging_stamp(self) -> Any:
+        """MEH-4254: the approved stamp for ProductOut, or None (schemas/packaging_stamp.py)."""
+        from app.schemas.packaging_stamp import public_packaging_stamp  # noqa: PLC0415 — models must not import schemas at load
+
+        return public_packaging_stamp(self)
+
     # MEH-3218: on-site ordering (parent MEH-3216). The PRICE stays where it
     # is: `price_min == price_max` is an exact price, a real range means the
     # final price is set at confirmation. No second price column, so one owner
@@ -152,6 +170,12 @@ class Product(Base):
     # day is at least today + lead_days. NULL = no product rule (the
     # business's lead_time_hours still applies). services/product_lead_days.py.
     lead_days = Column(SmallInteger, nullable=True)
+    # MEH-3962: what one unit costs the business (materials and packaging, and
+    # her own work), agorot, the calculator's split. NULL = not entered; no
+    # «נשאר לכם» on an order with such a product. Owner-only (OwnerProductOut).
+    # CHECK 0..1,000,000 in revision c6d3c555b20c.
+    cost_materials_agorot = Column(Integer, nullable=True)
+    cost_labour_agorot = Column(Integer, nullable=True)
     # MEH-2312: an imported product lands as a draft. A draft is invisible to
     # every public read (producer page, search, sitemap, counts) until an
     # admin approves it. Owner-created products never set it.
@@ -174,6 +198,23 @@ class Product(Base):
         nullable=True,
         index=True,
     )
+    # MEH-4422 (ADR-044 §7): where a synced product came from. All NULL for a
+    # product the owner typed. SET NULL: disconnecting a source never takes a
+    # product with it; the product simply stops syncing.
+    connection_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("catalog_connections.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # The item's id in the source (a SKU, a row id); unique per connection.
+    external_id = Column(String(200), nullable=True)
+    # sha256 of the source item as last applied: an unchanged item is skipped.
+    source_hash = Column(String(64), nullable=True)
+    # Fields the owner edited on the site after a sync; a sync never overwrites
+    # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
+    owner_edited_fields: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    # Last time the source still listed this item; missing → out of stock.
+    source_seen_at = Column(DateTime(timezone=True), nullable=True)
 
     # MEH-2137: the other half of the same disambiguation — see the comment on
     # Producer.products. Without it this side raises the same error.
@@ -185,6 +226,23 @@ class Product(Base):
     source_producer = relationship(
         "Producer", foreign_keys="Product.source_producer_id", lazy="selectin"
     )
+    # MEH-4572: the business's add-on groups this dish uses («רטבים», «בלי…»),
+    # in the order the buyer sees them. A group belongs to the business and
+    # is shared by every dish that links it (services/product_options.py).
+    option_links = relationship(
+        "ProductOptionLink",
+        order_by="ProductOptionLink.position",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def option_groups(self) -> list[dict[str, Any]]:
+        """The groups as a dish shows them (ProductOut reads this)."""
+        from app.services.product_options import dish_groups  # cycle: it imports models
+
+        return dish_groups(self)
+
     # MEH-3617: sizes or flavours, each with its own optional price. Empty =
     # the product as before. selectin: the business page reads every
     # product's variants, so one IN query, not one query per product.
@@ -195,6 +253,14 @@ class Product(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
         lazy="selectin",
+    )
+    # MEH-4237: one row per diet tag, with who set it (app/diet_tags.py).
+    # Lazy on purpose: nothing reads tags yet, so listings must not pay an
+    # extra IN query per page; services/product_tags.py loads it on save.
+    tags = relationship(
+        "ProductTag",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
     # MEH-588: M2M back-ref so a Product can list the producer's recipes
     # that promote it. `secondary` points to the link Table defined in models/recipes.py.
@@ -215,8 +281,17 @@ class Product(Base):
     # marked ONLY low-carb falls outside the partial index and the ?low_carb
     # EXISTS subquery seq-scans products.
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_products_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         CheckConstraint(
-            "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')",
+            "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', "
+            "'jar', 'liter', 'tray', 'pan', 'loaf', 'person')",
             name="products_price_unit_check",
         ),
         CheckConstraint(
@@ -230,6 +305,29 @@ class Product(Base):
         CheckConstraint(
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
+        ),
+        # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
+        CheckConstraint(
+            "cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000",
+            name="products_cost_materials_agorot_check",
+        ),
+        CheckConstraint(
+            "cost_labour_agorot >= 0 AND cost_labour_agorot <= 1000000",
+            name="products_cost_labour_agorot_check",
+        ),
+        CheckConstraint(
+            "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
+            name="products_packaging_stamp_status_check",
+        ),
+        # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
+        Index(
+            "uq_products_connection_external",
+            "connection_id",
+            "external_id",
+            unique=True,
+            postgresql_where=text(
+                "connection_id IS NOT NULL AND external_id IS NOT NULL"
+            ),
         ),
         Index(
             "idx_products_dietary",
@@ -266,6 +364,15 @@ class ProductVariant(Base):
             name="product_variants_daily_limit_check",
         ),
         Index("ix_product_variants_product_id", "product_id"),
+        # MEH-4422: a synced variant's id in its source (ADR-044 §7,
+        # variant_external_id in docs/api/catalog-v1.openapi.yaml).
+        Index(
+            "uq_product_variants_external",
+            "product_id",
+            "external_id",
+            unique=True,
+            postgresql_where=text("external_id IS NOT NULL"),
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -283,8 +390,142 @@ class ProductVariant(Base):
     # Daily stock of this size or flavour alone; NULL = only the product's
     # own limit (if any) applies. services/product_daily_stock.py.
     daily_limit = Column(SmallInteger, nullable=True)
+    # MEH-4422: the variant's id in the catalog source; NULL = not synced.
+    external_id = Column(String(200), nullable=True)
 
     product = relationship("Product", back_populates="variants")
+
+
+# MEH-4572: the caps are in app/limits.py (MAX_OPTION_GROUPS_PER_BUSINESS)
+# and app/schemas/product_options.py (options per group, groups per dish).
+OPTION_NAME_MAX = 40
+
+
+class ProductOptionGroup(Base):
+    """One group of add-ons or removals a business offers («רטבים», «בלי…»).
+
+    It belongs to the business, not to a dish: every dish that links it
+    (ProductOptionLink) shows the same options, so «אזל» on one option is
+    marked once. `options` is the ordered list services/product_options.py
+    reads: each {id, name, price_agorot, in_stock, is_default, size_prices},
+    where size_prices maps a variant name to that size's price.
+    """
+
+    __tablename__ = "product_option_groups"
+    __table_args__ = (
+        CheckConstraint(
+            "min_select >= 0 AND max_select >= 1 AND min_select <= max_select",
+            name="product_option_groups_range_check",
+        ),
+        CheckConstraint(
+            "max_per_option >= 1", name="product_option_groups_per_option_check"
+        ),
+        Index("ix_product_option_groups_producer_id", "producer_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name = Column(String(OPTION_NAME_MAX), nullable=False)
+    min_select = Column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    max_select = Column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
+    # How many of ONE option a buyer may take («פעמיים גבינה»); 1 = once.
+    max_per_option = Column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
+    options = Column(JSONB, nullable=False)
+    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    links = relationship(
+        "ProductOptionLink", back_populates="group", cascade="all, delete-orphan"
+    )
+
+
+class ProductOptionLink(Base):
+    """A dish uses a group, at a place in its list."""
+
+    __tablename__ = "product_option_links"
+    __table_args__ = (Index("ix_product_option_links_group_id", "group_id"),)
+
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    group_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("product_option_groups.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    # MEH-4460 base rule (train 10).
+    created_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
+
+    group = relationship("ProductOptionGroup", back_populates="links", lazy="selectin")
+
+
+class ProductTag(Base):
+    """MEH-4237 §6: a diet tag on a product, and who set it.
+
+    `code` is one of app/diet_tags.py DIET_TAGS. No CHECK on it, so a new tag
+    is a line of code, not a migration; the write path only writes codes from
+    the registry. `source` is a CHECK (TAG_SOURCES): who may set what is the
+    point of the table. Part A: written next to the products.is_* ticks,
+    read by nothing yet.
+    """
+
+    __tablename__ = "product_tags"
+    __table_args__ = (
+        UniqueConstraint("product_id", "code", name="uq_product_tags_product_code"),
+        CheckConstraint(
+            "source IN ('owner', 'team', 'suggested', 'unknown')",
+            name="product_tags_source_check",
+        ),
+        Index("ix_product_tags_code", "code"),
+        Index("ix_product_tags_confirmed_by", "confirmed_by"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    code = Column(Text, nullable=False)
+    source = Column(Text, nullable=False)
+    confirmed_by = Column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("now()"),
+    )
 
 
 class DeliveryArea(Base):
@@ -393,6 +634,10 @@ class ProducerLocation(Base):
     # the address, not on a bag or an order, so every pickup here reads one
     # text. NULL = none; the schema stores "" as NULL.
     pickup_note = Column(Text, nullable=True)
+    # MEH-4478: what a visitor finds here (seating, takeaway, accessibility…),
+    # declared by the business. Closed list app.constants.PLACE_FEATURES,
+    # enforced by the schema. NULL / [] = nothing declared.
+    place_features: Column[list[str]] = Column(ARRAY(String(30)), nullable=True)
     # MEH-3703: the weekly surprise-bag routine at this point — weekdays,
     # window, qty, price, paused, skipped dates. Its shape is
     # schemas/rescue_schedule.py RescueScheduleStored; services/rescue_schedule.py publishes

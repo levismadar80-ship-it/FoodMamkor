@@ -50,6 +50,11 @@ from app.services.producer_queries import (
     haversine_min_km,
     weighted_rating_expr,
 )
+from app.services.store_condition import on_site_condition as _on_site_condition
+from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
+from app.services.listing_extra_filters import apply_extra_filters
+from app.services.list_changes import apply_time_window
+from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.utils.hebrew_search import layout_alternative, token_patterns
@@ -245,10 +250,51 @@ _SCOPE_COLUMN_FOR_AXIS: dict[str, str] = {
 # — `gluten_free` / `lactose_free` carry `*_facility`, which the card (§6.3)
 # rules a question about the production site and not the catalog, so there is
 # no "100% gluten free" axis to add here later by analogy.
-_SCOPE_ALL_FILTERS: list[tuple[str, str]] = [
-    ("vegan_all", "vegan_scope"),
-    ("vegetarian_all", "vegetarian_scope"),
+# Each axis lists every declaration that satisfies it: 100% vegan is 100%
+# vegetarian (Sapir 08/12/2026, MEH-4459), never the reverse.
+_SCOPE_ALL_FILTERS: list[tuple[str, tuple[str, ...]]] = [
+    ("vegan_all", ("vegan_scope",)),
+    ("vegetarian_all", ("vegetarian_scope", "vegan_scope")),
 ]
+
+
+def product_diet_condition(key: str) -> ColumnElement[bool]:
+    """MEH-4342 — one product carries the diet axis `key`.
+
+    `vegetarian` is the two-column OR (MEH-1438: a vegan product is
+    vegetarian by definition); every other key is its _DIETARY_FILTERS column.
+    """
+    if key == "vegetarian":
+        return or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
+    column: Any = getattr(Product, dict(_DIETARY_FILTERS)[key])
+    return column.is_(True)  # type: ignore[no-any-return]
+
+
+def diet_axis_condition(key: str) -> ColumnElement[bool]:
+    """The `?<key>=true` condition on Producer for one diet axis.
+
+    The one owner of it (MEH-4342): the listing filters below and the search
+    words of services/natural_search.py both read it, so «טבעוני» typed in the
+    box and the «טבעוני» chip can never disagree.
+    """
+    cond = Producer.products.any(product_diet_condition(key))
+    if key == "vegetarian":
+        # MEH-1508 chunk 3א, same widening as the vegan axis. A business that
+        # declared everything vegan is vegetarian too, the same inference the
+        # product level makes (MEH-1438). Sapir's ruling 08/12/2026 (MEH-4459)
+        # closed the open question this branch used to pin.
+        return or_(
+            cond,
+            Producer.vegetarian_scope == "all",
+            Producer.vegan_scope == "all",
+        )
+    # MEH-1508 chunk 3א — the business-level declaration counts too, on the
+    # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS for why that is only
+    # `vegan`, and why the facility axes are excluded rather than forgotten.
+    scope_col = _SCOPE_COLUMN_FOR_AXIS.get(key)
+    if scope_col is not None:
+        cond = or_(cond, getattr(Producer, scope_col) == "all")
+    return cond
 
 
 def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 added near_city
@@ -613,17 +659,16 @@ def site_orders_condition() -> ColumnElement[bool]:
     SQL twin of product_order_menu.takes_orders, the answer the business page
     uses to offer «הוספה»: a live business (is_business: approved, kind
     'producer', not a test row) whose order settings are switched on and carry
-    a business number, and with at least one product the order menu lists
-    (follow-up 29/11). With the site flag off (PRODUCT_ORDERS_ENABLED, its
-    default) no business takes orders, so the filter matches none.
+    a business number, with one product the order menu lists (29/11) and a
+    way to hand it over (MEH-4561). With the site flag off
+    (PRODUCT_ORDERS_ENABLED, its default) the filter matches none.
 
-    Python twin: product_order_menu.attach_takes_site_orders_list, held
-    together by tests/test_meh4000_site_orders_filter.py.
+    Python twin: attach_takes_site_orders_list (test_meh4000_site_orders_filter).
     """
     if not getattr(settings, "product_orders_enabled", False):
         return false()
     # Imported here: product_order_menu → indexnow → this module at import time.
-    from app.services.product_order_menu import menu_product_clause  # noqa: PLC0415
+    from app.services import product_order_menu as menu  # noqa: PLC0415
 
     takes = (
         select(ProducerOrderSettings.producer_id)
@@ -632,18 +677,19 @@ def site_orders_condition() -> ColumnElement[bool]:
             ProducerOrderSettings.enabled.is_(True),
             ProducerOrderSettings.business_id_number.isnot(None),
             ProducerOrderSettings.business_id_number != "",
-            # Follow-up 29/11: and one product the order menu lists, with the
-            # licence of this same settings row (menu_product_clause).
+            # 29/11: and one product the menu lists, under this row's licence.
             select(Product.id)
             .where(
                 Product.producer_id == ProducerOrderSettings.producer_id,
-                menu_product_clause(ProducerOrderSettings.alcohol_licensed),
+                menu.menu_product_clause(ProducerOrderSettings.alcohol_licensed),
             )
             .exists(),
+            menu.handover_clause(),  # MEH-4561: a way to hand the order over
         )
         .exists()
     )
-    return and_(is_business(), takes)
+    od = Producer.opening_date  # MEH-4571: no orders before opening_date
+    return and_(is_business(), or_(od.is_(None), od <= israel_today()), takes)
 
 
 def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[bool]:
@@ -652,41 +698,6 @@ def order_date_condition(db: Session, filters: dict[str, Any]) -> ColumnElement[
 
     ids = order_date_ids(db, filters)
     return Producer.id.in_(ids) if ids else false()
-
-
-def _on_site_condition() -> ColumnElement[bool]:
-    """MEH-2598 — "buy on site": a physical store with opening hours stated.
-
-    Mirrors frontend/lib/hours.js resolveStoreHours exactly — the primary
-    location's hours, else the legacy business-level Producer.opening_hours —
-    gated on has_physical_location, which is the same input the map card's
-    «קנייה במקום» tag reads. Blank-only text does not count: `~ '\\S'` is
-    "has a non-whitespace character", the SQL twin of JS `.trim()` truthiness.
-
-    Unscoped by city on purpose: a store is where it is, and the city axis
-    (Producer.city) is AND-ed separately in _apply_scalar_filters.
-
-    Python mirror: producer_queries.attach_badge_fields `sells_on_site`, held
-    together by test_fulfillment_flags_match_filter_membership.
-    """
-
-    def has_text(col: Any) -> ColumnElement[bool]:
-        return and_(col.isnot(None), col.op("~")(r"\S"))
-
-    return and_(
-        Producer.has_physical_location.is_(True),
-        # MEH-2447: the owner said «בתיאום מראש» — no walk-in, even with hours.
-        Producer.by_arrangement.is_(False),
-        or_(
-            Producer.locations.any(
-                and_(
-                    ProducerLocation.is_primary.is_(True),
-                    has_text(ProducerLocation.opening_hours),
-                )
-            ),
-            has_text(Producer.opening_hours),
-        ),
-    )
 
 
 # MEH-2036: the OR-list cap for ?delivery_days=. Unlike _MAX_DELIVERY_CITIES
@@ -930,23 +941,16 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # overlap migration backfilled `products.is_vegan = producers.vegan` so
     # the matched set is identical on day 1 (modulo producers who had the
     # flag set but zero products — they correctly drop out per MEH-293).
-    for key, prod_attr in _DIETARY_FILTERS:
+    for key, _prod_attr in _DIETARY_FILTERS:
         val = filters.get(key)
         if val is None:
             continue
-        prod_col = getattr(Product, prod_attr)
-        cond = Producer.products.any(prod_col.is_(True))
-        # MEH-1508 chunk 3א — the business-level declaration counts too, on the
-        # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS below for why that is
-        # only `vegan`, and why the facility axes are excluded rather than
-        # forgotten.
-        scope_col = _SCOPE_COLUMN_FOR_AXIS.get(key)
-        if scope_col is not None:
-            cond = or_(cond, getattr(Producer, scope_col) == "all")
+        cond = diet_axis_condition(key)
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
-    # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE.
+    # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE
+    # (for vegetarian_all, either declaration; see _SCOPE_ALL_FILTERS).
     #
     # Deliberately not folded into the loop above, and the difference is the
     # whole point of the axis: `?vegan=true` means "at least one vegan product
@@ -960,12 +964,11 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # complement is "every business that has not declared 100%", not "every
     # business that declared it is not 100%" — those differ, and the honest one
     # is the former: we have no signal for the latter.
-    for key, scope_attr in _SCOPE_ALL_FILTERS:
+    for key, scope_attrs in _SCOPE_ALL_FILTERS:
         val = filters.get(key)
         if val is None:
             continue
-        scope_col = getattr(Producer, scope_attr)
-        cond = scope_col == "all"
+        cond = or_(*(getattr(Producer, attr) == "all" for attr in scope_attrs))
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
@@ -976,19 +979,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # that table maps a single column — this is a two-column OR condition.
     vegetarian = filters.get("vegetarian")
     if vegetarian is not None:
-        veg_cond = or_(
-            Producer.products.any(
-                or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
-            ),
-            # MEH-1508 chunk 3א, same widening as the loop above. Note the
-            # asymmetry with the product-level rule one line up: a vegan
-            # PRODUCT implies vegetarian, but `vegan_scope='all'` is NOT read
-            # here. That is the card's spec, and extending it is a product call
-            # rather than a tidy-up — pinned by
-            # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
-            # so the asymmetry is a recorded decision, not an oversight.
-            Producer.vegetarian_scope == "all",
-        )
+        veg_cond = diet_axis_condition("vegetarian")
         q = q.filter(veg_cond if vegetarian else ~veg_cond)
         count_q = count_q.filter(veg_cond if vegetarian else ~veg_cond)
 
@@ -1017,6 +1008,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
+    q, count_q = apply_declared_filters(q, count_q, filters)  # MEH-4367, MEH-4368
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —
@@ -1128,7 +1120,15 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         # MEH-2602: with only the map's city filter active, a pickup point
         # counts when it is in that city — same reading as a delivery city.
         scope_cities = [filters["near_city"].strip()]
-    pickup_cond = _pickup_condition(scope_cities) if pickup_points else None
+    # MEH-4222 (Sapir 03/12): «איסוף עצמי» means "I go to them", so it also
+    # matches a walk-in store; the separate «חנות עם שעות פתיחה» chip left
+    # every surface. `?on_site=true` still answers for old shared links.
+    # The store arm follows the same city scope as the pickup rows
+    # (store_condition.walk_in_store_condition, review finding).
+    store_cond = walk_in_store_condition(scope_cities)
+    pickup_cond = (
+        or_(_pickup_condition(scope_cities), store_cond) if pickup_points else None
+    )
     # MEH-2598: a third peer of the service group, OR-ed like pickup.
     on_site_cond = _on_site_condition() if on_site else None
     service_conds = [
@@ -1411,9 +1411,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     canonical Hebrew day; explicit-row matching only), delivery_days (MEH-2036 —
     OR-list of the same vocabulary; WINS over delivery_day when both are
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
-    grass_fed,
-    gluten_free, vegan, vegetarian, lactose_free,
-    no_added_sugar, low_carb (MEH-1934), sort, search_q, limit, offset, exclude.
+    grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
+    low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
+    offset, exclude, ids (MEH-4369), created_before (MEH-2109), log_search (MEH-4562).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1449,8 +1449,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
         if filters.get("site_orders"):
             site_cond = site_orders_condition()
-            q = q.filter(site_cond)
-            count_q = count_q.filter(site_cond)
+            q, count_q = q.filter(site_cond), count_q.filter(site_cond)
         # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment
         # the rest of the request asked for (services/order_date_filter.py).
         if filters.get("order_date"):
@@ -1460,14 +1459,16 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         # (OR within the group, AND with every other filter).
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
         if offer_cond is not None:
-            q = q.filter(offer_cond)
-            count_q = count_q.filter(offer_cond)
+            q, count_q = q.filter(offer_cond), count_q.filter(offer_cond)
         q, count_q = _apply_search_filter(db, q, count_q, text, geo_search=geo_search)
 
+        q, count_q = apply_extra_filters(q, count_q, filters)  # MEH-4360, MEH-4369
         # MEH-102 — exclude a specific producer (used by similar-producers widget).
         if exclude is not None:
             q = q.filter(Producer.id != exclude)
             count_q = count_q.filter(Producer.id != exclude)
+        # MEH-2109: the cursor's snapshot (services/list_changes.py).
+        q, count_q = apply_time_window(q, count_q, filters)
         return q, count_q
 
     q, count_q = _queries(search_q)
@@ -1477,9 +1478,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     # MEH-3415 — nothing for the query as typed: re-read it on the other
     # keyboard layout ("sca" -> "דבש") and try once, with every other filter
     # unchanged. Only on a miss, so a real word with results is never rewritten.
-    # MEH-4095: dropping words is NOT done here — this list has no place to
-    # say «showing results for …», and a silent swap would misreport the page.
-    # Only the hero dropdown relaxes (routers/search.py), with its note.
+    # MEH-4095: dropping words is NOT done here (only routers/search.py).
+    # MEH-4562: spelling is corrected after this, in search_service.search_result.
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:
@@ -1487,8 +1487,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             alt_total = alt_count_q.scalar() or 0
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total
-    # Logged as typed, with the count actually served.
-    _log_search(db, search_q, total_count)
+    # Logged as typed; a spelling re-run passes log_search=False (MEH-4562).
+    if filters.get("log_search", True):
+        _log_search(db, search_q, total_count)
     results = _finalize_results(
         q,
         db,

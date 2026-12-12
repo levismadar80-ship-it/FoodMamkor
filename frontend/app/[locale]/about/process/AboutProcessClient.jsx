@@ -1,3 +1,4 @@
+// @ts-check
 /* eslint-disable max-lines, max-lines-per-function */
 "use client";
 
@@ -18,7 +19,6 @@ import {
   Path,
   PaperPlaneTilt,
   ChatsCircle,
-  MapPin,
   Storefront,
   SealCheck,
   User,
@@ -35,6 +35,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
 const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand");
@@ -48,7 +49,6 @@ const EXAMPLE_DATE = "5.6.2026";
 const STEPS = [
   { Icon: PaperPlaneTilt },
   { Icon: ChatsCircle },
-  { Icon: MapPin },
   { Icon: Storefront },
 ];
 const EVERYONE = [{ Icon: User }, { Icon: BookOpen }, { Icon: ChatCircleText }];
@@ -128,13 +128,13 @@ export default function AboutProcessClient() {
             <Path size={16} aria-hidden />
             {t("hero.eyebrow")}
           </span>
-          <h1 className="font-headline-display font-black text-text tracking-tight leading-[1.02] text-[clamp(32px,8vw,56px)] max-w-[15ch]">
+          <PageTitle kind="hero" className="max-w-[15ch]">
             {t.rich("hero.h1", {
               em: (chunks) => (
                 <em className="font-english italic font-semibold text-accent ms-[0.14em]">{chunks}</em>
               ),
             })}
-          </h1>
+          </PageTitle>
           <p className="mt-5 font-body-md text-lg md:text-xl text-text/90 leading-relaxed max-w-[44ch]">
             {t("hero.sub")}
           </p>
@@ -148,7 +148,7 @@ export default function AboutProcessClient() {
           <p data-testid="process-steps-lead" className="font-english italic text-xl text-fg-muted mb-8 max-w-[48ch]">
             {t("steps.lead")}
           </p>
-          <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <ol data-testid="process-steps" className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {STEPS.map(({ Icon }, i) => (
               // content-start (MEH-2833): the 4-up row stretches every <li> to the
               // tallest step; without it the stretch pads the seed row, and the
@@ -195,7 +195,7 @@ export default function AboutProcessClient() {
               </li>
             ))}
           </ol>
-          {/* badge aside — the optional מאומת step is explicitly separate from step 4 */}
+          {/* badge aside — the optional מאומת step is explicitly separate from the last step (step 3 since MEH-4321 dropped the visit step) */}
           <div data-testid="process-badge-aside" className="mt-8 grid grid-cols-[auto_1fr] gap-3 items-start rounded-lg border border-dashed border-accent/50 bg-accent/5 p-4">
             <SealCheck size={20} className="text-accent mt-0.5 shrink-0" aria-hidden />
             <div>
@@ -258,9 +258,11 @@ export default function AboutProcessClient() {
                 </span>
                 <span data-testid="process-badge-tooltip" className="inline-flex items-center gap-2 font-english italic text-base text-fg-muted">
                   <Cursor size={14} aria-hidden />
-                  {tBadge.rich("verified_tooltip_license", {
+                  {/* A node as a value renders fine; next-intl's types list only
+                      tag functions and primitives, hence the cast. */}
+                  {tBadge.rich("verified_tooltip_license", /** @type {any} */ ({
                     date: <span className="numeric not-italic text-accent">{EXAMPLE_DATE}</span>,
-                  })}
+                  }))}
                 </span>
               </div>
             </div>

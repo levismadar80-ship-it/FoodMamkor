@@ -71,6 +71,9 @@ def test_utc_friday_can_be_israel_saturday():
 @pytest.mark.parametrize("to_state", ["accepting_orders", "on_vacation"])
 def test_every_state_may_move_to_a_writable_state(from_state, to_state):
     # MEH-2758 / MEH-2782: every state may move to either state.
+    # no-assert: the behaviour is "accepted", and rejection is a raise — a
+    # table that drops one pair goes red here; the raise tests below hold the
+    # other direction, so a no-op validate_transition fails there.
     validate_transition(from_state, to_state)
 
 
@@ -90,11 +93,13 @@ def test_transition_to_unknown_state_rejected():
 
 
 def test_transition_from_none_allows_any_initial_state():
+    # no-assert: a new producer is accepted, rejection would be a raise.
     validate_transition(None, "on_vacation")  # new producer — no constraint
 
 
 def test_transition_from_legacy_unknown_state_not_locked_out():
     # A row carrying a pre-enum state must still be able to move forward.
+    # no-assert: "not locked out" means "does not raise".
     validate_transition("legacy_weird", "accepting_orders")
 
 
@@ -105,10 +110,9 @@ def test_non_vacation_state_clears_vacation_until():
     assert resolve_vacation_until("accepting_orders", date(2099, 1, 1)) is None
 
 
-def test_on_vacation_requires_return_date():
-    with pytest.raises(AvailabilityValidationError) as ei:
-        resolve_vacation_until("on_vacation", None)
-    assert ei.value.kind == "return_date"
+def test_on_vacation_without_return_date_is_temporarily_closed():
+    """MEH-4571: no return date = «סגור זמנית», accepted and stored as None."""
+    assert resolve_vacation_until("on_vacation", None) is None
 
 
 def test_on_vacation_rejects_past_return_date(monkeypatch):

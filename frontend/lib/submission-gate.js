@@ -24,13 +24,15 @@
  * the alternative was worse: the only way to know what is missing without one
  * is to POST and read the 422, which means the CTA is always enabled and the
  * owner discovers the gate by failing it. The duplication is bounded — five
- * boolean rules, no copy, no ordering — and the codes are asserted against the
- * backend's list in __tests__/SubmissionGateParity.test.js so a rename on
- * either side reds rather than silently splitting the two.
+ * boolean rules, no copy. The code lists and their order are the server's,
+ * read from the generated server-constants.json, and
+ * __tests__/SubmissionGateParity.test.js fails when a named code below is not
+ * on them or a code on them has no name here.
  */
 
 import { producerPoints } from "./producer-points.js";
 import { isDefaultDescription } from "./producer-completeness.js";
+import SHARED from "@/lib/server-constants.json";
 
 // The machine-readable codes. These MUST match
 // backend/app/services/submission_gate.py — they cross the API boundary in
@@ -46,16 +48,10 @@ export const MISSING_PHONE_VERIFIED = "phone_verified";
 // .attach_owner_email_verified); absent → missing, fail-closed.
 export const MISSING_EMAIL_VERIFIED = "email_verified";
 
-// Canonical order — the order the owner reads her remaining items in. Mirrors
-// SUBMISSION_REQUIREMENTS in the backend module.
-export const SUBMISSION_REQUIREMENTS = [
-  MISSING_IMAGE,
-  MISSING_PRODUCT,
-  MISSING_CATEGORY,
-  MISSING_LOCATION,
-  MISSING_PHONE_VERIFIED,
-  MISSING_EMAIL_VERIFIED,
-];
+// Canonical order — the order the owner reads her remaining items in. The
+// server's SUBMISSION_REQUIREMENTS, read from the generated server-constants.json;
+// __tests__/SubmissionGateParity.test.js holds the named codes above to it.
+export const SUBMISSION_REQUIREMENTS = SHARED.submission_requirements;
 
 // MEH-2460: an organizer (kind='organizer', ADR-036) sells nothing — no
 // product / category / location requirement. Its page is a description and
@@ -64,16 +60,20 @@ export const SUBMISSION_REQUIREMENTS = [
 export const ORGANIZER_MISSING_DESCRIPTION = "description";
 export const ORGANIZER_MISSING_EVENT = "upcoming_event";
 
-export const ORGANIZER_SUBMISSION_REQUIREMENTS = [
-  MISSING_IMAGE,
-  ORGANIZER_MISSING_DESCRIPTION,
-  ORGANIZER_MISSING_EVENT,
-  MISSING_PHONE_VERIFIED,
-];
+export const ORGANIZER_SUBMISSION_REQUIREMENTS = SHARED.organizer_submission_requirements;
 
 /** True for an organizer row. One predicate for every branch on kind. */
 export function isOrganizer(producer) {
   return producer?.kind === "organizer";
+}
+
+/**
+ * MEH-4423 / MEH-4503: a workshop host's offering is her workshops; one that
+ * is not rejected counts like a product (server: owner_experiences_count).
+ * One predicate for the submit gate and the dashboard home's «menu» row.
+ */
+export function hasWorkshops(producer) {
+  return (Number(producer?.owner_experiences_count) || 0) > 0;
 }
 
 function organizerMissingItems(producer) {
@@ -116,8 +116,13 @@ export function isDeliveryOnly(producer) {
  */
 function hasLocation(producer) {
   // MEH-3977: sold only through other stores — the names are the signal.
+  // MEH-4423 (T9): or a market stand — a market_stand location with a town
+  // (submission_gate._has_location agrees).
   if (producer?.has_physical_location === false && !producer?.offers_delivery) {
-    return (producer?.partner_stores || []).some((name) => (name || "").trim());
+    if ((producer?.partner_stores || []).some((name) => (name || "").trim())) return true;
+    return (producer?.locations || []).some(
+      (loc) => loc?.kind === "market_stand" && (loc?.city || "").trim(),
+    );
   }
   if (isDeliveryOnly(producer)) {
     if (producer?.delivery_nationwide) return true;
@@ -160,7 +165,8 @@ export function submissionMissingItems(producer) {
   const productCount = Array.isArray(producer.products)
     ? producer.products.length
     : (producer.products_count ?? 0);
-  if (productCount < 1) missing.push(MISSING_PRODUCT);
+  // MEH-4423: a workshop host's offering is her workshops (hasWorkshops).
+  if (productCount < 1 && !hasWorkshops(producer)) missing.push(MISSING_PRODUCT);
 
   if ((producer.categories || []).length === 0) missing.push(MISSING_CATEGORY);
 

@@ -35,6 +35,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
+from app.services import prep_other_tools  # MEH-4462
 from app.utils.clock import ISRAEL_TZ
 
 # Every order that still holds its units: waiting, confirmed, ready, or
@@ -160,6 +161,9 @@ def refuse_over_limit(
     `exclude_order`: an existing order moving to `start` — its own units are
     not counted twice (a proposed or accepted change of slot)."""
     day = israel_day(start)
+    # MEH-4518: a line with no product (the owner's free line, or a product
+    # since deleted) has no limit to check.
+    lines = [line for line in lines if line.product_id is not None]
     ids = {line.product_id for line in lines}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
     if not any(
@@ -271,10 +275,27 @@ def menu_stock(
     return rows
 
 
+def _count_options(
+    into: dict[tuple[str, str], dict[str, int]], options: Any, units: int, bucket: str
+) -> None:
+    """Add one order line's add-ons to a prep line's count, confirmed apart
+    from waiting like the line itself: each option's count on one unit
+    (none = 1) times the line's units (MEH-4572). Lines from before add-ons
+    existed have no options and add nothing."""
+    for opt in options or []:
+        if not isinstance(opt, dict):
+            continue
+        each = opt.get("qty") or 1
+        k = (str(opt.get("group", "")), str(opt.get("name", "")))
+        cell = into.setdefault(k, {"confirmed": 0, "waiting": 0})
+        cell[bucket] += int(each) * units
+
+
 def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]]:
     """The owner's «מה להכין»: per day from today, per product and variant,
-    units confirmed and units still waiting for her answer, with the limit.
-    Only days and lines that have an order."""
+    units confirmed and units still waiting for her answer, with the limit,
+    and the day's group buys and surprise bags (MEH-4462). Only days that
+    have one of the three."""
     days = [today + timedelta(days=n) for n in range(PREP_DAYS)]
     lo, hi = _utc_bounds(days[0], days[-1])
     rows = (
@@ -286,6 +307,7 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
             ProductOrderItem.name,
             ProductOrderItem.variant_name,
             ProductOrderItem.qty,
+            ProductOrderItem.options,
         )
         .join(ProductOrderItem, ProductOrderItem.order_id == ProductOrder.id)
         .filter(
@@ -297,10 +319,16 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
         .all()
     )
     lines: dict[tuple[date, Any, Any, str, str | None], dict[str, int]] = {}
-    for start, state, pid, vid, name, vname, qty in rows:
+    # MEH-4572: per prep line, units of each add-on («מלא 3, ביצה 4»).
+    picked: dict[
+        tuple[date, Any, Any, str, str | None], dict[tuple[str, str], dict[str, int]]
+    ] = {}
+    for start, state, pid, vid, name, vname, qty, options in rows:
         key = (israel_day(start), pid, vid, str(name), vname)
         cell = lines.setdefault(key, {"confirmed": 0, "waiting": 0})
         cell["confirmed" if state in CONFIRMED_STATUSES else "waiting"] += int(qty)
+        bucket = "confirmed" if state in CONFIRMED_STATUSES else "waiting"
+        _count_options(picked.setdefault(key, {}), options, int(qty), bucket)
     limits = _limits(db, {k[1] for k in lines if k[1] is not None})
     by_day: dict[date, list[dict[str, Any]]] = defaultdict(list)
     for (day, pid, vid, name, vname), cell in sorted(
@@ -318,9 +346,30 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
                 # product's; product_limit always (the screen sums variants).
                 "limit": limits.get(vid) if vid is not None else limits.get(pid),
                 "product_limit": limits.get(pid),
+                # Not «options»: that name on a line means «per unit» to
+                # orderLineName (lib/product-variants.js); these are totals.
+                "add_ons": [
+                    {"group": g, "name": n, **units}
+                    for (g, n), units in picked.get(
+                        (day, pid, vid, name, vname), {}
+                    ).items()
+                ],
             }
         )
-    return [{"day": day, "lines": by_day[day]} for day in sorted(by_day)]
+    # MEH-4462: the day's group buys and surprise bags beside its products,
+    # so a day with only those still shows.
+    group_buys = prep_other_tools.group_buys_by_day(db, producer_id, days, lo, hi)
+    bags = prep_other_tools.bags_by_day(db, producer_id, days)
+    every_day = set(by_day) | set(group_buys) | set(bags)
+    return [
+        {
+            "day": day,
+            "lines": by_day.get(day, []),
+            "group_buys": group_buys.get(day, []),
+            "bags": bags.get(day, []),
+        }
+        for day in sorted(every_day)
+    ]
 
 
 def _limits(db: Session, product_ids: set[Any]) -> dict[Any, int | None]:

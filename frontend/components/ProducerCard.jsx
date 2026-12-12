@@ -3,31 +3,33 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations, useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
-import { Clock, HeartStraight, Truck } from "@phosphor-icons/react";
+import { Clock, HeartStraight } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
+import CardFulfillmentLine from "./CardFulfillmentLine";
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
-import { formatPrice } from "@/lib/utils";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
-// MEH-1880: imported from the producer PAGE's lib on purpose. `israelTime` is
-// the canonical Israel-local "HH:MM" formatter and the card interpolates it
-// into the very same `orders_open` string the page renders — a second copy here
-// would be two owners for one format, and they would drift on the first change.
-// The alternative (relocating it to lib/) touches a file outside this ticket's
-// scope. Nothing is mutated there; this is a read-only reuse of a pure helper.
-import { israelTime } from "@/app/[locale]/producer/[id]/lib/order-status";
+// MEH-1880: imported from the producer PAGE's lib on purpose. The card shows
+// the same status, in the same words, as the page header — a second copy here
+// would be two owners for one status, and they would drift on the first change.
+// Nothing is mutated there; this is a read-only reuse of pure helpers.
+import { humanTime } from "@/lib/time-format";
+import { israelDayKey, israelTime, orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+// 10/12: the vacation line uses the header's return-date format (same reuse).
+import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
+import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
-import { haversineKm, formatDistance } from "@/lib/distance";
+import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
-import { allBadges, badgeCount } from "@/lib/badges";
+import { cardBadges, badgeCount } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { deriveAvailability } from "@/lib/availability";
@@ -43,49 +45,14 @@ import { watchFavorited } from "@/lib/watch-favorited";
 import api from "@/lib/api";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
-import { humanTime } from "@/lib/time-format";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
+import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
-
-// MEH-1678: bidi-safe amount interpolation, mirroring the pattern
-// DeliveryBlock.jsx's AreaRow already uses for the identical problem — the
-// amount sits INSIDE a Hebrew sentence ("משלוח: {amount}"), so it needs a
-// `<bdi>` wrapper rather than the whole string forced `dir="ltr"`, which
-// would reorder the surrounding Hebrew words. Not imported from
-// DeliveryBlock.jsx because it isn't exported there and duplicating five
-// lines is cheaper than widening that file's public surface for one caller.
-const AMOUNT_SENTINEL = "\u0000";
-function splitAroundAmount(text) {
-  const [before, after = ""] = text.split(AMOUNT_SENTINEL);
-  return { before, after };
-}
-
-// MEH-2676: «חינם מעל ₪150» / «משלוח חינם מעל ₪150» on the card's delivery
-// row. Shekels use formatPrice so the threshold reads exactly like the fee
-// beside it; other units reuse the offer's own plural-aware amount strings.
-function FreeAboveText({ t, freeAbove, keyName, nowrap = false }) {
-  const amount =
-    freeAbove.unit === "ils"
-      ? formatPrice(freeAbove.value)
-      : t(`producer.offer.unit_amount.${freeAbove.unit}`, { count: freeAbove.value });
-  const { before, after } = splitAroundAmount(t(keyName, { amount: AMOUNT_SENTINEL }));
-  // The word before the amount («מעל») stays on the amount's line: at 375 the
-  // row wraps, and «מעל» alone at a line end with «₪150» below reads broken.
-  const [, lead = "", lastWord = before] = before.match(/^(.*\s)?(\S+\s*)$/) || [];
-  return (
-    <span className={`font-semibold text-primary ${nowrap ? "whitespace-nowrap" : ""}`} data-testid="card-free-above">
-      {lead}
-      <span className="whitespace-nowrap">
-        {lastWord}
-        <bdi>{amount}</bdi>
-        {after}
-      </span>
-    </span>
-  );
-}
+import { TAGLINE_MAX } from "@/lib/business-text-limits";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -100,12 +67,15 @@ function CardHeart({ producer, onCountChange }) {
   const [favorited, setFavorited] = useState(false);
   const [guestSaved, setGuestSaved] = useState(false);
 
+  // MEH-730 (restored from pre-v4): clear the guest-saved flag the moment a
+  // user logs in — otherwise a heart saved as guest stays visually stuck
+  // "on" even when the account's real favorites say otherwise, and after a
+  // logout in place a guest tap works again. MEH-4467: cleared during render
+  // (guarded), not in the effect below.
+  if (user && guestSaved) setGuestSaved(false);
+
   useEffect(() => {
     if (!user) return;
-    // MEH-730 (restored from pre-v4): clear the guest-saved flag the moment a
-    // user logs in — otherwise a heart saved as guest stays visually stuck
-    // "on" even when the account's real favorites say otherwise.
-    setGuestSaved(false);
     return watchFavorited(producer.id, setFavorited);
   }, [user, producer.id]);
 
@@ -172,7 +142,7 @@ function CardHeart({ producer, onCountChange }) {
   // desktop keeps the 44px touch-target box + 12px inset (sm: up). The mobile 34px
   // circle stays (v4 design lock); MEH-3195 gives it a 44px hit area (below).
   return (
-    <button
+    <Pressable
       type="button"
       onClick={toggle}
       aria-label={t("producer.card.favorites.aria")}
@@ -190,7 +160,7 @@ function CardHeart({ producer, onCountChange }) {
         className="text-primary"
         aria-hidden="true"
       />
-    </button>
+    </Pressable>
   );
 }
 
@@ -208,12 +178,6 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 
 // MEH-991 (CARD-09) v4 LOCK: never more than 2 visible badges on a card.
 const BADGE_STRIP_MAX = 2;
-// «+N» keeps a 44px hit area inside its 24px chip with -m-2.5, so the hit area
-// reaches 10px past the chip's end. That reach is invisible: it may overhang
-// the group without the chip — or any pill — being cut, so the overflow check
-// forgives exactly that much while «+N» shows (caught on the preview: «משק
-// ברק» lost a 2nd pill that fits, as staging shows).
-const PLUS_N_REACH_PX = 10;
 
 /**
  * MEH-2856: how many badges fit on the card's ONE badge line.
@@ -239,8 +203,7 @@ function useBadgesThatFit(lineRef, earned) {
   useIsomorphicLayoutEffect(() => {
     const el = lineRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const reach = el.querySelector('[data-testid="badge-overflow"]') ? PLUS_N_REACH_PX : 0;
-    if (shown > 1 && el.scrollWidth > el.clientWidth + 1 + reach) {
+    if (shown > 1 && el.scrollWidth > el.clientWidth + 1) {
       // Idempotent step (from the count this render measured, not "one less
       // than whatever is queued"): StrictMode runs this effect twice against
       // the same DOM, and a relative step took 2 → 1 → 0 pills.
@@ -280,9 +243,11 @@ function useBadgesThatFit(lineRef, earned) {
   return Math.min(shown, cap);
 }
 
-/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
-export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
+/** @param {{ producer: import("@/types/entities").ProducerSummary, active?: boolean, onClick?: (producer: import("@/types/entities").ProducerSummary) => void, referrer?: string, highlightQuery?: string, searchTerm?: string, startCornerControl?: import("react").ReactNode, imagePriority?: "high" | "eager", imageDecoding?: "sync" }} props */
+export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, searchTerm = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
+  const tMap = useTranslations("map.producer_card");
+  const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
   const cardFee = resolveDeliveryFee(
@@ -296,14 +261,24 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3894: a logo that fails to load falls back to the seed, not a broken image.
   const logoSrc = useImageLoads(producer.logo_url ? optimizeCloudinary(producer.logo_url, { width: 112 }) : null);
   const freeAbove = freeDeliveryThreshold(producer.active_offer, today);
-  const alwaysFree = cardFee.fee === 0 && !cardFee.from;
   // Same namespace BadgeRow.jsx and KashrutBadgeStrip.jsx:115 use, so the
   // overflow rows read the identical `kashrut.badges.*.label` strings the
   // visible pills and the detail page read.
   const tKashrut = useTranslations("kashrut");
   const withBadgeCopy = useBadgeCopy();
   const router = useRouter();
-  const [localFavCount, setLocalFavCount] = useState(producer.favorites_count ?? 0);
+  // The card's own heart moves the count at once; any new count from the
+  // server replaces it. MEH-4467: re-seeded during render when the server
+  // count changes (guarded), instead of an effect copying the prop back in.
+  const serverFavCount = producer.favorites_count ?? 0;
+  const [localFavCount, setLocalFavCount] = useState(serverFavCount);
+  const [favSeed, setFavSeed] = useState(serverFavCount);
+  if (favSeed !== serverFavCount) {
+    setFavSeed(serverFavCount);
+    setLocalFavCount(serverFavCount);
+  }
+  /** @param {number} delta */
+  const bumpFavCount = (delta) => setLocalFavCount((count) => Math.max(0, count + delta));
   // MEH-1592: collision boundary handed to the +N Popover and the badge
   // tooltips. Since MEH-3508 the badge strip's own popovers use
   // badgeStripRef below; this one serves the body's TrustBadge.
@@ -325,11 +300,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3321/3508: neither strip renders empty — the body's pill row would
   // still cost a gap in its flex column.
   const showTrust = (producer.trust_tier ?? 1) >= 4;
-  const showDeliveryOnly = producer.has_physical_location === false && !!producer.offers_delivery;
   const hasMetaPills = showTrust;
-  useEffect(() => {
-    setLocalFavCount(producer.favorites_count ?? 0);
-  }, [producer.favorites_count]);
   // MEH-2010: an explicit width, because the c_fill path is deliberately NOT
   // covered by DEFAULT_MAX_WIDTH (cloudinary.js:58-66) — c_fill + w_1200 would
   // UPSCALE every original narrower than 1200px and spend more bandwidth, not
@@ -347,43 +318,48 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-1211: a present-but-dead image URL renders the browser broken-glyph +
   // overflowing alt. Track load failure and fall back to the canonical no-photo
   // placeholder below (the same else-branch used when imgSrc is absent).
-  const [imgError, setImgError] = useState(false);
-  useEffect(() => {
-    setImgError(false);
-  }, [imgSrc]);
+  // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
+  const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
+  const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
 
   const baseHref = producerPath(producer);
-  const producerHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
+  // MEH-4613: the search that showed this card, read back by contact-tracking
+  // (searchTermTag) for the owner's «מה חיפשו כשמצאו אתכם».
+  const producerHref = searchTerm
+    ? `${taggedHref}${taggedHref.includes("?") ? "&" : "?"}st=${encodeURIComponent(searchTerm.trim().slice(0, 60))}`
+    : taggedHref;
 
   const firstCategory = producer.categories?.[0];
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;
 
   const userLoc = useUserLocation();
-  // MEH-1301: distance unit follows the active locale — Hebrew renders 'ק״מ'
-  // (digits-first), English keeps the Latin "km". MEH-1307: no " ממך" tail.
-  const locale = useLocale();
+  // MEH-1301: distance unit follows the active locale through
+  // producers.distance_approx (MEH-3158). MEH-1307: no " ממך" tail.
   // MEH-1938 chunk 3: distance to the CLOSEST point, read through
   // producerPoints() instead of Producer.lat/lng directly. Mirrors the
   // backend's haversine_min_km (producer_queries.py:51). Chunk 5a removed the
   // fallback on BOTH sides: a producer with no usable location row now has no
   // point and no distance, rather than one synthesised from the columns.
   const points = producerPoints(producer);
-  const distanceLabel =
+  const distanceKm =
     userLoc && points.length > 0
-      ? formatDistance(
-          Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))),
-          { unit: locale === "he" ? "he" : "latin" },
-        )
+      ? approxKm(Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))))
       : null;
+  const distanceLabel = distanceKm != null ? t("producers.distance_approx", { n: distanceKm }) : null;
 
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const hasRating = hasCardRating(producer);
+  // MEH-3080: 1–2 reviews → the count alone, in the rating's slot.
+  const reviewCountOnly = cardReviewCountOnly(producer);
 
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
   const descriptionText =
-    rawDescription.length > 80
-      ? rawDescription.slice(0, 80).trimEnd() + "…"
+    // MEH-4229: the same number the owner's, the admin's and registration's
+    // tagline field stop at (limits.py BUSINESS_TAGLINE_MAX).
+    rawDescription.length > TAGLINE_MAX
+      ? rawDescription.slice(0, TAGLINE_MAX).trimEnd() + "…"
       : rawDescription;
 
   // MEH-2751: the card no longer draws the availability dot (green = «זמין
@@ -399,38 +375,80 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   // MEH-1880 — derived "open for orders" line.
   //
-  // Time-derived, so it must not run during SSR: the server and the client
-  // would disagree and React would flag a hydration mismatch. Until mounted,
-  // `orderStatus` stays null and NOTHING renders — the same guard idiom
-  // ProducerHeader.jsx:118-120 uses for the identical value.
-  const [orderWindowMounted, setOrderWindowMounted] = useState(false);
-  useEffect(() => setOrderWindowMounted(true), []);
+  // Time-derived, so it reads `now` from useNow (line above): the server
+  // render and the hydration use the moment the page was rendered, and the
+  // visitor's own clock right after. MEH-4452 follow-up: it used to wait for
+  // mount, so an open card gained this line after the paint and pushed what
+  // was below it (spec 68: the business page footer moved 24px at 09:00).
   // MEH-2264: today's special_hours override (if any) wins over the weekly day
   // — a card must not say "open" on a date the owner marked closed.
-  const orderStatus = orderWindowMounted
-    ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
-    : null;
+  const orderStatus = getOrderWindowStatus(producer.order_window, now, producer.special_hours);
 
-  // Only the OPEN half is shown. `closing_soon` is folded in deliberately —
-  // order-status.js:62 records that it is not a separate visual state, and the
-  // "עד {time}" suffix already carries the cutoff honestly (no urgency styling,
-  // no countdown). Closed and no-window render nothing at all: a card must not
-  // shout "סגור" (MEH-1652 copy-honesty — describe declared mechanics, never
-  // promise on the business's behalf), and the async CTA stays either way.
+  // 09/12, Sapir's decision card: a card with order hours always shows a
+  // line, open or closed, in the words the business page header uses
+  // (resolveHeaderStatus + orderStatusLabel, one owner). Why always: the
+  // status is decided from the render moment, which the layout caches for up
+  // to an hour; near a boundary the visitor's clock can flip it right after
+  // hydration. With a line in both states only the text changes, so the card
+  // never grows or shrinks (Wolt and Google Maps also keep a closed line:
+  // «סגור · נפתח ב…»). No window → no line (MEH-4052).
   //
-  // Vacation wins, matching the page's existing precedence. `isOnVacation`
-  // is the one owner of "is this producer on vacation" on this card.
-  //
-  // `nextChange` is checked, not assumed. On the open branch it is always a
-  // Date today — but MEH-1546's review caught the mirror of this on the CLOSED
-  // branch, where a window whose every day violated `close > open` yielded
-  // `nextChange: null` and the label rendered the epoch ("עד 02:00"). Rather
-  // than re-derive that the open branch is safe on every future edit to
-  // getOrderWindowStatus, the render is gated on the value it actually needs.
-  const showOrderWindowLine =
-    !isOnVacation &&
-    (orderStatus?.state === "open" || orderStatus?.state === "closing_soon") &&
-    orderStatus.nextChange != null;
+  // Vacation wins: no order line, the vacation line below instead.
+  // `isOnVacation` is the one owner of it on this card.
+  // `takes_site_orders` is set per page by GET /producers with the same test
+  // as the business page (product_order_menu.attach_takes_site_orders_list),
+  // so a closed card of a business that takes site orders says «הזמנה מראש»,
+  // as the page does (MEH-3961).
+  const orderLineStatus = resolveHeaderStatus({
+    isVacation: isOnVacation,
+    orderStatus,
+    takesSiteOrders: Boolean(producer.takes_site_orders),
+    // MEH-4571: «נפתח ב־…» replaces the order-hours line until the opening day.
+    openingDate: getOpeningSoonDate(producer, locale, israelToday(now)),
+  });
+  // `nextChange` is checked on the open branch, not assumed (MEH-1546 found
+  // a null one on the closed branch rendering the epoch).
+  const orderLineOpen = orderLineStatus?.branch === "orders_open";
+  const orderLineLabel =
+    orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
+      ? null
+      : orderStatusLabel(orderLineStatus, t, { compact: true });
+
+  // 10/12 card-states review: a business on vacation stays in the list, and
+  // until now its card said nothing about it (the order line is suppressed
+  // and the old pill left with MEH-2759). The header's words and tone:
+  // «בחופשה · חוזרים ב־{date}» or «בחופשה», gold-deep.
+  const vacationDate = orderLineStatus?.branch === "vacation" ? getVacationReturnDate(producer, locale) : null;
+  const vacationLabel =
+    orderLineStatus?.branch !== "vacation"
+      ? null
+      : vacationDate
+        ? t("producer.detail.header.status.vacation", { date: vacationDate })
+        : t("producer.detail.header.status.vacation_no_date");
+  // MEH-4563: the business is closed but a service of its «שעות נוספות» is
+  // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then after a dot when ORDERS
+  // open again («ההזמנות נפתחות …»): nextChange is the order window's, so the
+  // line says orders, not «העסק». The whole closed line was three clauses,
+  // four lines at 390. A pre-order business keeps its «הזמנה מראש» line, so
+  // the card still says site orders are possible. Vacation already wins
+  // inside openExtraService. Same render moment as the order line.
+  const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
+  const reopenDay =
+    extraOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
+      ? israelDayKey(orderLineStatus.nextChange)
+      : null;
+  const extraSecond = reopenDay
+    ? t("producer.detail.header.status.orders_closed_short", {
+        day: t(`opening_hours.weekdays.${reopenDay}`),
+        time: humanTime(israelTime(orderLineStatus.nextChange)),
+      })
+    : orderLineStatus?.branch?.startsWith("preorder")
+      ? orderLineLabel
+      : null;
+  const statusText = extraOpen
+    ? [t(`producer.extra_hours.open_now_card.${extraOpen.kind}`), extraSecond].filter(Boolean).join(" · ")
+    : orderLineLabel;
+  const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -442,6 +460,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
     <article
       onClick={handleRootClick}
       data-testid="producer-card"
@@ -481,7 +500,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // painted its empty tile first and the cached photo a frame
                 // later: every photo on screen blinked on Back (iOS Safari).
                 {...(imageDecoding ? { decoding: imageDecoding } : {})}
-                onError={() => setImgError(true)}
+                onError={() => setFailedImgSrc(imgSrc)}
               />
             ) : (
               // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic
@@ -552,7 +571,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </div>
         </Link>
 
-        <CardHeart producer={producer} onCountChange={(delta) => setLocalFavCount((c) => Math.max(0, c + delta))} />
+        <CardHeart producer={producer} onCountChange={bumpFavCount} />
 
         {/* MEH-3508 (Sapir 20/11): the badges are back ON the photo, bottom-start,
             where they sat before MEH-3321 — under the name they pushed the card
@@ -576,12 +595,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             .claude/rules/rtl.md (sheet family 1200/1210 > BottomNav 1000). */}
         {/* MEH-1592: the strip is the +N popover's collision boundary — the
             panel is placed so it clears this whole box. */}
-        {/* MEH-1508 chunk 3ב-2: the +N's -m-2.5 (10px) pull-back once covered
-            a badge on a wrapped row above. MEH-3508: the photo strip never
-            wraps, and bottom-3 (12px) ≥ the pull-back keeps the hit area on
-            the photo (ProducerCard.test.jsx pins both). Inline, the 8px end
-            inset leaves ~2px of a full strip's +N reach clipped — as before
-            MEH-3321; see the 12px note below for why it is not wider. */}
+        {/* MEH-4300: «+N»'s hit area is its own 24×24 box (WCAG 2.5.8 AA), like
+            the badge pills beside it (MEH-4162). DO NOT give it a 44px reach
+            back (min-h-touch + -m-2.5, MEH-1508): the invisible 10px ring sat
+            on the photo link and took taps meant for the business page. */}
         {/* MEH-2856 (Sapir 09/11): the badges sit on ONE line. The pills and
             «+N» are a no-wrap group (data-badge-line) capped at the strip's
             width: the photo minus the 12px start inset and an 8px end inset
@@ -637,19 +654,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               overlay
               avoidRef={badgeStripRef}
               trigger={
-                <button
+                <Pressable
                   type="button"
                   aria-label={t("producer.card.badges.overflow_aria", {
                     count: hiddenBadges,
                   })}
                   data-testid="badge-overflow"
                   dir="ltr"
-                  className="group inline-flex shrink-0 items-center justify-center min-h-touch min-w-touch -m-2.5 focus:outline-none"
+                  className="group inline-flex shrink-0 items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none"
                 >
                   <span className="inline-flex items-center rounded-full bg-surface-card/95 border border-border text-fg-muted px-1.5 py-0.5 text-2xs font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary">
                     +{hiddenBadges}
                   </span>
-                </button>
+                </Pressable>
               }
             >
               {/* MEH-1714: the panel opened as a bare label list with no
@@ -699,9 +716,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   visible cap, the MEH-1714 heading and the MEH-1593 overlay
                   behaviour are all unaffected. */}
               <span className="flex flex-col gap-2" role="list">
-                {allBadges(producer, now)
+                {cardBadges(producer, now)
                   .slice(shownBadges)
-                  .map(withBadgeCopy)
+                  .map((b) => withBadgeCopy(b, { producer, now }))
                   .map((b) => {
                     const icon = badgeIcon(b.key);
                     return (
@@ -727,7 +744,15 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
       </div>
 
-      <div ref={cardBodyRef} className="p-4 flex flex-col gap-2" data-testid="card-body">
+      {/* 10/12 (Sapir: «כרטיס בכל המצבים... ממש מבולגן»): two groups, not
+          nine equal rows. WHO (place, name, rating, category, description)
+          sits tight at the top; HOW (fulfillment, order line, offer, saves)
+          sits tight at the bottom (mt-auto). In a grid row a sparse card next
+          to a full one used to end in 100-190px of blank white under three
+          lines (measured 390/1280); now both cards' logistics share one
+          bottom edge and the space falls between the groups. */}
+      <div ref={cardBodyRef} className="p-4 flex flex-col flex-1 gap-3" data-testid="card-body">
+        <div className="flex flex-col gap-1" data-testid="card-identity">
         {/* Eyebrow = PLACE (MEH-2440, Sapir 27/10): the city leads, in gold,
             with the distance beside it — a directory of where food comes from
             names the place first. The category moved to the line under the
@@ -766,6 +791,34 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               className="shrink-0 justify-self-start sm:justify-self-auto"
               data-testid="card-rating"
             />
+          )}
+          {/* MEH-3080 (home research 11/12): one or two reviews → how many,
+              in the rating's own slot and text size, so a card with it, a card
+              with stars and a card with neither stay one height. No star and
+              no average: the count is a fact, an average of two is not
+              (MEH-1243). Copy is the business page header's count. */}
+          {reviewCountOnly > 0 && (
+            <span
+              className="shrink-0 justify-self-start sm:justify-self-auto whitespace-nowrap text-sm text-fg-muted"
+              data-testid="card-review-count"
+            >
+              {t("producer.detail.header.review_count", { count: reviewCountOnly })}
+            </span>
+          )}
+          {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
+              only (stacked under the name there; from sm it sits beside the
+              name and takes no height). The category line then sits at one
+              height across a phone grid row, as on the map card (MEH-1243),
+              and a Google rating can fill the slot later without a shift. An empty
+              line of the rating's text size: no star, no «0.0», even hidden. */}
+          {!hasRating && reviewCountOnly === 0 && (
+            <span
+              aria-hidden="true"
+              className="invisible sm:hidden text-sm"
+              data-testid="card-rating-slot"
+            >
+              {"\u00A0"}
+            </span>
           )}
         </div>
 
@@ -819,107 +872,52 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {descriptionText}
           </p>
         )}
+        </div>
 
-        {/* MEH-1678: producer-level delivery fee, a row (not a BADGE_CONFIG
-            entry — see PR body for why: MEH-1753's labels-contract scope
-            doesn't cover this object, and a plain text row needs no
-            disclosure popover under labels.md's indicator rule the way a
-            truncated badge would).
+        <div className="mt-auto flex flex-col gap-2" data-testid="card-logistics">
+        {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
+            card's facts (the fee kept on the delivery word, MEH-1678/2602/
+            2744), and «הזמנה במהמקור» in green when she can order here.
+            Replaces MEH-3508's truck row and «משלוחים בלבד». */}
+        <CardFulfillmentLine
+          producer={producer}
+          t={t}
+          tMap={tMap}
+          fee={cardFee}
+          freeAbove={freeAbove}
+        />
 
-            NOT the MEH-1210 "no price on discovery cards" case below: that
-            rule is about product/menu pricing ("how much does the bread
-            cost"), which stays a marketplace signal reserved for the
-            product level inside /producer. A delivery fee is logistics
-            information about reaching the business at all — the same
-            category DoorDash/Wolt show at listing level (MEH-1577's own
-            evidence) — not a price on what she sells. Distinguished
-            explicitly here so a future reader doesn't read this as MEH-1210
-            being quietly reversed.
-
-            `!= null`, not truthy: delivery_fee=0 is a VALUE ("משלוח חינם"),
-            not an absence (same distinction DeliveryBlock.jsx's AreaRow and
-            MEH-1942 already pin for the per-area field). Renders nothing
-            when delivery_fee is null/undefined — no "no delivery" row. */}
-        {/* MEH-2602: the same resolver as DeliveryBlock's top line — per-area
-            overrides included — so card and page state one price. */}
-        {/* MEH-3508: «משלוחים בלבד» is no longer a pill: it IS this fact
-            line. One delivery fact per card, on one line, the truck standing
-            for the word (MEH-2744's rule, Wolt/Uber Eats) — so for a
-            delivery-only business the fee moves to the business page, the
-            same trade MEH-2744 made for the free-above threshold. */}
-        {(cardFee.fee != null || freeAbove || showDeliveryOnly) && (
-          <p className="flex items-start gap-1 text-xs text-fg-muted" data-testid="card-delivery-fee">
-            <Truck size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">
-              {showDeliveryOnly ? (
-                <span data-testid="card-delivery-only">
-                  {t("producer.card.badges.delivery_only")}
-                </span>
-              ) : (
-              <span>
-              {alwaysFree ? (
-                t("group_buys.delivery.fee_free")
-              ) : freeAbove ? (
-                // MEH-2744: with a free-delivery threshold the row states that
-                // one fact, and the truck stands for the word «משלוח» (Sapir
-                // picked option D, 6/11). «משלוח מ-20₪ · חינם מעל 200₪» needs
-                // ~162px against 114–146px at 375–440, so it broke on every
-                // phone and left the «·» hanging. The fee itself stays on the
-                // business page. Screen readers still hear «משלוח».
-                <>
-                  <span className="sr-only">{t("producer.offer.card_delivery_sr")} </span>
-                  <FreeAboveText t={t} freeAbove={freeAbove} keyName="producer.offer.card_free_above" nowrap />
-                </>
-              ) : (
-                (() => {
-                  const { before, after } = splitAroundAmount(
-                    t(cardFee.from ? "group_buys.delivery.fee_from" : "group_buys.delivery.fee", {
-                      amount: AMOUNT_SENTINEL,
-                    }),
-                  );
-                  return (
-                    <>
-                      {before}
-                      <bdi>{formatPrice(cardFee.fee)}</bdi>
-                      {after}
-                    </>
-                  );
-                })()
-              )}
-              </span>
-              )}
-            </span>
+        {vacationLabel && (
+          <p
+            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
+            data-testid="card-vacation"
+          >
+            <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
+            <span className="min-w-0">{vacationLabel}</span>
           </p>
         )}
 
-        {/* MEH-1880: rendered ONLY when the declared window is open right now.
-            Closed, absent, or pre-mount → this whole node is absent, so a card
-            without an open window is byte-identical to before this ticket (no
-            reserved space, no layout shift). Copy is reused verbatim from the
-            producer page's status branch — zero new keys in either locale. */}
-        {showOrderWindowLine && (
-          // `text-primary` is not a free choice: it is the tone the producer
-          // page's own `open` branch resolves to (order-status.js:99), so the
-          // card says the same thing in the same colour. No new colour token.
+        {/* MEH-1880 + 09/12: one line whenever the business declares order
+            hours, open or closed; no window, or vacation → no node. Decided
+            from the render moment (useNow), so it is in the server HTML and
+            never arrives after the paint. Copy and tone come from the
+            business page's status mapper — zero new keys in either locale. */}
+        {statusText && (
+          // Tone from the mapper: `text-primary` open, `text-muted` closed —
+          // the colours the page header uses. No new colour token.
           //
           // NOT `truncate`, and that is a measured decision. At 375px the card
-          // body is 132px wide and this string needs 138 — a 6px overflow, the
-          // only width where it does not fit (414/768/1440 all clear). In RTL
-          // the ellipsis lands at the visual left, which is exactly where the
-          // cutoff time sits, so truncating drops the ONE datum the line
-          // carries and leaves a line that says "open · until…". Wrapping
-          // keeps the time. It costs a second line at 375px on open cards
-          // only; the closed/null/vacation states render no node at all, so
-          // the AC's "no layout shift" case is untouched.
+          // body is 132px wide and the open string needs 138. In RTL the
+          // ellipsis lands at the visual left, which is exactly where the
+          // time sits, so truncating drops the ONE datum the line carries.
+          // Wrapping keeps the time.
           // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
           <p
-            className="flex items-start gap-1 text-xs text-primary"
-            data-testid="card-order-window"
+            className={`flex items-start gap-1 text-xs ${statusTone}`}
+            data-testid={orderLineStatus?.branch === "opening_soon" ? "card-opening-soon" : extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
             <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">{t("producer.detail.header.status.orders_open", {
-              time: humanTime(israelTime(orderStatus.nextChange)),
-            })}</span>
+            <span className="min-w-0">{statusText}</span>
           </p>
         )}
 
@@ -945,6 +943,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {t("producer.card.favorites_count_short", { count: localFavCount })}
           </p>
         )}
+        </div>
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level

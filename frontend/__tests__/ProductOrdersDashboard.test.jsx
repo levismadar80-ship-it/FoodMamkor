@@ -169,7 +169,8 @@ describe("board: 0 / 1 / many × the four lists", () => {
     expect(card).toHaveTextContent("כתובת למשלוח: \u2068הרצל 1\u2069");
     const phone = within(card).getByRole("link", { name: "טלפון" });
     expect(phone).toHaveAttribute("href", "tel:+972501234567");
-    expect(phone).toHaveTextContent("050-123-4567");
+    // MEH-4518: the link is a round icon; the number is written beside it.
+    expect(phone.parentElement).toHaveTextContent("050-123-4567");
   });
 });
 
@@ -220,6 +221,11 @@ describe("settings body", () => {
       slot_minutes: 60,
       lead_time_hours: 2,
       business_id_number: "512345678",
+      horizon_days: 14,
+      time_mode: "slots",
+      // MEH-4389: off unless switched on, with the server's default 3 days.
+      custom_requests: false,
+      custom_lead_days: 3,
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {
@@ -264,31 +270,17 @@ describe("hand-over week prefill", () => {
   });
 });
 
-describe("loading the orders (server cap 50 a page)", () => {
+describe("loading the orders (MEH-4518: one read)", () => {
+  // What the board holds (every open order, the latest page of each closed
+  // status, the owed ones, once each) is the server's: tests/test_meh4518_order_board.py.
   const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-  it("pages every open status in full, takes the latest page of each closed one, never asks above the cap", async () => {
-    const totals = { pending: 120, change_proposed: 0, confirmed: 3, ready: 0, handed: 70, declined: 0, cancelled: 0, expired: 0, no_show: 0 };
-    api.get.mockImplementation((_url, { params }) => {
-      // MEH-3962: the owed orders come in their own query; none here.
-      if (params.payment === "unpaid") return Promise.resolve({ data: { orders: [], total: 0 } });
-      const total = totals[params.status];
-      const count = Math.max(0, Math.min(params.limit, total - (params.offset ?? 0)));
-      const orders = Array.from({ length: count }, (_, i) =>
-        order({ id: uuid((params.offset ?? 0) + i + 1), producer_id: uuid(999), status: params.status, created_at: NOW.toISOString() }),
-      );
-      return Promise.resolve({ data: { orders, total } });
-    });
+  const row = (n, status) => order({ id: uuid(n), producer_id: uuid(999), status, created_at: NOW.toISOString() });
+  it("asks once, the board route, and shows what it answers", async () => {
+    api.get.mockReset();
+    api.get.mockResolvedValue({ data: { orders: [row(1, "pending"), row(2, "handed")], total: 2 } });
     const orders = await loadOrders();
-    const limits = api.get.mock.calls.map(([, { params }]) => params.limit);
-    expect(Math.max(...limits)).toBeLessThanOrEqual(PAGE_LIMIT);
-    expect(PAGE_LIMIT).toBe(50);
-    const count = (status) => orders.filter((o) => o.status === status).length;
-    expect(count("pending")).toBe(120);
-    expect(count("confirmed")).toBe(3);
-    expect(count("handed")).toBe(50);
-    const handedOffsets = api.get.mock.calls.filter(([, { params }]) => params.status === "handed" && params.limit > 1);
-    expect(handedOffsets.map(([, { params }]) => params.offset)).toEqual([20]);
-    expect(api.get.mock.calls.filter(([, { params }]) => params.payment === "unpaid")).toHaveLength(1);
+    expect(api.get.mock.calls.map(([url]) => url)).toEqual(["/producers/me/product-orders/board"]);
+    expect(orders.map((o) => o.status)).toEqual(["pending", "handed"]);
   });
 });
 

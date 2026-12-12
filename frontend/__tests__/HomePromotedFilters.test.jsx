@@ -90,7 +90,7 @@ const propsBase = (overrides = {}) => ({
   visibleProducers: producers,
   hasMore: false,
   visibleCount: producers.length,
-  filters: { category: "", delivery_city: "", delivery_days: [] },
+  filters: { category: [], delivery_city: "", delivery_days: [] },
   chips: {},
   categories: [],
   showNewUserHint: false,
@@ -154,6 +154,20 @@ describe("MEH-2173 — the promoted row", () => {
     expect(screen.getByTestId("home-promoted-chip-pickup_points").getAttribute("aria-pressed")).toBe("false");
   });
 
+  // Sapir 11/12: with a delivery city set every result already delivers there
+  // (`delivery_city` is strict), so «משלוח» steps out; a lit one stays so it
+  // can be turned off; with no city both chips are there.
+  it("with a delivery city, «משלוח» steps out of the row; «איסוף עצמי» stays", () => {
+    render(<HomeProducersGrid {...props({ cityActive: "חיפה" })} />);
+    expect(screen.queryByTestId("home-promoted-chip-has_delivery")).toBeNull();
+    expect(screen.getByTestId("home-promoted-chip-pickup_points")).toBeTruthy();
+  });
+
+  it("with a delivery city, a lit «משלוח» stays so it can be turned off", () => {
+    render(<HomeProducersGrid {...props({ cityActive: "חיפה", chips: { has_delivery: true } })} />);
+    expect(screen.getByTestId("home-promoted-chip-has_delivery").getAttribute("aria-pressed")).toBe("true");
+  });
+
   // MEH-2500: selection is not colour-only — a lit promoted chip swaps its
   // glyph for a check; an unlit one keeps its own glyph.
   it("a lit promoted chip shows a check in place of its glyph", () => {
@@ -209,6 +223,8 @@ describe("MEH-2173 — the sheet", () => {
       // Gated axes (zero-data catalog in this fixture) are hidden by design.
       // MEH-2767: read off the taxonomy's `gate` field — the one declaration.
       if (FILTER_AXES[chip.key].gate) continue;
+      // MEH-4379: a refinement is reached through its parent (FilterSheet.test).
+      if (FILTER_AXES[chip.key].parent) continue;
       expect(screen.getByTestId(`chip-${chip.key}`)).toBeTruthy();
     }
   });
@@ -316,6 +332,18 @@ describe("MEH-2173 — the state behind it (useHomePage)", () => {
     expect(lastProducersCall()[1].params).toEqual(viaToggle);
   });
 
+  // MEH-4379: × on the «כשרות מאומתת» tag clears its refinements too, so no
+  // hidden ?kashrut_dairy keeps narrowing the list.
+  it("removing kosher also drops its refinements from the fetch", () => {
+    const { result } = renderHook(() => useHomePage());
+    act(() => result.current.handleToggleChip("kosher"));
+    act(() => result.current.handleToggleChip("kashrut_meat"));
+    expect(lastProducersCall()[1].params).toMatchObject({ kosher: true, kashrut_dairy: "meat" });
+    act(() => result.current.handleRemoveChip("kosher"));
+    expect(result.current.chips.kashrut_meat).toBe(false);
+    expect(lastProducersCall()[1].params.kashrut_dairy).toBeUndefined();
+  });
+
   it("a promoted axis uses home's OWN param name in the URL (?delivery=1)", () => {
     // has_delivery serialises as `delivery` on home (filter-taxonomy homeParam).
     // A test that only checked the fetch would miss a broken URL round-trip.
@@ -412,7 +440,7 @@ describe("MEH-4063 — gated chips from the server's counts while the snapshot i
   it("with the server's counts the gated promoted chips are in the first render", async () => {
     await pending();
     render(<HomeProducersGrid {...propsBase({ initialChipGate: gate })} />);
-    expect(keys()).toContain("on_site");
+    expect(keys()).toContain("site_orders"); // MEH-4222: on_site left
     expect(keys().length).toBeGreaterThan(PROMOTED.length);
   });
 });

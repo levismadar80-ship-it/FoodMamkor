@@ -51,6 +51,9 @@ class UserAdminOut(BaseModel):
     # MEH-3735: the group-buy count, separate from the rescue one.
     group_buy_active_no_shows: int = 0
     group_buy_blocked: bool = False
+    # Refs MEH-4259: our emails to this address bounce (derived from the Resend
+    # events, email_failure_digest.undeliverable_addresses).
+    email_undeliverable: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -143,15 +146,16 @@ class AvailabilityStateUpdate(BaseModel):
         description="accepting_orders | on_vacation",
     )
     vacation_until: date | None = Field(
-        None, description="Required when state='on_vacation'"
+        None,
+        description="Return date when state='on_vacation'; none = «סגור זמנית» (MEH-4571)",
     )
 
 
 class BioGenerateIn(BaseModel):
     # MEH-1173: structured input replaces the free-text {source} + Instagram
     # scrape. `sells` is the one field the "צרו תיאור" button gates on
-    # (required); the rest are optional context. `instagram` is inspiration
-    # only — the scrape path is deleted (services/bio_generator.py).
+    # (required); the rest are optional context. MEH-4235: `instagram` is still
+    # accepted so an old client keeps working, and it is not sent to the model.
     sells: str = Field(..., min_length=1, max_length=200)
     area: str | None = Field(default=None, max_length=200)
     special: str | None = Field(default=None, max_length=200)
@@ -226,6 +230,8 @@ class AlertPrefsIn(BaseModel):
     notify_new_group_buy: bool = True
     # MEH-3117: new_rescue alert type; defaults to on like the siblings.
     notify_new_rescue: bool = True
+    # MEH-4569: new_post alert type (an update the business wrote).
+    notify_new_post: bool = True
     whatsapp_opt_in: bool = False
     push_subscription: dict[str, Any] | None = None
 
@@ -238,8 +244,15 @@ class AlertPrefsOut(BaseModel):
     notify_new_recipe: bool
     notify_new_group_buy: bool
     notify_new_rescue: bool
+    notify_new_post: bool
     whatsapp_opt_in: bool
     has_push: bool
+
+
+class AlertReachOut(BaseModel):
+    """MEH-4281: how many customers a new item of each kind would reach now."""
+
+    new_product: int
 
 
 class AlertContent(BaseModel):
@@ -348,9 +361,11 @@ class PageFreshnessConfirmOut(BaseModel):
 # router's label mapping (marketing.py imports this) — avoids the two-parallel-
 # mechanisms drift (workflow Smell #1). No DB column: topic is prepended to the
 # stored message + the email subject. "general" is the missing/None default.
+# The order is the order of the form's topic picker: the frontend reads these
+# keys from frontend/lib/server-constants.json (03/12/2026).
 CONTACT_TOPIC_LABELS = {
-    "business": "פנייה של בית עסק",
     "general": "שאלה כללית",
+    "business": "פנייה של בית עסק",
     "correction": "תיקון מידע באתר",
     "order": "בעיה בהזמנה",  # MEH-4118: from the order page
     "other": "אחר",
@@ -392,6 +407,9 @@ class ContactIn(BaseModel):
 # the record_contact_click handler) stay in the router.
 class ContactClickIn(BaseModel):
     method: str
+    # MEH-4613: the search term from `?st=` on the page url, if any. Checked
+    # and normalized by services/search_terms (it only adds to a stored row).
+    search_term: str | None = None
 
 
 # MEH-1677: 60 chars after trim. The cap and producer_whatsapp_clicks.city's
@@ -418,6 +436,8 @@ class WhatsAppClickIn(BaseModel):
     """
 
     city: str | None = None
+    # MEH-4613: as ContactClickIn.search_term.
+    search_term: str | None = None
 
     @field_validator("city", mode="before")
     @classmethod
@@ -529,6 +549,20 @@ class DeliveryWaitlistHostConfirmIn(BaseModel):
     token: str = Field(..., min_length=1)
 
 
+class SearchImpressionsIn(BaseModel):
+    """MEH-4613: body of POST /producers/search-impressions — the term a
+    visitor searched on /producers and the businesses the page showed for it.
+
+    Sent by the browser, not counted on GET /producers, because the list is
+    edge-cached (30 s) and also fetched by the server render: the backend
+    sees neither every search nor only real ones. Soft on purpose like the
+    view beacon: services/search_terms normalizes the term (or drops it) and
+    only approved businesses are counted."""
+
+    search_term: str | None = None
+    producer_ids: list[UUID] = Field(default_factory=list, max_length=60)
+
+
 class ProducerViewIn(BaseModel):
     """MEH-2159: body of POST /producers/{id}/view.
 
@@ -546,6 +580,10 @@ class ProducerViewIn(BaseModel):
     """
 
     referrer: str | None = None
+    # MEH-4613: the search term from `?st=`, if the visitor came from a
+    # search. Same soft handling: services/search_terms normalizes it and only
+    # adds to a row a real search stored, so a stray value is a no-op.
+    search_term: str | None = None
 
 
 # --- Admin: vacation mode (admin_extra.py) ---

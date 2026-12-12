@@ -1,16 +1,15 @@
 // @ts-check
 import RescueSection from "@/components/rescue/RescueSection";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
@@ -19,8 +18,7 @@ import { formatEventDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
 import PartnerStoresLine from "@/components/PartnerStoresLine";
-import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
-import BusinessChatPrompt from "./BusinessChatPrompt";
+import BusinessQuestions from "./BusinessQuestions";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -31,8 +29,9 @@ import { primaryPoint } from "@/lib/producer-points";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
 import OwnerCard from "./OwnerCard";
-import ReservistBadgeLine from "./ReservistBadgeLine";
+import TestimonialShots from "./TestimonialShots"; // MEH-4271
 import ProducerActivities from "./ProducerActivities";
+import ProducerPosts from "./ProducerPosts"; // MEH-4569
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
 import { ProducerHoursSection } from "./OrderWindowStrip";
@@ -40,12 +39,15 @@ import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
 import ProductSheet, { productDietKeys } from "@/components/public/ProductSheet";
+import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
-import ProductGroupChips, { UNGROUPED } from "@/components/public/ProductGroupChips";
+import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
+import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
+import { POPULAR_MIN, SEARCH_FROM, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
@@ -58,26 +60,18 @@ import GoogleRatingLine from "@/components/GoogleRatingLine";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
+import PlaceFeaturesLine from "@/components/public/PlaceFeaturesLine"; // MEH-4478
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 
-// MEH-1853: `loading:` placeholder REVERTED 06/08 — it measurably made CLS
-// WORSE, and the measurement is on the ticket. Reserving a 356px box that
-// matches the component to the pixel (proven: delta=0px at 390 and 1280)
-// did NOT remove the shift on the real page:
-//
-//     desktop-1440   0.8744  ->  1.0929   (+25%)
-//     mobile-375     1.3735  ->  1.3735   (unchanged)
-//
-// Both measured against staging with a verified-fresh deployment and an
-// observer-verified sampler (runs 31005749506 and 31105035597).
-//
-// DO NOT re-add a `loading:` here without re-measuring. The geometry argument
-// is not sufficient and has now been falsified once: `ssr: false` means the
-// placeholder is NOT in the server HTML and mounts at hydration, so it may add
-// a shift rather than replace one. That is a hypothesis, not a finding —
-// entries stayed at 4 on desktop before and after, which does not obviously
-// fit it. See MEH-1853.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box (frame + Waze/Google row) in
+// the server HTML. MEH-1853 had reverted a `loading:` box on 06/08 believing
+// an `ssr: false` placeholder is not in the server HTML; in Next 16 it is
+// (the Suspense fallback, next/dist/shared/lib/lazy-dynamic/loadable.js), and
+// re-measured 08/12 with the Leaflet chunk held 4 s: the fine print moved
+// 369 → 737px before (CLS 0.102, 3/3 runs) and 0px after (3/3). Spec
+// flows/68-minimap-reserves-its-box holds it.
+import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -117,14 +111,14 @@ function SignatureShell({ product, onOpen, children }) {
     return <div className={SIGNATURE_SHELL_CLASS}>{children}</div>;
   }
   return (
-    <button
+    <Pressable
       type="button"
       onClick={() => onOpen(product)}
       data-testid="signature-product-trigger"
       className={`${SIGNATURE_SHELL_CLASS} w-full text-start transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
     >
       {children}
-    </button>
+    </Pressable>
   );
 }
 
@@ -175,11 +169,16 @@ export default function ProducerSections({
   experiences,
   groupBuys,
   recipes = [],
-  sectionRefs,
   isOwner = false,
   onReviewsTotalChange,
+  initialReviewsPage = null,
   orderCart = null,
+  ownerTakesOrders = false,
 }) {
+  // The products section, so «הצגת פחות» can scroll back to its top. The
+  // anchor-nav finds every section by id (MEH-1207), so no other section
+  // needs a ref.
+  const productsSectionRef = useRef(/** @type {HTMLElement | null} */ (null));
   const t = useTranslations();
   const locale = useLocale();
   // MEH-1938 chunk 5a: the one point that stands for "where the business is"
@@ -206,6 +205,8 @@ export default function ProducerSections({
   const [showAllProducts, setShowAllProducts] = useState(false);
   // MEH-3055: the visitor's group filter — null = «הכל».
   const [activeGroup, setActiveGroup] = useState(null);
+  // MEH-4572: the visitor's product search ("" = none).
+  const [productQuery, setProductQuery] = useState("");
   // MEH-591: producer recipes (chunk 4/4). The backend already filters to
   // published+approved, so an empty array means "no recipes to show" and the
   // section hides entirely (silent empty, per spec). MEH-3836: read with the
@@ -269,12 +270,21 @@ export default function ProducerSections({
   const filterGroups = chipGroups(gridUnsorted, productGroups);
   const showGroupChips = filterGroups.length >= 2;
   const liveGroupIds = new Set(productGroups.map((g) => g.id));
-  const gridProducts =
-    !showGroupChips || activeGroup == null
-      ? gridAll
-      : activeGroup === UNGROUPED
-        ? gridAll.filter((p) => p.group_id == null || !liveGroupIds.has(p.group_id))
-        : gridAll.filter((p) => p.group_id === activeGroup);
+  // MEH-4572: «הכי מוזמנים» from the page payload (first frame, rule 44),
+  // only when 2+ of them are in the grid; it brings the chip row on its own.
+  const popular = popularProducts(gridAll, producer.popular_product_ids);
+  const showPopular = popular.length >= POPULAR_MIN;
+  const showChips = showGroupChips || showPopular;
+  const showSearch = gridAll.length >= SEARCH_FROM;
+  const gridProducts = visibleProducts(gridAll, {
+    active: showChips ? activeGroup : null,
+    popular,
+    groupIds: liveGroupIds,
+    query: showSearch ? productQuery : "",
+    popularId: POPULAR,
+    ungroupedId: UNGROUPED,
+  });
+  const searchFoundNothing = showSearch && gridProducts.length === 0 && productQuery.trim() !== "";
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
@@ -373,12 +383,11 @@ export default function ProducerSections({
 
   return (
     <>
-      {/* Description — MEH-788: scroll-reveal (motion.section keeps the
-          sectionRefs callback ref for the tab-scroll IO). */}
+      {/* Description — MEH-788: scroll-reveal. */}
       {producer.description && (
         // MEH-1306: stable id (deep-link target of the edit tab's view-link)
         // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
-        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24" ref={(el) => { sectionRefs.current.about = el; }}>
+        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
           <div className="flex items-center gap-2 mb-3">
             <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
@@ -386,9 +395,6 @@ export default function ProducerSections({
           <p className="text-text/85 leading-relaxed whitespace-pre-line">
             {producer.description}
           </p>
-          {/* MEH-2693: «עסק של מילואימניקים» — a claim about the owners, so
-              it sits in «אודות», right above «מאחורי העסק». */}
-          <ReservistBadgeLine producer={producer} className="mt-4" />
           {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
               is and who is behind it, read as one story. */}
           <OwnerCard producer={producer} nested />
@@ -399,17 +405,18 @@ export default function ProducerSections({
           «אודות» above; without one there is no «אודות» to sit in, so it keeps
           its own section here, in the same place. Self-gates: null only when
           there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
-      {/* MEH-2693: no «אודות» section → the reservist pill stands on its own
-          in the same place (self-gates to null when not declared). */}
-      {!producer.description && <ReservistBadgeLine producer={producer} className="mt-8" />}
       {!producer.description && <OwnerCard producer={producer} />}
+
+      {/* MEH-4569: «עדכונים מבית העסק» — the newest update above the products,
+          older ones folded. Self-gates: nothing when there are none. */}
+      <ProducerPosts posts={producer.posts} />
 
       {/* Products (premium only) + the signature product at the top.
           MEH-1146 chunk B: the section also renders when only the signature
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24" ref={(el) => { sectionRefs.current.products = el; }}>
+        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
@@ -481,6 +488,7 @@ export default function ProducerSections({
                 {signatureProduct?.description && (
                   <p className="text-sm text-fg-muted mt-0.5 line-clamp-2">{signatureProduct.description}</p>
                 )}
+                {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
                   <p className="text-gold-deep font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
                 ) : signatureFreeTextPrice ? (
@@ -503,10 +511,20 @@ export default function ProducerSections({
               asymmetric card grid). Prices via formatPriceRange (MEH-1140) with
               dir="ltr" bidi isolation (regression baseline:
               qa-artifacts/MEH-1168-p1/price-cell-zoom.webp). */}
-          {showGroupChips && (
+          {showSearch && (
+            <ProductSearchField
+              query={productQuery}
+              onChange={(next) => {
+                setProductQuery(next);
+                setShowAllProducts(false);
+              }}
+            />
+          )}
+          {showChips && (
             <ProductGroupChips
-              groups={filterGroups}
-              withUngrouped={hasUngrouped(gridUnsorted, productGroups)}
+              groups={showGroupChips ? filterGroups : []}
+              withUngrouped={showGroupChips && hasUngrouped(gridUnsorted, productGroups)}
+              withPopular={showPopular}
               active={activeGroup}
               onChange={(id) => {
                 setActiveGroup(id);
@@ -514,10 +532,27 @@ export default function ProducerSections({
               }}
             />
           )}
-          {/* MEH-3216 stage 5b: said once, above the rows that carry «הוספה». */}
-          {gridProducts.length > 0 && orderCart?.menu && (
+          {/* MEH-3216 stage 5b: said once, above the rows that carry «הוספה».
+              MEH-4452: from the first frame for a business that takes orders
+              (the page payload says so); waiting for the menu read moved every
+              row under it 32px after the paint. A read that finds no menu
+              takes the line away again. */}
+          {searchFoundNothing && (
+            <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
+          )}
+          {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
+            </p>
+          )}
+          {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
+              took by phone is added in the dashboard (MEH-4200). */}
+          {gridProducts.length > 0 && ownerTakesOrders && (
+            <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
+              {t("producer.detail.order_cart.owner_line")}{" "}
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+                {t("producer.detail.order_cart.owner_link")}
+              </LocaleLink>
             </p>
           )}
           {gridProducts.length > 0 && (
@@ -551,7 +586,7 @@ export default function ProducerSections({
                   // name is its visible text (name, price, description), so a
                   // voice-control user can say what they see (WCAG 2.5.3;
                   // «פרטים על X» replaced all of it, axe 4.14 label-content-name-mismatch).
-                  <button
+                  <Pressable
                     key={orderable ? undefined : product.id}
                     type="button"
                     onClick={() => openSheetFor(product)}
@@ -577,6 +612,8 @@ export default function ProducerSections({
                       {variantsOf(product).length > 0 && (
                         <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{variantNamesLine(product)}</p>
                       )}
+                      {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
+                      <ProductStampLine product={product} variant="row" />
                       {/* Same price cell/position for every card. MEH-1168 P1:
                           the ₪-suffixed numeric amount is bidi-isolated so RTL
                           flow can't render "35₪" as "₪35". */}
@@ -605,7 +642,7 @@ export default function ProducerSections({
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
                         A row with «הוספה» drops it: the control sits there. */}
                     {!orderable && <CaretLeft size={14} className="shrink-0 text-fg-muted" aria-hidden="true" />}
-                  </button>
+                  </Pressable>
                 );
                 if (!orderable) return row;
                 // The stepper is the row button's sibling, laid over its
@@ -638,7 +675,7 @@ export default function ProducerSections({
                   setShowAllProducts(false);
                   // Back to the top of the section, or the reader is left
                   // deep below a list that just got shorter.
-                  sectionRefs.current.products?.scrollIntoView({ block: "start" });
+                  productsSectionRef.current?.scrollIntoView({ block: "start" });
                 } else {
                   setShowAllProducts(true);
                 }
@@ -647,8 +684,11 @@ export default function ProducerSections({
               label={showAllProducts
                 ? t("producer.detail.sections.products.show_less")
                 : t("producer.detail.sections.products.show_all", {
-                    // MEH-3055: with a chip on, «all N» means all N in that group.
-                    count: !showGroupChips || activeGroup == null ? sheetTotal : gridProducts.length,
+                    // MEH-3055: with a chip on, «all N» means all N in that group;
+                    // MEH-4572: with a search, all N it found.
+                    count: (!showChips || activeGroup == null) && productQuery.trim() === ""
+                      ? sheetTotal
+                      : gridProducts.length,
                   })}
             />
           )}
@@ -669,6 +709,10 @@ export default function ProducerSections({
             </p>
           )}
 
+          {/* MEH-4389: «משהו שלא ברשימה?» after the products (Sapir 07/12),
+              only when the business takes custom requests; not on her own page. */}
+          <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
+
           {/* MEH-1901: mounted inside the products section, rendered only while
               a product is open. `position: fixed` + backdrop, so the DOM
               position has no bearing on where it paints. */}
@@ -680,6 +724,7 @@ export default function ProducerSections({
               producer={producer}
               index={openIndex}
               total={sheetTotal}
+              listHasPhoto={sheetProducts.some((p) => Boolean(p.image_url))}
               onPrev={goPrevProduct}
               onNext={goNextProduct}
               onClose={closeSheet}
@@ -693,13 +738,25 @@ export default function ProducerSections({
         </section>
       )}
 
+      {/* MEH-4389: a business with no product list can still take custom
+          requests (a cake made to order): the row then stands on its own here. */}
+      {!(producer.products?.length > 0 || hasSignature) && (
+        <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
+      )}
+
+      {/* MEH-4271: approved praise screenshots, right after «מוצרים» (Sapir
+          09/12): next to the choice to order, and away from «ביקורות» so
+          they are not read as reviews. */}
+      <TestimonialShots images={producer.testimonial_images} />
+
       {/* MEH-3489: the way into the site chat, scoped to this business — a
           block in the page, not a floating button (MEH-1168). Sapir 20/11:
-          moved up from under «שאלות נפוצות» (after delivery, near the page
-          end) to right after «מוצרים», where most questions come up; Google
-          Maps puts «Ask» in the top action row, so the entry belongs high.
-          BusinessChatPlacement.test.js holds the order. */}
-      <BusinessChatPrompt producer={producer} signatureProduct={signatureProduct} />
+          right after «מוצרים», where most questions come up; Google Maps puts
+          «Ask» in the top action row, so the entry belongs high. MEH-4410
+          (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
+          it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
+          holds the order. */}
+      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state
@@ -729,11 +786,9 @@ export default function ProducerSections({
           reshaped under MEH #2659. */}
       <ProducerActivities
         producerId={producer.id}
-        images={producer.images}
         events={events}
         experiences={experiences}
         groupBuys={groupBuys}
-        sectionRefs={sectionRefs}
       />
 
       {/* MEH-3585 (Sapir 21/11): the rescue bag moved here from above
@@ -752,19 +807,15 @@ export default function ProducerSections({
           observation point), so the anchor is valid before reviews mount. */}
       <div
         id="reviews"
-        // MEH-1168 P2: on mobile the anchor must clear BOTH the sticky header
-        // and the now-visible section tab bar (which sticks below it); desktop
-        // has no tab bar so it keeps the header-only offset.
-        // MEH-1202: mobile offset = live header height (`--chrome-top`) + the
-        // tab-bar band, replacing the hardcoded 150px. Desktop keeps
-        // the header-only scroll-mt-24 (no tab bar there).
+        // MEH-1168 P2: the anchor must clear BOTH the sticky header and the
+        // section tab bar (which sticks below it). MEH-4547: desktop has the
+        // tab bar too now, so one offset serves both widths.
+        // MEH-1202: offset = live header height (`--chrome-top`) + the
+        // tab-bar band, replacing the hardcoded 150px.
         // MEH-1207: the band is now the anchor-nav's LIVE height
         // (`--section-nav-h`, published by SectionAnchorNav); 68px is only the
         // first-paint fallback.
-        className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
-        ref={(el) => {
-          sectionRefs.current.reviews = el;
-        }}
+        className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
       >
         {/* MEH-4050: the Google Maps rating card opens the reviews area,
             above our own block, in its own frame (was MEH-1490's muted
@@ -784,6 +835,7 @@ export default function ProducerSections({
           isOwner={isOwner}
           onTotalChange={onReviewsTotalChange}
           producerName={producer.name}
+          initialPage={initialReviewsPage}
         />
       </div>
 
@@ -803,8 +855,7 @@ export default function ProducerSections({
         // clears the sticky header + nav (same idiom as #reviews below).
         <div
           id="section-delivery"
-          className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
-          ref={(el) => { sectionRefs.current.delivery = el; }}
+          className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
         >
           {hasDeliverySection(producer) && (
             <DeliveryBlock
@@ -818,11 +869,6 @@ export default function ProducerSections({
           <PartnerStoresLine producer={producer} standalone={!hasDeliverySection(producer)} />
         </div>
       )}
-
-      {/* MEH-3460 (Sapir 20/11, decision card): «שאלות נפוצות» is its own
-          section right under «משלוחים», not a block in the contact card.
-          Self-gating: renders nothing when no question is left. */}
-      <WhatsAppQuestionChips producer={producer} />
 
       {/* MEH-1875 (history — MEH-2803 below supersedes the placement): the
           weekly order schedule, immediately BEFORE the location
@@ -863,7 +909,7 @@ export default function ProducerSections({
       {hasLocation && (
         <section
           id="section-location"
-          className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+          className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
         >
           <div className="flex items-center gap-2 mb-3">
             <SectionHeading size="content">
@@ -893,6 +939,8 @@ export default function ProducerSections({
               {t("producer.detail.sections.location_no_hours")}
             </FactLine>
           )}
+          {/* MEH-4478: seating, takeaway, accessibility… as the business declared. */}
+          <PlaceFeaturesLine locations={producer.locations} />
           {/* MEH-1611 chunk 2: the map now shows every point this business has
               — its branch plus each pickup / market stand — not just the primary
               pin. Complements the textual pickup list DeliveryBlock renders
@@ -947,7 +995,7 @@ export default function ProducerSections({
           )}
           {/* MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
               the MEH-1443 email-only modal). */}
-          <button
+          <Pressable
             type="button"
             onClick={() => setReportOpen(true)}
             // MEH-3195: the text link was 16px tall; the hit area is now 44px
@@ -955,7 +1003,7 @@ export default function ProducerSections({
             className="inline-flex items-center min-h-11 -my-3.5 underline hover:text-text transition"
           >
             {t("producer.detail.contact_card.report_info_link")}
-          </button>
+          </Pressable>
           {/* Signed-in only (ReportButton returns null for a guest), so it
               carries its own leading separator. */}
           <ReportButton producerId={producer.id} quiet />

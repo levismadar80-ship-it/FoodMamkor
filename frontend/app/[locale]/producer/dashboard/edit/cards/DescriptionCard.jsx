@@ -22,6 +22,9 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
+import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -44,9 +47,8 @@ import IconButton from "@/components/ui/IconButton";
 // scripts/checks/length-cap-sync-guard.sh (MEH-1393).
 // MEH-4014: 150 → 750 (Google Business Profile's description cap). Admin-built
 // pages run 400–1,000 chars, and the 150 box cut them on the owner's first
-// edit (משק 24, 29/11).
-const DESC_MAX = 750;
-const TAGLINE_MAX = 160;
+// edit (משק 24, 29/11). MEH-4229: both caps live in lib/business-text-limits.js,
+// shared with the admin form and registration.
 const HIGHLIGHT_MS = 2500;
 
 // The inline 3-question assist form. Bundled state passed as one `assist`
@@ -56,7 +58,7 @@ const HIGHLIGHT_MS = 2500;
 function AssistForm({ t, assist }) {
   const {
     sells, setSells, area, setArea, special, setSpecial,
-    instagram, setInstagram, generate, close, loading, error,
+    generate, close, loading, error,
   } = assist;
   const canGenerate = !!sells.trim();
 
@@ -94,37 +96,16 @@ function AssistForm({ t, assist }) {
         placeholder={t("q_special_placeholder")}
         optional={t("optional")}
       />
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-medium">{t("instagram_label")}</label>
-          <span className="text-2xs text-fg-muted border border-border rounded-full px-2 py-px">
-            {t("optional")}
-          </span>
-        </div>
-        {/* MEH-1608: handle-shaped placeholder via i18n — the old hardcoded
-            "https://instagram.com/…" told owners to type the exact value
-            that broke their public link (ContactCard composes the URL). */}
-        <Input inline size="sm"
-          type="text"
-          value={instagram}
-          onChange={(e) => setInstagram(e.target.value.slice(0, 200))}
-          placeholder={t("instagram_placeholder")}
-          className="w-full"
-          dir="ltr"
-          maxLength={200}
-        />
-        <p className="text-2xs text-fg-muted">{t("instagram_hint")}</p>
-      </div>
 
-      <button
+      <Button variant="primary" size="sm"
         type="button"
         onClick={generate}
         disabled={!canGenerate || loading}
-        className="w-full bg-primary text-white py-2 rounded-full text-sm font-medium disabled:opacity-50 hover:bg-primary-dark transition flex items-center justify-center gap-2"
+        className="w-full"
       >
         <Sparkle size={16} weight="fill" aria-hidden="true" />
         {loading ? t("generating") : t("generate_cta")}
-      </button>
+      </Button>
       {!canGenerate && (
         <p className="text-2xs text-fg-muted text-center">{t("generate_hint_disabled")}</p>
       )}
@@ -176,12 +157,10 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const [sells, setSells] = useState("");
   const [area, setArea] = useState("");
   const [special, setSpecial] = useState("");
-  const [instagram, setInstagram] = useState(profile.instagram || "");
-  // MEH-1261 F5: the instagram edit used to feed ONLY the AI-generate payload
-  // and was silently dropped on save — the one rendered field whose edit did
-  // not persist. It now joins the card's save contract (the backend owner
-  // whitelist already accepts `instagram` — producer_me.py _PRODUCER_WRITABLE_FIELDS).
-  const [savedInstagram, setSavedInstagram] = useState(profile.instagram || "");
+  // MEH-4235: the instagram field left this card. The contact card
+  // (ContactChannelsCard.jsx) is its one editor, and the description writer no
+  // longer sends the handle to the model. Saving it here too sent this card's
+  // mount-time copy, which undid a newer edit made in the contact card.
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -191,8 +170,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   // Dirty covers ALL saved fields — the single save button owns them together.
   const dirty =
     description !== savedDescription ||
-    tagline !== savedTagline ||
-    instagram !== savedInstagram;
+    tagline !== savedTagline;
   useEffect(() => {
     reportDirty("bio", dirty);
     return () => reportDirty("bio", false);
@@ -215,7 +193,6 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
         sells: sells.trim(),
         area: area.trim() || null,
         special: special.trim() || null,
-        instagram: instagram.trim() || null,
       });
       // MEH-1157: fail-open backend returns 200 {"bio":""} when AI is down —
       // say so. MEH-1163: an empty result must NEVER wipe existing text.
@@ -242,18 +219,14 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
     setSaving(true);
     setError("");
     const short_description = tagline.trim() ? tagline : null;
-    // MEH-1261 F5: persist the instagram edit too (trimmed; empty clears).
-    const instagramValue = instagram.trim() || null;
     try {
       await api.put("/producers/me", {
         description,
         short_description,
-        instagram: instagramValue,
       });
-      onSave({ description, short_description, instagram: instagramValue });
+      onSave({ description, short_description });
       setSavedDescription(description);
       setSavedTagline(tagline);
-      setSavedInstagram(instagram);
       setSaved(true);
     } catch (err) {
       // MEH-3261: an approved business's text refused by the AI check (422)
@@ -276,17 +249,17 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           <label htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
           <span className="text-2xs text-fg-muted">{t("desc_where")}</span>
         </div>
-        <textarea
+        <Textarea
+          tone="tinted"
           value={description}
           // MEH-4014: DO NOT slice here. maxLength stops new input past DESC_MAX,
           // and a longer saved text stays whole: the owner can only shorten it.
           onChange={(e) => { setDescription(e.target.value); setSaved(false); }}
           id={descId}
           placeholder={t("desc_placeholder")}
-          className={`w-full rounded-sm px-3 py-2 text-sm resize-none h-48 transition-colors duration-500 focus-ring ${
-            highlight
-              ? "border border-primary bg-primary/10 ring-2 ring-primary/20"
-              : "border border-primary/30 bg-primary/5"
+          className={`resize-none h-48 !duration-500 ${
+            // The save flash outranks the tinted fill and border (MEH-4467).
+            highlight ? "!border-primary !bg-primary/10 ring-2 ring-primary/20" : ""
           }`}
           dir="auto"
           maxLength={DESC_MAX}
@@ -304,23 +277,19 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           t={t}
           assist={{
             sells, setSells, area, setArea, special, setSpecial,
-            // MEH-1261 F5: instagram edits are saved fields now — editing one
-            // drops the "נשמר" label like the description/tagline inputs do.
-            instagram,
-            setInstagram: (v) => { setInstagram(v); setSaved(false); },
             generate, close: () => setAssistOpen(false),
             loading, error,
           }}
         />
       ) : (
-        <button
+        <Pressable
           type="button"
           onClick={() => setAssistOpen(true)}
           className="inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
         >
           <Sparkle size={16} weight="fill" aria-hidden="true" />
           {t("assist_cta")}
-        </button>
+        </Pressable>
       )}
 
       {/* Tagline → short_description (public card in search + listings). */}

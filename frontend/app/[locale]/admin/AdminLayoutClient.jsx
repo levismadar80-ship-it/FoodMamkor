@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
@@ -22,6 +22,7 @@ import {
   ChartLineUp,
   Receipt,
   GearSix,
+  InstagramLogo,
   Star,
   Megaphone,
   Lock,
@@ -35,6 +36,7 @@ import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
 import { QUEUES, queueCount, visibleQueues } from "./queues";
 import BrandLoader from "@/components/BrandLoader";
 import BackLink from "@/components/ui/BackLink";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3818: the longest the phone strip waits for the counts before it shows
 // its tabs anyway (the same 2.5 s cap as the settings page).
@@ -43,10 +45,10 @@ const COUNTS_WAIT_MS = 2500;
 /**
  * Admin layout (docs/archive/ALL_PAGES_DESIGN.md עמוד 6).
  *
- * Dark-green sidebar + cream content area. The dark sidebar is
- * intentionally the only dark chrome in the entire site — it signals
- * "backoffice" and helps admins feel they're in a different mode
- * without changing the consumer aesthetic.
+ * Light sidebar (bg-surface-card) + cream content area, in the site's own
+ * palette like the owner dashboard's nav. MEH-4318 (Sapir 04/12) retired the
+ * dark-green sidebar, the last dark chrome on the site: the «ניהול» brand at
+ * the top of the sidebar already says which mode this is.
  */
 
 // MEH-1016 grouped the flat 15-item nav into 5 labeled sections. MEH-2359
@@ -89,6 +91,8 @@ const NAV_SECTIONS = [
       { href: "/admin/billing", key: "billing", Icon: Receipt },
       // MEH-3306: read-only audit log of admin changes.
       { href: "/admin/audit-log", key: "audit_log", Icon: ClockCounterClockwise },
+      // MEH-3327: posts queued for Mehamakor's Instagram and Facebook.
+      { href: "/admin/social-posts", key: "social_posts", Icon: InstagramLogo },
       { href: "/admin/settings", key: "settings", Icon: GearSix },
       { href: "/admin/help", key: "help", Icon: Question },
     ],
@@ -142,6 +146,13 @@ function AdminShell({ children }) {
   // a slow or hanging read never holds the strip empty for the 15 s timeout.
   const [countsKnown, setCountsKnown] = useState(false);
   if (!countsKnown && (stats !== null || countsError)) setCountsKnown(true);
+  // The same latch without the timer: the counts themselves have answered.
+  // When the timer drew the strip first, every tab that can carry a count
+  // keeps a hidden badge's width until they do, so a late answer of 1–9
+  // moves no tab. A late 0 still drops that width (and a queue at 0 leaves
+  // the strip): the slow path only, where the tabs had no number to show.
+  const [countsAnswered, setCountsAnswered] = useState(false);
+  if (!countsAnswered && (stats !== null || countsError)) setCountsAnswered(true);
   useEffect(() => {
     const timer = setTimeout(() => setCountsKnown(true), COUNTS_WAIT_MS);
     return () => clearTimeout(timer);
@@ -169,11 +180,21 @@ function AdminShell({ children }) {
   // start, so on a queue further along (חוויות, מתכונים) the highlighted tab
   // sat off-screen or half-cut. Bring the current tab into view — by scrolling
   // the STRIP only (scrollIntoView would also scroll the page vertically).
-  // Re-runs when the counts land, because they decide which queues exist.
+  // Re-runs when the counts land, because they decide which queues exist, and
+  // when the tabs first appear (countsKnown): on a slow read the COUNTS_WAIT_MS
+  // timer shows the tabs before the counts land, and without countsKnown here
+  // nothing re-ran, so the strip sat at its start until they did (staging run 48362357901).
   // MEH-3870: a LAYOUT effect, so the strip is scrolled before the browser
   // paints the tabs. In a plain effect the tabs were painted at the strip's
   // start for a frame and then jumped ~1100px sideways (CLS 0.107 on a phone).
   const stripRef = useRef(null);
+  // The phone «עוד» panel: holds the path it was opened on, so it is closed
+  // again on the next page (a pick from it navigates) with no effect.
+  const [moreOpenOn, setMoreOpenOn] = useState(null);
+  // Cleared on the next page, so going back to the page it was opened on
+  // does not find it open again.
+  if (moreOpenOn !== null && moreOpenOn !== pathname) setMoreOpenOn(null);
+  const moreOpen = moreOpenOn === pathname;
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const current = strip?.querySelector('[aria-current="page"]');
@@ -182,7 +203,26 @@ function AdminShell({ children }) {
     const c = current.getBoundingClientRect();
     if (c.left >= s.left && c.right <= s.right) return;
     strip.scrollBy({ left: c.left - s.left - (s.width - c.width) / 2 });
-  }, [pathname, stats, countsError, user]);
+  }, [pathname, stats, countsError, user, countsKnown]);
+
+  // The phone strip's live height, published as `--admin-strip-h` so a sticky
+  // bar on an admin page (the edit page's section jump row) sticks below it
+  // instead of sliding under it. A callback ref with a cleanup (React 19): the
+  // strip mounts only after auth resolves, and its height changes when the
+  // «עוד» panel opens. display:none (md+) measures 0.
+  const stripBoxRef = useCallback((el) => {
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const root = document.documentElement;
+    const publish = () =>
+      root.style.setProperty("--admin-strip-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--admin-strip-h");
+    };
+  }, []);
 
   // 403 — rendered in place. The two admin pages that repeat this guard
   // (producers/new/page.js:16, producers/[id]/edit/page.js:20) never mount,
@@ -228,8 +268,25 @@ function AdminShell({ children }) {
   };
   const itemsOf = (section) =>
     section.key === "queues" ? visibleQueues(stats, countsError, isActive) : section.items;
-  // Flattened list for the mobile horizontal strip (order follows the sections).
-  const navHrefs = NAV_SECTIONS.flatMap(itemsOf);
+  // Phone strip (design pass 10/12, item 3): the approvals and the live
+  // queues stay in the strip; the «עוד» section folds behind one «עוד» tab
+  // that opens its items below the strip, like the sidebar's <details>. The
+  // strip was ~1700px wide with every item inline. The current page always
+  // has a tab in the strip: a «עוד» page or a queue shows its own tab FIRST,
+  // at the strip's start, where it is in view with no scroll, and badges
+  // that land after the counts grow tabs after it, not before it (MEH-3870:
+  // as the last tab it moved 0.002 CLS when the counts answered late).
+  const moreSection = NAV_SECTIONS.find((section) => section.collapsible);
+  const activeMore = moreSection.items.find((item) => isActive(item.href)) || null;
+  const activeQueue = QUEUES.find((item) => isActive(item.href)) || null;
+  const lead = activeMore || activeQueue;
+  const stripItems = [
+    ...(lead ? [lead] : []),
+    ...NAV_SECTIONS.filter((section) => !section.collapsible)
+      .flatMap((section) => itemsOf(section))
+      .filter((item) => item !== lead),
+  ];
+  const moreRest = moreSection.items.filter((item) => item !== activeMore);
 
   const badgeProps = (badgeCount) => ({
     "aria-label":
@@ -242,6 +299,42 @@ function AdminShell({ children }) {
         : t("common.items_pending_title", { count: badgeCount }),
   });
 
+  const renderStripTab = (n) => {
+    const active = isActive(n.href);
+    const Icon = n.Icon;
+    // MEH-1701: the same badge the desktop sidebar shows — an admin
+    // on a phone could not see anywhere in the nav that a queue is
+    // waiting. Same decision source (badgeCountFor), smaller pill.
+    const badgeCount = badgeCountFor(n);
+    const reserveBadge = !countsAnswered && Boolean(n.stat);
+    return (
+      <Link
+        key={n.href}
+        href={n.href}
+        className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition ${
+          active ? "bg-primary text-white" : "text-fg-muted"
+        }`}
+        aria-current={active ? "page" : undefined}
+      >
+        <Icon size={14} />
+        {t(`layout.nav.${n.key}`)}
+        {badgeCount !== null && (
+          <span
+            className="bg-warning-400 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
+            {...badgeProps(badgeCount)}
+          >
+            {badgeCount}
+          </span>
+        )}
+        {reserveBadge && (
+          <span aria-hidden="true" className="invisible text-2xs font-bold px-1.5 py-0.5 leading-none">
+            1
+          </span>
+        )}
+      </Link>
+    );
+  };
+
   const renderSidebarItem = (n) => {
     const active = isActive(n.href);
     const Icon = n.Icon;
@@ -253,7 +346,7 @@ function AdminShell({ children }) {
         className={`flex items-center gap-2.5 px-3 py-2.5 rounded-sm text-sm transition ${
           active
             ? "bg-primary text-white"
-            : "text-green-50/70 hover:bg-white/5 hover:text-white"
+            : "text-fg-muted hover:bg-background hover:text-text"
         }`}
         aria-current={active ? "page" : undefined}
       >
@@ -272,18 +365,20 @@ function AdminShell({ children }) {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen">
-      {/* Dark-green sidebar — RTL, so it's on the right */}
-      <aside className="hidden md:flex fixed top-16 start-0 bottom-0 w-60 bg-primary-dark text-green-50 flex-col z-40">
-        <div className="px-5 py-6 border-b border-white/10">
-          <p className="font-headline-md text-xl text-white">{t("common.brand_admin")}</p>
-          <p className="text-green-50/75 text-xs mt-1">{user.name}</p>
+    <div className="flex flex-col md:flex-row min-h-svh">
+      {/* MEH-4318: light sidebar in the site's own palette, like the owner
+          dashboard's nav (was dark green, the last dark panel on the site).
+          RTL, so it's on the right. */}
+      <aside className="hidden md:flex fixed top-16 start-0 bottom-0 w-60 bg-surface-card border-e border-border text-text flex-col z-40">
+        <div className="px-5 py-6 border-b border-border">
+          <p className="font-headline-md text-xl text-text">{t("common.brand_admin")}</p>
+          <p className="text-fg-muted text-xs mt-1">{user.name}</p>
         </div>
         <nav className="flex-1 px-3 py-4 overflow-y-auto">
           {NAV_SECTIONS.map((section) => {
             const items = itemsOf(section);
             const label = (
-              <p className="text-xs text-white/70 px-3 pb-1">
+              <p className="text-xs text-fg-muted px-3 pb-1">
                 {t(`layout.nav_sections.${section.key}`)}
               </p>
             );
@@ -304,7 +399,7 @@ function AdminShell({ children }) {
                   open={containsActive || undefined}
                 >
                   {/* MEH-3539: min-h-6 = axe target-size (24px); was 20px tall. */}
-                  <summary className="flex min-h-6 items-center gap-1 text-xs text-white/70 px-3 pb-1 cursor-pointer list-none select-none hover:text-white/80">
+                  <summary className="flex min-h-6 items-center gap-1 text-xs text-fg-muted px-3 pb-1 cursor-pointer list-none select-none hover:text-text">
                     <span>{t(`layout.nav_sections.${section.key}`)}</span>
                     <CaretDown size={12} className="transition group-open:rotate-180" aria-hidden="true" />
                   </summary>
@@ -320,8 +415,8 @@ function AdminShell({ children }) {
             );
           })}
         </nav>
-        <div className="px-5 py-4 border-t border-white/10 text-xs text-green-50/75">
-          <BackLink href="/" tone="onDark" label={t("common.back_home")} />
+        <div className="px-5 py-4 border-t border-border text-xs">
+          <BackLink href="/" label={t("common.back_home")} />
         </div>
       </aside>
 
@@ -329,11 +424,15 @@ function AdminShell({ children }) {
           header height (`--chrome-top`, published by Header.jsx) — `top-16`
           (64px) parked it under the 82px header, hiding the top 18px of the
           tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div className="md:hidden w-full bg-primary-dark sticky top-[var(--chrome-top,82px)] z-40">
+      <div ref={stripBoxRef} className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         {/* MEH-3870: the nav itself is the scroller, so its own box never moves
             when the tabs replace the placeholder and the strip scrolls to the
             current one; only new tab nodes appear inside it. */}
-        <nav ref={stripRef} data-testid="admin-tab-strip" className="flex gap-1 px-3 py-2 whitespace-nowrap overflow-x-auto">
+        {/* The «עוד» toggle sits outside the scroller, pinned at the strip's
+            end (a flex sibling of the scroller), so it is in view however many
+            queues are live. It is drawn from the first frame (static copy, and
+            the «עוד» list needs no counts), so its box never moves the tabs. */}
+        <nav ref={stripRef} data-testid="admin-tab-strip" className="flex-1 min-w-0 flex gap-1 px-3 py-2 whitespace-nowrap overflow-x-auto">
           {!countsKnown && (
             // Same box as one tab, so the strip has its final height at once.
             <span aria-hidden="true" className="invisible flex items-center min-h-touch gap-1.5 px-3 py-1.5 text-xs">
@@ -341,36 +440,26 @@ function AdminShell({ children }) {
               {t("layout.nav.dashboard")}
             </span>
           )}
-          {countsKnown && navHrefs.map((n) => {
-            const active = isActive(n.href);
-            const Icon = n.Icon;
-            // MEH-1701: the same badge the desktop sidebar shows — an admin
-            // on a phone could not see anywhere in the nav that a queue is
-            // waiting. Same decision source (badgeCountFor), smaller pill.
-            const badgeCount = badgeCountFor(n);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition ${
-                  active ? "bg-primary text-white" : "text-green-50/70"
-                }`}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon size={14} />
-                {t(`layout.nav.${n.key}`)}
-                {badgeCount !== null && (
-                  <span
-                    className="bg-warning-400 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
-                    {...badgeProps(badgeCount)}
-                  >
-                    {badgeCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          {countsKnown && stripItems.map((item) => renderStripTab(item))}
         </nav>
+        <Pressable
+          type="button"
+          data-testid="admin-more-toggle"
+          aria-expanded={moreOpen}
+          aria-controls="admin-more-panel"
+          onClick={() => setMoreOpenOn(moreOpen ? null : pathname)}
+          className={`shrink-0 me-3 flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition focus-ring ${
+            moreOpen ? "bg-surface-card text-text" : "text-fg-muted"
+          }`}
+        >
+          {t("layout.nav_sections.more")}
+          <CaretDown size={12} className={`transition ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        </Pressable>
+        {moreOpen && (
+          <div id="admin-more-panel" data-testid="admin-more-panel" className="basis-full flex flex-wrap gap-1 px-3 pb-2">
+            {moreRest.map((item) => renderStripTab(item))}
+          </div>
+        )}
       </div>
 
       {/* Content — offset by sidebar width on desktop. MEH-3026 (F3): a div,
@@ -389,7 +478,7 @@ function AdminShell({ children }) {
             as the owner dashboard (DashboardLayoutClient.jsx). */}
         {pathname === "/admin" && countsKnown && (
           <div className="md:hidden flex justify-center px-4 pt-6 pb-2">
-            <button
+            <Pressable
               type="button"
               data-testid="admin-mobile-logout"
               onClick={logout}
@@ -397,7 +486,7 @@ function AdminShell({ children }) {
             >
               <SignOut size={18} aria-hidden="true" />
               {tAccount("logout")}
-            </button>
+            </Pressable>
           </div>
         )}
       </div>

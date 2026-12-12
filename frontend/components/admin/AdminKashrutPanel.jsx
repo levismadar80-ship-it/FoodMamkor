@@ -17,6 +17,7 @@
  */
 
 import { useState } from "react";
+import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import { useTranslations } from "next-intl";
 import { SealCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -58,7 +59,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
     isKashrutCurrent({ kashrut_verified_at: state.verifiedAt, kashrut_expires_at: state.expiresAt });
 
   return (
-    <section data-testid="kashrut-grant-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
+    <section data-testid="kashrut-grant-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {tOwner("heading")}
       </h2>
@@ -68,7 +69,7 @@ export default function AdminKashrutPanel({ producerId, kind = "producer", badge
       ) : (
         <p className="text-sm mb-4" data-testid="kashrut-grant-none">{t("none")}</p>
       )}
-      <GrantForm form={form} t={t} tOwner={tOwner} tBadges={tBadges} />
+      <GrantForm form={form} t={t} tOwner={tOwner} tBadges={tBadges} producerId={producerId} />
     </section>
   );
 }
@@ -83,6 +84,16 @@ function useGrantForm(producerId, t, tOwner, setState) {
   const [code, setCode] = useState("");
   const [certUrl, setCertUrl] = useState("");
   const [expiresOn, setExpiresOn] = useState("");
+  // MEH-4238: true while the date on screen came from the AI reading, so a
+  // new photo replaces it and a typed date is never overwritten.
+  const [dateFromCert, setDateFromCert] = useState(false);
+  const typeDate = (/** @type {string} */ v) => { setExpiresOn(v); setDateFromCert(false); };
+  const fillFromCert = (/** @type {string} */ iso) => {
+    if (expiresOn && !dateFromCert) return false;
+    setExpiresOn(iso);
+    setDateFromCert(true);
+    return true;
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [done, setDone] = useState(false);
@@ -97,6 +108,8 @@ function useGrantForm(producerId, t, tOwner, setState) {
       const fd = new FormData();
       fd.append("file", file);
       const r = await api.post("/upload/kashrut-cert", fd);
+      // A date the previous photo's reading filled belongs to that photo.
+      if (dateFromCert) typeDate("");
       setCertUrl(r.data.url);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tOwner("upload_error"));
@@ -120,7 +133,7 @@ function useGrantForm(producerId, t, tOwner, setState) {
       setState(await readBack(producerId, granted.data.badge_code));
       setCode("");
       setCertUrl("");
-      setExpiresOn("");
+      typeDate("");
       setDone(true);
     } catch (err) {
       setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("error"));
@@ -130,13 +143,13 @@ function useGrantForm(producerId, t, tOwner, setState) {
   };
 
   const ready = Boolean(code && certUrl && expiresOn) && !busy;
-  return { code, setCode, certUrl, expiresOn, setExpiresOn, busy, error, done, upload, submit, ready };
+  return { code, setCode, certUrl, expiresOn, setExpiresOn: typeDate, fillFromCert, busy, error, done, upload, submit, ready };
 }
 
 /**
- * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, tBadges: (k: string) => string }} props
+ * @param {{ form: ReturnType<typeof useGrantForm>, t: (k: string) => string, tOwner: (k: string) => string, tBadges: (k: string) => string, producerId: string }} props
  */
-function GrantForm({ form, t, tOwner, tBadges }) {
+function GrantForm({ form, t, tOwner, tBadges, producerId }) {
   return (
     <div className="mt-4 space-y-3 border-t border-border pt-4">
       <Select
@@ -153,6 +166,15 @@ function GrantForm({ form, t, tOwner, tBadges }) {
         ))}
       </Select>
       <CertUpload form={form} t={t} tOwner={tOwner} />
+      {/* MEH-4238: the AI reads the photo she just uploaded and fills the date. */}
+      {form.certUrl && (
+        <KashrutCertReading
+          key={form.certUrl}
+          producerId={producerId}
+          certUrl={form.certUrl}
+          onExpiry={form.fillFromCert}
+        />
+      )}
       <Input
         type="date"
         label={t("expires_label")}

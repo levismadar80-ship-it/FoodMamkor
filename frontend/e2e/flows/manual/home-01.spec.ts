@@ -5,8 +5,9 @@ import { test, expect, type Page } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
+import { R2_IMAGE_HOST } from "../../../lib/cloudinary.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
+import { CUISINE_STYLE_CODES, FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
@@ -46,18 +47,21 @@ import {
   cards,
   gotoFixtureFeed,
   activeCategoryFixture,
+  litTiles,
   settledBackgroundColor,
   promotedChip,
   filtersButton,
   sheetPanel,
   counter,
   heroSearch,
+  openSearch,
   backToTop,
   box,
   overlaps,
   noHorizontalOverflow,
   pinWeekdayNoon,
 } from "./_home-shared";
+import { icu } from "./_map-shared";
 
 
 // MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
@@ -77,6 +81,8 @@ test.beforeAll(() => {
   // Guards on the fixture's own premises — each is a condition a row below
   // depends on, so a fixture edit that breaks one fails here rather than
   // producing a test that is green for the wrong reason.
+  if (!PRODUCERS.some((p) => p.no_kashrut_certificate))
+    throw new Error("no_kashrut_certificate is gated (gateMin 1): one fixture business must declare it (MEH-4476)");
   if (PRODUCERS.length <= PAGE_SIZE) throw new Error("the feed must overflow PAGE_SIZE for the load-more row");
   if (CAT_A_MEMBERS.length !== 2) throw new Error(`CAT_A must hold exactly 2 businesses, got ${CAT_A_MEMBERS.length}`);
   if (PRODUCERS.some((p) => p.delivery_areas.some((a) => a.delivery_day === DAY_NOBODY)))
@@ -93,11 +99,16 @@ test.beforeAll(() => {
   const grassFed = PRODUCERS.filter((p) => p.grass_fed).length;
   if (grassFed < 5)
     throw new Error(`DIET_CHIP_MIN = 5 grass-fed businesses are needed to un-gate grass_fed, got ${grassFed}`);
+  const styles = new Set(PRODUCERS.flatMap((p) => (p.cuisine_styles as string[] | undefined) ?? []));
+  if ((CUISINE_STYLE_CODES as string[]).some((code) => !styles.has(code)))
+    throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
   if (PROMOTED.includes("verified"))
     throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
+  if (!PRODUCERS.some((p) => p.open_saturday))
+    throw new Error("open_saturday is gated (gateMin 1): one fixture business must be open on Saturday (MEH-4475)");
   const windowed = PRODUCERS.filter((p) => p.order_window).length;
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
@@ -112,7 +123,7 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
   //   both kenburns keyframes under that query — so without the override this
   //   test would be green for the wrong reason on an app that had lost the
   //   animation entirely.
-  test("the hero shows the Cloudinary produce photo and drifts (Ken Burns) when motion is allowed", async ({ page }) => {
+  test("the hero shows the produce photo from our R2 copy and drifts (Ken Burns) when motion is allowed", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await consent(page);
     await stubTiles(page);
@@ -135,9 +146,16 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
           });
           return style.image;
         },
-        { message: "the hero photo is served from Cloudinary", timeout: 10_000 },
+        { message: "the hero photo is served from our R2 copy (MEH-4190)", timeout: 10_000 },
       )
-      .toContain("res.cloudinary.com");
+      // Up to 420px /he shows the centred 4:3 of the same 16:9 frame, a
+      // two-step Cloudinary chain R2 does not store (MEH-4519 item 2,
+      // lib/home-hero-image.js heroNarrow); wider screens get the R2 copy.
+      .toContain(
+        (page.viewportSize()?.width ?? 1280) <= 420
+          ? "/upload/c_fill,g_auto,ar_16:9/f_auto,q_auto,c_fill,g_center,ar_4:3,"
+          : `${R2_IMAGE_HOST}/16x9/`,
+      );
     expect(style.image, "…and is the produce hero, not the old stock frame").toContain("home/hero-produce");
     expect(style.size).toBe("cover");
     expect(style.animation, "the Ken Burns drift is running").toBe("kenburns-right");
@@ -157,11 +175,13 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     await expect(layer).toHaveCSS("animation-name", "none");
   });
 
-  // MT:788:2 — headline + subtitle + the chips row are readable OVER the photo.
+  // MT:788:2 — headline + subtitle + the greeting tag are readable OVER the photo.
+  //   (MEH-3080 11/12: the chips row left the hero for the location control
+  //   above the list; the greeting tag is the hero's last line now.)
   //   "Readable" / "no glare" is subjective and is NOT asserted; what IS
   //   asserted is the structural claim underneath it — all three sit inside the
   //   hero band and none is clipped out of the first viewport.
-  test("the headline, subtitle and chips row sit inside the hero band and in the viewport", async ({ page }) => {
+  test("the headline, subtitle and greeting tag sit inside the hero band and in the viewport", async ({ page }) => {
     // MEH-2979: the subtitle swaps to home.hero.friday_subtitle Thu 18:00 →
     // Fri 14:00 Israel (lib/friday-mode.js), so an unfrozen clock reds this
     // every week in that window. Pin a weekday noon, as parity.spec.ts does
@@ -174,13 +194,14 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     await expect(hero).toHaveCount(1, FIRST_PAINT);
     await expect(hero.getByRole("heading", { level: 1, name: HERO.title })).toBeVisible();
     await expect(hero.getByText(HERO.subtitle, { exact: true })).toBeVisible();
-    const chips = scope(page).getByTestId("hero-chips-row");
-    await expect(chips).toBeVisible();
+    // At Wed 12:00 the greeting is «צהריים טובים» (lib/prehydration-flags-inline.js).
+    const tag = hero.getByTestId("hero-greeting");
+    await expect(tag).toBeVisible();
     const vh = await page.evaluate(() => window.innerHeight);
     const heroBox = await box(hero);
     for (const [name, l] of [
       ["h1", hero.getByRole("heading", { level: 1 })],
-      ["chips row", chips],
+      ["greeting tag", tag],
     ] as const) {
       const b = await box(l);
       expect(b.y, `${name} starts inside the hero band`).toBeGreaterThanOrEqual(heroBox.y - 1);
@@ -188,73 +209,9 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     }
   });
 
-  // MT:788:3 — typing 2+ chars opens the dropdown FULLY; it overflows past the
-  //   hero's bottom edge rather than being clipped by it.
-  test("the hero search dropdown opens past the hero's bottom edge and is not clipped", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    // A POPULATED result set, not the default empty one. With no rows the dropdown
-    // is the three-line "no results" block, and whether that clears the hero's
-    // bottom edge depends on where the band happens to end — measured both ways
-    // across runs (bottom 462.8 vs a hero ending at 504). The row is about a FULL
-    // dropdown overflowing the band, so the fixture has to make it full.
-    await mockApi(page, PRODUCERS, {
-      search: {
-        producers: PRODUCERS.slice(0, 3).map((p) => ({ id: p.id, name: p.name, city: CITY, slug: p.slug })),
-        categories: CATEGORIES.slice(0, 2),
-        cities: [CITY, CITY_SIBLING],
-      },
-    });
-    await gotoHome(page);
-    const hero = scope(page).getByTestId("home-hero");
-    await heroSearch(page).fill("לח");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
-    await expect(dropdown).toBeVisible(FIRST_PAINT);
-    // Gate on the rows before measuring — the box grows as they land.
-    await expect(dropdown.getByRole("option")).toHaveCount(7, FIRST_PAINT);
-    const geometry = await page.evaluate(() => {
-      const d = document.querySelector('[data-testid="hero-search-dropdown"]')!.getBoundingClientRect();
-      const h = document.querySelector('[data-testid="home-hero"]')!.getBoundingClientRect();
-      const el = document.querySelector('[data-testid="hero-search-dropdown"]') as HTMLElement;
-      const cs = getComputedStyle(el);
-      // The last pixel row of the box that is on screen. Whatever paints there
-      // must be the dropdown itself: an ancestor with overflow hidden (the hero
-      // band) would leave the hero's own pixels there instead. Page chrome that
-      // is position:fixed (BottomNav, cookie banner, chat launcher) floats over
-      // everything at the viewport bottom by design, so it is skipped: the
-      // first IN-FLOW element under the point is the one that counts.
-      const probeY = Math.min(d.bottom, window.innerHeight) - 2;
-      const inFixedLayer = (n: Element | null): boolean => {
-        for (let a = n; a && a !== el; a = a.parentElement) {
-          if (getComputedStyle(a).position === "fixed") return true;
-        }
-        return false;
-      };
-      const atProbe = document
-        .elementsFromPoint(d.left + d.width / 2, probeY)
-        .find((n) => el.contains(n) || !inFixedLayer(n));
-      return {
-        dropBottom: d.top + d.height,
-        heroBottom: h.top + h.height,
-        clipped: el.scrollHeight - el.clientHeight,
-        // MEH-3164 / MEH-3431: the box is capped at max-h-[70vh] and scrolls
-        // inside past that, by design. On a 664 px viewport (iPhone 13) the 7
-        // rows are taller than 70vh, so the content scrolls — that is the cap,
-        // not a clip.
-        atCap: Math.abs(el.offsetHeight - parseFloat(cs.maxHeight)) <= 2,
-        scrolls: cs.overflowY === "auto" || cs.overflowY === "scroll",
-        bottomIsOwn: Boolean(atProbe && el.contains(atProbe)),
-      };
-    });
-    expect(geometry.dropBottom, "the dropdown extends below the hero band").toBeGreaterThan(geometry.heroBottom);
-    expect(geometry.bottomIsOwn, "nothing paints over the dropdown's bottom edge (no ancestor clips it)").toBe(true);
-    // Not clipped: its painted height matches its own scroll height — or it is
-    // at its 70vh cap and scrolls inside.
-    if (geometry.clipped > 1) {
-      expect(geometry.atCap, "a dropdown shorter than its content is at its max-height cap").toBe(true);
-      expect(geometry.scrolls, "a capped dropdown scrolls inside").toBe(true);
-    }
-  });
+  // MT:788:3 — RETIRED by MEH-3080: the search field left the hero for the
+  //   header's sheet, so there is no hero edge for the dropdown to cross. The
+  //   sheet's own rows are in home-03 («hero search» describe).
 
   // MT:788:5 — no horizontal overflow. Runs on BOTH projects: the row names
   //   375, and the mobile project is 393 wide, which is the same claim one
@@ -279,6 +236,9 @@ test.describe("manual › hero search placeholders (MEH-1800)", () => {
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
+    await openSearch(page);
+    // The sheet opens with the field focused, which pauses the rotation.
+    await heroSearch(page).blur();
     const pool = [SEARCH_PH.q1, SEARCH_PH.q2, SEARCH_PH.q3, SEARCH_PH.q4];
     expect(new Set(pool).size, "the pool must hold four DISTINCT strings or rotation is unobservable").toBe(4);
     // The first paint is q1 (HeroSearch.jsx: phIdx starts at 0, SSR-stable).
@@ -305,9 +265,10 @@ test.describe("manual › hero search placeholders (MEH-1800)", () => {
     await gotoHome(page);
     const pool = [SEARCH_PH.q1, SEARCH_PH.q2, SEARCH_PH.q3, SEARCH_PH.q4];
     expect(pool, "the MEH-1800 regression string must stay out of the pool").not.toContain(PLACEHOLDER_DENY);
-    // …and it is not the static fallback either (HomeHero passes both).
+    // …and it is not the static fallback either (the search sheet passes both).
     expect(he.home.search.placeholder).not.toBe(PLACEHOLDER_DENY);
     // The live pool is what the field actually shows — asserted, not assumed.
+    await openSearch(page);
     expect(pool).toContain(await heroSearch(page).getAttribute("placeholder"));
   });
 });
@@ -374,18 +335,10 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
   //   (via `--cookie-banner-h`) and stays clear of the other floating element in
   //   its corner.
   //
-  //   ⚠️ SCOPE, and it is a real finding rather than a convenience. The row as
-  //   written claims that all THREE floating elements never touch. Measured on
-  //   this build at 1440×900 with the banner up:
-  //       cookie banner  y 832 … 900   (--cookie-banner-h = 68px)
-  //       chat FAB       y 830 … 876
-  //       back-to-top    y 768 … 816
-  //   The chat FAB overlaps the banner by ~46px; back-to-top clears both. That
-  //   pair belongs to ChatWidget's own desktop clearance (MEH-850), NOT to
-  //   MEH-1309, and this spec does not assert it green — it is reported as an
-  //   unexplained-and-unfixed observation in docs/qa/conversion-progress.md.
-  //   Asserting the FAB pair here would have reddened chunk 7 for a defect in
-  //   another component; asserting it as passing would have been false.
+  //   On desktop the chat FAB used to overlap the banner by ~46px (measured
+  //   1440×900: banner y 832…900, FAB 830…876). MEH-4282 lifted the FAB (and
+  //   back-to-top with it) by --cookie-banner-h, so all three are asserted
+  //   apart below.
   test("with the cookie banner showing, back-to-top clears the banner and its corner neighbour", async ({ page }, info) => {
     // NO consent seed here — the banner is the subject.
     await stubTiles(page);
@@ -405,6 +358,12 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
       : page.getByTestId("bottom-nav");
     const n = await box(neighbour);
     expect(overlaps(btt, n), "back-to-top must not overlap its corner neighbour").toBe(false);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; on the phone the neighbour is BottomNav, not the launcher
+    if (isDesktop(info)) {
+      // MEH-4282: the launcher covered «רק הכרחיים».
+      // eslint-disable-next-line playwright/no-conditional-expect -- same project gate as the line above
+      expect(overlaps(n, bannerBox), "the chat launcher must not overlap the cookie banner").toBe(false);
+    }
   });
 
   // MT:1309:4 — a tap returns the page to the top. The row also names the
@@ -502,8 +461,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   //
   //   DRIFT: the row describes a permanent muted line UNDER each toggle. MEH-2169
   //   replaced that with two shapes, and the split is by GROUP, not by axis:
-  //     · non-diet rows  → a sibling ⓘ (`chip-info-<key>`) whose Popover carries
-  //                        the string (FilterSheet.jsx:390); `verified` has no
+  //     · non-diet rows  → MEH-4237: a line under the label (`chip-subtext-<key>`)
+  //                        carrying the string (was an ⓘ Popover) (FilterSheet.jsx:390); `verified` has no
   //                        subtext of its own and falls back to the badge tooltip
   //                        (`chipSubtext`, :68-70), so it gets one too.
   //     · the diet group → a 2-col pill grid with NO per-row ⓘ and ONE group-level
@@ -531,17 +490,26 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const rows = HOME_CHIPS.filter((c) => AXES[c.key]?.group !== "diet");
     expect(diet.length, "the diet group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
     expect(rows.length, "the row group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
-    // Every home axis is present and labelled, whichever shape it takes.
-    for (const chip of HOME_CHIPS) {
+    // Every top-level home axis is present and labelled, whichever shape it
+    // takes. A refinement axis (`parent`, MEH-4379) renders only under its
+    // active parent row: closed → absent, open → present and labelled.
+    const children = HOME_CHIPS.filter((c) => AXES[c.key]?.parent);
+    for (const chip of HOME_CHIPS.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
     }
-    // Non-diet rows: the explanation is reachable through the ⓘ, by tap.
+    const parents = [...new Set(children.map((c) => String(AXES[c.key].parent)))];
+    for (const parent of parents) {
+      const kids = children.filter((c) => AXES[c.key].parent === parent);
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`), `${chip.key} shows before ${parent} is on`).toHaveCount(0);
+      await panel.getByTestId(`chip-${parent}`).click();
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+      await panel.getByTestId(`chip-${parent}`).click();
+      await expect(panel.getByTestId(`chip-children-${parent}`)).toHaveCount(0);
+    }
+    // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);
     if (!withInfo) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
-    const info = panel.getByTestId(`chip-info-${withInfo.key}`);
-    await expect(info).toBeVisible();
-    await info.click();
-    await expect(panel.getByTestId(`chip-info-panel-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
+    await expect(panel.getByTestId(`chip-subtext-${withInfo.key}`)).toHaveText(String(AXES[withInfo.key].subtext));
     // The diet group carries its one shared scope line for the any-product pills
     // instead of per-row ones.
     const dietAnyProduct = diet.filter((c) => AXES[c.key]?.scope === "any-product");
@@ -554,7 +522,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     }
     await expect(panel).toContainText(he.filters.sheet.diet_scope);
     for (const chip of dietAnyProduct) {
-      await expect(panel.getByTestId(`chip-info-${chip.key}`), "an any-product diet pill carries no ⓘ of its own").toHaveCount(0);
+      await expect(panel.getByTestId(`chip-subtext-${chip.key}`), "an any-product diet pill carries no line of its own").toHaveCount(0);
     }
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
@@ -567,20 +535,23 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   test("a toggle's accessible name is its label alone — not the glyph, not the explanation", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
+    // Which toggles exist is gated on the loaded catalog. On a default home
+    // load that catalog is the server's (MEH-4088 seeds it), so the fixture
+    // has to be what loaded — gotoFixtureFeed, as in the row above.
+    await gotoFixtureFeed(page, "/", PRODUCERS);
     await filtersButton(page).click();
     await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
     const target = HOME_CHIPS.find((c) => AXES[c.key]?.group !== "diet" && AXES[c.key]?.subtext);
     if (!target) throw new Error("no non-diet home axis declares a subtext — the premise is gone");
     const row = sheetPanel(page).getByTestId(`chip-${target.key}`);
-    const name = await row.evaluate((el) => (el as HTMLElement).getAttribute("aria-label") || el.textContent || "");
-    expect(name, "the accessible name carries the label").toContain(target.label);
-    expect(name, "…and not the explanation").not.toContain(String(AXES[target.key].subtext));
+    // MEH-4237: the explanation sits inside the row, so the name is held by
+    // aria-label and the explanation is the description.
+    await expect(row, "the accessible name is the label alone").toHaveAccessibleName(target.label);
+    await expect(row).toHaveAccessibleDescription(String(AXES[target.key].subtext));
     // The glyph beside the label is hidden from the name.
     await expect(row.locator("[aria-hidden='true']").first()).toBeAttached();
-    // The explanation is nonetheless REACHABLE beside it.
-    await expect(sheetPanel(page).getByTestId(`chip-info-${target.key}`)).toBeVisible();
+    // The explanation is on screen under the label.
+    await expect(sheetPanel(page).getByTestId(`chip-subtext-${target.key}`)).toBeVisible();
   });
 
   // MT:T12:4 + MT:T12:5 — inactive vs active chip presentation. Asserted as the
@@ -685,12 +656,11 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // MEH-3427: name the precondition, so a category the page does not hold
     // reds here with its cause instead of as a missing clear button.
     await expect(
-      scope(page).getByRole("heading", { level: 2, name: PROD.heading_category.replace("{name}", cat.name) }),
+      litTiles(page),
       `the page resolved category ${cat.id} («${cat.name}») from its own list`,
-    ).toBeVisible();
-    await scope(page)
-      .getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` })
-      .click();
+    ).toHaveCount(1);
+    // Sapir 11/12: cleared by a second tap on its lit photo tile.
+    await litTiles(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
@@ -700,7 +670,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
 
   // MT:T12:20 — "load more" still works after a chip-filtered result. DRIFT: the
   //   row calls it «הצגי עוד»; the live label is `home.producers.load_more`
-  //   («עוד בתי עסק»), read from the JSON so a copy edit moves it.
+  //   («הצגת עוד 4 בתי עסק» since MEH-3080), read from the JSON so a copy edit moves it.
   test("load-more expands a chip-filtered grid", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
@@ -709,13 +679,14 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await expect(counter(page)).toHaveText(
       PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
     );
-    await scope(page).getByRole("button", { name: PROD.load_more }).click();
+    // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
+    await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();
     await expect(cards(page)).toHaveCount(PRODUCERS.length);
   });
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › discovery seam — dynamic heading + removable tag (MEH-1174)", () => {
+test.describe("manual › discovery seam — dynamic heading + the category chip (MEH-1174 · MEH-3080)", () => {
   // MT:1174:2 — no active category ⇒ the default heading.
   test("with no category active the section heading is the default", async ({ page }) => {
     await gotoWithFeed(page);
@@ -723,19 +694,25 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
   });
 
   // MT:1174:3 + MT:1174:4 — `/?category=<id>` ⇒ the category heading and a
-  //   removable tag; the ✕ clears both.
-  test("a category deep-link renames the heading and adds a removable tag whose ✕ clears it", async ({ page }) => {
+  //   mark you can clear. Sapir 11/12: the mark is the lit photo tile (no
+  //   tag), and a second tap on it clears both.
+  test("a category deep-link renames the heading and lights its tile; a second tap clears it", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
-    const named = PROD.heading_category.replace("{name}", cat.name);
-    await expect(scope(page).getByRole("heading", { level: 2, name: named })).toBeVisible(FIRST_PAINT);
-    await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length);
-    const tag = scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` });
-    await expect(tag).toBeVisible();
-    await tag.click();
+    // Sapir 11/12: the heading stays put; the lit tile names the category.
+    await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
-    await expect(tag).toHaveCount(0);
-    // The ✕ drops `category` from the URL. Asserted as the PARAM's absence, not
+    await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length);
+    const lit = litTiles(page);
+    await expect(lit).toHaveCount(1);
+    await expect(
+      scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
+      "no second mark for the category in the applied-filters row",
+    ).toHaveCount(0);
+    await lit.click();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(lit).toHaveCount(0);
+    // The clear drops `category` from the URL. Asserted as the PARAM's absence, not
     // as a whole-URL shape: the old `/\/(he\/?)?(\?|$)/` also matched any URL
     // that still carried a query string, so it could not have distinguished a
     // cleared category from a surviving one.
@@ -746,9 +723,9 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
       .toBe(false);
   });
 
-  // MT:1174:5 — a chip AND a category are both listed in the applied row, and
-  //   the counter keeps counting.
-  test("an active chip and an active category both appear in the applied-filters row", async ({ page }) => {
+  // MT:1174:5 — a chip AND a category are both marked, and the counter keeps
+  //   counting. Sapir 11/12: the category's mark is its lit photo tile.
+  test("an active sheet chip is tagged and an active category is lit in its row", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length, FIRST_PAINT);
@@ -762,7 +739,7 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
     await sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`).click();
     await page.keyboard.press("Escape");
     await expect(scope(page).getByTestId(`home-active-filter-${nonPromoted.key}`)).toBeVisible();
-    await expect(scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` })).toBeVisible();
+    await expect(litTiles(page)).toHaveCount(1);
     await expect(counter(page)).toBeVisible();
   });
 
@@ -770,11 +747,9 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
   test("the applied-filters row is RTL and does not overflow", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
-    const heading = scope(page).getByRole("heading", {
-      level: 2,
-      name: PROD.heading_category.replace("{name}", cat.name),
-    });
-    await expect(heading).toBeVisible(FIRST_PAINT);
+    await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
+    const heading = scope(page).getByRole("heading", { level: 2, name: PROD.heading });
+    await expect(heading).toBeVisible();
     await expect(heading).toHaveCSS("direction", "rtl");
     await noHorizontalOverflow(page);
   });

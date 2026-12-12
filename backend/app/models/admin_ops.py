@@ -87,6 +87,14 @@ class OutreachLead(Base):
     # Stamped by POST /admin/outreach/{id}/thank-suggester; it IS that
     # endpoint's idempotency key, so nothing else may write it.
     suggester_thanked_at = Column(DateTime, nullable=True)
+    # MEH-2638: when `status` last changed (naive UTC). Written only where
+    # the status really moves (routers/admin_outreach.update_lead,
+    # services/outreach_lead_registration), never by an edit of another
+    # field, so it is the 180-day clock for erasing the suggester
+    # details (services/retention_purge._erase_old_suggesters). NOT
+    # updated_at: that moves on every edit. NULL = no move since the column
+    # existed (revision 5c7e9a1b3d24 stamped the terminal leads it found).
+    status_changed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
@@ -104,7 +112,14 @@ class PhoneOtpToken(Base):
         index=True,
     )
     phone = Column(String(30), nullable=False)
-    code = Column(String(6), nullable=False)
+    # DO NOT write the code here — it held the code in plaintext until the
+    # one-time-secrets change (03/12/2026); it is NULL on every row since and
+    # waits for its drop revision.
+    code = Column(String(6), nullable=True)
+    # HMAC of phone:code (services/one_time_secret.code_hash), the only form.
+    code_hash = Column(String(64), nullable=True)
+    # Wrong guesses on this code; the 5th kills it (one_time_secret callers).
+    attempts = Column(Integer, default=0, nullable=False, server_default="0")
     expires_at = Column(DateTime, nullable=False)
     used = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=utc_now, nullable=False)
@@ -138,7 +153,11 @@ class UserPhoneOtpToken(Base):
         index=True,
     )
     phone = Column(String(30), nullable=False)
-    code = Column(String(6), nullable=False)
+    # DO NOT write the code here — plaintext until 03/12/2026, NULL since,
+    # waits for its drop revision.
+    code = Column(String(6), nullable=True)
+    # HMAC of phone:code (services/one_time_secret.code_hash), the only form.
+    code_hash = Column(String(64), nullable=True)
     expires_at = Column(DateTime, nullable=False)
     used = Column(Boolean, default=False, nullable=False, server_default="false")
     attempts = Column(Integer, default=0, nullable=False, server_default="0")

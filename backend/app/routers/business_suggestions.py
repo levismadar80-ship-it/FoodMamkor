@@ -26,12 +26,21 @@ from app.models.models import OutreachLead, User
 from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
+from app.utils.clock import utc_now
 
 router = APIRouter(tags=["business-suggestions"])
 
 # MEH-2633: the source value that marks a lead as community-sourced. The
 # column already existed with default "manual" (models.py:902).
 COMMUNITY_SOURCE = "community"
+# The business itself asked for a sample page (`own_business`, from the /join
+# draft card). A free String(50) column, so no revision (models.py OutreachLead).
+SELF_REQUEST_SOURCE = "self_request"
+# The line appended to an existing lead when the business itself asks.
+# Copy pending Sapir's word-for-word OK (demo-request thread, 7/12).
+OWN_REQUEST_NOTE = "ביקשו עמוד לדוגמה"
+EXTRA_LINKS_NOTE = "קישורים נוספים"
+CONTACT_EMAIL_NOTE = "מייל"
 
 # Prefix for the line appended to an existing lead's notes when a second
 # person suggests the same business. Hebrew copy per the card's <hebrew_copy>
@@ -73,7 +82,11 @@ def _find_existing_lead(db: Session, name: str, city: str) -> OutreachLead | Non
 
 
 def _append_second_suggestion_note(lead: OutreachLead, reason: str | None) -> None:
-    """Record a repeat suggestion on the lead that already exists."""
+    """Record a repeat suggestion on the lead that already exists.
+
+    MEH-2638: the reason is folded onto one line, because the 180-day erase
+    (retention_purge._erase_old_second_suggestions) works line by line."""
+    reason = " ".join(reason.split()) if reason else reason
     line = (
         f"{SECOND_SUGGESTION_PREFIX}: {reason}" if reason else SECOND_SUGGESTION_PREFIX
     )
@@ -114,6 +127,10 @@ def submit_business_suggestion(
     # and a silent accept is what makes the trap reusable. No admin ping
     # either — the point is that nobody is bothered by this traffic.
     if (body.company or "").strip():
+        return BusinessSuggestionAck()
+
+    if body.own_business:
+        _submit_own_business(db, body, background_tasks)
         return BusinessSuggestionAck()
 
     # MEH-2642 (Sapir 14/11, option 2): the suggester address comes ONLY from
@@ -183,6 +200,7 @@ def submit_business_suggestion(
             existing.city,  # type: ignore[arg-type]
             body.suggester_name,
             True,
+            own_business=False,
         )
         return BusinessSuggestionAck()
 
@@ -213,5 +231,91 @@ def submit_business_suggestion(
         lead_city,
         body.suggester_name,
         False,
+        own_business=False,
     )
     return BusinessSuggestionAck()
+
+
+def _own_contacts_note(body: BusinessSuggestionCreate) -> str | None:
+    """What the business sent that the lead has no column for: its email and
+    Facebook page (the dashboard's contact fields, Sapir 07/12) and the extra
+    links. A URL stays on a line of its own, so the admin list links it."""
+    lines = []
+    if body.contact_email:
+        lines.append(f"{CONTACT_EMAIL_NOTE}: {body.contact_email}")
+    links = [link for link in (body.facebook, body.extra_links) if link]
+    if links:
+        lines.append(f"{EXTRA_LINKS_NOTE}:")
+        lines.extend(links)
+    return "\n".join(lines) or None
+
+
+def _update_existing_for_own_request(
+    lead: OutreachLead, body: BusinessSuggestionCreate
+) -> None:
+    """The business asked about a lead we already have.
+
+    Moves it to `self_request`, so it shows under «ביקשו עמוד»; fills a contact
+    the lead lacks; never overwrites one it has. A different phone goes into
+    the note instead, because the dedupe key (name + city) is public: an
+    anonymous caller must not be able to redirect the /v/ link of a lead to a
+    number of their choosing.
+    """
+    lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
+    if lead.status == "declined":
+        lead.status = "new"  # type: ignore[assignment]
+        lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638
+    note = OWN_REQUEST_NOTE
+    if not lead.phone:
+        lead.phone = body.phone  # type: ignore[assignment]
+    elif body.phone and body.phone != lead.phone:
+        note = f"{OWN_REQUEST_NOTE}: {body.phone}"
+    if not lead.instagram and body.instagram:
+        lead.instagram = body.instagram  # type: ignore[assignment]
+    if not lead.website and body.website:
+        lead.website = body.website  # type: ignore[assignment]
+    contacts = _own_contacts_note(body)
+    if contacts:
+        note = f"{note}\n{contacts}"
+    merged = f"{lead.notes}\n{note}" if lead.notes else note
+    if len(merged) <= NOTES_MAX_LEN:
+        lead.notes = merged  # type: ignore[assignment]
+
+
+def _submit_own_business(
+    db: Session, body: BusinessSuggestionCreate, background_tasks: BackgroundTasks
+) -> None:
+    """A business asking for its own sample page.
+
+    The suggester fields (name, reason, the update opt-in, any account email)
+    are ignored: the person is the business, not a recommender, and nothing
+    is owed to them but the page itself.
+    """
+    existing = _find_existing_lead(db, _norm(body.name), _norm(body.city))
+    if existing is not None:
+        _update_existing_for_own_request(existing, body)
+        name = str(existing.name)
+        city = str(existing.city) if existing.city is not None else None
+    else:
+        db.add(
+            OutreachLead(
+                name=body.name,
+                city=body.city,
+                phone=body.phone,
+                instagram=body.instagram,
+                website=body.website,
+                source=SELF_REQUEST_SOURCE,
+                status="new",
+                notes=_own_contacts_note(body),
+            )
+        )
+        name, city = body.name, body.city
+    db.commit()
+    background_tasks.add_task(
+        notify_admin_new_business_suggestion,
+        name,
+        city,
+        None,
+        existing is not None,
+        own_business=True,
+    )

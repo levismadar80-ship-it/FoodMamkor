@@ -13,7 +13,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216)
 """
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from typing import Any, Literal
 from uuid import UUID
 
@@ -21,11 +21,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.limits import cap_list
 from app.models.product_orders import (
+    PRODUCT_ORDER_CHANNELS,
     PRODUCT_ORDER_MAX_LINES,
     LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
+from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 
 Fulfilment = Literal["pickup", "delivery"]
 
@@ -57,6 +60,14 @@ def _clean(value: str | None) -> str | None:
     return cleaned or None
 
 
+# A buyer's note, and the business's decline / cancel / proposed-change note.
+ORDER_NOTE_MAX = 500
+
+
+# MEH-4572: one dish cannot carry more picks than its groups could hold.
+MAX_LINE_OPTIONS = 40
+
+
 class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -71,6 +82,8 @@ class OrderLineIn(BaseModel):
     # MEH-3617: the chosen size or flavour. None for a product with no
     # variants, or with one (the server applies it). Never a price.
     variant_id: UUID | None = None
+    # MEH-4572: the picked add-ons / removals, by id. Never a price.
+    option_ids: list[UUID] = Field(default_factory=list, max_length=MAX_LINE_OPTIONS)
     qty: int = Field(..., ge=1, le=PRODUCT_ORDER_MAX_QTY_PER_ITEM)
     # MEH-4073: «בלי כוסברה». Optional; blank → None.
     note: str | None = Field(default=None, max_length=LINE_NOTE_MAX)
@@ -84,7 +97,12 @@ class OrderLineIn(BaseModel):
 def _no_twin_lines(items: list[OrderLineIn]) -> None:
     """One line per product and variant: two sizes of one cake are two lines
     (MEH-3617), the same size twice is a mistake."""
-    keys = [(line.product_id, line.variant_id) for line in items]
+    # MEH-4572: the same dish with other options (or other counts of one,
+    # «פעמיים גבינה») is another line.
+    keys = [
+        (line.product_id, line.variant_id, tuple(sorted(map(str, line.option_ids))))
+        for line in items
+    ]
     if len(set(keys)) != len(keys):
         raise ValueError(DUPLICATE_PRODUCT_DETAIL)
 
@@ -105,7 +123,7 @@ class OrderCreateIn(BaseModel):
     code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     delivery_city: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = Field(default=None, max_length=300)
-    note: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=ORDER_NOTE_MAX)
     age_declared: bool = False
     # Chosen by the client once per attempt (a UUID): a double tap or a retry
     # after a lost answer creates one order, not two.
@@ -117,6 +135,18 @@ class OrderCreateIn(BaseModel):
     # form from before it: the slot is then matched by time and kind.
     pickup_location_id: UUID | None = None
     delivery_zone_name: str | None = Field(default=None, max_length=40)
+    # MEH-4575: where the buyer came from (`?src=` on the link, or the page
+    # that sent her). A value the site does not know is dropped, never
+    # refused: a stale or hand-typed link must not cost the business an order.
+    channel: str | None = Field(default=None, max_length=20)
+
+    @field_validator("channel", mode="before")
+    @classmethod
+    def _known_channel(cls, value: Any) -> str | None:
+        if not isinstance(value, str):
+            return None
+        cleaned = value.strip().lower()
+        return cleaned if cleaned in PRODUCT_ORDER_CHANNELS else None
 
     @field_validator("items", mode="before")
     @classmethod
@@ -213,12 +243,17 @@ class OrderLineOut(BaseModel):
     variant_id: UUID | None = None
     name: str
     variant_name: str | None = None  # MEH-3617: «{name} · {variant_name}»
+    # MEH-4572: the options picked, as copied when the order was sent.
+    options: list[OrderLineOptionOut] = []
     note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
     price_unit: str
     price_is_estimate: bool
     contains_alcohol: bool
+    # MEH-4518: the product's photo today (https only), null for a free line,
+    # a product with no photo, or one deleted since.
+    image_url: str | None = None
 
 
 class ProposalOut(BaseModel):
@@ -235,6 +270,10 @@ class _OrderOut(BaseModel):
     fulfilment: str
     slot_start: datetime
     slot_end: datetime
+    # MEH-4012: a day order («השעה בתיאום»); the hour agreed on confirming.
+    time_coordinated: bool = False
+    handover_start: datetime | None = None
+    handover_end: datetime | None = None
     items: list[OrderLineOut]
     estimated_total_agorot: int
     final_total_agorot: int | None
@@ -249,6 +288,10 @@ class _OrderOut(BaseModel):
     expires_at: datetime | None
     # MEH-3933: set when the order belongs to a weekly repeat.
     repeat: Literal["active", "stopped"] | None = None
+    # MEH-4390: a custom request («בקשה אישית»): no lines, priced by proposal.
+    is_custom: bool = False
+    guests: int | None = None
+    inspiration_image_url: str | None = None
 
 
 class BuyerOrderOut(_OrderOut):
@@ -256,7 +299,8 @@ class BuyerOrderOut(_OrderOut):
     # MEH-4066: the business's first photo, for the «ההזמנות שלי» row.
     producer_image_url: str | None = None
     # MEH-3216 stage 5a: confirmed pickups only; city only for an
-    # approximate location (services/product_order_views.pickup_address).
+    # approximate location, a pickup point by its name first (MEH-4186)
+    # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
     phone_masked: str
     # Present only while the order is confirmed or ready.
@@ -285,6 +329,14 @@ class BuyerOrdersOut(BaseModel):
     orders: list[BuyerOrderOut]
 
 
+class OrderMarginOut(BaseModel):
+    """MEH-3962: the order's goods less their cost. Business view only."""
+
+    materials_agorot: int
+    labour_agorot: int
+    left_agorot: int
+
+
 class BusinessOrderOut(_OrderOut):
     customer_phone: str
     delivery_address: str | None
@@ -299,6 +351,20 @@ class BusinessOrderOut(_OrderOut):
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
     source: Literal["site", "owner"] = "site"
+    # Refs MEH-3962: the buyer's orders with this business, this one included
+    # (counted as the customers list counts them).
+    customer_orders: int | None = None
+    # MEH-3962: the business's payment log on this order, oldest first, and
+    # its sum. None on a shape that does not load it.
+    payments: list[OrderPaymentOut] | None = None
+    paid_agorot: int | None = None
+    # MEH-3962: «נשאר לכם» — the goods total less what the lines cost the
+    # business (services/product_order_margin.py). None when a line has no
+    # cost, is a size or weighed, or the final price is not set yet.
+    margin: OrderMarginOut | None = None
+    # MEH-4572 chunk E: true for the owner, whose decline can mark what ran
+    # out «אזל» (DeclineIn); false for staff.
+    can_mark_sold_out: bool = False
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):
@@ -319,6 +385,8 @@ class BusinessCustomerOut(BaseModel):
     name: str
     phone: str
     order_count: int
+    # Refs MEH-3962: what her orders came to, a no-show counted as 0.
+    total_agorot: int | None = None
     last_order_at: datetime
     # MEH-4038: the business's private note on this customer.
     note: str | None = None
@@ -369,6 +437,10 @@ class ConfirmIn(BaseModel):
 
     # Required when a line was an estimate (weighed goods, a price range).
     final_total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
+    # MEH-4012: the hour agreed for a day order, on the order's Israel day.
+    # Required for one (services/product_order_handover); ignored otherwise.
+    handover_from: time | None = None
+    handover_to: time | None = None
 
 
 class PaidIn(BaseModel):
@@ -382,7 +454,7 @@ class PaidIn(BaseModel):
 class NoteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    note: str | None = Field(default=None, max_length=500)
+    note: str | None = Field(default=None, max_length=ORDER_NOTE_MAX)
 
     @field_validator("note")
     @classmethod
@@ -390,12 +462,28 @@ class NoteIn(BaseModel):
         return _clean(value)
 
 
+class DeclineIn(NoteIn):
+    """MEH-4572 chunk E: a decline may name what ran out, to be marked «אזל»
+    on the site with it (the order's own dishes and add-ons only)."""
+
+    sold_out_product_ids: list[UUID] = Field(
+        default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES
+    )
+    sold_out_option_ids: list[UUID] = Field(
+        default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES * MAX_LINE_OPTIONS
+    )
+
+
 class ProposeChangeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     slot_start: datetime | None = None
     total_agorot: int | None = Field(default=None, ge=0, le=MAX_MIN_ORDER_AGOROT)
-    note: str = Field(..., max_length=500)
+    note: str = Field(..., max_length=ORDER_NOTE_MAX)
+    # MEH-4012: a day order's proposal carries the hour (Israel clock) it is
+    # confirmed for when the buyer accepts; required for a day order.
+    handover_from: time | None = None
+    handover_to: time | None = None
 
     @field_validator("slot_start")
     @classmethod

@@ -1,15 +1,11 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
 import { LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
 import api from "@/lib/api";
-
-// The backend's verdict that the link is dead (404) or malformed (422):
-// retrying cannot help. Anything else (429, 5xx, network) may pass on retry.
-const DEAD_LINK_STATUSES = new Set([404, 422]);
+import useEmailLinkAction from "@/hooks/useEmailLinkAction"; // MEH-4568: shared with holiday-hours
 
 /**
  * Page freshness: the owner confirms her page is still correct.
@@ -26,25 +22,7 @@ const DEAD_LINK_STATUSES = new Set([404, 422]);
 export default function ConfirmClient({ token }) {
   const t = useTranslations("page_freshness");
   const tErr = useTranslations("error");
-  const [status, setStatus] = useState(token ? "ask" : "dead");
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("token")) return;
-    url.searchParams.delete("token");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  }, []);
-
-  const send = () => {
-    setStatus("sending");
-    api
-      .post("/page-freshness/confirm", { token })
-      .then(() => setStatus("done"))
-      .catch((/** @type {any} */ error) => {
-        setStatus(DEAD_LINK_STATUSES.has(error?.response?.status) ? "dead" : "retry");
-      });
-  };
+  const { status, send } = useEmailLinkAction(() => api.post("/page-freshness/confirm", { token }), Boolean(token));
 
   const update = { href: "/producer/dashboard", label: t("cta_update"), testid: "freshness-update" };
 
@@ -53,7 +31,7 @@ export default function ConfirmClient({ token }) {
   }
   if (status === "dead") {
     return (
-      <StatusPage icon={LinkBreak} title={t("dead_title")} primary={update} testid="freshness-dead" />
+      <StatusPage icon={LinkBreak} title={t("dead_title")} body={t("dead_body")} primary={update} testid="freshness-dead" />
     );
   }
   if (status === "retry") {

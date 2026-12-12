@@ -8,9 +8,11 @@
 
 **מתכונים וחוויות (MEH-4150):** מה שה-AI אישר באמת מתפרסם מיד, ואז לא נשלחים `notify_admin_new_recipe` / `notify_admin_new_submission` למנהלת, ולא `notify_recipe_approved` / `notify_host_approved` לבעלת העסק (היא רואה את התוצאה על המסך). המיילים האלה נשלחים רק כשהפריט מחכה לאדמין (FLAGGED או fail-open) וכשהאדמין מאשרת ביד. **MEH-4188:** במקום מייל, כל פרסום אוטומטי (יצירה ועריכה) מוסיף שורה אחת לסיכום הבוקר של 08:00, תחת «פורסמו אוטומטית (אושרו ב-AI)», עם קישור ל-`/admin/recipes` או `/admin/experiences`.
 
+**מה בית עסק יכול להפסיק (בדיקת ההתראות, 10/12/2026):** כל מייל לא-תפעולי לבית עסק עובר דרך `backend/app/services/owner_email_prefs.py`, ושם הטבלה `CATALOG` אומרת לאיזו קטגוריה הוא שייך. שלוש קטגוריות, כמו ב-Google Business Profile: `tips` (סדרת הקליטה, תזכורות להשלמת ההרשמה), `info_reminders` (העדכון החודשי, והשאלה על שעות הפעילות לפני חג), `customer_activity` (ביקורת חדשה). הסיכום השבועי נשאר עם עמודה, קישור ומתג משלו (`weekly_summary_opt_out`). כולן פועלות כברירת מחדל, ובסוף כל מייל קישור «להפסקת…» לקטגוריה שלו. מה שלא בטבלה הוא תפעולי ואין לו כיבוי (הזמנה, הרשמה, אישור או דחייה, חשבון), כמו ב-Airbnb. **מייל לא-תפעולי חדש לבית עסק:** מוסיפים אותו ל-`CATALOG`, קוראים ל-`send_block_reason` לפני השליחה ומוסיפים את `stop_footer` לגוף ולכותרות. תזכורת שעוברת בשבת או בחג מחכה ליום החול הבא; טיפים ועדכון חודשי גם לא יוצאים כשבית העסק כבר קיבל מייל לא-תפעולי ב-20 השעות האחרונות.
+
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-94 send sites · 91 on a single channel.
+107 send sites · 104 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -19,7 +21,7 @@
 | `routers/admin_decisions.py` | `request_producer_changes` | מייל | בעלת העסק |
 | `routers/admin_kashrut.py` | `kashrut_expiry_reminders` | וואטסאפ | בעלת העסק |
 | `routers/admin_outreach.py` | `thank_suggester` | מייל | בלי שורת עסק |
-| `routers/alerts.py` | `_fan_out_alerts` | push | לקוחה |
+| `routers/alerts.py` | `_send_to_each` | push | לקוחה |
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
@@ -31,6 +33,7 @@
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
 | `services/access_request.py` | `request_access` | מייל | בעלת העסק |
 | `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
+| `services/auth_emails.py` | `send_admin_connection_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_duplicate_attempt_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
@@ -54,14 +57,20 @@
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_owner_brand_post` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
+| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
+| `services/draft_merge_emails.py` | `send_keep_owner_merged` | מייל | בית עסק / מנהלת |
+| `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
+| `services/email_failure_digest.py` | `tell_owner` | וואטסאפ | בעלת העסק |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |
@@ -72,6 +81,7 @@
 | `services/group_buy_notifications.py` | `notify_participant_cancelled` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_cancelled_delisted` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_expired` | מייל | לקוחה |
+| `services/group_buy_notifications.py` | `notify_participant_final_price` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_funded` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_joined` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_pickup_changed` | מייל | לקוחה |
@@ -79,8 +89,13 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
+| `services/holiday_campaigns.py` | `_send_one` | מייל | בלי שורת עסק |
+| `services/holiday_hours.py` | `send_holiday_hours_emails` | מייל | בעלת העסק |
+| `services/image_mirror.py` | `check_bucket_size` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
+| `services/order_destination_verify.py` | `match_inbound` | וואטסאפ | בית עסק / מנהלת |
+| `services/order_destination_verify.py` | `start` | מייל | בית עסק / מנהלת |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |

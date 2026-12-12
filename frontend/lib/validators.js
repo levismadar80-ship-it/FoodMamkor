@@ -5,6 +5,9 @@
  * need client-side validation.
  */
 
+import SHARED from "@/lib/server-constants.json";
+import { nationalFor } from "@/lib/phone";  // MEH-4465
+
 /**
  * Israeli cell phone validator.
  * Accepts: 050-1234567 / 0501234567 / +972501234567 / 972501234567 /
@@ -30,19 +33,23 @@ export function stripDirectionMarks(value) {
 }
 
 export function validateIsraeliPhone(phone) {
-  if (!phone) return false;
-  const digits = String(phone).replace(/\D/g, "");
-  return /^(972|0)(5[0-9]|7[2-9])\d{7}$/.test(digits);
+  // MEH-4465: the market's «signup» rule (Israel: 05X or 072–079, 9 digits),
+  // read through lib/phone.js. A number without its 0 and «+972 (0)50…» now
+  // pass, as the server takes them. «00972…» stays out: the producer schema's
+  // _phone_validator (backend/app/schemas/schemas.py) still answers 422 for
+  // it, and a client yes that the server turns into an error is worse.
+  if (String(phone ?? "").replace(/\D/g, "").startsWith("00")) return false;
+  return nationalFor(phone, "signup") !== null;
 }
 
 /**
  * Password policy floor (MEH-306).
  *
- * Single source of truth for the minimum length. Imported by
- * PasswordInput, passwordMessages, and any submit guard so that future
- * bumps stay in lockstep across UI copy + validation.
+ * The server's MIN_LENGTH (services/password_policy.py), read from the
+ * generated server-constants.json. Imported by PasswordInput,
+ * passwordMessages, and any submit guard.
  */
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = SHARED.password_min_length;
 
 /**
  * Password strength rules. MEH-306 (NIST SP 800-63B Rev 4) collapsed

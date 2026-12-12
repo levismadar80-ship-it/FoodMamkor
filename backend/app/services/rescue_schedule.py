@@ -27,13 +27,17 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import pricing
 from app.models.models import Producer, ProducerLocation, RescueOffer
+from app.models.product_orders import ProducerOrderSettings
 from app.schemas.rescue_schedule import (
+    HOLIDAY_DAYS_AHEAD,
+    HOLIDAY_FIRST_DAY,
     SKIP_DAYS_AHEAD,
     RescueScheduleIn,
     RescueScheduleStored,
     weekday_bit,
 )
 from app.services.capabilities import billing_state, paid_tools_open
+from app.services.hebrew_calendar import rest_windows
 from app.services.rescue_reads import RESERVE_CLOSES_BEFORE_END, reserve_days
 from app.services.rescue_writes import lock_offer_publishing
 from app.utils.clock import ISRAEL_TZ
@@ -65,17 +69,18 @@ def stored(location: ProducerLocation) -> RescueScheduleStored | None:
 def _bag_for(
     location: ProducerLocation, routine: RescueScheduleStored, day: date
 ) -> RescueOffer:
-    start = _routine_wall_clock_utc(day, routine.pickup_start)
+    plan = routine.plan_for(day)
+    start = _routine_wall_clock_utc(day, plan.pickup_start)
     return RescueOffer(
         producer_location_id=location.id,
         date=day,
-        qty_total=routine.qty,
-        qty_left=routine.qty,
+        qty_total=plan.qty,
+        qty_left=plan.qty,
         price_agorot=routine.price_agorot,
         value_min_agorot=routine.value_min_agorot,
         value_max_agorot=routine.value_max_agorot,
         pickup_start=start,
-        pickup_end=_routine_wall_clock_utc(day, routine.pickup_end),
+        pickup_end=_routine_wall_clock_utc(day, plan.pickup_end),
         cancel_until=start - timedelta(minutes=routine.cancel_minutes),
         status="active",
     )
@@ -91,16 +96,39 @@ def _due_days(routine: RescueScheduleStored, today: date) -> list[date]:
     ]
 
 
+def _keeps_shabbat(db: Session, producer_id: Any) -> bool:
+    """The business's own «שומרי שבת» switch (order settings, MEH-3296). No
+    settings row reads as not observant, as product orders read it."""
+    return bool(
+        db.query(ProducerOrderSettings.shabbat_observant)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+
+
+def _window_touches_rest(day: date, routine: RescueScheduleStored) -> bool:
+    """MEH-4423: does the day's pickup window touch Shabbat or a festival?
+    Same rest windows as product-order slots (hebrew_calendar.rest_windows:
+    14:00 on the eve to 21:00 on the day, Israel clock)."""
+    plan = routine.plan_for(day)
+    start = datetime.combine(day, time.fromisoformat(plan.pickup_start))
+    end = datetime.combine(day, time.fromisoformat(plan.pickup_end))
+    return any(
+        start < closes and end > opens for opens, closes in rest_windows(day, day)
+    )
+
+
 def can_host(
     db: Session, location: ProducerLocation, in_pilot: Callable[[str | None], bool]
 ) -> bool:
     """The rules a hand-published bag passes, read as yes/no: an approved
-    business, an exact address, a pilot town, and the paid tool open (the
+    business that sells (not an organizer), an exact address, a pilot town, and the paid tool open (the
     `bags_open` gate; always open while billing is off)."""
     producer: Producer | None = location.producer
     return bool(
         producer is not None
         and producer.status == "approved"
+        and producer.kind == "producer"  # MEH-4503: an organizer sells nothing
         and location.location_precision == "exact"
         and in_pilot(location.city)  # type: ignore[arg-type]
         and (
@@ -121,6 +149,8 @@ def cancelled_days_in_reach(db: Session, location_id: Any, today: date) -> list[
             RescueOffer.date >= first,
             RescueOffer.date <= last,
             RescueOffer.status != "active",
+            # MEH-4421: a cancelled single item is not a cancelled bag day.
+            RescueOffer.item_name.is_(None),
         )
         .distinct()
         .all()
@@ -134,7 +164,11 @@ def _has_offer(db: Session, location_id: Any, day: date) -> bool:
     return (
         db.query(RescueOffer.id)
         .filter(
-            RescueOffer.producer_location_id == location_id, RescueOffer.date == day
+            RescueOffer.producer_location_id == location_id,
+            RescueOffer.date == day,
+            # MEH-4421: single items share the table; only a bag blocks the
+            # routine bag of that day.
+            RescueOffer.item_name.is_(None),
         )
         .first()
         is not None
@@ -192,7 +226,13 @@ def _publish_point(
     now: datetime,
 ) -> int:
     count = 0
+    # MEH-4423: a Shabbat-observant business never gets a bag published by the
+    # routine on Shabbat, a festival, or a Friday / eve window inside the rest
+    # time (a festival on a Tuesday is the case a weekday tick cannot avoid).
+    observant = _keeps_shabbat(db, location.producer_id)
     for day in _due_days(routine, today):
+        if observant and _window_touches_rest(day, routine):
+            continue
         bag = _bag_for(location, routine, day)
         # Not offered: a window whose reserve cut-off passed (nobody could
         # take it), or one a clock change folded to nothing (an hour that does
@@ -252,6 +292,48 @@ def set_skip(
         skips.add(day)
     else:
         skips.discard(day)
+    routine.skip_dates = sorted(skips)
+    location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]
+    return routine
+
+
+def check_skip_range(start: date, end: date, today: date) -> None:
+    """ValueError for a holiday range that starts before the day after
+    tomorrow or ends past HOLIDAY_DAYS_AHEAD (checked once per request, so a
+    business with no point gets the same answer)."""
+    if start < today + timedelta(days=HOLIDAY_FIRST_DAY):
+        raise ValueError("מחר והיום מדלגים מלשונית הסלים. טווח מתחיל ממחרתיים")
+    if end > today + timedelta(days=HOLIDAY_DAYS_AHEAD):
+        raise ValueError("אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה")
+
+
+def set_skip_range(
+    location: ProducerLocation,
+    start: date,
+    end: date,
+    *,
+    skip: bool,
+    today: date,
+) -> RescueScheduleStored | None:
+    """Skip (or bring back) every routine day from `start` to `end`, a
+    holiday or a vacation. Only the routine's weekdays are stored, so the list
+    stays short. None for a point with no routine (left untouched). Raises
+    ValueError for a range that starts before the day after tomorrow or ends
+    past HOLIDAY_DAYS_AHEAD: no bag in it can be up yet, so nothing is
+    cancelled and no reservation is touched."""
+    check_skip_range(start, end, today)
+    routine = stored(location)
+    if routine is None:
+        return None
+    skips = {d for d in routine.skip_dates if d >= today}
+    day = start
+    while day <= end:
+        if routine.weekdays & weekday_bit(day):
+            if skip:
+                skips.add(day)
+            else:
+                skips.discard(day)
+        day += timedelta(days=1)
     routine.skip_dates = sorted(skips)
     location.rescue_schedule = routine.model_dump(mode="json")  # type: ignore[assignment]
     return routine

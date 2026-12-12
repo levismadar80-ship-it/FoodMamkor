@@ -35,9 +35,10 @@ import {
   PublishMyMenuProducersMeMenuImportPublishPostResponse as MenuPublishOut,
   readMyMenuProducersMeMenuImportReadPostResponseRowsItemPriceUnitDefault as DEFAULT_UNIT,
 } from "@/lib/generated/api.zod";
+import SHARED from "@/lib/server-constants.json";
 
 const MAX_MENU_FILES = 5;
-const MAX_PRODUCTS = 100; // backend/app/limits.py MAX_PRODUCTS
+const MAX_PRODUCTS = SHARED.max_products;
 const STRIP_UNTIL = 2; // 0–2 products → the strip; 3+ → the button
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf";
 
@@ -54,6 +55,10 @@ function toDraft(r, i) {
     uncertain: Array.isArray(r.uncertain) ? r.uncertain : [],
     // MEH-3478: the menu heading; the server turns it into a product group.
     section: typeof r.section === "string" ? r.section : "",
+    // MEH-4554: sizes with their own price; the server writes each as a variant.
+    variants: Array.isArray(r.variants)
+      ? r.variants.map((/** @type {any} */ v) => ({ name: String(v.name), price: v.price == null ? null : Number(v.price) }))
+      : [],
   };
 }
 
@@ -66,6 +71,7 @@ function toPayload(r) {
     price_max: r.price_max.trim() ? Number(r.price_max) : null,
     price_unit: r.price_unit,
     ...(r.section?.trim() ? { section: r.section.trim() } : {}),
+    ...(r.variants?.length ? { variants: r.variants } : {}),
   };
 }
 

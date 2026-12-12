@@ -59,6 +59,9 @@ GENERATION = {
     "app.services.group_suggester",
     "app.services.menu_reader",
     "app.services.page_filler",
+    # MEH-4013: a product photo in the assistant; the same 20/day per business
+    # (chat_owner._heavy_allowed), spent by the reader after the site ceiling.
+    "app.services.product_photo_reader",
     "app.services.reply_writer",
 }
 NOT_GENERATION = {
@@ -71,12 +74,22 @@ NOT_GENERATION = {
     "app.services.moderation_common": "moderation on save (shared helper)",
     "app.services.producer_risk": "moderation on save",
     "app.routers.reviews": "moderation of a review / reply on save",
+    # MEH-3034: the check of a review photo before it is stored. Sign-in
+    # required, 15/hour (REVIEW_PHOTO_LIMIT); a full ceiling must not wave an
+    # unchecked photo through, so it stays out of the ceiling like the text.
+    "app.services.review_photos": "moderation of a review photo on upload",
     # Visitor chat: no business to key on; per-IP 10/min + 30/hour, the
     # global daily ceiling is MEH-3498.
     "app.routers.chat": "visitor chat, global ceiling MEH-3498",
     "app.services.chat_intent_router": "visitor chat, global ceiling MEH-3498",
     # The shared helper itself; its callers are classified above.
     "app.services.ai_text": "shared helper",
+    # MEH-4238: admin-only certificate reading in the approval dialog
+    # (require_admin, 20/minute); shares the global "menu" daily tier.
+    "app.services.kashrut_cert_reader": "admin-only certificate reading, global menu tier",
+    # MEH-4124 v2: «ספרו במילים» on the public pricing calculator. No business
+    # to key on (read before sign-up); per-IP 5/hour + 15/day, global ceiling.
+    "app.services.pricing_reader": "public pricing calculator, per-IP + global ceiling MEH-3498",
 }
 
 # The reference route: capped per business per day since MEH-3401.
@@ -117,25 +130,13 @@ def _info(mod: str):
 def _reaches_generation(mod: str, func: str, seen: set) -> bool:
     """True when `mod.func` calls the model from a GENERATION module,
     following names, module attributes and same-module helpers."""
-    if (mod, func) in seen or mod not in SRC:
-        return False
-    seen.add((mod, func))
-    names, mods, funcs = _info(mod)
-    node = funcs.get(func)
-    if node is None:
-        return False
-    if mod in GENERATION and CALLS_AI.search(ast.get_source_segment(SRC[mod], node) or ""):
-        return True
-    for n in ast.walk(node):
-        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in mods:
-            if _reaches_generation(mods[n.value.id], n.attr, seen):
-                return True
-        elif isinstance(n, ast.Name):
-            if n.id in funcs and n.id != func and _reaches_generation(mod, n.id, seen):
-                return True
-            if n.id in names and _reaches_generation(*names[n.id], seen):
-                return True
-    return False
+    return _reaches(
+        mod,
+        func,
+        lambda m, node: m in GENERATION
+        and bool(CALLS_AI.search(ast.get_source_segment(SRC[m], node) or "")),
+        seen,
+    )
 
 
 def _has_business_daily_cap(mod: str, func: str) -> bool:
@@ -209,6 +210,7 @@ BUDGET_EXEMPT = {
     "app.services.moderation_common": "moderation on save",
     "app.services.producer_risk": "moderation on save",
     "app.routers.reviews": "moderation on save",
+    "app.services.review_photos": "moderation of a review photo on upload (MEH-3034)",
     "app.services.chat_intent_router": "spent by its caller, routers/chat.py _live_data_context",
 }
 
@@ -306,3 +308,139 @@ def test_every_model_call_spends_the_site_wide_ceiling():
         "were missing when it is False, or add the module to BUDGET_EXEMPT "
         "with the reason (services/ai_budget.py, MEH-3498)."
     )
+
+
+# ── MEH-4457: an open route that reaches the model spends the site ceiling ──
+#
+# The classification above is per MODULE. moderation_common is «moderation on
+# save», exempt from ai_budget by design (MEH-3498), but POST
+# /experiences/validate reached it with no save and no sign-in, so a stranger
+# could spend the model with only a per-IP limit. This check is per ROUTE.
+
+AI_MODULES = GENERATION | set(NOT_GENERATION)
+SIGN_IN = {
+    "get_current_user",
+    "require_admin",
+    "require_producer",
+    "require_verified_producer",
+}
+
+# Open routes allowed to reach the model without ai_budget, and why.
+OPEN_AI_EXEMPT: dict[str, str] = {
+    # The business's own sign-up: the model runs the risk check on the row
+    # being saved (producer_risk), which is save moderation (MEH-3498 keeps it
+    # out of the ceiling so a full ceiling never waves a business through).
+    # Bounded by 10/hour per IP and a per-email cap (MEH-624, MEH-1635).
+    "/auth/register/producer": "save moderation of a new business; per-IP + per-email caps",
+}
+
+
+def _reaches(mod: str, func: str, pred, seen: set) -> bool:
+    """True when `mod.func`, or anything it calls (names, module attributes,
+    same-module helpers), is a function node for which `pred(mod, node)`
+    holds. Same walk as `_reaches_generation` above, with the test passed in."""
+    if (mod, func) in seen or mod not in SRC:
+        return False
+    seen.add((mod, func))
+    names, mods, funcs = _info(mod)
+    node = funcs.get(func)
+    if node is None:
+        return False
+    if pred(mod, node):
+        return True
+    for n in ast.walk(node):
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in mods:
+            if _reaches(mods[n.value.id], n.attr, pred, seen):
+                return True
+        elif isinstance(n, ast.Name) and (
+            (n.id in funcs and n.id != func and _reaches(mod, n.id, pred, seen))
+            or (n.id in names and _reaches(*names[n.id], pred, seen))
+        ):
+            return True
+    return False
+
+
+def _calls_model(mod: str, node) -> bool:
+    return mod in AI_MODULES and bool(
+        CALLS_AI.search(ast.get_source_segment(SRC[mod], node) or "")
+    )
+
+
+def _spends_budget(mod: str, node) -> bool:
+    """A real call `ai_budget.allow(...)` / `allow_share(...)` in the body:
+    an AST Call, so a comment or a string naming it does not count."""
+    return any(
+        isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr in ("allow", "allow_share")
+        and isinstance(n.func.value, ast.Name)
+        and n.func.value.id == "ai_budget"
+        for n in ast.walk(node)
+    )
+
+
+def _open_ai_routes():
+    out, unseen = [], []
+    for r in am.collect_routes(am.load_app()):
+        mod = "app.routers." + r.module
+        if set(r.deps) & SIGN_IN:
+            continue
+        if mod not in SRC:
+            unseen.append(f"{r.path} ({r.module})")
+        elif _reaches(mod, r.func, _calls_model, set()):
+            out.append((r, mod))
+    return out, unseen
+
+
+def test_every_open_route_that_reaches_the_model_spends_the_site_ceiling():
+    found, unseen = _open_ai_routes()
+    # An open route outside app/routers/ would not be walked at all.
+    assert not unseen, f"open routes the walker cannot read: {unseen}"
+    paths = {r.path for r, _ in found}
+    # CONTROLS, each of which voids every pass below if it fails:
+    # the visitor chat is open, reaches the model and spends the ceiling;
+    assert "/chat" in paths, f"walker lost /chat; found {sorted(paths)}"
+    chat = next((r, m) for r, m in found if r.path == "/chat")
+    assert _reaches(chat[1], chat[0].func, _spends_budget, set())
+    # the save moderation helper reaches the model and spends nothing, so the
+    # spend predicate can say no (red half of the instrument).
+    assert _reaches("app.services.moderation_common", "run_fast_verdict", _calls_model, set())
+    assert not _reaches("app.services.moderation_common", "run_fast_verdict", _spends_budget, set())
+    missing = sorted(
+        f"{','.join(sorted(r.methods))} {r.path}"
+        for r, m in found
+        if r.path not in OPEN_AI_EXEMPT
+        and not _reaches(m, r.func, _spends_budget, set())
+    )
+    assert not missing, (
+        "Route(s) anyone may call reach the AI model without the site-wide "
+        f"daily ceiling: {missing}. Call ai_budget.allow(<tier>) before the "
+        "model (services/ai_budget.py), or add the path to OPEN_AI_EXEMPT "
+        "with the reason."
+    )
+    stale = sorted(set(OPEN_AI_EXEMPT) - paths)
+    assert not stale, (
+        f"OPEN_AI_EXEMPT names routes that no longer reach the model openly: {stale}"
+    )
+
+
+def test_validate_over_the_ceiling_answers_without_the_model(client, monkeypatch):
+    """Behaviour, not shape: with the day's ceiling spent, the pre-check
+    returns the no-hint answer and never reaches the model."""
+    import app.routers.experiences as experiences_router
+
+    calls: list[object] = []
+    monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: False)
+    monkeypatch.setattr(
+        experiences_router,
+        "validate_experience",
+        lambda *a, **k: calls.append(a) or {"status": "FLAGGED"},
+    )
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    assert res.status_code == 200
+    assert res.json()["status"] == "APPROVED"
+    assert calls == []
+    # Control: under the ceiling the model's verdict comes through.
+    monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: True)
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    assert res.json()["status"] == "FLAGGED" and len(calls) == 1

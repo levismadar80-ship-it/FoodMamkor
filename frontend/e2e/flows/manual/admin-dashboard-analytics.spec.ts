@@ -108,6 +108,8 @@ function dashboard(over: Partial<Omit<Dashboard, "stats">> & { stats?: Partial<S
       pending_kashrut_requests: 0,
       pending_category_requests: 0,
       pending_name_change_requests: 0,
+      pending_videos: 0,
+      pending_testimonials: 0, // MEH-4271: a missing count shows the queue (visibleQueues)
       undelivered_whatsapp_7d: 0,
       experiences_awaiting_review: 0,
       recipes_awaiting_review: 0,
@@ -415,7 +417,7 @@ test.describe("/admin/producers — the risk badge", () => {
     await page.goto("/he/admin/producers");
     await expect(page.getByRole("row", { name: /עסק אדום/ })).toBeVisible({ timeout: 15_000 });
     await expect(badge(page, "עסק ללא ציון")).toHaveText("אין מידע");
-    await expect(badge(page, "עסק ללא ציון")).toHaveClass(/bg-gray-100/);
+    await expect(badge(page, "עסק ללא ציון")).toHaveClass(/bg-background-alt/);
     await expect(badge(page, "עסק ירוק")).toHaveText("סיכון נמוך (20)");
     await expect(badge(page, "עסק ירוק")).toHaveClass(/bg-primary\/20/);
     await expect(badge(page, "עסק צהוב")).toHaveText("סיכון בינוני (50)");

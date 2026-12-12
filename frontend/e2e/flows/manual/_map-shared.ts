@@ -15,7 +15,7 @@ import { ProducersResponseSchema } from "../../../lib/schemas.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
-import { haversineKm, formatDistance } from "../../../lib/distance.js";
+import { haversineKm, approxKm } from "../../../lib/distance.js";
 // @ts-expect-error TS7016 — JS data module, no .d.ts
 import { ISRAEL_CITIES } from "../../../data/cities.js";
 import { heAxisCopy } from "../_axis-label";
@@ -102,7 +102,7 @@ import { heAxisCopy } from "../_axis-label";
  *           he.json headings, also unscoped.
  * Copy:     every expected string is read from messages/he.json (en.json for
  *           `/en/map`) or from the lib that owns it (FILTER_AXES labels,
- *           formatDistance). The only literals are fixture data (ids, names,
+ *           approxKm). The only literals are fixture data (ids, names,
  *           coordinates, ratings) and the two Leaflet zoom levels the app
  *           hardcodes (MapClient.jsx NEAR_ME_DEFAULT_ZOOM = 8, goToMyLocation
  *           flyTo 13 — MapComponent.jsx).
@@ -222,15 +222,16 @@ export function icu(msg: string, count: number): string {
 
 // ── fixtures ────────────────────────────────────────────────────────────────
 // lib/map-chips.js resolves the «בשר ודגים» / «חלב וגבינות» / «ירקות ופירות» /
-// «לחמים ואפייה» chips by matching these DB names. The legend (MapPane.jsx
+// «לחמים ואפייה» chips by these rows' slugs (MEH-4467: by slug only, as the
+// API sends every row with one). The legend (MapPane.jsx
 // CATEGORY_LEGEND) has one row per GROUP since MEH-3076 and counts each
 // business under the group of `categories[0]` (lib/category-taxonomy.js
 // groupOf). «מזווה» (pantry) is the group NO fixture business carries — the
 // MEH-722 empty-category case.
-export const CAT_MEAT = { id: 1, name: "בשר", requires_license: false };
-const CAT_DAIRY = { id: 2, name: "חלב וגבינות", requires_license: false };
-const CAT_PRODUCE = { id: 3, name: "ירקות ופירות", requires_license: false };
-const CAT_BREAD = { id: 4, name: "לחם ומאפה", requires_license: false };
+export const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false };
+const CAT_DAIRY = { id: 2, name: "חלב וגבינות", slug: "dairy", requires_license: false };
+const CAT_PRODUCE = { id: 3, name: "ירקות ופירות", slug: "veg", requires_license: false };
+const CAT_BREAD = { id: 4, name: "לחם ומאפה", slug: "bread", requires_license: false };
 export const CATEGORIES = [CAT_MEAT, CAT_DAIRY, CAT_PRODUCE, CAT_BREAD];
 export const EMPTY_LEGEND_GROUP = "pantry";
 export const MEAT_LEGEND_GROUP = "meat";
@@ -301,8 +302,11 @@ export function nearestOrder(fix: { latitude: number; longitude: number }): stri
   const dist = (p: Producer) => Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng)));
   return [...PRODUCERS].sort((a, b) => dist(a) - dist(b)).map((p) => p.name);
 }
-export function distanceLabel(p: Producer, fix: { latitude: number; longitude: number }): string {
-  return formatDistance(Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng))), { unit: "he" });
+// The rendered copy of producers.distance_approx, asserted as a literal so a
+// changed message is caught here and not read back from the file under test.
+export function distanceLabel(p: Producer, fix: { latitude: number; longitude: number }, locale: "he" | "en" = "he"): string {
+  const n = approxKm(Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng))));
+  return locale === "he" ? `כ-${n} ק״מ` : `\u2066about ${n} km\u2069`;
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────
@@ -738,12 +742,13 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend": { shell: "desktop", why: "desktop legend panel (MapPane.jsx hidden lg:block, MEH-979)" },
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
-  "map-sort-select": { shell: "desktop", why: "the phone has no sort control and never did (MEH-1864)" },
+  "map-sort-select": { shell: "desktop", why: "per-shell twin of map-sort-select-sheet: the same renderSortSelect in the desktop list header (MEH-4547)" },
   // mobile
   "map-key-toggle-mobile": { shell: "phone", why: "per-shell twin of map-key-toggle-desktop" },
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },
   "map-mobile-bar": { shell: "phone", why: "the phone's top bar container" },
   "map-bottom-sheet": { shell: "phone", why: "the phone's card list container" },
+  "map-sort-select-sheet": { shell: "phone", why: "per-shell twin of map-sort-select, in the bottom sheet's count row (MEH-4547)" },
   "map-sheet-content": { shell: "phone", why: "inside map-bottom-sheet" },
   "map-sheet-handle": { shell: "phone", why: "the bottom sheet's handle (click toggles it, MEH-3119); desktop has no sheet" },
   "sheet-count": { shell: "phone", why: "phone count; desktop shows map-list-count" },

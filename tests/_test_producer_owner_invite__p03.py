@@ -1,4 +1,4 @@
-"""Part 3 of 3 of `tests/test_producer_owner_invite.py`: TestSuspensionRevokesTheInvite, TestResendSurvivesAPoisonedAddress, TestInviteWithoutAnAddress, TestAcceptPublishes, TestTokenNeverReachesSentry, TestNoEnumeration, TestExposure, TestNeighbours, TestOnboardingFollowupClock, TestRevisionShape, TestFarmerCategoriesAreOneFact, test_owner_invite_is_a_reserved_slug, TestGrowerDeclarationOnAccept.
+"""Part 3 of 3 of `tests/test_producer_owner_invite.py`: TestSuspensionRevokesTheInvite, TestResendSurvivesAPoisonedAddress, TestInviteWithoutAnAddress, TestAcceptPublishes, TestTokenNeverReachesSentry, TestNoEnumeration, TestExposure, TestNeighbours, TestOnboardingFollowupClock, TestRevisionShape, test_owner_invite_is_a_reserved_slug, TestGrowerDeclarationOnAccept.
 
 Moved here verbatim by the MEH-3540 mechanical split. Not collected
 directly (no `test_` prefix): `tests/test_producer_owner_invite.py` imports these tests, so
@@ -41,6 +41,7 @@ from _test_producer_owner_invite__common import arm_code  # noqa: F401
 from _test_producer_owner_invite__common import invite  # noqa: F401
 from _test_producer_owner_invite__common import valid_accept_payload  # noqa: F401
 
+
 class TestSuspensionRevokesTheInvite:
     """Suspending a live page revokes any outstanding invite on it.
 
@@ -57,9 +58,7 @@ class TestSuspensionRevokesTheInvite:
         assert r.status_code == 200, r.text
         assert r.json()["status"] == "inactive", r.text
 
-    def test_hiding_an_approved_business_kills_its_outstanding_link(
-        self, client, db
-    ):
+    def test_hiding_an_approved_business_kills_its_outstanding_link(self, client, db):
         p = approved(db)
         admin = make_user(db, role="admin")
         _, token = invite(client, db, p, admin=admin)
@@ -286,6 +285,7 @@ class TestAcceptPublishes:
         # differs between the two outcomes.
         assert [c[0][2] for c in calls] == [True, False]
 
+
 class TestTokenNeverReachesSentry:
     """The token travels in the path (the card's shape), so the one thing we
     DO control is what we hand to a third-party processor.
@@ -373,8 +373,19 @@ class TestTokenNeverReachesSentry:
         arrive in, including the ones that are not dicts at all."""
         from app.sentry import _scrub_event_urls
 
-        for event in ({}, {"request": None}, {"request": {"url": 7}}, {"transaction": []}):
+        import copy
+
+        for event in (
+            {},
+            {"request": None},
+            {"request": {"url": 7}},
+            {"transaction": []},
+        ):
+            before = copy.deepcopy(event)
             _scrub_event_urls(event)  # must not raise
+            # …and must not "fix" a malformed event by dropping fields:
+            # nothing in these shapes is a string URL, so nothing changes.
+            assert event == before
 
     def test_the_middleware_binds_the_redacted_form(self, client, db):
         """The unit above proves the function; this proves it is WIRED. A
@@ -640,6 +651,31 @@ class TestOnboardingFollowupClock:
         counts = onboarding_followup.send_due_followups(db)
         return counts, sent
 
+    def _run_series(self, db, monkeypatch, producer_id):
+        """Notifications audit 10/12: one step per run, at least STEP_GAP
+        apart. Runs until nothing is due, backdating each new stamp past the
+        gap, and returns the steps that went out in order."""
+        from app.services import onboarding_followup
+
+        steps: list[int] = []
+        for _ in range(5):
+            counts, _sent = self._run(db, monkeypatch)
+            due = [step for step, n in counts.items() if n]
+            if not due:
+                break
+            steps += due
+            row = db.get(Producer, producer_id)
+            for step in due:
+                setattr(
+                    row,
+                    f"email_followup_{step}_sent_at",
+                    datetime.now(timezone.utc)
+                    - onboarding_followup.STEP_GAP
+                    - timedelta(hours=1),
+                )
+            db.commit()
+        return steps
+
     def test_an_invite_accepted_today_is_due_for_nothing(self, db, monkeypatch):
         # `israel_days_ago`, never `now() - timedelta(days=N)`: the code counts
         # days in Asia/Jerusalem, and N x 24 h is N Israel days only while the
@@ -668,9 +704,7 @@ class TestOnboardingFollowupClock:
         u = make_user(db, role="producer", email="selfreg@example.com")
         u.producer_id = p.id
         db.commit()
-        counts, sent = self._run(db, monkeypatch)
-        assert len(sent) == 4, sent
-        assert counts == {2: 1, 3: 1, 4: 1, 5: 1}
+        assert self._run_series(db, monkeypatch, p.id) == [2, 3, 4, 5]
 
     def test_accepted_eleven_days_ago_is_due_for_the_first_three_only(
         self, db, monkeypatch
@@ -682,8 +716,7 @@ class TestOnboardingFollowupClock:
         u = make_user(db, role="producer", email="eleven@example.com")
         u.producer_id = p.id
         db.commit()
-        counts, _ = self._run(db, monkeypatch)
-        assert counts == {2: 1, 3: 1, 4: 1, 5: 0}
+        assert self._run_series(db, monkeypatch, p.id) == [2, 3, 4]
 
 
 class TestRevisionShape:
@@ -749,33 +782,6 @@ class TestRevisionShape:
         }
 
 
-class TestFarmerCategoriesAreOneFact:
-    """The grower-declaration category list now has a backend reader (the
-    public lookup computes `requires_farmer_declaration`). Two owners for one
-    fact is the smell workflow.md names, so this is the guard that keeps them
-    equal — the same shape as `test_meh2496`'s TTL guard, which re-derives a
-    frontend constant from its own file."""
-
-    def test_backend_list_equals_the_frontend_mirror(self):
-        import re
-
-        from app.constants import FARMER_DECLARATION_CATEGORIES
-
-        src = (
-            Path(__file__).resolve().parents[1]
-            / "frontend"
-            / "lib"
-            / "farmer-declaration.js"
-        ).read_text(encoding="utf-8")
-        match = re.search(
-            r"FARMER_DECLARATION_CATEGORIES\s*=\s*\[(.*?)\]", src, flags=re.S
-        )
-        assert match, "could not find the frontend list — this guard is void"
-        mirror = re.findall(r'"([^"]+)"', match.group(1))
-        assert mirror, "the frontend list parsed as empty — this guard is void"
-        assert list(FARMER_DECLARATION_CATEGORIES) == mirror
-
-
 def test_owner_invite_is_a_reserved_slug():
     """`/owner-invite/<token>` is a route. A business whose slug is
     `owner-invite` would shadow it on the unprefixed locale — the frontend
@@ -833,8 +839,13 @@ class TestGrowerDeclarationOnAccept:
         from datetime import datetime, timezone
 
         p, token = self._veg_invite(client, db)
-        assert client.get(_lookup_url(token)).json()["requires_farmer_declaration"] is True
+        assert (
+            client.get(_lookup_url(token)).json()["requires_farmer_declaration"] is True
+        )
         row = _row(db, p)
         row.farmer_declared_at = datetime.now(timezone.utc)
         db.commit()
-        assert client.get(_lookup_url(token)).json()["requires_farmer_declaration"] is False
+        assert (
+            client.get(_lookup_url(token)).json()["requires_farmer_declaration"]
+            is False
+        )

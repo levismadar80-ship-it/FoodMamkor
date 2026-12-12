@@ -12,6 +12,8 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { categoryLabel } from "@/lib/category-label";
 import ShowMore from "@/components/ui/ShowMore";
 import Input from "@/components/ui/Input";
+import SHARED from "@/lib/server-constants.json";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -118,11 +120,11 @@ const REST_DESC_SLUGS = new Set([
 const HOME_CARE_SLUGS = ["care", "cosmetics", "candles"];
 
 // MEH-1297: a producer may pick at most MAX_CATEGORIES categories (Yelp model);
-// MEH-2925 raised it 3 → 5, mirroring schemas.MAX_PRODUCER_CATEGORIES. The first
+// MEH-2925 raised it 3 → 5, read from schemas.MAX_PRODUCER_CATEGORIES via lib/server-constants.json. The first
 // selected is the primary — it drives categories[0] on the card/map pin. The
 // selection ORDER is owned by the parent (form.category_ids append-on-select),
 // so selectedIds[0] is the primary here; this component only reflects it.
-const MAX_CATEGORIES = 5;
+const MAX_CATEGORIES = SHARED.max_producer_categories;
 
 
 export default function CategorySelector({ categories, selectedIds, onChange, onRequestCategory }) {
@@ -237,9 +239,9 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       {noResults ? (
         <p className="text-xs text-fg-muted mt-1">
           {t("no_results_prefix")}{" "}
-          <button type="button" onClick={onRequestCategory} className="text-primary underline">
+          <Pressable type="button" onClick={onRequestCategory} className="text-primary underline">
             {t("no_results_cta")}
-          </button>
+          </Pressable>
         </p>
       ) : (
         <>
@@ -273,7 +275,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
               // MEH-2163: that fallback is the registry's, not a local `Leaf`.
               const { glyph: Glyph, isFallback } = resolveCategoryGlyph(cat);
               return (
-                <button
+                <Pressable
                   key={cat.id}
                   type="button"
                   data-testid={`category-chip-${cat.id}`}
@@ -327,7 +329,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                   >
                     <Check size={14} weight="bold" />
                   </span>
-                </button>
+                </Pressable>
               );
             })}
           </div>

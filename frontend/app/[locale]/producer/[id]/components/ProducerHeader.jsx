@@ -7,7 +7,7 @@ import { MapPin, Star, StarOfDavid } from "@phosphor-icons/react";
 import AlertPrefsPanel from "@/components/AlertPrefsPanel";
 import BadgeRow from "@/components/BadgeRow";
 import FavoriteButton from "@/components/FavoriteButton";
-import { GoogleRatingChip, useGoogleRating } from "@/components/GoogleRatingLine";
+import { GoogleRatingChip, GoogleRatingChipSlot, useGoogleRatingState } from "@/components/GoogleRatingLine";
 import KashrutBadgeStrip from "@/components/KashrutBadgeStrip";
 import OfferBadge from "@/components/OfferBadge";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
@@ -16,13 +16,15 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
-import { getOrderWindowStatus, hasOrderWindow } from "@/lib/order-window-status";
+import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { useUserLocation } from "@/lib/user-location";
-import { formatDistance, haversineKm } from "@/lib/distance";
+import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
 import ReviewExcerpt from "./ReviewExcerpt";
 import { parseHasLocation } from "./ProducerSections";
-import { categoryListingHref, getVacationReturnDate } from "../lib/producer-format";
+import { getOpeningSoonDate, getVacationReturnDate } from "../lib/producer-format";
+import { categoryHref } from "@/lib/region-pages"; // MEH-4605
+import { israelToday } from "@/lib/israel-date";
 import { resolveCategoryGlyph, styleForProducer } from "@/lib/category-registry";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
@@ -31,9 +33,16 @@ import { categoryLabel } from "@/lib/category-label";
 // lib/order-status.js for the precedence and the contradiction it avoids.
 // (Copy itself lives in messages/{he,en}.json; comments stay English per
 // docs/CLAUDE-REVIEW.md rule 5.)
-import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
-import { humanTime } from "@/lib/time-format";
+import { orderStatusLabel, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
+import { publicConfirmedDays } from "@/lib/availability-confirmed";
+import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
+import SERVER from "@/lib/server-constants.json";
+import PageTitle from "@/components/ui/PageTitle";
+
+// Google answers with a rating only from this many reviews (backend
+// google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
+const GOOGLE_MIN_REVIEWS = SERVER.google_min_reviews;
 
 // MEH-2592: the kosher chip — outlined, on the card surface, 13px text-text so
 // it reads as a fact tag next to the tinted status tag, never as a second
@@ -96,6 +105,7 @@ export default function ProducerHeader({
   producer,
   isVacation,
   primaryCategory,
+  primaryCategoryHref = null,
   hasImages = true,
   shareUrl,
   alertsOpen = false,
@@ -104,6 +114,7 @@ export default function ProducerHeader({
   panelKey = 0,
   onUpdatesChanged,
   updatesSignal,
+  initialReviewExcerpt = undefined,
 }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const now = useNow(); // MEH-3987: never the clock in a component body
@@ -179,58 +190,40 @@ export default function ProducerHeader({
   // choice is pause-only, so the status is vacation or the order window.
   const vacationDate = getVacationReturnDate(producer, locale);
 
-  // MEH-1546: order_window status is time-derived, so it must not run during
-  // SSR — the server and the client would disagree and React would flag a
-  // hydration mismatch (MEH-1531). Until mounted, orderStatus stays null and
-  // resolveHeaderStatus falls through to branch 5 (null since MEH-4052: no
-  // line; a business with a window gets the reserved placeholder below).
-  // `mounted` also re-runs nothing on a timer: the status refreshes on the
-  // next navigation/render, which is honest enough for a weekly window.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // MEH-1546: order_window status is time-derived. It reads `now` from
+  // useNow (above), so the server render and the hydration agree (the page's
+  // render moment), and the visitor's clock takes over right after. Until the
+  // MEH-4452 follow-up it waited for mount and drew the line after the paint.
   // MEH-2264: today's special_hours override (if any) wins over the weekly day.
-  const orderStatus = mounted
-    ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
-    : null;
+  const orderStatus = getOrderWindowStatus(producer.order_window, now, producer.special_hours);
   // MEH-4052: null = the always-open default, which renders no line at all.
-  const status = resolveHeaderStatus({ isVacation, orderStatus });
-  // Before mount a business WITH a window has no status yet, but will have one
-  // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
-  // is true). Reserve the line's height so it does not push the page down.
-  const reserveStatusLine =
-    !status && !mounted && hasOrderWindow(producer.order_window, producer.special_hours);
-  const statusLabel = status && {
-    vacation: () =>
-      vacationDate
+  // MEH-3961: the same test that puts «להזמנה» at the top of the page.
+  const status = resolveHeaderStatus({
+    isVacation,
+    orderStatus,
+    takesSiteOrders: takesSiteOrdersFirst(producer),
+    // MEH-4571: «נפתח ב־…» until the opening day (useNow → same on server and hydration).
+    openingDate: getOpeningSoonDate(producer, locale, israelToday(now)),
+  });
+  const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
+  const statusLabel =
+    status?.branch === "vacation"
+      ? vacationDate
         ? t("producer.detail.header.status.vacation", { date: vacationDate })
-        : t("producer.detail.header.status.vacation_no_date"),
-    closed: () => t("producer.detail.header.status.closed"),
-    // The mapper guarantees nextChange is a Date on this branch. The dayKey
-    // fallback covers the residual case where ICU returns an abbreviation we
-    // don't recognise — better the plain closed copy than `weekdays.undefined`.
-    orders_closed: () => {
-      const dayKey = israelDayKey(status.nextChange);
-      return dayKey
-        ? t("producer.detail.header.status.orders_closed", {
-            day: t(`opening_hours.weekdays.${dayKey}`),
-            time: humanTime(israelTime(status.nextChange)),
-          })
-        : t("producer.detail.header.status.closed");
-    },
-    orders_open: () =>
-      t("producer.detail.header.status.orders_open", {
-        time: humanTime(israelTime(status.nextChange)),
-      }),
-  }[status.branch]();
+        : t("producer.detail.header.status.vacation_no_date")
+      : orderStatusLabel(status, t);
 
   // Single verified seal next to the name — every other earned badge left the
   // header (MEH-1334 decision 4). hideKeys derives from the live badge set so
   // a future lib/badges key can't sneak back in. Imageless profiles anchor the
-  // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too and
-  // BadgeRow renders nothing.
+  // seal in the Tinted Masthead (MEH-1168 P2), so it hides here too.
+  // MEH-4339 (Sapir 06/12): the one exception is «עסק של מילואימניקים». It
+  // moved here from «אודות» (MEH-2693), beside the name, the way Airbnb puts
+  // Superhost and Etsy puts Star Seller next to the host / shop name. It shows
+  // with or without photos; tapping it opens its «לפי הצהרת בית העסק…» note.
   const badgeHideKeys = allBadges(producer, now)
     .map((b) => b.key)
-    .filter((k) => (hasImages ? k !== "verified" : true));
+    .filter((k) => k !== "reservist_owned" && (hasImages ? k !== "verified" : true));
 
   // The facts line, as an array so the «·» separators fall only BETWEEN
   // present facts (0 / 1 / many — no leading or trailing dot in any cell).
@@ -245,7 +238,9 @@ export default function ProducerHeader({
   // the facts line (our reviews stay in the reviews area, under the Google
   // card); when ours is the larger, our rating leads as before and Google
   // stays in that card. Same request as the card — useGoogleRating shares it.
-  const googleRating = useGoogleRating(producer.google_place_id ? producer.id : null);
+  const { rating: googleRating, pending: googlePending } = useGoogleRatingState(
+    producer.google_place_id ? producer.id : null,
+  );
   const googleLeads =
     googleRating !== null && Number(googleRating.user_rating_count) > Number(producer.reviews_count || 0);
   const facts = [];
@@ -276,7 +271,8 @@ export default function ProducerHeader({
     facts.push(
       <Link
         key="category"
-        href={categoryListingHref(primaryCategory.id)}
+        // MEH-4605: ProducerDetail passes the breadcrumb's own target.
+        href={primaryCategoryHref ?? categoryHref(primaryCategory, null)}
         className="group inline-flex min-h-[24px] items-center gap-1 font-medium text-text hover:text-primary focus-visible:text-primary transition"
         data-testid="producer-header-category-link"
       >
@@ -321,19 +317,18 @@ export default function ProducerHeader({
   }
   // MEH-3033 (Sapir chose א, 13/11): distance as its OWN fact after the city
   // (MEH-1694 turns the city into a link — never put this inside it). Same
-  // label as the cards: nearest location row, formatDistance, no «ממך»
+  // label as the cards: nearest location row, approxKm +
+  // producers.distance_approx, no «ממך»
   // (MEH-1307). REUSES: components/ProducerCard.jsx:354-363.
   // A delivery-only business (has_physical_location false) has no place to
-  // be «850 מ'» from — the page hides its location section for the same
+  // be «כ-1 ק״מ» from — the page hides its location section for the same
   // reason (ProducerSections parseHasLocation), so no distance either.
   const points = userLoc && producer.has_physical_location !== false ? producerPoints(producer) : [];
-  const distanceLabel =
+  const distanceKm =
     points.length > 0
-      ? formatDistance(
-          Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))),
-          { unit: locale === "he" ? "he" : "latin" },
-        )
+      ? approxKm(Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))))
       : null;
+  const distanceLabel = distanceKm != null ? t("producers.distance_approx", { n: distanceKm }) : null;
   if (distanceLabel) {
     facts.push(
       <span key="distance" dir={locale === "he" ? "rtl" : "ltr"} data-testid="producer-header-distance">
@@ -357,16 +352,17 @@ export default function ProducerHeader({
 
   return (
     <div className="relative" data-testid="producer-header">
-      {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow).
+      {/* Group 1 — name + single ✓מאומתת seal (richer popover in BadgeRow),
+          and the «עסק של מילואימניקים» pill when declared (MEH-4339).
           MEH-815: imageless profiles carry the h1 in the Tinted Masthead, so
           it is omitted here to keep the name singular. lg:pe-72 reserves the
           title row's inline-end for the absolutely-pinned actions row (pe-56
           until MEH-2562 added the third action, «קבלת עדכונים»). */}
       <div className="flex items-center flex-wrap gap-2 lg:pe-72">
         {hasImages && (
-          <h1 className="font-headline-lg text-4xl font-black text-text me-3">
+          <PageTitle kind="page" className="me-3">
             {producer.name}
-          </h1>
+          </PageTitle>
         )}
         <BadgeRow producer={producer} hideKeys={badgeHideKeys} />
       </div>
@@ -388,11 +384,19 @@ export default function ProducerHeader({
           Only while Google has more reviews than we do — see googleLeads.
           Imageless with no one-liner, it is the header's first line, so it
           clears the pinned desktop actions row like the one-liner does. */}
-      {googleLeads && (
+      {/* Load jumps 04/12: the rating comes from the browser after load
+          (Places content is never stored or sent with the page), so while it
+          is on its way the chip's line is held empty. Held only while our
+          own count is under GOOGLE_MIN_REVIEWS: Google answers with a rating
+          only from that many reviews, so then any rating it sends leads and
+          fills the slot; only a 204 or an error closes it. */}
+      {googleLeads ? (
         <GoogleRatingChip
           producerId={producer.id}
           className={!hasImages && !producer.short_description ? "lg:pe-72" : ""}
         />
+      ) : (
+        googlePending && Number(producer.reviews_count || 0) < GOOGLE_MIN_REVIEWS && <GoogleRatingChipSlot />
       )}
 
       {/* Groups 3+4 — ONE facts line, the status line, then a tags row
@@ -412,7 +416,12 @@ export default function ProducerHeader({
           "4.8" → "8.4" (MEH-763). */}
       {facts.length > 0 && (
         <p
-          className="flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3"
+          // Load jumps 04/12: our rating (text-lg, 28px) leaves this line
+          // when the Google chip arrives and leads; with min-h-7 the line
+          // keeps its height, so nothing under it moves (measured: 4px).
+          className={`flex items-center flex-wrap gap-x-2 gap-y-1 text-sm text-muted mt-3${
+            producer.google_place_id && producer.reviews_count > 0 ? " min-h-7" : ""
+          }`}
           data-testid="producer-header-meta"
         >
           {facts.map((fact, i) => (
@@ -447,9 +456,15 @@ export default function ProducerHeader({
           </span>
         </p>
       )}
-      {reserveStatusLine && (
-        <p className="mt-2.5 text-sm" aria-hidden="true" data-testid="producer-header-status-reserve">
-          <span className="invisible inline-flex rounded-xl px-2.5 py-0.5 font-semibold">{"\u00a0"}</span>
+      {/* MEH-2697: «אושר ע״י בית העסק · לפני N ימים» under the status (the status is decided from the
+          render moment, so it never arrives a frame later) — the
+          Google Business Profile «updated by the business» line. Shown for
+          30 days after the owner's «עדיין נכון»; the server already dropped
+          a stamp that a self-ended vacation outdated. Server data + useNow,
+          so it is in the first frame and never arrives late. */}
+      {confirmedDays !== null && (
+        <p className="mt-1.5 text-xs text-muted" data-testid="producer-header-availability-confirmed">
+          {t("producer.detail.header.availability_confirmed", { days: confirmedDays })}
         </p>
       )}
 
@@ -484,6 +499,7 @@ export default function ProducerHeader({
                through our proxy, so no Cloudinary URL reaches the client. */
               certs={producer.kashrut_certs}
               producerId={producer.id}
+              kitchen={producer.kashrut_dairy} /* MEH-4379 */
             />
           ) : isKashrutCurrent(producer, now) ? (
             /* MEH-2518: same expiry gate as the strip — this line used to check
@@ -491,6 +507,10 @@ export default function ProducerHeader({
             <p className={`flex items-center gap-1.5 ${KOSHER_CHIP}`}>
               <StarOfDavid size={14} aria-hidden="true" />
               {t("producer.detail.header.attr.kosher")}
+              {/* MEH-4379: the kitchen, same as the badge strip's quiet line. */}
+              {["dairy", "meat", "parve"].includes(producer.kashrut_dairy) && (
+                <span data-testid="kashrut-kitchen-mark">· {t(`kashrut.kitchen.${producer.kashrut_dairy}`)}</span>
+              )}
             </p>
           ) : null}
         </div>
@@ -644,7 +664,7 @@ export default function ProducerHeader({
 
       {/* Pull-quote (MEH-1048) — moved below the header groups per the mockup;
           self-guards on reviews_count (zero → hidden entirely, per 1e). */}
-      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} />
+      <ReviewExcerpt producerId={producer.id} reviewsCount={producer.reviews_count} initialExcerpt={initialReviewExcerpt} />
     </div>
   );
 }

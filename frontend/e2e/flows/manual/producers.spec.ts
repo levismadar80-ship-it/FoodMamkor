@@ -37,14 +37,16 @@ import { heAxisCopy } from "../_axis-label";
  *           `{ items: [], total: 0 }` (page.jsx:33-48) and
  *           `fetchRatingSortEnabled` returns false (:70-76) — so the shell
  *           renders with no backend at all (the sandbox case). Every
- *           data-dependent row here deep-links a FILTER (`?category=1`…), which
+ *           data-dependent row here deep-links a FILTER (`?category=<meat>`…), which
  *           makes ProducersClient issue a CLIENT fetch on mount
  *           (ProducersClient.jsx:318-327) that `page.route` serves from the
  *           fixture below; `/api/categories` is client-fetched on every mount
  *           (:381-389). CI runs this same spec against a `next start` whose SSR
  *           page carries REAL catalog rows — the intercept is what keeps the
- *           filtered grid, the chip row's fixture categories, and the counter
- *           deterministic in both worlds. Nothing here asserts on the SSR
+ *           filtered grid and the counter deterministic in both worlds. The
+ *           categories intercept passes the real list through when a backend
+ *           answers (it must equal the server-drawn row, MEH-4365) and serves
+ *           the fixture when none does. Nothing here asserts on the SSR
  *           grid, on categories the fixture did not declare, or on the sort
  *           control (absent below RATING_SORT_THRESHOLD, present in CI).
  *
@@ -70,7 +72,8 @@ import { heAxisCopy } from "../_axis-label";
  *
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `producer-card`, `badge-overflow`, `badge-overflow-popover` (+
- *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window`,
+ *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window` (+
+ *           `-closed`),
  *           `card-rating`, `location-line`, `producers-filters-button`,
  *           `chip-<key>`, `active-search-chip`. Added under this chunk
  *           (attribute-only, ProducersClient.jsx): `producers-search-form`,
@@ -192,9 +195,21 @@ function icu(msg: string, count: number): string {
 // MEH-2783: the row shows the /map department GROUPS (he.map_category_chips),
 // matched by name or by the stable slug — so the fixture carries slugs, as
 // CategoryOut does. «ביצים» now sits in the dairy group («חלב וביצים»).
+// MEH-4365: the ids are the ones the E2E database really has. CI builds it with
+// scripts/e2e/start-local-backend.sh (fresh Postgres, `alembic upgrade head`,
+// then seed_data.py), and the category rows the migrations insert first leave
+// 1 meat · 2 fish · 4 dairy · 5 eggs (measured on that same stack, 07/12, by
+// slug). seed_data.py's order alone does not fix them (its docstring, MEH-2081).
+// In CI the server renders the row from that database, and the browser's own
+// /categories read must return the same list, or the row changes size after
+// the paint and the load guard counts it (CLS 0.116-0.133, 07/12).
+// Those numbers are only the fallback: staging's database numbers the same
+// slugs differently (dairy 2, 07/12 staging run 47799731322), so every test
+// reads the real ids by slug first (resolveCategoryIds) and builds its deep
+// links from them. The fixture ids stand where no backend answers.
 const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false };
-const CAT_DAIRY = { id: 2, name: "חלב וגבינות", slug: "dairy", requires_license: false };
-const CAT_EGGS = { id: 3, name: "ביצים", slug: "eggs", requires_license: false };
+const CAT_DAIRY = { id: 4, name: "חלב וגבינות", slug: "dairy", requires_license: false };
+const CAT_EGGS = { id: 5, name: "ביצים", slug: "eggs", requires_license: false };
 const G_HE = he.map_category_chips;
 const DAIRY_TINT = "rgb(59, 114, 173)"; // #3b72ad, CATEGORY_CHIPS dairy iconColor
 const CATEGORIES = [CAT_MEAT, CAT_DAIRY, CAT_EGGS];
@@ -323,12 +338,47 @@ test.beforeAll(() => {
 });
 
 // ── helpers ─────────────────────────────────────────────────────────────────
-type Catalog = { seen: URL[] };
+type Catalog = { seen: URL[]; servedCategories: Promise<number> };
+
+/** MEH-4365: point the fixture ids at the server's own, by slug. Once per
+ *  worker; a page with no backend behind it keeps the fixture ids. */
+let idsResolved = false;
+async function resolveCategoryIds(page: Page): Promise<void> {
+  if (idsResolved) return;
+  idsResolved = true;
+  const res = await page.request.get("/api/categories").catch(() => null);
+  const body = res?.ok() ? await res.json().catch(() => null) : null;
+  if (!Array.isArray(body)) return;
+  for (const cat of CATEGORIES) {
+    const real = body.find((c: { slug?: string }) => c?.slug === cat.slug);
+    if (real && typeof real.id === "number") cat.id = real.id;
+  }
+}
+
+/** `?category=<meat>&category=<dairy>` from the resolved ids. */
+const catQuery = (...cats: { id: number }[]): string => cats.map((c) => `category=${c.id}`).join("&");
 
 /** Intercept the two client endpoints. `list` may be a function to vary per call. */
 async function mockCatalog(page: Page, list: Producer[] | ((u: URL) => Producer[]) = PRODUCERS): Promise<Catalog> {
+  await resolveCategoryIds(page);
   const seen: URL[] = [];
-  await page.route("**/api/categories**", (route: Route) => route.fulfill({ json: CATEGORIES }));
+  // MEH-4365: the browser's /categories read returns what the server rendered
+  // the row from. Where a backend answers (CI), that is the real list, passed
+  // through; where none does (the sandbox, whose server render fails open to
+  // no row), the fixture. A stub that disagreed with the server changed the
+  // row's size after the paint, and the load guard failed the test on it.
+  let markServed: (n: number) => void = () => {};
+  const servedCategories = new Promise<number>((r) => { markServed = r; });
+  await page.route("**/api/categories**", async (route: Route) => {
+    const real = await route.fetch().catch(() => null);
+    const body = real?.ok() ? await real.json().catch(() => null) : null;
+    if (Array.isArray(body) && body.length > 0) {
+      markServed(body.length);
+      return route.fulfill({ response: real!, json: body });
+    }
+    markServed(CATEGORIES.length);
+    return route.fulfill({ json: CATEGORIES });
+  });
   await page.route("**/api/producers**", (route: Route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/producers/count")) {
@@ -351,7 +401,7 @@ async function mockCatalog(page: Page, list: Producer[] | ((u: URL) => Producer[
     const body = typeof list === "function" ? list(url) : list;
     return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
   });
-  return { seen };
+  return { seen, servedCategories };
 }
 
 async function gotoProducers(page: Page, path: string): Promise<void> {
@@ -364,9 +414,13 @@ async function gotoProducers(page: Page, path: string): Promise<void> {
 }
 
 /** Deep-link a filter so the client fetch runs, then wait for the fixture grid. */
-async function gotoFiltered(page: Page, path = "/producers?category=1"): Promise<Catalog> {
+async function gotoFiltered(
+  page: Page,
+  path: string | (() => string) = () => `/producers?${catQuery(CAT_MEAT)}`,
+): Promise<Catalog> {
   const catalog = await mockCatalog(page);
-  await gotoProducers(page, path);
+  // A function is read after mockCatalog has resolved the real ids.
+  await gotoProducers(page, typeof path === "function" ? path() : path);
   await expect(scope(page).getByTestId("producers-grid")).toBeVisible(FIRST_PAINT);
   await expect(scope(page).getByTestId("producer-card")).toHaveCount(PRODUCERS.length);
   return catalog;
@@ -426,7 +480,8 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     const rowWidth = desktop ? row.width : row.width - 32;
     expect(Math.abs(form.width - rowWidth), "search form width vs chip line width").toBeLessThanOrEqual(2);
 
-    await gotoProducers(page, "/en/producers?category=1");
+    // The ids were resolved by the gotoFiltered above (MEH-4408: never the seed's numbers).
+    await gotoProducers(page, `/en/producers?${catQuery(CAT_MEAT)}`);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_EN.filters.category_label);
     await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_EN.filters.filter_label);
   });
@@ -461,7 +516,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     page,
   }) => {
     const q = P_BADGES.name;
-    await gotoFiltered(page, `/producers?category=1&vegetarian=1&q=${encodeURIComponent(q)}`);
+    await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1&q=${encodeURIComponent(q)}`);
     const line = scope(page).getByTestId("producers-control-line");
     await expect(line).toHaveCount(1);
     await expect(line.getByTestId("producers-results-counter")).toHaveText(
@@ -496,7 +551,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     page,
   }) => {
     await mockCatalog(page, () => []);
-    await gotoProducers(page, "/producers?category=1&vegetarian=1");
+    await gotoProducers(page, `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
     const empty = scope(page).getByTestId("producers-filter-empty");
     await expect(empty).toBeVisible(FIRST_PAINT);
     await expect(empty.getByRole("heading", { level: 2 })).toHaveText(P_HE.empty.no_match_filters);
@@ -518,12 +573,14 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   test("search with no match → tapping an empty-state category drops the search and shows that category", async ({
     page,
   }) => {
-    const { seen } = await mockCatalog(page, (u) => (u.searchParams.get("q") ? [] : PRODUCERS));
+    const { seen, servedCategories } = await mockCatalog(page, (u) => (u.searchParams.get("q") ? [] : PRODUCERS));
     await gotoProducers(page, `/producers?q=${encodeURIComponent("משק הכרמל")}`);
     const empty = scope(page).getByTestId("producers-filter-empty");
     await expect(empty).toBeVisible(FIRST_PAINT);
     const chips = empty.getByTestId("producers-empty-category");
-    await expect(chips).toHaveCount(CATEGORIES.length);
+    // Every category the page was given is an escape chip: the seed's list in
+    // CI, the fixture where no backend answers (MEH-4365).
+    await expect(chips).toHaveCount(await servedCategories);
 
     await chips.filter({ hasText: CAT_DAIRY.name }).click();
     await expect.poll(() => query(page).toString()).toBe(`category=${CAT_DAIRY.id}`);
@@ -585,10 +642,10 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   //   (__tests__/ProducersClientCategoryAxis.test.jsx:259).
   // MT:MEH-1465:4 — a deep link hydrates the category selected and the list
   //   filtered (the mount fetch carries the id).
-  test("deep link ?category=1&category=2 hydrates BOTH chips selected, fetches the union, and ghosts «הכל»", async ({
+  test("deep link ?category=<meat>&category=<dairy> hydrates BOTH chips selected, fetches the union, and ghosts «הכל»", async ({
     page,
   }) => {
-    const { seen } = await gotoFiltered(page, "/producers?category=1&category=2");
+    const { seen } = await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_DAIRY)}`);
     await expect(categoryChip(page, G_HE.meat)).toHaveAttribute("aria-pressed", "true");
     await expect(categoryChip(page, G_HE.dairy)).toHaveAttribute("aria-pressed", "true");
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "false");
@@ -596,21 +653,21 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
     // #4043 renamed bg-white → the bg-surface token (same #fff).
     await expect(allChip(page)).toHaveClass(/\bbg-surface\b/);
     await expect(allChip(page)).toHaveClass(/\btext-muted\b/);
-    const union = seen.filter((u) => u.searchParams.getAll("category").join() === "1,2");
+    const union = seen.filter((u) => u.searchParams.getAll("category").join() === `${CAT_MEAT.id},${CAT_DAIRY.id}`);
     expect(union.length, "the mount fetch must carry both ids as repeated ?category=").toBeGreaterThanOrEqual(1);
-    expect(query(page).getAll("category")).toEqual(["1", "2"]);
+    expect(query(page).getAll("category")).toEqual([String(CAT_MEAT.id), String(CAT_DAIRY.id)]);
   });
 
   // MT:MEH-1465:2 — re-tapping a selected category removes ONLY it (the URL
   //   loses only that id); «הכל» clears the whole set.
   test("re-tapping a selected category drops only its id; «הכל» clears the set", async ({ page }) => {
-    const { seen } = await gotoFiltered(page, "/producers?category=1&category=2");
+    const { seen } = await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_DAIRY)}`);
     await categoryChip(page, G_HE.dairy).click();
-    await expect.poll(() => query(page).getAll("category")).toEqual(["1"]);
+    await expect.poll(() => query(page).getAll("category")).toEqual([String(CAT_MEAT.id)]);
     await expect(categoryChip(page, G_HE.meat)).toHaveAttribute("aria-pressed", "true");
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "false");
     await expect
-      .poll(() => seen.some((u) => u.searchParams.getAll("category").join() === "1"), {
+      .poll(() => seen.some((u) => u.searchParams.getAll("category").join() === String(CAT_MEAT.id)), {
         message: "a refetch with only the remaining id",
       })
       .toBe(true);
@@ -623,7 +680,7 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   // MT:MEH-1465:3 — a category is never a removable × tag on the control line;
   //   the exit is «הכל» or a re-tap. «נקו הכל» resets categories AND attributes.
   test("a selected category is not a × tag; «נקו הכל» resets category and attribute together", async ({ page }) => {
-    await gotoFiltered(page, "/producers?category=1&vegetarian=1");
+    await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
     const line = scope(page).getByTestId("producers-control-line");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByRole("button", { name: G_HE.meat })).toHaveCount(0);
@@ -654,7 +711,7 @@ test.describe("manual › category glyph tint (MEH-1452)", () => {
   test("selected «בשר» carries #c04040 as ring + glyph; «ביצים» presses the «חלב וביצים» group in its colour; «הכל» has no glyph", async ({
     page,
   }) => {
-    await gotoFiltered(page, "/producers?category=1&category=3");
+    await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT, CAT_EGGS)}`);
     const meat = categoryChip(page, G_HE.meat);
     await expect(meat).toHaveCSS("border-top-color", MEAT_TINT);
     const meatGlyph = meat.locator("span[aria-hidden]");
@@ -663,8 +720,8 @@ test.describe("manual › category glyph tint (MEH-1452)", () => {
     // The label stays neutral — the tint is on the glyph, not the text.
     await expect(meat).not.toHaveCSS("color", MEAT_TINT);
 
-    // MEH-2783: «ביצים» (id 3) has no chip of its own any more — it belongs to
-    // the dairy group, so a ?category=3 deep link presses «חלב וביצים», whose
+    // MEH-2783: «ביצים» (id 5) has no chip of its own any more — it belongs to
+    // the dairy group, so a ?category=5 deep link presses «חלב וביצים», whose
     // ring is the group colour (CATEGORY_CHIPS dairy iconColor #3b72ad).
     const dairy = categoryChip(page, G_HE.dairy);
     await expect(dairy).toHaveAttribute("aria-pressed", "true");
@@ -782,7 +839,7 @@ test.describe("manual › +N badge disclosure (MEH-1547)", () => {
 
   // MT:MEH-1547:7 (en) — «Show N more badges».
   test("/en: the «+N» button is announced in English", async ({ page }) => {
-    await gotoFiltered(page, "/en/producers?category=1");
+    await gotoFiltered(page, () => `/en/producers?${catQuery(CAT_MEAT)}`);
     const card = cardOf(page, P_BADGES);
     const hidden = CARD_BADGES.length - (await visibleBadgeCount(card));
     await expect(card.getByTestId("badge-overflow")).toHaveAttribute(
@@ -992,13 +1049,14 @@ test.describe("manual › overlay closes on scroll (MEH-1871)", () => {
 test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () => {
   // MT:MEH-1880:1 — open now → «פתוח להזמנות · עד HH:MM» with the CURRENT
   //   range's real close time (5:31, not the day's last 13:00).
-  // MT:MEH-1880:2 — closed now → no line, no reserved space, no «סגור».
+  // MT:MEH-1880:2 — closed now → no open line. Since 09/12 (Sapir's
+  //   decision card) the page's closed copy shows instead (card-order-window-closed).
   // MT:MEH-1880:3 — no window → no line.
   // MT:MEH-1880:4 — vacation with an open window → no line (vacation wins).
-  // MT:MEH-1880:5 — between two ranges of the same day → no line.
+  // MT:MEH-1880:5 — between two ranges of the same day → the closed line.
   // MT:MEH-1880:7 — the time is HH:MM, not reversed. DRIFT: the row quotes
   //   «05:31»; lib/time-format.js humanTime strips the leading zero → «5:31».
-  test("fixed clock 03:00 IL: the open card says «עד 5:31»; closed / windowless / vacation / between-ranges cards say nothing", async ({
+  test("fixed clock 03:00 IL: the open card says «עד 5:31»; the between-ranges card shows the closed line; windowless / vacation cards say nothing", async ({
     page,
   }) => {
     await gotoFiltered(page);
@@ -1008,9 +1066,15 @@ test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () 
     expect(EXPECTED_OPEN_LINE).toMatch(/\d{1,2}:\d{2}/);
     for (const p of [P_CLOSED_BETWEEN, P_NO_WINDOW, P_VACATION]) {
       const card = cardOf(page, p);
-      await expect(card.getByTestId("card-order-window"), `${p.name} must render no line`).toHaveCount(0);
+      await expect(card.getByTestId("card-order-window"), `${p.name} must render no open line`).toHaveCount(0);
       // The rest of the card is intact — the location line still renders.
       await expect(card.getByTestId("location-line")).toHaveCount(1);
+    }
+    // 09/12 (Sapir's decision card): a closed window shows the page's closed
+    // line instead of nothing; no window and vacation still show none.
+    await expect(cardOf(page, P_CLOSED_BETWEEN).getByTestId("card-order-window-closed")).toHaveCount(1);
+    for (const p of [P_NO_WINDOW, P_VACATION]) {
+      await expect(cardOf(page, p).getByTestId("card-order-window-closed")).toHaveCount(0);
     }
   });
 

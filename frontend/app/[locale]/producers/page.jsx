@@ -9,9 +9,10 @@ import { serverFetch } from "@/lib/server-fetch";
 import { slimCardList } from "@/lib/delivery-fee";
 import { fetchChipGate } from "@/lib/chip-gate-ssr";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { RATING_SORT_THRESHOLD, isRatingSortEnabled } from "@/lib/rating-gate";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -136,7 +137,12 @@ export async function generateMetadata(props) {
 
   // MEH-2634: "דפדפי" (feminine singular) → "גלו", the plural voice the rest
   // of the site uses. MEH-3170: the copy moved to messages/*.json verbatim.
-  const description = t("index_meta.description");
+  // MEH-4459: the categories with the most businesses now, so the line
+  // follows the catalog (Sapir 08/12). No answer → the line without them.
+  const types = await siteTopCategoryList(locale);
+  const description = types
+    ? t("index_meta.description_types", { types })
+    : t("index_meta.description");
 
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
@@ -149,7 +155,7 @@ export async function generateMetadata(props) {
       description,
       type: "website",
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },

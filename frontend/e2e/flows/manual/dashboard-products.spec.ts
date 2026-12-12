@@ -74,6 +74,8 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/users/me/favorites", (r) => json(r, 200, []));
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));
+  await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
+  await page.route("**/producers/me/social-consent", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false, source: null, at: null, queued_post: false }) })); // MEH-3326 SocialConsentToggle
   for (const sub of ["locations", "name-change-requests", "kashrut-requests", "group-buys"]) {
     await page.route(`**/producers/me/${sub}**`, (r) => json(r, 200, []));
   }
@@ -108,6 +110,8 @@ async function stubEdit(page: Page, rows: Product[], writes: Rec[] = [], opts: {
     if (m === "DELETE") { writes.push({ method: "DELETE", url: `/producers/me/products/${id}`, body: null }); rows.splice(i, 1); return r.fulfill({ status: 204, body: "" }); }
     return r.continue();
   });
+  // MEH-4281: the add-product form reads how many customers a new product reaches.
+  await page.route("**/producers/me/alert-reach", (r: Route) => json(r, 200, { new_product: 0 }));
   await page.route("**/producers/me", (r: Route) => json(r, 200, { ...PROFILE, products: rows }));
 }
 
@@ -137,7 +141,7 @@ async function openProducts(page: Page) {
 }
 async function openAddForm(page: Page) {
   await body(page).getByRole("button", { name: /הוסיפו מוצר/ }).first().click();
-  await expect(addForm(page).getByText("מוצר חדש")).toBeVisible();
+  await expect(addForm(page).getByText("מוצר חדש", { exact: true })).toBeVisible();
 }
 const ERR = {
   required: "הכניסו מחיר", tooLow: "המחיר חייב להיות לפחות 1 ₪", tooHigh: "המחיר לא יכול לעבור 10,000 ₪", maxBelowMin: "מחיר עד חייב להיות גבוה ממחיר מ-",

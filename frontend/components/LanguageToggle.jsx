@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@phosphor-icons/react";
 import { useRouter, usePathname } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   LanguageToggle
@@ -12,17 +13,20 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           the current pathname AND query params. Replaces the legacy
  *           text-only toggle that lived in Header.jsx mobile drawer
  *           (which dropped query params via `router.replace(pathname)`).
- * Touches:  next-intl router (locale prefix + NEXT_LOCALE cookie via
- *           middleware), URL search params (preserved as-is).
+ * Touches:  next-intl router (locale prefix; no locale cookie since
+ *           MEH-4280), URL search params (preserved as-is).
  * Does NOT: Remember the choice outside the URL. `localeDetection` is off
  *           (i18n/routing.js), so the `/en` prefix is the locale; an
  *           un-prefixed URL is always Hebrew.
  * Related:  frontend/i18n/routing.js (locales + as-needed prefix),
  *           frontend/i18n/navigation.js (router/pathname exports),
- *           frontend/components/Header.jsx:400-402 (desktop pill —
- *           `variant="default"`, behind `hidden md:inline-flex`),
- *           frontend/components/AccountSheet.jsx:191 (mobile menu row —
- *           `variant="bare"`). TWO live consumers, one per viewport.
+ *           frontend/components/Header.jsx UserMenu (desktop account-menu
+ *           row — `variant="bare"`, a menu item, MEH-4315; it left the pill),
+ *           frontend/components/Footer.jsx (utility row, every visitor —
+ *           `variant="text"`, MEH-4317),
+ *           frontend/components/AccountSheet.jsx (mobile menu row —
+ *           `variant="bare"`). `variant="default"` (the round chip) has no
+ *           caller since MEH-4315.
  * History:  MEH-475 (creation, 2026-05-19; closes the language toggle
  *           UI deliverable of Wave 5);
  *           MEH-1279 (variant="bare" — drops the 36px circle so the toggle
@@ -40,9 +44,12 @@ import { useRouter, usePathname } from "@/i18n/navigation";
  *           redirected on mount to the saved locale, which also bounced a
  *           visitor off a shared link in the other language).
  *
- * @param {{ variant?: string, className?: string, children?: import("react").ReactNode }} props
+ * MEH-4315: `role` + `tabIndex` let the desktop account menu make the toggle
+ * one of its menu items (APG roving tab stop); `onAfterToggle` closes it.
+ *
+ * @param {{ variant?: string, className?: string, children?: import("react").ReactNode, role?: string, tabIndex?: number, onAfterToggle?: () => void }} props
  */
-function LanguageToggleInner({ variant = "default", className = "", children }) {
+function LanguageToggleInner({ variant = "default", className = "", children, role, tabIndex, onAfterToggle }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
@@ -63,6 +70,7 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
     const hash = typeof window !== "undefined" ? window.location.hash : "";
     const href = `${pathname}${search}${hash}`;
     router.replace(href, { locale: nextLocale });
+    onAfterToggle?.();
   };
 
   // MEH-1279: `variant="bare"` strips the standalone 36px circle chip so the
@@ -70,30 +78,59 @@ function LanguageToggleInner({ variant = "default", className = "", children }) 
   // with the caller owning the row layout via `className`. `children` render
   // after the Globe (e.g. AccountSheet's "עב / EN" affordance label), making
   // the whole row a single tap target. The default circular chip is unchanged.
+  // MEH-4317 footer row: the target language named in its own script, no
+  // glyph — the link reads to the visitor who needs it (W3C / NN/g: name the
+  // language, not an icon). The word is the accessible name, and its `lang`
+  // lets a screen reader say it in that language's voice.
+  const text = variant === "text";
   const bare = variant === "bare";
-  const shellCls = bare
+  const shellCls = bare || text
     ? ""
     : "flex items-center justify-center w-9 h-9 rounded-full hover:bg-black/10 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
-    <button
+    <Pressable
       type="button"
+      role={role}
+      tabIndex={tabIndex}
       onClick={onToggle}
-      aria-label={ariaLabel}
+      // MEH-4317: the text variant is named by its visible word (WCAG 2.5.3
+      // label-in-name — a voice user says «English»), so no aria-label there.
+      aria-label={text ? undefined : ariaLabel}
       data-testid="language-toggle"
       data-current-locale={locale}
       className={`${shellCls} ${className}`.trim()}
     >
-      <Globe size={20} weight="regular" aria-hidden="true" />
+      {text ? (
+        <span lang={nextLocale}>
+          {t("lang_switch_target_name")}
+        </span>
+      ) : (
+        <Globe size={20} weight="regular" aria-hidden="true" />
+      )}
       {children}
-    </button>
+    </Pressable>
   );
 }
 
 
+/**
+ * The row label both account menus show beside the globe (MEH-4315): each
+ * language named in its own script (MEH-1542). aria-hidden — the toggle's
+ * aria-label already names the switch. One home, so the phone sheet and the
+ * desktop menu cannot drift.
+ */
+export function LanguageNames() {
+  return (
+    <span className="font-english" dir="ltr" aria-hidden="true">
+      עברית / English
+    </span>
+  );
+}
+
 // MEH-3987: `useSearchParams` needs a Suspense boundary under cacheComponents.
-// The toggle is still in the server HTML of every page (checked on a build:
-// the button is in the response of /, /producers, /about and /en/about).
+// Since MEH-4315 the desktop header renders it only inside the open account
+// menu, so most pages no longer stream this boundary (spec 52 INLINE_PAGES).
 export default function LanguageToggle(props) {
   return (
     <Suspense fallback={null}>

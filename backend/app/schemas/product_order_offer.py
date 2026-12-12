@@ -19,8 +19,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.limits import MAX_VARIANTS_PER_PRODUCT, cap_list
-from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PRODUCT_ORDER_MAX_WINDOWS
+from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
+from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, cap_list
+from app.models.product_orders import (
+    PRODUCT_LEAD_DAYS_MAX,
+    PRODUCT_ORDER_MAX_WINDOWS,
+    PriceUnit,
+)
+from app.schemas.rescue import UtcDatetimeOut  # MEH-4462
 
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
 WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
@@ -33,9 +39,7 @@ WINDOW_PLACE_KIND_DETAIL = "נקודת איסוף מתאימה רק לחלון �
 ZONE_NAME_MAX = 40
 
 Fulfilment = Literal["pickup", "delivery"]
-# MEH-2936: equal to models.product_orders.PRODUCT_PRICE_UNITS
-# (tests/test_meh2936_product_unit.py compares them).
-PriceUnit = Literal["unit", "kg", "100g", "bottle", "box", "pack"]
+# MEH-2936: one definition, in models.product_orders (MEH-4423).
 
 
 class OrderWindowIn(BaseModel):
@@ -139,6 +143,9 @@ class OrderWindowsOut(BaseModel):
     # «שעות אחרות לנקודה הזו» (only with 2+) and drop a window whose point
     # is gone.
     pickup_points: list[OrderWindowPointOut] = []
+    # MEH-4233: the business's delivery zone names, so the owner screen can
+    # offer «שעות אחרות לאזור הזה» (a window's zone_name must be one of them).
+    delivery_zones: list[str] = []
 
 
 class ProductOrderingIn(BaseModel):
@@ -170,6 +177,28 @@ class ProductOrderingIn(BaseModel):
         if value is None:
             raise ValueError("price_unit cannot be null")
         return value
+
+
+class ProductsOrderingBulkIn(BaseModel):
+    """MEH-4344: one change to many of the owner's products at once
+    («בחירת כמה»). Each field omitted = keep; lead_days null = none. At least
+    one field is set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_ids: list[UUID] = Field(min_length=1, max_length=MAX_PRODUCTS)
+    is_orderable: bool | None = None
+    in_stock: bool | None = None
+    lead_days: int | None = Field(default=None, ge=1, le=PRODUCT_LEAD_DAYS_MAX)
+
+    @model_validator(mode="after")
+    def _one_change(self) -> "ProductsOrderingBulkIn":
+        if not ({"is_orderable", "in_stock", "lead_days"} & self.model_fields_set):
+            raise ValueError("no change")
+        for name in ("is_orderable", "in_stock"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
 
 class VariantLimitIn(BaseModel):
@@ -214,6 +243,13 @@ class MyProductsOrderingOut(BaseModel):
     products: list[MyProductOrderingOut]
 
 
+class ProductsOrderingBulkOut(MyProductsOrderingOut):
+    """The whole list after the change, and the products that were not opened
+    because they have no price yet (MEH-4344)."""
+
+    needs_price: list[UUID] = []
+
+
 class OrderMenuVariantOut(BaseModel):
     """MEH-3617: one size or flavour, with the price the order route stores."""
 
@@ -242,9 +278,15 @@ class OrderMenuProductOut(BaseModel):
     # MEH-3932: the pickup day is at least today + lead_days (Israel clock);
     # NULL = no product rule. The sheet offers only such slots.
     lead_days: int | None = None
+    # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
+    # dish's group; a slot must start inside them. NULL = any hour.
+    serve_hours: dict[str, str] | None = None
     # MEH-3617: empty = no choice. One = applied without a choice. Many = the
     # buyer must pick one; `in_stock` above is false when all are out.
     variants: list[OrderMenuVariantOut] = []
+    # MEH-4572: add-on and removal groups; the price of each is added to one
+    # unit. Empty = the dish has none.
+    option_groups: list[ProductOptionGroupOut] = []
 
 
 class OrderMenuStockOut(BaseModel):
@@ -282,6 +324,8 @@ class OrderMenuOut(BaseModel):
     min_order_agorot: int | None
     cancel_cutoff_hours: int
     lead_time_hours: int
+    # MEH-4012: "day" = the buyer picks a day; the hour is agreed on confirm.
+    time_mode: str = "slots"
     # MEH-3216: the seller's «מספר עוסק או ח״פ», for the order form's seller
     # line (distance-selling disclosure). Always set for a buyer:
     # takes_orders() needs it. MEH-3746: the owner's preview, readable before
@@ -291,6 +335,16 @@ class OrderMenuOut(BaseModel):
     slots: list[OrderMenuSlotOut]
     stock: list[OrderMenuStockOut] = []
     pickup_points: list[OrderMenuPointOut] = []
+    # MEH-4561: pickup hours are set, but there is no pickup point and no main
+    # address, so no pickup slot is offered. The owner's preview names it.
+    pickup_needs_place: bool = False
+
+
+class PrepAddOnOut(BaseModel):
+    group: str
+    name: str
+    confirmed: int
+    waiting: int
 
 
 class PrepLineOut(BaseModel):
@@ -302,11 +356,37 @@ class PrepLineOut(BaseModel):
     waiting: int
     limit: int | None = None
     product_limit: int | None = None
+    # MEH-4572: units of each add-on over the line's orders, for the kitchen.
+    add_ons: list[PrepAddOnOut] = []
+
+
+class PrepGroupBuyOut(BaseModel):
+    """MEH-4462: a group buy picked up that day — units, never who."""
+
+    id: UUID
+    title: str
+    product_name: str
+    unit: str | None = None
+    units: int
+    funded: bool
+
+
+class PrepBagsOut(BaseModel):
+    """MEH-4462: one surprise-bag offer of that day — counts, never codes."""
+
+    id: UUID
+    item_name: str | None = None
+    qty_total: int
+    reserved: int
+    pickup_start: UtcDatetimeOut
+    pickup_end: UtcDatetimeOut
 
 
 class PrepDayOut(BaseModel):
     day: date
     lines: list[PrepLineOut]
+    group_buys: list[PrepGroupBuyOut] = []
+    bags: list[PrepBagsOut] = []
 
 
 class PrepListOut(BaseModel):

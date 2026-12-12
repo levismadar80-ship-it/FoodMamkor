@@ -14,6 +14,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   OwnerInvitePanel
@@ -31,9 +32,13 @@ import Checkbox from "@/components/ui/Checkbox";
  * Related:  components/admin/ClaimLinkPanel.jsx (the DRAFT sibling — different
  *           precondition, different token; see the backend module docstring) ·
  *           app/[locale]/owner-invite/OwnerInviteClient.jsx (what the owner
- *           opens).
+ *           opens) · components/admin/AccountLinkPanel.jsx (picks this
+ *           panel or the draft one).
  * History:  MEH-2974 (v3 of the card made the address optional, added the
- *           «העתקת הודעה» button for Instagram and the two status lines).
+ *           «העתקת הודעה» button for Instagram and the two status lines) ·
+ *           MEH-4273 (one button, «הקישור לשיוך החשבון»: it opens the form
+ *           when there is no invite and mints a new link (resend) when there
+ *           is; «הזמנה לכתובת אחרת» is gone — cancel, then a new invite).
  *
  * THREE STATES, and the matrix behind them (CLAUDE.md § conditional-UI):
  *
@@ -47,10 +52,9 @@ import Checkbox from "@/components/ui/Checkbox";
  *
  *   none    × closed → empty line + button
  *   none    × open   → the form
- *   pending × closed → the pending line + resend / cancel
- *   pending × open   → the form (re-inviting a DIFFERENT address), plus the
- *                      pending line above it, so she can see what she is
- *                      replacing
+ *   pending × closed → the pending line + the one button (resend) / cancel
+ *   pending × open   → unreachable since MEH-4273 (no button opens the form
+ *                      while an invite is pending)
  *   any     × just-minted → the link box, which appears ONLY in the render
  *                      that follows a create or a resend and never again
  *
@@ -74,6 +78,8 @@ const LIVE_STATUS = "approved";
 
 export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   const t = useTranslations("admin.producers.owner_invite");
+  // MEH-4273: the one name shared with the draft panel (title + button).
+  const account = useTranslations("admin.producers.account_link");
   const locale = useLocale();
 
   const [form, setForm] = useState({ email: "", name: "", note: "", consent: false });
@@ -267,9 +273,9 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   return (
     <section
       data-testid="owner-invite-panel"
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
-      <h2 className="font-semibold text-lg mb-2 text-primary">{t("title")}</h2>
+      <h2 className="font-semibold text-lg mb-2 text-primary">{account("label")}</h2>
 
       {owner && (
         <p className="text-sm text-text" data-testid="owner-invite-connected">
@@ -336,15 +342,14 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             >
               {messageCopied ? t("message_copied") : t("copy_message")}
             </Button>
-            <a
+            <ExternalLink
               href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               data-testid="owner-invite-whatsapp"
               className="min-h-touch inline-flex items-center justify-center bg-surface border border-primary text-primary rounded-full px-4 py-2 text-sm font-medium hover:bg-background transition"
             >
               {t("send_whatsapp")}
-            </a>
+            </ExternalLink>
           </div>
           <p className="text-xs text-muted mt-2" data-testid="owner-invite-expires">
             {t("expires", { date: fmtDate(minted.expires_at) })}
@@ -425,36 +430,39 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
 
       {!owner && !open && (
         <div className="flex flex-col sm:flex-row gap-2">
-          <Button
-            type="button"
-            data-testid="owner-invite-open"
-            onClick={() => {
-              setError(null);
-              // Prefill from the invite on the row, so a resend-to-a-different
-              // -address starts from what is there instead of a blank form.
-              setForm({
-                email: invite.email || "",
-                name: invite.name || "",
-                note: producer?.owner_invite_consent_note || "",
-                consent: false,
-              });
-              setOpen(true);
-            }}
-            disabled={busy}
-            variant="primary"
-            size="sm"
-          >
-            {pending ? t("invite_again") : t("invite")}
-          </Button>
+          {/* MEH-4273: ONE button. No invite yet → it opens the consent form
+              (the server needs the name, the note and the tick). An invite is
+              pending → it mints a fresh link for the same invite (resend), so
+              a lost link is one click, as before. */}
+          {pending ? (
+            <Button type="button" data-testid="owner-invite-resend" onClick={resend} disabled={busy} variant="primary" size="sm">
+              {account("label")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              data-testid="owner-invite-open"
+              onClick={() => {
+                setError(null);
+                setForm({
+                  email: invite.email || "",
+                  name: invite.name || "",
+                  note: producer?.owner_invite_consent_note || "",
+                  consent: false,
+                });
+                setOpen(true);
+              }}
+              disabled={busy}
+              variant="primary"
+              size="sm"
+            >
+              {account("label")}
+            </Button>
+          )}
           {pending && (
-            <>
-              <Button type="button" data-testid="owner-invite-resend" onClick={resend} disabled={busy} variant="secondary" size="sm">
-                {t("resend")}
-              </Button>
-              <Button type="button" data-testid="owner-invite-cancel" onClick={cancel} disabled={busy} variant="secondary" size="sm">
-                {t("cancel_invite")}
-              </Button>
-            </>
+            <Button type="button" data-testid="owner-invite-cancel" onClick={cancel} disabled={busy} variant="secondary" size="sm">
+              {t("cancel_invite")}
+            </Button>
           )}
         </div>
       )}

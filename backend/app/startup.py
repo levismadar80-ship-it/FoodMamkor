@@ -10,6 +10,7 @@ import structlog
 from fastapi import FastAPI
 
 from app.config import settings
+from app.market import MARKET  # MEH-4443
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import (
     ADMIN_PENDING_REMINDER_CRON,
@@ -23,6 +24,7 @@ from app.services.job_heartbeat import (
     EMAIL_OUTBOX_INTERVAL_MINUTES,
     RESCUE_DIGEST_INTERVAL_MINUTES,
     RETENTION_PURGE_CRON,
+    SEMANTIC_REFRESH_INTERVAL_MINUTES,
     WATCHDOG_INTERVAL_MINUTES,
     WEEKLY_OWNER_SUMMARY_CRON,
     WEEKLY_OWNER_SUMMARY_TZ,
@@ -30,6 +32,8 @@ from app.services.job_heartbeat import (
     REGISTRATION_REMINDER_TZ,
     GROUP_BUY_PICKUP_REMINDER_CRON,
     GROUP_BUY_PICKUP_REMINDER_TZ,
+    OWNER_TOMORROW_CRON,
+    OWNER_TOMORROW_TZ,
     RESCUE_EVENING_REMINDER_CRON,
     RESCUE_REMINDER_CRON,
     RESCUE_REMINDER_TZ,
@@ -85,7 +89,7 @@ def _schema_is_alembic_owned(env: str | None) -> bool:
     return (env or "").lower() in _ALEMBIC_OWNED_ENVS
 
 
-_PRODUCTION_HOSTS = ("mehamakor.co.il", "mehamakor.online")
+_PRODUCTION_HOSTS = (MARKET.site_domain, "mehamakor.online")
 
 
 def _check_frontend_url_consistency(env: str, frontend_url: str) -> list[str]:
@@ -200,6 +204,24 @@ def _check_single_replica(worker_values: dict[str, str | None]) -> str | None:
     return None
 
 
+def _end_admin_connections_if_off() -> None:
+    """Admin MCP (10/12/2026): while MCP_ADMIN_ENABLED is off no admin
+    connection survives a deploy, so switching it on later starts clean. Runs
+    before the seed, so a seed failure cannot skip it (Fable review 10/12)."""
+    from app.database import SessionLocal
+    from app.services.oauth_server import end_admin_connections_if_off
+
+    db = SessionLocal()
+    try:
+        ended = end_admin_connections_if_off(db)
+        if ended:
+            log.info("[bg] admin MCP is off: ended %d admin connection(s)", ended)
+    except Exception:  # noqa: BLE001 — boot must not fail on this sweep
+        log.exception("[bg] admin MCP sweep failed")
+    finally:
+        db.close()
+
+
 def _run_db_init_sync() -> None:
     log.info("[bg 1/2] importing models...")
     from app.models import models  # noqa: F401
@@ -217,6 +239,7 @@ def _run_db_init_sync() -> None:
             bind=engine
         )  # MEH-352: dev/CI safety net; checkfirst=True → no-op when tables exist
     log.info("[bg 1/2] models imported OK")
+    _end_admin_connections_if_off()
 
     log.info("[bg 2/2] running seed_data.seed()...")
     from seed_data import seed
@@ -282,6 +305,20 @@ async def _init_db_background(app: FastAPI) -> None:
     except Exception:
         log.warning("alembic head unreadable at startup — /health reports 'unknown'")
         app.state.alembic_head = "unknown"
+
+
+def _run_holiday_hours(db: Any) -> None:
+    """MEH-4568: the pre-holiday hours email, inside the daily tick. A crash
+    is reported and never stops the jobs after it."""
+    from app.services.holiday_hours import send_holiday_hours_emails
+
+    try:
+        asked = send_holiday_hours_emails(db)
+        log.info("[HOLIDAY-HOURS] daily run complete counts=%s", asked)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="holiday_hours")
+        log.error("[HOLIDAY-HOURS] daily run crashed", exc_info=True)
 
 
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
@@ -357,6 +394,9 @@ def _run_followup_job() -> None:
             db.rollback()
             capture_background_exception(exc, task="page_freshness")
             log.error("[PAGE-FRESHNESS] daily run crashed", exc_info=True)
+        # MEH-4568: about 10 days before a holiday season, one email per
+        # business whose festival days are not set yet.
+        _run_holiday_hours(db)
         # Sunday only: the admin gets the pages unconfirmed for 60+ days.
         try:
             listed = send_stale_digest(db)
@@ -551,7 +591,8 @@ def _run_analytics_rollup_job() -> None:
 def _run_retention_purge_job() -> None:
     """MEH-2079 chunk C (MEH-2303): daily purge of raw analytics rows past
     the 90-day window that the roll-up already owns, and alert_log rows past
-    30 days. Same shape as _run_analytics_rollup_job: fresh session, the
+    30 days; also erases a suggester's details 180 days after the lead
+    closes (MEH-2638). Same shape as _run_analytics_rollup_job: fresh session, the
     service rolls back before re-raising, own Sentry tag, exception swallowed
     so the scheduler thread never dies. A crashed run costs nothing: the next
     run recomputes the boundary and deletes whatever is still eligible.
@@ -570,22 +611,56 @@ def _run_retention_purge_job() -> None:
         db.close()
 
 
+@heartbeat(
+    "semantic-refresh-hourly",
+    interval_monitor_config(SEMANTIC_REFRESH_INTERVAL_MINUTES),
+)
+def _run_semantic_refresh_job() -> None:
+    """MEH-4369: hourly re-embed of every business whose search document
+    changed (services/semantic_search.py). Same shape as
+    _run_retention_purge_job: fresh session, own Sentry tag, exception
+    swallowed so the scheduler thread never dies. A failed run costs nothing:
+    the next one finds the same stale hashes.
+    """
+    from app.database import SessionLocal
+    from app.services.semantic_search import refresh_embeddings
+
+    db = SessionLocal()
+    try:
+        result = refresh_embeddings(db)
+        log.info("[SEMANTIC-REFRESH] run complete result=%s", result)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="semantic_refresh")
+        log.error("[SEMANTIC-REFRESH] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
 # MEH-3155: Sentry Crons heartbeat — a missed run raises an issue.
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
     """MEH-3287: close open group buys whose deadline passed below their
-    minimum, and mail the participants. Same shape as the purge job above:
+    minimum, and mail the participants; MEH-4416: freeze the final price of
+    funded groups with price tiers, and mail it. Same shape as the purge job above:
     fresh session, own Sentry tag, exception swallowed so the scheduler thread
     never dies. A crashed run costs nothing: the next one selects the same
     rows again (the status change is the only stamp).
     """
     from app.database import SessionLocal
-    from app.services.group_buy_expiry import expire_unfunded_group_buys
+    from app.services.group_buy_expiry import (
+        expire_unfunded_group_buys,
+        freeze_tier_prices,
+    )
 
     db = SessionLocal()
     try:
         count = expire_unfunded_group_buys(db)
-        log.info("[GROUP-BUY-EXPIRY] daily run complete expired=%s", count)
+        # MEH-4416: same run, a funded tiered group's price becomes final.
+        frozen = freeze_tier_prices(db)
+        log.info(
+            "[GROUP-BUY-EXPIRY] daily run complete expired=%s frozen=%s", count, frozen
+        )
     except Exception as exc:
         db.rollback()
         capture_background_exception(exc, task="group_buy_expiry")
@@ -616,6 +691,29 @@ def _run_group_buy_pickup_reminder_job() -> None:
         db.rollback()
         capture_background_exception(exc, task="group_buy_pickup_reminder")
         log.error("[GROUP-BUY-PICKUP] daily run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
+# MEH-3962: «מחר אצלכם», the evening-before email to each business with orders.
+@heartbeat(
+    "owner-orders-tomorrow",
+    cron_monitor_config(OWNER_TOMORROW_CRON, timezone=OWNER_TOMORROW_TZ),
+)
+def _run_owner_tomorrow_job() -> None:
+    """Fresh session per run; any exception is swallowed so the scheduler
+    thread never dies. The service sends only at the weekday's hour, once."""
+    from app.database import SessionLocal
+    from app.services.owner_tomorrow_email import send_tomorrow_emails
+
+    db = SessionLocal()
+    try:
+        count = send_tomorrow_emails(db)
+        log.info("[OWNER-TOMORROW] run complete queued=%s", count)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="owner_orders_tomorrow")
+        log.error("[OWNER-TOMORROW] run crashed", exc_info=True)
     finally:
         db.close()
 
@@ -849,12 +947,16 @@ def _run_product_order_jobs() -> None:
     """
     from app.database import SessionLocal
     from app.services.outbound_guard import scheduled_job
+    from app.services.order_destination_outbox import (
+        dispatch_copies_due as dispatch_destinations,
+    )
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_sweeper import expire_due
 
     # Each step on its own session and its own guard: an expiry that keeps
-    # failing must not stop every message.
-    for step in (expire_due, dispatch_due):
+    # failing must not stop every message. MEH-4424: the business's extra
+    # destinations go after the owner's own route, on the same tick.
+    for step in (expire_due, dispatch_due, dispatch_destinations):
         db = SessionLocal()
         try:
             if step is expire_due:
@@ -1074,6 +1176,20 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         coalesce=True,
         misfire_grace_time=6 * 3600,
     )
+    # MEH-4369: meaning-based search. Registered only with a Gemini key —
+    # without one there is nothing to embed with (fail-open).
+    if settings.gemini_api_key:
+        from apscheduler.triggers.interval import IntervalTrigger
+
+        followup_scheduler.add_job(
+            _run_semantic_refresh_job,
+            IntervalTrigger(minutes=SEMANTIC_REFRESH_INTERVAL_MINUTES),
+            id="meh_4369_semantic_refresh",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=30 * 60,
+        )
     # MEH-3287: daily close of open group buys past their deadline. coalesce +
     # a 6h grace: a pause over the fire time runs it late rather than skipping.
     followup_scheduler.add_job(
@@ -1096,6 +1212,17 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3 * 3600,
+    )
+    # MEH-3962: «מחר אצלכם». A late fire past its hour sends nothing (the
+    # service checks the hour), so the grace is under an hour.
+    followup_scheduler.add_job(
+        _run_owner_tomorrow_job,
+        CronTrigger.from_crontab(OWNER_TOMORROW_CRON, timezone=OWNER_TOMORROW_TZ),
+        id="meh_3962_owner_orders_tomorrow",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=50 * 60,
     )
     # MEH-2756: the rescue pickup-code digest. Registered only when the pilot
     # AND the digest gate are both on — the digest cannot work before Meta
@@ -1177,10 +1304,19 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import product_order_repeat_job
 
     product_order_repeat_job.register_order_repeats(followup_scheduler)
+    # MEH-4210: holiday email campaigns, hourly 10-19 Israel. Sends only what
+    # an admin approved; with none approved the run is a no-op.
+    from app.services import holiday_campaigns_job
+
+    holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     from app.services import cloudinary_usage_alert
 
     cloudinary_usage_alert.register_cloudinary_usage_check(followup_scheduler)
+    # MEH-4190: nightly copy of stored images to R2, production only.
+    from app.services import image_mirror
+
+    image_mirror.register_image_mirror_sweep(followup_scheduler)
     # MEH-3296: on-site orders, flag-gated (PRODUCT_ORDERS_ENABLED), and
     # MEH-3535: the email queue — both here unless the worker service owns them.
     _register_outbox_jobs(followup_scheduler)

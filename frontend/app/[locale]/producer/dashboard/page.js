@@ -3,7 +3,7 @@
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import { Eye, Sparkle, Warning, WhatsappLogo, X } from "@phosphor-icons/react";
+import { Eye, Sparkle, Warning, WhatsappLogo } from "@phosphor-icons/react";
 // MEH-956: locale-aware Link for the load-error CTA — preserves the active
 // locale on /contact (bare next/link drops it for `en` under as-needed).
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +24,7 @@ import OrdersIntroCard from "@/components/producer/OrdersIntroCard";
 import { loadSettings } from "@/lib/product-orders";
 import WhatsNewRow from "@/components/producer/WhatsNewRow";
 import CommunityRow from "@/components/producer/CommunityRow";
+import HolidayHoursRow from "@/components/producer/HolidayHoursRow"; // MEH-4568
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
 import SupportContactSheet from "@/components/SupportContactSheet";
 import { useOwnerWelcome } from "@/hooks/useWhatsNew";
@@ -33,19 +34,21 @@ import FirstMomentCard from "@/components/producer/FirstMomentCard";
 import DraftSubmitBanner from "@/components/producer/DraftSubmitBanner";
 import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
+import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
+import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
 // MEH-1267: canonical public domain (MEH-1242 PR4) — mehamakor.online is the
 // staging alias, never public-facing. SITE_URL is the mehamakor.co.il origin.
 import { SITE_URL } from "@/lib/env";
 import { shareOrCopy } from "@/lib/share-link";
-import Button from "@/components/ui/Button";
-import { SwitchTrack } from "@/components/ui/Switch";
 import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppChatHref } from "@/lib/utils";
-import Input from "@/components/ui/Input";
-import IconButton from "@/components/ui/IconButton";
+import AvailabilityStatusCard from "@/components/dashboard/AvailabilityStatusCard"; // MEH-2697 · MEH-4467
+import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -77,13 +80,13 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
-      <button
+      <Pressable
         type="button"
         onClick={onRetry}
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
       >
         {retryLabel}
-      </button>
+      </Pressable>
     </div>
   );
 }
@@ -135,6 +138,9 @@ export default function ProducerDashboardPage() {
   // rendered once the server already carried state === "on_vacation".
   const [vacationSelected, setVacationSelected] = useState(false);
   const [vacationDateError, setVacationDateError] = useState("");
+  // MEH-4571: «עוד אין תאריך חזרה» — a pause with no return date, shown on
+  // the page as «סגור זמנית».
+  const [noReturnDate, setNoReturnDate] = useState(false);
   // MEH-1355: support-contact modal, opened from the rejected + inactive banners.
   const [supportOpen, setSupportOpen] = useState(false);
 
@@ -151,6 +157,9 @@ export default function ProducerDashboardPage() {
     api.get("/producers/me/dashboard").then((r) => {
       setData(r.data);
       setVacationUntil(r.data?.producer?.vacation_until || "");
+      setNoReturnDate(
+        r.data?.producer?.availability_state === "on_vacation" && !r.data?.producer?.vacation_until,
+      );
     }).catch(() => setLoadError(true));
   }, [user, authLoading]);
 
@@ -202,11 +211,18 @@ export default function ProducerDashboardPage() {
   // old toggleAvailability + setAvailabilityStatus pair. Backend
   // dual-writes to the legacy is_available_today + availability_status
   // columns during the 7-day overlap; Phase 4 drops them.
+  // MEH-2697: the «עדיין נכון» stamp, kept in step after either write.
+  const markConfirmed = (iso) =>
+    setData((prev) =>
+      prev ? { ...prev, producer: { ...prev.producer, availability_confirmed_at: iso } } : prev,
+    );
+
   const setAvailabilityState = async (state) => {
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
     // (mirrors availability_validation.resolve_vacation_until:85-86 intent).
-    if (state === "on_vacation" && !vacationUntil) {
+    // MEH-4571: …unless she ticked «עוד אין תאריך חזרה» (= «סגור זמנית»).
+    if (state === "on_vacation" && !vacationUntil && !noReturnDate) {
       setVacationDateError(t("availability.vacation_date_required"));
       return;
     }
@@ -232,7 +248,11 @@ export default function ProducerDashboardPage() {
       // MEH-1445: confirm the successful write with a toast (mirrors the
       // error-path showToast.error below). Vacation carries the return date.
       if (state === "on_vacation") {
-        showToast.success(t("availability.saved_vacation", { date: vacationUntil }));
+        showToast.success(
+          vacationUntil
+            ? t("availability.saved_vacation", { date: vacationUntil })
+            : t("availability.saved_temporarily_closed"),
+        );
         // MEH-3770: orders she already accepted on the days she is away.
         warnClosedDayOrders(
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside the save handler, after hydration; nothing is drawn from it
@@ -247,7 +267,24 @@ export default function ProducerDashboardPage() {
       // (on failure we intentionally keep it set below, so the form stays open
       // for the producer to correct the date rather than vanishing).
       setVacationSelected(false);
-      if (state !== "on_vacation") setVacationUntil("");
+      if (state !== "on_vacation") {
+        setVacationUntil("");
+        setNoReturnDate(false);
+      }
+      // MEH-4467: the status line reads producer.vacation_until, so keep it in
+      // step with what was just saved (no date = «סגור זמנית»).
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              producer: {
+                ...prev.producer,
+                vacation_until: state === "on_vacation" ? vacationUntil || null : null,
+              },
+            }
+          : prev,
+      );
+      markConfirmed(new Date().toISOString()); // MEH-2697: saving the state confirms it
     } catch (err) {
       // MEH-989: surface the backend's Hebrew detail (e.g. missing vacation
       // date → 422, rate limit → 429); fall back to generic only when absent.
@@ -340,15 +377,15 @@ export default function ProducerDashboardPage() {
     );
   }
   // Loading text only while a request is genuinely in flight (MEH-3817: all
-  // four, see firstPaintReady). min-h-screen keeps what follows the page (the
+  // four, see firstPaintReady). min-h-svh keeps what follows the page (the
   // phone's «התנתקות» row) below the screen while loading, so the page's
   // arrival does not push it down in view.
   if (!data || !(firstPaintReady || paintedOnce)) {
     return (
       // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
-      // this shows: min-h-screen kept them out of view at scroll 0 only, and a
+      // this shows: min-h-svh kept them out of view at scroll 0 only, and a
       // reload restores the scroll before the overview arrives.
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted" data-route-loader="">
+      <div className="max-w-5xl mx-auto px-4 py-16 min-h-svh text-center text-fg-muted" data-route-loader="">
         {t("loading_data")}
       </div>
     );
@@ -386,25 +423,19 @@ export default function ProducerDashboardPage() {
   };
   const isApproved = producer.status === "approved";
 
-  // MEH-2759: the switch reads ON while vacation is saved OR selected-but-not-
-  // yet-confirmed (MEH-999 reveal-then-confirm). MEH-1092 F4: pre-approval it
-  // shows OFF — a locked control must not read as a live status.
+  // The stored state; legacy values read as open (MEH-2759).
   const savedAvailability = producer.availability_state || "accepting_orders";
-  const pauseOn = vacationSelected || savedAvailability === "on_vacation";
-  const togglePause = () => {
-    if (!pauseOn) {
-      // Reveal the date field first; the POST waits for «שמרו» so it always
-      // carries a return date (MEH-999).
-      setVacationSelected(true);
-      setVacationDateError("");
-    } else if (savedAvailability === "on_vacation") {
-      setVacationSelected(false);
-      setAvailabilityState("accepting_orders");
-    } else {
-      // Selected but never saved — nothing to undo on the server.
-      setVacationSelected(false);
-      setVacationDateError("");
-    }
+  // MEH-4467: «יציאה להפסקה» opens the return date; the POST waits for
+  // «שמרו», so it always carries one (MEH-999). «ביטול» drops an unsaved pick.
+  const startPause = () => {
+    setVacationSelected(true);
+    setVacationDateError("");
+  };
+  const cancelPause = () => {
+    setVacationSelected(false);
+    setVacationUntil(""); // nothing is saved yet, so drop the abandoned date too
+    setNoReturnDate(false);
+    setVacationDateError("");
   };
 
   // MEH-1134: state-aware card order. While the business is pending OR the
@@ -424,7 +455,39 @@ export default function ProducerDashboardPage() {
     !isOrganizer && Boolean(profile || profileError) && welcome.ready && Boolean(analytics || analyticsError);
   if (slotOpen && slotOpenedWithAnalytics === null) setSlotOpenedWithAnalytics(Boolean(analytics));
   // `??` covers the render that sets the latch, before the new state is read.
+  // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
+  // setup checklist lives inside it — one card, not a welcome above a list.
+  const welcomeShown = slotOpen && welcome.show;
+  const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
+  // Changes requested: the changes banner speaks; the welcome claims no stage,
+  // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
+  const welcomeStage = profile?.requested_changes
+    ? null
+    : ({ draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
+
+  /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */
+  const checklist = (embedded) => (
+    <ProfileCompletenessCard
+      embedded={embedded}
+      producer={profile}
+      onPhoneVerified={() =>
+        setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+      }
+      footer={
+        producer.status === "draft" ? (
+          <DraftSubmitBanner
+            variant="actions"
+            producer={profile}
+            onSubmitted={markSubmitted}
+            onPhoneVerified={() =>
+              setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+            }
+          />
+        ) : null
+      }
+    />
+  );
 
   return (
     <div
@@ -490,18 +553,27 @@ export default function ProducerDashboardPage() {
       {/* Wait for /producers/me (created_at) and the analytics (the moment
           counts) so no card replaces another one already on screen. One card
           in the slot: welcome → first moment (part 2) → «חדש במהמקור». */}
-      {/* MEH-3659: a business (not an organizer) in draft sees one card — the checklist below is
-          her welcome; the slot opens once she has submitted. */}
-      {slotOpen && !(producer.status === "draft" && !isOrganizer) &&
+      {/* MEH-3659: a business (not an organizer) in draft sees one card. Since
+          MEH-4467 that card is the welcome, with the checklist inside, while
+          the welcome shows; after it is closed, the checklist alone. */}
+      {slotOpen && (welcome.show || producer.status !== "draft") &&
         (welcome.show ? (
-          <OwnerWelcomeCard onClose={welcome.dismiss} onSupport={() => setSupportOpen(true)} showCta={!(completenessFirst && profile && !isOrganizer)} />
+          <OwnerWelcomeCard
+            onClose={welcome.dismiss}
+            onSupport={() => setSupportOpen(true)}
+            stage={welcomeStage}
+            pageHref={isApproved ? `/producer/${producer.id}` : null}
+          >
+            {welcomeHostsChecklist ? checklist(true) : null}
+          </OwnerWelcomeCard>
         ) : slotMoment ? (
           <FirstMomentCard moment={slotMoment} onClose={firstMoment.dismiss} />
         ) : (
           // MEH-3216: on-site ordering, once, before «חדש במהמקור».
           <OrdersIntroCard fallback={<WhatsNewCard />} settings={ordersSettings} />
         ))}
-      <OwnerAttentionCard attention={data?.attention} isOrganizer={isOrganizer} />
+      <OwnerAttentionCard attention={data?.attention} producer={profile} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
+      <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
 
       {/* MEH-1025 Chunk B: admin completion-request banner. Renders only when
           requested_changes is set; the CTA routes to the edit tab. */}
@@ -546,7 +618,8 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {producer.status === "pending" && !profile?.requested_changes && (
+      {/* MEH-4467: the welcome card's «בבדיקה אצלנו» stage says the same. */}
+      {producer.status === "pending" && !profile?.requested_changes && !(welcomeShown && welcomeStage === "pending") && (
         // data-testid added with the MEH-2100 E2E spec that reads it — the
         // draft→pending transition needs to assert WHICH banner won, and a
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
@@ -628,14 +701,14 @@ export default function ProducerDashboardPage() {
             {t("status.inactive.title")}
           </p>
           <p className="text-warning-700">{t("status.inactive.body")}</p>
-          <button
+          <Pressable
             type="button"
             onClick={() => setSupportOpen(true)}
             className="text-primary hover:underline font-medium"
             data-testid="status-inactive-support"
           >
             {t("status.inactive.support_cta")}
-          </button>
+          </Pressable>
         </div>
       )}
 
@@ -646,26 +719,7 @@ export default function ProducerDashboardPage() {
           description, event, phone) — this card counts products / location. */}
       {/* MEH-3902: the assistant offers to help, above the checklist. */}
       {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
-      {completenessFirst && profile && !isOrganizer && (
-        <ProfileCompletenessCard
-          producer={profile}
-          onPhoneVerified={() =>
-            setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-          }
-          footer={
-            producer.status === "draft" ? (
-              <DraftSubmitBanner
-                variant="actions"
-                producer={profile}
-                onSubmitted={markSubmitted}
-                onPhoneVerified={() =>
-                  setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-                }
-              />
-            ) : null
-          }
-        />
-      )}
+      {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
       {/* MEH-1261 F2: profile fetch failed → say so where the completeness
           card would render (completenessFirst is true when profile is null). */}
       {completenessFirst && !profile && profileError && (
@@ -732,7 +786,8 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {/* MEH-55: holiday hint — shown 14 days before and during a holiday.
+      {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
+          MEH-4467: one brand-gold look for every holiday (was a colour per holiday, Chanuka in off-brand blue).
           MEH-2460: its CTA is the catalog — not for an organizer. */}
       {!isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
@@ -740,8 +795,7 @@ export default function ProducerDashboardPage() {
         if (!h) return null;
         return (
           <div
-            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3"
-            style={{ backgroundColor: h.color + "15", border: `1.5px solid ${h.color}35` }}
+            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
           >
             {/* MEH-1687 D: Phosphor icon, not a colour emoji. */}
             <span className="text-xl shrink-0 flex" aria-hidden="true"><HolidayIcon name={h.icon} /></span>
@@ -752,8 +806,7 @@ export default function ProducerDashboardPage() {
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
               <LocaleLink
                 href="/producer/dashboard/edit#products"
-                className="text-xs mt-1 inline-block hover:underline"
-                style={{ color: h.color }}
+                className="text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
                 {t("holiday_catalog_cta")}
               </LocaleLink>
@@ -761,6 +814,9 @@ export default function ProducerDashboardPage() {
           </div>
         );
       })()}
+
+      {/* MEH-4568: «{חג}: אתם פתוחים כרגיל?», right after the holiday hint. */}
+      {!isOrganizer && <HolidayHoursRow />}
 
       {/* MEH-2882 PR 1 (placement audit 2026-11): the QR card and «ערכת
           שיתוף» are one-time / occasional jobs, so they live in «כלים» →
@@ -775,79 +831,35 @@ export default function ProducerDashboardPage() {
           orders (ADR-036). */}
       {/* MEH-3079: approved only. A pending business saw a locked switch it
           could not use or understand (new-business walkthrough 18/11). */}
+      {/* MEH-4569: id="availability" so «מצב חופשה» in the updates card
+          (offer/PostsCard.jsx) can link here. */}
       {!isOrganizer && isApproved && (
-      <div className="bg-surface border border-border rounded-lg p-6 mb-8">
-        <p className="text-sm uppercase tracking-wider text-fg-muted mb-1">
-          <span id="availability-heading">{t("availability.heading")}</span>
-        </p>
-        <p className="text-fg-muted text-sm mb-4">
-          {t("availability.intro")}
-        </p>
-        {/* MEH-2759: the MEH-1773 «מה זה?» explainer that sat here named the
-            removed states («עמוס השבוע … זמין היום»); with one switch left the
-            intro line above already says it. Its order-window twin in
-            edit/page.js stays. */}
-        <button
-          type="button"
-          role="switch"
-          data-testid="availability-pause-switch"
-          aria-checked={pauseOn}
-          // MEH-3079: the card renders for an approved business only, so the
-          // MEH-964 1D locked state (disabled + why-locked hint) is gone.
-          onClick={togglePause}
-          // MEH-2759: same switch as CoverageCtaToggle.jsx (house pattern).
-          className="group inline-flex items-center gap-3 min-h-touch text-sm font-medium text-text focus-visible:outline-none"
+        <AvailabilityStatusCard
+          saved={savedAvailability}
+          savedUntil={producer.vacation_until}
+          selected={vacationSelected}
+          vacationUntil={vacationUntil}
+          setVacationUntil={setVacationUntil}
+          dateError={vacationDateError}
+          clearDateError={() => setVacationDateError("")}
+          today={today}
+          onPause={startPause}
+          onResume={() => setAvailabilityState("accepting_orders")}
+          onCancel={cancelPause}
+          onSave={() => setAvailabilityState("on_vacation")}
+          noReturnDate={noReturnDate}
+          setNoReturnDate={setNoReturnDate}
+          confirmedAt={producer.availability_confirmed_at}
+          onConfirmed={markConfirmed}
         >
-          <SwitchTrack on={pauseOn} />
-          {t("availability.options.on_vacation")}
-        </button>
-        {/* MEH-999: reachable as soon as vacation is selected — not gated on the
-            server already being on_vacation — so the return date can be picked
-            and submitted together (combined mini-form). */}
-        {(vacationSelected || (producer.availability_state || "accepting_orders") === "on_vacation") && (
-          <div className="mt-4">
-            <div className="flex items-center gap-3 flex-wrap">
-              <label htmlFor="vacation-until" className="text-sm text-fg-muted whitespace-nowrap">
-                {t("availability.vacation_return_label")}
-              </label>
-              <Input inline size="sm"
-                id="vacation-until"
-                type="date"
-                value={vacationUntil}
-                // MEH-1983: Israel's today, not UTC's — the server validates
-                // vacation_until against israel_today(), so the UTC date
-                // offered a value the server would then reject.
-                min={today}
-                onChange={(e) => { setVacationUntil(e.target.value); setVacationDateError(""); }}
-                dir="ltr"
-                aria-invalid={vacationDateError ? "true" : undefined}
-                aria-describedby={vacationDateError ? "vacation-until-error" : undefined}
-              />
-              {vacationUntil && (
-                <IconButton
-                  onClick={() => { setVacationUntil(""); setVacationDateError(""); }}
-                  className="text-fg-muted hover:text-danger-600 transition inline-flex"
-                  label={t("availability.remove_vacation_date_aria")}
-                >
-                  <X size={14} weight="bold" aria-hidden="true" />
-                </IconButton>
-              )}
-              <Button
-                type="button"
-                onClick={() => setAvailabilityState("on_vacation")}
-                variant="primary" size="sm"
-              >
-                {t("availability.vacation_confirm")}
-              </Button>
-            </div>
-            {vacationDateError && (
-              <p id="vacation-until-error" role="alert" className="mt-2 text-sm text-danger-600">
-                {vacationDateError}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+          {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
+          <OpeningDateField
+            openingDate={producer.opening_date}
+            onSaved={(value) =>
+              setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
+            }
+          />
+        </AvailabilityStatusCard>
       )}
 
       {/* MEH-3767: the always-on rescue-bags card (MEH-2884) and «הלינק
@@ -891,14 +903,14 @@ export default function ProducerDashboardPage() {
         className="border-t border-border pt-2 mb-6 flex items-center justify-between gap-3"
       >
         <p className="text-sm text-fg-muted min-w-0">{t("help_row.title")}</p>
-        <button
+        <Pressable
           type="button"
           data-testid="dashboard-help-cta"
           onClick={() => setSupportOpen(true)}
           className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
         >
           {t("help_row.cta")}
-        </button>
+        </Pressable>
       </div>
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
@@ -909,10 +921,11 @@ export default function ProducerDashboardPage() {
 }
 
 // ============================================================
-// MEH-964 1B: locked top-line 4-KPI strip (conversion line removed, MEH-2430).
-// RTL order (right->left): WhatsApp leads -> contact clicks -> rating ->
-// views. 2x2 grid, identical mobile + desktop. Uniform "last 7 days" window
-// label, NO per-KPI deltas/arrows — the analytics payload has no per-metric
+// MEH-964 1B: top-line KPI strip (conversion line removed, MEH-2430).
+// RTL order (right->left): WhatsApp leads -> contact clicks -> views, one row
+// under one "last 7 days" label; the all-time rating below them in its own
+// tile (MEH-4451, Sapir 08/12 «תחליט»). Identical mobile + desktop.
+// NO per-KPI deltas/arrows — the analytics payload has no per-metric
 // prior-period counts (only views had a categorical trend), so the AC's
 // "labeled deltas" is superseded by data reality and deferred to a backend
 // follow-up. The DEEP analytics (windowed cards + charts) live in the
@@ -936,14 +949,14 @@ function ZeroStateShareButton({ slug }) {
       .catch(() => showToast.error(tFollowers("share_error")));
   };
   return (
-    <button
+    <Pressable
       type="button"
       data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
       className="mt-4 text-sm rounded-full px-4 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
     >
       {tShare("trigger")}
-    </button>
+    </Pressable>
   );
 }
 
@@ -959,16 +972,15 @@ function WeekWhatsappNudge({ count }) {
   return (
     <div data-testid="week-whatsapp-nudge" className="bg-surface border border-border rounded-lg p-4 space-y-3">
       <p className="font-semibold text-text">{t("hero", { count })}</p>
-      <a
+      <ExternalLink
         href={getWhatsAppChatHref()}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         data-testid="week-whatsapp-cta"
         className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
       >
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }
@@ -986,26 +998,46 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
 
   // DOM order == locked RTL order; the dir="rtl" page lays the 2-col grid out
   // right->left, so kpis[0] renders top-right and reading flows as locked.
+  // MEH-4451: the 7-day window is said once, above the three counters it
+  // applies to. The rating covers every review ever, so it sits outside that
+  // label in its own tile — one heading over a mixed group read as «4.7 this
+  // week» (dashboards label each card's range or separate the all-time one).
   const kpis = [
-    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "rating", value: average_rating ? average_rating.toFixed(1) : "—", sub: t("kpi.rating_sub", { count: total_reviews ?? 0 }) },
-    { key: "views", value: profile_views?.last_7d ?? 0, sub: t("kpi.window_7d") },
+    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0 },
+    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0 },
+    { key: "views", value: profile_views?.last_7d ?? 0 },
   ];
 
   return (
     <div className="space-y-4 mb-10">
-      {/* 2x2 KPI strip — identical mobile + desktop, uniform window label,
-          no deltas/arrows (data reality; see header). */}
+      {/* KPI strip — identical mobile + desktop. No deltas/arrows (data
+          reality; see header). */}
       <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
-      <div data-testid="overview-kpi-strip" className="grid grid-cols-2 gap-3">
-        {kpis.map((kpi) => (
-          <div key={kpi.key} className="bg-surface border border-border rounded-lg p-4 text-center">
-            <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
-            <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
-            <p className="text-xs text-fg-muted mt-1">{kpi.sub}</p>
+      {/* MEH-4467: the four numbers in one strip. MEH-4451 still holds: the
+          7-day label sits over the three counters only, and the rating (every
+          review ever) is its own cell, past a divider, with its review count. */}
+      <div data-testid="overview-kpi-strip" className="bg-surface border border-border rounded-lg flex">
+        <div className="flex-[3] min-w-0 p-3">
+          <p data-testid="overview-kpi-window" className="text-xs text-fg-muted mb-2">{t("kpi.window_7d")}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {kpis.map((kpi) => (
+              <div key={kpi.key} className="text-center flex flex-col justify-between">
+                <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
+                <p className="font-headline-lg text-2xl font-bold text-primary">{kpi.value}</p>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
+        <div
+          data-testid="overview-kpi-rating"
+          className="flex-1 min-w-0 border-s border-border p-3 text-center flex flex-col justify-end"
+        >
+          <p className="text-xs text-fg-muted mb-1">{t("kpi.rating")}</p>
+          <p className="font-headline-lg text-2xl font-bold text-primary">
+            {average_rating ? average_rating.toFixed(1) : "—"}
+          </p>
+          <p className="text-xs text-fg-muted">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</p>
+        </div>
       </div>
 
       {/* MEH-2430: two blocks removed here, both approved by Sapir 27/10.

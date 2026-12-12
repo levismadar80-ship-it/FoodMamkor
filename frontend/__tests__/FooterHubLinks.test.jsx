@@ -9,12 +9,17 @@ import { render, screen } from "@testing-library/react";
  */
 
 const gates = vi.hoisted(() => ({ events: false, experiences: false, groupBuys: false, rescue: false }));
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("@/lib/use-events-nav-gate", () => ({ useEventsNavGate: () => gates.events, useEventsNavGateState: () => ({ visible: !!(gates.events), settled: true }) }));
 vi.mock("@/lib/use-experiences-nav-gate", () => ({ useExperiencesNavGate: () => gates.experiences, useExperiencesNavGateState: () => ({ visible: !!(gates.experiences), settled: true }) }));
 vi.mock("@/lib/use-hub-nav-gate", () => ({ useHubNavGate: (hub) => gates[hub], useHubNavGateState: (hub) => ({ visible: !!(gates[hub]), settled: true }) }));
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
+  useLocale: () => "he", // MEH-4380: the footer brand name follows the locale
 }));
 
 vi.mock("next/link", () => ({
@@ -79,7 +84,7 @@ describe("Footer «גלו»: group buys + rescue bags, data-gated (MEH-2858)", (
     Object.assign(gates, { events: true, experiences: true, groupBuys: true, rescue: true });
     render(<Footer />);
     // MEH-2858 (scope add): «אודות» and the rest moved to «עלינו».
-    expect(discoverHrefs()).toEqual(["/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"]);
+    expect(discoverHrefs()).toEqual(["/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue", "/mcp#customers"]);
   });
 
   it("the link labels are the two new keys", () => {

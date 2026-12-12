@@ -40,18 +40,15 @@ from app.services.whatsapp_templates import (
     ProducerWelcomeV2,
 )
 from app.utils.pii import mask_phone
+from app.utils.phone import whatsapp_destination
 
 T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
 
-def _normalize_il_phone(phone: str) -> str:
-    """Strip hyphens/whitespace; prepend +972 if local 0… format."""
-    phone = phone.replace("-", "").strip()
-    if not phone.startswith("+"):
-        phone = "+972" + phone.lstrip("0")
-    return phone
+# MEH-4449: one helper for every WhatsApp send (utils/phone.py).
+_normalize_il_phone = whatsapp_destination
 
 
 def _skip_test_cause(notifier: str, result: T) -> T:
@@ -266,12 +263,14 @@ def notify_admin_new_recipe(
 
 
 def notify_admin_claim_link_requested(
-    producer_name: str, city: str | None, test_cause: bool = False
+    producer_name: str, city: str | None, test_cause: bool = False, live: bool = False
 ) -> None:
     """MEH-3122: the owner of a draft opened a claim link that is no longer
     active and pressed «שלחו לי קישור חדש». Tell the admin, who mints and sends
     the new link from the admin panel as before — nothing is sent to the
-    owner from here, and no link is created.
+    owner from here, and no link is created. MEH-3947: `live` — the page was
+    published with consent while the link was out; a claim link is minted
+    only for a draft, so the notice points at the owner invite.
 
     REUSES: notify_admin_producer_resubmit below — same admin email
     (email only since MEH-3589), fire-and-forget.
@@ -285,8 +284,19 @@ def notify_admin_claim_link_requested(
     message = (
         f"העסק {safe_name} פתח קישור לדרישת בעלות שכבר לא פעיל, וביקש קישור חדש."
         f"\nעיר: {safe_city}"
-        f"\nלשליחת קישור חדש: {settings.frontend_url}/admin/producers"
     )
+    if live:
+        # MEH-3947: the page went live with her consent while the link was
+        # out. A claim link can be minted only for a draft, so the hand-over
+        # from here is the owner invite, on the business's edit page.
+        message += (
+            "\nהעמוד כבר באתר, ולכן אין קישור חדש לדרישת בעלות."
+            " במקום זה שלחי לבעלי העסק הזמנת בעלים מעמוד העריכה של העסק:"
+            f" {settings.frontend_url}/admin/producers"
+        )
+    else:
+        message += f"\nלשליחת קישור חדש: {settings.frontend_url}/admin/producers"
+
     # MEH-3589 (Sapir 21/11): admin notices are email only — no WhatsApp.
     try:
         if settings.admin_email:
@@ -568,8 +578,13 @@ def notify_admin_new_business_suggestion(
     city: str | None,
     suggester_name: str | None,
     is_additional: bool = False,
+    *,
+    own_business: bool = False,
 ) -> None:
     """Email the admin that a visitor suggested a business.
+
+    `own_business`: the business itself asked for a sample page, so the
+    digest line says so (it is a request to act on, not a recommendation).
 
     MEH-2633 — mirrors notify_admin_new_category_request above 1:1: email to
     settings.admin_email (email only since MEH-3589), fire-and-forget as a
@@ -603,7 +618,8 @@ def notify_admin_new_business_suggestion(
 
     # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
     try:
-        admin_digest.defer(admin_digest.APPROVE, f"המלצת קהילה: {safe_business}")
+        prefix = "ביקשו עמוד לדוגמה" if own_business else "המלצת קהילה"
+        admin_digest.defer(admin_digest.APPROVE, f"{prefix}: {safe_business}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             "[NOTIFY] Admin business-suggestion email FAILED for "

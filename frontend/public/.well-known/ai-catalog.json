@@ -2,7 +2,7 @@
   "specVersion": "1.0",
   "host": {
     "displayName": "מהמקור",
-    "documentationUrl": "https://mehamakor.co.il/llms.txt"
+    "documentationUrl": "https://mehamakor.co.il/he/mcp"
   },
   "entries": [
     {
@@ -10,11 +10,18 @@
       "displayName": "מהמקור — MCP directory search",
       "type": "application/mcp-server-card+json",
       "url": "https://mehamakor.co.il/.well-known/mcp/server-card.json",
-      "description": "Read-only MCP server over the approved local food businesses on Mehamakor (Israel, Hebrew). Search by text, category, city or region; read one business; list categories. Every result links to the business page.",
+      "description": "Read-only MCP server over the approved local food businesses on Mehamakor (Israel, Hebrew). Search by text, category, city or region; read one business; list categories; find their upcoming events, experiences, open group buys, rescue bags and recipes; read a business's order menu and price a cart. Every result links to the business page.",
       "capabilities": [
         "search_businesses",
         "get_business",
-        "list_categories"
+        "list_categories",
+        "search_events",
+        "search_experiences",
+        "search_group_buys",
+        "search_rescue_bags",
+        "search_recipes",
+        "get_order_menu",
+        "quote_order"
       ],
       "representativeQueries": [
         "Where can I buy sourdough bread from a local bakery near Haifa?",
@@ -35,6 +42,17 @@
       "type": "text/markdown",
       "url": "https://mehamakor.co.il/llms.txt",
       "description": "Agent-oriented index of the site: main pages, when to use Mehamakor, and one line per approved business.",
+      "tags": [
+        "llms.txt",
+        "docs"
+      ]
+    },
+    {
+      "identifier": "urn:air:mehamakor.co.il:llms:full",
+      "displayName": "מהמקור — llms-full.txt",
+      "type": "text/markdown",
+      "url": "https://mehamakor.co.il/llms-full.txt",
+      "description": "The whole site for agents in one Markdown file: the llms.txt index, every content page and one section per approved business.",
       "tags": [
         "llms.txt",
         "docs"

@@ -27,7 +27,8 @@ import { LAYOUTS, PRINT_FORMATS } from "@/components/producer/print-kit/PrintKit
  *           app/[locale]/producer/dashboard/rescue/counter-card/page.js (the
  *           mm-sizing / print:hidden pattern this follows).
  * History:  MEH-2785 (creation); MEH-3557 (print kit: A4 poster, table sign,
- *           sticker sheet — layouts in components/producer/print-kit/)
+ *           sticker sheet — layouts in components/producer/print-kit/);
+ *           MEH-4386 (a business that takes site orders prints «סרקו להזמנה»)
  *
  * NO ANCHOR MAY SIT INSIDE THE PRINTED <article>. globals.css:614 appends
  * ` (href)` after every `a[href]` in print, so a link in the card would print
@@ -102,17 +103,25 @@ export default function QrCardPage() {
   if (!producer) return null;
 
   const Layout = LAYOUTS[format];
+  // MEH-4386: a business that takes site orders prints «סרקו להזמנה» on every
+  // layout. Automatic, no picker (Square makes an order QR only for a seller
+  // that turned ordering on); the code still opens the business page, whose
+  // order button is there. Every other key reads through unchanged.
+  const takesOrders = Boolean(producer.takes_site_orders);
+  /** @type {(key: string, values?: Record<string, string>) => string} */
+  const tLayout = (key, values) => t(key === "cta" && takesOrders ? "cta_orders" : key, values);
   // A4 formats print edge to edge on an A4 sheet; the A6 card keeps the
   // browser's own page setup, as it did before the kit.
   const a4 = format !== "a6";
 
   return (
-    <main className="min-h-screen bg-surface" data-testid="business-qr-card-print">
+    <div className="min-h-svh bg-surface" data-testid="business-qr-card-print">
       {/* MEH-3557: the body keeps a bottom padding for the phone nav (68px),
           and it prints too: an A4 layout that fills the page then spills onto a
           second sheet. Zeroed for print on this page only. */}
+      {/* MEH-4298: the brand green (top bar, frame, ring) prints as shown. */}
       <style>
-        {`@media print { body { padding-bottom: 0 !important; min-height: 0 !important; }${
+        {`@media print { body { padding-bottom: 0 !important; min-height: 0 !important; } [data-testid="business-qr-card-print"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; }${
           a4 ? " @page { size: A4; margin: 0; }" : ""
         } }`}
       </style>
@@ -143,7 +152,7 @@ export default function QrCardPage() {
         </p>
       </div>
 
-      <Layout name={producer.name} svg={svg} t={t} />
-    </main>
+      <Layout name={producer.name} svg={svg} t={tLayout} />
+    </div>
   );
 }

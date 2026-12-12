@@ -77,7 +77,15 @@ def _owner(db):
 def test_event_is_a_map_on_the_same_route():
     assert "event" in form_filler.forms()
     paths = {r.path for r in form_fill.router.routes}
-    assert paths == {"/producers/me/ai-fill/{form}"}  # no route per form
+    # no route per form: the owner's route, and the admin's twin (04/12)
+    assert paths == {
+        "/producers/me/ai-fill/{form}",
+        "/admin/producers/{producer_id}/ai-fill/{form}",
+        "/producers/me/ai-fill-image",  # a post's photo to its text (04/12)
+        "/admin/producers/{producer_id}/ai-fill-image",
+        "/pricing/ai-fill",  # MEH-4124: the public pricing calculator
+        "/pricing/ai-fill-image",
+    }
     fmap = form_filler.load_map("event")
     assert len(fmap["fields"]) == 11
     ai = [f["key"] for f in fmap["fields"] if f["ai"]]

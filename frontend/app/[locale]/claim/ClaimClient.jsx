@@ -21,6 +21,11 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
+// MEH-4370: a /v/ preview code claims only with the WhatsApp code.
+import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ClaimClient
@@ -32,11 +37,15 @@ import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
  *           lib/claim-token.js.
  * Does NOT: create accounts (GoogleAuthButton, /register and /login do), send
  *           analytics events (the token is a credential), or publish anything —
- *           the draft stays a draft until she sends it for review.
+ *           the draft stays a draft until she sends it for review. The one
+ *           exception: a page the admin published with consent while the link
+ *           was out stays live (MEH-3945), and the explainer says so
+ *           (`is_live`, MEH-3947).
  * Related:  app/[locale]/register/producer/RegisterProducerClient.jsx (the
  *           declaration boxes and their strings, reused verbatim) ·
  *           components/admin/ClaimLinkPanel.jsx (where the link is minted).
- * History:  MEH-2324. MEH-3662: the terms and declaration boxes became one
+ * History:  MEH-4370: a /v/ preview code adds the WhatsApp-code step
+ *           (ClaimPhoneCode). MEH-2324. MEH-3662: the terms and declaration boxes became one
  *           (OwnerInviteConsents, shared with /owner-invite). MEH-3122:
  *           «שלחו לי קישור חדש» on a link that is no longer active (POST /producer-claim/new-link-request — the admin
  *           is told and sends the link; nothing is shown or sent from here).
@@ -81,6 +90,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
+  // MEH-3326: optional brand-post consent; unticked keeps any consent given
+  // earlier (e.g. on WhatsApp), the server never clears it on a claim.
+  const [socialConsent, setSocialConsent] = useState(false);
+  const [phoneCode, setPhoneCode] = useState("");
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   // MEH-4106: the claim needs a verified email; a 403 shows the resend notice.
@@ -152,12 +165,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
   const registerHref = `/register?redirect=${encodeURIComponent(backHere)}`;
 
   const farmerRequired = requiresFarmerDeclaration(preview?.category_names);
+  const phoneRequired = Boolean(preview?.phone_code_required);
 
   const submit = async (e) => {
     e.preventDefault();
     setSubmitError(null);
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));
+    if (phoneRequired && phoneCode.length !== CLAIM_PHONE_CODE_LENGTH) return setValidation(tErr("api.claim_phone_code_needed"));
     setValidation(null);
     setSubmitting(true);
     try {
@@ -167,8 +182,10 @@ export default function ClaimClient({ tokenFromPath = null }) {
         // licensing declaration the server stamps (MEH-759 Chunk C).
         declaration_accepted: consented && (!farmerRequired || farmerConfirmed),
         terms_accepted: consented,
+        social_consent: socialConsent,
         // MEH-3137: and on its own, so the server records it apart.
         ...(farmerRequired && { farmer_declaration_accepted: farmerConfirmed }),
+        ...(phoneRequired && { phone_code: phoneCode }),
       });
       // Any 2xx means the draft is already hers. An unexpected body is logged,
       // not shown: calling it a failure would send her into a retry that the
@@ -284,7 +301,8 @@ export default function ClaimClient({ tokenFromPath = null }) {
     <Shell testid="claim-ready">
       <Preview preview={preview} kicker={t("kicker")} />
       <p className="text-fg-muted mb-6" data-testid="claim-explainer">
-        {t("explainer")}
+        {/* MEH-3947: a link that outlived publish-with-consent opens a live page. */}
+        {t(preview.is_live ? "explainer_live" : "explainer")}
       </p>
 
       {!user && (
@@ -336,14 +354,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
               addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
             })}{" "}
             {t("eligible.not_you")}{" "}
-            <button
+            <Pressable
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
               className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("eligible.switch_account")}
-            </button>
+            </Pressable>
           </p>
 
           <OwnerInviteConsents
@@ -354,6 +372,22 @@ export default function ClaimClient({ tokenFromPath = null }) {
             farmer={farmerConfirmed}
             onFarmer={setFarmerConfirmed}
           />
+
+          <SocialConsentCheckbox
+            checked={socialConsent}
+            onChange={setSocialConsent}
+            testId="claim-social-consent"
+          />
+
+          {phoneRequired && (
+            <ClaimPhoneCode
+              token={token}
+              hint={preview.phone_hint ?? null}
+              code={phoneCode}
+              onCode={setPhoneCode}
+              onUnverified={() => setUnverifiedHits((hits) => hits + 1)}
+            />
+          )}
 
           {unverifiedHits > 0 && !validation && (
             <UnverifiedEmailNotice key={unverifiedHits} focusOnMount text={t("verify_gate")} />
@@ -367,7 +401,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
           <Button
             type="submit"
             data-testid="claim-submit"
-            disabled={submitting}
+            disabled={submitting || (phoneRequired && !preview.phone_hint)}
             variant="primary" size="lg" className="w-full"
           >
             {submitting ? t("eligible.submitting") : t("eligible.submit")}
@@ -409,9 +443,9 @@ function Preview({ preview, kicker }) {
           <Image src={src} alt={preview.name} fill sizes="(max-width: 640px) 100vw, 560px" className="object-cover" />
         </div>
       )}
-      <h1 className="font-headline-lg text-3xl font-black text-text" data-testid="claim-name">
+      <PageTitle kind="page" data-testid="claim-name">
         {preview.name}
-      </h1>
+      </PageTitle>
       {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
       {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
     </div>
@@ -433,13 +467,13 @@ function PrimaryLink({ href, children, testid }) {
 
 function SwitchAccount({ onClick, children }) {
   return (
-    <button
+    <Button variant="outlined" size="md"
       type="button"
       onClick={onClick}
       data-testid="claim-switch-account"
-      className="min-h-touch w-full sm:w-auto bg-surface border border-primary text-primary rounded-full px-6 py-2 font-medium hover:bg-background transition"
+      className="w-full sm:w-auto"
     >
       {children}
-    </button>
+    </Button>
   );
 }

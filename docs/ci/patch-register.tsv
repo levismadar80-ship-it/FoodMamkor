@@ -39,7 +39,7 @@ meh-1980-coverage-ratchet	applied	.github/workflows/pr-checks.yml	coverage-ratch
 meh-2052-bash-safety-sed-regex	applied	.claude/hooks/check-bash-safety.sh	sed[[:space:]]+-i.*[[:space:]]	2026-11-20	committed on its own PR (#4967) via the web editor; Sapir merges, and that PR flips this row
 meh-2062-vercel-git-deployments	applied	frontend/vercel.json	deploymentEnabled	-	-
 meh-2077-branch-name-delete	applied	.claude/hooks/check-branch-name.sh	(--delete|-d)	-	-
-meh-2079-expected-tables-43	applied	.github/workflows/pr-checks.yml	EXPECTED_TABLES=	-	applied as 43; the number has moved on since
+meh-2079-expected-tables-43	applied	.github/workflows/pr-checks.yml	MEH-2079 chunk A: producer_analytics_daily	-	applied as 43; the number has moved on since
 meh-2117-stop-hook-in-repo	applied	.claude/settings.json	scripts/hooks/stop-build-and-test.sh	-	-
 meh-2202-uptime-workflow	applied	.github/workflows/uptime.yml	name: Uptime probe	-	-
 meh-2212-actions-cost	dead	-	-	-	case rested on private-repo billing; repo is public
@@ -77,7 +77,7 @@ load-test	applied	.github/workflows/load-test.yml	K6_CLOUD_STACK_ID	-	manual k6 
 meh-3617-expected-tables-65	dead	-	-	-	superseded by meh-3617-expected-tables-66 once MEH-3535 (email_outbox) took 65 on staging
 meh-3617-expected-tables-66	dead	-	-	-	superseded by release-train-3-expected-tables-67 (variants and group_buy_waitlist together)
 meh-3592-expected-tables	dead	-	-	-	superseded by release-train-3-expected-tables-67 (variants and group_buy_waitlist together)
-release-train-3-expected-tables-67	applied	.github/workflows/pr-checks.yml	EXPECTED_TABLES=	2026-11-21	committed 21/11 via the web editor (Claude in Chrome), 2cf40e0ef, sha256 matched; applied as 67, the number has moved on since (68, MEH-3839)
+release-train-3-expected-tables-67	applied	.github/workflows/pr-checks.yml	v1.5.6 train 3:	2026-11-21	committed 21/11 via the web editor (Claude in Chrome), 2cf40e0ef, sha256 matched; applied as 67, the number has moved on since (68, MEH-3839)
 meh-3694-path-filters	applied	.github/workflows/pr-checks.yml	MEH-3694 (Sapir 22/11): only THIS file.	2026-11-22	tests-only and unrelated workflow-only PRs skip heavy jobs; committed 22/11 via the web editor (Claude in Chrome), 7ea7921a2 · 075085948 · e8b8365f1, sha256 matched all three prepared files
 pr-checks-edited-trigger	applied	.github/workflows/pr-checks.yml	unlabeled, edited]	2026-11-22	committed 22/11 via the web editor (Claude in Chrome), 7e80274567, sha256 matched the prepared file
 ai-health-probe	applied	.github/workflows/uptime.yml	AI_URL: https://mehamakor.co.il/api/health/ai	-	-
@@ -89,7 +89,7 @@ meh-3896-expected-tables-70	applied	.github/workflows/pr-checks.yml	MEH-3896: sh
 meh-3933-expected-tables-71	applied	.github/workflows/pr-checks.yml	MEH-3933: product_order_repeats	2026-11-27	committed 27/11 via the web editor (Claude in Chrome), f65c39275, sha256 matched the prepared file
 meh-4000-expected-tables-72	applied	.github/workflows/pr-checks.yml	MEH-4000: product_restock_requests	2026-11-29	committed 30/11 via the web editor (Claude in Chrome), 9f3ef6388, sha256 matched the prepared file
 meh-4038-expected-tables-72	applied	.github/workflows/pr-checks.yml	MEH-4038: producer_customer_notes	2026-11-30	committed 30/11 via the web editor (Claude in Chrome), 72d3a0ef3, sha256 matched the prepared file
-meh-4038-expected-tables-73	applied	.github/workflows/pr-checks.yml	EXPECTED_TABLES=73	2026-11-30	committed 30/11 via the web editor (Claude in Chrome), d01b5f969, sha256 matched the prepared file
+meh-4038-expected-tables-73	applied	.github/workflows/pr-checks.yml	MEH-4038: producer_customer_notes	2026-11-30	committed 30/11 via the web editor (Claude in Chrome), d01b5f969, sha256 matched the prepared file; applied as 73, the number has moved on since (74, owner MCP)
 render-smoke-rollback	applied	.github/workflows/post-deploy-checks.yml	id: render_setup	2026-12-01	committed 01/12 via the web editor (Claude in Chrome) in two commits, 589e3a6c8 and 3c56f43e1 (after the rule-5a review), sha256 matched the prepared file both times; needs secret VERCEL_TOKEN
 meh-4132-credential-probes	applied	.github/workflows/uptime.yml	WHATSAPP_URL: https://mehamakor.co.il/api/health/whatsapp	2026-12-03	committed 03/12 via the web editor (Claude in Chrome) after both prod probes read ok; sha256 a474aa23 matched the prepared file
 meh-4173-meta-event-ci	applied	.github/workflows/pr-checks.yml	EVENT_ACTION: ${{ github.event.action }}	2026-12-02	-
@@ -97,3 +97,24 @@ meh-4178-stale-draft-gate	applied	.github/workflows/pr-checks.yml	name: Stale dr
 ios-safari-check	applied	.github/workflows/ios-safari-check.yml	name: iOS Safari check (simulator)	2026-12-02	new workflow; paste docs/ci/ios-safari-check.yml via the web editor
 meh-4175-staging-health-pull-request	applied	.github/workflows/staging-health.yml	pull_request:	2026-12-02	committed 02/12 via the web editor (Claude in Chrome), bed73e0ee, sha256 matched the prepared file
 meh-4249-vrt-app-token	applied	.github/workflows/vrt-update.yml	Mint push token (GitHub App)	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 8a84b0d9f, sha256 matched the prepared file; secrets by Sapir
+owner-mcp-expected-tables-74	applied	.github/workflows/pr-checks.yml	Owner MCP: oauth_grants	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 7901fed08, sha256 matched the prepared file
+meh-4071-uptime-hosted-runner	applied	.github/workflows/uptime.yml	MEH-4071: always GitHub-hosted	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 8c1fbb14a, sha256 matched the prepared file
+meh-4210-expected-tables-75	applied	.github/workflows/pr-checks.yml	MEH-4210: holiday_campaigns	2026-12-04	committed 04/12 via the web editor (Claude in Chrome), c65a7b26b, sha256 matched the prepared file
+meh-4237-expected-tables-76	applied	.github/workflows/pr-checks.yml	MEH-4237: product_tags	2026-12-04	committed 04/12 via the web editor (Claude in Chrome), 9038d9db1, sha256 matched the prepared file
+meh-4371-e2e-burn-in	applied	.github/workflows/e2e.yml	MEH-4371 — E2E BURN-IN	2026-12-06	committed 06/12 via the web editor (Claude in Chrome), 9da2548a6, sha256 matched the prepared file
+meh-4374-flaky-to-linear	applied	.github/workflows/e2e.yml	MEH-4374 — off pull requests a flaky test opens a Linear card	2026-12-06	applied 06/12 in ff8d4d5ab (web editor), sha256 020b3fd4 checked
+meh-2109-expected-tables-77	applied	.github/workflows/pr-checks.yml	MEH-2109: agent_usage_daily	2026-12-07	committed 07/12 via the web editor (Claude in Chrome), bd9f78ae9, sha256 matched the prepared file
+scheduled-failure-alert	applied	.github/workflows/scheduled-failure-alert.yml	scripts/ci/scheduled-failure-alert.sh --self-test	-	applied 2026-12-07 by the Chrome keeper, sha256 checked
+npm-ignore-scripts	applied	.github/workflows/pr-checks.yml	npm ci --ignore-scripts && npm run postinstall	-	applied 2026-12-07 by the Chrome keeper, sha256 checked
+meh-4226-ci-waste-e2e	applied	.github/workflows/e2e.yml	ready_for_review]	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), f1ab0a288, sha256 matched the prepared file
+meh-4226-ci-waste	applied	.github/workflows/pr-checks.yml	wait_and_relookup()	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 07759f01a, sha256 matched the prepared file
+meh-4230-clarity-csp	applied	frontend/next.config.js	https://*.clarity.ms https://c.bing.com	2026-12-03	three CSP lines via the web editor (Claude in Chrome)
+meh-4422-expected-tables-78	dead	-	-	-	superseded: the CI thread replaces the hand-kept EXPECTED_TABLES with a check against Base.metadata (scripts/ci/schema_tables.py)
+meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: the table set is DERIVED	2026-12-08	two web-editor commits (Claude in Chrome), 0bc1fb985 + f58328638
+migration-timing	pending	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	new workflow; paste docs/ci/migration-timing.yml via the web editor (Claude in Chrome)
+squawk	pending	.github/workflows/squawk.yml	name: squawk on new migrations	2026-12-08	new workflow; paste docs/ci/squawk.yml via the web editor (Claude in Chrome)
+meh-4467-token-guard-settings	pending	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-09	Sapir approved 09/12 (card 1+2+3); commit via web editor (Claude in Chrome) after the token_guard PR merges
+ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
+golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
+meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
+meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)

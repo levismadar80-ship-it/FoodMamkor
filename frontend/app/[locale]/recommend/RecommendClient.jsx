@@ -35,10 +35,9 @@
  */
 
 import SeedBurst from "@/components/brand/SeedBurst";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import Input from "@/components/ui/Input";
 import CitySearch from "@/components/CitySearch";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -47,8 +46,10 @@ import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ShareClient from "@/app/[locale]/share/ShareClient";
+import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 
 // The recommender's own fields → account field (MEH-3112). Never the
@@ -125,20 +126,26 @@ export default function RecommendClient() {
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
-  // Read once on mount, not via useSearchParams: that hook would need a
-  // Suspense boundary in page.js, which is outside this change. A prefill
-  // never overwrites what the visitor already typed.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    const name = prefillValue(q.get("name"), PREFILL_CAP.name);
-    const city = prefillValue(q.get("city"), PREFILL_CAP.city);
-    if (!name && !city) return;
-    setForm((prev) => ({
-      ...prev,
-      name: prev.name || name,
-      city: prev.city || city,
-    }));
-  }, []);
+  // Seeded in render, not via useSearchParams: that
+  // hook would need a Suspense boundary in page.js, which is outside this
+  // change. A prefill never overwrites what the visitor already typed.
+  // Keyed on the two prefill values, so another param added to the address
+  // (utm, replaceState) does not seed again.
+  const q = new URLSearchParams(useUrlSearch());
+  const name = prefillValue(q.get("name"), PREFILL_CAP.name);
+  const city = prefillValue(q.get("city"), PREFILL_CAP.city);
+  const prefillKey = name || city ? `${name}\n${city}` : "";
+  const [seededFrom, setSeededFrom] = useState("");
+  if (prefillKey !== seededFrom) {
+    setSeededFrom(prefillKey);
+    if (prefillKey) {
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || name,
+        city: prev.city || city,
+      }));
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -163,7 +170,7 @@ export default function RecommendClient() {
 
   if (status === "success") {
     return (
-      // MEH-2827 PR 5: no min-h-screen — the share section follows the
+      // MEH-2827 PR 5: no min-h-svh — the share section follows the
       // thank-you panel, so a full-screen floor would only add an empty band.
       <section>
         <div className="max-w-2xl mx-auto px-4 py-16">
@@ -184,15 +191,11 @@ export default function RecommendClient() {
   }
 
   return (
-    <section className="min-h-screen">
+    <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
-          {/* MEH-2827 (FinalRecommend): the standard page title — start-aligned,
-              fluid size, the same classes as /about/why-local's h1. The 5xl
-              centred title broke into three lines on a phone. */}
-          <h1 className="font-headline-lg mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black text-start">
-            {t("title")}
-          </h1>
+          {/* MEH-2827: the standard page title (RecommendFormParts.jsx). */}
+          <RecommendTitle>{t("title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-0">{t("subtitle")}</p>
           {/* MEH-2827 PR 5 — owner line (Too Good To Go: «recommend a store»
               beside «sign up your store»). A text link, not a button, so the
@@ -347,24 +350,7 @@ export default function RecommendClient() {
               </div>
             )}
 
-            {/* HONEYPOT. Hidden from sighted users AND from assistive tech
-                (aria-hidden + tabIndex -1), so no human can reach it and any
-                value in it means an automated submitter. The server answers
-                201 and stores nothing — never a 4xx, which would tell the bot
-                what tripped it. `company` because that is the field name form
-                -filling bots most reliably populate. */}
-            <div className="hidden" aria-hidden="true">
-              <label htmlFor="company">company</label>
-              <input
-                id="company"
-                name="company"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={form.company}
-                onChange={set("company")}
-              />
-            </div>
+            <HoneypotField id="company" value={form.company} onChange={set("company")} />
 
             {status === "error" && (
               <InlineMessage className="mt-4" data-testid="recommend-error">
@@ -386,19 +372,7 @@ export default function RecommendClient() {
               {status === "submitting" ? tContact("submit_loading") : t("submit")}
             </Button>
 
-            {/* t.rich, NOT t(): this string carries <link> markup and a plain
-                t() prints the tags on screen. ContactClient.jsx:173 is the
-                reference. A test whose i18n mock returns a tag-free string
-                cannot see this — which is how it got here first time round. */}
-            <p className="mt-4 text-xs text-fg-muted">
-              {tContact.rich("privacy_notice", {
-                link: (chunks) => (
-                  <Link href="/privacy" className="text-primary underline">
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
+            <PrivacyNotice />
           </form>
           <ShareClient />
         </div>

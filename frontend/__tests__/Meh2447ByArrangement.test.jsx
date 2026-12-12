@@ -36,8 +36,11 @@ describe("fulfillmentTags — byArrangement", () => {
   it("alone → the arranged tag only", () => {
     expect(keys({ byArrangement: true })).toEqual(["arranged"]);
   });
-  it("with delivery → «משלוח» (not «משלוח בלבד») beside «בתיאום מראש»", () => {
-    expect(keys({ delivers: true, byArrangement: true })).toEqual(["delivery", "arranged"]);
+  // MEH-4222 (Sapir 03/12): «בתיאום מראש» is said only when nothing else
+  // is — beside «משלוח» it read as a contradiction (15 of 26 map cards).
+  it("with delivery → «משלוח» alone; «בתיאום מראש» only when nothing else is", () => {
+    expect(keys({ delivers: true, byArrangement: true })).toEqual(["delivery_only"]);
+    expect(keys({ byArrangement: true })).toEqual(["arranged"]);
   });
   it("control: delivery alone keeps its exclusive wording", () => {
     expect(keys({ delivers: true })).toEqual(["delivery_only"]);
@@ -46,9 +49,13 @@ describe("fulfillmentTags — byArrangement", () => {
 
 describe("MapProducerCard reads by_arrangement only with a place", () => {
   const base = { id: "p1", name: "משק", images: [], categories: [{ name: "ירקות" }] };
-  it("place + by_arrangement + delivery → two tags", () => {
+  it("place + by_arrangement + delivery → the delivery tag only (MEH-4222)", () => {
     render(<MapProducerCard producer={{ ...base, delivers: true, by_arrangement: true, has_physical_location: true }} />);
-    expect(screen.getByTestId("map-fulfillment-delivery")).toBeInTheDocument();
+    expect(screen.getByTestId("map-fulfillment-delivery_only")).toBeInTheDocument();
+    expect(screen.queryByTestId("map-fulfillment-arranged")).toBeNull();
+  });
+  it("place + by_arrangement alone → «בתיאום מראש»", () => {
+    render(<MapProducerCard producer={{ ...base, by_arrangement: true, has_physical_location: true }} />);
     expect(screen.getByTestId("map-fulfillment-arranged")).toBeInTheDocument();
   });
   it("a stale by_arrangement without a place is ignored", () => {
@@ -64,10 +71,10 @@ describe("registration wizard — three answers", () => {
     expect(fulfilmentHasAxis(v, "arranged")).toBe(true);
     expect(fulfilmentHasAxis(v, "onsite")).toBe(false);
     expect(fulfilmentHasAxis(v, "delivery")).toBe(true);
-    expect(fulfilmentBooleans(v)).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: true });
+    expect(fulfilmentBooleans(v)).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: true, sells_at_markets: false });
   });
   it("a draft saved before MEH-2447 («both») still loads", () => {
-    expect(fulfilmentBooleans("both")).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: false });
+    expect(fulfilmentBooleans("both")).toEqual({ has_physical_location: true, offers_delivery: true, by_arrangement: false, sells_at_markets: false });
     expect(toggleFulfilmentAxis("onsite", "delivery")).toBe("both");
   });
   it("unticking everything is the empty answer", () => {

@@ -2,6 +2,8 @@ import logging
 import secrets
 from pydantic_settings import BaseSettings
 
+from app.market import MARKET  # MEH-4444
+
 logger = logging.getLogger(__name__)
 
 # SECURITY FIX #1 (docs/SECURITY.md): the previous default was the literal
@@ -47,6 +49,16 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
 
+    # MEH-4190: Cloudflare R2 holds a copy of every uploaded image in fixed
+    # widths, served from img.mehamakor.co.il, so Cloudinary stops serving
+    # (and billing) each view. Any one unset → the copy is skipped.
+    # DO NOT reuse R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY: those are the DB
+    # backup token (scripts/backup_production_db.py, bucket mehamakor-backups).
+    r2_account_id: str = ""
+    r2_images_access_key_id: str = ""
+    r2_images_secret_access_key: str = ""
+    r2_images_bucket: str = ""
+
     # Google OAuth
     google_client_id: str = ""
     # MEH-3690: our own Google button sends an authorization code; the server
@@ -90,6 +102,11 @@ class Settings(BaseSettings):
     whatsapp_app_secret: str = ""
     whatsapp_verify_token: str = ""
 
+    # MEH-4310 — shared secret for GET /internal/leads-sync (the leads Google
+    # Sheet's Apps Script). Empty default = the route answers 404, i.e. off.
+    # Configured in Railway via LEADS_SYNC_TOKEN. DO NOT log it.
+    leads_sync_token: str = ""
+
     # MEH-2134 — invite link to the "מהמקור · עדכונים לבתי עסק" WhatsApp
     # community, offered in the producer-approval email and, since 27/11, in
     # the dashboard home row «קבוצת העדכונים לבתי עסק» (`community_invite_url`
@@ -122,7 +139,7 @@ class Settings(BaseSettings):
     # Railway sets EMAIL_FROM_ADDRESS in every deployed environment (confirmed
     # by Sapir 18/08), so this default is only ever reached at a boot with no
     # env — local dev and CI. The canonical domain is mehamakor.co.il.
-    email_from_address: str = "מהמקור <noreply@mehamakor.co.il>"
+    email_from_address: str = f"מהמקור <noreply@{MARKET.site_domain}>"
     # Admin account — used as the notification recipient AND as the initial
     # admin user seeded on first boot (see seed_data.py).
     # Leave admin_password empty in local dev to skip the admin seed.
@@ -162,6 +179,12 @@ class Settings(BaseSettings):
     # env var + billed Enterprise SKU).
     google_places_api_key: str = ""
 
+    # MEH-4369: Gemini API key for the meaning-based search fallback
+    # (services/semantic_search.py, gemini-embedding-001, free tier). Make it
+    # in an AI Studio project WITHOUT billing so it cannot be charged. Empty =
+    # the fallback is off and search behaves exactly as before (fail-open).
+    gemini_api_key: str = ""
+
     # MEH-54: VAPID keys for Web Push notifications. Generate with:
     #   python -c "from py_vapid import Vapid; v=Vapid(); v.generate_keys(); print(v.private_pem().decode()); print(v.public_key.public_bytes_raw().hex())"
     # Leave empty to disable push (fail-open — alerts still send via WhatsApp if opted in).
@@ -172,7 +195,7 @@ class Settings(BaseSettings):
     # to reach the sender about a problem with its pushes, so it has to be an
     # address someone actually reads; contact@mehamakor.co.il is the one the
     # site already publishes.
-    vapid_subject: str = "mailto:contact@mehamakor.co.il"
+    vapid_subject: str = f"mailto:contact@{MARKET.site_domain}"
 
     # MEH-509 PR2b: after-hours watchdog feature flag. Default False so the
     # 5-min APScheduler job does not run until PR2c (the Meta webhook
@@ -347,7 +370,7 @@ settings = _load_settings()
 #
 # Schedule: Sun-Thu 09-19, Fri 09-13, Sat closed. Hours are half-open
 # (start <= hour < end) so 19:00 itself counts as after-hours.
-BUSINESS_HOURS_TIMEZONE: str = "Asia/Jerusalem"
+BUSINESS_HOURS_TIMEZONE: str = MARKET.time_zone  # MEH-4444
 BUSINESS_HOURS: dict[str, tuple[int, int] | None] = {
     "sunday": (9, 19),
     "monday": (9, 19),

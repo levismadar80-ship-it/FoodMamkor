@@ -16,10 +16,11 @@ History:  AUD-039/040 (creation) — past vacation_until was accepted and the
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
+from typing import Any
 
 from app.schemas.schemas import AVAILABILITY_STATES, WRITABLE_AVAILABILITY_STATES
-from app.utils.clock import israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 ON_VACATION = "on_vacation"
 
@@ -95,19 +96,53 @@ def validate_transition(current_state: str | None, new_state: str) -> None:
 def resolve_vacation_until(new_state: str, vacation_until: date | None) -> date | None:
     """Validate + normalize the return date for a write.
 
-    - `on_vacation` requires `vacation_until` and it must not be in the past
-      (compared against Israel local date, not the server's UTC date).
+    - `on_vacation` with a date: the date must not be in the past (compared
+      against Israel local date, not the server's UTC date).
+    - `on_vacation` with no date is «סגור זמנית» (MEH-4571, Google's
+      «temporarily closed»): paused with no return date. Accepted.
     - Any other state clears `vacation_until` to `None`.
 
-    Raises `AvailabilityValidationError(kind="return_date")` on a missing or
-    past date.
+    Raises `AvailabilityValidationError(kind="return_date")` on a past date.
     """
     if new_state != ON_VACATION:
         return None
     if vacation_until is None:
-        raise AvailabilityValidationError("תאריך חזרה לחופשה נדרש", kind="return_date")
+        return None
     if vacation_until < israel_today():
         raise AvailabilityValidationError(
             "תאריך החזרה לחופשה חייב להיות עתידי", kind="return_date"
         )
     return vacation_until
+
+
+def opening_soon(producer: Any) -> bool:
+    """MEH-4571: «נפתח בקרוב» — the business has not opened yet (its
+    `opening_date` is after today, Israel calendar). The opening day is open,
+    so the state ends by itself. Frontend twin: lib/availability.js
+    isOpeningSoon. Readers: product_order_menu.takes_orders (+ its SQL twin
+    producer_listing.site_orders_condition), the chat context, the MCP card."""
+    opens = getattr(producer, "opening_date", None)
+    return bool(opens is not None and opens > israel_today())
+
+
+def confirmation_still_holds(
+    confirmed_at: datetime | None, state: str | None, vacation_until: date | None
+) -> datetime | None:
+    """MEH-2697 decision 3 (3/12): the «עדיין נכון» stamp, or None when it no
+    longer vouches for what the page says.
+
+    A vacation whose return date has passed shows the business as open again.
+    A stamp given on or before that date confirmed «on vacation», not «open»,
+    so it is dropped until the owner confirms again; a later stamp confirmed
+    what she saw and stays. Every reader of the stamp (the public payload and
+    the owner's dashboard) goes through here.
+    """
+    if (
+        confirmed_at is not None
+        and state == ON_VACATION
+        and vacation_until is not None
+        and vacation_until < israel_today()
+        and confirmed_at.astimezone(ISRAEL_TZ).date() <= vacation_until
+    ):
+        return None
+    return confirmed_at

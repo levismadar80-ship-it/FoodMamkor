@@ -26,6 +26,7 @@ file-size baseline and does not grow (code-execution.md §16).
 """
 
 import uuid
+from typing import Literal, get_args
 
 from sqlalchemy import (
     CHAR,
@@ -42,7 +43,7 @@ from sqlalchemy import (
     Time,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
@@ -59,7 +60,25 @@ from app.utils.clock import utc_now
 # MEH-2936: bottle / box added (revision c7e2a9d4f1b8). They count like `unit`:
 # only the weighed units make a price an estimate (WEIGHED_PRICE_UNITS).
 # MEH-3474: pack («למארז») added (revision e4b8d2f6a1c3), counted like `unit`.
-PRODUCT_PRICE_UNITS = ("unit", "kg", "100g", "bottle", "box", "pack")
+# MEH-4423: jar / liter / tray / pan / loaf / person added (revision
+# 9ac559e2a63a), all counted like `unit`.
+# The one list: schemas.product_order_offer.PriceUnit and the rescue counted
+# units are taken from it (clone-ratchet, MEH-4423).
+PriceUnit = Literal[
+    "unit",
+    "kg",
+    "100g",
+    "bottle",
+    "box",
+    "pack",
+    "jar",
+    "liter",
+    "tray",
+    "pan",
+    "loaf",
+    "person",
+]
+PRODUCT_PRICE_UNITS: tuple[str, ...] = get_args(PriceUnit)
 WEIGHED_PRICE_UNITS = ("kg", "100g")
 PRODUCT_ORDER_STATUSES = (
     "pending",
@@ -78,6 +97,10 @@ PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 # (an order it took by phone, WhatsApp or at the stall). An owner order is
 # born confirmed and owes the buyer no message (product_order_outbox).
 PRODUCT_ORDER_SOURCES = ("site", "owner")
+# MEH-4575: where a site order came from, when the link said so (`?src=` on
+# the business page link, or the page that sent the buyer): a QR at the
+# stall, the business's WhatsApp, Instagram, Facebook. NULL = not known.
+PRODUCT_ORDER_CHANNELS = ("qr", "wa", "ig", "fb")
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
 LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
@@ -89,6 +112,15 @@ PRODUCT_ORDER_SLOT_MINUTES = (30, 60, 120)
 PRODUCT_ORDER_DEFAULT_SLOT_MINUTES = 60
 PRODUCT_ORDER_MAX_LEAD_HOURS = 168
 PRODUCT_ORDER_DEFAULT_LEAD_HOURS = 24
+# MEH-4012: how a buyer picks the moment. «slots» = an hour cut from the
+# windows (slot_minutes); «day» = a day only, the hour agreed with the business
+# when it confirms (product_orders.handover_start/end). A column of its own, not
+# a slot_minutes value, so switching back restores her slot length.
+PRODUCT_ORDER_TIME_MODES = ("slots", "day")
+# MEH-4012: how many Israel days ahead a business takes orders (its choice);
+# a long product lead can still widen it (services/product_order_slots).
+PRODUCT_ORDER_HORIZON_MIN_DAYS = 14
+PRODUCT_ORDER_HORIZON_MAX_DAYS = 60
 # Four windows a day, seven days: more than any real week needs, and the
 # bound that keeps the table from growing without limit (MEH-3022).
 # MEH-3932: the most days ahead a product can ask to be ordered
@@ -128,6 +160,12 @@ def _check_in(column: str, values: tuple[str, ...]) -> str:
     without a cycle."""
     return "{} IN ({})".format(column, ", ".join(f"'{v}'" for v in values))
 
+
+# MEH-4390: a custom request («בקשה להזמנה אישית») — how many guests it is
+# for, and how many days ahead the business needs (the revision repeats them).
+CUSTOM_REQUEST_MAX_GUESTS = 500
+CUSTOM_REQUEST_DEFAULT_LEAD_DAYS = 3
+CUSTOM_REQUEST_MAX_LEAD_DAYS = 30
 
 # MEH-3216: the CHECK on business_id_number (the revision repeats it).
 BUSINESS_ID_PATTERN = "^[0-9]{9}$"
@@ -174,10 +212,23 @@ class ProducerOrderSettings(Base):
             f"{PRODUCT_ORDER_MAX_LEAD_HOURS}",
             name="producer_order_settings_lead_time_check",
         ),
+        CheckConstraint(
+            _check_in("time_mode", PRODUCT_ORDER_TIME_MODES),
+            name="producer_order_settings_time_mode_check",
+        ),
+        CheckConstraint(
+            f"horizon_days >= {PRODUCT_ORDER_HORIZON_MIN_DAYS} AND "
+            f"horizon_days <= {PRODUCT_ORDER_HORIZON_MAX_DAYS}",
+            name="producer_order_settings_horizon_check",
+        ),
         # MEH-3216: nine digits or nothing (the route normalises the input).
         CheckConstraint(
             f"business_id_number IS NULL OR business_id_number ~ '{BUSINESS_ID_PATTERN}'",
             name="producer_order_settings_business_id_check",
+        ),
+        CheckConstraint(
+            f"custom_lead_days >= 1 AND custom_lead_days <= {CUSTOM_REQUEST_MAX_LEAD_DAYS}",
+            name="producer_order_settings_custom_lead_days_check",
         ),
     )
 
@@ -218,10 +269,31 @@ class ProducerOrderSettings(Base):
     alcohol_licensed = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-4012: «יום שלם, השעה בתיאום» and how far ahead orders are taken.
+    time_mode = Column(
+        String(10), default="slots", nullable=False, server_default=text("'slots'")
+    )
+    horizon_days = Column(
+        SmallInteger,
+        default=PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        nullable=False,
+        server_default=text(str(PRODUCT_ORDER_HORIZON_MIN_DAYS)),
+    )
     # MEH-3216: «מספר עוסק או ח״פ», shown to buyers on the order form. Without
     # it the business cannot switch ordering on (schemas/product_orders.py)
     # and takes_orders() answers no.
     business_id_number = Column(String(9), nullable=True)
+    # MEH-4390: the business takes custom requests («בקשה להזמנה אישית») on
+    # its page, at least `custom_lead_days` days ahead. Off by default.
+    custom_requests = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    custom_lead_days = Column(
+        SmallInteger,
+        default=CUSTOM_REQUEST_DEFAULT_LEAD_DAYS,
+        nullable=False,
+        server_default=text(str(CUSTOM_REQUEST_DEFAULT_LEAD_DAYS)),
+    )
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -371,13 +443,29 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_amounts_check",
         ),
         CheckConstraint("slot_end > slot_start", name="product_orders_slot_check"),
+        # MEH-4012: the hour agreed for a day order, both ends or neither.
+        CheckConstraint(
+            "(handover_start IS NULL AND handover_end IS NULL) OR "
+            "(handover_start IS NOT NULL AND handover_end > handover_start)",
+            name="product_orders_handover_check",
+        ),
         CheckConstraint(
             _check_in("source", PRODUCT_ORDER_SOURCES),
             name="product_orders_source_check",
         ),
         CheckConstraint(
+            _check_in("channel", PRODUCT_ORDER_CHANNELS),
+            name="product_orders_channel_check",
+        ),
+        CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
+        ),
+        # MEH-4390: guests is the custom request's, and a custom request has it.
+        CheckConstraint(
+            "(is_custom AND guests IS NOT NULL AND guests BETWEEN 1 AND "
+            f"{CUSTOM_REQUEST_MAX_GUESTS}) OR (NOT is_custom AND guests IS NULL)",
+            name="product_orders_custom_guests_check",
         ),
         Index("ix_product_orders_producer_status", "producer_id", "status"),
         Index("ix_product_orders_user_id", "user_id"),
@@ -416,6 +504,15 @@ class ProductOrder(OrderBuyerColumns, Base):
     place_label = Column(String(255), nullable=True)
     slot_start = Column(DateTime, nullable=False)
     slot_end = Column(DateTime, nullable=False)
+    # MEH-4012: a day order («השעה בתיאום»). slot_start/end stay the day's
+    # span, so the per-day cap, stock and repeats keep matching on them; the
+    # hour the business agreed when confirming lives in handover_start/end
+    # (naive UTC), and every message prefers it.
+    time_coordinated = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    handover_start = Column(DateTime, nullable=True)
+    handover_end = Column(DateTime, nullable=True)
     note = Column(Text, nullable=True)
     estimated_total_agorot = Column(Integer, nullable=False)
     final_total_agorot = Column(Integer, nullable=True)
@@ -474,6 +571,23 @@ class ProductOrder(OrderBuyerColumns, Base):
     source = Column(
         String(10), default="site", nullable=False, server_default=text("'site'")
     )
+    # MEH-2109: the AI app the buyer ordered through (its client name, e.g.
+    # "Claude"), NULL for an order from the site itself. Not a new `source`
+    # value on purpose: source == "site" gates the buyer caps and the
+    # no-show block (services/product_order_create.py), which must hold here.
+    via_app = Column(String(200), nullable=True)
+    # MEH-4575: PRODUCT_ORDER_CHANNELS or NULL; only on a buyer's own order
+    # (source "site"), written once by product_order_create. Read by the
+    # owner's «סיכום החודש» (services/product_order_month_report.py).
+    channel = Column(String(10), nullable=True)
+    # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
+    # text in `note`, priced only by a proposal the buyer accepts
+    # (services/product_order_actions.py). The photo is the buyer's own upload.
+    is_custom = Column(
+        Boolean, default=False, nullable=False, server_default=text("false")
+    )
+    guests = Column(SmallInteger, nullable=True)
+    inspiration_image_url = Column(String(500), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -522,6 +636,15 @@ class ProductOrderItem(Base):
         Index("ix_product_order_items_product_id", "product_id"),
         # MEH-3617: deleting a variant (or its product) SETs NULL here.
         Index("ix_product_order_items_variant_id", "variant_id"),
+        # MEH-3962 (revision fd1da04f4c60): a unit's cost, 0..10,000 in the major unit.
+        CheckConstraint(
+            "unit_materials_agorot >= 0 AND unit_materials_agorot <= 1000000",
+            name="product_order_items_unit_materials_agorot_check",
+        ),
+        CheckConstraint(
+            "unit_labour_agorot >= 0 AND unit_labour_agorot <= 1000000",
+            name="product_order_items_unit_labour_agorot_check",
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -555,9 +678,20 @@ class ProductOrderItem(Base):
         nullable=True,
     )
     variant_name = Column(String(40), nullable=True)
+    # MEH-4572: the options the buyer picked, copied at order time:
+    # [{"group": str, "name": str, "price_agorot": int, "qty": int}]. NULL =
+    # none. A copy without "qty" (none were sent) means one.
+    # unit_price_agorot already includes their prices.
+    options = Column(JSONB(none_as_null=True), nullable=True)
     # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
     # the order's own note when the buyer deletes her account.
     note = Column(String(LINE_NOTE_MAX), nullable=True)
+    # MEH-3962: what one unit cost the business (materials and packaging, and
+    # its own work), copied from the product at ordering like the price, so a
+    # later edit of the product does not rewrite «נשאר לכם». Null = unknown:
+    # no cost on the product, a size line, or an order from before.
+    unit_materials_agorot = Column(Integer, nullable=True)
+    unit_labour_agorot = Column(Integer, nullable=True)
 
     order = relationship("ProductOrder", back_populates="items")
     product = relationship("Product")
@@ -629,7 +763,27 @@ class ProductOrderPhoneCode(Base):
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
-class ProductOrderNotification(Base):
+class OutboxRowColumns:
+    """The delivery columns every order-message outbox row carries: whether it
+    went out, when it is due, how often it was tried. MEH-4424: shared by
+    product_order_notifications and product_order_destination_deliveries
+    (models/order_destinations.py), so the two lanes cannot drift apart."""
+
+    # Named `outcome`, not `status`: only an order has a status, and only
+    # product_order_state writes it (the single-writer probe reads `.status`).
+    outcome = Column(
+        String(10), default="pending", nullable=False, server_default=text("'pending'")
+    )
+    send_after = Column(DateTime, nullable=False)
+    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
+    # A short code, never a message body or an address: "unconfigured",
+    # "provider", "no_address", "stale".
+    last_error = Column(String(20), nullable=True)
+    sent_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+
+class ProductOrderNotification(OutboxRowColumns, Base):
     """One message an order owes someone, written in the same transaction as
     the status move that caused it (services/product_order_outbox.py).
 
@@ -675,15 +829,3 @@ class ProductOrderNotification(Base):
     )
     kind = Column(String(20), nullable=False)
     channel = Column(String(10), nullable=False)
-    # Named `outcome`, not `status`: only an order has a status, and only
-    # product_order_state writes it (the single-writer probe reads `.status`).
-    outcome = Column(
-        String(10), default="pending", nullable=False, server_default=text("'pending'")
-    )
-    send_after = Column(DateTime, nullable=False)
-    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    # A short code, never a message body or an address: "unconfigured",
-    # "provider", "no_address", "stale".
-    last_error = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)

@@ -5,7 +5,8 @@
  * Module:   HomepageMiniMap
  * Purpose:  Lazy-loaded mini-map preview on the homepage — discovery
  *           prominence per MEH-538. Click anywhere → /map.
- * Touches:  GET /producers (lazy, on intersection), Leaflet (lazy import
+ * Touches:  GET /producers (lazy, shared with the grid's catalog snapshot —
+ *           lib/use-catalog-snapshot.js, MEH-4088), Leaflet (lazy import
  *           via HomepageMiniMapLazy's `dynamic(..., { ssr: false })`, which
  *           runs only near the viewport — MEH-2850 C), OSM tile layer.
  * Does NOT: Cluster, my-location, hover, bounds tracking, search, filters,
@@ -37,11 +38,12 @@ import { categoryLabel } from "@/lib/category-label";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-import api from "@/lib/api";
+import { fetchCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import { styleForProducer } from "@/lib/category-registry";
 import { primaryPoint } from "@/lib/producer-points";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { MARKET } from "@/lib/site-region";
 
 // MEH-538: Tel Aviv (population center) initial frame. MEH-856: this is now
 // only the PRE-FIT initial/fallback — FitToBusinesses fitBounds()es to the real
@@ -52,8 +54,9 @@ import { SkeletonBlock } from "@/components/Skeleton";
 // MEH-932 producer band [32.4, 34.95]; this pre-fit fallback is independent of
 // that change and stays [32.0853, 34.7818].)
 /** @type {[number, number]} */
-const ISRAEL_CENTER = [32.0853, 34.7818];
-const ISRAEL_ZOOM = 8;
+// MEH-4443: both from the market table (Israel: [32.0853, 34.7818], zoom 8).
+const ISRAEL_CENTER = MARKET.map.homeCenter;
+const ISRAEL_ZOOM = MARKET.map.zoom;
 
 // MEH-856: fitBounds tuning — padding (px) around the marker cluster + a zoom
 // cap so a single/few producers don't over-zoom to street level.
@@ -188,15 +191,16 @@ export default function HomepageMiniMap() {
     return () => clearTimeout(timer);
   }, [shouldLoad]);
 
-  // Fetch on shouldLoad. Q3 accepted the duplicate fetch (useHomePage also
-  // calls /producers) as the cost of a strict lazy-load contract.
+  // Fetch on shouldLoad. MEH-4088: through the shared catalog snapshot
+  // (lib/use-catalog-snapshot.js), the same unfiltered GET /producers the
+  // home grid's chip gate already reads — one request, not two (Q3 of
+  // MEH-604 had accepted the duplicate; it was 34 KB gzipped per home load).
   useEffect(() => {
     if (!shouldLoad) return;
     let cancelled = false;
-    api
-      .get("/producers")
-      .then((r) => {
-        if (!cancelled) setProducers(Array.isArray(r.data) ? r.data : []);
+    fetchCatalogSnapshot()
+      .then(({ catalog }) => {
+        if (!cancelled) setProducers(Array.isArray(catalog) ? catalog : []);
       })
       .catch(() => {
         if (!cancelled) setProducers([]);
@@ -319,7 +323,7 @@ export default function HomepageMiniMap() {
         <div className="mt-3 text-center">
           <Link
             href="/map"
-            className="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
+            className="tap-area inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
           >
             {t("open_full")}
             {/* MEH-877: bidi-correct CTA arrow (Footer MEH-867 pattern) —

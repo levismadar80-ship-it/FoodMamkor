@@ -1,3 +1,4 @@
+from app.models.catalog import ProductOptionGroup, ProductOptionLink  # MEH-4572
 from app.models.models import (
     AdminSetting,
     AlertLog,
@@ -28,9 +29,12 @@ from app.models.models import (
     ProducerPageView,
     ProducerRecipe,
     ProducerReview,
+    ReviewPhoto,
     ProducerAnalyticsDaily,
+    AgentUsageDaily,
     ProducerWhatsAppClick,
     Product,
+    ProductTag,
     ProductVariant,
     producer_recipe_products,
     Report,
@@ -49,6 +53,12 @@ from app.models.models import (
     SearchQuery,
     StaticPage,
     User,
+)
+
+# MEH-4610: from analytics directly — models.py is at the file-size cap.
+from app.models.analytics import (  # noqa: E402
+    ProducerAgentDaily,
+    ProducerSearchTermMonthly,  # MEH-4613
 )
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
@@ -75,8 +85,20 @@ from app.models.billing import (
     BusinessBilling,
 )
 
+# MEH-4568: own module, registered here for the same reason as billing.
+from app.models.holiday_hours import HolidayHoursReminder
+
+# MEH-4569: registered here, not at the foot of models.py (that file is at its
+# 1500-line cap); the package import runs before any `from app.models.models`.
+from app.models.producer_posts import ProducerPost  # noqa: E402,F401
+
+# MEH-4424: own module (ADR-045), registered here like holiday_hours
+# (models.py is at its 1500-line cap).
+import app.models.order_destinations  # noqa: E402,F401
+
 __all__ = [
     "BillableEvent",
+    "HolidayHoursReminder",
     "BusinessBilling",
     "BILLING_STATES",
     "BILLABLE_KINDS",
@@ -86,6 +108,9 @@ __all__ = [
     "Category",
     "ProducerCategory",
     "Product",
+    "ProductOptionGroup",
+    "ProductOptionLink",
+    "ProductTag",
     "ProductVariant",
     "DeliveryArea",
     "DeliveryWaitlistEntry",
@@ -117,8 +142,12 @@ __all__ = [
     "REGISTRATION_METHODS",
     "Registration",
     "ProducerReview",
+    "ReviewPhoto",
     "ProducerPageView",
     "ProducerAnalyticsDaily",
+    "AgentUsageDaily",
+    "ProducerAgentDaily",
+    "ProducerSearchTermMonthly",
     "ProducerWhatsAppClick",
     "OutreachLead",
     "PhoneOtpToken",

@@ -5,17 +5,20 @@ Purpose:  Receive Resend's signed delivery events (delivered, bounced,
           business owner whose address bounces is visible instead of silently
           missing her orders, and each kind of email can be measured.
 Touches:  PostgreSQL email_events (INSERT only) and users (one read, to match
-          the recipient to an account).
+          the recipient to an account); email_outbox (one digest row, through
+          email_failure_digest, MEH-4259).
 Does NOT: send email (app/services/email.py), suppress addresses (Resend keeps
           its own list and reports it as email.suppressed), or show the
-          numbers (the admin screen is a follow-up of MEH-3839).
+          numbers (the admin screen is a follow-up of MEH-3839). A failure to
+          a business owner becomes a morning-digest line in
+          app/services/email_failure_digest.py (MEH-4259).
 Related:  app/models/email_events.py (EMAIL_EVENT_TYPES, the row),
           app/services/email.py `_kind_tag` (the tag read back here),
           resend.Webhooks.verify (the SDK's Svix check — same algorithm as
           https://docs.svix.com/receiving/verifying-payloads/how-manual),
           app/routers/whatsapp_webhook.py (the same order: raw body, verify,
           then parse).
-History:  MEH-3839 (creation)
+History:  MEH-3839 (creation); MEH-4259 (digest line for a failing owner)
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ import logging
 from typing import Any
 
 import resend
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -36,6 +39,7 @@ from app.models.email_events import EMAIL_EVENT_TYPES, EmailEvent
 from app.models.models import User
 from app.rate_limit import limiter
 from app.services.email import DEFAULT_KIND, KIND_RE
+from app.services.email_failure_digest import note_failure, tell_owner
 
 logger = logging.getLogger(__name__)
 
@@ -127,8 +131,15 @@ def _fields(svix_id: str, payload: dict[str, Any], db: Session) -> dict[str, Any
     if address:
         # .first(), not .scalar(): users.email is unique case-sensitively, so
         # two accounts can differ only in case (MEH-3839 review).
+        # Refs MEH-4259: when two accounts share the address (09/12: the owner
+        # of «דבש הרמה» has a business account and a customer one), file the
+        # event under the business account, or her failure never reaches the
+        # digest line or her banner. Then the oldest, so the pick is stable.
         match = (
-            db.query(User.id).filter(func.lower(User.email) == address.lower()).first()
+            db.query(User.id)
+            .filter(func.lower(User.email) == address.lower())
+            .order_by(User.producer_id.is_(None), User.created_at, User.id)
+            .first()
         )
         user_id = match[0] if match else None
     return {
@@ -146,7 +157,11 @@ def _fields(svix_id: str, payload: dict[str, Any], db: Session) -> dict[str, Any
 # Same reasoning as /webhook/whatsapp: the caller is Resend (via Svix), which
 # retries on non-2xx, so the real gate is the signature, not the counter.
 @limiter.limit("300/minute")
-async def resend_events(request: Request, db: Session = Depends(get_db)) -> Response:
+async def resend_events(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> Response:
     if not settings.resend_webhook_secret:
         # Off until the secret is set. 503, not 200: Resend keeps retrying,
         # so events sent before the secret lands are not lost.
@@ -169,10 +184,33 @@ async def resend_events(request: Request, db: Session = Depends(get_db)) -> Resp
     # The same delivery again (Svix retries with the same id) inserts nothing.
     # Only that conflict is skipped: any other database error is a 500, so
     # Svix retries and the event is not lost.
-    db.execute(
+    inserted = db.execute(
         pg_insert(EmailEvent)
         .values(**fields)
         .on_conflict_do_nothing(index_elements=["svix_id"])
-    )
+        .returning(EmailEvent.id)
+    ).scalar()
+    owner = None
+    if inserted is not None:
+        # MEH-4259: a business owner whose mail fails is a digest line. Only on
+        # the first insert, so a Svix retry adds nothing.
+        # A savepoint: a failure here must not lose the event itself, or a
+        # failure that repeats would block every Svix retry for good.
+        try:
+            with db.begin_nested():
+                owner = note_failure(
+                    db,
+                    event_id=inserted,
+                    event_type=fields["event_type"],
+                    user_id=fields["user_id"],
+                )
+        except Exception:  # noqa: BLE001 — a side line never fails the log
+            # No exception text: it can hold the recipient's address (above).
+            logger.error("[RESEND-WEBHOOK] digest line for a failed email FAILED")
+            owner = None
     db.commit()
+    # Refs MEH-4259: the owner hears it herself, once per business per 24 h
+    # (the digest line's own dedupe), after the commit.
+    if owner is not None:
+        background_tasks.add_task(tell_owner, owner)
     return Response(status_code=200)

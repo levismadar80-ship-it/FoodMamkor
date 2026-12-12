@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 // MEH-2578: locale-aware Link — the banner shows on every page for a first
 // visit, and next/link dropped the /en prefix on its /privacy link.
 import { Link } from "@/i18n/navigation";
+import Button from "@/components/ui/Button";
 // MEH-2850: every Link element in the site chrome carries prefetch={false}. The
 // chrome is on screen on EVERY page, and since #4260 its targets (/, /about,
 // /privacy, /login, /register) are static, so Next prefetches them IN FULL —
@@ -20,6 +21,7 @@ import {
   setCookieConsent,
 } from "@/lib/cookie-consent";
 import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
+import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 
 /**
  * Cookie consent — compact bottom bar.
@@ -30,6 +32,8 @@ import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
  *   hardcode the pill height here — that magic-number twin is what MEH-1950
  *   removed. Stacks text-over-buttons so nothing clips at 360–390px.
  * Desktop: bottom-0. localStorage key: "cookieConsent" ("all" | "essential").
+ * MEH-4308: light surface-card band (it was bg-primary-dark, a dark strip over
+ *   the light site, like the old account sheet); both answers keep equal weight.
  * MEH-850: publishes its live rendered height to the `--cookie-banner-h` CSS var
  *   on <html> (ResizeObserver) so the chat FAB self-clears it via calc(); the var
  *   is removed on dismiss/unmount (FAB then falls back to clearing just the pill).
@@ -44,13 +48,16 @@ export default function CookieBanner() {
   // hydration, where it was the /map LCP at 6.4s. A visitor who already
   // answered never sees it: lib/prehydration-flags-inline.js marks <html>
   // before the first paint and app/globals.css hides the pre-mount copy.
-  const [visible, setVisible] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  // MEH-4467: the stored answer and "mounted" are store reads (server and
+  // hydration: no answer, not mounted). `shown` is the visitor's own action
+  // on this page (answered → false, footer link → true); null follows storage.
+  const answered = useStoredValue(hasCookieConsent, false);
+  const mounted = useHydrated();
+  const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
+  const visible = shown ?? !answered;
   const bannerRef = useRef(null);
 
   useEffect(() => {
-    setVisible(!hasCookieConsent());
-    setMounted(true);
     // MEH-3196: the footer's «הגדרות עוגיות» re-opens the banner.
     const reopen = () => setVisible(true);
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);
@@ -80,8 +87,8 @@ export default function CookieBanner() {
 
   const accept = (mode) => {
     // setCookieConsent also fires the "cookie-consent" event. Still required:
-    // ClarityScript.jsx listens for it to activate analytics on consent, and
-    // LocationBanner.jsx arms its reveal on it (MEH-2394). MEH-850 only moved
+    // ClarityScript.jsx listens for it to activate analytics on consent (the
+    // home location banner did too until MEH-3080 removed it). MEH-850 only moved
     // the chat-FAB *positioning* off this event onto the --cookie-banner-h var.
     // MEH-3196: analytics, Clarity and session replay attach once and cannot
     // be detached in place. Withdrawing "all" therefore reloads the page, so
@@ -98,44 +105,49 @@ export default function CookieBanner() {
     <>
     <div
       ref={bannerRef}
-      className="cookie-banner vv-pin print:hidden fixed bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px)] md:bottom-0 inset-x-0 z-cookie-banner bg-primary-dark text-green-50 shadow-[0_-2px_12px_rgba(0,0,0,0.15)]"
+      className="cookie-banner vv-pin print:hidden fixed bottom-[calc(var(--bottom-nav-clearance,calc(env(safe-area-inset-bottom)+72px))+8px)] md:bottom-0 inset-x-0 z-cookie-banner bg-surface-card text-text border-t border-border shadow-[0_-2px_12px_rgba(0,0,0,0.15)]"
       role="region"
       data-testid="cookie-banner"
       // MEH-3076: while the banner is up, the phone chat launcher steps aside
       // (the MEH-2835 mechanism) instead of stacking over the page above it.
       data-chat-hide=""
       data-prehydration={mounted ? undefined : ""}
+      // Not drawn until its last child is parsed (globals.css [data-parse-whole]).
+      data-parse-whole=""
       aria-label={t("aria_label")}
     >
       <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
-        <p className="text-xs md:text-sm text-green-50/90">
+        <p className="text-xs md:text-sm text-text">
           {t.rich("message", {
             link: (chunks) => (
-              <Link prefetch={false} href="/privacy" className="underline hover:text-white">
+              <Link prefetch={false} href="/privacy" className="underline text-primary hover:text-primary-dark focus-ring rounded-sm">
                 {chunks}
               </Link>
             ),
           })}
         </p>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => accept("all")}
             data-testid="cookie-accept-all"
-            className="bg-green-50 text-primary-dark font-medium text-xs px-4 py-2 rounded-full hover:bg-surface transition whitespace-nowrap inline-flex items-center justify-center min-h-touch"
+            className="!text-xs whitespace-nowrap"
           >
             {t("accept_all")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outlined"
+            size="sm"
             onClick={() => accept("essential")}
             data-testid="cookie-essential-only"
-            className="text-green-50/80 text-xs px-4 py-2 rounded-full border border-green-50/30 hover:bg-green-50/10 transition whitespace-nowrap inline-flex items-center justify-center min-h-touch"
+            className="!text-xs whitespace-nowrap"
           >
             {t("essential_only")}
-          </button>
+          </Button>
         </div>
       </div>
+      <span data-parse-end="" hidden />
     </div>
     {/* MEH-3820: the server-HTML copy publishes its own height before the first
         paint, so /map reserves the banner's strip from the start instead of

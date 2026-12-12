@@ -1,7 +1,8 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
 import AboutClient from "./AboutClient";
-import { BRAND_NAME } from "@/lib/constants";
+import { pageUpdated } from "@/lib/page-dates";
+import { brandNameFor } from "@/lib/constants";
 import { buildOrganizationNode, serializeJsonLd } from "@/lib/seo";
 import { buildAlternates, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }) {
       type: "article",
       // MEH-740: per-page og:url = self (mirrors #916 terms/privacy).
       url: urlForLocalePath("/about", locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },
@@ -45,7 +46,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function AboutPage() {
+export default async function AboutPage({ params }) {
+  const { locale } = await params;
   return (
     <>
       {/* MEH-2192: /about is the page answer engines open for "who runs this
@@ -62,7 +64,9 @@ export default function AboutPage() {
           }),
         }}
       />
-      <AboutClient />
+      {/* MEH-4459: the date is formatted here, on the server, so the client
+          component needs no useLocale (its tests mock next-intl without it). */}
+      <AboutClient updated={pageUpdated("about", locale)} />
     </>
   );
 }

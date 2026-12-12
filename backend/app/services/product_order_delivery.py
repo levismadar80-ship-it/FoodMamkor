@@ -20,7 +20,8 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3970 (the fee
 from dataclasses import dataclass
 from typing import Any, cast
 
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from app.data.cities import canonical_city
 from app.models.models import DeliveryArea, Producer
@@ -76,15 +77,7 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     else the business's fee; then the free-delivery threshold zeroes it.
     0 is a real fee ("free"), None is "not stated" — never mixed.
     """
-    if not facts.offers_delivery:
-        raise DeliveryRefused(NO_DELIVERY_DETAIL)
-    served = (
-        facts.has_area
-        or city in facts.cities
-        or (facts.nationwide and city not in facts.excluded_cities)
-    )
-    if not served:
-        raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
+    refuse_unserved(facts, city)
     # MEH-3970: the hard «no» before the soft «add more» — a buyer who adds
     # items to pass the minimum must not then learn there is no fee at all.
     fee = facts.area_fee if facts.area_fee is not None else facts.fee
@@ -101,6 +94,21 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     ):
         return 0
     return fee * AGOROT_PER_SHEKEL
+
+
+def refuse_unserved(facts: DeliveryFacts, city: str) -> None:
+    """DeliveryRefused unless the business delivers to `city` (canonical).
+    The first half of `quote`; a custom request (MEH-4390), priced later by
+    the business, needs only this half."""
+    if not facts.offers_delivery:
+        raise DeliveryRefused(NO_DELIVERY_DETAIL)
+    served = (
+        facts.has_area
+        or city in facts.cities
+        or (facts.nationwide and city not in facts.excluded_cities)
+    )
+    if not served:
+        raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
 
 
 def can_price_some_city(
@@ -124,6 +132,42 @@ def can_price_some_city(
     if producer.delivery_fee is None:
         return False
     return bool(areas or producer.delivery_nationwide or producer.delivery_cities)
+
+
+def can_price_some_city_clause(producer_id: Any) -> ColumnElement[bool]:
+    """MEH-4561: can_price_some_city as SQL, correlated on `producer_id`, for
+    the «אפשר להזמין» answer (product_order_menu.handover_clause), so a
+    delivery window with nothing to price does not count as a way to hand
+    an order over. Kept beside its Python twin; the shapes are held equal by
+    tests/test_meh4000_site_orders_filter.py."""
+    seller = aliased(Producer)  # not the listing's own Producer row
+
+    def area(*where: Any) -> ColumnElement[bool]:
+        return (
+            select(DeliveryArea.id)
+            .where(DeliveryArea.producer_id == producer_id, *where)
+            .exists()
+        )
+
+    return (
+        select(seller.id)
+        .where(
+            seller.id == producer_id,
+            seller.offers_delivery.is_(True),
+            or_(
+                area(DeliveryArea.delivery_fee.isnot(None)),
+                and_(
+                    seller.delivery_fee.isnot(None),
+                    or_(
+                        area(),
+                        seller.delivery_nationwide.is_(True),
+                        func.cardinality(seller.delivery_cities) > 0,
+                    ),
+                ),
+            ),
+        )
+        .exists()
+    )
 
 
 def unpriced_detail(producer: Producer) -> str:

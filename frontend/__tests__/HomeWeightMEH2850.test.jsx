@@ -36,21 +36,26 @@ import { HomeHero, HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/app/[locale]/home/
 const TRANSFORM = "f_auto,q_auto,c_fill,g_auto,ar_16:9";
 
 describe("MEH-2850 A — hero photo sized to the phone, unchanged from 640px", () => {
-  it("the wide image is the same w_1920 url as before", () => {
-    expect(HERO_IMAGE).toContain(`/upload/${TRANSFORM},w_1920/home/hero-produce.jpg`);
+  // MEH-4190: the hero is served from our R2 copies (16x9 at w1200 / w1920),
+  // not from Cloudinary: it was a Cloudinary download on every home visit.
+  const R2_HERO = "https://img.mehamakor.co.il/16x9/w";
+  const HERO_PATH = "/v1781214583/home/hero-produce.jpg";
+
+  it("the wide image is the w1920 R2 copy of the hero", () => {
+    expect(HERO_IMAGE).toBe(`${R2_HERO}1920${HERO_PATH}`);
   });
 
-  it("the phone set: 1x w_828, 1.75x w_1320 (MEH-3748), 2x w_1600, 3x w_1920 — same image, same crop", () => {
+  it("the phone set: 1x and 1.75x w1200, 2x and 3x w1920 — same image, same 16:9 crop, all from R2", () => {
     // Prefixed: inside a custom property an unsupported value computes to none.
     expect(HERO_IMAGE_SET_PHONE.startsWith("-webkit-image-set(")).toBe(true);
     const pairs = [...HERO_IMAGE_SET_PHONE.matchAll(/url\("([^"]+)"\)\s+([\d.]+)x/g)].map((m) => [m[2], m[1]]);
     expect(pairs.map(([x]) => x)).toEqual(["1", "1.75", "2", "3"]);
-    const width = Object.fromEntries(pairs.map(([x, u]) => [x, Number(/,w_(\d+)\//.exec(u)[1])]));
-    expect(width).toEqual({ 1: 828, "1.75": 1320, 2: 1600, 3: 1920 });
-    for (const [, u] of pairs) expect(u).toContain(`/upload/${TRANSFORM},w_`);
-    for (const [, u] of pairs) expect(u).toMatch(/\/home\/hero-produce\.jpg$/);
-    // Why these widths: on /he below 640px the photo is shown ≤746 CSS px
-    // (704 cover width × 1.06 Ken Burns), measured 08/11 at 320–639px.
+    const width = Object.fromEntries(pairs.map(([x, u]) => [x, Number(/\/w(\d+)\//.exec(u)[1])]));
+    expect(width).toEqual({ 1: 1200, "1.75": 1200, 2: 1920, 3: 1920 });
+    for (const [, u] of pairs) expect(u.startsWith(R2_HERO)).toBe(true);
+    for (const [, u] of pairs) expect(u.endsWith(HERO_PATH)).toBe(true);
+    // Why: on /he below 640px the photo is shown ≤746 CSS px (704 cover width
+    // × 1.06 Ken Burns), measured 08/11 at 320–639px; R2 holds 1200 and 1920.
   });
 
   it("the layer reads both through CSS variables; the class picks the phone set below 640px, /he only", () => {
@@ -76,7 +81,8 @@ describe("MEH-2850 B — Heebo-latin and Cormorant lose their preload, the rest 
   const src = fs.readFileSync(path.resolve(__dirname, "../app/fonts.js"), "utf8");
   /** The `{...}` argument of `export const <name> = localFont(`. */
   const callOf = (name) => {
-    const at = src.indexOf(`export const ${name} = localFont(`);
+    // The fonts are module-private since the Knip pass (no `export`).
+    const at = src.indexOf(`const ${name} = localFont(`);
     expect(at, `control: ${name} is declared`).toBeGreaterThan(-1);
     let i = src.indexOf("{", at);
     let depth = 0;

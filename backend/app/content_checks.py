@@ -1,0 +1,707 @@
+"""
+Module:   content_checks
+Purpose:  One table of every place a business or a user can send free text or
+          a file, and the check that runs on it before anyone else can see it.
+          The guard test fails on a new route or a new free-text field that
+          is not declared here, so a new input type cannot skip the readers the
+          site already has (the kashrut certificate did, MEH-4238).
+Touches:  nothing — pure data, read by tests/test_meh4242_content_checks.py.
+Does NOT: run any check (services/approved_edit_moderation.py and the
+          per-surface moderators do), or prove a declared check really runs —
+          the declaration is a claim the rule-5a reviewer reads against the diff.
+Related:  app/limits.py (the same "the whole app is accounted for" registry,
+          MEH-3022) · services/approved_edit_moderation.py · docs/SECURITY.md.
+History:  MEH-4242 (creation; the walk found pickup points, variants, product
+          groups, the rescue bag's «בדרך כלל», zone names, payment / special-
+          hours notes and the offer headline public with no check — closed in
+          the same PR. Images stay a known gap: Sapir 03/12 «תמונות נדחה».)
+
+HOW TO ADD A ROUTE. The test prints the route and its free-text fields. Add a
+key "METHOD /path" with one or more `Declared` entries whose `fields` together
+are exactly the route's fields. The check is one of CHECKS:
+  ai_text      the AI text check runs before the text is public; `via` names it
+  ai_read      the AI reads it to suggest something; nothing it reads is
+               published without passing another declared check
+  admin_review an admin reads it before it is public (or it only reaches her)
+  private      only the sender, the business it is for, or the admin sees it
+  not_content  not free text a person reads: an id, a code, a URL, a city
+               from the list, an allergen code, a fixed set of values
+  gap          public and unchecked — names its card; GAP_CEILING only goes down
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+CHECKS = ("ai_text", "ai_read", "admin_review", "private", "not_content", "gap")
+
+# Field names that are never content anywhere in the app: secrets, tokens,
+# one-time codes, phone numbers and external ids. Dropped before the walk.
+NOT_CONTENT_FIELDS = frozenset(
+    {
+        "token",
+        "password",
+        "current_password",
+        "code",
+        "id_token",
+        "google_id_token",
+        "credential",
+        "ticket",
+        "recovery_code",
+        "claim_code",
+        "review_token",
+        "prefill_token",
+        "push_subscription",
+        "google_place_id",
+        "phone",
+        "secondary_phone",
+        "business_id_number",
+        "group_id",
+    }
+)
+
+_APPROVED_EDIT = "app.services.approved_edit_moderation"
+PRODUCER_CHECK = f"{_APPROVED_EDIT}.check_producer"
+PRODUCT_CHECK = f"{_APPROVED_EDIT}.check_product"
+ITEM_CHECK = f"{_APPROVED_EDIT}.check_item"
+LIST_CHECK = f"{_APPROVED_EDIT}.check_list"
+RECIPE_CHECK = "app.services.producer_recipe_moderation.validate_producer_recipe"
+EXPERIENCE_CHECK = "app.services.experience_moderation.validate_experience"
+REVIEW_CHECK = "app.routers.reviews._moderate_review_body"
+REPLY_CHECK = "app.routers.reviews._reply_ai_status"
+MENU_READER = "app.services.menu_reader.read_menu"
+
+
+@dataclass(frozen=True)
+class Declared:
+    check: str
+    fields: frozenset[str]
+    why: str
+    via: str = ""
+
+
+def d(check: str, fields: str, why: str, via: str = "") -> Declared:
+    return Declared(check, frozenset(fields.split()), why, via)
+
+
+IMAGES_GAP = (
+    "MEH-4242: no AI looks at an uploaded image yet — magic bytes only "
+    "(routers/upload.py). Deferred by Sapir 03/12."
+)
+PERSON_NAME = (
+    "a person's own name — known and accepted, not AI-checked: it prints "
+    "publicly (reviews show the first name only)"
+)
+CITY_ETC = "a city from the list, a URL or a fixed value — not prose"
+ORDER_NOTE = "an order note, seen only by the buyer and the business"
+SUGGEST = "the AI writes a suggestion; the owner's save is checked separately"
+PRODUCT_FIXED = "allergen codes (app/allergens.py) and the image URL"
+
+# MEH-4242: the owner MCP consent page (MEH-2109) posts OAuth parameters only.
+_OAUTH_PARAMS = "client_id code_challenge code_challenge_method redirect_uri resource response_type scope state"
+_OAUTH_WHY = "OAuth parameters (RFC 6749): ids, a redirect URI and tokens, never shown to anyone as prose"
+
+_PRODUCT_TEXT = (
+    "description gluten_detail ingredients name nuts_detail price_range storage_info"
+)
+
+ROUTES: dict[str, tuple[Declared, ...]] = {
+    # ── the business's own page ─────────────────────────────────────────
+    "PUT /producers/me": (
+        d(
+            "ai_text",
+            "description short_description owner_bio secondary_phone_label "
+            "top_product_name price_range partner_stores custom_questions "
+            "active_offer.headline delivery_zones.name payment_info "
+            "special_hours",
+            "public text of an approved business; pending ones are read by the "
+            "admin at approval",
+            PRODUCER_CHECK,
+        ),
+        d(
+            "not_content",
+            "active_offer.offer_type active_offer.threshold_unit availability_state "
+            "city delivery_area_cities delivery_areas.city "
+            "delivery_areas.delivery_day delivery_areas.delivery_days "
+            "delivery_cities delivery_excluded_cities delivery_zones.cities "
+            "delivery_zones.delivery_days delivery_zones.order_cutoff_day "
+            "delivery_zones.order_cutoff_time delivery_zones.previous_name "
+            "primary_contact_method vegan_scope vegetarian_scope "
+            "gluten_free_facility lactose_free_facility order_window extra_hours images "
+            "logo_url owner_photo_url website instagram facebook whatsapp_group "
+            "external_order_form reservation_url producer_license_number contact_name",
+            "fixed values, cities, times, URLs (a swapped link pings the admin: "
+            "SENSITIVE_FIELDS) and the owner's own name (prints on her page — known "
+            "and accepted, not AI-checked, like PERSON_NAME); image files are "
+            "declared at the upload routes",
+        ),
+        d(
+            "admin_review",
+            "name slug status admin_notes kosher opening_hours address recommended_note",
+            "not in the owner's writable set (_PRODUCER_WRITABLE_FIELDS): the "
+            "admin's own fields, or changed through their own reviewed route",
+        ),
+    ),
+    "POST /auth/register/producer": (
+        d(
+            "admin_review",
+            "producer_name description short_description address instagram "
+            "website external_order_form referral_source referral_source_other "
+            "producer_license_number market_stands.label market_stands.opening_hours",
+            "a new business is pending until the admin approves it (LOCK)",
+        ),
+        d(
+            "not_content",
+            "name city delivery_areas.city delivery_areas.delivery_day "
+            "delivery_areas.delivery_days delivery_cities primary_contact_method "
+            "market_stands.city",
+            f"{PERSON_NAME}; {CITY_ETC}",
+        ),
+    ),
+    "POST /producers/me/name-change-requests": (
+        d(
+            "admin_review",
+            "requested_name reason",
+            "a new business name goes live only when the admin approves it",
+        ),
+    ),
+    "POST /producers/me/availability-state": (
+        d("not_content", "state", "one of the fixed availability states"),
+    ),
+    "POST /producers/me/kashrut-request": (
+        d(
+            "admin_review",
+            "badge_code cert_url",
+            "the badge shows only after the admin approves the certificate "
+            "(the AI read of the certificate is MEH-4238)",
+        ),
+    ),
+    "POST /producers/me/locations": (
+        d(
+            "ai_text",
+            "label address opening_hours pickup_note",
+            "printed on the map and the business page",
+            ITEM_CHECK,
+        ),
+        d(
+            "not_content",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
+            CITY_ETC,
+        ),
+    ),
+    "PUT /producers/me/locations/{location_id}": (
+        d(
+            "ai_text",
+            "label address opening_hours pickup_note",
+            "printed on the map and the business page",
+            ITEM_CHECK,
+        ),
+        d(
+            "not_content",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
+            CITY_ETC,
+        ),
+    ),
+    # ── products ───────────────────────────────────────────────────────
+    "POST /producers/me/products": (
+        d("ai_text", _PRODUCT_TEXT, "a product's public text", PRODUCT_CHECK),
+        d("not_content", "allergens may_contain image_url", PRODUCT_FIXED),
+        d(
+            "admin_review",
+            "packaging_stamp_url packaging_supervisor",
+            "the kashrut stamp on the package (MEH-4254): public only once the "
+            "admin approved it; the supervisor text refuses the word «כשר»",
+        ),
+    ),
+    "PUT /producers/me/products/{product_id}": (
+        d("ai_text", _PRODUCT_TEXT, "a product's public text", PRODUCT_CHECK),
+        d("not_content", "allergens may_contain image_url", PRODUCT_FIXED),
+        d(
+            "admin_review",
+            "packaging_stamp_url packaging_supervisor",
+            "the kashrut stamp on the package (MEH-4254): public only once the "
+            "admin approved it; the supervisor text refuses the word «כשר»",
+        ),
+    ),
+    "POST /producers/me/menu-import/publish": (
+        d(
+            "ai_text",
+            " ".join(f"products.{f}" for f in _PRODUCT_TEXT.split()),
+            "one AI call for the whole menu before the publish",
+            PRODUCT_CHECK,
+        ),
+        d(
+            "ai_text",
+            "products.section",
+            "a menu heading becomes a public product-group chip",
+            LIST_CHECK,
+        ),
+        # MEH-4554: a size name is public (the size picker); it joins the
+        # product names in the same one-call batch check.
+        d(
+            "ai_text",
+            "products.variants.name",
+            "size names ride in the product-name text of the batch check",
+            PRODUCT_CHECK,
+        ),
+        d(
+            "not_content",
+            "products.allergens products.may_contain products.image_url",
+            PRODUCT_FIXED,
+        ),
+        d(
+            "admin_review",
+            "products.packaging_stamp_url products.packaging_supervisor",
+            "the kashrut stamp on the package (MEH-4254): public only once the "
+            "admin approved it; the supervisor text refuses the word «כשר»",
+        ),
+    ),
+    "POST /producers/me/menu-import/read": (
+        d(
+            "ai_read",
+            "<file>",
+            "the AI reads a menu photo into rows the owner then publishes "
+            "through menu-import/publish",
+            MENU_READER,
+        ),
+    ),
+    # ── catalog sync (ADR-044) ──────────────────────────────────────────
+    "POST /producers/me/catalog-connections/sheet": (
+        d("not_content", "url", CITY_ETC),
+    ),
+    "POST /producers/me/catalog-connections/csv": (
+        d(
+            "admin_review",
+            "<file>",
+            "rows become draft products that an admin approves before they are "
+            "public; on an approved product only price and stock change, and a "
+            "rename is skipped (services/catalog_ingest.py)",
+        ),
+    ),
+    "PUT /products/{product_id}/variants": (
+        d("ai_text", "variants.name", "a size or flavour name, public", LIST_CHECK),
+    ),
+    "POST /producers/me/option-groups": (  # MEH-4572
+        d("ai_text", "name", "an add-on group name, public", LIST_CHECK),
+        d("ai_text", "options.name", "an add-on or removal name, public", LIST_CHECK),
+        d(
+            "not_content",
+            "options.size_prices",
+            "prices keyed by the dish's own size names",
+        ),
+    ),
+    "PUT /producers/me/option-groups/{group_id}": (  # MEH-4572
+        d("ai_text", "name", "an add-on group name, public", LIST_CHECK),
+        d("ai_text", "options.name", "an add-on or removal name, public", LIST_CHECK),
+        d(
+            "not_content",
+            "options.size_prices",
+            "prices keyed by the dish's own size names",
+        ),
+    ),
+    "PUT /producers/me/product-groups": (
+        d("ai_text", "groups.name", "a public chip on the business page", LIST_CHECK),
+        d("not_content", "groups.id", "the id of an existing group"),
+        # MEH-4572 chunk D: serving hours, HH:MM or a 422 (GroupHoursIn).
+        d(
+            "not_content",
+            "groups.hours.start groups.hours.end",
+            "HH:MM times, anything else is a 422",
+        ),
+    ),
+    "PUT /producers/me/rescue/typical-items": (
+        d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
+        d("not_content", "allergens", PRODUCT_FIXED),
+    ),
+    "PUT /producers/me/dismissed-hints": (
+        d(
+            "not_content",
+            "key",
+            "one key from a closed list (is_allowed_hint), anything else is a 422; never shown",
+        ),
+    ),
+    # MEH-4424: one more place her orders go. Seen only by the business, the
+    # person on it (who confirms it first) and the admin.
+    "POST /producers/me/order-destinations": (
+        d(
+            "not_content",
+            "address",
+            "a phone number or an email address, normalized or refused (canonical_address)",
+        ),
+        d(
+            "private",
+            "label",
+            "the business's own name for a destination, never public",
+        ),
+    ),
+    "PUT /producers/me/order-windows": (
+        d(
+            "not_content",
+            "windows.zone_name",
+            "points at a zone named on PUT /producers/me, where the name is checked",
+        ),
+    ),
+    # ── AI helpers: the owner asks, the AI suggests, her save is checked ─
+    "POST /producers/me/bio/generate": (
+        d(
+            "ai_read",
+            "area instagram sells special",
+            SUGGEST,
+            f"{_APPROVED_EDIT}.check_producer",
+        ),
+    ),
+    "POST /producers/me/product-description/suggest": (
+        d("ai_read", "description group name price_unit", SUGGEST, PRODUCT_CHECK),
+    ),
+    "POST /producers/me/page-fill/read": (
+        d("ai_read", "text", SUGGEST, PRODUCER_CHECK),
+    ),
+    "POST /producers/me/ai-fill/{form}": (d("ai_read", "text", SUGGEST, ITEM_CHECK),),
+    # MEH-4242 (train 1.5.35): photo readers that landed after the declarations.
+    "POST /producers/me/ai-fill-image": (d("ai_read", "<file>", SUGGEST, ITEM_CHECK),),
+    "POST /chat/owner/product-photo": (d("ai_read", "<file>", SUGGEST, PRODUCT_CHECK),),
+    "PUT /producers/me/video": (
+        d(
+            "admin_review",
+            "url",
+            "a video link waits for the admin before it shows (MEH-4251)",
+        ),
+    ),
+    "POST /chat/owner": (
+        d(
+            "private",
+            "messages.content section",
+            "the owner's conversation with her assistant",
+        ),
+    ),
+    "POST /chat": (
+        d("private", "messages.content", "a visitor's conversation with the site chat"),
+    ),
+    # MEH-4124: the pricing calculator's text box; nothing is stored or shown
+    # to anyone else, the reply goes back to the visitor who wrote it.
+    "POST /pricing/ai-fill": (
+        d(
+            "private",
+            "text",
+            "a visitor's costs for her own calculator, not stored",
+        ),
+    ),
+    "POST /pricing/ai-fill-image": (
+        d(
+            "private",
+            "<file>",
+            "a visitor's photo read to text for her calculator, not stored",
+        ),
+    ),
+    # ── events, workshops, recipes, group buys ──────────────────────────
+    "POST /events": (
+        d(
+            "ai_text",
+            "title description location city",
+            "an event's public text",
+            ITEM_CHECK,
+        ),
+        d("not_content", "category image_url registration_url", CITY_ETC),
+    ),
+    "PUT /events/{event_id}": (
+        d(
+            "ai_text",
+            "title description location city",
+            "an event's public text",
+            ITEM_CHECK,
+        ),
+        d("not_content", "category image_url registration_url", CITY_ETC),
+    ),
+    "POST /experiences/validate": (
+        d(
+            "ai_text",
+            "title description category city location_type",
+            "the AI verdict the form shows before submit",
+            EXPERIENCE_CHECK,
+        ),
+    ),
+    "POST /experiences": (
+        d(
+            "ai_text",
+            "title description address requirements recurring_schedule",
+            "a workshop's public text",
+            EXPERIENCE_CHECK,
+        ),
+        d("not_content", "category city image_url registration_url", CITY_ETC),
+    ),
+    "PUT /experiences/{experience_id}": (
+        d(
+            "ai_text",
+            "title description address requirements recurring_schedule",
+            "a workshop's public text",
+            EXPERIENCE_CHECK,
+        ),
+        d("not_content", "category city image_url registration_url", CITY_ETC),
+    ),
+    "POST /producers/me/recipes": (
+        d(
+            "ai_text",
+            "title description ingredients instructions",
+            "a recipe's public text",
+            RECIPE_CHECK,
+        ),
+        d("not_content", "image_url", "the image URL"),
+    ),
+    "PATCH /producers/me/recipes/{recipe_id}": (
+        d(
+            "ai_text",
+            "title description ingredients instructions",
+            "a recipe's public text",
+            RECIPE_CHECK,
+        ),
+        d("not_content", "image_url", "the image URL"),
+    ),
+    # MEH-4569: every business, approved or not (its posts go public at
+    # approval); FLAGGED sends no follower alert.
+    "POST /producers/me/posts": (
+        d(
+            "ai_text",
+            "body",
+            "an update on the business page",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+        d("not_content", "image_url", "the image URL"),
+    ),
+    "POST /group-buys": (
+        d(
+            "ai_text",
+            "title description product_name unit city fulfillment_note "
+            "pickup_note delivery_note",
+            "a group buy's public text",
+            ITEM_CHECK,
+        ),
+        d("not_content", "allergens", PRODUCT_FIXED),
+    ),
+    "PATCH /group-buys/{group_buy_id}/settings": (
+        d("not_content", "allergens", PRODUCT_FIXED),
+    ),
+    # ── reviews and reports ──────────────────────────────────────────────
+    "POST /producers/{producer_id}/reviews": (
+        d("ai_text", "body", "a review, public", REVIEW_CHECK),
+        d(
+            "not_content",
+            "photo_urls",
+            "URLs of the author's own uploads, each AI-checked by "
+            "POST /upload/review-photo (MEH-3034)",
+        ),
+    ),
+    "PUT /reviews/{review_id}/reply": (
+        d("ai_text", "reply", "the business's public reply", REPLY_CHECK),
+    ),
+    "POST /rescue/offers": (
+        d(
+            "ai_text",
+            "item_name item_description",
+            "a single item's name and text, public (MEH-4421)",
+            ITEM_CHECK,
+        ),
+        d(
+            "not_content",
+            "item_image_url",
+            "the item's image URL, the caller's own upload",
+        ),
+    ),
+    "POST /rescue/orders/{order_id}/review": (
+        d(
+            "private",
+            "comment contents_tags highlight_tags",
+            "pilot metrics only: no page prints a bag review (rescue_writes.py)",
+        ),
+        d("gap", "photo_url", IMAGES_GAP),
+    ),
+    "POST /producers/{producer_id}/report": (
+        d("admin_review", "reason", "a report reaches only the admin"),
+    ),
+    "POST /reports/{kind}/{item_id}": (
+        d("admin_review", "reason", "a report reaches only the admin"),
+    ),
+    "POST /reports/producer-info": (
+        d("admin_review", "message producer_slug", "a report reaches only the admin"),
+    ),
+    "POST /reports/review": (
+        d("admin_review", "details producer_slug", "a report reaches only the admin"),
+    ),
+    "POST /contact": (
+        d(
+            "admin_review",
+            "message name topic",
+            "the contact form reaches only the admin",
+        ),
+    ),
+    "POST /business-suggestions": (
+        d(
+            "admin_review",
+            "city company extra_links facebook instagram name reason suggester_name website",
+            "a suggestion reaches only the admin",
+        ),
+    ),
+    "POST /category-requests": (
+        d(
+            "admin_review",
+            "examples requested_name",
+            "a new category exists only after the admin adds it",
+        ),
+    ),
+    # ── accounts ────────────────────────────────────────────────────────
+    "POST /oauth/authorize/check": (d("not_content", _OAUTH_PARAMS, _OAUTH_WHY),),
+    "POST /oauth/authorize/approve": (d("not_content", _OAUTH_PARAMS, _OAUTH_WHY),),
+    "POST /oauth/authorize/deny": (d("not_content", _OAUTH_PARAMS, _OAUTH_WHY),),
+    "POST /auth/register": (
+        d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
+    ),
+    "POST /auth/apple": (d("not_content", "name", PERSON_NAME),),
+    "POST /auth/register/producer/oauth": (d("not_content", "name", PERSON_NAME),),
+    "POST /producer-access-request": (
+        d("admin_review", "name", "an access request reaches only the admin"),
+    ),
+    "PATCH /users/me": (
+        d("not_content", "name city", f"{PERSON_NAME}; {CITY_ETC}"),
+        d("gap", "avatar_url", IMAGES_GAP),
+    ),
+    "POST /events/{event_id}/registrations": (
+        d("private", "name", "a sign-up, seen only by the organiser"),
+    ),
+    "POST /experiences/{experience_id}/registrations": (
+        d("private", "name", "a sign-up, seen only by the organiser"),
+    ),
+    # ── orders ──────────────────────────────────────────────────────────
+    "POST /product-orders": (
+        d(
+            "private",
+            "customer_name delivery_address delivery_city delivery_zone_name "
+            "items.note note",
+            ORDER_NOTE,
+        ),
+        # MEH-4575: where the buyer came from; a value outside
+        # PRODUCT_ORDER_CHANNELS is dropped to None, never stored.
+        d("not_content", "channel", "one of a fixed set of values, else dropped"),
+    ),
+    # MEH-4390: a custom request. The text is seen only by the buyer and the
+    # business, like an order note; the photo is her own upload (is_own_upload).
+    "POST /product-orders/custom": (
+        d(
+            "private",
+            "customer_name delivery_address delivery_city text",
+            ORDER_NOTE,
+        ),
+        d(
+            "not_content",
+            "image_url",
+            "the buyer's own upload, private to the business",
+        ),
+    ),
+    "POST /product-orders/quote": (
+        d("private", "delivery_city items.note", ORDER_NOTE),
+    ),
+    "POST /producers/me/product-orders/manual": (
+        d(
+            "private",
+            "customer_name delivery_address delivery_city delivery_zone_name "
+            "free_items.name items.note note",
+            ORDER_NOTE,
+        ),
+        # MEH-4575: inherited from the buyer's body; an owner-added order
+        # stores no channel (product_order_create passes None).
+        d(
+            "not_content",
+            "channel",
+            "ignored on an owner-added order; a fixed set of values",
+        ),
+    ),
+    "POST /producers/me/product-orders/manual/quote": (
+        d("private", "delivery_city free_items.name items.note", ORDER_NOTE),
+    ),
+    "POST /producers/me/product-orders/{order_id}/cancel": (
+        d("private", "note", ORDER_NOTE),
+    ),
+    "POST /producers/me/product-orders/{order_id}/decline": (
+        d("private", "note", ORDER_NOTE),
+    ),
+    "POST /producers/me/product-orders/{order_id}/propose-change": (
+        d("private", "note", ORDER_NOTE),
+    ),
+    "POST /producers/me/product-orders/{order_id}/ready": (
+        d("private", "note", ORDER_NOTE),
+    ),
+    "PUT /producers/me/product-orders/customers/note": (
+        d("private", "note", "the business's own note on a customer"),
+    ),
+    "PUT /producers/me/product-orders/{order_id}/owner-note": (
+        d("private", "note", "the business's own note on an order"),
+    ),
+    # ── telemetry and lookups ────────────────────────────────────────────
+    "POST /cities/match": (
+        d("not_content", "names", "city names matched to the list"),
+    ),
+    "POST /producers/{producer_id}/view": (
+        d("not_content", "referrer", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/{producer_id}/whatsapp-click": (
+        d("not_content", "city", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/{producer_id}/contact-click": (
+        d("not_content", "method", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/search-impressions": (
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/{producer_id}/delivery-waitlist": (
+        d("not_content", "city", "a city from the list"),
+    ),
+    # ── uploads ─────────────────────────────────────────────────────────
+    "POST /upload/image": (d("gap", "<file>", IMAGES_GAP),),
+    "POST /upload/avatar": (d("gap", "<file>", IMAGES_GAP),),
+    "POST /upload/owner-photo": (d("gap", "<file>", IMAGES_GAP),),
+    "POST /upload/review-photo": (
+        d(
+            "ai_text",
+            "<file>",
+            "a review photo, public: the AI image check runs before it is kept "
+            "(MEH-3034)",
+            "app.services.review_photos.moderate_photo",
+        ),
+    ),
+    "POST /producers/me/testimonials": (
+        d(
+            "admin_review",
+            "<file>",
+            "MEH-4271: a praise screenshot shows nowhere until an admin approves "
+            "it in /admin/testimonials",
+        ),
+    ),
+    "POST /upload/kashrut-cert": (
+        d(
+            "admin_review",
+            "<file>",
+            "only the admin opens a certificate (signed proxy); MEH-4238 adds the "
+            "AI read",
+        ),
+    ),
+}
+
+# Known gaps, counted as Declared entries with check "gap". Only goes down.
+GAP_CEILING = 5

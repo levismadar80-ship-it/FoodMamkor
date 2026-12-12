@@ -235,6 +235,29 @@ describe("the business page cart (useOrderCart) takes the stash", () => {
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith("הפריטים מהפעם הקודמת לא זמינים כרגע"));
   });
 
+  it("MEH-4125 after «לשנות את ההזמנה»: each toast says the order was cancelled, never «מהפעם הקודמת»", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });
+    stashOrderAgain(SHOP, [breadLine, cheeseLine], "change");
+    const { result } = renderHook(() => useOrderCart(takes), { wrapper });
+    await waitFor(() => expect(result.current.count).toBe(3));
+    expect(toast.success).toHaveBeenCalledWith(he.order_again.change_added_all);
+    expect(he.order_again.change_added_all).toContain("ההזמנה בוטלה");
+  });
+
+  it("MEH-4125 after «לשנות את ההזמנה», some gone: the cancelled-order toast names what is not", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread] });
+    stashOrderAgain(SHOP, [breadLine, goneLine], "change");
+    renderHook(() => useOrderCart(takes), { wrapper });
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith("ההזמנה בוטלה. הוספנו לסל את מה שאפשר להזמין עכשיו. לא זמינים כרגע: עוגה"));
+  });
+
+  it("MEH-4125 after «לשנות את ההזמנה», nothing orderable: the cancelled-order toast", async () => {
+    menuRead.mockResolvedValue({ producer_id: SHOP, products: [] });
+    stashOrderAgain(SHOP, [breadLine], "change");
+    renderHook(() => useOrderCart(takes), { wrapper });
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith(he.order_again.change_none_available));
+  });
+
   it("the business stopped taking site orders: no menu read, the toast says so", async () => {
     stashOrderAgain(SHOP, [breadLine]);
     renderHook(() => useOrderCart({ id: SHOP, takes_site_orders: false }), { wrapper });

@@ -37,23 +37,23 @@
  */
 
 import { rescueBagsEnabled } from "@/lib/rescue";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
+import { Basket, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
-import NewToolPill from "@/components/producer/NewToolPill";
-import ToolGroupCard from "@/components/producer/ToolGroupCard";
+import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
 // «שיתוף» heading below already used this h2.
 const H2 = "font-headline-md text-lg font-bold text-text mb-4";
-const GRID = "grid grid-cols-1 md:grid-cols-3 gap-4";
-const CARD = "bg-surface border border-border rounded-lg p-5 hover:border-primary transition";
+// MEH-4467: a group is one card with a row per tool (Shopify / Airbnb
+// settings lists), not a tile per tool: at 390 the tab was 3,463px.
+const GROUP = "max-w-xl bg-surface border border-border rounded-lg divide-y divide-border overflow-hidden";
 
 // MEH-3753: the line on the «הזדמנויות» card, per producer status. Approved
 // has none; an unknown status has none rather than a guess.
@@ -72,8 +72,7 @@ export default function ProducerDashboardToolsPage() {
   const tFeat = useTranslations("business_features.items");
   const tNav = useTranslations("nav");
   // MEH-3669: «קבוצת רכישה» already lives here; reuse it (messages-hygiene-guard).
-  const tType = useTranslations("home.whats_on.type");
-  const tOffer = useTranslations("producer.offer");
+  const tPosts = useTranslations("producer.posts");
   const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState(null);
   // MEH-1777: a rejected fetch used to leave `data` null forever, and
@@ -153,9 +152,9 @@ export default function ProducerDashboardToolsPage() {
   // approval, rejected has to fix and resubmit, inactive is paused.
   const lockedKey = LOCKED_LINE_KEY[producer.status];
   const lockedLine = lockedKey && (
-    <p data-testid="tool-locked-line" className="text-xs font-medium text-warning-800 mt-1">
+    <span data-testid="tool-locked-line" className="block text-xs font-medium text-warning-800 mt-1">
       {t(lockedKey)}
-    </p>
+    </span>
   );
 
   return (
@@ -167,7 +166,7 @@ export default function ProducerDashboardToolsPage() {
       {/* MEH-3669: grouped by what the owner came to do (Shopify / Open Food
           Network pattern; research in the card). The four offer tiles are two
           cards now, «אירועים» and «הזדמנויות» — the split the bottom nav shows
-          customers. The hrefs stay written here so DashboardPlacementGuard
+          customers (MEH-4461 split «הזדמנויות» into its two tools). The hrefs stay written here so DashboardPlacementGuard
           still counts tab + row = 2 taps.
           Earlier: MEH-1102 removed the עריכת פרופיל card (duplicate of the
           עריכה tab); MEH-1357 the «הצגת העסק באתר» card (duplicate of the
@@ -175,7 +174,7 @@ export default function ProducerDashboardToolsPage() {
       <div data-testid="tools-grid">
         <section data-testid="tools-group-offer">
           <h2 className={H2}>{t("quick_links.groups.offer_heading")}</h2>
-          <div className={GRID}>
+          <div className={GROUP}>
             <ToolGroupCard
               testId="tool-group-events"
               Icon={CalendarPlus}
@@ -186,33 +185,51 @@ export default function ProducerDashboardToolsPage() {
                 { href: "/producer/dashboard/experiences", title: t("quick_links.manage_experiences.title"), sub: t("quick_links.manage_experiences.sub") },
               ]}
             />
-            {/* MEH-2649: bags are flag-gated — the route 404s while the pilot
-                is off, so the row would be a dead link. With bags off the
-                group holds one tool and the card links straight to it. */}
-            <ToolGroupCard
-              testId="tool-group-opportunities"
-              Icon={UsersThree}
-              title={tNav("opportunities")}
-              sub={rescueOn ? t("quick_links.groups.opportunities_sub") : tType("group_buy")}
-              items={[
-                { href: "/producer/dashboard/group-buys", title: t("quick_links.group_buys.title"), sub: t("quick_links.group_buys.sub") },
-                ...(rescueOn
-                  ? [{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]
-                  : []),
-              ]}
-              footer={lockedLine}
-            />
+            {/* MEH-4461 (Sapir 8/12): group buys and surprise bags each get a
+                tile of their own, one tap to the tool, as a product or an
+                event has its own place in Shopify / Eventbrite; what customers
+                bought through them is in «הזמנות». MEH-2649: bags are
+                flag-gated (the route 404s while the pilot is off), so their
+                tile is too. Copy: business_features (the /join tiles). */}
+            {/* MEH-4467: an organizer sells nothing (ADR-036), so neither
+                selling tile is offered to her. The server refuses her a group
+                buy (group_buys.py, MEH-2459); rescue has no such check yet
+                (MEH-4503 notes the gap), so this hide is UI only for bags. */}
+            {!isOrganizer && (
+              <ToolGroupCard
+                testId="tool-group-group-buys"
+                Icon={UsersThree}
+                title={tFeat("group_buys.tile_title")}
+                sub={tFeat("group_buys.tile_line")}
+                items={[{ href: "/producer/dashboard/group-buys", title: t("quick_links.group_buys.title"), sub: t("quick_links.group_buys.sub") }]}
+                footer={lockedLine}
+              />
+            )}
+            {rescueOn && !isOrganizer && (
+              <ToolGroupCard
+                testId="tool-group-rescue"
+                Icon={Basket}
+                title={tFeat("rescue_bags.tile_title")}
+                sub={tFeat("rescue_bags.tile_line")}
+                items={[{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]}
+                footer={lockedLine}
+              />
+            )}
             {/* MEH-3785: «הטבה» lived in עריכה › מוצרים ומחירים while every
                 other thing offered to customers is here (Shopify keeps
                 discounts apart from products). No lock line: the offer saves
                 on PUT /producers/me, open before approval like every edit
-                card. Never an organizer — she had no products group either. */}
+                card. Never an organizer — she had no products group either.
+                MEH-4569: the same page now carries the business's updates on
+                top, so the tile is «עדכונים והטבות». */}
             {!isOrganizer && (
-              <Link href="/producer/dashboard/offer" data-testid="tools-offer-tile" className={CARD}>
-                <Tag size={24} className="text-primary mb-2" aria-hidden="true" />
-                <p className="font-headline-md text-lg font-bold mb-1">{tOffer("card_title")}</p>
-                <p className="text-sm text-fg-muted">{tFeat("offer.label")}</p>
-              </Link>
+              <ToolRow
+                href="/producer/dashboard/offer"
+                testId="tools-offer-tile"
+                Icon={Tag}
+                title={tPosts("page_title")}
+                sub={tPosts("tile_sub")}
+              />
             )}
           </div>
         </section>
@@ -223,14 +240,17 @@ export default function ProducerDashboardToolsPage() {
         {approved && (
           <section data-testid="tools-group-reviews" className="mt-8">
             <h2 className={H2}>{t("quick_links.groups.reviews_heading")}</h2>
-            <div className={GRID}>
-              <Link href="/producer/dashboard/reviews" className={CARD}>
-                <Star size={24} className="text-primary mb-2" aria-hidden="true" />
-                <p className="font-headline-md text-lg font-bold mb-1">{t("quick_links.reviews.title")}<NewToolPill href="/producer/dashboard/reviews" /></p>
-                <p className="text-sm text-fg-muted">{t("quick_links.reviews.sub")}</p>
-              </Link>
+            <div className={GROUP}>
+              <ToolRow
+                href="/producer/dashboard/reviews"
+                Icon={Star}
+                title={t("quick_links.reviews.title")}
+                sub={t("quick_links.reviews.sub")}
+              />
             </div>
-            <RequestReviewCard />
+            <div className="max-w-xl">
+              <RequestReviewCard />
+            </div>
           </section>
         )}
         {/* MEH-3787: «שיתוף» is how a business brings customers in, not
@@ -241,29 +261,36 @@ export default function ProducerDashboardToolsPage() {
             group shows to every business; the share tile keeps its gate. */}
         <section data-testid="tools-group-reach" className="mt-8">
           <h2 className={H2}>{t("quick_links.groups.reach_heading")}</h2>
-          <div className={GRID}>
+          <div className={GROUP}>
             {approved && profile && profile.kind !== "organizer" && (
               /* MEH-3749: the QR card and «ערכת שיתוף» moved to a page of
                  their own (Sapir 23/11); this tile is its one entry. The line
                  is two existing tool names, so no new copy. */
-              <Link href="/producer/dashboard/share" data-testid="tools-share-tile" className={CARD}>
-                <ShareNetwork size={24} className="text-primary mb-2" aria-hidden="true" />
-                <p className="font-headline-md text-lg font-bold mb-1">{tShare("quiet_label")}</p>
-                <p className="text-sm text-fg-muted">{`${tFeat("qr_code.tile_title")} · ${tFeat("share_cards.tile_title")}`}</p>
-              </Link>
+              <ToolRow
+                href="/producer/dashboard/share"
+                testId="tools-share-tile"
+                Icon={ShareNetwork}
+                title={tShare("quiet_label")}
+                sub={`${tFeat("qr_code.tile_title")} · ${tFeat("share_cards.tile_title")}`}
+              />
             )}
             {/* MEH-590: producer recipes. MEH-3723: «הפרופיל בגוגל» moved to
                 the edit tab's hub (GoogleProfileHubTile). */}
-            <Link href="/producer/dashboard/recipes" className={CARD}>
-              <CookingPot size={24} className="text-primary mb-2" aria-hidden="true" />
-              <p className="font-headline-md text-lg font-bold mb-1">{t("quick_links.recipes.title")}<NewToolPill href="/producer/dashboard/recipes" /></p>
-              <p className="text-sm text-fg-muted">{t("quick_links.recipes.sub")}</p>
-            </Link>
+            <ToolRow
+              href="/producer/dashboard/recipes"
+              Icon={CookingPot}
+              title={t("quick_links.recipes.title")}
+              sub={t("quick_links.recipes.sub")}
+            />
           </div>
         </section>
         {/* MEH-3526: who handles the orders. One-time setup, so «כלים», last;
             the card hides itself while on-site ordering is off. */}
-        {!isOrganizer && <StaffCard />}
+        {!isOrganizer && (
+          <div className="max-w-xl">
+            <StaffCard />
+          </div>
+        )}
       </div>
       {/* 29/11/2026: the business guides in one place (Sapir chose this
           placement; Wolt / DoorDash / Airbnb keep a learning library beside

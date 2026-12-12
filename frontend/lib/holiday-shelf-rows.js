@@ -12,10 +12,15 @@
  * Related:  lib/home-categories.js (ids resolve by slug at runtime) ·
  *           backend/app/services/producer_listing.py `_token_search_filter`
  *           (?q= is an AND of single words, not a phrase).
- * History:  MEH-4051 (creation).
+ * History:  MEH-4051 (creation) · 05/12 (an injectable reader, so the
+ *           home page can read the same rows on the server).
  */
-import api from "@/lib/api";
 import { ProducersFeedSchema } from "@/lib/schemas";
+
+/** At most this many cards on the shelf; its link carries the rest. */
+export const HOLIDAY_SHELF_MAX = 5;
+/** The shelf shows nothing below this many (HomeSeasonalNow's SEASONAL_MIN_PRODUCERS). */
+const HOLIDAY_SHELF_MIN = 3;
 
 /**
  * How many free-text results to read before the phrase check. The free text
@@ -97,11 +102,25 @@ function parseFeed(data) {
   return parsed.success ? parsed.data : [];
 }
 
-/** @param {string} slug @returns {Promise<number | null>} */
-async function categoryIdFor(slug) {
+/**
+ * How the rows are read: the browser's `api` by default; the home page passes
+ * a server reader (lib/holiday-shelf-ssr.js) so the shelf is in the first HTML.
+ * @typedef {(path: string, params?: Record<string, any>) => Promise<unknown>} ShelfGet
+ */
+/** @type {ShelfGet} */
+const browserGet = async (path, params) => {
+  // Loaded on use, so the server module that imports this file
+  // (lib/holiday-shelf-ssr.js) does not carry axios into the page's bundle.
+  const { default: api } = await import("@/lib/api");
+  const r = await (params ? api.get(path, { params }) : api.get(path));
+  return r.data;
+};
+
+/** @param {string} slug @param {ShelfGet} get @returns {Promise<number | null>} */
+async function categoryIdFor(slug, get) {
   try {
-    const r = await api.get("/categories");
-    const id = (Array.isArray(r.data) ? r.data : []).find((c) => c?.slug === slug)?.id;
+    const data = await get("/categories");
+    const id = (Array.isArray(data) ? data : []).find((c) => c?.slug === slug)?.id;
     return id ?? null;
   } catch {
     return null;
@@ -109,24 +128,26 @@ async function categoryIdFor(slug) {
 }
 
 /**
+ * @param {ShelfGet} get
  * @param {Record<string, any>} params
  * @param {(row: any) => boolean} [keep] read on the RAW row: the parsed card
- *   row drops `description` (lib/schemas.js ProducerSchema), which is where a
+ *   row drops `description` (lib/schemas.js ProducerDetailSchema), which is where a
  *   business most often names what it sells.
  */
-async function fetchFeed(params, keep) {
-  const r = await api.get("/producers", { params });
-  const raw = Array.isArray(r.data) ? r.data : [];
+async function fetchFeed(get, params, keep) {
+  const data = await get("/producers", params);
+  const raw = Array.isArray(data) ? data : [];
   return parseFeed(keep ? raw.filter(keep) : raw);
 }
 
 /**
  * One half of the shelf failing leaves the other half on screen.
+ * @param {ShelfGet} get
  * @param {Record<string, any>} params @param {(row: any) => boolean} [keep]
  */
-async function fetchFeedOrEmpty(params, keep) {
+async function fetchFeedOrEmpty(get, params, keep) {
   try {
-    return await fetchFeed(params, keep);
+    return await fetchFeed(get, params, keep);
   } catch {
     return [];
   }
@@ -135,27 +156,47 @@ async function fetchFeedOrEmpty(params, keep) {
 /**
  * @param {{ categorySlug?: string, searchParams?: { q?: string } }} holiday
  * @param {number} max
- * @returns {Promise<{ rows: any[], href: string | null }>}
+ * @param {ShelfGet} [get] the reader; the browser's `api` when left out.
+ * @param {number} [minRows] side-line category members fill up to this many.
+ * @returns {Promise<{ rows: any[], href: string | null, categoryCount: number }>}
  */
-export async function loadHolidayShelfRows(holiday, max) {
+export async function loadHolidayShelfRows(holiday, max, get = browserGet, minRows = HOLIDAY_SHELF_MIN) {
   const q = holiday?.searchParams?.q;
   const slug = holiday?.categorySlug;
   if (!slug) {
     // A holiday with no category (pesach's «כשר לפסח») keeps its search.
-    if (!q) return { rows: [], href: null };
-    const rows = await fetchFeed({ q, limit: max });
-    return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}` };
+    if (!q) return { rows: [], href: null, categoryCount: 0 };
+    const rows = await fetchFeed(get, { q, limit: max });
+    return { rows: rows.slice(0, max), href: `/producers?q=${encodeURIComponent(q)}`, categoryCount: 0 };
   }
-  const id = await categoryIdFor(slug);
-  const inCategory = id === null ? [] : await fetchFeedOrEmpty({ category: id, limit: max });
-  let rows = inCategory.slice(0, max);
+  const id = await categoryIdFor(slug, get);
+  // MEH-3080 (11/12): a business tagged with the category only as a side
+  // line (Farmerim: ירקות, פירות, then שמנים) read as wrong under «שמן זית
+  // מהמסיק של השנה». The category's own businesses lead: it is their first,
+  // primary category (models.py orders `categories` by position), or their own
+  // text names the phrase, or the row does not say its categories. Then the
+  // free-text fill; side-line businesses come last, only to reach the minimum.
+  // Read on the RAW rows: parsing drops `description` (see fetchFeed).
+  const leadIds = new Set();
+  /** @param {any} p */
+  const markLead = (p) => {
+    const first = p?.categories?.[0]?.slug;
+    if (!first || first === slug || (q && namesPhrase(p, q))) leadIds.add(String(p?.id));
+    return true;
+  };
+  const inCategory = id === null ? [] : await fetchFeedOrEmpty(get, { category: id, limit: TEXT_CANDIDATES }, markLead);
+  const side = inCategory.filter((p) => !leadIds.has(String(p.id)));
+  let rows = inCategory.filter((p) => leadIds.has(String(p.id))).slice(0, max);
   if (rows.length < max && q) {
-    const seen = new Set(rows.map((p) => p.id));
-    const named = (await fetchFeedOrEmpty({ q, limit: TEXT_CANDIDATES }, (p) => namesPhrase(p, q))).filter(
+    const seen = new Set(inCategory.map((p) => p.id));
+    const named = (await fetchFeedOrEmpty(get, { q, limit: TEXT_CANDIDATES }, (p) => namesPhrase(p, q))).filter(
       (p) => !seen.has(p.id),
     );
     rows = [...rows, ...named].slice(0, max);
   }
+  if (rows.length < minRows) rows = [...rows, ...side.slice(0, minRows - rows.length)];
   const href = id !== null ? `/producers?category=${id}` : q ? `/producers?q=${encodeURIComponent(q)}` : null;
-  return { rows, href };
+  // MEH-4285: how many rows came from the category itself — the shelf links
+  // to the holiday page only when that page has enough to be indexed.
+  return { rows, href, categoryCount: inCategory.length };
 }

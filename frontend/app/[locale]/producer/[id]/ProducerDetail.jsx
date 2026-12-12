@@ -2,7 +2,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -17,7 +17,9 @@ import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useAuth } from "@/lib/auth-context";
+import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 import useOrderSheetOpen from "@/lib/use-order-sheet-open"; // MEH-4002
+import { useOwnerOrderMenu } from "@/lib/preview-mode"; // MEH-3746
 
 import ContactCard from "./components/ContactCard";
 import ContactSidebar from "./components/ContactSidebar";
@@ -31,7 +33,8 @@ import { useOrderCart } from "@/lib/use-order-cart";
 import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
 import { useStickyBar } from "./hooks/useStickyBar";
-import { buildShareUrl, categoryListingHref, getRenderableImages } from "./lib/producer-format";
+import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
+import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";
 import BackLink from "@/components/ui/BackLink";
@@ -62,9 +65,25 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * `initialActivities` and the public reads must not replace them — /events
  * leaves a draft's events out, so the refresh would empty the section.
  *
- * @param {{ initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean }} props
+ * `initialReviewExcerpt` (MEH-3950 · MEH-4143): the header's review quote,
+ * picked on the server ([slug]/page.js) so it is in the first frame. A string,
+ * null (no quote), or undefined (not read: ReviewExcerpt reads it).
+ *
+ * `initialReviewsPage` (MEH-4452): the same page 1 of the reviews, for the
+ * reviews list (rows + rating bars in the first frame); null → the list reads
+ * it in the browser, as before.
+ *
+ * `initialOtherBusinesses` (MEH-4452): the similar + nearby rows, read on the
+ * server so the band below the fine print is in the first frame; null → the
+ * browser reads them (useProducerData).
+ *
+ * `initialCategoryTotals` (MEH-4605): national business count per category
+ * id, read on the server ([slug]/page.js), so the category links name the
+ * category page when it exists; null → /producers?category=<id>.
+ *
+ * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -90,6 +109,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     params,
     fetchPath,
     initialProducer,
+    initialOtherBusinesses,
   });
   // MEH-3819: events, experiences and group buys, read together. The client
   // route (/producer/<id>, no server data) reads them alongside the producer
@@ -101,9 +121,6 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     initial: initialActivities,
   });
   const events = activities.events;
-  // MEH-1207: ProducerSections still registers its section elements here (its
-  // sectionRefs prop is unchanged); the anchor-nav addresses sections by id.
-  const sectionRefs = useRef({});
   // MEH-3819: the client route shows the loading line until its activities
   // answer, so the sections (and the inline contact card) mount one render
   // AFTER `producer` is set. Effects that look up DOM in the sections key on
@@ -114,8 +131,17 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // MEH-3216 stage 5b: the buyer's picks, shared by the product rows and the
   // order bar. Reads the menu only for a business that takes orders.
   const orderCart = useOrderCart(producer);
+  // MEH-3691 (04/12): the business's own account does not buy from itself
+  // (the order route answers 403), so on its own page it gets no «הוספה»,
+  // no order bar and no sheet, and a line to add an order in the dashboard.
+  // Her own order preview and «הוספת הזמנה» (MEH-3746 · MEH-4200) keep the
+  // cart: there the sheet quotes and sends on her own routes, not the buy route.
+  const isOwner = ownsBusiness(user, producer?.id);
+  const ownerOrderMenu = useOwnerOrderMenu();
+  const noCart = isOwner && !ownerOrderMenu;
+  const cartCount = noCart ? 0 : orderCart.count;
   // MEH-4002: shuts when the cart empties («−» on the last line in the sheet).
-  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(orderCart.count);
+  const [orderSheetOpen, setOrderSheetOpen] = useOrderSheetOpen(cartCount);
 
   // MEH-1693: the post-save AlertPrefsPanel is owned HERE, not by either heart.
   // The page has two hearts on different surfaces — the hero overlay circle
@@ -188,6 +214,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const images = getRenderableImages(producer.images);
   const hasImages = images.length > 0;
   const primaryCategory = producer.categories?.[0];
+  // MEH-4605: one target for the breadcrumb crumb and the header meta line.
+  const primaryCategoryHref = primaryCategory
+    ? categoryHref(primaryCategory, initialCategoryTotals?.[String(primaryCategory.id)])
+    : null;
 
   // MEH-2593: ImageGallery's phone hero bleeds out of this px-4 with a
   // matching -mx-4 — change the two together. MEH-2592: so does the
@@ -197,7 +227,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       key="page"
       // MEH-3216 stage 5b: room under the last row for the order bar, which
       // shows on every width (the contact bar is phone-only and IO-driven).
-      className={`max-w-6xl mx-auto px-4 pt-6 ${orderCart.count > 0 ? "pb-24" : "pb-6"}`}
+      className={`max-w-6xl mx-auto px-4 pt-6 ${cartCount > 0 ? "pb-24" : "pb-6"}`}
       data-testid="producer-detail-root"
     >
       {/* MEH-1209: owner-only edit entry — renders above the h1 (which lives in
@@ -222,11 +252,14 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <Breadcrumb
           // MEH-3836: room at the line's end for «חזרה למפה», always, so a
           // long name never runs under it and the link never re-wraps the line.
-          className="hidden lg:block lg:pe-40"
+          // Desktop-only is the component's own rule; the phone's «→ חזרה» is
+          // the line above (it knows about ?from=map), so not the component's.
+          className="lg:pe-40"
+          phoneBack={false}
           items={[
             { href: "/", label: t("producer.detail.breadcrumb_home") },
             ...(primaryCategory
-              ? [{ href: categoryListingHref(primaryCategory.id), label: categoryLabel(t, primaryCategory) }]
+              ? [{ href: primaryCategoryHref, label: categoryLabel(t, primaryCategory) }]
               : []),
             { label: producer.name },
           ]}
@@ -251,7 +284,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           target of the edit tab's view-link) + an owner-only pencil row below
           it (→ #images card). Non-owners get an empty zero-height flex div —
           no reserved space, no CLS. */}
-      <div id="section-images" className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24">
+      <div id="section-images" className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
         {/* MEH-1843: verificationDocType + verifiedAt feed the masthead seal's
             popover body, which must read word-for-word the same as BadgeRow's
             hero chip popover — both render on this page. Without them the
@@ -267,6 +300,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           verifiedAt={producer.verified_at}
           shareUrl={shareUrl}
           onFavorited={openAlerts}
+          video={producer.video} // MEH-339
           updatesButton={
             <ProducerUpdatesButton
               variant="gallery"
@@ -291,11 +325,13 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           (IntersectionObserver, aria-current), reduced motion jumps instantly,
           and a fifth pill reaches the location section. Gates live in
           lib/section-nav.js and are asserted against the real
-          ProducerSections render in SectionAnchorNav.test.jsx. */}
+          ProducerSections render in SectionAnchorNav.test.jsx.
+          MEH-4547 (Sapir 10/12): on desktop too, as Airbnb and Booking do;
+          69-viewport-parity.spec.ts fails when one width loses it again. */}
       <SectionAnchorNav
         items={getSectionNavItems(producer, t)}
         ariaLabel={t("producer.detail.aria.tab_nav")}
-        className="md:hidden -mx-4 px-4 mt-6"
+        className="-mx-4 px-4 mt-6 md:mx-0 md:px-0"
       />
 
       {/* Two-column layout: main + sticky contact sidebar */}
@@ -306,6 +342,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             producer={producer}
             isVacation={isVacation}
             primaryCategory={primaryCategory}
+            primaryCategoryHref={primaryCategoryHref}
             hasImages={hasImages}
             shareUrl={shareUrl}
             alertsOpen={alertsOpen}
@@ -314,6 +351,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             panelKey={panelKey}
             onUpdatesChanged={remountPanel}
             updatesSignal={updatesSignal}
+            initialReviewExcerpt={initialReviewExcerpt}
           />
           {/* MEH-1691: the weekly order-acceptance strip that used to render
               here was removed — the order window is stated exactly once, as the
@@ -350,10 +388,11 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             experiences={activities.experiences}
             groupBuys={activities.groupBuys}
             recipes={activities.recipes}
-            sectionRefs={sectionRefs}
-            isOwner={user?.producer_id === producer.id}
+            isOwner={isOwner}
             onReviewsTotalChange={setReviewsCount}
-            orderCart={orderCart}
+            initialReviewsPage={initialReviewsPage}
+            orderCart={noCart ? null : orderCart}
+            ownerTakesOrders={noCart && Boolean(orderCart.menu)}
           />
         </div>
 
@@ -373,7 +412,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       {/* StickyContactBar — mobile only, IO-driven. MEH-3216 stage 5b: once
           the buyer picked a product, the order bar takes its place and keeps
           the contact button beside it as a round icon. */}
-      {orderCart.count > 0 ? (
+      {cartCount > 0 ? (
         <OrderBar
           producer={producer}
           count={orderCart.count}
@@ -387,7 +426,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           isBarVisible={isBarVisible}
         />
       )}
-      {orderSheetOpen && orderCart.menu && orderCart.count > 0 && (
+      {orderSheetOpen && orderCart.menu && cartCount > 0 && (
         <OrderSheet
           producer={producer}
           menu={orderCart.menu}

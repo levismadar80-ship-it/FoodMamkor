@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.models import Producer, User
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
 
 # MEH-1242 established SITE_DOMAIN as the SINGLE canonical site-domain
 # constant. Imported rather than re-declared — a second literal here is
@@ -141,7 +142,7 @@ _SUBJECT_BY_MARK: dict[int, str] = {
 _BODY = """\
 {greeting}
 
-קיבלנו את ההרשמה — תודה! כדי שנוכל לבדוק ולאשר את העסק, נשאר להשלים:
+קיבלנו את ההרשמה — תודה. כדי שנוכל לבדוק ולאשר את העסק, נשאר להשלים:
 
 {missing_items}
 
@@ -154,16 +155,16 @@ _BODY = """\
 """
 
 _MISSING_ITEM_PHOTO = (
-    "📷 תמונה אחת של העסק או המוצרים — זה הדבר הראשון שלקוחות רואים, "
+    "• תמונה אחת של העסק או המוצרים — זה הדבר הראשון שלקוחות רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
 _MISSING_ITEM_PHONE = (
-    "✅ אימות מספר הוואטסאפ — קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
+    "• אימות מספר הוואטסאפ — קוד קצר שמגיע בוואטסאפ, מאשרים אותו בלוח הבקרה."
 )
 # MEH-2100: the one addition to MEH-1818's locked copy, approved by Sapir as
 # part of that batch. Verbatim from the ticket.
 _MISSING_ITEM_PRODUCT = (
-    "🛒 מוצר ראשון בקטלוג — עמוד העסק מציג את המוצרים שלכם, "
+    "• מוצר ראשון בקטלוג — עמוד העסק מציג את המוצרים שלכם, "
     "ובלי מוצר אחד לפחות אין ללקוחות מה לראות."
 )
 
@@ -208,14 +209,14 @@ _MISSING_ITEM_PRODUCT = (
 # name an item the same way, and adds why it matters — the shape of the three
 # lines Sapir approved above.
 _MISSING_ITEM_LOCATION = (
-    "📍 מיקום או אזורי משלוח — בוחרים כתובת מתוך ההצעות או מסמנים לאן "
+    "• מיקום או אזורי משלוח — בוחרים כתובת מתוך ההצעות או מסמנים לאן "
     "אתם שולחים, וכך לקוחות מוצאים אתכם במפה ובחיפוש לפי עיר."
 )
 _MISSING_ITEM_DESCRIPTION = (
-    "✍️ כמה מילים על השוק או האירועים — זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
+    "• כמה מילים על השוק או האירועים — זה מה שמבקרים קוראים בעמוד שלכם לפני שהם מגיעים."
 )
 _MISSING_ITEM_UPCOMING_EVENT = (
-    "📅 אירוע קרוב אחד לפחות — העמוד שלכם מציג את האירועים הקרובים, "
+    "• אירוע קרוב אחד לפחות — העמוד שלכם מציג את האירועים הקרובים, "
     "ובלי אירוע אין למבקרים לאן להגיע."
 )
 
@@ -225,7 +226,7 @@ _MISSING_ITEM_UPCOMING_EVENT = (
 # voice as the locked originals, with «העמוד» / «השוק או האירועים» for
 # «העסק» / «העסק או המוצרים». The day-7 subject is already neutral.
 _MISSING_ITEM_PHOTO_ORGANIZER = (
-    "📷 תמונה אחת של השוק או האירועים — זה הדבר הראשון שמבקרים רואים, "
+    "• תמונה אחת של השוק או האירועים — זה הדבר הראשון שמבקרים רואים, "
     "ובלעדיה לא נוכל לאשר."
 )
 _SUBJECT_ORGANIZER = "עוד צעד קטן — והעמוד שלכם עובר לבדיקה"
@@ -463,6 +464,10 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
     counts = {"sent": 0, "stamped_nothing_missing": 0}
     now = datetime.now(timezone.utc)
     cutoff = now - _NUDGE_AFTER
+    # Notifications audit 10/12: no reminder on Shabbat or a festival. The
+    # marks are «due at least N days», so the next weekday's run sends it.
+    if prefs.rest_day_today():
+        return counts
 
     # The SQL filter is deliberately COARSE and `_due_mark` is precise. Encoding
     # `sent_at < created_at + N days` in SQL would need dialect-specific
@@ -492,6 +497,10 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
         try:
             mark = _due_mark(p, now)
             if mark is None:
+                continue
+            # Stopped «tips», or another reminder already went out today:
+            # left unstamped, so a later run (or nothing, if stopped) decides.
+            if prefs.send_block_reason(p, prefs.TIPS, now) is not None:
                 continue
 
             items = _missing_items(p)
@@ -523,12 +532,14 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 mark,
                 organizer=p.kind == "organizer",  # type: ignore[arg-type]
             )
+            stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
             # MEH-2952: a test business / test owner → dropped and logged.
             send_email(
                 user.email,  # type: ignore[arg-type]
                 subject,
-                body,
+                f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(p.is_test or user.is_test),
+                headers=stop_headers,
                 kind="pending_nudge",
             )
             p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]

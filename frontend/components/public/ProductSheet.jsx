@@ -13,6 +13,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import ProductFacts from "@/components/public/ProductFacts";
+import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import Link from "@/components/ui/Link"; // MEH-3977
 import { producerPath } from "@/lib/producer-path"; // MEH-3977
 import ShareButton from "@/components/ShareButton";
@@ -20,7 +21,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
-import ProductVariantsBlock from "@/components/public/ProductVariantsBlock";  // MEH-3617
+import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import {
   formatPriceRange,
@@ -37,6 +38,8 @@ import {
 } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
@@ -160,6 +163,12 @@ export default function ProductSheet({
   // when the business takes orders; null otherwise. Only read by the variants
   // block — a product with two or more variants is added from here.
   order = null,
+  // Stable frame while paging: true when ANY product in the list the
+  // sheet pages through has a photo. Then every product, photo or not, gets the
+  // same 4:3 frame, so paging never resizes the picture (Instagram crops every
+  // carousel slide to one ratio; Shopify Dawn uses one media ratio).
+  // False (or a single product) keeps MEH-1901's short no-photo band.
+  listHasPhoto = false,
 }) {
   const t = useTranslations();
   // MEH-1524: the source line is defined once, under whatsapp.question_chips,
@@ -312,6 +321,9 @@ export default function ProductSheet({
   // it here would call it conditionally — react-hooks/rules-of-hooks.)
   const imgError = failedSrc !== null && failedSrc === img;
   const hasPhoto = Boolean(img) && !imgError;
+  // Stable frame while paging: the full 4:3 frame for a photo, and for a
+  // no-photo product too while paging through a list that has photos.
+  const fullFrame = hasPhoto || (canPage && listHasPhoto);
 
   // MEH-2045: WHERE the chevrons sit vertically depends on which image fork is
   // rendered, and this is a measured fix, not a preference.
@@ -328,7 +340,7 @@ export default function ProductSheet({
   //
   // The band's own height is untouched — collapsing it is a deliberate
   // MEH-1901 decision with before/after captures behind it.
-  const chevronY = hasPhoto ? "top-1/2 -translate-y-1/2" : "bottom-2";
+  const chevronY = fullFrame ? "top-1/2 -translate-y-1/2" : "bottom-2";
 
   const dietKeys = productDietKeys(product);
   // MEH-1305 F, verbatim: a numeric price goes through the canonical
@@ -405,7 +417,7 @@ export default function ProductSheet({
   return (
     <div
       className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 md:items-center"
-      onClick={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
     >
@@ -415,8 +427,14 @@ export default function ProductSheet({
         aria-modal="true"
         aria-label={product.name}
         data-testid="product-sheet"
-        onClick={(e) => e.stopPropagation()}
-        className="vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl"
+        // Stable frame while paging: a sheet that pages has ONE height, its
+        // 85vh cap, so a short description no longer shrinks it. The panel
+        // sits on the bottom edge on a phone, so every height change used to
+        // move its top, and the photo with it. A single product keeps the
+        // content-sized sheet.
+        className={`vv-pin relative flex w-full max-h-[85vh] flex-col rounded-t-2xl bg-surface shadow-xl md:max-w-md md:rounded-2xl ${
+          canPage ? "h-[85vh]" : ""
+        }`}
       >
         <IconButton
           ref={closeRef}
@@ -462,7 +480,7 @@ export default function ProductSheet({
               ~60% of the panel. It collapses to a short band instead. */}
           <div
             className={`relative w-full overflow-hidden rounded-t-2xl bg-background ${
-              hasPhoto ? "aspect-[4/3]" : "h-28"
+              fullFrame ? "aspect-[4/3]" : "h-28"
             }`}
             onTouchStart={canPage ? onTouchStart : undefined}
             onTouchEnd={canPage ? onTouchEnd : undefined}
@@ -512,7 +530,7 @@ export default function ProductSheet({
             {canPage && (
               <>
                 {canPrev && (
-                  <button
+                  <Pressable
                     ref={prevRef}
                     type="button"
                     onClick={onPrev}
@@ -524,11 +542,11 @@ export default function ProductSheet({
                     className={`absolute z-10 start-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
                     <PrevIcon size={20} weight="bold" aria-hidden="true" />
-                  </button>
+                  </Pressable>
                 )}
 
                 {canNext && (
-                  <button
+                  <Pressable
                     ref={nextRef}
                     type="button"
                     onClick={onNext}
@@ -540,7 +558,7 @@ export default function ProductSheet({
                     className={`absolute z-10 end-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
                     <NextIcon size={20} weight="bold" aria-hidden="true" />
-                  </button>
+                  </Pressable>
                 )}
 
                 {/* Centred with inset-x-0 + mx-auto + w-fit rather than the
@@ -625,6 +643,9 @@ export default function ProductSheet({
               </p>
             )}
 
+            {/* MEH-4254: the package's own stamp, quoted — never «כשר». */}
+            <ProductStampLine product={product} variant="sheet" />
+
             {/* MEH-2662 · MEH-3450: what the owner declared about the food. */}
             {/* key: a row opened on one product must not stay open on the next (paging keeps the sheet mounted). */}
             <ProductFacts key={product.id} product={product} />
@@ -639,7 +660,7 @@ export default function ProductSheet({
                 {freeTextPrice}
               </p>
             )}
-            <ProductVariantsBlock
+            <ProductOrderBlock
               product={product}
               orderable={order?.orderable ?? null}
               picks={order?.picks}
@@ -690,17 +711,16 @@ export default function ProductSheet({
             </a>
 
             {showSecondaryWa && (
-              <a
+              <ExternalLink
                 href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
                 className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}
-              </a>
+              </ExternalLink>
             )}
           </div>
         )}

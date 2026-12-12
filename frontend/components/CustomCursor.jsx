@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useHydrated, useMediaQuery } from "@/lib/use-client-store";
 
 /** Elements that scale the cursor up. Single source for both the
  *  mousemove path and the MEH-1575 liveness re-check. */
@@ -12,9 +13,14 @@ const HOVERABLE_SELECTOR =
  *  reset inside the 150ms bar; the timer only exists while scaled. */
 const LIVENESS_POLL_MS = 100;
 
+/** Small delight 11 (MEH-4419): inside this the dot stays small, so the
+ *  header logo's hover glow is not covered by a scaled-up dot. */
+const PLAIN_SELECTOR = "[data-cursor-plain]";
+
 /** True when `el` is (or sits inside) something the cursor scales up for. */
 function isHoverable(el) {
-  return Boolean(el && el.closest && el.closest(HOVERABLE_SELECTOR));
+  if (!el || !el.closest) return false;
+  return Boolean(el.closest(HOVERABLE_SELECTOR)) && !el.closest(PLAIN_SELECTOR);
 }
 
 /**
@@ -33,30 +39,21 @@ function isHoverable(el) {
  * at scale(3); a liveness poll (active only while scaled) now resolves it.
  */
 export default function CustomCursor() {
-  const [enabled, setEnabled] = useState(false);
+  // MEH-4467: media queries as stores (false on the server and while
+  // hydrating), not read once in an effect that sets state. Now also follows
+  // a window resized across the 768px line.
+  const noHover = useMediaQuery("(hover: none)") === true;
+  const isSmall = useMediaQuery("(max-width: 768px)") === true;
+  const reduce = useMediaQuery("(prefers-reduced-motion: reduce)") === true;
+  const hydrated = useHydrated();
+  const enabled =
+    hydrated && !noHover && !isSmall && !reduce && !("ontouchstart" in window) && !(navigator.maxTouchPoints > 0);
   const [pos, setPos] = useState({ x: -100, y: -100 });
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(false);
   // Latest pointer position, readable from the poll without re-arming it
   // on every mousemove (`pos` state would restart the interval each frame).
   const posRef = useRef({ x: -100, y: -100 });
-
-  // Decide once on mount whether to enable at all.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isTouch =
-      window.matchMedia("(hover: none)").matches ||
-      "ontouchstart" in window ||
-      navigator.maxTouchPoints > 0;
-    const isSmall = window.matchMedia("(max-width: 768px)").matches;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (isTouch || isSmall || reduce) {
-      setEnabled(false);
-      return;
-    }
-    setEnabled(true);
-  }, []);
 
   useEffect(() => {
     if (!enabled) return;

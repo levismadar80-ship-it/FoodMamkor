@@ -2,14 +2,14 @@
 Module:   constants
 Purpose:  Shared cross-cutting constants used by multiple services / routers.
           Single source of truth for category-name lists and format regexes
-          that the frontend mirrors via static JS constants (no public
-          /constants endpoint — drift caught by tests/test_producers.py).
+          that the frontend reads from frontend/lib/server-constants.json,
+          generated from here by scripts/shared_constants.py.
 Touches:  none (pure data, no IO).
 Does NOT: hold env vars (those live in app/config.py) or category IDs
           (LICENSE_REQUIRED_CATEGORIES is by NAME — IDs depend on seed
           ordering and would silently drift if the seed reorders).
 Related:  app/services/license_validation.py:ensure_license_for_categories
-          (consumer), frontend/lib/license-required-categories.js (mirror).
+          (consumer), frontend/lib/license-required-categories.js (reads the generated copy).
 History:  MEH-530 (creation, 2026-05-15) — producer license-required
           categories + license format regex.
 """
@@ -102,7 +102,12 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #   v3 ("2026-11-v3") — MEH-3026: section 2 no longer says the business holds
 #      every required licence; it says the business is responsible for finding
 #      out what it needs, and that a business without «מאומת» was not checked.
-TERMS_VERSION: str = "2026-11-v3"
+#   v4 ("2026-12-v4") — MEH-4432: section 4 adds that a business which sends
+#      its orders to extra addresses answers for who receives them and how
+#      the customer details are kept there (MEH-4424).
+#   v5 ("2026-12-v5") — MEH-4437: sections 12–14 on orders, group buys and
+#      registrations, reviews, and ordering through an AI assistant.
+TERMS_VERSION: str = "2026-12-v5"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי
@@ -116,13 +121,9 @@ TERMS_VERSION: str = "2026-11-v3"
 # copy lived in frontend/lib/farmer-declaration.js, which registration and the
 # owner-claim page both import.
 #
-# Two owners for one fact is the smell workflow.md names, so the two are held
-# equal mechanically rather than by this comment:
-# tests/test_producer_owner_invite.py::TestFarmerCategoriesAreOneFact re-derives
-# the frontend list from its own file and asserts equality — the same shape as
-# test_meh2496's TTL guard. This module is the SoT; the JS file is the mirror,
-# which is exactly the arrangement this file's docstring already describes for
-# LICENSE_REQUIRED_CATEGORIES.
+# This module is the one owner: the frontend reads this list (and
+# LICENSE_REQUIRED_CATEGORIES) from frontend/lib/server-constants.json, which
+# scripts/shared_constants.py generates from here (03/12/2026).
 #
 # DO NOT add a category here without the same regulatory thought the license
 #        list demands — the grower line is a binding declaration about who
@@ -163,6 +164,43 @@ REFERRAL_SOURCE_KEYS: tuple[str, ...] = (
     "direct_outreach",
     "other",
     "prefer_not_to_say",
+)
+
+
+# The channels a business may pick as its main contact button
+# (producers.primary_contact_method, MEH-17 / MEH-296). The ORDER is the
+# fallback order of the button: when the chosen channel has no data, the first
+# channel in this order that has data is used (frontend/lib/contact-method.js
+# getResolvedMethod, services/chat_business_extras.py contact_channel). The
+# frontend reads this tuple from frontend/lib/server-constants.json (03/12/2026).
+# DO NOT add a channel here without its href in contact-method.js contactHref
+#        and its label under contact_cta.<key> in messages/{he,en}.json.
+CONTACT_METHODS: tuple[str, ...] = (
+    "whatsapp",
+    "phone",
+    "website",
+    "email",
+    "instagram",
+    "facebook",
+    "external_order",
+    "reservation",  # MEH-4564
+)
+
+
+# MEH-4478 (Sapir 10/12): what a visitor finds at a place of the business, as
+# Google Business Profile lists place attributes. A closed list, in display
+# order; the owner ticks them per location (producer_locations.place_features).
+# The frontend reads it from frontend/lib/server-constants.json; each key's
+# label is place_features.<key> in messages/{he,en}.json.
+PLACE_FEATURES: tuple[str, ...] = (
+    "dine_in",
+    "takeaway",
+    "outdoor_seating",
+    "kid_friendly",
+    "dogs_allowed",
+    "accessible_entrance",
+    "accessible_parking",
+    "accessible_restroom",
 )
 
 

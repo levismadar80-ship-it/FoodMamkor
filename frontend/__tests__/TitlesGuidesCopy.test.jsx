@@ -47,7 +47,8 @@ import ContactClient from "@/app/[locale]/contact/ContactClient";
 import GuidesIndex from "@/app/[locale]/about/for-businesses/guides/page";
 
 const classes = (el) => (el?.getAttribute("class") || "").split(/\s+/);
-const STANDARD_H1 = ["font-headline-lg", "text-primary-dark", "text-[clamp(28px,6vw,44px)]", "leading-[1.15]", "font-black", "text-start"];
+// MEH-4470: the standard title is PageTitle kind="page" tone="primary".
+const STANDARD_H1 = ["font-headline-lg", "text-headline-lg", "text-primary-dark", "font-black", "text-start"];
 
 function inIntl(node) {
   return render(<NextIntlClientProvider locale="he" messages={he}>{node}</NextIntlClientProvider>);
@@ -78,6 +79,7 @@ describe("/about/for-businesses/guides (FinalGuides)", () => {
     }
     const end = container.querySelector("footer");
     expect(classes(end)).toEqual(expect.arrayContaining(["rounded-lg", "bg-background-alt", "p-5"]));
+    expect(classes(container.querySelector("section"))).not.toContain("min-h-svh");
     expect(classes(container.querySelector("section"))).not.toContain("min-h-screen");
   });
 });

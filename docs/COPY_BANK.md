@@ -20,12 +20,12 @@
 ### Subtitle — Homepage hero
 | Field | Value |
 |---|---|
-| **Current** | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` |
-| **Previous** | `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
+| **Current** | `ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים` (en: `From the farm, the bakery and the kitchens near you.`, MEH-3080, decided by the owner 11/12) |
+| **Previous** | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` (MEH-2842; «בדקנו» read as an overclaim, MEH-1692) · `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
 | **i18n key** | `home.hero.subtitle` |
 | **Status** | ✅ (MEH-620, PR #690; value corrected per MEH-1308, PR #1904; `אלייך` → `הביתה` in MEH-2661; `הביתה` → `אליכם` in MEH-2842) |
 | **Why** | MEH-522 ideation winner (variant κ). H1 asks "לא ידעת איפה" → Sub answers "אנחנו כבר בדקנו". Closes the arc; uses "כבר" work-already-done signal. **08/11 (MEH-2842):** MEH-2661's `הביתה` reads oddly — Sapir rejected it and approved `אליכם` / `בשבילכם` verbatim. Neutral plural per ADR-014, and it keeps the κ arc intact. |
-| **MEH** | MEH-620 (refs MEH-522) · MEH-2661 · MEH-2842 |
+| **MEH** | MEH-620 (refs MEH-522) · MEH-2661 · MEH-2842 · MEH-3080 |
 
 ### Subtitle — Friday variant
 | Field | Value |
@@ -46,10 +46,10 @@
 ### Near me CTA button
 | Field | Value |
 |---|---|
-| **Current** | `קרוב אלי` |
-| **i18n key** | `home.hero.near_me` |
-| **Status** | ✅ (MEH-41) |
-| **Why** | Short, location-action verb. Mirrors the "קרוב אלייך" theme of the H1. |
+| **Current** | `קרוב אליי` |
+| **i18n key** | `home.location.near_me` |
+| **Status** | ✅ (MEH-41; MEH-3080 moved it from the hero to the one location row above the businesses list, HomeLocationControl.jsx) |
+| **Why** | Short, location-action verb. |
 | **MEH** | MEH-41 (location feature) |
 
 ### Header banner CTA
@@ -143,7 +143,7 @@
 ### Nav trust strip — homepage (collapsing)
 | Field | Value |
 |---|---|
-| **Current** | `היכרות אישית עם כל בית עסק` — was `שיחה אישית עם כל בית עסק` until 24.10 (MEH-2305: Sapir does not commit to a call with every business; the admin checklist calls only on doubt) |
+| **Current** | 🗑️ REMOVED 05/12/2026 (MEH-4321: Sapir, «אין כבר היכרות אישית עם כל בית עסק»; the strip, its gate and the key are gone from Header.jsx and he/en). Was `היכרות אישית עם כל בית עסק`, and `שיחה אישית עם כל בית עסק` until 24.10 (MEH-2305: Sapir does not commit to a call with every business; the admin checklist calls only on doubt) |
 | **Previous** | `כל בית עסק עובר אישור אישי` (placeholder shipped in #1262) |
 | **i18n key** | `nav.trust_strip` |
 | **Status** | ⏳ (PR for this copy lock; supersedes the #1262 placeholder) |
@@ -363,8 +363,8 @@
 ### Welcome email — Consumer
 | Field | Value |
 |---|---|
-| **Subject** | `ברוכה הבאה למהמקור 🌿` |
-| **Body** | `שלום {name},\n\nברוכה הבאה למהמקור! 🌿\nעכשיו את יכולה לגלות בתי עסק מקומיים, כולם במקום אחד —\nכל האוכל האמיתי, במקום אחד.` |
+| **Subject** | `ברוכים הבאים למהמקור` |
+| **Body** | `שלום {name},\n\nברוכה הבאה למהמקור\nעכשיו את יכולה לגלות בתי עסק מקומיים, כולם במקום אחד —\nכל האוכל האמיתי, במקום אחד.` |
 | **Location** | `backend/app/services/auth_emails.py:send_welcome_email()` |
 | **Status** | ✅ (MEH-287) |
 | **MEH** | MEH-287 |
@@ -372,7 +372,7 @@
 ### Welcome email — Producer
 | Field | Value |
 |---|---|
-| **Subject** | `ברוכה הבאה למהמקור 🌿` |
+| **Subject** | `ברוכים הבאים למהמקור` |
 | **Key line** | `העסק שלך ממתין כרגע לאישור אדמין` |
 | **Location** | `backend/app/services/auth_emails.py:send_welcome_email()` |
 | **Status** | ✅ (MEH-287) |
@@ -381,7 +381,7 @@
 ### Welcome WhatsApp — Producer (direct API)
 | Field | Value |
 |---|---|
-| **Message** | `ברוכה הבאה למהמקור! 🌿\nהעסק '{name}' נרשם בהצלחה.\nהשלימי את הפרופיל כדי שלקוחות יוכלו למצוא אותך:\n{frontend_url}/producer/dashboard` |
+| **Message** | `ברוכה הבאה למהמקור\nהעסק '{name}' נרשם בהצלחה.\nהשלימי את הפרופיל כדי שלקוחות יוכלו למצוא אותך:\n{frontend_url}/producer/dashboard` |
 | **Template (Meta)** | `producer_welcome_v1` (4 approved utility templates — see MEH-508 HANDOFF) |
 | **Location** | `backend/app/services/auth_notifications.py:notify_producer_registered()` |
 | **Status** | ✅ (MEH-287 + MEH-508) |
@@ -480,6 +480,7 @@
 
 | Date | MEH | Changed | Before | After | Why |
 |---|---|---|---|---|---|
+| 2026-12-11 | MEH-3080 | Home trust copy says what is true (`home.hero.subtitle`, `holidays.chanuka.tagline`, he+en); footer brand line speaks to buyers (`nav.footer.brand_line` new, `nav.footer.brand_tagline` moved to the «לבתי עסק» group) | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` · `כתית מעולה, ישר מבית הבד. בתי עסק שבדקנו בשבילכם.` · footer brand column: the ADR-011 tagline | `ישר מהמקור אליכם. את כל בתי העסק כאן בחרנו ואישרנו אחד אחד.` · `כתית מעולה, ישר מבית הבד.` (the approval clause dropped: during Hanukkah it repeated the hero) · footer brand column: `CANONICAL_SENTENCE` | Home research 11/12: «בדקנו בשבילכם» promises a check of the food that nobody makes (MEH-1692); what is true is that we chose and approved every business, one by one. English `nav.footer.brand_tagline` (it opens «For businesses») became the owner line: `Mehamakor: your business's first home online. Where the story begins.` The footer's brand column is read by buyers, and BRAND.md §1b gives a consumer surface the brand sentence. Owner delegated the wording to Claude (11/12). Guards: `HomeTrustBandCountGate.test.jsx`, `HolidayCopyMessages.test.js`, `adr011-tagline.test.js`. |
 | 2026-12-03 | MEH-4136 (follow-up 2) | No promise that people find the business (`join.subhead`, `join.faq.a_google`, `draft_preview.about.body`, he+en) | `…במהמקור מוצאים דווקא אותם: עמוד עם התמונות והסיפור שלכם…` · `…ומוצאים דווקא בתי עסק קטנים, וכל עמוד בנוי כך שגם גוגל ימצא אותו…` · `…ואצלנו מוצאים דווקא אותם…` | `בגוגל עסקים קטנים נבלעים מתחת לגדולים. במהמקור מקבלים עמוד עם התמונות והסיפור שלכם, ומחפשים באתר לפי אזור ולפי סוג אוכל. הלקוחות פונים אליכם ישירות, בערוץ שתבחרו. בחינם.` · `…אצלנו מחפשים לפי אזור ולפי סוג אוכל, וכל עמוד בנוי כך שגוגל יוכל למצוא אותו…` · `אתר חדש שעוזר לאנשים למצוא אוכל מבתי עסק קטנים ומקומיים, לפי אזור ולפי סוג אוכל. לכל עסק יש עמוד עם התמונות והסיפור שלו. העמוד בחינם, והלקוחות פונים אליכם ישירות.` | Sapir 03/12: «אל תכתוב שמוצאים דווקא אותם כי זה לא משהו שאני יכולה להבטיח». Describe what is on the site, not an outcome. Approved word by word in the project thread. Guard: `RegistrationJourneyCopyLock.test.js`. `join.h1` and `join.benefits.found_title` still carry «ימצאו אתכם», pending Sapir. |
 | 2026-12-03 | MEH-4136 (follow-up 3) | /join headline and «found» benefit say what the page does, not that customers will come (`join.h1`, `join.benefits.found_title`, `join.benefits.found_text`, he+en) | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם ימצאו אתכם.` · `ימצאו אתכם` · `לקוחות מהאזור מגיעים לעמוד שלכם מהמפה ומהחיפוש באתר.` | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם יכולים למצוא אתכם.` · `קל למצוא אתכם` · `העמוד שלכם מופיע במפה ובחיפוש באתר.` | Sapir 03/12 «תחקור מה הכי כדאי ותחליט»: delegated the choice. Same rule as follow-up 2 (no guaranteed result; FTC and LocalHarvest wording). The tool-group labels «שימצאו אתכם» (`business_features.groups.found.*`) stay: they name a goal in a parallel set (שיפנו אליכם, שיחזרו לקנות, שיסמכו עליכם), not a claim. Guard: `RegistrationJourneyCopyLock.test.js`. |
 | 2026-12-02 | MEH-4136 (follow-up) | /join hero + Google FAQ, and a new «מה זה מהמקור?» box on the draft preview (`join.h1`, `join.subhead`, `join.faq.a_google`, `draft_preview.about.*`, `seo.draft_preview.*`) | `העסק שלכם. עמוד משלו.` · `עמוד עם התמונות והסיפור שלכם, ולקוחות מקומיים פונים אליכם ישירות, בערוץ שתבחרו.` · `גוגל טוב כדי שימצאו אתכם בחיפוש…` | `אנשים מהאזור מחפשים אוכל כמו שלכם. כאן הם ימצאו אתכם.` · `בגוגל עסקים קטנים נבלעים מתחת לגדולים. במהמקור מוצאים דווקא אותם: עמוד עם התמונות והסיפור שלכם, והלקוחות פונים אליכם ישירות, בערוץ שתבחרו. בחינם.` · `זה בנוסף לגוגל ולאינסטגרם, לא במקומם…` | Businesses answering the first outreach asked «מטעם מה ומי», «במה מדובר?», «מה היתרון על גוגל». The old hero said what the product is, not why it helps; the old Google answer contradicted outreach reply 10. Sapir approved the strings 02/12; «בערוץ שתבחרו» kept from the old subhead (channel-neutral rule, `RegistrationJourneyCopyLock.test.js`). |
@@ -640,7 +641,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 ### Registration success — tier trust line
 | Field | Value |
 |---|---|
-| **Current (he)** | `כל בית עסק במהמקור עובר היכרות אישית — זהות, סיפור, ולפעמים גם שיחה. תג 'מאומת' מתווסף כשמוגש מסמך רישוי או פטור רשמי, ואנחנו בודקות אותו.` |
+| **Current (he)** | `כל בית עסק במהמקור נבדק לפני שהוא עולה: זהות וסיפור. תג 'מאומת' מתווסף כשמוגש מסמך רישוי או פטור רשמי, ואנחנו בודקות אותו.` (MEH-4321, Sapir «מאשרת» 05/12) |
 | **en** | `Every business on Mehamakor goes through a personal introduction — identity, story, and a conversation. A 'Verified' badge is added when an official licensing or exemption document is submitted and we review it.` (⏳ en pending Sapir review) |
 | **i18n key** | `auth.register.producer.success.tier_trust` |
 | **Status** | 🕐 key-only — pending S7 register port (06A/06B) to render; Sapir closes after mobile smoke |
@@ -667,7 +668,7 @@ selling cheese in Tel Aviv. Use "מישהי שמחפשת אוכל מקומי ב�
 ### Declared-tier explainer (no badge)
 | Field | Value |
 |---|---|
-| **Current (he)** | `אין תג 'מאומת'? זה לא אומר פחות. חלק מהקטגוריות פטורות מרישיון לפי החוק — אין מסמך להציג, פשוט כי הוא לא נדרש. העסק חתם על הצהרה מחייבת שהוא פועל כדין, ועבר את אותה היכרות אישית כמו כולם.` |
+| **Current (he)** | `אין תג 'מאומת'? זה לא אומר פחות. חלק מהקטגוריות פטורות מרישיון לפי החוק — אין מסמך להציג, פשוט כי הוא לא נדרש. העסק חתם על הצהרה מחייבת שהוא פועל כדין, ועבר את אותה בדיקה כמו כולם.` (MEH-4321: «היכרות אישית» → «בדיקה»; «ידנית» dropped per BRAND.md §7 redundant-check) |
 | **en** | `No 'Verified' badge? It doesn't mean less. Some categories are legally exempt from licensing — there's no document to show, simply because none is required. The business signed a binding declaration that it operates lawfully, and went through the same personal introduction as everyone else.` (⏳ en pending Sapir review) |
 | **i18n key** | `producer.badge.declared_explainer` |
 | **Status** | 🗑️ **Retired — MEH-2710 (06/11/2026, Sapir).** Key deleted from he/en; the producer page shows nothing for the declared tier (a line about a badge the business lacks was noise, and a negative label). ADR-022 gate 1 is carried by `process.badge.absence_*` on /about/process. History: MEH-1170 — rendered as quiet **visible copy** on the producer-detail hero (`ProducerHeader.jsx`, declared tier only). Was briefly the tap-tooltip of an S12 "מוצהר" chip (MEH-76/#1051); that chip contradicted ADR-022 ("tier 2 = no badge") and was removed. The sibling keys `declared_label` / `aria_declared` were retired with the chip. |
@@ -710,11 +711,11 @@ outstanding. Source MEH-760 / ADR-022 / Brief Q1+Q3.
 
 | Key | he | Status |
 |---|---|---|
-| `process.hero.h1` | `כל בית עסק כאן עובר דרכנו — היכרות אישית.` | ✅ **LOCKED verbatim** (gold `<em>` on `היכרות אישית`; stored with `<em>` rich-tag, visible text matches the lock char-for-char) |
+| `process.hero.h1` | `כל בית עסק כאן נבדק — לפני שהוא עולה.` | ✅ **LOCKED verbatim** (MEH-4321, 05/12; «בדיקה ידנית» swapped per BRAND.md §7 redundant-check; gold `<em>` on `לפני שהוא עולה`; stored with `<em>` rich-tag, visible text matches the lock char-for-char) |
 | `process.closing.quote` | `אני רוצה לדעת ממי אני קונה. בניתי מקום שבו גם אתם יודעים.` | ✅ **LOCKED verbatim** |
 | `process.closing.attrib` | `— ספיר` | ✅ **LOCKED verbatim** |
 | `process.hero.eyebrow` / `.sub` | `תהליך הקבלה` / `לפני שעסק עולה לאתר…` | ⏳ draft (Sapir-as-drafted) |
-| `process.steps.s1–4.*` + `badge_aside_*` | 4-step process + the "separate optional badge" aside | ⏳ draft (s4 MUST stay separate from badge) |
+| `process.steps.s1–3.*` + `badge_aside_*` | 3-step process (MEH-4321, Sapir 05/12: the visit step removed, there are no visits; marker «הבדיקה», s3 «עלייה לאתר — אחרי הבדיקה») + the "separate optional badge" aside | ⏳ draft (the last step MUST stay separate from badge) |
 | `process.everyone.*` | `מה נבדק אצל כל בית עסק` + 3 cards (זהות · סיפור · שיחה) | ⏳ draft |
 | `process.badge.oneliner` | `תג "מאומת" אומר דבר אחד… ואנחנו בדקנו אותו.` | ⏳ draft (gold `<em>` on closing clause) |
 | `process.badge.absence_h3 / _body / _kicker` | `אין תג מאומת? זה לא אומר פחות` / explainer / `התג מסמן מסמך נוסף — לא אמון נוסף.` | ⏳ draft — **3 separate keys, NOT collapsed** |
@@ -799,7 +800,7 @@ multiple surfaces, lock it here so future copy edits stay consistent.
 | Step | Title | Body | Derived from |
 |---|---|---|---|
 | 01 | `נרשמים` | `טופס קצר על העסק ופרטי קשר. כ־3 דקות. את התמונות מעלים אחר כך, מלוח הבקרה.` | MEH-2185 duration lock · MEH-2305 (no photos in the form) |
-| 02 | `היכרות אישית` | `הצוות שלנו עובר על העסק והסיפור, ואם צריך יוצר קשר להיכרות קצרה.` (MEH-2305, 24.10 — no unconditional call promise) | MEH-994 after_body |
+| 02 | `בדיקה לפני עלייה` (MEH-4321) | `הצוות שלנו עובר על העסק והסיפור, ואם צריך יוצר קשר להיכרות קצרה.` (MEH-2305, 24.10 — no unconditional call promise) | MEH-994 after_body |
 | 03 | `העמוד עולה` | `בלוח הבקרה מוסיפים תמונה, מוצר אחד ואימות טלפון, ולוחצים «שליחה לבדיקה». תוך עד 3 ימי עסקים העסק שלכם באתר.` (MEH-2799, #4123; was `תוך עד 3 ימי עסקים מהשליחה לבדיקה, העסק שלכם מופיע באתר.`) | MEH-2305 — the 3-business-day clock starts at «שליחה לבדיקה» |
 | 04 | `לקוחות פונים ישירות` | `כפתור WhatsApp בעמוד פותח שיחה ישירה אתכם. הקשר והתשלום — ביניכם ובין הלקוחות בלבד.` | MEH-1003 neutral no-fees copy (avoids forbidden "מתווכים") |
 
@@ -846,7 +847,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
 | `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם טיוטה` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם או כמה תמונות. אנחנו בונים טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שלכם. אנחנו בונים טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
 | `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |
@@ -963,7 +964,7 @@ English twins land in `en.json` in the same PR (parity guard, MEH-978/840).
 | **Copy** | `העתיקו קישור` · Toast: `הקישור הועתק` |
 | **Native** | `עוד דרכים לשתף` |
 | **Email** | `שתפו במייל` · Subject: `מכירים את מהמקור?` |
-| **Prefilled message (WA + email body)** | `הכירו את מהמקור — בתי עסק מקומיים לאוכל, כולם עברו היכרות אישית. שווה הצצה: {url}` — `{url}` = site root (`SITE_URL`). _MEH-1170: dropped "מגזין" (forbidden in UI surfaces) + "נבדקו אישית" over-claim → "עברו היכרות אישית" (ADR-022 / MEH-758 locked language)._ |
+| **Prefilled message (WA + email body)** | `הכירו את מהמקור, בתי עסק מקומיים לאוכל, כל אחד נבדק לפני שעלה. שווה הצצה: {url}` (MEH-4321, Sapir 05/12; was «כולם עברו היכרות אישית») — `{url}` = site root (`SITE_URL`). _MEH-1170: dropped "מגזין" (forbidden in UI surfaces) + "נבדקו אישית" over-claim → "עברו היכרות אישית" (ADR-022 / MEH-758 locked language)._ |
 | **Footer link** | `ספרו עלינו` (`share_page.footer_link`) |
 | **seo.share.title** | `ספרו עלינו` (MEH-2853: the brand comes from the layout template — was `ספרו עלינו — מהמקור`) |
 | **seo.share.description** | `עזרו לעוד אנשים לגלות בתי עסק מקומיים שנבדקו אישית — שתפו את מהמקור.` |
@@ -1255,6 +1256,8 @@ Self-declared "vegan" is a dietary claim, not an allergen-safety claim (UK guida
 | 2 | `badges.vegan_all.tooltip` | `לפי הצהרת בית העסק` | `לפי הצהרת בית העסק. אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.` | ✅ MEH-1508 PR |
 | 1 en | `badges.vegan.tooltip` | `The business has products marked vegan in its catalog.` | `The business has products marked vegan in its catalog. If you have a milk or egg allergy, please check directly with the business.` | ✅ MEH-1508 PR |
 | 2 en | `badges.vegan_all.tooltip` | `As declared by the business` | `As declared by the business. If you have a milk or egg allergy, please check directly with the business.` | ✅ MEH-1508 PR |
+
+Superseded 08/12/2026 by MEH-4451 (Sapir approved word for word): the closing sentence of both tooltips, and of `producer.detail.header.gluten_facility.shared`, is now «כדאי לשאול אותם ישירות.» (en "please ask them directly."), so «בית העסק» is not said twice in one tooltip.
 
 ### MEH-2858 — footer «גלו»: group buys and rescue bags (exact words in the card, existing product names — Sapir 09/11)
 Each link shows only while its hub has at least one public item (`lib/use-hub-nav-gate.js`), after «חוויות», last in the group («אודות» moved to «עלינו» in PR 2).

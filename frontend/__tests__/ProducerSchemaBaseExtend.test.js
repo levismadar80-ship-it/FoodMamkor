@@ -14,7 +14,7 @@
  *   2. BEHAVIOURAL — a list-shaped fixture (every detail-only field absent)
  *      parses clean. A detail field that leaked into the base as required
  *      would fail here and nowhere else.
- *   3. NO-OP — `ProducerSchema` still resolves to the exact field set it had
+ *   3. NO-OP — `ProducerDetailSchema` still resolves to the exact field set it had
  *      before the split, so the six un-migrated call sites cannot have
  *      changed shape. This is the assertion that would catch a "tidy-up" that
  *      re-points the alias at the list schema and silently strips the four
@@ -24,7 +24,6 @@ import { describe, it, expect } from "vitest";
 import {
   ProducerListSchema,
   ProducerDetailSchema,
-  ProducerSchema,
 } from "@/lib/schemas";
 
 // The detail-only fields **currently expressed in Zod** — measured from
@@ -43,6 +42,8 @@ const DETAIL_ONLY = [
   "instagram",
   "facebook",
   "external_order_form",
+  // MEH-4564: detail-only, like external_order_form (ProducerDetailOut).
+  "reservation_url",
   // MEH-1677: detail-only, verified against the committed field snapshot
   // rather than assumed — producer_contract_snapshot.json has it on
   // ProducerDetailOut and NOT on ProducerListOut.
@@ -53,6 +54,12 @@ const DETAIL_ONLY = [
   // MEH-3055: detail-only — the producer page's group chips; the snapshot
   // lists it on ProducerDetailOut and not on ProducerListOut.
   "product_groups",
+  // MEH-4390: detail-only — the business page's «משהו שלא ברשימה?» row reads
+  // it; the snapshot lists it on ProducerDetailOut and not on ProducerListOut.
+  "custom_request_lead_days",
+  // MEH-4572: detail-only — «הכי מוזמנים» on the business page route; the
+  // snapshot lists it on ProducerDetailOut and not on ProducerListOut.
+  "popular_product_ids",
   // MEH-3611's logo_url left this list in MEH-3894: a list card with no
   // photo shows it, so it is on ProducerListOut / ProducerListSchema now.
   // MEH-3339: detail-only — the second phone + its label, shown as one text
@@ -64,6 +71,13 @@ const DETAIL_ONLY = [
   // MEH-2952 chunk 3: detail-only — the page's robots / JSON-LD switch, on
   // ProducerDetailOut (a model property, no column), never on a list row.
   "noindex",
+  // MEH-339: detail-only — the approved video, shown as the «סרטון» chip on
+  // the page; on ProducerDetailOut, not ProducerListOut.
+  "video",
+  // MEH-4271: detail-only — approved praise screenshots under «עליי».
+  "testimonial_images",
+  // MEH-4569: detail-only — the business's live updates, «עדכונים מבית העסק».
+  "posts",
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);
@@ -113,10 +127,10 @@ describe("MEH-1752 — ProducerListSchema / ProducerDetailSchema", () => {
     }
   });
 
-  it("ProducerSchema stays the detail contract — the split is a runtime no-op", () => {
-    expect(Object.keys(ProducerSchema.shape).sort()).toEqual(detailKeys().sort());
+  it("ProducerDetailSchema stays the detail contract — the split is a runtime no-op", () => {
+    expect(Object.keys(ProducerDetailSchema.shape).sort()).toEqual(detailKeys().sort());
     for (const field of DETAIL_ONLY) {
-      expect(Object.keys(ProducerSchema.shape)).toContain(field);
+      expect(Object.keys(ProducerDetailSchema.shape)).toContain(field);
     }
   });
 });

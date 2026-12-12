@@ -46,6 +46,8 @@ from typing import Any
 
 import structlog
 
+from app.market import MARKET  # MEH-4444
+
 log = structlog.get_logger("mehamakor.job_heartbeat")
 
 # MEH-3155: one value per schedule. startup.py builds its CronTrigger /
@@ -58,7 +60,7 @@ RETENTION_PURGE_CRON = "30 2 * * *"  # MEH-2303
 GROUP_BUY_EXPIRY_CRON = "0 6 * * *"  # MEH-3287
 # MEH-4148: now the admin's morning digest, 08:00 Israel (Sapir 02/12).
 ADMIN_PENDING_REMINDER_CRON = "0 8 * * *"
-ADMIN_PENDING_REMINDER_TZ = "Asia/Jerusalem"
+ADMIN_PENDING_REMINDER_TZ = MARKET.time_zone
 # MEH-4089: the nightly duplicate-business scan, 03:15 UTC (05:15/06:15
 # Israel), so the admin finds it before the 05:00 pending reminder.
 IDENTITY_SCAN_CRON = "15 3 * * *"
@@ -67,30 +69,37 @@ IDENTITY_SCAN_CRON = "15 3 * * *"
 # the 1st would otherwise lose the month. The service sends once per month.
 BILLING_START_SIGNAL_CRON = "0 5 1-3 * *"  # MEH-3413
 WATCHDOG_INTERVAL_MINUTES = 5  # MEH-509
+SEMANTIC_REFRESH_INTERVAL_MINUTES = 60  # MEH-4369: business embeddings
 RESCUE_DIGEST_INTERVAL_MINUTES = 5  # MEH-2756
 PRODUCT_ORDERS_INTERVAL_MINUTES = 2  # MEH-3296: order expiry + outbox tick
 EMAIL_OUTBOX_INTERVAL_MINUTES = 1  # MEH-3535: the durable email queue
 # Sunday 08:00 on the Israel clock (MEH-3079); the zone travels with the
 # schedule so DST moves the UTC fire time, in the trigger and the monitor alike.
 WEEKLY_OWNER_SUMMARY_CRON = "0 8 * * sun"
-WEEKLY_OWNER_SUMMARY_TZ = "Asia/Jerusalem"
+WEEKLY_OWNER_SUMMARY_TZ = MARKET.time_zone
 # MEH-3312: the evening-before reminder, 17:00 on the Israel clock.
 REGISTRATION_REMINDER_CRON = "0 17 * * *"
-REGISTRATION_REMINDER_TZ = "Asia/Jerusalem"
+REGISTRATION_REMINDER_TZ = MARKET.time_zone
 # MEH-3610: the group-buy pickup reminder, the same evening hour.
 GROUP_BUY_PICKUP_REMINDER_CRON = "0 17 * * *"
-GROUP_BUY_PICKUP_REMINDER_TZ = "Asia/Jerusalem"
+GROUP_BUY_PICKUP_REMINDER_TZ = MARKET.time_zone
+# MEH-3962: «מחר אצלכם» to each business with orders tomorrow. It fires three
+# times a day; services/owner_tomorrow_email.py sends only at the hour of
+# that weekday (Sunday–Thursday 18:00, Friday 12:00 before Shabbat, Saturday
+# 21:00 after it), so no email goes out on Shabbat.
+OWNER_TOMORROW_CRON = "0 12,18,21 * * *"
+OWNER_TOMORROW_TZ = MARKET.time_zone
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier
 # day, 08:00 on the Israel clock. Once a day: see services/rescue_reminders.py.
 RESCUE_REMINDER_CRON = "0 8 * * *"
-RESCUE_REMINDER_TZ = "Asia/Jerusalem"
+RESCUE_REMINDER_TZ = MARKET.time_zone
 # MEH-3805: the evening-before reminder for a bag whose window ends by 08:00.
 RESCUE_EVENING_REMINDER_CRON = "0 20 * * *"
 # MEH-3703: publish the weekly-routine bags that came into reach. Hourly, five
 # past, so a restart loses at most an hour and midnight's new «מחר» is up by
 # 00:05. Safe to rerun: a day that has any offer is left alone.
 RESCUE_SCHEDULE_CRON = "5 * * * *"
-RESCUE_SCHEDULE_TZ = "Asia/Jerusalem"
+RESCUE_SCHEDULE_TZ = MARKET.time_zone
 
 # How late a check-in may be before Sentry calls it missed, and how long a
 # run may take before Sentry calls it timed out. Daily jobs get two hours:
@@ -141,6 +150,9 @@ MONITORED_SLUGS = frozenset({"auto-reply-watchdog"})
 UNMONITORED_SLUGS = frozenset(
     {
         "onboarding-followups-daily",
+        # MEH-3962: the owner's «tomorrow's orders» email. No Sentry monitor
+        # (plan limit, MEH-3332).
+        "owner-orders-tomorrow",
         "admin-pending-reminder-daily",
         "analytics-rollup-daily",
         "retention-purge-daily",
@@ -173,6 +185,9 @@ UNMONITORED_SLUGS = frozenset(
         # MEH-4089: the nightly duplicate-business scan. Same plan limit
         # (MEH-3332).
         "identity-scan-nightly",
+        # MEH-4369: the hourly meaning-search refresh; fail-open, a missed run
+        # only delays new embeddings. Same plan limit (MEH-3332).
+        "semantic-refresh-hourly",
     }
 )
 

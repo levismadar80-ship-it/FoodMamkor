@@ -182,11 +182,22 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     ),
     "backend/app/routers/organizers.py": (1, "adds not_test_producer()"),
     "backend/app/routers/producer_claim.py": (
-        2,
+        4,
         "MEH-3945: whether a /c/ link may hand over a consent-published page, "
-        "and which mail the claim sends; not a public read",
+        "and which mail the claim sends; MEH-3947: the preview's is_live line "
+        "and the admin's new-link notice; not a public read",
+    ),
+    "backend/app/routers/producer_owner_invite.py": (
+        1,
+        "MEH-3947: the owner-invite preview's is_live line, shown only to the "
+        "holder of the invite token; not a public read",
     ),
     "backend/app/routers/saved_items.py": (1, "saved events; adds not_test_producer()"),
+    "backend/app/routers/producer_posts.py": (
+        1,
+        "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
+        "re-checks is_business(), so a test row sends nothing; not a public read",
+    ),
     "backend/app/services/rescue_writes.py": (
         1,
         "the owner's publish gate (moved from routers/rescue.py, MEH-3554)",
@@ -199,6 +210,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/services/rescue_reads.py": (
         1,
         "public list adds not_test_producer() (moved from routers/rescue.py, MEH-3541)",
+    ),
+    "backend/app/services/social_post_queue.py": (
+        1,
+        "MEH-3327: skip_reason, whether a brand post may be queued; it also "
+        "skips a test business or one whose owner is a test account; not a "
+        "public read",
     ),
     "backend/app/routers/admin.py": (1, "admin screens and state transitions"),
     "backend/app/services/admin_producer_reads.py": (
@@ -232,6 +249,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "the review email (MEH-3624): a test business still runs it, as a "
         "test send, so the status gate must not hide is_test rows",
     ),
+    "backend/app/services/leads_sync.py": (
+        2,
+        "MEH-4310: the token-gated leads-sheet snapshot (not a public read; "
+        "its query already filters is_test): whether a claim link can still "
+        "work, and whether the page has a live URL",
+    ),
     "backend/app/services/kashrut_cert_proxy.py": (
         1,
         "kashrut certs: a resource of the page itself, reopened in chunk 3 "
@@ -242,9 +265,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "POST review: a resource of the page itself, chunk 3",
     ),
     "backend/app/services/approved_edit_moderation.py": (
-        4,
+        5,
         "the owner's own save: AI check + admin ping only for an approved page"
-        " (MEH-4184 adds the event / group-buy check)",
+        " (MEH-4184 adds the event / group-buy check; MEH-4242 the list-name"
+        " check for variants, groups and the rescue bag)",
     ),
     "backend/app/services/onboarding_followup.py": (
         1,

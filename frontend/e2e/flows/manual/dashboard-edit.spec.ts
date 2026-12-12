@@ -165,6 +165,8 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   // The child cards' reads. `**/producers/me` is anchored at both ends and so
   // does NOT match these — they need their own handlers or they fall through to
   // the real backend and 401.
+  await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
+  await page.route("**/producers/me/social-consent", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false, source: null, at: null, queued_post: false }) })); // MEH-3326 SocialConsentToggle
   for (const sub of ["products", "locations", "name-change-requests", "kashrut-requests"]) {
     await page.route(`**/producers/me/${sub}**`, (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
@@ -511,11 +513,9 @@ test.describe("edit tab — required/optional chip", () => {
     await expect(page.getByTestId("section-chip-images")).toBeVisible();
     const filled = await page.getByTestId("section-chip-images").innerText();
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
+    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
+    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await stubEdit(page, { profile: EMPTY });
     await openAt(page, "images");
     await expect(page.getByTestId("section-chip-images")).toBeVisible();

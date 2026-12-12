@@ -2,7 +2,8 @@
 Module:   producer_draft_preview
 Purpose:  The two steps between "the admin built a draft page for a business"
           and "the page is live because its owner said yes" (MEH-3377):
-          a read-only preview link the owner can open with no account, and
+          a preview link the owner can open with no account (MEH-4370: a short
+          code also claims the draft, producer_claim._claim_target), and
           «פרסום בהסכמה» — the admin publishes the draft, recording the
           owner's written consent.
 Touches:  producers (read for the preview; status, owner_invite_consent_note
@@ -56,11 +57,9 @@ from app.schemas.registration import (
 from app.routers.events import _serialize_many
 from app.schemas.schemas import EventOut, KashrutCertRef, ProducerDetailOut
 from app.services import indexnow
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services.cert_badges import attach_page_badges
-from app.services.draft_preview import (
-    DRAFT_PREVIEW_TTL_DAYS,
-    decode_draft_preview_token,
-)
+from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
 from app.services.kashrut_cert_proxy import (  # MEH-3559: moved from routers/producers.py
     servable_kashrut_certs as _servable_kashrut_certs,
 )
@@ -75,7 +74,7 @@ from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_count,
 )
-from app.services.share_links import link_producer_id, mint_share_code
+from app.services.share_links import mint_share_code, resolve_share_code
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger("producer_draft_preview")
@@ -157,16 +156,14 @@ def _draft_from_link(db: Session, token: str, *, with_page: bool) -> Producer:
     """The ownerless draft a preview link points at, or the one 404 for every
     dead link (expired, published, claimed, deleted, mistyped)."""
     # 2048 mirrors ProducerClaimRequest.token: far above a real token, and it
-    # stops a huge path segment from reaching the decoder.
-    # MEH-3896: a short code or, for a link sent before it, the old JWT.
-    # The app stopped minting the JWT when MEH-3896 reached production
-    # (27/11/2026) and it lives 14 days, so the fallback is dead code after
-    # 11/12. LEGACY(2026-12-14, MEH-4072): drop decode_draft_preview_token
-    # here and in services/draft_preview.py, with tests/_draft_preview_tokens.py.
+    # keeps a huge path segment away from the lookup.
+    # MEH-3896: a short code. The old JWT links stopped being minted when
+    # MEH-3896 reached production (27/11/2026) and lived 14 days, so MEH-4072
+    # removed their decoder: resolve_share_code checks the shape, so a
+    # JWT-shaped token resolves to nothing and gets the same 404 as any other
+    # dead link.
     producer_id = (
-        link_producer_id(db, token, "draft_preview", decode_draft_preview_token)
-        if len(token) <= 2048
-        else None
+        resolve_share_code(db, token, "draft_preview") if len(token) <= 2048 else None
     )
     query = db.query(Producer)
     if with_page:
@@ -307,8 +304,9 @@ def publish_draft_with_consent(  # noqa: PLR0913 — six FastAPI-injected parame
         has_screenshot=body.consent_screenshot_url is not None,
     )
     indexnow.schedule_public_producer(background_tasks, producer)
-    return {
-        "producer_id": producer.id,
-        "status": producer.status,
-        "slug": producer.slug,
-    }
+    out = {"producer_id": producer.id, "status": producer.status, "slug": producer.slug}
+    # MEH-3327: a draft published with the owner's consent is a business going
+    # live like any approval; a «כן» to the brand post recorded on the draft
+    # queues it now.
+    queue_social_post_after_commit(db, producer_id)
+    return out

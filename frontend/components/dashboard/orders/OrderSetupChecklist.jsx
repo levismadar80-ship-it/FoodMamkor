@@ -41,7 +41,8 @@ export function setupSteps({
       done: Boolean(settings?.business_id_number),
       href: "#order-settings",
     },
-    { key: "windows", done: windowsCount > 0, href: "#order-windows" },
+    // MEH-4012: a day-only business needs no window (lib/product-orders isSetUp).
+    { key: "windows", done: windowsCount > 0 || settings?.time_mode === "day", href: "#order-windows" },
     {
       key: "product",
       done: orderableCount > 0,
@@ -66,12 +67,14 @@ function openCard(href) {
   if (card instanceof HTMLDetailsElement) card.open = true;
 }
 
-/** @param {{ settings: any, windowsCount: number, orderableCount: number | null, hasProducts?: boolean }} props */
+/** @param {{ settings: any, windowsCount: number, orderableCount: number | null, hasProducts?: boolean, onGo?: (href: string) => void }} props */
 export default function OrderSetupChecklist({
   settings,
   windowsCount,
   orderableCount,
   hasProducts = true,
+  // MEH-4375: the page shows the tab a step's card is in, before the jump.
+  onGo,
 }) {
   const t = useTranslations("dashboard.producer.orders.checklist");
   // The same done / to-do words the profile checklist reads to a screen reader.
@@ -130,7 +133,10 @@ export default function OrderSetupChecklist({
             >
               <Go
                 href={step.href}
-                onClick={() => openCard(step.href)}
+                onClick={() => {
+                  onGo?.(step.href);
+                  openCard(step.href);
+                }}
                 className="flex items-center gap-2 min-h-touch text-text focus-ring rounded-sm"
               >
                 {step.done ? (

@@ -2,8 +2,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { useMediaQuery } from "@/lib/use-client-store";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * Module:   BackToTop
@@ -28,7 +31,8 @@ const REVEAL_VIEWPORTS = 2;
 // contending for the same bottom-END corner (rtl.md corner-ownership rule).
 // Mobile mirrors ChatWidget's own calc — safe-area + pill-clearance(88px) +
 // the live cookie-banner height — then adds the FAB's own height + a gap (60px)
-// to sit just above it. Desktop mirrors the FAB's fixed 24px bottom + 60px.
+// to sit just above it. Desktop mirrors the FAB's 24px bottom + 60px, and
+// both ride above the cookie banner while it is up (MEH-4282).
 // MEH-2148: derived, mirroring ChatWidget's own calc term for term. The +60px
 // (the FAB's height plus a gap) is this component's own and stays literal --
 // it is a stacking offset above the FAB, not a copy of the nav geometry.
@@ -39,41 +43,54 @@ const REVEAL_VIEWPORTS = 2;
 // of floating 60px above nothing. max(... − 4px, 0px) turns 64 → 60, 0 → 0.
 const BOTTOM_MOBILE =
   `calc(var(--bottom-nav-clearance, calc(4.5rem + env(safe-area-inset-bottom, 0px))) + 16px + var(--cookie-banner-h, 0px) + max(var(--chat-fab-clearance, 0px) - 4px, 0px))`;
-const BOTTOM_DESKTOP = "84px";
+const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 
 export default function BackToTop() {
   const t = useTranslations("a11y");
   const [visible, setVisible] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
+  // MEH-4467: a store read, not an effect that sets state after mount.
+  const isDesktop = useMediaQuery("(min-width: 768px)") === true;
 
   // Desktop vs mobile — drives the bottom offset (same md breakpoint as
-  // ChatWidget so the two FABs share a clearance model).
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    const h = (e) => setIsDesktop(e.matches);
-    mq.addEventListener("change", h);
-    return () => mq.removeEventListener("change", h);
-  }, []);
+  // ChatWidget so the two FABs share a clearance model): isDesktop above.
 
   // rAF-throttled scroll listener — one state write per frame at most.
+  // MEH-3983: a change is committed inside the frame that read the scroll
+  // (flushSync), not a React render later. The button is mounted per page
+  // (home, /producers) and kept in an <Activity> while hidden, so this effect
+  // re-runs when the list is shown again: on Back the browser restores the
+  // list mid-page and the button appeared one or more frames after it.
+  // The mount read always writes state: the kept state may be stale from the
+  // last time the page was shown.
   useEffect(() => {
     if (typeof window === "undefined") return;
     let ticking = false;
+    let frame = 0;
+    let shown = false;
+    // `inFrame`: flushSync only from the animation frame, never inside this effect.
+    const apply = (inFrame) => {
+      const next = window.scrollY > window.innerHeight * REVEAL_VIEWPORTS;
+      if (inFrame && next === shown) return;
+      shown = next;
+      if (inFrame) flushSync(() => setVisible(next));
+      else setVisible(next);
+    };
     const update = () => {
-      setVisible(window.scrollY > window.innerHeight * REVEAL_VIEWPORTS);
       ticking = false;
+      apply(true);
     };
     const onScroll = () => {
       if (!ticking) {
         ticking = true;
-        window.requestAnimationFrame(update);
+        frame = window.requestAnimationFrame(update);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    update(); // set initial state on mount
-    return () => window.removeEventListener("scroll", onScroll);
+    apply(false); // initial state on mount
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   // MEH-2417: step aside while the page footer is on screen. At the very end
@@ -103,15 +120,15 @@ export default function BackToTop() {
   };
 
   return (
-    <button
+    <IconButton
       type="button"
       onClick={handleClick}
-      aria-label={t("back_to_top")}
+      label={t("back_to_top")}
       data-testid="back-to-top"
       className="vv-pin fixed end-4 z-back-to-top flex items-center justify-center w-12 h-12 rounded-full bg-background text-primary border border-border shadow-lg hover:bg-green-50 transition-colors focus-ring"
       style={{ bottom: isDesktop ? BOTTOM_DESKTOP : BOTTOM_MOBILE }}
     >
       <ArrowUp size={24} weight="bold" aria-hidden="true" />
-    </button>
+    </IconButton>
   );
 }

@@ -22,6 +22,12 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Research before proposing (02/12).** Before any fix, plan or list of
   risks: web-search how others solved it, and say what was found with sources
   in the first reply. Don't wait to be asked.
+- **Check what Israel calls it before naming it (08/12).** Before a Hebrew
+  term or feature name reaches Sapir or the site, search what Israeli sites
+  and shops actually call it (e.g. the Hebrew Shopify app store, the big food
+  sites, the leading Israeli shops in that field). Never coin a term. With
+  each term, say where it was found. Precedent: «קונה גדול», a coined term,
+  was offered for a quantity discount; the accepted term is «הנחת כמות».
 - **Don't ask what you can find (02/12).** E.g. a business's Instagram handle:
   look it up. Ask only what truly needs her.
 - **Map the whole class before a fix (02/12).** For any safety, moderation or
@@ -29,8 +35,30 @@ of project memory (03/12/2026) and read by any session on any account.
   products, reviews and replies, recipes, experiences, events, group buys,
   rescue items, every photo upload, profile photos) with covered / not
   covered, before the plan.
+- **Check every feature against every kind of business (08/12).** Before
+  code and in review, walk the feature through the ten types in
+  `docs/business-types.md` with their real values (a tray of eggs, a cake
+  «from 250 ₪», a Friday pickup from home, a workshop per participant, a
+  market stand). Skill `business-type-check`; the PR carries a
+  `Business types:` line (`business-types-guard.sh`). First run over the
+  existing features: `docs/audits/2026-12-business-types-features.md`.
+- **The privacy page follows the code (08/12).** A new column, a new outside
+  service (env var, SDK) or a new use of personal data updates /privacy in the
+  same PR. Held by `tests/test_privacy_column_ledger.py`,
+  `tests/test_privacy_recipients.py` and the PR's `Privacy:` line; a quarterly
+  comparison with Wolt, Etsy and Airbnb catches clauses nobody wrote. How:
+  `docs/privacy/README.md`. The same holds for every text that describes how
+  the site works (terms, cookies, owner guides, the outreach facts sheet): one
+  map, `docs/text-map.tsv`, and one PR line per text (`text-map-guard.sh`).
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
+- **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
+  test pass only on retry (a PR run, staging, the nightly, the merge train)
+  fixes it at the root the same day, in its own PR: find the cause, never add
+  retries or longer timeouts. If it cannot, it opens the card (test, line, run
+  link, error) and asks for a fix thread that day. She does not see flakes
+  happen, so she will never be the one to ask. Rule: testing.md «A flaky
+  warning on staging gets a Linear card the same day».
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
   irreversible steps still need her yes.
@@ -47,10 +75,56 @@ of project memory (03/12/2026) and read by any session on any account.
   PRs on her phone. Upload to the Drive evidence folder (`QA-evidence`, parent
   `16cZYv36Y0EoMTCzggHXZU-d2xvPLn4MW`) and attach one Artifact gallery to the
   reply. Run `screenshot-review` first.
+  **What to capture (09/12):** only changes that move pixels. One sheet per
+  changed component (phone + desktop), not every page that uses it; none for a
+  change that renders the same. A light model (Haiku) captures, compresses and
+  uploads, and flags anything that looks wrong; the session reads only the
+  flagged ones. VRT covers the key pages.
 - **Token efficiency (18/11, 02/12):** don't poll CI; end the turn and come
   back. Green PRs go into a merge train / release train run by one thread,
   not merged one by one (no GitHub merge queue on her plan). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
+  More (09/12): a light model (Haiku) reads CI logs and collects files, and
+  hands back the conclusion. A repeated edit is a codemod, not file-by-file
+  hand edits. Only the tests the change touches, then one full run before the
+  PR. One CI check at the time the run should end, not every few minutes.
+- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
+  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
+  with the others before it is marked ready. Mergify (`.mergify.yml`) merges
+  it into staging when its required checks are green, one PR at a time. It
+  does not fix conflicts: a PR that conflicts leaves the queue, and its own
+  thread merges staging in and pushes once. Releases to main stay manual.
+- **Token rules held in code (09/12, MEH-4467, Sapir's card «1+2+3»).**
+  `scripts/hooks/token_guard.py` refuses a wait inside the turn: a `sleep`
+  over 60 s, `gh run watch`, `gh pr checks --watch`, `watch`, a loop that
+  polls CI, and the 4th CI-status read by one session within 10 minutes.
+  Wait by ending the turn (send_later, a PR subscription, a background run).
+  A wait that is really needed carries `# wait-ok: <reason>`, which is logged.
+  A subagent started with no model runs on Sonnet
+  (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); a search or
+  log-reading subagent still names `haiku`. **The rule-5a reviewer is not
+  changed (Sapir 09/12, «אל תחליף עדיין»):** start it with an explicit
+  `model`, the one it ran on before this default existed (`fable` on RED), so
+  the default never picks it. Moving it is her decision, not this rule's.
+  `scripts/usage/thread_usage_report.py` prints the weekly per-thread report
+  from the audit log. All of this runs only where the hooks load. On Sapir's
+  PC, Claude Code reads the repo's `.claude/settings.json` itself. In a cloud
+  thread nothing loads unless **that account's** environment has this setup
+  script (each account has its own environments; set it once per account):
+  `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
+  **Sapir does not have to remember this:** a session that starts and finds
+  no `/etc/claude-code/managed-settings.json` proposes the line itself with
+  `update_environment` (she only taps approve), and says so in one line.
+  **The script alone is not enough (11/12):** on 11/12 two fresh threads had
+  the file and no hooks, so before a guarded step a thread runs the probe in
+  `.claude/rules/security.md` «Probe at the start of a thread» (that section
+  defines a guarded step), and if the hooks are off it takes no guarded step
+  there. The documented fixes (server-managed settings, or a thread on
+  Sapir's PC) are listed in «Why it breaks, and what is supported». Sapir
+  chose 11/12 (personal account): a guarded step runs in a thread on her PC
+  (security.md «Guarded steps run on Sapir's PC»). The
+  audit log and the weekly report are per account (each project's own
+  files).
 
 ## Messages to businesses
 
@@ -85,8 +159,11 @@ These are the cross-cutting rules:
 
 ## Social and brand
 
-- **Posting only through Metricool** (connector): Claude drafts, Sapir
-  approves, then schedule; 1–2 posts a day, no delete/repost. No
+- **Posting through Metricool** (connector): Claude drafts, Sapir
+  approves, then schedule; 1–2 posts a day, no delete/repost. When
+  Metricool's monthly quota is spent (it renews on the 1st), the same
+  approved post goes out through the Meta Graph API instead, still only
+  after her «כן» (Sapir 09/12, MEH-3324). No
   Chrome-driven Instagram actions beyond approved DMs (Meta restricted the
   account for "automation" on 22/11). Media goes in Drive folder
   «מהמקור · תמונות לפרסום» (`1-FicIttLCpAoYIWX0HD8NOejivgRg2Vc`), one
@@ -98,6 +175,28 @@ These are the cross-cutting rules:
 - **Baskets are not the main focus** (25/11): group buys matter equally; no
   extra map prominence for baskets. No emoji in UI that doesn't match the
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
+
+## Switching between accounts (Sapir, 09/12/2026)
+
+Each account has its own project memory, project files, threads, scheduled
+tasks, environment and Claude docs. The other account sees none of them.
+Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
+
+- **Before she switches,** Sapir writes «עוברת חשבון» in any thread. That
+  thread writes one Google Doc in the Drive folder «מהמקור · פניות וסושיאל»,
+  titled «איפה עצרנו – <date> <time>». It has one block per open thread:
+  what is done, what is open, the next step, and links (PRs, cards, files).
+  Every pending rule or decision of hers goes into this file the same day,
+  not only into memory.
+- **On the other account,** the first session reads the newest «איפה עצרנו»
+  doc, this file and `HANDOFF.md` before any work. Task state stays in
+  Linear.
+- **A rule, protocol or register lives in the repo,** never only in memory
+  or project files. Examples: `docs/ops/recurring-checks.md` (every
+  recurring check) and `docs/ops/ai-visibility-protocol.md`.
+- **Each scheduled task runs on one account only.** The «חשבון» column of
+  `docs/ops/recurring-checks.md` says which. A task enabled on both accounts
+  runs twice.
 
 ## Where things live
 

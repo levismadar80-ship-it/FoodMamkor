@@ -19,6 +19,7 @@ import { producerPoints } from "./producer-points.js";
 // alone here would mark every business whose hours live on her primary
 // location row as permanently missing them.
 import { resolveStoreHours } from "./hours.js";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-831: the field ids this heuristic emits in `missing`; ProfileCompletenessCard
 // and the admin badge import them rather than restating them.
@@ -40,13 +41,10 @@ export const COMPLETENESS_FIELDS = {
 // localized i18n value `auth.register.producer.default_description` (he + en,
 // RegisterProducerClient.jsx). A description still equal to the seed is a
 // placeholder, not a real description — so it counts as MISSING here and in the
-// edit-tab summary. Duplicated from messages/{he,en}.json by necessity: this
-// module is React-free (unit-tested without next-intl) and cannot call t().
-// Keep in sync if the registration default copy changes.
-export const DEFAULT_PRODUCER_DESCRIPTIONS = [
-  "בית עסק מקומי. עוד פרטים בקרוב.",
-  "Local business. More details coming soon.",
-];
+// edit-tab summary. This module is React-free and cannot call t(), so it reads
+// the server gate's DEFAULT_PRODUCER_DESCRIPTIONS (services/submission_gate.py)
+// from the generated server-constants.json — one list for both gates.
+export const DEFAULT_PRODUCER_DESCRIPTIONS = SHARED.default_producer_descriptions;
 
 export function isDefaultDescription(text) {
   return DEFAULT_PRODUCER_DESCRIPTIONS.includes((text || "").trim());
@@ -57,7 +55,10 @@ export function producerCompleteness(p) {
   const isDeliveryOnly = p.has_physical_location === false && p.offers_delivery;
   // MEH-3977: no place and no delivery, sold through other stores — no
   // coordinates and no store hours to ask for (submission-gate.js agrees).
-  const noPlace = p.has_physical_location === false && (p.offers_delivery || (p.partner_stores?.length ?? 0) > 0);
+  // MEH-4423: or at a market stand — the stands' town is the signal, and the
+  // pin, when there is one, is the town's centre.
+  const noPlace = p.has_physical_location === false
+    && (p.offers_delivery || (p.partner_stores?.length ?? 0) > 0 || !!p.sells_at_markets);
   // MEH-1938 chunk 3 / 5a: true when the producer has a usable point in a
   // producer_locations row — the only source since chunk 5a.
   const hasCoords = producerPoints(p).length > 0;
@@ -114,8 +115,12 @@ export function producerCompleteness(p) {
   // HAS hours, and the old check would have kept telling her she did not —
   // while pointing at an editor this change removed.
   // MEH-2447: an owner who answered «בתיאום מראש» is not asked to invent hours.
-  const noHours = !resolveStoreHours(p) && !(p.by_arrangement && p.has_physical_location !== false)
-    && !(p.has_physical_location === false && !p.offers_delivery); // MEH-3977: no place, no hours
+  // MEH-4467: no place for visitors → no visitor hours to ask for, whether she
+  // ships (T6, delivery hours live in the order settings) or not (MEH-3977).
+  // Asking anyway left a row she could never complete: HoursCard has no
+  // location to hang the hours on.
+  const noHours = !resolveStoreHours(p) && !p.by_arrangement
+    && p.has_physical_location !== false;
   if (noHours) missing.push(COMPLETENESS_FIELDS.hours);
 
   let priority = "green";

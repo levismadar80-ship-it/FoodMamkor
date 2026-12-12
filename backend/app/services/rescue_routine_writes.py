@@ -33,6 +33,7 @@ from app.models.models import ProducerLocation, RescueOffer, RescueOrder, User
 from app.schemas.rescue_schedule import (  # MEH-3703
     RescueScheduleIn,
     RescueScheduleRow,
+    RescueSkipRangeIn,
     weekday_bit,
 )
 from app.services.rescue_schedule import (  # MEH-3703
@@ -41,6 +42,8 @@ from app.services.rescue_schedule import (  # MEH-3703
     publish_due,
     save_routine,
     set_skip,
+    check_skip_range,
+    set_skip_range,
 )
 from app.services.rescue_schedule import stored as stored_routine
 
@@ -167,6 +170,8 @@ def routine_bag_to_skip(
                 RescueOffer.date == day,
                 RescueOffer.status == "active",
                 RescueOffer.pickup_end > now,
+                # MEH-4421: a skip cancels the routine BAG, never a single item.
+                RescueOffer.item_name.is_(None),
             )
             .with_for_update()
             .first()
@@ -197,6 +202,43 @@ def mark_skip(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc
+
+
+def skip_range_everywhere(
+    db: Session, producer_id: UUID, body: RescueSkipRangeIn, call: RoutineCall
+) -> list[RescueScheduleRow]:
+    """A holiday or a vacation at every pickup point of this business with a
+    routine, in one transaction (all rows locked, so a concurrent single-day
+    skip is not lost). A point without a routine is left as it is. The range
+    starts the day after tomorrow at the earliest, so no published bag is in
+    it and nothing is cancelled. Bringing days back (`skip=False`) publishes
+    nothing now for the same reason; the hourly job does when they come in
+    reach."""
+    try:
+        check_skip_range(body.start, body.end, call.today)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    points = (
+        db.query(ProducerLocation)
+        .filter(ProducerLocation.producer_id == producer_id)
+        .order_by(ProducerLocation.is_primary.desc(), ProducerLocation.created_at)
+        .with_for_update()
+        .all()
+    )
+    try:
+        for point in points:
+            set_skip_range(
+                point, body.start, body.end, skip=body.skip, today=call.today
+            )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    db.commit()
+    return [schedule_row(db, p, call) for p in points]
 
 
 def unskip_day(

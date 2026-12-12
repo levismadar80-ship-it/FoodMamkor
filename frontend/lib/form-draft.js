@@ -11,7 +11,9 @@
  *           those around it.
  * Related:  components/FormFillBox.jsx (reads the draft) ·
  *           backend/app/services/form_filler.py (writes it)
- * History:  MEH-3751 (creation, out of lib/recipe-draft.js)
+ * History:  MEH-3751 (creation, out of lib/recipe-draft.js) · 04/12
+ *           (applyPlaceDraft / placeDraftKeys, out of lib/event-draft.js, for
+ *           the experience form)
  */
 
 /**
@@ -44,6 +46,49 @@ export function applyDraftFields(form, draft, keys) {
   const numbers = new Set(keys.number ?? []);
   for (const key of filledKeys(draft, keys)) {
     next[key] = numbers.has(key) ? String(draft[key]) : draft[key];
+  }
+  return /** @type {T} */ (next);
+}
+
+/**
+ * @typedef {{ keys: DraftKeys, categories: Set<string>, place: string[], price?: string }} PlaceForm
+ *   keys: the plain fields · categories: the closed category set ·
+ *   place: the fields that move the map pin (an address, a city) ·
+ *   price: the price field; a draft that fills it unticks «מחיר בפנייה» (MEH-4423)
+ */
+
+/**
+ * The keys a draft fills on a form with a category and a map pin (events,
+ * experiences): the plain keys, plus `category` when the draft's is on the list.
+ * @param {Record<string, unknown>} draft
+ * @param {PlaceForm} spec
+ * @returns {string[]}
+ */
+export function placeDraftKeys(draft, { keys, categories }) {
+  const category = typeof draft.category === "string" && categories.has(draft.category);
+  return [...filledKeys(draft, keys), ...(category ? ["category"] : [])];
+}
+
+/**
+ * The shared rule plus the two checks of a form with a category and a pin
+ * (rule of two, 04/12: events and experiences): a category off the list is
+ * dropped, and a drafted place clears lat/lng, so a pin is never kept under an
+ * address that is no longer it.
+ * @template {Record<string, any>} T
+ * @param {T} form the form state
+ * @param {Record<string, unknown>} draft the route's draft
+ * @param {PlaceForm} spec
+ * @returns {T} the next form state
+ */
+export function applyPlaceDraft(form, draft, spec) {
+  /** @type {Record<string, any>} */
+  const next = applyDraftFields(form, draft, spec.keys);
+  if (placeDraftKeys(draft, spec).includes("category")) next.category = draft.category;
+  // MEH-4423: a drafted price and a ticked «מחיר בפנייה» would say two things.
+  if (spec.price && filledKeys(draft, spec.keys).includes(spec.price)) next.price_on_request = false;
+  if (spec.place.some((key) => next[key] !== form[key])) {
+    next.lat = null;
+    next.lng = null;
   }
   return /** @type {T} */ (next);
 }

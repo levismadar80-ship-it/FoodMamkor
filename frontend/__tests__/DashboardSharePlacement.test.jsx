@@ -66,7 +66,7 @@ vi.mock("@/lib/api", () => ({
       if (url === "/producers/me") {
         if (stateRef.current.profileFails) return Promise.reject(new Error("network"));
         return Promise.resolve({
-          data: { id: 7, name: "חוות ערוגות נועם", slug: stateRef.current.noSlug ? null : "arugot-noam", status: stateRef.current.status, kind: stateRef.current.kind, images: [], categories: [] },
+          data: { id: 7, name: "חוות ערוגות נועם", slug: stateRef.current.noSlug ? null : "arugot-noam", status: stateRef.current.status, kind: stateRef.current.kind, images: [], categories: [], takes_site_orders: Boolean(stateRef.current.takesOrders) },
         });
       }
       return Promise.resolve({ data: [] });
@@ -237,5 +237,92 @@ describe("share page — redirects and recovery (MEH-3749 review)", () => {
     fireEvent.click(error.querySelector("button"));
     expect(await screen.findByTestId("share-page-content")).toBeInTheDocument();
     expect(screen.queryByTestId("share-page-error")).toBeNull();
+  });
+});
+
+// MEH-4386: «האתר של העסק» says the page is the website, and names «הזמנות»
+// only for a business that takes site orders. The t() stub returns keys, so the
+// key is what is asserted. Discrimination: a fixed key → one of the two goes red.
+describe("«שיתוף» — «האתר של העסק» line follows site orders (MEH-4386)", () => {
+  it("a business that takes site orders gets the line that names orders", async () => {
+    stateRef.current = { ...stateRef.current, takesOrders: true };
+    render(<SharePage />);
+    expect((await screen.findByTestId("vanity-hint")).textContent).toBe("hint_orders");
+  });
+
+  it("a business without site orders gets the line without orders", async () => {
+    render(<SharePage />);
+    expect((await screen.findByTestId("vanity-hint")).textContent).toBe("hint");
+  });
+});
+
+// MEH-4467 (dashboard mobile redesign, screen 8): «שיתוף» was one 4,483px
+// column at 390. Three tabs now: the link and QR first (what most owners came
+// for), the ready posts, the review card. Discrimination: on the old page there
+// is no tablist, and every card shows at once.
+describe("«שיתוף» — three tabs, the link and QR first (MEH-4467)", () => {
+  it("three tabs, «קישור ו־QR» selected; the link, the QR and «הלינק בכל מקום» are in its panel", async () => {
+    render(<SharePage />);
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((tab) => tab.getAttribute("data-tab-value"))).toEqual(["link", "posts", "reviews"]);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    const linkPanel = screen.getByTestId("share-panel-link");
+    expect(linkPanel.hidden).toBe(false);
+    await waitFor(() => expect(linkPanel.querySelector('[data-testid="business-qr-card"]')).not.toBeNull());
+    expect(linkPanel.querySelector('[data-testid="vanity-share"]')).not.toBeNull();
+    expect(linkPanel.querySelector('[data-testid="link-everywhere"]')).not.toBeNull();
+    expect(screen.getByTestId("share-panel-posts").hidden).toBe(true);
+    expect(screen.getByTestId("share-panel-reviews").hidden).toBe(true);
+  });
+
+  it("«פוסטים מוכנים» shows the share kit; «ביקורות» shows the review card and nothing else", async () => {
+    render(<SharePage />);
+    fireEvent.click(await screen.findByTestId("share-tabs-tab-posts"));
+    const posts = screen.getByTestId("share-panel-posts");
+    expect(posts.hidden).toBe(false);
+    expect(screen.getByTestId("share-panel-link").hidden).toBe(true);
+    expect(posts.querySelector('[data-testid="share-kit-section"]')).not.toBeNull();
+    expect(posts.querySelector('[data-testid="story-card-canvas-stub"]')).not.toBeNull();
+    expect(posts.querySelector('[data-testid="review-card-canvas-stub"]')).toBeNull();
+
+    fireEvent.click(screen.getByTestId("share-tabs-tab-reviews"));
+    const reviews = screen.getByTestId("share-panel-reviews");
+    expect(reviews.hidden).toBe(false);
+    expect(posts.hidden).toBe(true);
+    expect(reviews.querySelector('[data-testid="review-card-canvas-stub"]')).not.toBeNull();
+    expect(reviews.querySelector('[data-testid="share-kit-section"]')).toBeNull();
+  });
+
+  it("not approved: no tabs at all, only the waiting line", async () => {
+    stateRef.current = { ...stateRef.current, status: "pending" };
+    render(<SharePage />);
+    await screen.findByTestId("share-page-locked");
+    expect(screen.queryByRole("tablist")).toBeNull();
+  });
+});
+
+describe("«שיתוף» — a link opens a tab, and a pick stays in the URL (MEH-4467)", () => {
+  it("?tab=reviews opens «ביקורות»; picking «פוסטים מוכנים» writes ?tab=posts", async () => {
+    window.history.replaceState(null, "", "/he/producer/dashboard/share?tab=reviews");
+    try {
+      render(<SharePage />);
+      const reviews = await screen.findByTestId("share-tabs-tab-reviews");
+      expect(reviews.getAttribute("aria-selected")).toBe("true");
+      expect(screen.getByTestId("share-panel-reviews").hidden).toBe(false);
+      fireEvent.click(screen.getByTestId("share-tabs-tab-posts"));
+      expect(window.location.search).toBe("?tab=posts");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
+  it("an unknown ?tab falls back to «קישור ו־QR»", async () => {
+    window.history.replaceState(null, "", "/he/producer/dashboard/share?tab=nope");
+    try {
+      render(<SharePage />);
+      expect((await screen.findByTestId("share-tabs-tab-link")).getAttribute("aria-selected")).toBe("true");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 });

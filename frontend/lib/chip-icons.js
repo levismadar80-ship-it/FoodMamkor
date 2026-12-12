@@ -34,14 +34,15 @@ import {
   DropSlash,
   Cube,
   Clock,
-  Storefront,
   HandHeart,
   Basket,
   UsersThree,
   CalendarBlank,
   CookingPot,
   ShoppingBag,
+  CalendarCheck,
 } from "@phosphor-icons/react";
+import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
 // CHIPS_CONFIG / TOGGLE_CHIPS. A key absent here (every category chip) yields
@@ -50,8 +51,8 @@ const CHIP_ICON_COMPONENTS = {
   verified: SealCheck,
   has_delivery: Truck,
   pickup_points: Package,  // MEH-2046
-  on_site: Storefront,  // MEH-2598
   site_orders: ShoppingBag,  // MEH-4000
+  open_saturday: CalendarCheck,  // MEH-4475
   // MEH-3824: the offer switches — the glyphs the site already uses for each
   // kind (Basket on the bag row, the rest as in the mocks Sapir picked).
   rescue_today: Basket,
@@ -90,6 +91,13 @@ const CHIP_ICON_COMPONENTS = {
   cert_organic: Certificate,
   cert_olive_oil_lab: Certificate,
   cert_olive_oil_board: Certificate,
+  // MEH-4356: «בעונה» says nothing of WHAT on its own; the glyph says it
+  // (Sapir chose glyph over new words, 06/12). The same olive-oil bottle and
+  // hive as the «שמנים» / «דבש» categories (Sapir's pick over a plain drop,
+  // 06/12) — no tick or seal: the badge comes from the calendar, nobody
+  // checked the business's stock.
+  in_season_oil: OliveOil,
+  in_season_honey: Hive,
 };
 
 const CHIP_ICON_SIZE = 16;

@@ -1,12 +1,13 @@
 /**
  * MEH-3821 — a filter change on the home page keeps the current results on
- * screen, dimmed and aria-busy, until the new set arrives. The 8-card skeleton
- * is for the first load only. Swapping the results for the skeleton collapsed
+ * screen, dimmed and aria-busy, until the new set arrives. The first-page
+ * skeleton (12 cards since MEH-3080) is for the first load only. Swapping the results for the skeleton collapsed
  * the grid and moved the mini-map below it up and back (≈ 0.4 CLS, phone).
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k) }));
 vi.mock("framer-motion", () => ({
@@ -18,7 +19,17 @@ vi.mock("framer-motion", () => ({
 vi.mock("@/components/ProducerCard", () => ({
   default: ({ producer }) => <div data-testid="card">{producer.name}</div>,
 }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div data-testid="skeleton-grid" /> }));
+// MEH-3887: the filtered-link slot (data-home-filter-pending, 4 cards, shown by
+// CSS only) is always in the markup; the count tells it from the first-load grid.
+// MEH-3080: the first-load grid is one first page (lib/home-feed-budget.js).
+vi.mock("@/components/Skeleton", async () => {
+  const { HOME_FIRST_PAGE: first } = await import("@/lib/home-feed-budget");
+  return {
+    SkeletonProducerGrid: ({ count = first }) => (
+      <div data-testid={count === first ? "skeleton-grid" : `skeleton-slot-${count}`} />
+    ),
+  };
+});
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,
@@ -34,10 +45,10 @@ const props = (over) => ({
   producersLoading: false,
   visibleProducers: rows,
   hasMore: false,
-  visibleCount: 8,
+  visibleCount: HOME_FIRST_PAGE,
   chips: {},
   categories: [],
-  filters: { category: "", delivery_city: "חיפה", has_delivery: false },
+  filters: { category: [], delivery_city: "חיפה", has_delivery: false },
   onChipNavigate: () => {},
   onLoadMore: () => {},
   onClearCategory: () => {},

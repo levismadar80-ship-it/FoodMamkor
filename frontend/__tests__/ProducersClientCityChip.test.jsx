@@ -37,6 +37,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CookingPot: () => null,
   // MEH-2827 PR 4: the «המליצו על בית עסק» links in the empty states.
@@ -100,7 +101,8 @@ vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="c
 vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ chips = [], onChipClick }) => (
     <div data-testid="chip-row">
-      <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>
+      {/* MEH-4360: only in the row that holds the city chip, not the quiz chip's row. */}
+      {chips.some((c) => c.key === "city") && <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>}
       {chips.map((c) => (
         <button key={c.key} onClick={() => onChipClick(c.key)}>{c.label}</button>
       ))}

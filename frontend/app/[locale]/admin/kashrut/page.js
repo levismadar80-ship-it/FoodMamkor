@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { formatEventDate } from "@/lib/format-date";
@@ -11,6 +11,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/official-registries";
 import InfoTooltip from "@/components/InfoTooltip";
+import AdminPackagingStamps from "@/components/admin/AdminPackagingStamps"; // MEH-4254
 // MEH-1852: the badge_code → key axis (note hyphen-to-underscore) has one
 // owner. This page used to restate it; the copy has been deleted. Note the
 // resolved key is used against the `admin.kashrut.badges.*` namespace here and
@@ -21,6 +22,13 @@ import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
+import KashrutCertReading from "@/components/admin/KashrutCertReading";
+import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -45,9 +53,14 @@ export default function AdminKashrutPage() {
   // other admin keys. REUSES: dashboard/edit/cards.jsx:1385, same pattern.
   const tBadges = useTranslations("kashrut.badges");
   const locale = useLocale();
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("pending");
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
+  // effect calls; a failed read still toasts.
+  const list = useAdminList("/admin/kashrut", {
+    params: { status: statusFilter },
+    onError: () => showToast.error(t("kashrut.load_error")),
+  });
+  const { rows, loading } = list;
   const [rejectModal, setRejectModal] = useState(null); // request id
   const [rejectNotes, setRejectNotes] = useState("");
   // MEH-2518: approve asks for the expiry printed on the certificate (it used
@@ -64,16 +77,9 @@ export default function AdminKashrutPage() {
   const [remindersSent, setRemindersSent] = useState(false);
   const [remindersBusy, setRemindersBusy] = useState(false);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    api
-      .get("/admin/kashrut", { params: { status: statusFilter } })
-      .then((r) => setRows(r.data))
-      .catch(() => showToast.error(t("kashrut.load_error")))
-      .finally(() => setLoading(false));
-  }, [statusFilter, t]);
+  const approveRow = approveModal ? rows.find((r) => r.id === approveModal) : null;
 
-  useEffect(() => { load(); }, [load]);
+  const load = list.reload;
 
   async function approve(id) {
     if (!approveDate) return;
@@ -139,29 +145,30 @@ export default function AdminKashrutPage() {
   return (
     <div dir="rtl">
       <div className="mb-5">
-        <h1 className="text-2xl font-bold font-headline-md text-text mb-1">
+        <PageTitle kind="tool" className="mb-1">
           {t("kashrut.title")}
           <InfoTooltip
             content={t("kashrut.tooltip")}
             label={t("kashrut.tooltip_label")}
             position="bottom"
           />
-        </h1>
+        </PageTitle>
         <p className="text-sm text-fg-muted">
           {t("kashrut.subtitle")}
         </p>
         {/* MEH-1271: manual cross-check of the kashrut certificate against the
             official gov.il kashrut business portal (by business name / validity). */}
-        <a
+        <ExternalLink
           href={KASHRUT_BUSINESS_PORTAL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          newTab
           className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
         >
           <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
           {t("kashrut.portal_link")}
-        </a>
+        </ExternalLink>
       </div>
+      {/* MEH-4254: product package stamps — a product fact, not the badge below. */}
+      <AdminPackagingStamps />
       {/* MEH-1673: expiry reminders. Dry-run first, always — the send button
           only appears once a preview exists, so nobody can fire the batch
           without having seen exactly who receives it. */}
@@ -234,17 +241,16 @@ export default function AdminKashrutPage() {
       </div>
 
       <div className="mb-6">
-        <select
+        <Select inline size="sm"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("producers.table.columns.status")}
-          className="border rounded-sm px-3 py-2 text-sm focus-ring"
         >
           <option value="pending">{t("kashrut.status.pending")}</option>
           <option value="approved">{t("kashrut.status.approved")}</option>
           <option value="rejected">{t("kashrut.status.rejected")}</option>
           <option value="revoked">{t("kashrut.status.revoked")}</option>
-        </select>
+        </Select>
       </div>
 
       {loading ? (
@@ -278,14 +284,13 @@ export default function AdminKashrutPage() {
                   </td>
                   <td className="px-4 py-3" data-label={t("kashrut.columns.cert")}>
                     {row.cert_url ? (
-                      <a
+                      <ExternalLink
                         href={row.cert_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        newTab
                         className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
                       >
                         {t("kashrut.cert_view")}
-                      </a>
+                      </ExternalLink>
                     ) : (
                       <span className="text-fg-muted text-xs">{t("kashrut.no_cert")}</span>
                     )}
@@ -295,32 +300,31 @@ export default function AdminKashrutPage() {
                   {statusFilter === "pending" && (
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex gap-2">
-                        <button
+                        <Button variant="primary" size="sm"
                           onClick={() => { setApproveModal(row.id); setApproveDate(""); }}
                           disabled={busy}
-                          className="bg-primary text-white text-xs px-3 py-1.5 rounded-full hover:bg-primary-dark transition disabled:opacity-50"
                         >
                           {t("kashrut.actions.approve")}
-                        </button>
-                        <button
+                        </Button>
+                        <Pressable
                           onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
                           disabled={busy}
                           className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
                         >
                           {t("kashrut.actions.reject")}
-                        </button>
+                        </Pressable>
                       </div>
                     </td>
                   )}
                   {statusFilter === "approved" && (
                     <td className="px-4 py-3" data-cell="actions">
-                      <button
+                      <Pressable
                         onClick={() => { setRevokeModal(row.id); setRevokeNotes(""); }}
                         disabled={busy}
                         className="bg-surface border border-danger-300 text-danger-600 text-xs px-3 py-1.5 rounded-full hover:bg-danger-50 transition disabled:opacity-50"
                       >
                         {t("kashrut.actions.revoke")}
-                      </button>
+                      </Pressable>
                     </td>
                   )}
                 </tr>
@@ -338,6 +342,19 @@ export default function AdminKashrutPage() {
           onClose={() => setApproveModal(null)}
         >
             <h2 id="kashrut-approve-title" className="font-semibold text-lg mb-3">{t("kashrut.approve_modal.title")}</h2>
+            {/* MEH-4238: the AI reads the certificate and fills the date she would type. */}
+            {approveRow && (
+              <KashrutCertReading
+                key={approveRow.id}
+                producerId={approveRow.producer_id}
+                certUrl={approveRow.cert_url}
+                onExpiry={(iso) => {
+                  if (approveDate) return false;
+                  setApproveDate(iso);
+                  return true;
+                }}
+              />
+            )}
             <label htmlFor="kashrut-expires-on" className="text-sm font-medium block mb-1.5">
               {t("kashrut.approve_modal.date_label")}
             </label>
@@ -351,14 +368,18 @@ export default function AdminKashrutPage() {
               onChange={(e) => setApproveDate(e.target.value)}
               className="w-full min-h-touch"
             />
+            {/* MEH-4238: an empty date field shows today's date on an iPhone; say it is empty. */}
+            {!approveDate && (
+              <p className="text-xs text-error mt-2" data-testid="kashrut-no-date">{t("kashrut.approve_modal.no_date")}</p>
+            )}
             <p className="text-xs text-fg-muted mt-2">{t("kashrut.approve_modal.hint")}</p>
             <div className="flex gap-3 mt-4">
-              <button
+              <Pressable
                 onClick={() => setApproveModal(null)}
                 className="flex-1 border border-border rounded-full py-2 text-sm"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
               <Button
                 onClick={() => approve(approveModal)}
                 disabled={busy || !approveDate}
@@ -379,27 +400,27 @@ export default function AdminKashrutPage() {
         >
             <h2 id="kashrut-revoke-title" className="font-semibold text-lg mb-3">{t("kashrut.revoke_modal.title")}</h2>
             <p className="text-sm text-fg-muted mb-3">{t("kashrut.revoke_modal.body")}</p>
-            <textarea
+            <Textarea inline size="sm" rows={2}
               value={revokeNotes}
               onChange={(e) => setRevokeNotes(e.target.value)}
               placeholder={t("kashrut.revoke_modal.placeholder")}
               aria-labelledby="kashrut-revoke-title"
-              className="w-full border rounded-sm p-3 text-sm resize-none h-24 focus-ring"
+              className="w-full resize-none h-24"
             />
             <div className="flex gap-3 mt-4">
-              <button
+              <Pressable
                 onClick={() => setRevokeModal(null)}
                 className="flex-1 border border-border rounded-full py-2 text-sm"
               >
                 {t("common.cancel")}
-              </button>
-              <button
+              </Pressable>
+              <Button variant="danger" size="sm"
                 onClick={() => revoke(revokeModal)}
                 disabled={busy}
-                className="flex-1 bg-danger-500 text-white rounded-full py-2 text-sm disabled:opacity-50"
+                className="flex-1"
               >
                 {busy ? t("kashrut.revoke_modal.submitting") : t("kashrut.revoke_modal.submit")}
-              </button>
+              </Button>
             </div>
         </Dialog>
       )}
@@ -412,27 +433,27 @@ export default function AdminKashrutPage() {
           onClose={() => setRejectModal(null)}
         >
             <h2 id="kashrut-reject-title" className="font-semibold text-lg mb-3">{t("kashrut.reject_modal.title")}</h2>
-            <textarea
+            <Textarea inline size="sm" rows={2}
               value={rejectNotes}
               onChange={(e) => setRejectNotes(e.target.value)}
               placeholder={t("kashrut.reject_modal.placeholder")}
               aria-labelledby="kashrut-reject-title"
-              className="w-full border rounded-sm p-3 text-sm resize-none h-24 focus-ring"
+              className="w-full resize-none h-24"
             />
             <div className="flex gap-3 mt-4">
-              <button
+              <Pressable
                 onClick={() => setRejectModal(null)}
                 className="flex-1 border border-border rounded-full py-2 text-sm"
               >
                 {t("common.cancel")}
-              </button>
-              <button
+              </Pressable>
+              <Button variant="danger" size="sm"
                 onClick={() => reject(rejectModal)}
                 disabled={busy}
-                className="flex-1 bg-danger-500 text-white rounded-full py-2 text-sm disabled:opacity-50"
+                className="flex-1"
               >
                 {busy ? t("kashrut.reject_modal.submitting") : t("kashrut.reject_modal.submit")}
-              </button>
+              </Button>
             </div>
         </Dialog>
       )}

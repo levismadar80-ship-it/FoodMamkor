@@ -21,7 +21,8 @@ Related:  app/services/user_deletion.py (the caller),
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933 (her weekly
           repeats are deleted); MEH-4038 (owner notes about her are deleted,
           including those on her verified phone at any business); MEH-4070 (guest
-          orders shown as hers are released too)
+          orders shown as hers are released too); MEH-4390 (the photo of a
+          custom request)
 """
 
 from typing import Any
@@ -65,6 +66,8 @@ def release_buyer_orders(db: Session, user_id: Any) -> int:
         order.customer_phone = ""  # type: ignore[assignment]
         order.delivery_address = None  # type: ignore[assignment]
         order.note = None  # type: ignore[assignment]
+        # MEH-4390: the photo she attached to a custom request is hers too.
+        order.inspiration_image_url = None  # type: ignore[assignment]
         order.owner_note = None  # type: ignore[assignment]  # MEH-4038
         for line in order.items:  # MEH-4073: her note on each dish
             line.note = None

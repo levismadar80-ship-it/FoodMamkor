@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import { installLoadGuard, loadGuardFailures, CONSOLE_ALLOW, CLS_LIMIT, KNOWN_CLS, type LoadGuardState } from "./_load-guard";
+import { installLoadGuard, loadGuardFailures, apiErrorSource, CONSOLE_ALLOW, CLS_LIMIT, KNOWN_CLS, type LoadGuardState } from "./_load-guard";
 
 /**
  * MEH-3809 self-test for the load guard (testing.md «A classifier ships a
@@ -154,12 +154,18 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(run(shifted("/recommend", 0.41))).toEqual([]);
     expect(run(shifted("/recommend", 0.7))).toHaveLength(1);
     expect(run(shifted("/recommendx", 0.41))).toHaveLength(1);
-    // A row with a query covers that state only (MEH-3887: home with a city).
-    expect(KNOWN_CLS.some((k) => k.card === "MEH-3887" && k.query)).toBe(true);
-    expect(run(shifted("/?city=haifa", 0.105))).toEqual([]);
-    expect(run(shifted("/en?view=list&city=haifa", 0.105))).toEqual([]);
-    expect(run(shifted("/", 0.105))).toHaveLength(1);
-    expect(run(shifted("/?view=list", 0.105))).toHaveLength(1);
+    // A row removed when its fix merged: home with a city fails at 0.1 again (MEH-3887).
+    expect(KNOWN_CLS.some((k) => k.card === "MEH-3887")).toBe(false);
+    expect(run(shifted("/?city=haifa", 0.105))).toHaveLength(1);
+    // A row with a query covers that state only. No live row uses `query` since
+    // MEH-3887's was removed, so the matching is held with a row of its own.
+    const withQuery = [{ path: /^\/$/, query: /[?&]city=/, ceiling: 0.16, reason: "self-test", card: "SELF-TEST" }];
+    const runQ = (st: ReturnType<typeof shifted>) =>
+      loadGuardFailures(st, { browserName: "chromium", navigated: true, known: withQuery });
+    expect(runQ(shifted("/?city=haifa", 0.105))).toEqual([]);
+    expect(runQ(shifted("/en?view=list&city=haifa", 0.105))).toEqual([]);
+    expect(runQ(shifted("/", 0.105))).toHaveLength(1);
+    expect(runQ(shifted("/?view=list", 0.105))).toHaveLength(1);
     // A listed page never hides an error.
     expect(run(shifted("/producer/dashboard/edit", 0.3, ["pageerror: boom"]))).toEqual(["pageerror: boom"]);
     // "errors" mode (cls: false) drops CLS only.
@@ -236,6 +242,26 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(failed(state, MISSING_CHUNK).every((f) => f.status === 404)).toBe(true);
   });
 
+  // MEH-4502: an /api 5xx is printed with who made it. Two answers fulfilled
+  // with known headers: the local Next proxy's bare 500 and a backend 500.
+  // Real GET routes (testing.md: the contract audit scans e2e too); page.route answers both.
+  test("an /api 500 is recorded with who made it: the Next proxy (no header) or the backend (X-Request-ID)", async ({ page }) => {
+    await page.route("**/api/cities", (route) =>
+      route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }),
+    );
+    await page.route("**/api/auth/me", (route) =>
+      route.fulfill({ status: 500, headers: { "x-request-id": "abc123" }, contentType: "application/json", body: "{}" }),
+    );
+    await servePage(`<script>fetch("/api/cities");fetch("/api/auth/me");</script>`)({ page });
+    const state = await installLoadGuard(page);
+    await page.goto(SELFTEST);
+    await expect.poll(() => (state.apiErrors ?? []).length).toBe(2);
+    const by = (p: string) => state.apiErrors?.find((a) => a.path === p)?.madeBy ?? "";
+    expect(by("/api/cities")).toContain("no backend header came back");
+    expect(by("/api/auth/me")).toBe("the backend (x-request-id abc123)");
+    expect(apiErrorSource({ "x-railway-request-id": "r1" })).toBe("the backend (x-railway-request-id r1)");
+  });
+
   test("on Chromium, a probe that never reported fails instead of reading green", () => {
     const failures = loadGuardFailures({ errors: [], shifts: [], ready: [] }, { browserName: "chromium", navigated: true });
     expect(failures.some((f) => f.includes("observer never reported"))).toBe(true);
@@ -246,7 +272,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
     test.skip(browserName !== "chromium", "layout-shift entries exist only in Chromium");
     const state = await installLoadGuard(page);
     await page.goto("/");
-    await expect(page.getByTestId("hero-search")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 15_000 });
     expect(state.ready.some((r) => r.supported), "observer never reported installed on /").toBe(true);
   });
 });

@@ -16,6 +16,8 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import IconButton from "@/components/ui/IconButton";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * The chosen photo first, every other photo in its old order.
@@ -33,8 +35,16 @@ export function promoteToMain(images, url) {
  */
 export default function AdminPhotoGrid({ images, onChange, onRemove }) {
   const t = useTranslations("admin");
+  // MEH-4229: the owner's counter, on the admin form too (same cap, same key).
+  const tCount = useTranslations("dashboard.producer.images");
   if (!images?.length) return null;
   return (
+    <>
+    <p className="text-xs text-fg-muted mt-3" data-testid="admin-images-count">
+      {tCount.rich("counter", {
+        num: () => <span dir="ltr" className="numeric">{`${images.length}/${GALLERY_MAX}`}</span>,
+      })}
+    </p>
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mt-4" data-testid="admin-photo-grid">
       {images.map((url, i) => (
         <div key={url} className="flex flex-col gap-1">
@@ -61,16 +71,17 @@ export default function AdminPhotoGrid({ images, onChange, onRemove }) {
               {t("producers.form.photos.main_label")}
             </span>
           ) : (
-            <button
+            <Pressable
               type="button"
               onClick={() => onChange(promoteToMain(images, url))}
               className="text-xs text-action-primary underline underline-offset-2 min-h-touch text-start focus-ring rounded-sm"
             >
               {t("producers.form.photos.make_main")}
-            </button>
+            </Pressable>
           )}
         </div>
       ))}
     </div>
+    </>
   );
 }

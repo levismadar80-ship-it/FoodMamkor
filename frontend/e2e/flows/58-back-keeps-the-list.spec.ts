@@ -14,7 +14,9 @@
  *           strip of the screen that changes and comes back within 150 ms is
  *           a flash (`_flash-detect.ts`). A band painted on purpose at the end
  *           of the same recording must be found, so a recorder that stopped
- *           early cannot pass as "no flash".
+ *           early cannot pass as "no flash". The recorder runs from before
+ *           the click on the card (MEH-3983), and only a change that starts
+ *           after Back is issued counts.
  * Related:  next.config.js (`cacheComponents`), the Next guide
  *           «preserving UI state», flows/15-map-list-sync.spec.ts (MEH-2714,
  *           scroll restore before this change).
@@ -22,13 +24,41 @@
  *           the keep-alive change, because before it the desktop run was
  *           intermittently red (the list was remounted on Back). MEH-4165:
  *           added to e2e/webkit-core.txt. MEH-4167: the pixel check above.
+ *           MEH-3983: recorder started before the click (a replayed old frame
+ *           read as a flash); the header band it then caught is fixed in
+ *           components/Header.jsx (MEH-4059: the band no longer depends on
+ *           scroll at all). MEH-4363: Back waits until the recorder
+ *           holds a frame of the business page. Waiting for its h1 only
+ *           (DOM commit) let Back run before that page reached the screen,
+ *           and list → business page → list read as a flash (5 of 80 local
+ *           runs, CI 04–06/12).
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
-import { findFlashes, recordStrips } from "./_flash-detect";
+import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
-type BackFrame = { y: number; cards: number; height: number; same: boolean; cardTop: number | null };
+type BackFrame = {
+  y: number;
+  cards: number;
+  height: number;
+  same: boolean;
+  cardTop: number | null;
+  /** Wall clock, to line a frame up with a pixel flash. */
+  at: number;
+  /** What is under five points down the middle of the screen (MEH-2109 diagnostic). */
+  under: string;
+};
 
+/**
+ * MEH-2109: a flash the pixels saw and the DOM checks did not explain was
+ * red on CI only (Vercel preview, 3 of 8 runs) and never in 72 local runs, and
+ * the artifact could not be read from the sandbox. Each frame now names what
+ * is under five points down the middle of the screen, and a flash failure
+ * prints the frames around it, so the red run says what flashed.
+ */
+const UNDER_POINTS = [0.15, 0.3, 0.45, 0.6, 0.75];
+/** Frames printed either side of a flash. */
+const FLASH_CONTEXT_MS = 120;
 /** Frames recorded after Back; ~2 s at 60 fps. */
 const BACK_FRAMES = 120;
 /** MEH-2714's own tolerance for a restored scroll position. */
@@ -61,6 +91,24 @@ const PAINT_CONTROL_BAND = `new Promise((done) => {
   const tick = () => { n += 1; if (n === 3) b.remove(); if (n < 9) requestAnimationFrame(tick); else done(true); };
   requestAnimationFrame(tick);
 })`;
+
+/**
+ * The recorded frames within FLASH_CONTEXT_MS of each flash, one line per
+ * change of what is on screen, as `+ms y=… under`.
+ */
+function framesAround(frames: BackFrame[], flashAt: number[]): string {
+  const lines: string[] = [];
+  for (const t of flashAt) {
+    let last = "";
+    for (const f of frames) {
+      if (Math.abs(f.at - t) > FLASH_CONTEXT_MS) continue;
+      const row = `y=${f.y} ${f.under}`;
+      if (row !== last) lines.push(`${Math.round(f.at - t)}ms ${row}`);
+      last = row;
+    }
+  }
+  return lines.join("\n") || "(no recorded frame near the flash)";
+}
 
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
@@ -117,9 +165,45 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
         },
         { gridSel, cardSel },
       );
+      // MEH-3983: the pixel recorder starts here, before the click, and not
+      // just before Back. With video on, a recorder added later is first handed
+      // the last frame the video already had, and on a loaded runner the
+      // business page's own frames can still be on their way: that old frame of
+      // the list, then the business page, then the list again read as a flash
+      // of the whole content area (CI 04/12, four runs). Recording the whole
+      // round trip keeps every frame in the order it was painted; only changes
+      // that start after Back is issued are judged.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser, a constant of the project
+      const stopPixels = browserName === "chromium" ? await recordStrips(page, FLASH_FPS) : null;
+      // MEH-4363: the list as she leaves it, for the gate after the click.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the same browser gate
+      const listShot = stopPixels ? await page.screenshot({ type: "jpeg" }) : null;
+      const clickAt = Date.now();
       await link.click();
       await page.waitForURL((u) => u.pathname !== start && !u.pathname.endsWith("/producers"));
       await expect(page.locator("h1").filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+      // MEH-4363: the h1 above is in the DOM once React commits, which can be
+      // before the business page reaches the screen. Back issued then makes the
+      // recording read list → business page for a few frames → list, the shape
+      // of a flash (CI 04–06/12, five runs, all on «/»; reproduced locally 5 of
+      // 80, the business page's first frame swapped 9 ms after Back). So Back
+      // waits until the recorder itself holds a frame of the business page.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the same browser gate
+      if (stopPixels && listShot) {
+        // The newest recorded frame is unlike the list AND like the screen now.
+        // Like the screen alone could be the list still; unlike the list alone
+        // could be a card's pressed state or a late image on the list.
+        // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
+        await expect
+          .poll(
+            async () => {
+              const d = await stopPixels.newestFrameVs([listShot, await page.screenshot({ type: "jpeg" })], clickAt);
+              return !!d && d[0] >= CHANGED && d[1] < CHANGED;
+            },
+            { message: "the recorder holds a frame of the business page before Back", timeout: 15_000 },
+          )
+          .toBe(true);
+      }
       const before = await page.evaluate(
         () => JSON.parse(sessionStorage.getItem("__meh3987left") || "null") as {
             y: number;
@@ -132,8 +216,16 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       expect(before!.cardTop, "the card she tapped was found").not.toBeNull();
 
       await page.evaluate(
-        ({ gridSel, cardSel, n }) => {
+        ({ gridSel, cardSel, n, points }) => {
           const w = window as unknown as { __meh3987back: BackFrame[] };
+          const name = (el: Element | null): string => {
+            if (!el) return "-";
+            const tid = el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
+            const img = el instanceof HTMLImageElement ? `:img${el.complete && el.naturalWidth > 0 ? "" : "(loading)"}` : "";
+            const busy = el.closest('[aria-busy="true"], .animate-pulse') ? ":busy" : "";
+            const hidden = el.closest('[hidden], [style*="display: none"]') ? ":hidden" : "";
+            return tid + img + busy + hidden;
+          };
           w.__meh3987back = [];
           window.addEventListener(
             "popstate",
@@ -153,6 +245,10 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
                   cards: shown ? document.querySelectorAll(cardSel).length : 0,
                   height: document.documentElement.scrollHeight,
                   same: shown && el!.__meh3987 === true,
+                  at: Date.now(),
+                  under: points
+                    .map((f: number) => name(document.elementFromPoint(innerWidth / 2, innerHeight * f)))
+                    .join(" | "),
                 });
                 i += 1;
                 if (i < n) requestAnimationFrame(tick);
@@ -162,11 +258,10 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
             { once: true },
           );
         },
-        { gridSel, cardSel, n: BACK_FRAMES },
+        { gridSel, cardSel, n: BACK_FRAMES, points: UNDER_POINTS },
       );
-      // MEH-4167: the pixels too, in Chromium. Gated on the browser, never on the page.
-      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser, a constant of the project
-      const stopPixels = browserName === "chromium" ? await recordStrips(page, FLASH_FPS) : null;
+      // MEH-4167: the pixels too, in Chromium (recording since before the click, above).
+      const backAt = Date.now();
       await page.goBack();
       await expect
         .poll(() => page.evaluate(() => (window as unknown as { __meh3987back?: BackFrame[] }).__meh3987back?.length ?? -1))
@@ -183,7 +278,9 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       const settled = frames.slice(1);
       expect(
         settled.every((f) => f.same),
-        "the list on screen after Back is the element she left, on every frame",
+        `the list on screen after Back is the element she left, on every frame (first other: ${
+          settled.find((f) => !f.same)?.under ?? "none"
+        })`,
       ).toBe(true);
       // A floor, not an equality: other specs add and remove businesses on
       // the same backend, and a kept list may refresh itself.
@@ -213,10 +310,11 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       if (pixels) {
         const flashes = findFlashes(pixels.strips, FLASH_FPS, FLASH_MS);
         const at = (f: { t: number }) => pixels.start + f.t * 1000;
+        const duringBack = flashes.filter((f) => at(f) >= backAt && at(f) < controlAt - STRIP_MS);
         // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
         expect(
-          flashes.filter((f) => at(f) < controlAt - STRIP_MS),
-          "no strip of the screen flashes during Back",
+          duringBack,
+          `no strip of the screen flashes during Back. Frames around it:\n${framesAround(frames, duringBack.map(at))}`,
         ).toEqual([]);
         // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
         expect(

@@ -4,12 +4,14 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 // MEH-1174 — homepage discovery seam:
 //  A) (removed in MEH-2394 with the coach-mark tour)
-//  B) heading is dynamic — default vs "בתי עסק · {name}" when a category is active
-//  C) an active category shows a removable "× {name}" tag in the applied-filters
-//     row whose × reuses the existing clear-category handler.
+//  B) the heading stays put; the lit tile names the category (Sapir 11/12)
+//  C) Sapir 11/12: the category is picked and cleared on the photo tiles at
+//     the top of the section (the sticky chips show only once they scroll
+//     away). The lit tile is the mark; no "× {name}" tag in the applied row.
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k),
+  // `has` → false: a category is named by its DB name here (lib/category-label.js).
+  useTranslations: () => Object.assign((k, v) => (v ? `${k}:${JSON.stringify(v)}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
@@ -24,7 +26,19 @@ vi.mock("framer-motion", () => ({
 }));
 vi.mock("@/components/ProducerCard", () => ({ default: () => <div /> }));
 vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div /> }));
-vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
+// MEH-3080: a thin stand-in that keeps what the row is asked to show — one
+// button per chip, pressed when lit — so the tests read the real chip set.
+vi.mock("@/components/ChipScrollRow", () => ({
+  default: ({ chips, activeKeys, onChipClick }) => (
+    <div data-testid="chip-row">
+      {chips.map((c) => (
+        <button key={c.key} type="button" aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
+          {`chip:${c.label}`}
+        </button>
+      ))}
+    </div>
+  ),
+}));
 // MEH-1774: this suite pulls use-home-page transitively (HomeProducersGrid
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
@@ -37,7 +51,13 @@ const baseProps = {
   hasMore: false,
   visibleCount: 8,
   chips: {},
-  categories: [{ id: 3, name: "חלב וגבינות" }],
+  // Two departments (lib/map-chips.js CATEGORY_CHIPS): dairy, and bread with
+  // two DB categories in one chip.
+  categories: [
+    { id: 3, name: "חלב וגבינות", slug: "dairy" },
+    { id: 4, name: "לחמים ואפייה", slug: "bread" },
+    { id: 5, name: "עוגות וקינוחים", slug: "cakes-desserts" },
+  ],
   showNewUserHint: false,
   fridayMode: false,
   onChipNavigate: () => {},
@@ -45,8 +65,11 @@ const baseProps = {
   onLoadMore: () => {},
 };
 
-const noCategory = { category: "", delivery_city: "", has_delivery: false };
-const withCategory = { category: "3", delivery_city: "", has_delivery: false };
+const noCategory = { category: [], delivery_city: "", has_delivery: false };
+const withCategory = { category: ["3"], delivery_city: "", has_delivery: false };
+const twoGroups = { category: ["3", "4", "5"], delivery_city: "", has_delivery: false };
+const litChips = () =>
+  screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
 
 describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("B — default heading when no category is active", () => {
@@ -57,35 +80,48 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
   });
 
-  it("B — active category heading interpolates the category name", () => {
-    render(<HomeProducersGrid {...baseProps} filters={withCategory} />);
-    const heading = screen.getByRole("heading", { level: 2 });
-    expect(heading).toHaveTextContent("home.producers.heading_category");
-    expect(heading).toHaveTextContent("חלב וגבינות");
+  // Sapir 11/12: the heading no longer names the category (it broke onto two
+  // lines on a phone); the lit tile is the mark. One id, a multi-id group and
+  // two groups all keep the default heading, with the right tiles lit.
+  for (const [name, category, lit] of [
+    ["one category id (an old link)", ["3"], 1],
+    ["one lit group of several ids", ["4", "5"], 1],
+    ["two lit groups", ["3", "4", "5"], 2],
+  ]) {
+    it(`B — ${name} → the default heading, ${lit} lit tile(s)`, () => {
+      render(<HomeProducersGrid {...baseProps} filters={{ ...noCategory, category }} />);
+      expect(litChips()).toHaveLength(lit);
+      expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("home.producers.heading");
+      expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
+    });
+  }
+
+  it("C — a tile tap hands the whole group; a lit tile drops its group (Sapir 11/12)", () => {
+    const onCategorySelect = vi.fn();
+    const { rerender } = render(
+      <HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />,
+    );
+    // The photo tiles are the filter; the chip row waits until they scroll
+    // away (no IntersectionObserver here, so it never shows).
+    expect(screen.queryByRole("button", { name: /^chip:/ })).not.toBeInTheDocument();
+    const tiles = () => screen.getAllByTestId("home-category-card");
+    expect(tiles().map((t) => t.dataset.key)).toEqual(["dairy", "bread"]);
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    // The bread tile carries both of its categories.
+    fireEvent.click(tiles()[1]);
+    expect(onCategorySelect).toHaveBeenLastCalledWith(["4", "5"]);
+    // Many selected: tapping the lit bread tile drops only its ids.
+    rerender(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
+    fireEvent.click(tiles()[1]);
+    expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
   });
 
-  it("C — active category renders a removable tag whose × clears the filter", () => {
-    const onClearCategory = vi.fn();
-    render(
-      <HomeProducersGrid
-        {...baseProps}
-        filters={withCategory}
-        onClearCategory={onClearCategory}
-      />,
-    );
-    // MEH-2130: the accessible name now INCLUDES the category, because a bare
-    // `aria-label` overrides the computed name outright — it was suppressing the
-    // category name in the child span, so with an attribute tag also active the
-    // two buttons were indistinguishable to a screen reader. Asserting the full
-    // name (not a substring) is what makes this a regression test for that.
-    const tag = screen.getByRole("button", {
-      name: "home.producers.clear_filter חלב וגבינות",
-    });
-    expect(tag).toHaveTextContent("חלב וגבינות");
-    fireEvent.click(tag);
-    expect(onClearCategory).toHaveBeenCalledTimes(1);
-    // the old separate "מציג:" row is gone.
-    expect(screen.queryByText("home.producers.filter_showing")).not.toBeInTheDocument();
+  it("C — an active category has no second mark in the applied-filters row", () => {
+    render(<HomeProducersGrid {...baseProps} filters={withCategory} />);
+    expect(
+      screen.queryByRole("button", { name: /home\.producers\.clear_filter/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("home.producers.filter_prefix")).not.toBeInTheDocument();
   });
 
   it("C — no category → no removable category tag", () => {

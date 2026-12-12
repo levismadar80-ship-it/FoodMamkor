@@ -9,9 +9,12 @@ import Input from "@/components/ui/Input";
 import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
+import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
-export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, setStep, setStepError, t }) {
+export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, socialConsentBox, setStep, setStepError, t }) {
   return (
     <div className="space-y-4" data-testid="register-frame-story">
       <h2 className="font-headline-md text-lg font-black">{numberedTitle(t("auth.register.producer.steps.story.title"), STEP.STORY)}</h2>
@@ -32,11 +35,11 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           data-testid="register-story-tagline"
           value={form.short_description}
           onChange={set("short_description")}
-          maxLength={160}
+          maxLength={TAGLINE_MAX}
           placeholder={t("auth.register.producer.fields.tagline_placeholder")}
           dir="rtl"
         />
-        <p className="text-xs text-fg-muted mt-1">{form.short_description.length}/160</p>
+        <p className="text-xs text-fg-muted mt-1">{form.short_description.length}/{TAGLINE_MAX}</p>
       </div>
 
       {/* MEH-860: copy-only reassurance card — frames the magazine thesis
@@ -65,19 +68,21 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
         <p className="text-xs text-fg-muted mb-2 text-start">
           {t("auth.register.producer.fields.description_hint")}
         </p>
-        <textarea
+        <Textarea inline size="sm"
           id="producer-description"
           data-testid="register-story-description"
           value={form.description}
           onChange={set("description")}
           disabled={descriptionDisabled}
           placeholder={descriptionPlaceholder}
+          // MEH-4229: the dashboard box holds DESC_MAX, so registration does too.
+          maxLength={DESC_MAX}
           rows={6}
-          className="w-full border rounded-sm ps-3 pe-3 py-2 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed focus-ring"
+          className="w-full ps-3 pe-3 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed"
           dir="rtl"
         />
         {!descriptionDisabled ? (
-          <button
+          <Pressable
             type="button"
             onClick={() => {
               // MEH-619: snapshot pre-click text so the matching
@@ -94,9 +99,9 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
             className="text-xs text-primary underline mt-1 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.write_later")}
-          </button>
+          </Pressable>
         ) : (
-          <button
+          <Pressable
             type="button"
             onClick={() => {
               // MEH-619: restore the pre-click description, re-enable
@@ -118,7 +123,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
             className="text-xs text-primary underline mt-1 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.edit_description")}
-          </button>
+          </Pressable>
         )}
       </div>
 
@@ -139,6 +144,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
         setDeclarationConfirmed={setDeclarationConfirmed}
         setError={setError}
         setFarmerConfirmed={setFarmerConfirmed}
+        socialConsentBox={socialConsentBox}
         setStep={setStep}
         submitTestId="register-story-submit"
         t={t}

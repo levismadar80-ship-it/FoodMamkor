@@ -1,9 +1,11 @@
 // @ts-check
 "use client";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { distinctFrom } from "@/lib/distinct-text";
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
+import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
 import { ShoppingCart } from "@phosphor-icons/react";
 import { formatEventDate } from "@/lib/format-date";
@@ -22,6 +24,8 @@ import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import BackLink from "@/components/ui/BackLink";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
+import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
@@ -32,11 +36,18 @@ import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
+import useLinkedCard from "@/lib/use-linked-card"; // MEH-4462
+import { loginHrefBackHere } from "@/lib/safe-redirect"; // MEH-4466
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
+import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
+import GroupBuyBulkPriceFields, { bulkPricePayload } from "@/components/group-buy/GroupBuyBulkPriceFields"; // MEH-4446
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
+import FormFillBox from "@/components/FormFillBox";
+import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 
 const STATUS_CLS = {
   open: STATUS_CLASSES.info,
@@ -91,8 +102,20 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   // MEH-3610: the pickup branch and the allergens, as a rescue bag carries.
   const [allergens, setAllergens] = useState(/** @type {string[]} */ ([]));
   const [locationId, setLocationId] = useState("");
+  // slk item 2 stage C: optional lower prices by the group's total units.
+  const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
+  const [tiersOpen, setTiersOpen] = useState(false);
+  const [bulk, setBulk] = useState(/** @type {{ units: string, price: string } | null} */ (null)); // MEH-4446
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
+  // MEH-3751 follow-up (04/12): a pasted post fills the fields as a draft;
+  // nothing is saved until she presses create. A drafted note answers «איך
+  // מקבלים», so its required-message goes, as a typed one would.
+  const onDraft = (draft) => {
+    setForm((f) => applyGroupBuyDraft(f, draft));
+    if (draft.pickup_note || draft.delivery_note) setNoteError(null);
+  };
 
   // MEH-992: mirror the backend rule (group_buys.py:192, group < regular)
   // client-side so a group≥regular price shows an inline helper instead of a
@@ -141,6 +164,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         // MEH-3610: nothing ticked = not declared (null), never «contains none».
         allergens: allergens.length ? allergens : null,
         pickup_location_id: locationId || null,
+        price_tiers: priceTiersPayload(tierRows),
+        ...bulkPricePayload(bulk), // MEH-4446 «הנחת כמות»
         // MEH-3219 B13: the field says «לפי שעון ישראל» — read it in Israel,
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
@@ -164,6 +189,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
       {/* MEH-992: one-line concept intro — what a group-buy is */}
       <p className="text-sm text-fg-muted">{t("concept_intro")}</p>
       {emailUnverified && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
+      <FormFillBox form="group_buy" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} photo />
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
@@ -228,7 +254,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.price_per_unit_regular}
           onChange={set("price_per_unit_regular")}
           required
-          startAdornment="₪"
+          startAdornment={MARKET.currencySymbol}
           className="text-end"
           dir="ltr"
         />
@@ -241,7 +267,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             value={form.price_per_unit_group}
             onChange={set("price_per_unit_group")}
             required
-            startAdornment="₪"
+            startAdornment={MARKET.currencySymbol}
             className="text-end"
             dir="ltr"
           />
@@ -280,6 +306,8 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           placeholder={t("max_units_placeholder")}
           dir="ltr"
         />
+        <GroupBuyPriceTiersFields rows={tierRows} onChange={setTierRows} open={tiersOpen} onOpen={() => setTiersOpen(true)} />
+        <GroupBuyBulkPriceFields value={bulk} onChange={setBulk} />
 
         {/* MEH-992 deadline helper (what the date means + Israel time) rides the
             Input helperText slot. */}
@@ -477,8 +505,8 @@ export default function ProducerGroupBuysPage() {
   const t = useTranslations("group_buys.dashboard");
   // MEH-1115: point-of-decision explainer (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
+  const tJoin = useTranslations("join");
   const locale = useLocale();
-  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -495,16 +523,20 @@ export default function ProducerGroupBuysPage() {
   const [actionError, setActionError] = useState("");
   const [actionStale, setActionStale] = useState(false);
   const tActions = useTranslations("group_buys.dashboard.actions");
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tError = useTranslations("error");
+  // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
+  const linked = useLinkedCard("gb", items ? items.length : null);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user || user.role !== "producer") {
-      router.push("/login");
+      // MEH-4466: an owner arriving from an email link (?gb=<id>) signed out
+      // comes back to the same card after signing in.
+      globalThis.location.assign(loginHrefBackHere());
       return;
     }
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading]);
 
   const load = async () => {
@@ -613,18 +645,23 @@ export default function ProducerGroupBuysPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
+      {/* MEH-4467: the heading gets its own full-width row (at 390 it
+          wrapped beside the button); the guide link and the create button
+          share the row under it. */}
+      <div className="mb-2">
+        {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
+        <BackLink href="/producer/dashboard/tools" label={t("back")} />
+        <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
+          {t("heading")}
+        </h1>
+        {/* MEH-1115: what a group buy is, under the page heading. */}
+        <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+      </div>
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}
-      <div className="flex items-center justify-between mb-6 min-h-touch">
-        <div>
-          {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
-          <BackLink href="/producer/dashboard/tools" label={t("back")} />
-          <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-            {t("heading")}
-          </h1>
-          {/* MEH-1115: what a group buy is, under the page heading. */}
-          <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
+        {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
+        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
             in recipes/page.js:85). The button returns once a group exists, or
@@ -727,12 +764,15 @@ export default function ProducerGroupBuysPage() {
                 // whose action buttons are gone (useDialogFocus fallback).
                 data-group-buy-card={gb.id}
                 tabIndex={-1}
-                className="bg-surface rounded-lg border border-border p-5 focus:outline-none"
+                className={`bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
                     <h2 className="font-semibold text-text">{gb.title}</h2>
-                    <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    {/* MEH-4451: hidden when it only repeats the title. */}
+                    {distinctFrom(gb.product_name, gb.title) && (
+                      <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    )}
                   </div>
                   <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
                     {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}
@@ -785,9 +825,12 @@ export default function ProducerGroupBuysPage() {
                 {actions.length > 0 && (
                   <div
                     data-testid="group-buy-actions"
-                    className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border"
+                    className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border"
                   >
-                    {actions.map((action) => (
+                    {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
+                        («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
+                        card; a lone cancel/close stays a visible button. */}
+                    {(actions.includes("deliver") ? ["deliver"] : actions).map((action) => (
                       <button
                         key={action}
                         type="button"
@@ -802,6 +845,28 @@ export default function ProducerGroupBuysPage() {
                         {tActions(action)}
                       </button>
                     ))}
+                    {actions.includes("deliver") && actions.length > 1 && (
+                      <AdminRowMenu
+                        touch
+                        ariaLabel={tQ("menu_aria", { item: gb.title })}
+                        items={actions
+                          .filter((a) => a !== "deliver")
+                          .map((a) => ({
+                            key: a,
+                            label: tActions(a),
+                            // The item unmounts with the menu, so the dialog
+                            // would record <body> as its opener; put focus
+                            // back on this card's ⋮ first so «חזרה» returns there.
+                            onSelect: () => {
+                              /** @type {HTMLElement | null} */ (
+                                document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
+                              )?.focus();
+                              openAction(gb, a);
+                            },
+                            tone: /** @type {"danger"} */ ("danger"),
+                          }))}
+                      />
+                    )}
                   </div>
                 )}
               </div>

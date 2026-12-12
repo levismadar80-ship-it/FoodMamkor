@@ -1,0 +1,172 @@
+// @ts-check
+"use client";
+/**
+ * Module:   CustomRequestSheet
+ * Purpose:  The custom request form («בקשה להזמנה אישית»): which day, how many
+ *           guests, what she wants in her words, an optional photo, pickup or
+ *           delivery, her name and phone (proved by a WhatsApp code as on an
+ *           order), and «שליחת הבקשה». It goes without a price; the business
+ *           sends one and she accepts it on the order's status page.
+ * Does NOT: price anything, or check closed days (POST /product-orders/custom
+ *           answers in her words). The phone and code fields are
+ *           OrderSheetPhone.jsx; the photo is CustomRequestPhoto.jsx.
+ * Related:  lib/custom-request.js (bounds, body, send), CustomRequestRow.jsx
+ *           (opens it), app/[locale]/order/[id]/ (where it lands)
+ * History:  MEH-4389 step 2ד (creation).
+ */
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+import Button from "@/components/ui/Button";
+import Dialog from "@/components/ui/Dialog";
+import DialogFooter from "@/components/ui/DialogFooter";
+import Heading from "@/components/ui/Heading";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import InlineMessage from "@/components/ui/InlineMessage";
+import IconButton from "@/components/ui/IconButton";
+import ButtonSpinner from "@/components/ButtonSpinner";
+import OrderSheetPhone from "@/components/public/OrderSheetPhone";
+import CustomRequestPhoto from "@/components/public/CustomRequestPhoto";
+import { WayChoice } from "@/components/public/OrderSheetChoices";
+import { X } from "@phosphor-icons/react";
+import { useRouter } from "@/i18n/navigation";
+import { useOptionalAuth } from "@/lib/auth-context";
+import { detailToMessage } from "@/lib/errors";
+import { isolate } from "@/lib/bidi";
+import { formatDate } from "@/lib/format-date";
+import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
+import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
+import { setPendingAction } from "@/lib/pending-action";
+import { loginLinkBackHere } from "@/lib/safe-redirect";
+
+const UNPROCESSABLE = 422;
+
+/** @param {any} me @param {string[]} ways @param {any} [draft] */
+function blankForm(me, ways, draft = null) {
+  const kept = customRequestDraft(draft ?? {});
+  if (kept.fulfilment && !ways.includes(kept.fulfilment)) delete kept.fulfilment;
+  return {
+    day: "", guests: "", text: "", imageUrl: "",
+    fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
+    city: "", address: "",
+    name: me?.name ?? "",
+    phone: me?.phone_verified ? (me.phone ?? "") : "",
+    code: "",
+    ...kept,
+  };
+}
+
+/**
+ * One numbered part of the form (MEH-4389). A real fieldset, so a screen
+ * reader names the group before its fields.
+ * @param {{ n: number, title: string, testId: string, children: import("react").ReactNode }} props
+ */
+function FormPart({ n, title, testId, children }) {
+  return (
+    <div className="border-t border-border-subtle pt-5 first:border-t-0 first:pt-0">
+      <fieldset className="space-y-4" data-testid={testId}>
+        <legend className="flex items-center gap-2 text-base font-semibold text-text">
+          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-background">{n}</span>
+          {title}
+        </legend>
+        {children}
+      </fieldset>
+    </div>
+  );
+}
+
+/**
+ * @param {{ producer: any, leadDays: number, ways: string[], draft?: any, onClose: () => void }} props
+ *   draft: what a guest had written before she left to sign in for a photo.
+ */
+export default function CustomRequestSheet({ producer, leadDays, ways, draft = null, onClose }) {
+  const t = useTranslations("producer.detail.custom_request");
+  const ts = useTranslations("producer.detail.order_sheet");
+  const router = useRouter();
+  const locale = useLocale();
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const me = auth?.user ?? null;
+  const [form, setForm] = useState(() => blankForm(me, ways, draft));
+  const [key] = useState(newOrderKey);
+  const [codeAsked, setCodeAsked] = useState(false);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const [busy, setBusy] = useState(false);
+  const [bounds] = useState(() => customDayBounds(leadDays));
+  /** @param {Partial<ReturnType<typeof blankForm>>} change */
+  const set = (change) => setForm((old) => ({ ...old, ...change }));
+  const verified = !codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone);
+  const delivery = form.fulfilment === "delivery";
+
+  // A guest taps «צירוף תמונה»: keep what she wrote, sign in, come back to
+  // the form open (CustomRequestRow consumes the intent).
+  const signInForPhoto = () => {
+    setPendingAction(CUSTOM_REQUEST_INTENT, producer.id, customRequestDraft(form));
+    window.location.assign(loginLinkBackHere());
+  };
+
+  const submit = async (/** @type {any} */ e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code, key });
+      const href = await sendCustomRequest(body);
+      // The code proved her phone and her account kept it (as in OrderSheet).
+      if (me && !verified) void auth?.refreshUser?.();
+      router.push(href);
+    } catch (err) {
+      const res = /** @type {any} */ (err)?.response;
+      setError(detailToMessage(res?.data?.detail) || ts("failed"));
+      if (verified && res?.status === UNPROCESSABLE) setCodeAsked(true);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog onClose={onClose} labelledBy="custom-request-title" size="lg" as="form" onSubmit={submit} closeOnBackdrop={false} testId="custom-request-sheet">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <Heading level={2} size={3} id="custom-request-title" className="pt-1.5">{t("title", { name: isolate(producer?.name ?? "") })}</Heading>
+        <IconButton label={ts("close")} onClick={onClose} className="-mt-1 -me-2 w-11 h-11 flex items-center justify-center rounded-full text-text hover:bg-primary/[0.06] focus-ring" data-autofocus="">
+          <X size={20} aria-hidden="true" />
+        </IconButton>
+      </div>
+      {/* MEH-4389 (Sapir 07/12, «ברור, יפה ונוח»): three numbered parts in the
+          order she thinks of them: what, when and how, then who. */}
+      <div className="space-y-6">
+        <FormPart n={1} title={t("section_what")} testId="custom-request-section-what">
+          <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
+          <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
+          <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
+        </FormPart>
+        <FormPart n={2} title={t("section_when")} testId="custom-request-section-when">
+          <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}
+            helperText={t("day_hint", { day: formatDate(bounds.min, locale) })} data-testid="custom-request-day" />
+          <WayChoice ways={ways} value={form.fulfilment} onChange={(way) => set({ fulfilment: /** @type {"pickup" | "delivery"} */ (way) })} />
+          {delivery && (
+            <>
+              <Input label={ts("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="custom-request-city" />
+              <Input label={ts("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="custom-request-address" />
+            </>
+          )}
+        </FormPart>
+        <FormPart n={3} title={t("section_contact")} testId="custom-request-section-contact">
+          <Input label={ts("name")} required value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" data-testid="custom-request-name" />
+          <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
+        </FormPart>
+      </div>
+      {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
+      <DialogFooter>
+        <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
+        <div className="flex gap-3">
+          <Button type="submit" disabled={busy} data-testid="custom-request-send" className="flex-1">
+            {busy && <ButtonSpinner />}
+            {ts("send")}
+          </Button>
+          <Button type="button" variant="outlined" onClick={onClose}>{ts("close")}</Button>
+        </div>
+      </DialogFooter>
+    </Dialog>
+  );
+}

@@ -1,7 +1,7 @@
 # Mehamakor — Project Context
 
 **Single source of truth for AI assistants and human contributors.**
-**Last reviewed:** 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
+**Last reviewed:** 2026-12-08 (MEH-4412 — §1–2 checked against ADR-044: catalog sync carries catalog and stock only, never orders, so «Magazine, not marketplace» stands unchanged) · previously 2026-11-18 (MEH-3407 — §2 checked against ADR-036…042; who-joins and licence lines brought in line with ADR-040 and the ADR-022 amendment) · **Format:** AGENTS.md / CONTEXT.md pattern (PrestaShop, March 2026)
 
 > Tool-specific files (`CLAUDE.md`, the Claude project instructions in [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md), IDE-specific configs) are thin pointers to this file. When they disagree with this file, this file wins (see Truth Hierarchy below).
 
@@ -89,7 +89,7 @@ Linear issue descriptions are the authoritative scope. Fixes after a prompt is s
 **Why:** untested assertions cost more debug time than admitting uncertainty.
 **How:** stop after 2 failed attempts on the same problem. Surface the problem to Sapir. Never silently try a 3rd workaround.
 
-Block merges of untested PRs. Use FINDER → ADVERSARY → REFEREE for adversarial review.
+Block merges of untested PRs. Review is one fresh reviewer subagent at the end, after CI (testing.md rule 5a).
 
 ## 8 · Connector verification (4-layer)
 
@@ -149,7 +149,7 @@ Trigger phrases: *defer · adopt · abandon · "decision is" · "we'll go with" 
 
 - ✅ `CI gate (required)` + `Deploy gate (required)` green on the current head (build, vitest, backend tests, lint, API contract).
 - ✅ UI change: Playwright screenshots at 375 and 1440, compressed, **read by CC**, uploaded to the card's evidence folder and linked from the PR with a `Screenshots:` line — never committed (MEH-3534). There is no human mobile pass (MEH-2302, workflow.md rule 23); a feature-branch Vercel preview exists only for a `[preview]` commit (MEH-2845) — say which evidence the PR carries.
-- ✅ `/adversarial-review` passed, REFEREE verdicts fixed (testing.md rule 5a).
+- ✅ The rule-5a fresh reviewer ran, every finding fixed or answered (testing.md rule 5a).
 - ✅ CHANGELOG.md + HANDOFF.md updated **in a separate docs-only PR**, never in the code PR (workflow.md rule 31), and not armed before the code it describes has merged (rule 31b).
 
 ## 15 · Living vs frozen documents

@@ -19,13 +19,14 @@ History:  MEH-3079 (extracted from producer_me.py, no behaviour change —
           WindowFilter / _count_in_window moved here verbatim); then an
           optional `now` threaded through weekly_numbers → metric_count →
           WindowFilter.now, defaulting to utc_now() (dashboard unchanged);
-          MEH-4036 previous_windows (the period just before each window).
+          MEH-4036 previous_windows (the period just before each window);
+          MEH-4609 traffic_sources (where the visits came from).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -35,13 +36,15 @@ from sqlalchemy.orm import Session
 from app.models import (
     ContactClick,
     Favorite,
+    ProducerAgentDaily,
     ProducerAnalyticsDaily,
     ProducerPageView,
     ProducerWhatsAppClick,
 )
+from app.models.events import GroupBuy, GroupBuyCommit
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.analytics_rollup import rollup_snapshot
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 
 # The three windows the dashboard shows for every metric.
 WINDOWS: tuple[tuple[str, int | None], ...] = (
@@ -205,7 +208,7 @@ def metric_count_between(
     """One metric over [start, end) — naive UTC, the columns' shape. Raw rows
     only (no roll-up arm), so `start` must be inside the 90-day raw retention
     (analytics_rollup.RAW_RETENTION_DAYS); the monthly owner email reads last
-    month, at most 62 days back (MEH-3194)."""
+    month and the month before it, at most 69 days back (MEH-3194, MEH-4404)."""
     model, time_col, kwargs = _metric_specs()[metric]
     kwargs = {k: v for k, v in kwargs.items() if k != "rollup_col"}
     start, end = span
@@ -278,6 +281,28 @@ def new_followers_since(db: Session, producer_id: UUID, since: datetime) -> int:
     return int(n or 0)
 
 
+def group_buy_joins(
+    db: Session, producer_id: UUID, days: int = 30, now: datetime | None = None
+) -> dict[str, int]:
+    """Joins to this business's group buys in the last `days` days: how many
+    sign-ups (people) and how many units they took. A join someone left is
+    deleted (routers/group_buys.py `leave`), so it is not counted. The
+    «תובנות» line reads it; nothing else does yet."""
+    cutoff = (now or utc_now()) - timedelta(days=days)
+    people, units = (
+        db.query(
+            func.count(GroupBuyCommit.id),
+            func.coalesce(func.sum(GroupBuyCommit.quantity), 0),
+        )
+        .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
+        .filter(
+            GroupBuy.producer_id == producer_id, GroupBuyCommit.created_at >= cutoff
+        )
+        .one()
+    )
+    return {"people": int(people or 0), "units": int(units or 0)}
+
+
 class WeeklyNumbers(TypedDict):
     profile_views: int
     whatsapp_clicks: int
@@ -302,3 +327,139 @@ def weekly_numbers(
         "contact_clicks": metric_count(db, producer_id, "contact_clicks", 7, now),
         "new_followers": new_followers_since(db, producer_id, now - timedelta(days=7)),
     }
+
+
+# ============================================================
+# MEH-4609 — «מאיפה הגיעו אלייך»: views by where they came from
+# ============================================================
+
+# A stored `producer_page_views.referrer` tag → the row the card shows.
+# Only the tags that are NOT the site's own pages are listed: every other
+# allowlisted tag (home, map, category, the landings… — analytics.py
+# `_ALLOWED_REFERRERS`) is a page of the site and falls into `site_pages`,
+# so a new card tag needs no edit here. NULL is `direct` (typed, bookmarked,
+# an app that sends no referrer, or a page of the site that adds no `?from=`).
+_SOURCE_OF_TAG: dict[str, str] = {
+    "search": "search",
+    "share": "share",
+    "qr": "qr",
+    "google": "google",
+    "ai": "ai",
+    "whatsapp": "social",
+    "instagram": "social",
+    "facebook": "social",
+    "email": "email",
+    "other-site": "other_site",
+}
+# The order the card lists them in: what the site brought, what the owner
+# brought, what came from outside.
+SOURCE_KEYS: tuple[str, ...] = (
+    "search",
+    "site_pages",
+    "share",
+    "qr",
+    "google",
+    "ai",
+    "social",
+    "email",
+    "other_site",
+    "direct",
+)
+
+
+def _source_key(tag: str | None) -> str:
+    if tag is None:
+        return "direct"
+    return _SOURCE_OF_TAG.get(tag, "site_pages")
+
+
+def traffic_sources(
+    db: Session, producer_id: UUID, now: datetime | None = None
+) -> dict[str, list[dict[str, Any]]]:
+    """MEH-4609: unique page views by source, for last_7d and last_30d.
+
+    Each row is one visitor per Israel day PER SOURCE (unique_views_count,
+    grouped by the stored tag), so a visitor who came twice in a day, once
+    from Google and once from the site's search, counts in both rows; the
+    rows can therefore add up to a little more than `profile_views`. The card
+    shows the rows and no total, so the two never stand side by side.
+
+    Raw rows only: no `total` arm, because the roll-up keeps no referrer and
+    raw views are purged after 90 days (RAW_RETENTION_DAYS). Rows at 0 are
+    left out; the order is SOURCE_KEYS."""
+    anchor = now or utc_now()
+    out: dict[str, list[dict[str, Any]]] = {}
+    for label, days in WINDOWS:
+        if days is None:
+            continue
+        rows = (
+            db.query(
+                ProducerPageView.referrer,
+                unique_views_count(israel_day_of(ProducerPageView.created_at)).label(
+                    "count"
+                ),
+            )
+            .filter(
+                ProducerPageView.producer_id == producer_id,
+                ProducerPageView.created_at >= anchor - timedelta(days=days),
+            )
+            .group_by(ProducerPageView.referrer)
+            .all()
+        )
+        by_key: dict[str, int] = {}
+        for tag, count in rows:
+            key = _source_key(tag)
+            by_key[key] = by_key.get(key, 0) + int(count or 0)
+        out[label] = [
+            {"key": key, "count": by_key[key]} for key in SOURCE_KEYS if by_key.get(key)
+        ]
+    return out
+
+
+def agent_appearances(
+    db: Session, producer_id: UUID, today: date | None = None
+) -> dict[str, dict[str, Any]]:
+    """MEH-4610: how often AI assistants showed this business in the MCP search
+    results (`shown`) and opened its card (`opened`), for last_7d and
+    last_30d, in total and by assistant family, most shown first.
+
+    Israel days, today included (the counts reach the table within a minute,
+    services/agent_usage.py). No `total` arm: the card shows 7 or 30 days and
+    the counting started with MEH-4610, so «הכל» would only repeat 30 days."""
+    end = today or israel_today()
+    out: dict[str, dict[str, Any]] = {}
+    for label, days in WINDOWS:
+        if days is None:
+            continue
+        rows = (
+            db.query(
+                ProducerAgentDaily.family,
+                ProducerAgentDaily.kind,
+                func.sum(ProducerAgentDaily.calls),
+            )
+            .filter(
+                ProducerAgentDaily.producer_id == producer_id,
+                ProducerAgentDaily.day > end - timedelta(days=days),
+            )
+            .group_by(ProducerAgentDaily.family, ProducerAgentDaily.kind)
+            .all()
+        )
+        by_family: dict[str, dict[str, int]] = {}
+        for family, kind, calls in rows:
+            if kind not in ("shown", "opened"):
+                continue
+            entry = by_family.setdefault(family, {"shown": 0, "opened": 0})
+            entry[kind] += int(calls or 0)
+        assistants: list[dict[str, Any]] = [
+            {"name": name, "shown": counts["shown"], "opened": counts["opened"]}
+            for name, counts in sorted(
+                by_family.items(),
+                key=lambda item: (-item[1]["shown"], -item[1]["opened"], item[0]),
+            )
+        ]
+        out[label] = {
+            "shown": sum(row["shown"] for row in assistants),
+            "opened": sum(row["opened"] for row in assistants),
+            "assistants": assistants,
+        }
+    return out

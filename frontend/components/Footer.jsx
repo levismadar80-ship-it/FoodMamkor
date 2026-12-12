@@ -11,12 +11,13 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { InstagramLogo, FacebookLogo, TiktokLogo, YoutubeLogo, ArrowRight, CaretDown } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
-import { BRAND_NAME } from "@/lib/constants";
+import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
@@ -26,10 +27,18 @@ import { useAuth } from "@/lib/auth-context";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
+import { useSeedRainTaps } from "@/components/brand/SeedRain";
 import { SEEDS_DARK } from "@/lib/brand-seeds";
+
 // MEH-2998: the © year is the Israel calendar year, so the server (UTC) and
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
+import LanguageToggle from "@/components/LanguageToggle";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
+
+// MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
+const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -63,22 +72,31 @@ import { currentIsraelYear } from "@/lib/established-year";
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» holds the height of all six links on desktop from the
+ *   - MEH-3847: «גלו» holds the height of all seven links on desktop from the
  *     first paint (DISCOVER_RESERVE), so the gated links no longer push the
  *     footer down when they arrive.
+ *   - MEH-3080: the brand column says the consumer brand sentence
+ *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
+ *     owners, opens the «לבתי עסק» group (nav.footer.brand_tagline).
  */
 // MEH-3847: «גלו» gets up to four links (events, experiences, group buys,
 // rescue bags) only once their checks answer, after the first paint. On
 // desktop the groups are stacked, so a growing list pushed the rest of the
 // footer down (CLS 0.42 on /recommend, MEH-3809 guard). Its space is held for
-// all six links from the first paint: 6 × 24px rows + 5 × 8px gaps = 184px
-// (each <li> measured 24px at 1280, 25/11). On a phone the list is a closed
+// all seven links from the first paint: 7 × 24px rows + 6 × 8px gaps = 216px
+// (each <li> measured 24px at 1280, 25/11; the seventh, AI ordering, was
+// added 11/12). On a phone the list is a closed
 // accordion row, so nothing is held there.
-const DISCOVER_RESERVE = "md:min-h-[11.5rem]";
+const DISCOVER_RESERVE = "md:min-h-[13.5rem]";
 
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
   const t = useTranslations();
+  // MEH-4380: the brand column's name follows the site language, like the
+  // header lockup («Mehamakor» on /en).
+  const brandName = useLocale() === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+  // MEH-4420 (small delight 15): five quick taps on the logo → seed rain.
+  const seedRain = useSeedRainTaps();
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per
   // request). MEH-3628: the helper is shared with BottomNav and Header.
   const intentPrefetch = useIntentPrefetch();
@@ -158,6 +176,9 @@ export default function Footer({ year }) {
       : []),
     ...(showGroupBuys ? [{ href: "/group-buys", label: t("nav.footer.group_buys") }] : []),
     ...(showRescue ? [{ href: "/rescue", label: t("nav.footer.rescue") }] : []),
+    // MEH-2109: customers search and order through their own assistant
+    // (customer MCP); the business twin sits in «לבתי עסק».
+    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },
@@ -175,6 +196,11 @@ export default function Footer({ year }) {
     // the utility row (MEH-2633), then briefly in «גלו» (MEH-3042).
     { href: "/recommend", label: t("nav.footer.recommend") },
     { href: "/recommend#share", label: t("share_page.footer_link") },
+    // MEH-2109 (ora `api-docs-link`, 09/12): the public API and MCP docs, one
+    // tap from every page, where sites put «Developers» in their footer.
+    // /developers: the path agent scanners (ora.ai) look for; next.config
+    // redirects it to the /mcp docs page, MEH-2109.
+    { href: "/developers", label: t("nav.footer.developers") },
   ];
   const businessLinks = [
     // MEH-721/995: the canonical recruitment door; the wizard stays one tap
@@ -193,6 +219,8 @@ export default function Footer({ year }) {
     // The label repeats the page's approved title (guides.index.meta_title) —
     // its own key, because guides is a server-only namespace.
     { href: "/about/for-businesses/guides", label: t("nav.footer.guides") },
+    // MEH-2109: owners manage their page from Claude or ChatGPT (owner MCP).
+    { href: "/mcp#business", label: t("nav.footer.ai_manage_page") },
   ];
 
   return (
@@ -207,12 +235,12 @@ export default function Footer({ year }) {
               section anchor AND the brand-column heading, so the nav/newsletter
               <h3>s nest cleanly (no h2→h3 skip) and every column is titled. */}
           <div>
-            <h2 className="sr-only">{BRAND_NAME}</h2>
+            <h2 className="sr-only">{brandName}</h2>
             {/* MEH-991 (NAV-18): the css-invert on logo-footer.png flattened the
                 5-color petal mark to flat white. Use the purpose-built graded-cream
                 dark-surface mark (logo-on-warm-dark.svg — square mark, no lockup
                 asset exists) + wordmark text, per the P6 light-lockup treatment. */}
-            <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
+            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
               <Image
                 src="/logo-on-warm-dark.svg"
                 alt=""
@@ -221,38 +249,42 @@ export default function Footer({ year }) {
                 aria-hidden="true"
               />
               <span className="font-headline-md font-bold text-xl text-background">
-                {BRAND_NAME}
+                {brandName}
               </span>
             </Link>
-            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50">
-              {t("nav.footer.brand_tagline")}
+            {seedRain.rain}
+            {/* MEH-3080 (home research 11/12): the brand column is read by
+                someone looking for food, so it carries the consumer brand
+                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
+                ADR-011 tagline speaks to business owners and moved to the
+                «לבתי עסק» group below, its own audience. */}
+            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50" data-testid="footer-brand-line">
+              {t("nav.footer.brand_line")}
             </p>
-            {/* MEH-2417: all four profiles as ONE row of equal icon links, in
-                BRAND_SAME_AS order. Instagram used to sit alone above as icon +
+            {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
+                FOOTER_PROFILES order (lib/brand-profiles, MEH-2109). Instagram used to sit alone above as icon +
                 "@meha_makor" text with the other three as bare icons below — two
                 styles for one job (Sapir circled it, 27/10). No visible text, so
                 the sr-only label IS the accessible name and the MEH-2308 2.5.3
                 mismatch cannot arise. 44×44 tap targets (MEH-2311); -ms-3 pulls
                 the first glyph back in line with the tagline's start edge. */}
             <ul className="-ms-3 flex items-center">
-              {[
-                { href: "https://www.instagram.com/meha_makor", Icon: InstagramLogo, label: "nav.footer.instagram_aria" },
-                { href: "https://www.facebook.com/mehamakor", Icon: FacebookLogo, label: "nav.footer.facebook_aria" },
-                { href: "https://www.tiktok.com/@mehamakor", Icon: TiktokLogo, label: "nav.footer.tiktok_aria" },
-                { href: "https://www.youtube.com/@Mehamakor", Icon: YoutubeLogo, label: "nav.footer.youtube_aria" },
-              ].map(({ href, Icon, label }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
-                  >
-                    <Icon size={20} aria-hidden="true" />
-                    <span className="sr-only">{t(label)}</span>
-                  </a>
-                </li>
-              ))}
+              {FOOTER_PROFILES.map(({ network, url: href }) => {
+                const Icon = SOCIAL_ICONS[network];
+                const label = `nav.footer.${network}_aria`;
+                return (
+                  <li key={href}>
+                    <ExternalLink
+                      href={href}
+                      newTab
+                      className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
+                    >
+                      <Icon size={20} aria-hidden="true" />
+                      <span className="sr-only">{t(label)}</span>
+                    </ExternalLink>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -272,7 +304,8 @@ export default function Footer({ year }) {
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
               { id: "footer-group-about", heading: t("nav.footer.group_about_heading"), links: aboutLinks },
-              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks },
+              // MEH-3080: the ADR-011 tagline opens the group it speaks to.
+              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks, intro: t("nav.footer.brand_tagline") },
             ].map((group) => {
               const open = openGroup === group.id;
               return (
@@ -289,7 +322,7 @@ export default function Footer({ year }) {
                     {isDesktop ? (
                       group.heading
                     ) : (
-                      <button
+                      <Pressable
                         type="button"
                         aria-expanded={open}
                         aria-controls={group.id}
@@ -302,27 +335,40 @@ export default function Footer({ year }) {
                           aria-hidden="true"
                           className={`shrink-0 transition-transform md:hidden ${open ? "rotate-180" : ""}`}
                         />
-                      </button>
+                      </Pressable>
                     )}
                   </h3>
-                  <ul
+                  {/* MEH-3080: the element the heading button controls
+                      (aria-controls) holds the group's intro line, if any,
+                      and its links, so both fold together on a phone. */}
+                  <div
                     id={group.id}
-                    className={`${open ? "flex" : "hidden"} md:flex flex-col gap-3 pb-4 md:gap-2 md:pb-0 ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
+                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
                   >
-                    {group.links.map((link) => (
-                      <li key={link.href + link.label}>
-                        {/* MEH-1103: inline fontSize → utility class (13px unchanged)
-                            — interactive text carries no inline font sizing. */}
-                        <Link prefetch={false}
-                          href={link.href}
-                          {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                          className="text-sm text-green-100 hover:text-white transition"
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                    {group.intro && (
+                      <p
+                        className="text-sm leading-relaxed max-w-xs text-green-50 pb-3 md:pb-0 md:mb-3"
+                        data-testid="footer-business-tagline"
+                      >
+                        {group.intro}
+                      </p>
+                    )}
+                    <ul className="flex flex-col gap-3 pb-4 md:gap-2 md:pb-0">
+                      {group.links.map((link) => (
+                        <li key={link.href + link.label}>
+                          {/* MEH-1103: inline fontSize → utility class (13px unchanged)
+                              — interactive text carries no inline font sizing. */}
+                          <Link prefetch={false}
+                            href={link.href}
+                            {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
+                            className="text-sm text-green-100 hover:text-white transition"
+                          >
+                            {link.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               );
             })}
@@ -358,7 +404,7 @@ export default function Footer({ year }) {
                 className="w-full bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
               />
-              <button
+              <Pressable
                 type="submit"
                 disabled={status === "loading"}
                 aria-label={t("nav.footer.newsletter_submit")}
@@ -372,7 +418,7 @@ export default function Footer({ year }) {
                   // in RTL reading direction). Replaces a raw "→" glyph.
                   <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
                 )}
-              </button>
+              </Pressable>
             </form>
             {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
                 purpose of the one field this form takes, with the /privacy
@@ -430,6 +476,18 @@ export default function Footer({ year }) {
           {/* MEH-2417: wraps (and centres) at 375 instead of running five links
               edge to edge under the floating back-to-top button. */}
           <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2" data-testid="footer-utility-links">
+            {/* Language switch for every visitor, signed in or not. The desktop
+                header globe is moving into the account menu (Sapir 04/12), which a
+                guest never opens, so the footer is a guest's way to /en and back
+                (MEH-1698: no page may be a one-way door). The link names the
+                target language in its own script. First in the row: the end of the
+                row sits under the floating chat launcher on desktop. */}
+            <li>
+              <LanguageToggle
+                variant="text"
+                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
+              />
+            </li>
             {[
               ...(user ? [] : [{ href: "/login", label: t("nav.footer.login") }]),
               { href: "/terms", label: t("nav.footer.terms") },
@@ -460,14 +518,14 @@ export default function Footer({ year }) {
                 a button (it opens the banner, it goes nowhere), styled as the
                 links beside it. */}
             <li>
-              <button
+              <Pressable
                 type="button"
                 onClick={openCookieSettings}
                 data-testid="footer-cookie-settings"
                 className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
               >
                 {t("nav.footer.cookie_settings")}
-              </button>
+              </Pressable>
             </li>
           </ul>
         </div>

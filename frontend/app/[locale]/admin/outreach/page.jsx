@@ -1,11 +1,13 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
+import { useAdminList } from "@/lib/use-admin-list";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
@@ -18,6 +20,12 @@ import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
+import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
+import PageTitle from "@/components/ui/PageTitle";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -54,25 +62,26 @@ const WA_TEMPLATE_KEYS = [{ key: "warm" }, { key: "professional" }, { key: "shor
 // set, newest first, so a slice keeps order and filters exact.
 const PAGE_SIZE = 25;
 
+// Shown until the summary arrives (and if it fails, next to the error row).
+const EMPTY_METRICS = {
+  total: 0,
+  new: 0,
+  contacted: 0,
+  replied: 0,
+  registered: 0,
+  declined: 0,
+  community: 0,
+  self_request: 0,
+};
+
 
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
-  const [leads, setLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [metrics, setMetrics] = useState({
-    total: 0,
-    new: 0,
-    contacted: 0,
-    replied: 0,
-    registered: 0,
-    declined: 0,
-    // MEH-2633: counts by SOURCE, not status — see metrics_summary's comment.
-    community: 0,
-  });
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  // MEH-2633: null = every source. Only "community" is offered — "manual" is
+  // MEH-2633: null = every source. "community" and "self_request" (the
+  // business asked for a sample page) are offered — "manual" is
   // "everything else" to an admin, and a chip for it would just be the
   // complement of this one.
   const [sourceFilter, setSourceFilter] = useState(null);
@@ -80,35 +89,32 @@ export default function AdminOutreachPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [waLeadId, setWaLeadId] = useState(null);
-  // MEH-2096: both branches of the Promise.all swallowed their failure — the
-  // leads list fell back to [] ("no leads") and the metrics summary to null,
-  // which silently KEPT THE PREVIOUS numbers on screen. Two different lies.
-  const [loadError, setLoadError] = useState(false);
-
+  /** @type {Record<string, string>} */
+  const params = {};
+  if (cityFilter) params.city = cityFilter;
+  if (statusFilter !== "all") params.status = statusFilter;
+  if (sourceFilter) params.source = sourceFilter;
+  const list = useAdminList("/admin/outreach", { params });
+  const summary = useUserApi("/admin/outreach/metrics/summary");
+  const leads = list.rows;
+  const metrics = summary.data ?? EMPTY_METRICS;
+  // The counters and the rows arrive together, as before: no zero counters
+  // next to real rows.
+  const loading = list.loading || (summary.data === undefined && !summary.error);
+  // MEH-2096: a failed read of either is an error row, never «no leads» or
+  // the previous numbers.
+  const loadError = Boolean(list.error || summary.error);
   const load = () => {
-    setLoading(true);
-    const params = {};
-    if (cityFilter) params.city = cityFilter;
-    if (statusFilter !== "all") params.status = statusFilter;
-    if (sourceFilter) params.source = sourceFilter;
-    setLoadError(false);
-    Promise.all([
-      api.get("/admin/outreach", { params }).then((r) => r.data),
-      api.get("/admin/outreach/metrics/summary").then((r) => r.data),
-    ])
-      .then(([rows, m]) => {
-        setLeads(Array.isArray(rows) ? rows : []);
-        if (m) setMetrics(m);
-        setLoadError(false);
-      })
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
+    list.reload();
+    summary.mutate();
   };
-
-  useEffect(load, [cityFilter, statusFilter, sourceFilter]);
-  // A new filter starts from page 1; a shrinking list (status change, delete)
-  // never strands the view past its last page.
-  useEffect(() => setPage(1), [cityFilter, statusFilter, sourceFilter]);
+  const setLeads = list.update;
+  // A new filter starts from page 1 (the filter setters below); a shrinking
+  // list (status change, delete) never strands the view past its last page.
+  const filterBy = (setFilter) => (value) => {
+    setFilter(value);
+    setPage(1);
+  };
   const totalPages = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageLeads = leads.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -173,15 +179,15 @@ export default function AdminOutreachPage() {
     <div className="space-y-6">
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">{t("outreach.title")}</h1>
-        <button
+        <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
+        <Pressable
           type="button"
           onClick={() => setScriptOpen(true)}
           className="text-sm text-primary hover:underline inline-flex items-center gap-1.5"
         >
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}
-        </button>
+        </Pressable>
       </div>
 
       {/* MEH-2566: the five counters ARE the status filter — one chip row in
@@ -200,7 +206,7 @@ export default function AdminOutreachPage() {
             label={label}
             count={count}
             active={statusFilter === id}
-            onClick={() => setStatusFilter(id)}
+            onClick={() => filterBy(setStatusFilter)(id)}
           />
         ))}
       </div>
@@ -215,7 +221,14 @@ export default function AdminOutreachPage() {
           label={t("outreach.badge_community")}
           count={metrics.community}
           active={sourceFilter === "community"}
-          onClick={() => setSourceFilter(sourceFilter === "community" ? null : "community")}
+          onClick={() => filterBy(setSourceFilter)(sourceFilter === "community" ? null : "community")}
+        />
+        <StatusChip
+          id={SELF_REQUEST_SOURCE}
+          label={t("outreach.demo.badge")}
+          count={metrics.self_request}
+          active={sourceFilter === SELF_REQUEST_SOURCE}
+          onClick={() => filterBy(setSourceFilter)(sourceFilter === SELF_REQUEST_SOURCE ? null : SELF_REQUEST_SOURCE)}
         />
       </div>
 
@@ -224,7 +237,7 @@ export default function AdminOutreachPage() {
         <Input inline size="md"
           placeholder={t("outreach.filters.city_placeholder")}
           value={cityFilter}
-          onChange={(e) => setCityFilter(e.target.value)}
+          onChange={(e) => filterBy(setCityFilter)(e.target.value)}
           className="flex-1"
         />
         <Button
@@ -288,6 +301,12 @@ export default function AdminOutreachPage() {
                           {t("outreach.badge_community")}
                         </span>
                       )}
+                      <SelfRequestBadge lead={lead} t={t} />
+                      <DemoDraftCell
+                        lead={lead}
+                        t={t}
+                        onSent={(id) => handleStatusChange(id, "contacted")}
+                      />
                       {lead.suggestion_reason && (
                         <p className="mt-1 text-xs text-muted font-normal whitespace-pre-line">
                           {lead.suggestion_reason}
@@ -297,13 +316,13 @@ export default function AdminOutreachPage() {
                         <p className="mt-1 text-xs text-muted font-normal">
                           {lead.suggested_by_name || "—"}
                           {lead.suggested_by_email && (
-                            <a
+                            <ExternalLink
                               dir="ltr"
                               href={`mailto:${lead.suggested_by_email}`}
                               className="ms-2 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                             >
                               {lead.suggested_by_email}
-                            </a>
+                            </ExternalLink>
                           )}
                         </p>
                       )}
@@ -314,33 +333,31 @@ export default function AdminOutreachPage() {
                         the stacked-card label keeps the RTL start side. */}
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")}>
                       {lead.phone ? (
-                        <a href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                           {lead.phone}
-                        </a>
+                        </ExternalLink>
                       ) : (
                         "—"
                       )}
                     </td>
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.instagram")}>
                       {instagramHandle(lead.instagram) ? (
-                        <a
+                        <ExternalLink
                           dir="ltr"
                           href={instagramUrl(lead.instagram)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          newTab
                           className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                         >
                           @{instagramHandle(lead.instagram)}
-                        </a>
+                        </ExternalLink>
                       ) : (
                         "—"
                       )}
                     </td>
                     <td className="px-3 py-3" data-label={t("outreach.columns.status")}>
-                      <select
+                      <Select inline size="xs"
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                        className="text-xs border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
@@ -349,26 +366,25 @@ export default function AdminOutreachPage() {
                             {t(`outreach.status.${s}`)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td className="px-3 py-3" data-cell="actions">
                       <div className="flex flex-wrap gap-1.5">
-                        <button
+                        <Button variant="primary" size="sm"
                           type="button"
                           onClick={() => handleMintToken(lead.id)}
-                          className="text-xs px-2 py-1 rounded-full bg-primary text-white hover:bg-primary-dark"
                           title={t("outreach.actions.prefill_title")}
                         >
                           {t("outreach.actions.prefill")}
-                        </button>
+                        </Button>
                         {lead.phone && (
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => setWaLeadId(lead.id)}
-                            className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50"
+                            className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
                           >
                             {t("outreach.actions.whatsapp")}
-                          </button>
+                          </Pressable>
                         )}
                         {/* MEH-2633 (Sapir 04/11): the control is shown for
                             every suggestion-sourced lead, disabled with the
@@ -382,13 +398,13 @@ export default function AdminOutreachPage() {
                             onThank={handleThankSuggester}
                           />
                         )}
-                        <button
+                        <Pressable
                           type="button"
                           onClick={() => handleDelete(lead.id)}
-                          className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50"
+                          className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
                           {t("outreach.actions.delete")}
-                        </button>
+                        </Pressable>
                       </div>
                     </td>
                   </tr>
@@ -475,14 +491,14 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
 
   if (!reason) {
     return (
-      <button
+      <Pressable
         type="button"
         onClick={() => onThank(lead.id)}
         data-testid={`thank-suggester-${lead.id}`}
-        className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50"
+        className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
       >
         {t("outreach.thank_suggester")}
-      </button>
+      </Pressable>
     );
   }
 
@@ -490,15 +506,15 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
   const tipId = `thank-reason-${lead.id}`;
   return (
     <span className="inline-flex items-center gap-1.5" title={tip}>
-      <button
+      <Pressable
         type="button"
         disabled
         aria-describedby={tipId}
         data-testid={`thank-suggester-${lead.id}`}
-        className="text-xs px-2 py-1 rounded-lg border border-border text-primary disabled:opacity-50 disabled:cursor-not-allowed"
+        className="text-xs px-2 py-1 rounded-lg border border-border text-primary disabled:opacity-50 disabled:cursor-not-allowed min-h-touch md:min-h-8"
       >
         {t("outreach.thank_suggester")}
-      </button>
+      </Pressable>
       <span id={tipId} className="sr-only" data-testid={`thank-reason-${lead.id}`}>
         {tip}
       </span>
@@ -626,23 +642,23 @@ function AddLeadModal({ onClose, onCreated }) {
           onChange={set("website")}
           dir="ltr"
         />
-        <textarea
+        <Textarea inline size="sm"
           placeholder={t("outreach.modal_add.notes_placeholder")}
           aria-label={t("outreach.modal_add.notes_placeholder")}
           value={form.notes}
           onChange={set("notes")}
           rows={2}
-          className="w-full border border-border rounded-sm px-3 py-2 focus-ring"
+          className="w-full"
         />
         {error && <InlineMessage>{error}</InlineMessage>}
         <div className="flex gap-2">
-          <button
+          <Pressable
             type="button"
             onClick={onClose}
             className="flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
           >
             {t("common.cancel")}
-          </button>
+          </Pressable>
           <Button
             type="submit"
             disabled={saving}
@@ -732,20 +748,20 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-semibold">{t(`outreach.wa_templates.${tpl.key}_title`)}</h3>
               <div className="flex gap-2">
-                <button
+                <Pressable
                   type="button"
                   onClick={() => copyTemplate(tpl)}
-                  className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50"
+                  className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50 min-h-touch md:min-h-8"
                 >
                   {t("outreach.modal_wa.copy")}
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   type="button"
                   onClick={() => openTemplate(tpl)}
-                  className="btn-whatsapp text-xs px-2 py-1 rounded-lg"
+                  className="btn-whatsapp text-xs px-2 py-1 rounded-lg min-h-touch md:min-h-8"
                 >
                   {t("outreach.modal_wa.open")}
-                </button>
+                </Pressable>
               </div>
             </div>
             <p className="text-sm text-text whitespace-pre-wrap leading-relaxed">
@@ -753,13 +769,13 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             </p>
           </div>
         ))}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
         >
           {t("outreach.modal_wa.close")}
-        </button>
+        </Pressable>
     </Dialog>
   );
 }

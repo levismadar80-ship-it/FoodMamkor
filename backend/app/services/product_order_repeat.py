@@ -44,6 +44,7 @@ from app.schemas.product_order_buy import OrderCreateIn
 from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_outbox import _local  # one Israel-clock owner
+from app.services.product_order_outbox import BUSINESS_SUBJECT  # MEH-3691
 from app.utils.clock import ISRAEL_TZ, utc_now
 
 log = logging.getLogger(__name__)
@@ -136,6 +137,12 @@ def start_repeat(db: Session, order: ProductOrder, body: OrderCreateIn) -> None:
                 "product_id": str(line.product_id),
                 "variant_id": str(line.variant_id) if line.variant_id else None,
                 "qty": int(line.qty),
+                # MEH-4572: the same add-ons every week; absent when none.
+                **(
+                    {"option_ids": [str(i) for i in line.option_ids]}
+                    if line.option_ids
+                    else {}
+                ),
                 # MEH-4073: the dish note rides each week; absent when empty.
                 **({"note": line.note} if line.note else {}),
             }
@@ -240,7 +247,10 @@ def _mail_skipped(
         db,
         "order_repeat_skipped_business",
         _business_owner_email(db, repeat.producer_id),
-        f"הזמנה קבועה לא נוצרה השבוע: {repeat.customer_name}",
+        BUSINESS_SUBJECT.format(
+            business_name=name,
+            subject=f"הזמנה קבועה לא נוצרה השבוע: {repeat.customer_name}",
+        ),
         f"ההזמנה הקבועה של {repeat.customer_name} ל{when} לא נוצרה.\n"
         f"הסיבה: {reason}\n\n{warning}\n\nההזמנות: {business_link()}",
         test_cause=test,
@@ -267,7 +277,9 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             db,
             "order_repeat_stopped_business",
             _business_owner_email(db, repeat.producer_id),
-            f"{subject}: {repeat.customer_name}",
+            BUSINESS_SUBJECT.format(
+                business_name=name, subject=f"{subject}: {repeat.customer_name}"
+            ),
             f"ההזמנה הקבועה של {repeat.customer_name} נעצרה, כי {why}. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע.",
             test_cause=test,
@@ -286,7 +298,9 @@ def _mail_stopped(db: Session, repeat: ProductOrderRepeat, by: str) -> None:
             db,
             "order_repeat_stopped_business",
             _business_owner_email(db, repeat.producer_id),
-            f"הזמנה קבועה בוטלה: {repeat.customer_name}",
+            BUSINESS_SUBJECT.format(
+                business_name=name, subject=f"הזמנה קבועה בוטלה: {repeat.customer_name}"
+            ),
             f"{repeat.customer_name} ביטלו את ההזמנה הקבועה. "
             "מעכשיו לא תיווצר ממנה הזמנה חדשה כל שבוע. "
             "הזמנות שכבר נוצרו ממנה לא השתנו.",

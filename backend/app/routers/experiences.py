@@ -46,6 +46,8 @@ from app.schemas.schemas import (
 )
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
+from app.services import price_on_request  # MEH-4423
+from app.services import ai_budget  # MEH-4457
 from app.services import indexnow  # MEH-2852
 from app.services import course_meetings as course_svc  # MEH-3898
 from app.services import experience_sessions as sessions_svc  # MEH-3441
@@ -167,6 +169,7 @@ def _serialize_list(ex: Experience, registered: int | None = None) -> dict[str, 
         "registration_method": ex.registration_method or "site_form",
         "registration_url": ex.registration_url,
         "price_per_person": ex.price_per_person,
+        "price_on_request": bool(ex.price_on_request),  # MEH-4423
         "is_recurring": bool(ex.is_recurring),
         "by_arrangement": bool(ex.by_arrangement),  # MEH-4019
         "recurring_schedule": ex.recurring_schedule,
@@ -202,6 +205,10 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
 # ---------- Real-time validate (no auth, no persistence) ----------
 
 
+# MEH-4457: this route's share of the daily "fast" ceiling (3,000).
+VALIDATE_DAILY_SHARE = 500
+
+
 @router.post("/validate", response_model=ExperienceValidateResult)
 @limiter.limit("30/hour")
 def validate_endpoint(
@@ -213,6 +220,17 @@ def validate_endpoint(
     user is still typing. No DB write, no auth — callers are rate-
     limited to 30/hour per IP to cap Anthropic spend.
     """
+    # MEH-4457: every call also spends the site-wide daily "fast" AI ceiling.
+    # This is not a save, so the save moderation's exemption (MEH-3498) does
+    # not cover it. Its own share is checked first, so a flood stops at
+    # VALIDATE_DAILY_SHARE and leaves the rest of the tier to the chat and
+    # the owner tools. Over either, the form gets no hint, the same answer as
+    # a missing API key; the save still runs its own moderation and an admin
+    # reviews every experience.
+    if not ai_budget.allow_share(
+        "experiences_validate", VALIDATE_DAILY_SHARE
+    ) or not ai_budget.allow("fast"):
+        return ExperienceValidateResult(status="APPROVED")
     result = validate_experience(data.model_dump(mode="json"))
     return ExperienceValidateResult(**result)
 
@@ -508,6 +526,8 @@ def submit_experience_for(
     if _min_above_max(data.min_participants, data.max_participants):
         raise HTTPException(status_code=422, detail=_MIN_ABOVE_MAX_DETAIL)
     _by_arrangement_create(data)  # MEH-4019
+    if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
+        data.price_per_person = None
     refuse_past_date(data.event_date)  # MEH-3224 (D6)
     assert_own_new_images(actor, data.image_url)  # MEH-3247
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
@@ -575,6 +595,7 @@ def submit_experience_for(
         min_participants=data.min_participants,
         participants_count=0,
         price_per_person=data.price_per_person,
+        price_on_request=data.price_on_request,  # MEH-4423
         requirements=data.requirements,
         is_recurring=data.is_recurring,
         by_arrangement=data.by_arrangement,  # MEH-4019
@@ -828,6 +849,7 @@ def update_experience_row(
     # experience to pending, which takes its public page down.
     was_public = _is_public(ex)
     payload = data.model_dump(exclude_unset=True)
+    price_on_request.reconcile(payload, "price_per_person", None)  # MEH-4423
     scheduling = _by_arrangement_edit(ex, payload)  # MEH-4019: before the course rule
     _course_edit(ex, payload)  # MEH-3898: before the date rules read it
     # MEH-3224 (D6): same rule as events.update_event.
@@ -931,6 +953,7 @@ def update_experience_row(
                 "price_per_person": (
                     str(ex.price_per_person) if ex.price_per_person else None
                 ),
+                "price_on_request": bool(ex.price_on_request),  # MEH-4423
                 "max_participants": ex.max_participants,
                 "registration_url": ex.registration_url,
                 # MEH-4150: free text the page shows, now that a verdict

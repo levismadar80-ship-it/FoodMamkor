@@ -51,6 +51,9 @@ import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 const DEFAULTS = {
   title: "",
@@ -69,6 +72,8 @@ const DEFAULTS = {
   // ExperienceForm's location_type: "home".
   category: "",
   price: 0,
+  // MEH-4423: «מחיר בפנייה» — off by default, so a new event stays free.
+  price_on_request: false,
   max_participants: "",
   // MEH-2766: «איך נרשמים?» — a new event defaults to the on-site form.
   registration_method: "site_form",
@@ -93,6 +98,7 @@ function seed(initial) {
     // category has to be given one, not silently stamped catch-all on save.
     category: initial.category ?? "",
     price: initial.price ?? 0,
+    price_on_request: Boolean(initial.price_on_request), // MEH-4423
     max_participants: initial.max_participants ?? "",
     registration_method: initial.registration_method ?? "site_form",
     registration_url: initial.registration_url ?? "",
@@ -151,7 +157,7 @@ function validateEventForm(f, t, tReg) {
   }
   if (!f.city.trim()) errors.city = t("error_city_required");
   if (!f.category) errors.category = t("error_category_required");
-  if (f.price !== "") {
+  if (f.price !== "" && !f.price_on_request) {
     if (Number(f.price) < 0) errors.price = t("error_price_negative");
     // EventCreate.price is `int` — a fractional value 422s with an opaque
     // banner, which is what the browser's implicit step=1 used to prevent.
@@ -195,6 +201,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
   const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
+  const tPrice = useTranslations("product_price"); // MEH-4423
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
   const [repeat, setRepeat] = useState(false);
   const [repeatUntil, setRepeatUntil] = useState("");
@@ -237,14 +244,18 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
   const chooseSavedLocation = (loc) => {
     setLocationChoice(loc.id);
+    // MEH-4423: an «משוער» point is a private address (a home kitchen). The
+    // event page prints its location and pins it, so such a point lends the
+    // event its name and town only — never the street or the exact pin.
+    const exact = (loc.location_precision ?? "exact") === "exact";
     setForm((f) => ({
       ...f,
-      location: loc.address || loc.label || f.location,
+      location: (exact ? loc.address : null) || loc.label || loc.city || f.location,
       city: loc.city || f.city,
       // Cleared, not kept: a point with no pin must not inherit the previous
       // point's coordinates and put the event somewhere it is not.
-      lat: loc.lat ?? null,
-      lng: loc.lng ?? null,
+      lat: exact ? (loc.lat ?? null) : null,
+      lng: exact ? (loc.lng ?? null) : null,
     }));
     setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
   };
@@ -327,7 +338,9 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         // MEH-2013: required on both sides now — validateEventForm has already
         // rejected an empty/whitespace value by the time we get here.
         city: form.city.trim(),
-        price: Number(form.price) || 0,
+        // MEH-4423: «מחיר בפנייה» holds no price (the server clears it too).
+        price: form.price_on_request ? 0 : Number(form.price) || 0,
+        price_on_request: Boolean(form.price_on_request),
         // MEH-4080: «בלי הרשמה» has no places (the server drops a cap too).
         max_participants: form.registration_method !== "none" && form.max_participants ? Number(form.max_participants) : null,
         event_time: form.event_time || null,
@@ -371,10 +384,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </InlineMessage>
       )}
 
-      {/* MEH-3873: the paste-to-fill box reads /producers/me (owner only). */}
-      {!isEdit && !adminProducerId && (
+      {/* MEH-3873 kept the box off the admin's copy (it read /producers/me);
+          since 04/12 an admin reads the business's post through
+          /admin/producers/{id}/ai-fill/event. Create only. */}
+      {!isEdit && (
         <div className="mb-5">
-          <FormFillBox form="event" title={tForm("fill.title")} intro={tForm("fill.intro")} onDraft={onDraft} />
+          <FormFillBox form="event" title={tForm("fill.title")} intro={tForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} photo />
         </div>
       )}
 
@@ -391,12 +406,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         />
 
         <Field id="description" label={t("field_description_label")} help={help("description")}>
-          <textarea
+          <Textarea inline size="sm"
             id="description"
             rows={4}
             value={form.description}
             onChange={update("description")}
-            className="input-base resize-none"
+            className="w-full resize-none"
             placeholder={t("field_description_full_placeholder")}
           />
         </Field>
@@ -543,11 +558,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </div>
 
         <Field id="category" label={t("field_category_label")} help={help("category")} required error={fieldErrors.category}>
-          <select
+          <Select inline size="sm" className="w-full"
             id="category"
             value={form.category}
             onChange={update("category")}
-            className="input-base"
             required
             aria-invalid={fieldErrors.category ? true : undefined}
             aria-describedby={fieldErrors.category ? "category-error" : undefined}
@@ -564,13 +578,37 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 {tCat(c.labelKey)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <FieldHelpLabel htmlFor="price" label={t("field_price_label_full")} help={help("price")} testId="event-help-price" />
-            <Input id="price" type="number" min="0" value={form.price} onChange={update("price")} error={fieldErrors.price} />
+            <FieldHelpLabel htmlFor="price" label={t("field_price_label")} help={help("price")} testId="event-help-price" />
+            <Input
+              id="price"
+              type="number"
+              min="0"
+              value={form.price_on_request ? "" : form.price}
+              onChange={update("price")}
+              disabled={form.price_on_request}
+              error={form.price_on_request ? undefined : fieldErrors.price}
+              helperText={form.price_on_request ? undefined : t("field_price_hint")}
+            />
+            {/* MEH-4423: a tasting or a class priced per request — the page
+                says «מחיר בפנייה» (the product wording), never «חינם». */}
+            <Checkbox
+              id="price_on_request"
+              className="mt-2 text-sm"
+              checked={form.price_on_request}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setForm((f) => ({ ...f, price_on_request: on, price: on ? 0 : f.price }));
+                setFieldErrors((errs) => (errs.price ? { ...errs, price: undefined } : errs));
+              }}
+              data-testid="event-price-on-request"
+            >
+              {tPrice("varies")}
+            </Checkbox>
           </div>
           {/* MEH-4080: no sign-up → no places to cap. */}
           {form.registration_method !== "none" && (
@@ -621,7 +659,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 alt={t("image_label")}
                 className="w-24 h-24 object-cover rounded-sm border border-border"
               />
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
                 aria-label={t("image_remove_aria")}
@@ -629,7 +667,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               >
                 <X size={14} weight="bold" aria-hidden="true" />
                 {t("image_remove")}
-              </button>
+              </Pressable>
             </div>
           ) : (
             /* MEH-2031: `sr-only`, NOT `hidden`. `hidden` is display:none, which
@@ -724,22 +762,6 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           )}
         </div>
       </form>
-
-      <style jsx>{`
-        .input-base {
-          width: 100%;
-          background: white;
-          border: 1px solid #e5dfd3;
-          border-radius: 8px;
-          padding: 12px 16px;
-          outline: none;
-          transition: border-color 0.2s;
-        }
-        .input-base:focus {
-          border-color: #2e6853;
-          box-shadow: 0 0 0 3px rgba(46, 104, 83, 0.15);
-        }
-      `}</style>
     </>
   );
 }

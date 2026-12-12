@@ -37,7 +37,7 @@ const PAYLOAD = "#fff';alert(1);'";
 // is. Instead the hostile colour is planted in the REAL palette table under a
 // throwaway category name and resolved through the REAL styleForProducer,
 // which is also a faithful model of the DB-driven future this guards.
-const HOSTILE_CATEGORY = "בדיקה-עוינת";
+const HOSTILE_CATEGORY = "hostile-test"; // a throwaway slug
 
 function setCategoryColour(colour) {
   CATEGORY_STYLES[HOSTILE_CATEGORY] = { color: colour, icon: () => null };
@@ -107,7 +107,7 @@ const producer = {
   // MEH-1938 chunk 5a: the pin comes from the row; the columns above pin nothing.
   locations: [{ kind: "branch", is_primary: true, lat: 32.0853, lng: 34.7818, precision: "exact" }],
   images: ["https://res.cloudinary.com/demo/image/upload/v1/x.jpg"],
-  categories: [{ name: HOSTILE_CATEGORY }],
+  categories: [{ name: "בדיקה-עוינת", slug: HOSTILE_CATEGORY }], // MEH-4467: styles are keyed by slug
 };
 
 /**
@@ -182,4 +182,40 @@ describe("MEH-1998 — marker colour cannot break out of the onerror JS string",
       }
     },
   );
+});
+
+// MEH-4280: the photo URL goes into src="…" of the same raw HTML string.
+describe("MEH-4280 — a quote in the photo URL cannot add an attribute", () => {
+  beforeEach(() => {
+    recorder.icons.length = 0;
+    setCategoryColour("#fff");
+  });
+  afterEach(() => {
+    delete CATEGORY_STYLES[HOSTILE_CATEGORY];
+  });
+
+  const markerImages = () =>
+    recorder.icons.filter(Boolean).flatMap((icon) => [
+      ...new DOMParser().parseFromString(icon.__divIcon?.html ?? "", "text/html").querySelectorAll("img"),
+    ]);
+
+  it("keeps the hostile URL inside src, with no onload attribute", () => {
+    const url = 'https://example.test/x.jpg" onload="alert(1)';
+    render(<MapComponent producers={[{ ...producer, images: [url] }]} />);
+    const imgs = markerImages();
+    expect(imgs.length, "control: the photo branch rendered").toBeGreaterThan(0);
+    for (const img of imgs) {
+      expect(img.hasAttribute("onload")).toBe(false);
+      expect(img.getAttribute("src")).toBe(url);
+    }
+  });
+
+  it("leaves a real Cloudinary URL as the browser reads it", () => {
+    render(<MapComponent producers={[producer]} />);
+    const imgs = markerImages();
+    expect(imgs.length).toBeGreaterThan(0);
+    for (const img of imgs) {
+      expect(img.getAttribute("src")).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\/f_auto,q_auto,c_fill,g_auto,ar_1:1,w_72\/v1\/x\.jpg$/);
+    }
+  });
 });

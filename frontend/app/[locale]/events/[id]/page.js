@@ -5,8 +5,8 @@ import EventDetailClient from "./EventDetailClient";
 import { EventMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { buildEventJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
-import { BRAND_NAME } from "@/lib/constants";
+import { buildEventJsonLd, serializeJsonLd, buildEventMetaText } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -74,16 +74,22 @@ export async function generateMetadata(props) {
   const cover = event?.image_url || event?.owner_image_url;
   const shareImage = cover ? [cover] : [siteOgImageUrl(locale)];
 
+  // MEH-4459: one clean line, cut on a word (the owner's text kept its line
+  // breaks and was cut mid-word in the snippet).
+  // MEH-4605: the title and description carry the event's date — a weekly
+  // repeat (MEH-4082) is one event per week with the same title and text.
+  const { title, description } = buildEventMetaText(event, locale, t("description_fallback"));
+
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
-    title: entityName,
-    description: event?.description || t("description_fallback"),
+    title,
+    description,
     openGraph: {
       type: "article",
       // MEH-1060 (SEO-15): add og:url (self canonical) + siteName, mirroring the
       // producer-page precedent (lib/seo.js buildProducerMetadata).
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: shareImage,
     },
@@ -91,8 +97,8 @@ export async function generateMetadata(props) {
     // own image + title instead of the layout's generic site card.
     twitter: {
       card: "summary_large_image",
-      title: buildEntityTitle(entityName, locale),
-      description: event?.description || t("description_fallback"),
+      title: buildEntityTitle(title, locale),
+      description,
       images: shareImage,
     },
     alternates,

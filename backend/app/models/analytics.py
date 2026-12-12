@@ -83,7 +83,7 @@ class ProducerPageView(Base):
     )  # search | map | category | home | favorites | follow
     # | producers-index | similar | nearby | share (MEH-3331)
     # | home-holiday | home-seasonal | story | region-landing | diet-landing
-    # (MEH-4211) | None
+    # (MEH-4211) | holiday-landing (MEH-4285) | None
     created_at = Column(DateTime, default=utc_now, nullable=False, index=True)
 
 
@@ -243,3 +243,93 @@ class ContactClick(Base):
     __table_args__ = (
         Index("ix_contact_clicks_producer_at", "producer_id", "clicked_at"),
     )
+
+
+class AgentUsageDaily(Base):
+    """How often AI assistants call the site's MCP servers, one row per Israel
+    day × server × (client family | tool) (07/12/2026, refs MEH-2109).
+
+    Written by services/agent_usage.py only, read by the admin analytics card.
+    Bounded by construction: `name` is a client family from a fixed list or a
+    tool the server registers, never free text from the request, so a day has
+    a few dozen rows at most.
+
+    # DO NOT add a per-request or per-person column: the table's licence to
+    #        keep rows with no purge is that it holds counts and nothing else.
+    """
+
+    __tablename__ = "agent_usage_daily"
+
+    day = Column(Date, primary_key=True)
+    server = Column(String(40), primary_key=True)
+    # "client" = which assistant asked (one per POST); "tool" = which tool ran.
+    kind = Column(String(10), primary_key=True)
+    name = Column(String(60), primary_key=True)
+    calls = Column(Integer, nullable=False, server_default="0")
+
+
+class ProducerAgentDaily(Base):
+    """How often AI assistants showed or opened one business, one row per
+    Israel day × business × kind × assistant family (11/12/2026, MEH-4610).
+
+    `shown` = the business was a result of the MCP `search_businesses` tool;
+    `opened` = the MCP `get_business` tool fetched its card. Written by
+    services/agent_usage.py only, read by the owner's insights card «עוזרי AI
+    הציגו אתכם». Bounded: `kind` is one of two words and `family` one of the
+    fixed families in agent_usage, never free text from the request.
+
+    # DO NOT add a per-request or per-person column (the search text, an IP,
+    #        a raw user-agent): the table's licence to keep rows with no purge
+    #        is that it holds counts and nothing else.
+    """
+
+    __tablename__ = "producer_agent_daily"
+
+    # Business first in the key: the owner's card reads one business's days.
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    day = Column(Date, primary_key=True)
+    kind = Column(String(10), primary_key=True)
+    family = Column(String(20), primary_key=True)
+    calls = Column(Integer, nullable=False, server_default="0")
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class ProducerSearchTermMonthly(Base):
+    """What people searched on the site before they found one business, one
+    row per business × Israel month × search term (11/12/2026, MEH-4613).
+
+    `shown` = the term's /producers?q= list served the business; `clicked` =
+    a visitor opened the business from that list; `contacted` = then tapped
+    WhatsApp or another contact button. Written by services/search_terms.py
+    only, read by the owner's insights card «מה חיפשו כשמצאו אתכם».
+
+    `term` is the search as typed, normalized (lower case, single spaces, at
+    most 60 characters) and never stored when it holds a digit, «@» or «/»,
+    so a phone number, an email or an address does not land here. A click or
+    contact only adds to a row a search already made, so the beacon cannot
+    write new text. The owner sees a term with fewer than 5 searches as
+    «פחות מ-5», never its exact count.
+
+    # DO NOT add a per-request or per-person column (an IP, a user, a time of
+    #        day): the table holds counts per term and month, nothing else.
+    """
+
+    __tablename__ = "producer_search_terms_monthly"
+
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    month = Column(Date, primary_key=True)  # the first day of the Israel month
+    term = Column(String(60), primary_key=True)
+    shown = Column(Integer, nullable=False, server_default="0")
+    clicked = Column(Integer, nullable=False, server_default="0")
+    contacted = Column(Integer, nullable=False, server_default="0")
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)

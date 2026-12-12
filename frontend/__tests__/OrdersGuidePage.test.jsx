@@ -22,6 +22,12 @@ import { pricingCopyValues } from "@/lib/pricing";
 /** @type {Record<string, any>} */
 const MESSAGES = { he, en };
 
+// The section nav (a client component) reads the locale; the page renders
+// inside the locale layout's provider in the app.
+vi.mock("next-intl", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLocale: () => "he",
+}));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
   getTranslations: async (/** @type {any} */ { locale, namespace }) =>
@@ -68,8 +74,22 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     const g = MESSAGES[locale].orders_guide;
     expect(text).toContain(g.late_body.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours));
     expect(text).toContain(g.faq_staff_a.replace("{maxStaff}", maxStaff));
+    // MEH-4574: the missed-order answer states the same two numbers.
+    expect(text).toContain(g.faq_missed_a.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours));
     expect(text).toContain(String(pricingCopyValues().noticeDays));
     expect(text).not.toMatch(/[{}]/);
+  });
+
+  // MEH-4432: who else can get the orders — three ways, the staff cap stated,
+  // and the anchor the owner card links to.
+  it("names three ways to share the orders, at #more", async () => {
+    const { text, doc } = await page(locale);
+    const g = MESSAGES[locale].orders_guide;
+    const more = doc.querySelector("#more");
+    expect(more).not.toBeNull();
+    expect(more.querySelectorAll('[data-testid="orders-guide-more-way"]')).toHaveLength(3);
+    expect(text).toContain(g.more_staff_body.replace("{maxStaff}", ORDERS_GUIDE_NUMBERS.maxStaff));
+    expect(more.textContent).toContain(g.more_courier_title);
   });
 
   it("links to the price list, signup, the orders tab and contact", async () => {
@@ -95,11 +115,39 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     }
   });
 
+  // Design pass 09/12: a row of the page's own section titles; each tab is a
+  // link to a section that exists, in page order.
+  it("opens with a section nav whose every tab reaches a section on the page", async () => {
+    const { doc } = await page(locale);
+    const nav = doc.querySelector("nav");
+    expect(nav).not.toBeNull();
+    const hrefs = [...(nav?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["#customer", "#owner", "#after", "#setup", "#faq"]);
+    for (const href of hrefs) expect(doc.getElementById(String(href).slice(1))).not.toBeNull();
+  });
+
   it("starts with every question closed", async () => {
     const { doc } = await page(locale);
     const items = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"]')];
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(11);
     expect(items.filter((d) => d.hasAttribute("open"))).toHaveLength(0);
+  });
+
+  it("shows what happens after approving as five steps in order, the message in the first", async () => {
+    const { doc } = await page(locale);
+    const steps = MESSAGES[locale].orders_guide.after_steps;
+    const rows = [...doc.querySelectorAll('[data-testid="orders-guide-after-step"]')];
+    expect(rows.map((li) => li.querySelector("p")?.textContent)).toEqual(
+      ["approved", "day_before", "ready", "handed", "review"].map((key) => steps[key].title),
+    );
+    const message = doc.querySelectorAll('[data-testid="orders-guide-customer-message"]');
+    expect(message).toHaveLength(1);
+    expect(rows[0].contains(message[0])).toBe(true);
+    const actions = MESSAGES[locale].dashboard.producer.orders.actions;
+    const timeline = rows.map((li) => li.textContent).join(" ");
+    for (const label of [actions.ready, actions.handed, actions.no_show, MESSAGES[locale].order_status.write_review]) {
+      expect(timeline).toContain(label);
+    }
   });
 
   it("names the three buttons as the dashboard does", async () => {
@@ -127,9 +175,13 @@ function strings(node, out = []) {
 
 describe.each(["he", "en"])("quoted labels in %s", (locale) => {
   const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].producer]);
-  const quoted = Object.values(MESSAGES[locale].orders_guide)
+  // strings() walks nested keys too (after_steps.*), so a quote there is checked.
+  const quoted = strings(MESSAGES[locale].orders_guide)
     .flatMap((value) => [...String(value).matchAll(QUOTE[/** @type {"he"|"en"} */ (locale)])].map((m) => m[1]))
-    .filter((label) => !NOT_A_LABEL[/** @type {"he"|"en"} */ (locale)].includes(label));
+    .filter((label) => !NOT_A_LABEL[/** @type {"he"|"en"} */ (locale)].includes(label))
+    // «{ready}» is filled from the screen's own key, so it cannot drift; the
+    // timeline test below checks the filled value.
+    .filter((label) => !/^\{\w+\}$/.test(label));
 
   it("finds the quotes it checks", () => {
     expect(quoted.length).toBeGreaterThan(15);
@@ -141,8 +193,19 @@ describe.each(["he", "en"])("quoted labels in %s", (locale) => {
 });
 
 describe("the /join entry point", () => {
-  it("only product_orders carries the guide, and it is this page", () => {
+  // MEH-4316: the bags and group-buys tools carry their own pages (held in ToolGuidePages.test.jsx).
+  it("product_orders carries the guide, and it is this page", () => {
     const withGuide = BUSINESS_FEATURES.filter((/** @type {any} */ f) => f.guide);
-    expect(withGuide.map((/** @type {any} */ f) => [f.id, f.guide])).toEqual([["product_orders", ORDERS_GUIDE_PATH]]);
+    expect(withGuide.find((/** @type {any} */ f) => f.id === "product_orders")?.guide).toBe(ORDERS_GUIDE_PATH);
+    expect(withGuide.filter((/** @type {any} */ f) => f.guide === ORDERS_GUIDE_PATH)).toHaveLength(1);
+  });
+});
+
+describe.each(["he", "en"])("/join/orders objections first in %s (MEH-4574)", (locale) => {
+  it("opens the questions with WhatsApp, Wolt, effort and a missed order", async () => {
+    const { doc } = await page(locale);
+    const g = MESSAGES[locale].orders_guide;
+    const summaries = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"] summary')].map((s) => s.textContent);
+    expect(summaries.slice(0, 4)).toEqual([g.faq_whatsapp_q, g.faq_wolt_q, g.faq_hard_q, g.faq_missed_q]);
   });
 });

@@ -33,6 +33,7 @@ from app.schemas.schemas import (
 )
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
+from app.services import group_buy_pricing as pricing  # MEH-4416
 from app.services.prepay_refunds import (  # MEH-3897
     Mail,
     group_buy_cancel_mails,
@@ -46,6 +47,7 @@ from app.services.group_buy_notifications import (
     send_funded_notifications,
 )
 from app.services import indexnow  # MEH-2852
+from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services import group_buy_capacity as capacity  # MEH-3592
 from app.services import group_buy_no_show as no_show  # MEH-3735
 from app.services.producer_listing import is_business
@@ -107,6 +109,18 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         "units_left": capacity.units_left(gb, sum(c.quantity or 0 for c in gb.commits)),
         "created_at": gb.created_at,
     }
+    # slk item 2 (MEH-4416): tiers, the price now, the next tier, and whether
+    # the payment link may show (server-side, so a stale client cannot open it).
+    units = pricing.committed_units(gb.commits)
+    tiers = pricing.tiers_of(gb)
+    base["price_tiers"] = [{"min_units": u, "price": p} for u, p in tiers] or None
+    base["final_price_per_unit"] = gb.final_price_per_unit
+    bulk = pricing.reachable_bulk(gb)
+    base["bulk_min_units"] = bulk[0] if bulk else None
+    base["bulk_price_per_unit"] = bulk[1] if bulk else None
+    base["current_unit_price"] = pricing.group_buy_unit_price(gb, units)
+    base["next_tier"] = pricing.next_tier(gb, units)
+    base["payment_open"] = pricing.payment_open(gb)
     if current_user:
         commit = next((c for c in gb.commits if c.user_id == current_user.id), None)
         base["user_committed"] = commit is not None
@@ -225,16 +239,16 @@ def count_group_buys_by_status(
 @limiter.limit("120/minute")
 def list_my_group_buys(
     request: Request,
-    current_user: User = Depends(require_producer),
+    access: OrderAccess = Depends(require_hand_over_access),  # MEH-4461
     db: Session = Depends(get_db),
 ) -> list[GroupBuyOut] | list[dict[str, Any]]:
     """MEH-2437: the business's own group buys, every status, newest first.
 
     Replaces the dashboard's four site-wide GET /group-buys calls that were
-    filtered by producer_id in the browser.
+    filtered by producer_id in the browser. Order staff (MEH-3526) read it
+    too, to find today's pickup and hand codes over (MEH-4461); every field
+    here is public or a sum, never a buyer.
     """
-    if not current_user.producer_id:
-        raise HTTPException(status_code=403, detail="לא נמצא עסק מקושר")
     items = (
         db.query(GroupBuy)
         .options(
@@ -242,7 +256,7 @@ def list_my_group_buys(
             selectinload(GroupBuy.producer),
             selectinload(GroupBuy.pickup_location),  # MEH-3610
         )
-        .filter(GroupBuy.producer_id == current_user.producer_id)
+        .filter(GroupBuy.producer_id == access.producer_id)
         .order_by(GroupBuy.created_at.desc())
         .all()
     )
@@ -630,6 +644,16 @@ def create_group_buy(
         pickup_ends_at=data.pickup_ends_at,
         allergens=data.allergens,  # MEH-3610
         pickup_location_id=own_location(db, producer.id, data.pickup_location_id),
+        # slk item 2 (MEH-4416): validated in GroupBuyCreate; price as a
+        # string so JSONB keeps the two decimal places exactly.
+        price_tiers=[
+            {"min_units": t.min_units, "price": str(t.price)} for t in data.price_tiers
+        ]
+        if data.price_tiers
+        else None,
+        # MEH-4439: validated in GroupBuyCreate._bulk_price_whole.
+        bulk_min_units=data.bulk_min_units,
+        bulk_price_per_unit=data.bulk_price_per_unit,
         status="open",
     )
     db.add(gb)

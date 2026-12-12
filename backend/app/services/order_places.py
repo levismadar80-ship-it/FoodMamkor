@@ -6,6 +6,7 @@ Purpose:  The place of an order slot (MEH-4180): which pickup point or
           still reads. MEH-4187: pickup_points and expand_to_points, one
           week for every point unless a point has hours of its own.
           MEH-4196: SlotLoad, the cap per slot counted per place.
+          MEH-4186: a delivery at shared hours is labelled with its city's zone.
 Touches:  producer_locations (read), product_orders.place_label (via caller).
 Related:  services/product_order_slots.py (Slot.location_id / zone_name),
           routers/product_order_offer.py _check_places (MEH-4172 writes).
@@ -199,14 +200,21 @@ def same_place(slot: Slot, order: Any) -> bool:
 
 
 def order_place(
-    db: Session, producer_id: Any, slot: Slot, known: bool
+    db: Session, producer_id: Any, slot: Slot, known: bool, city_zone: str | None = None
 ) -> dict[str, Any]:
-    """The place columns written on a new order."""
+    """The place columns written on a new order.
+
+    MEH-4186: a delivery at the business's shared delivery hours (the only
+    kind the owner's hours card writes) has no zone on its slot. Its label is
+    then the zone of the buyer's city (`city_zone`), so the order card and the
+    day sheet still say which zone it goes to. Only the label: the zone column
+    stays the slot's, because the cap per slot, a change of time and a weekly
+    repeat match orders to slots by it (place_key, same_place, choose_slot)."""
     if not known:
         return {
             "pickup_location_id": None,
             "delivery_zone_name": None,
-            "place_label": None,
+            "place_label": city_zone if slot.fulfilment == "delivery" else None,
         }
     label = None
     if slot.location_id is not None:
@@ -221,6 +229,8 @@ def order_place(
         label = point_text(point) if point is not None else None
     elif slot.zone_name:
         label = slot.zone_name
+    elif slot.fulfilment == "delivery":
+        label = city_zone
     return {
         "pickup_location_id": slot.location_id,
         "delivery_zone_name": slot.zone_name,
@@ -282,6 +292,9 @@ def load_between(
             ProductOrder.status.in_(statuses),
             ProductOrder.slot_start >= first,
             ProductOrder.slot_start <= last,
+            # MEH-4390: a custom request is for a day, not a slot: it takes
+            # no seat from the business's cap per slot.
+            ProductOrder.is_custom.is_(False),
         )
         .group_by(
             ProductOrder.slot_start,

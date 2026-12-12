@@ -1,0 +1,44 @@
+// @ts-check
+/**
+ * Module:   ActionRow
+ * Purpose:  A row of two or more actions under a panel or form, all the same
+ *           width (MEH-4606). On a phone (below `sm`) each action takes the
+ *           full width, one under the other; from `sm` they sit side by side
+ *           and every column is as wide as the widest label, so a short label
+ *           («סגירת התוספות») no longer draws a narrower button than a long
+ *           one («הוספת קבוצת תוספות»).
+ * Does NOT: style the actions. Pass ui/Button children (one shape and one
+ *           height for every action, DESIGN.md «Shapes»). A note that is not
+ *           an action (a cap line) goes outside the row, or it becomes a
+ *           column of its own. In a flex or grid parent the row would be
+ *           stretched; `sm:self-start sm:justify-self-start` keep it as wide
+ *           as its widest label there too.
+ * Why:      grid + `auto-cols-fr` on an inline grid sizes every column to the
+ *           widest item's content, with no fixed width to fall out of date
+ *           when the copy changes.
+ * Related:  components/dashboard/options/OptionGroupsPanel.jsx,
+ *           components/ProductOrganizer.jsx
+ * History:  MEH-4606 (creation, from Sapir's 11/12 screenshot of the add-ons
+ *           panel; then every save/cancel and confirm pair in the dashboard).
+ *
+ * @example
+ * <ActionRow>
+ *   <Button variant="outlined" size="sm">הוספה</Button>
+ *   <Button variant="outlined" size="sm">סגירה</Button>
+ * </ActionRow>
+ */
+
+/**
+ * @param {{ children: import("react").ReactNode, className?: string } & import("react").HTMLAttributes<HTMLDivElement>} props
+ */
+export default function ActionRow({ children, className = "", ...rest }) {
+  return (
+    <div
+      data-action-row=""
+      className={`grid grid-cols-1 gap-2 sm:inline-grid sm:grid-cols-none sm:grid-flow-col sm:auto-cols-fr sm:gap-3 sm:self-start sm:justify-self-start ${className}`}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}

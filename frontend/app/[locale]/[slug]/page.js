@@ -5,12 +5,23 @@ import { buildProducerMetadata, buildJsonLd, buildTitleNoBrand, serializeJsonLd 
 import { API_URL } from "@/lib/env";
 import * as Sentry from "@sentry/nextjs";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
+import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 // MEH-1119: isSlugShaped (+ its RESERVED / SLUG_SHAPE / SCANNER_PREFIXES) moved
 // to lib/slug.js — a non-Page `export` in a page.js file breaks the Next Page
 // type contract under `next build --webpack`. The test imports it from there.
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import ProducerGone from "./ProducerGone";
+// MEH-4452: the «other businesses» band, read with the page.
+import { getOtherBusinesses } from "./get-other-businesses";
+// MEH-4605: whether the primary category's own page exists, for its links.
+import { categoryTotals } from "@/lib/landing-listing";
+import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import { routePageMessages } from "@/lib/client-messages";
+
+// MEH-4088: the page's messages, mounted below the awaits so they sit in the
+// per-request part — not in the layout segment every business card prefetches.
+const PAGE_MESSAGES = routePageMessages("[slug]");
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -101,6 +112,39 @@ async function getProducerActivities(producerId, slug) {
   }
 }
 
+// MEH-3950 · MEH-4143: the review quote under the header, picked on the
+// server so it is in the first frame. Read in the browser, it landed ~1.5 s
+// after the page and pushed the contact card and everything under it down
+// 116px on a phone (CLS 0.06–0.10). MEH-4452 (10/12): the same page-1 body
+// also seeds the reviews list, so its rows and the rating bars are in the
+// first frame too (read in the browser they grew the section by up to 72px
+// after the paint). A business with no reviews makes no read (null). Any
+// failure returns undefined and the browser reads it as before — a missing
+// page must never cost the page. Same 60 s cache and the same short timeout
+// as the activities above.
+async function getFirstReviewsPage(producer) {
+  if (!(producer?.reviews_count > 0)) return null;
+  try {
+    const res = await serverFetch(
+      `${API_URL}/producers/${encodeURIComponent(producer.id)}/reviews?page=1`,
+      { next: { revalidate: 60 } },
+      { timeoutMs: ACTIVITIES_TIMEOUT_MS, retries: 0 },
+    );
+    if (!res.ok) throw Object.assign(new Error(`reviews: ${res.status}`), { status: res.status });
+    const body = await res.json();
+    if (!Array.isArray(body?.reviews)) throw new Error("reviews: no reviews array");
+    return body;
+  } catch (err) {
+    // Reported like the activities above (a 429 is the per-IP limit under a
+    // crawl, SYSTEM_MAP «What gives first» 3): a broken read would bring the
+    // shift back on every business page.
+    if (err?.status !== 429) {
+      Sentry.captureException(err, { level: "warning", extra: { producerId: producer.id } });
+    }
+    return undefined;
+  }
+}
+
 // MEH-476 PR 3b2: per-page hreflang for producer alias route. D1 title
 // format ({name} | brand) applied per-locale; canonical + languages from
 // buildAlternates. 404 returns notFound metadata with self-canonical so
@@ -157,9 +201,9 @@ export async function generateMetadata(props) {
   };
 }
 
-function ProducerJsonLd({ producer, locale, activities }) {
+function ProducerJsonLd({ producer, locale, activities, categoryCounts }) {
   // MEH-3953: the page's events and experiences become `event` references.
-  const jsonLd = buildJsonLd(producer, locale, activities);
+  const jsonLd = buildJsonLd(producer, locale, activities, categoryCounts);
   if (!jsonLd) return null;
   return (
     <script
@@ -175,12 +219,21 @@ export default async function ProducerSlugPage(props) {
   const producer = await getProducerBySlug(slug);
   if (!producer) notFound();
   if (producer === GONE) return <ProducerGone />;
-  const activities = await getProducerActivities(producer.id, producer.slug);
+  const [activities, reviewsPage, otherBusinesses, categoryCounts] = await Promise.all([
+    getProducerActivities(producer.id, producer.slug),
+    getFirstReviewsPage(producer),
+    getOtherBusinesses(producer),
+    // MEH-4605: one cached count (the category page's own chip read); a failed
+    // read is 0, which keeps the links on /producers?category=<id>.
+    categoryTotals(producer.categories?.slice(0, 1) ?? []),
+  ]);
+  // null = no reviews (no quote), undefined = not read (the browser reads it).
+  const reviewExcerpt = reviewsPage ? excerptFromReviewsPage(reviewsPage) : reviewsPage;
 
   return (
     <>
       {/* MEH-2952 chunk 3: no structured data for a test business. */}
-      {producer.noindex ? null : <ProducerJsonLd producer={producer} locale={params.locale} activities={activities} />}
+      {producer.noindex ? null : <ProducerJsonLd producer={producer} locale={params.locale} activities={activities} categoryCounts={categoryCounts} />}
       {/*
         MEH-1151: `key={params.slug}` forces a full remount on slug→slug
         navigation within this same [slug] route segment. Without it, React
@@ -190,12 +243,18 @@ export default async function ProducerSlugPage(props) {
         — the page stays stuck on business A while the URL is already B
         (e.g. via a "similar producers" card). Remount re-seeds state fresh.
       */}
-      <ProducerDetail
-        key={slug}
-        initialProducer={producer}
-        initialActivities={activities}
-        fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
-      />
+      <RouteMessagesProvider pick={PAGE_MESSAGES}>
+        <ProducerDetail
+          key={slug}
+          initialProducer={producer}
+          initialActivities={activities}
+          initialReviewExcerpt={reviewExcerpt}
+          initialReviewsPage={reviewsPage ?? null}
+          initialOtherBusinesses={otherBusinesses}
+          initialCategoryTotals={categoryCounts}
+          fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
+        />
+      </RouteMessagesProvider>
     </>
   );
 }

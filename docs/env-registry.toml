@@ -1,0 +1,1199 @@
+# Every environment variable of mehamakor: who reads it, what it is for,
+# whether it is a secret, and where it is set. Names only — never a value.
+#
+# Checked by tests/test_meh4234_env_registry.py:
+#   * a variable the code reads (backend, site, ops scripts, workflows) with
+#     no entry here fails CI;
+#   * an `active` entry that no code reads fails CI (mark it `dead`);
+#   * a `dead` or `planned` entry that code starts reading fails CI.
+# `set_in` is a snapshot (date below) taken from Railway, Vercel and the
+# workflow files; no CI job can read the live platforms. Refresh it with the
+# runbook in docs/ENVIRONMENT.md «מרשם».
+#
+# Naming rule for new variables: docs/ENVIRONMENT.md «שמות».
+
+snapshot = "2026-12-03"
+
+[vars.ACCESS_TOKEN_EXPIRE_MINUTES]
+owner = "api"
+integration = "auth"
+secret = false
+status = "active"
+set_in = []
+purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
+
+[vars.ADMIN_EMAIL]
+owner = "api"
+integration = "admin"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Admin notification recipient and the first admin seeded on boot."
+
+[vars.ADMIN_PASSWORD]
+owner = "api"
+integration = "admin"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Password of the admin seeded on first boot."
+
+[vars.ADMIN_WHATSAPP_TO]
+owner = "api"
+integration = "whatsapp"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Admin's WhatsApp number for the pending-business template."
+
+[vars.AGENT_GUARD_DIR]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Thread guardrail state folder for scripts/hooks/token_guard.py and the usage report (MEH-4467); defaults to the project files folder."
+
+[vars.ALGORITHM]
+owner = "api"
+integration = "auth"
+secret = false
+status = "active"
+set_in = []
+purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
+
+[vars.ANTHROPIC_API_KEY]
+owner = "api"
+integration = "anthropic"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Moderation and chat. Missing = AI fail-open."
+
+[vars.ANTHROPIC_MODEL]
+owner = "api"
+integration = "anthropic"
+secret = false
+status = "active"
+set_in = []
+purpose = "Model id override; code default used."
+
+[vars.APPLE_CLIENT_ID]
+owner = "api"
+integration = "apple-signin"
+secret = false
+status = "active"
+set_in = []
+purpose = "Apple Sign In client id (server side). Not set: feature off."
+
+[vars.APP_VERSION]
+owner = "api"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional Sentry release override."
+
+[vars.BACKEND_SENTRY_DSN]
+owner = "api"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Sentry DSN of the API project. Not secret, not published."
+
+[vars.BACKEND_URL]
+owner = "site"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = ["vercel:all"]
+purpose = "API origin for Next rewrites (server side)."
+
+[vars.CI_MODE]
+owner = "ci"
+integration = "github"
+secret = false
+status = "active"
+set_in = ["github:variable"]
+purpose = "Repo variable: public | private CI mode (MEH-3453)."
+
+[vars.CLAUDE_CODE_OAUTH_TOKEN]
+owner = "ci"
+integration = "anthropic"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Claude review workflow (off since 08/11)."
+
+[vars.CLOUDINARY_API_KEY]
+owner = "api"
+integration = "cloudinary"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Cloudinary API key (pairs with the secret)."
+
+[vars.CLOUDINARY_API_SECRET]
+owner = "api"
+integration = "cloudinary"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Cloudinary API secret, signs uploads."
+
+[vars.CLOUDINARY_CLOUD_NAME]
+owner = "api"
+integration = "cloudinary"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Cloudinary account for image uploads."
+
+[vars.CONTACT_EMAIL]
+owner = "api"
+integration = "email"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Where public contact-form submissions go."
+
+[vars.CORS_ORIGINS]
+owner = "api"
+integration = "http"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Allowed browser origins."
+
+[vars.DATABASE_URL]
+owner = "api"
+integration = "postgres"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
+purpose = "Main DB connection (Railway reference to the Postgres service). Also read by backup-cron and ops scripts."
+
+[vars.DATABASE_URL_PRODUCTION]
+owner = "api"
+integration = "postgres"
+secret = true
+status = "active"
+set_in = ["railway:api:production"]
+purpose = "Environment-aware DB URL (MEH-408). Never touched from a Claude session."
+
+[vars.DATABASE_URL_STAGING]
+owner = "api"
+integration = "postgres"
+secret = true
+status = "active"
+set_in = ["railway:api:staging", "railway:worker:staging"]
+purpose = "Environment-aware DB URL (MEH-408), staging."
+
+[vars.DB_MAX_OVERFLOW]
+owner = "api"
+integration = "postgres"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "SQLAlchemy pool sizing (database.py); decides what gives first under load."
+
+[vars.DB_POOL_RECYCLE]
+owner = "api"
+integration = "postgres"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "SQLAlchemy pool sizing (database.py); decides what gives first under load."
+
+[vars.DB_POOL_SIZE]
+owner = "api"
+integration = "postgres"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "SQLAlchemy pool sizing (database.py); decides what gives first under load."
+
+[vars.DB_POOL_TIMEOUT]
+owner = "api"
+integration = "postgres"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "SQLAlchemy pool sizing (database.py); decides what gives first under load."
+
+[vars.DEMO_ADMIN_PASSWORD]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["railway:api:staging", "railway:worker:staging", "github:secret"]
+purpose = "Staging QA accounts (testing.md); seeded on staging, used by E2E."
+
+[vars.DEMO_CONSUMER_PASSWORD]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["railway:api:staging", "railway:worker:staging", "github:secret"]
+purpose = "Staging QA accounts (testing.md); seeded on staging, used by E2E."
+
+[vars.DEMO_OWNER_PASSWORD]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["railway:api:staging", "railway:worker:staging", "github:secret"]
+purpose = "Staging QA accounts (testing.md); seeded on staging, used by E2E."
+
+[vars.EDGE_PROXY_SECRET]
+owner = "api"
+integration = "http"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "vercel:production+preview"]
+purpose = "Shared secret between Vercel middleware and the API so the API trusts the forwarded client IP. Same value on both sides."
+
+[vars.EMAIL_FROM_ADDRESS]
+owner = "api"
+integration = "resend"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Sender address for all mail."
+
+[vars.ENV]
+owner = "api"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
+purpose = "development | staging | production. Also read by backup-cron."
+
+[vars.FRONTEND_URL]
+owner = "api"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Site origin used in links in mail and messages."
+
+[vars.GITHUB_REPOSITORY]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner."
+
+[vars.GITHUB_TOKEN]
+owner = "platform"
+integration = "github"
+secret = true
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner."
+
+[vars.GIT_BRANCH]
+owner = "api"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional override of the commit shown in /api/health; Railway's own value is used when unset."
+
+[vars.GIT_SHA]
+owner = "api"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional override of the commit shown in /api/health; Railway's own value is used when unset."
+
+[vars.GOOGLE_CLIENT_ID]
+owner = "api"
+integration = "google-oauth"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Google OAuth client id (server)."
+
+[vars.GOOGLE_CLIENT_SECRET]
+owner = "api"
+integration = "google-oauth"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Google OAuth client secret for the code exchange (MEH-3690)."
+
+[vars.GEMINI_API_KEY]
+owner = "api"
+integration = "gemini"
+secret = true
+status = "active"
+set_in = ["railway:api:staging"]
+purpose = "Gemini embeddings for the meaning-based search fallback (MEH-4369). Free tier, no-billing project."
+
+[vars.GOOGLE_PLACES_API_KEY]
+owner = "api"
+integration = "google-maps"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Server Places API key for the Google rating line (MEH-1490)."
+
+[vars.JWT_SECRET_KEY]
+owner = "api"
+integration = "auth"
+secret = true
+status = "active"
+set_in = []
+purpose = "JWT signing key. JWT_SECRET_KEY wins over SECRET_KEY; a missing key in production stops boot."
+
+[vars.K6_CLOUD_PROJECT_ID]
+owner = "ci"
+integration = "k6"
+secret = false
+status = "active"
+set_in = ["github:secret"]
+purpose = "k6 Cloud load-test target."
+
+[vars.K6_CLOUD_STACK_ID]
+owner = "ci"
+integration = "k6"
+secret = false
+status = "active"
+set_in = ["github:secret"]
+purpose = "k6 Cloud load-test target."
+
+[vars.K6_CLOUD_TOKEN]
+owner = "ci"
+integration = "k6"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "k6 Cloud token."
+
+[vars.KNOWLEDGE_TODAY]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional knob for an ops/docs script (see the script header)."
+
+[vars.LEADS_SYNC_TOKEN]
+owner = "api"
+integration = "admin"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Shared secret for GET /internal/leads-sync, pulled by the leads Google Sheet's Apps Script (MEH-4310). Unset or short = route off."
+
+[vars.LINEAR_API_KEY]
+owner = "ci"
+integration = "linear"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Linear API for the workflows that comment/close cards."
+
+[vars.LOG_FORMAT]
+owner = "api"
+integration = "logging"
+secret = false
+status = "active"
+set_in = []
+purpose = "Log format and level; code defaults used."
+
+[vars.LOG_LEVEL]
+owner = "api"
+integration = "logging"
+secret = false
+status = "active"
+set_in = []
+purpose = "Log format and level; code defaults used."
+
+[vars.MCP_ADMIN_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = []
+purpose = "Turns on the admin MCP server (/mcp/admin) and admin OAuth grants (admin MCP, 10/12/2026, refs MEH-2109). Off when unset; turning it off ends every admin connection. Sapir approved the new variable 10/12."
+
+[vars.MCP_CUSTOMER_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = []
+purpose = "Turns on the customer MCP server (/mcp/customer) and customer OAuth grants (MEH-2109). Off when unset; stays off until the consent page has its customer screen."
+
+[vars.MEH_EVAL_ANTHROPIC_API_KEY]
+owner = "ops"
+integration = "anthropic"
+secret = true
+status = "active"
+set_in = []
+purpose = "One-off moderation eval (scripts/oneoff); set by hand, never stored."
+
+[vars.MIGRATION_DATABASE_URL]
+owner = "api"
+integration = "postgres"
+secret = true
+status = "active"
+set_in = []
+purpose = "Optional separate URL for Alembic; falls back to DATABASE_URL."
+
+[vars.NEXT_PHASE]
+owner = "platform"
+integration = "nextjs"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by Next.js / Node."
+
+[vars.NEXT_PUBLIC_API_URL]
+owner = "site"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = ["vercel:all"]
+purpose = "API origin used by the browser."
+
+[vars.NEXT_PUBLIC_APPLE_CLIENT_ID]
+owner = "site"
+integration = "apple-signin"
+secret = false
+status = "active"
+set_in = []
+purpose = "Apple Sign In client id (browser). Not set: button hidden."
+
+[vars.NEXT_PUBLIC_APPLE_REDIRECT_URI]
+owner = "site"
+integration = "apple-signin"
+secret = false
+status = "active"
+set_in = ["vercel:production"]
+purpose = "Apple Sign In redirect URI."
+
+[vars.NEXT_PUBLIC_CLARITY_PROJECT_ID]
+owner = "site"
+integration = "clarity"
+secret = false
+status = "active"
+set_in = ["vercel:production"]
+purpose = "Microsoft Clarity project id, consent-gated."
+
+[vars.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME]
+owner = "site"
+integration = "cloudinary"
+secret = false
+status = "dead"
+set_in = ["vercel:all"]
+purpose = "Dead: no site code reads it. Remove from Vercel."
+
+[vars.NEXT_PUBLIC_CONTACT_EMAIL]
+owner = "site"
+integration = "email"
+secret = false
+status = "active"
+set_in = []
+purpose = "Contact address shown on the site; code default used."
+
+[vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID]
+owner = "site"
+integration = "google-oauth"
+secret = false
+status = "active"
+set_in = ["vercel:all"]
+purpose = "Google OAuth client id (browser)."
+
+[vars.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY]
+owner = "site"
+integration = "google-maps"
+secret = false
+status = "active"
+set_in = ["vercel:production+preview"]
+purpose = "Browser Maps key, referrer-restricted; public by design."
+
+[vars.NEXT_PUBLIC_POSTHOG_HOST]
+owner = "site"
+integration = "posthog"
+secret = false
+status = "active"
+set_in = []
+purpose = "PostHog host; code default (EU) used."
+
+[vars.NEXT_PUBLIC_POSTHOG_KEY]
+owner = "site"
+integration = "posthog"
+secret = false
+status = "active"
+set_in = ["vercel:production+preview"]
+purpose = "PostHog project key; public by design."
+
+[vars.NEXT_PUBLIC_RESCUE_BAGS_ENABLED]
+owner = "site"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["vercel:preview-staging"]
+purpose = "Rescue bags in the site nav; set on the staging branch only."
+
+[vars.NEXT_PUBLIC_SENTRY_DSN]
+owner = "site"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "vercel:production+preview"]
+purpose = "Sentry DSN for the browser."
+
+[vars.NEXT_PUBLIC_SENTRY_ENV]
+owner = "site"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional Sentry environment label override; derived from VERCEL_ENV when unset."
+
+[vars.NEXT_PUBLIC_SITE_URL]
+owner = "site"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = ["vercel:all"]
+purpose = "Canonical site origin."
+
+[vars.NEXT_PUBLIC_SUPPORT_PHONE]
+owner = "site"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = ["vercel:all"]
+purpose = "Team support WhatsApp number (MEH-3720)."
+
+[vars.NEXT_RUNTIME]
+owner = "platform"
+integration = "nextjs"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by Next.js / Node."
+
+[vars.NODE_ENV]
+owner = "platform"
+integration = "nextjs"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set by Next.js / Node."
+
+[vars.OTP_TEST_CODE]
+owner = "api"
+integration = "otp"
+secret = true
+status = "active"
+set_in = ["railway:api:staging", "railway:worker:staging"]
+purpose = "Fixed OTP for test phone numbers; staging only, refused in production (MEH-2231)."
+
+[vars.OTP_TEST_NUMBERS]
+owner = "api"
+integration = "otp"
+secret = true
+status = "active"
+set_in = ["railway:api:staging", "railway:worker:staging"]
+purpose = "Fixed OTP for test phone numbers; staging only, refused in production (MEH-2231)."
+
+[vars.OUTBOX_EXTERNAL_WORKER]
+owner = "api"
+integration = "outbox"
+secret = false
+status = "active"
+set_in = []
+purpose = "true = the outbox-worker service runs the dispatchers, not the web process (MEH-3535). Not set anywhere yet."
+
+[vars.PAGE_FRESHNESS_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Feature flag (see the Settings comment in config.py)."
+
+[vars.PENDING_PRODUCER_UUID]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional knob for an ops/docs script (see the script header)."
+
+[vars.PLACEHOLDER_CHECK_BASE]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional knob for an ops/docs script (see the script header)."
+
+[vars.PORT]
+owner = "platform"
+integration = "railway"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by Railway; must be 8080 (CLAUDE.md)."
+
+[vars.PRODUCT_ORDERS_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Feature flag (see the Settings comment in config.py)."
+
+[vars.R2_ACCESS_KEY_ID]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:backup-cron:production"]
+purpose = "Legacy name of R2_BACKUP_ACCESS_KEY_ID; read only as its fallback. Delete after the contract step (docs/ENVIRONMENT.md, finding 1)."
+
+[vars.R2_ACCOUNT_ID]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
+purpose = "Cloudflare account id, shared by the backup (presence check) and the images upload (PR #5778). Account-level, so it keeps its name."
+
+[vars.R2_BUCKET]
+owner = "api"
+integration = "r2-images"
+secret = false
+status = "dead"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Dead: superseded by R2_IMAGES_BUCKET (PR #5778) before any code read it. Remove from Railway once #5778 is in production."
+
+[vars.R2_BUCKET_NAME]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
+purpose = "Legacy name of R2_BACKUP_BUCKET; read only as its fallback. Delete after the contract step (docs/ENVIRONMENT.md, finding 1)."
+
+[vars.R2_ENDPOINT]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging", "railway:backup-cron:production"]
+purpose = "R2 S3 endpoint of the account; account-level, shared with images if #5778 reads it."
+
+[vars.R2_IMAGES_ACCESS_KEY_ID]
+owner = "api"
+integration = "r2-images"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "R2 key scoped to the images bucket only (PR #5778). Not the backup key."
+
+[vars.R2_IMAGES_SECRET_ACCESS_KEY]
+owner = "api"
+integration = "r2-images"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Its secret (PR #5778)."
+
+[vars.R2_IMAGES_BUCKET]
+owner = "api"
+integration = "r2-images"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Images bucket, mehamakor-images (PR #5778)."
+
+[vars.R2_SECRET_ACCESS_KEY]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:backup-cron:production"]
+purpose = "Legacy name of R2_BACKUP_SECRET_ACCESS_KEY; read only as its fallback. Delete after the contract step (docs/ENVIRONMENT.md, finding 1)."
+
+[vars.RAILWAY_ENVIRONMENT]
+owner = "platform"
+integration = "railway"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by Railway on every deploy."
+
+[vars.RAILWAY_GIT_BRANCH]
+owner = "platform"
+integration = "railway"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by Railway on every deploy."
+
+[vars.RAILWAY_GIT_COMMIT_SHA]
+owner = "platform"
+integration = "railway"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by Railway on every deploy."
+
+[vars.RAILWAY_PRODUCTION_TOKEN]
+owner = "ci"
+integration = "railway"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Railway project tokens for deploy workflows, one per environment."
+
+[vars.RAILWAY_SERVICE_NAME]
+owner = "ci"
+integration = "railway"
+secret = false
+status = "active"
+set_in = ["github:variable"]
+purpose = "Repo variable: the Railway service the deploy targets."
+
+[vars.RAILWAY_STAGING_TOKEN]
+owner = "ci"
+integration = "railway"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Railway project tokens for deploy workflows, one per environment."
+
+[vars.REFRESH_TOKEN_EXPIRE_DAYS]
+owner = "api"
+integration = "auth"
+secret = false
+status = "active"
+set_in = []
+purpose = "JWT lifetime and algorithm; code defaults are the policy (security.md), not set in any environment."
+
+[vars.RESCUE_BAGS_CITIES]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Cities where rescue bags are on."
+
+[vars.RESCUE_BAGS_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Feature flag (see the Settings comment in config.py)."
+
+[vars.RESCUE_DIGEST_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = []
+purpose = "Feature flag (see the Settings comment in config.py)."
+
+[vars.RESEND_API_KEY]
+owner = "api"
+integration = "resend"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Resend HTTP API key (Railway blocks SMTP)."
+
+[vars.RESEND_WEBHOOK_SECRET]
+owner = "api"
+integration = "resend"
+secret = true
+status = "active"
+set_in = ["railway:api:production"]
+purpose = "Signing secret of the Resend delivery webhook (MEH-3839). Production only."
+
+[vars.SECRET_KEY]
+owner = "api"
+integration = "auth"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "JWT signing key. JWT_SECRET_KEY wins over SECRET_KEY; a missing key in production stops boot."
+
+[vars.SENTRY_DSN]
+owner = "site"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = ["railway:backup-cron:production", "vercel:production+preview"]
+purpose = "Sentry DSN for the Next server and edge runtimes; also read by backup-cron."
+
+[vars.SENTRY_ENV]
+owner = "site"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = []
+purpose = "Optional Sentry environment label override; derived from VERCEL_ENV when unset."
+
+[vars.SENTRY_ORG]
+owner = "site"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = []
+purpose = "Source-map upload target at build time. Not set: upload skipped."
+
+[vars.SENTRY_PROJECT]
+owner = "site"
+integration = "sentry"
+secret = false
+status = "active"
+set_in = []
+purpose = "Source-map upload target at build time. Not set: upload skipped."
+
+[vars.SITE_URL]
+owner = "site"
+integration = "runtime"
+secret = false
+status = "dead"
+set_in = ["vercel:production"]
+purpose = "Dead: the site reads NEXT_PUBLIC_SITE_URL. Remove from Vercel production."
+
+[vars.SKIP_ENV_VALIDATION]
+owner = "site"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Skips the zod env check at build (tooling)."
+
+[vars.SMOKESHOW_AUTH_KEY]
+owner = "ci"
+integration = "smokeshow"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Uploads coverage reports to smokeshow."
+
+[vars.SMOKE_ADMIN_EMAIL]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = ["github:secret"]
+purpose = "Admin account the smoke/E2E flows log in with."
+
+[vars.SMOKE_ADMIN_PASSWORD]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Its password."
+
+[vars.SMTP_HOST]
+owner = "api"
+integration = "smtp"
+secret = false
+status = "dead"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Dead: mail moved to Resend; Railway blocks SMTP. Remove from Railway (needs Sapir for production)."
+
+[vars.SMTP_PASSWORD]
+owner = "api"
+integration = "smtp"
+secret = true
+status = "dead"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Dead: mail moved to Resend; Railway blocks SMTP. Remove from Railway (needs Sapir for production)."
+
+[vars.SMTP_PORT]
+owner = "api"
+integration = "smtp"
+secret = false
+status = "dead"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Dead: mail moved to Resend; Railway blocks SMTP. Remove from Railway (needs Sapir for production)."
+
+[vars.SMTP_USER]
+owner = "api"
+integration = "smtp"
+secret = false
+status = "dead"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Dead: mail moved to Resend; Railway blocks SMTP. Remove from Railway (needs Sapir for production)."
+
+[vars.STAGING_DATABASE_URL_READONLY]
+owner = "ci"
+integration = "postgres"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Read-only staging DB role for the backup-restore drill (MEH-1517)."
+
+[vars.SUPER_ADMIN_EMAIL]
+owner = "api"
+integration = "admin"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "The one account no admin can demote or delete (MEH-2890)."
+
+[vars.TRUSTED_PROXY]
+owner = "api"
+integration = "http"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Which proxy hop the rate limiter trusts for the client IP."
+
+[vars.UVICORN_WORKERS]
+owner = "api"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Read only to warn when more than one worker runs (MEH-1319). Not set."
+
+[vars.VAPID_PRIVATE_KEY]
+owner = "api"
+integration = "web-push"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Web Push signing key."
+
+[vars.VAPID_PUBLIC_KEY]
+owner = "api"
+integration = "web-push"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Web Push public key."
+
+[vars.VAPID_SUBJECT]
+owner = "api"
+integration = "web-push"
+secret = false
+status = "active"
+set_in = []
+purpose = "Web Push contact; code default used."
+
+[vars.VERCEL_AUTOMATION_BYPASS_SECRET]
+owner = "ci"
+integration = "vercel"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Vercel Deployment Protection bypass for automated runs (MEH-3607). Never in a browser context's headers."
+
+[vars.VERCEL_ENV]
+owner = "platform"
+integration = "vercel"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by Vercel on every deployment."
+
+[vars.VERCEL_GIT_COMMIT_REF]
+owner = "platform"
+integration = "vercel"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by Vercel on every deployment."
+
+[vars.VERCEL_TOKEN]
+owner = "ci"
+integration = "vercel"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Vercel API token for deploy workflows."
+
+[vars.WATCHDOG_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Feature flag (see the Settings comment in config.py)."
+
+[vars.WEBAUTHN_ORIGIN]
+owner = "api"
+integration = "passkeys"
+secret = false
+status = "active"
+set_in = []
+purpose = "Admin passkeys (MEH-3305). Not set yet."
+
+[vars.WEBAUTHN_RP_ID]
+owner = "api"
+integration = "passkeys"
+secret = false
+status = "active"
+set_in = []
+purpose = "Admin passkeys (MEH-3305). Not set yet."
+
+[vars.WEB_CONCURRENCY]
+owner = "api"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Read only to warn when more than one worker runs (MEH-1319). Not set."
+
+[vars.WEEKLY_OWNER_SUMMARY_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Feature flag (see the Settings comment in config.py)."
+
+[vars.WHATSAPP_ACCESS_TOKEN]
+owner = "api"
+integration = "whatsapp"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Meta WhatsApp Cloud API token."
+
+[vars.WHATSAPP_API_VERSION]
+owner = "api"
+integration = "whatsapp"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "WhatsApp Cloud API ids and Graph version."
+
+[vars.WHATSAPP_APP_SECRET]
+owner = "api"
+integration = "whatsapp"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Verifies inbound webhook signatures."
+
+[vars.WHATSAPP_BUSINESS_ID]
+owner = "api"
+integration = "whatsapp"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "WhatsApp Cloud API ids and Graph version."
+
+[vars.WHATSAPP_COMMUNITY_INVITE_URL]
+owner = "api"
+integration = "whatsapp"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Invite link to the business WhatsApp community (MEH-2134)."
+
+[vars.WHATSAPP_PHONE_NUMBER_ID]
+owner = "api"
+integration = "whatsapp"
+secret = false
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "WhatsApp Cloud API ids and Graph version."
+
+[vars.WHATSAPP_VERIFY_TOKEN]
+owner = "api"
+integration = "whatsapp"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
+purpose = "Webhook subscribe challenge token."
+
+[vars.GITHUB_RUN_ID]
+owner = "platform"
+integration = "github"
+secret = false
+status = "active"
+set_in = []
+purpose = "Injected by the Actions runner; read by .github/scripts."
+
+[vars.STAGING_URL]
+owner = "ci"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "Staging API origin for the post-deploy smoke (.github/scripts/staging_smoke.py), set in the workflow step env."
+
+[vars.R2_BACKUP_ACCESS_KEY_ID]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = true
+status = "active"
+set_in = []
+purpose = "R2 key of the DB backup bucket only (MEH-4234). Not for images: they use R2_IMAGES_*."
+
+[vars.R2_BACKUP_SECRET_ACCESS_KEY]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = true
+status = "active"
+set_in = []
+purpose = "Its secret."
+
+[vars.R2_BACKUP_BUCKET]
+owner = "backup-cron"
+integration = "r2-backup"
+secret = false
+status = "active"
+set_in = []
+purpose = "Backup bucket (mehamakor-backups)."
+
+[vars.BROWSERSTACK_USERNAME]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "BrowserStack Automate user for the real-iPhone swipe check (scripts/ios-sim/browserstack_swipe.py, iphone-real-device.yml, MEH-4167). Sapir adds it; never printed."
+
+[vars.BROWSERSTACK_ACCESS_KEY]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Its access key."
+
+[vars.IOS_SAFARI_SWIPE]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to 1 to add the idb edge-swipe phase to scripts/ios-sim/back_check.py (MEH-4167); off by default."
+
+[vars.IOS_GATE]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to 1 by ios-safari-check.yml on a release PR to main: one device, no site cache, no Safari rounds, the Back-swipe result decides (MEH-4167). Set inside the workflow, not on any platform."
+
+[vars.PATH]
+owner = "platform"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "The shell PATH; scripts/ios-sim/swipe_check.py puts Homebrew node first on the macOS runner."

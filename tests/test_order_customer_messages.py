@@ -21,7 +21,7 @@ from tests.conftest import auth_header, make_user
 URL = "/producers/me/product-orders/customer-messages"
 
 
-def test_the_owner_sees_the_eight_messages_in_order(client, db, flag_on):
+def test_the_owner_sees_the_seven_messages_in_order(client, db, flag_on):
     shop = Shop(db)
     res = client.get(URL, headers=shop.headers)
     assert res.status_code == 200
@@ -32,10 +32,9 @@ def test_the_owner_sees_the_eight_messages_in_order(client, db, flag_on):
         ("confirmed", "whatsapp"),
         ("day_before", "whatsapp"),
         ("ready", "whatsapp"),  # MEH-4113
-        ("ready_email", "email"),  # MEH-4113
         ("change_proposed", "whatsapp"),
         ("closed", "whatsapp"),
-        ("closed_email", "email"),  # MEH-4066
+        # MEH-4345: ready_email / closed_email are a WhatsApp fallback, not listed
         ("review_request", "email"),
     ]
 
@@ -55,7 +54,7 @@ def test_the_sample_order_is_tomorrow_ten_to_twelve(client, db, flag_on):
     rows = {r["kind"]: r["text"] for r in client.get(URL, headers=shop.headers).json()["messages"]}
     assert "בין השעות 10:00 ל-12:00" in rows["confirmed"]
     assert "120 ₪" in rows["confirmed"]
-    assert "בשעות 10:00 עד 12:00" in rows["day_before"]
+    assert "בין השעות 10:00 ל-12:00" in rows["day_before"]  # MEH-4343: v2
 
 
 def test_the_text_comes_from_the_bodies_the_sender_uses(client, db, flag_on, monkeypatch):

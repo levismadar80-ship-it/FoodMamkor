@@ -69,11 +69,35 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(root()).toBe("64px");
   });
 
-  it("desktop → never published", () => {
+  // MEH-4300: the desktop reserve is a fixed 72px in globals.css, not this
+  // widget's job: a lazy widget that remounts on a route change set it a frame
+  // late, and the page grew 72px after Back (spec 58, staging 10/12). So the
+  // widget publishes nothing from md up, launcher shown or not.
+  it("desktop, launcher shown → not published (the footer's 72px is static CSS)", () => {
     mockMatchMedia(true);
     render(withIntl(<ChatWidget />));
     expect(screen.getByTestId("chat-launcher")).toBeInTheDocument();
     expect(root()).toBe("");
+  });
+
+  it("desktop business page (businessOnly, no launcher) → not published", () => {
+    mockMatchMedia(true);
+    render(withIntl(<ChatWidget businessOnly />));
+    expect(screen.queryByTestId("chat-launcher")).toBeNull();
+    expect(root()).toBe("");
+  });
+
+  // MEH-4282: at 1280 the launcher sat 24px from the bottom, over the cookie
+  // banner's «רק הכרחיים». It now clears the banner as it does on phones.
+  it("desktop launcher and panel sit above the cookie banner (MEH-4282)", () => {
+    mockMatchMedia(true);
+    render(withIntl(<ChatWidget />));
+    const launcher = screen.getByTestId("chat-launcher");
+    expect(launcher.style.bottom).toContain("var(--cookie-banner-h, 0px)");
+    expect(launcher.style.bottom).toContain("24px");
+    fireEvent.click(launcher);
+    const panel = screen.getByRole("dialog");
+    expect(panel.style.bottom).toContain("var(--cookie-banner-h, 0px)");
   });
 
   it("a page that keeps the launcher off phones (hideOnMobile) → not published", () => {
@@ -95,12 +119,17 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
 });
 
 describe("--bottom-inset carries the launcher's room (globals.css)", () => {
-  it("the mobile --bottom-inset adds var(--chat-fab-clearance, 0px); the md override stays the cookie banner only", () => {
+  it("the mobile --bottom-inset adds the launcher's var; from md up the site footer alone adds a fixed 72px", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
     const decls = [...css.matchAll(/--bottom-inset:\s*([^;]+);/g)].map((m) => m[1]);
     expect(decls).toHaveLength(2);
     expect(decls[0]).toContain("var(--chat-fab-clearance, 0px)");
+    // MEH-4300: from md up the inset is the cookie banner only (it also pads
+    // <body> on routes without the site footer: dashboard, /admin); the
+    // launcher's fixed 72px is the site footer's own, below. A CSS shape, read
+    // as text because jsdom applies no media queries.
     expect(decls[1].trim()).toBe("var(--cookie-banner-h, 0px)");
+    expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*calc\(var\(--bottom-inset\) \+ 72px\);/);
     // The footer still owns the reserve (MEH-2824) — so the extra room is
     // inside the green footer, not a cream strip under it.
     expect(css).toMatch(/footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*var\(--bottom-inset\)/);
@@ -118,5 +147,19 @@ describe("BackToTop takes the launcher's slot when the launcher is away", () => 
     const bottom = screen.getByTestId("back-to-top").style.bottom;
     expect(bottom).toContain("max(var(--chat-fab-clearance, 0px) - 4px, 0px)");
     expect(bottom).not.toMatch(/\+ 60px\)/);
+  });
+
+  // MEH-4282: the desktop launcher rides above the cookie banner now, so the
+  // button stacked over it rides up by the same amount, or the two overlap.
+  it("desktop bottom = 84px + the cookie banner's height, like the launcher it stacks on", () => {
+    mockMatchMedia(true);
+    window.requestAnimationFrame = (cb) => { cb(); return 0; };
+    window.innerHeight = 800;
+    window.scrollY = 5000;
+    render(withIntl(<BackToTop />));
+    act(() => { window.dispatchEvent(new Event("scroll")); });
+    const bottom = screen.getByTestId("back-to-top").style.bottom;
+    expect(bottom).toContain("84px");
+    expect(bottom).toContain("var(--cookie-banner-h, 0px)");
   });
 });

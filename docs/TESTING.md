@@ -48,6 +48,8 @@ No extra secrets needed — only the auto-provided `GITHUB_TOKEN`.
 
 **One E2E run at a time (MEH-2398).** The steps above are older than MEH-1044: the job now builds the frontend on `localhost`, but every run still calls the **one** staging backend (`NEXT_PUBLIC_API_URL` in `e2e.yml`). Parallel runs from several PRs filled its connection pool and ended with 0 tests executed ("ZERO COVERAGE"). The Chromium job and the WebKit shadow job each sit in a job-level concurrency group (`e2e-staging-backend`, `e2e-staging-backend-webkit`, `cancel-in-progress: false`), so runs queue instead of overlapping. The blocking WebKit core job (MEH-3153) joins `e2e-staging-backend-webkit` on a push or manual run; on a PR it gets its own group, like the Chromium shards on a PR.
 
+**Burn-in of changed specs (MEH-4371).** On a PR in public CI mode, the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
+
 GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older pending E2E job is cancelled by a newer one. A `cancelled` E2E on a PR therefore means "superseded in the queue", not a pass and not a failure (workflow rule 21): re-run it when the queue clears. E2E carries no merge vote, so this never blocks a merge.
 
 **On a PR, E2E runs when the diff touches the frontend or backend paths, or with the `run-e2e` label (MEH-2956; label-only from MEH-2779 until then).** `E2E gate` then requires `success` from a suite the paths said should run: `skipped` or `cancelled` no longer pass. The history of the label-only period follows. Running it on every push of every PR, behind that one-at-a-time queue, made jobs wait up to 14 hours (measured 4–6/11/2026), and most were cancelled before anyone read them. Now a PR gets the suite when someone adds the `run-e2e` label (and on every later push while the label stays). Adding any other label does not start it. A push to `staging` still runs it; a burst of merges collapses to one running and one pending run (workflow-level group `e2e-staging-push`). A UI PR that needs the VRT verdict (workflow rule 23) adds the label once its code is ready.
@@ -90,6 +92,16 @@ card. What it does not cover is listed in the spec's header.
   (`y h w → y h w`) plus the viewport and scroll offset (MEH-3893), so the CI
   log alone tells a late block above it from the element resizing.
 
+When a test fails the guard, every `/api` answer of 500 or more is printed under
+the failures with who made it (MEH-4502): the backend (its `X-Request-ID`, or
+`x-railway-request-id` through Railway's edge) or not; under `next start` a 5xx
+with neither header is the local proxy's own bare 500. A proxy-made 500 means the backend never
+answered; its cause is in the job's `next start` log («Failed to proxy»). Since
+MEH-4502 `npm run start` (every CI and VRT job, the Docker image) preloads `frontend/scripts/next-proxy-fresh-socket.cjs`,
+so that proxy no longer sends a request down a pooled connection Railway's edge
+closed after 60 s idle, which was the cause of those 500s. `scripts/local-frontend.sh` and
+`scripts/link-check.sh` call `npx next start` directly and run without it.
+
 CLS runs on Chromium only: WebKit has no `layout-shift` entries. On Chromium a
 page whose observer never reported fails the test, so a dead probe cannot read
 green. A spec that provokes errors on purpose opts out with
@@ -102,7 +114,7 @@ is `"off"` too: the guard's probe adds work to every frame it counts (MEH-3809).
 Pages that already shift are in `KNOWN_CLS`, one card each, with a ceiling of
 1.5 × the largest value measured. A listed page passes under its ceiling and
 fails above it; every other page fails at 0.1. A row can also take a `query`
-pattern, so it covers one state of a page (home with `?city=`) and not every load. The list only shrinks: a fix
+pattern, so it covers one state of a page (for example home with `?city=`) and not every load; no live row uses it since MEH-3887's was removed, and the self-test holds the matching with a row of its own. The list only shrinks: a fix
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
@@ -124,6 +136,9 @@ route `loading.js` files, it sampled the loader instead.
 
 `frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
 
+- **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
+- **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
+- **The public page is cached for 60 s** (`next: { revalidate: 60 }` in `frontend/app/[locale]/[slug]/page.js`), so a spec that checks a write on it goes through `expectOnPublicPage` (`frontend/e2e/golden/public-page.ts`), which reloads until it shows, up to 150 s. The first staging run (11/12) failed two tests that expected it on the first load.
 - **Not in the default suite.** The project is defined only when the command line says `--project=golden` (`frontend/e2e/golden-selection.ts`), and every other project ignores `e2e/golden/`. A bare `npx playwright test` (what CI runs) lists the same tests as before. Guard: `frontend/__tests__/GoldenProjectSelection.test.js`.
 - **Logins are serial**, one worker, each through `withRateLimitRetry` (`e2e/login-retry.ts`, MEH-2895): `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372; a successful login is not counted). A golden-only run skips global-setup's demo-role logins. Never run it while an E2E job is running on staging.
 - **Read-mostly and self-cleaning.** What a spec creates (a product, an event, a group buy, a rescue bag and its reservation, a favourite, a review) it deletes or cancels in `finally`. Group buys and rescue bags have no delete route, so they end `cancelled`, under a golden business only.
@@ -185,6 +200,16 @@ Report only the REAL issues."
 ```
 
 ---
+
+## להריץ רק את הטסטים שהשינוי נוגע בהם (MEH-4453)
+
+```bash
+python scripts/test_related.py            # מה שהשתנה מול origin/staging + עץ העבודה
+python scripts/test_related.py --list     # רק להדפיס את הרשימה
+python scripts/test_related.py backend/app/routers/admin_kashrut.py
+```
+
+צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
 
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
@@ -507,8 +532,8 @@ node   scripts/checks/render_smoke.mjs --base-url <URL>                    # mai
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד
-npx @lhci/cli@0.15.1 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
-npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
+npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
+npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ```
 
 - **Lighthouse רץ רק על פרודקשן.** Lighthouse שולח headers נוספים לכל בקשה
@@ -520,6 +545,12 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
   = אדום. זמני טעינה (ציון ביצועים, LCP, TBT) = אזהרה בלבד, כי מכונות CI
   משתנות. המספרים הם ratchet מ-06/11 ולא היעד — הטבלה בראש
   `lighthouserc.cjs`. כשה-LCP של MEH-2233 משתפר, להדק שם.
+- **תקציב JS על ה-PR (MEH-4277):** Lighthouse רץ רק אחרי עלייה, ולכן
+  Sentry (כ-170KB) ו-framer-motion נכנסו לטעינה הראשונה של כל דף בלי שאף
+  בדיקה אדימה. `frontend/e2e/flows/60-first-load-js-budget.spec.ts` מודד על
+  כל PR עם `run-e2e` את ה-JS שנטען לפני `load` (gzip) בשלושה דפים, מול
+  `BUDGET_KB`, ונכשל אם Sentry או PostHog נמצאים בטעינה הראשונה. PR שמקל דף
+  מוריד את הקו שלו; העלאת קו צריכה נימוק ב-PR (מה נוסף ולמה לא אחרי הטעינה).
 - **‏/events ו-noindex (MEH-3748):** כשה-hub ריק העמוד noindex בכוונה
   (MEH-2369), ואז ציון ה-SEO נופל ל-0.69. ה-config קורא את `sitemap.xml`:
   ‏/events לא שם = noindex צפוי, ו-/events נבדק audit אחרי audit בלי
@@ -566,7 +597,7 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
 |---|---|---|
 | טסט vitest בלי `expect` נכשל | `frontend/vitest.config.js` (`expect.requireAssertions`) | כל ריצה |
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
-| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` מזהיר) + הסריקה השבועית (חמישי) |
+| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).

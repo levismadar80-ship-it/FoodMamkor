@@ -11,7 +11,7 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import date
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 from pydantic import (
     BaseModel,
@@ -20,6 +20,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from app.cuisine_styles import MAX_CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
     MAX_PARTNER_STORES,
@@ -55,6 +56,8 @@ from app.schemas.schemas import (
     _payment_info_validator,
     _phone_validator,
     _special_hours_validator,
+    _extra_hours_validator,
+    EXTRA_HOURS_KINDS,
     _url_scheme_validator,
     _whatsapp_group_validator,
 )
@@ -106,6 +109,8 @@ class ProducerAdminCreate(BaseModel):
     # MEH-296 3d: admin parity with ProducerUpdate's contact channels.
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (Ontopo, Tabit…).
+    reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
     top_product_name: SanitizedLabelField | None = None
     price_range: str | None = None
@@ -118,6 +123,8 @@ class ProducerAdminCreate(BaseModel):
     # MEH-530: admin form can persist the full license value verbatim
     # (manual-approval flow), still bounded by the 20-char DB column.
     producer_license_number: str | None = Field(default=None, max_length=20)
+    # MEH-4571: «נפתח בקרוב» — a page built before the business opens.
+    opening_date: date | None = None
     admin_notes: str | None = None
     # MEH-766 ch3: is_verified removed from admin create — verification is via
     # grant-verified (verified_at) only; column stays at default False (drops ch6).
@@ -147,6 +154,9 @@ class ProducerAdminCreate(BaseModel):
     partner_stores: list[str] = Field(
         default_factory=list, max_length=MAX_PARTNER_STORES
     )
+    # MEH-4423 (T9): «דוכן בשוק» — sells at a market stand; satisfies the
+    # location mode alone. The stands are producer_locations rows.
+    sells_at_markets: bool = False
 
     @field_validator("partner_stores", mode="before")
     @classmethod
@@ -187,7 +197,7 @@ class ProducerAdminCreate(BaseModel):
     def _validate_primary_contact_method(cls, v: str) -> str | str | None:
         return _contact_method_validator(v)
 
-    @field_validator("website", "facebook", "external_order_form")
+    @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
     def _validate_contact_urls(cls, v: str | None) -> str | None:
         return _url_scheme_validator(v)
@@ -250,6 +260,7 @@ class ProducerAdminCreate(BaseModel):
             not self.has_physical_location
             and not self.offers_delivery
             and not self.partner_stores
+            and not self.sells_at_markets  # MEH-4423
         ):
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
@@ -358,6 +369,8 @@ class ProducerUpdate(BaseModel):
     # MEH-296: extra contact channels (http(s) URL-guarded below).
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (Ontopo, Tabit…).
+    reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
     # MEH-1490: admin-only Google Maps Place ID mapping. Present on the shared
     # ProducerUpdate schema but withheld from _PRODUCER_WRITABLE_FIELDS in
@@ -486,6 +499,8 @@ class ProducerUpdate(BaseModel):
     # the place off leaves a stale True harmless (no CHECK, migration b8ee10dc69a9).
     by_arrangement: bool | None = None
     delivery_nationwide: bool | None = None
+    # MEH-4379: «המטבח שלכם» — dairy / meat / parve; explicit null clears.
+    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None
     delivery_cities: list[str] | None = Field(None, max_length=MAX_DELIVERY_CITIES)
     # MEH-1255: nationwide exclusion list. Schema validator catches the
     # explicit nationwide=false + excluded case; the routers guard the
@@ -497,12 +512,23 @@ class ProducerUpdate(BaseModel):
     # MEH-3977: «נמכר דרך חנויות אחרות». [] clears; explicit null is refused
     # (NOT NULL column) by the validator below.
     partner_stores: list[str] | None = Field(None, max_length=MAX_PARTNER_STORES)
+    # MEH-4423: «דוכן בשוק». Explicit null is refused (NOT NULL column).
+    sells_at_markets: bool | None = None
+    # MEH-4368: «סגנון מטבח» — codes from app/cuisine_styles.py, up to
+    # MAX_CUISINE_STYLES; an unknown code is a 422. [] or null clears.
+    cuisine_styles: list[CuisineStyle] | None = Field(
+        None, max_length=MAX_CUISINE_STYLES
+    )
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = Field(None, max_length=MAX_SMALL_LIST)
     # MEH-291 — the 4-value availability enum; since MEH-2272 the only
     # availability field this schema accepts.
     availability_state: str | None = None
     vacation_until: date | None = None
+    # MEH-4571: «נפתח בקרוב» until this Israel day; explicit null clears it.
+    # No past-date check: a past date is simply "open", and the admin form
+    # resubmits every field, so a check would block unrelated saves.
+    opening_date: date | None = None
     # MEH-1541: self-reported founding year (optional). Range-validated below
     # (1800 ≤ year ≤ current year). Shared by the owner PUT (producer_me.py,
     # gated by _PRODUCER_WRITABLE_FIELDS) and the admin PUT (admin.py bulk setattr).
@@ -515,6 +541,12 @@ class ProducerUpdate(BaseModel):
     # MEH-1889 chunk A: per-date overrides above order_window. Validated by
     # _special_hours_validator; explicit null clears it, same as order_window.
     special_hours: dict[str, Any] | None = None
+    # MEH-4563: «שעות נוספות» (a 24/7 self-service fridge). Validated by
+    # _extra_hours_validator; explicit null clears it. Capped at the number of
+    # kinds, since each kind appears once (MEH-3022).
+    extra_hours: list[dict[str, Any]] | None = Field(
+        None, max_length=len(EXTRA_HOURS_KINDS)
+    )
     # MEH-3035: how the business takes payment. Validated below
     # (_payment_info_validator). Owner-writable via producer_me.py
     # (_PRODUCER_WRITABLE_FIELDS, MEH-3035 chunk 2, with PaymentInfoEditor).
@@ -648,6 +680,13 @@ class ProducerUpdate(BaseModel):
     def _validate_special_hours(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
         return _special_hours_validator(v)
 
+    @field_validator("extra_hours")
+    @classmethod
+    def _validate_extra_hours(
+        cls, v: list[dict[str, Any]] | None
+    ) -> list[dict[str, Any]] | None:
+        return _extra_hours_validator(v)
+
     @field_validator("payment_info")
     @classmethod
     def _validate_payment_info(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -666,7 +705,7 @@ class ProducerUpdate(BaseModel):
     def _validate_primary_contact_method(cls, v: str | None) -> str | None:
         return _contact_method_validator(v)
 
-    @field_validator("website", "facebook", "external_order_form")
+    @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
     def _validate_contact_urls(cls, v: str | None) -> str | None:
         return _url_scheme_validator(v)
@@ -761,6 +800,19 @@ class ProducerUpdate(BaseModel):
         delivery_time.check_range(self.delivery_days_min, self.delivery_days_max)
         return self
 
+    @field_validator("cuisine_styles", mode="before")
+    @classmethod
+    def _cuisine_styles_meh4368(cls, v: Any) -> Any:
+        """null clears (the column is NOT NULL); a repeat counts once."""
+        if v is None:
+            return []
+        if isinstance(v, list):
+            try:
+                return list(dict.fromkeys(v))
+            except TypeError:  # a list or object inside: the Literal check answers 422
+                return v
+        return v
+
     @field_validator("partner_stores", mode="before")
     @classmethod
     def _partner_stores_meh3977(cls, v: Any) -> Any:
@@ -782,8 +834,18 @@ class ProducerUpdate(BaseModel):
             and od is False
             and "partner_stores" in self.model_fields_set
             and not self.partner_stores
+            # MEH-4423 (review F8): only a flag sent false here; when it is
+            # absent the stored value decides (ensure_location_mode).
+            and "sells_at_markets" in self.model_fields_set
+            and self.sells_at_markets is not True
         ):
             raise ValueError(LOCATION_MODE_MESSAGE)
+        # MEH-4423: explicit null would hit the NOT NULL column as a 500.
+        if (
+            "sells_at_markets" in self.model_fields_set
+            and self.sells_at_markets is None
+        ):
+            raise ValueError("ערך לא תקין ל«דוכן בשוק»")
         if self.by_arrangement and hp is False:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         # MEH-2447: explicit null would hit the NOT NULL column as a 500.

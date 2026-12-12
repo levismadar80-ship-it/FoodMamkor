@@ -1,5 +1,5 @@
 /**
- * MEH-1943 chunk 3 — the two delivery_validation.py 422s carry
+ * MEH-1943 chunk 3 — the delivery_validation.py 422s carry
  * `{code, message, params}`; both consumers (owner DeliveryCard, admin
  * ProducerForm) resolve the code to dashboard.producer.delivery.errors.<code>.
  *
@@ -8,8 +8,6 @@
  * can turn the code into the he.json copy. The unknown-code cases are the
  * other direction — the resolver must decline, and `message` must still show.
  */
-import fs from "node:fs";
-import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -18,6 +16,7 @@ import en from "../messages/en.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import { DELIVERY_ERROR_CODES, makeDeliveryCodeResolver } from "@/lib/delivery-errors";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards";
 import ProducerForm from "@/components/admin/ProducerForm";
@@ -35,7 +34,10 @@ vi.mock("@/lib/toast", () => ({
   showToast: { error: vi.fn(), success: vi.fn() },
 }));
 
-const CODES = ["excluded_requires_nationwide", "nationwide_requires_delivery"];
+// The server's codes, from the generated server-constants.json. Three since
+// 03/12/2026: location_mode_required (MEH-3977) had no copy and fell back to
+// the server's Hebrew sentence in English too.
+const CODES = Object.keys(SHARED.delivery_errors);
 const D = he.dashboard.producer.delivery;
 
 const reject422 = (code) =>
@@ -75,25 +77,20 @@ describe("makeDeliveryCodeResolver", () => {
     expect(detailToMessage(detail, makeDeliveryCodeResolver(fakeT))).toBe(`T(errors.${CODES[1]})`);
   });
 
-  it("the code set is exactly the two backend codes", () => {
+  it("the code set is exactly the server's codes", () => {
+    // Four since MEH-4423: market_stand_required (stand-only, no stand row).
+    expect(CODES).toHaveLength(4);
     expect([...DELIVERY_ERROR_CODES].sort()).toEqual([...CODES].sort());
   });
 });
 
 describe("copy", () => {
-  // The he value IS the backend `message`, word for word: a consumer without a
+  // The he value IS the server's `message`, word for word: a consumer without a
   // resolver and one with it must show the same Hebrew sentence.
-  const backend = fs.readFileSync(
-    path.resolve(__dirname, "../../backend/app/services/delivery_validation.py"),
-    "utf8",
-  );
-
   for (const code of CODES) {
-    it(`${code}: he value is quoted verbatim in delivery_validation.py, en present`, () => {
+    it(`${code}: he value is the server's sentence verbatim, en present`, () => {
       const heValue = D.errors[code];
-      expect(typeof heValue).toBe("string");
-      expect(backend).toContain(`"code": "${code}"`);
-      expect(backend).toContain(heValue);
+      expect(heValue).toBe(SHARED.delivery_errors[code]);
       expect(typeof en.dashboard.producer.delivery.errors[code]).toBe("string");
       expect(en.dashboard.producer.delivery.errors[code]).not.toBe(heValue);
     });

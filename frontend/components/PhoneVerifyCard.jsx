@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.
@@ -26,8 +27,9 @@ import Link from "@/components/ui/Link";
  *           out of a `pending_whatsapp` status; that status was removed in
  *           MEH-2124 and the card's only mount is now DraftSubmitBanner's.
  */
-const RESEND_COOLDOWN_SECONDS = 60;
-const OTP_LENGTH = 6;
+// MEH-4370: shared with app/[locale]/claim/ClaimPhoneCode.jsx.
+export const RESEND_COOLDOWN_SECONDS = 60;
+export const OTP_LENGTH = 6;
 // MEH-2481: mirrors the server's token TTL (producer_me.py send_phone_otp,
 // `timedelta(minutes=10)`). After that the stored code is dead anyway.
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -224,14 +226,14 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       )}
 
       {/* MEH-1103: send + confirm gain min-h-touch (WCAG 2.5.5). */}
-      <button
+      <Pressable
         type="button"
         onClick={handleSend}
         disabled={sending || cooldown > 0}
         className="btn-whatsapp-outline min-h-touch text-sm rounded-sm px-4 py-2 disabled:opacity-50"
       >
         {sendLabel}
-      </button>
+      </Pressable>
 
       {codeSent && (
         <div className="mt-4">

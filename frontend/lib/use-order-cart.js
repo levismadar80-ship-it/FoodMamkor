@@ -13,22 +13,29 @@
  *           Only her own changes (and «להזמין שוב») write it, so a product
  *           sold out for today stays saved. Two tabs: last write wins.
  * Does NOT: hold anything but product keys and quantities. The other
- *           hand-off in is «להזמין שוב» (lib/order-again.js): a stash left
- *           by the order page, merged once when the menu loads.
+ *           hand-offs in are «להזמין שוב» (lib/order-again.js): a stash left
+ *           by the order page, and a cart link (lib/order-link.js, MEH-2109),
+ *           each merged once when the menu loads; the link wins.
  * Related:  lib/order-cart.js (the pure helpers this wraps)
  * History:  MEH-3216 stage 5b (creation); MEH-3746 (inside the owner's
  *           preview: her own menu, read even while ordering is off);
- *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart)
+ *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart);
+ *           MEH-4518 (the owner's free lines count in the bar);
+ *           MEH-2109 (cart link from an AI assistant);
+ *           MEH-4575 (remembers how she reached the page, lib/order-channel.js)
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
+import { takeCartLink } from "@/lib/order-link";
+import { rememberChannel } from "@/lib/order-channel";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
-import { useOwnerOrderMenu } from "@/lib/preview-mode";
+import { freeCount, freeTotalAgorot, useFreeLines } from "@/lib/manual-free-lines";
+import { useManualOrder, useOwnerOrderMenu } from "@/lib/preview-mode";
 
 /** @typedef {import("@/lib/order-cart").OrderMenu} OrderMenu */
 /** @typedef {import("@/lib/order-cart").MenuProduct} MenuProduct */
@@ -36,6 +43,7 @@ import { useOwnerOrderMenu } from "@/lib/preview-mode";
 /**
  * @typedef {{
  *   menu: OrderMenu | null,
+ *   pending: boolean,
  *   byId: Map<string, MenuProduct>,
  *   picks: Record<string, number>,
  *   change: (id: string, qty: number) => void,
@@ -50,14 +58,43 @@ import { useOwnerOrderMenu } from "@/lib/preview-mode";
  * @param {(key: string, values?: Record<string, string>) => string} t
  * @param {{ added: number, skipped: string[] }} result
  */
-function orderAgainToast(t, { added, skipped }) {
-  if (added === 0) showToast.info(t("none_available"));
-  else if (skipped.length > 0) showToast.info(t("added_some", { names: skipped.join(", ") }));
-  else showToast.success(t("added_all"));
+function orderAgainToast(t, { added, skipped }, reason) {
+  // MEH-4125: after «לשנות את ההזמנה» the order was cancelled seconds ago, so
+  // «מהפעם הקודמת» would read wrong; the toast says it was cancelled.
+  const k = reason === "change" ? "change_" : "";
+  if (added === 0) showToast.info(t(`${k}none_available`));
+  else if (skipped.length > 0) showToast.info(t(`${k}added_some`, { names: skipped.join(", ") }));
+  else showToast.success(t(`${k}added_all`));
+}
+
+/**
+ * The toast for a cart link (lib/order-link.js): it carries no names, so a
+ * partial fill says so without listing them.
+ * @param {(key: string) => string} t
+ * @param {{ added: number, skipped: string[] }} result
+ */
+function cartLinkToast(t, { added, skipped }) {
+  if (added === 0) showToast.info(t("link_none_available"));
+  else if (skipped.length > 0) showToast.info(t("link_added_some"));
+  else showToast.success(t("link_added_all"));
+}
+
+/**
+ * What fills the cart on this load: a cart link in the address bar wins over
+ * a «להזמין שוב» stash (both are one-shot; the link is what she just opened).
+ * @param {string} producerId
+ */
+function takeCartFill(producerId) {
+  const link = takeCartLink();
+  if (link) return { lines: link.map((line) => ({ ...line, name: "" })) /* cartLinkToast shows no names */, toast: cartLinkToast };
+  const stash = takeOrderAgain(producerId);
+  return stash ? { lines: stash.lines, reason: stash.reason, toast: orderAgainToast } : null;
 }
 
 /** @type {Record<string, number>} */
 const NO_PICKS = Object.freeze({});
+/** @type {import("@/lib/manual-free-lines").FreeLine[]} */
+const NO_FREE = [];
 
 /**
  * @param {{ id?: string, takes_site_orders?: boolean } | null | undefined} producer
@@ -70,8 +107,15 @@ export function useOrderCart(producer) {
   // Only where the page opts in (OrderPreviewClient), never from preview mode
   // alone: the draft-preview page has no owner session (fresh review).
   const preview = useOwnerOrderMenu();
+  // MEH-4518: the owner's lines that are not on the menu count in the bar.
+  const allFree = useFreeLines();
+  const free = useManualOrder() ? allFree : NO_FREE;
   const takesOrders = preview || Boolean(producer?.takes_site_orders);
   const [menu, setMenu] = useState(/** @type {OrderMenu | null} */ (null));
+  // MEH-4452: the business whose menu read has ended (with a menu or not).
+  // Until then a business that takes orders is `pending`, so the page can
+  // hold the place of what the menu brings instead of moving when it lands.
+  const [readFor, setReadFor] = useState(/** @type {string | null} */ (null));
   const [picks, setPicks] = useState(/** @type {Record<string, number>} */ ({}));
   // Bumped to read the menu again: the order sheet does it when the server
   // says a pick is no longer orderable, so the sold-out line drops out of the
@@ -81,6 +125,12 @@ export function useOrderCart(producer) {
   // The saved cart is read once, on the first menu load of this business;
   // until then nothing is written, or the empty first render would erase it.
   const restoredFor = useRef(/** @type {string | null} */ (null));
+
+  // MEH-4575: how she reached this business (?src=, its QR, Instagram), kept
+  // for the order she sends from here. Never in the owner's own preview.
+  useEffect(() => {
+    if (producerId && !preview && producer?.takes_site_orders) rememberChannel(producerId);
+  }, [producerId, preview, producer?.takes_site_orders]);
 
   useEffect(() => {
     // Nothing to read: what is returned below is empty while the business
@@ -93,9 +143,11 @@ export function useOrderCart(producer) {
       // never shows her menu.
       const loaded = read && read.producer_id === producerId ? read : null;
       setMenu(loaded);
+      setReadFor(producerId);
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
-      const stash = loaded ? takeOrderAgain(producerId) : null;
+      // MEH-2109: or a cart link an AI assistant handed her (lib/order-link.js).
+      const stash = loaded ? takeCartFill(producerId) : null;
       // The saved cart joins on the first load only; a reload of the menu
       // (generation) keeps what is in memory.
       // The first load of a business replaces whatever the hook held, so a
@@ -115,7 +167,7 @@ export function useOrderCart(producer) {
       if (again.added === 0) {
         // Nothing from that order can be ordered now: keep the saved cart.
         setPicks(restore);
-        orderAgainToast(t, again);
+        stash.toast(t, again, stash.reason);
         return;
       }
       // «להזמין שוב» starts from that order, not from a cart saved earlier
@@ -129,7 +181,7 @@ export function useOrderCart(producer) {
         if (!preview) saveCart(producerId, next);
         return next;
       });
-      orderAgainToast(t, again);
+      stash.toast(t, again, stash.reason);
     });
     return () => {
       live = false;
@@ -144,7 +196,7 @@ export function useOrderCart(producer) {
   // what decides this toast.
   useEffect(() => {
     if (!producerId || takesOrders) return;
-    if (takeOrderAgain(producerId)) showToast.info(t("not_taking"));
+    if (takeCartLink() || takeOrderAgain(producerId)) showToast.info(t("not_taking"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producerId, takesOrders]);
 
@@ -166,11 +218,12 @@ export function useOrderCart(producer) {
 
   return {
     menu: open,
+    pending: takesOrders && !open && readFor !== producerId,
     byId,
     picks: shown,
     change,
     reload,
-    count: pickedCount(shown),
-    totalAgorot: open ? pickedTotalAgorot(shown, open.products) : 0,
+    count: pickedCount(shown) + (open ? freeCount(free) : 0),
+    totalAgorot: open ? pickedTotalAgorot(shown, open.products) + freeTotalAgorot(free) : 0,
   };
 }

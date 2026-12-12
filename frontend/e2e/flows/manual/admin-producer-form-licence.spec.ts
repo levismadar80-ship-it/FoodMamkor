@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Locator, Route } from "@playwright/test";
 import { pickCity } from "../_pick-city";
+import { ADMIN_ORDER_SETTINGS_DEFAULTS } from "../_admin-order-settings";
 
 /**
  * Spec:     manual/admin-producer-form-licence — MEH-1249 chunk 12f
@@ -235,9 +236,15 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<Stub> {
   // MEH-2952: the admin list and edit screen read the «עסק בדיקה» ids; unstubbed it hits the
   // real backend, whose 401 sends this fake-auth session to /login mid-click.
   await page.route("**/admin/test-businesses", (r) => json(r, { producer_ids: [] }));
-  // MEH-3524: the edit page mounts AdminAlcoholPanel, which reads the order settings. A 404
-  // (no settings row) hides the panel; unstubbed, the real backend's 401 ends the session.
-  await page.route("**/admin/producers/*/order-settings", (r) => r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "not found" }) }));
+  // MEH-3524: the edit page mounts AdminAlcoholPanel, which reads the order settings;
+  // unstubbed, the real backend's 401 ends the session. MEH-3872: answered as staging
+  // answers it, not 404 (ordering off), whose late-vanishing panel shifts the form.
+  await page.route("**/admin/producers/*/order-settings", (r) => json(r, ADMIN_ORDER_SETTINGS_DEFAULTS));
+  // MEH-3872: the import panel's drafts and groups, answered as an empty business
+  // answers them. Unstubbed they fell to the catch-all 404 and the panel drew its
+  // load error instead of the line the page has in real use.
+  await page.route("**/admin/producers/*/product-drafts", (r) => json(r, []));
+  await page.route("**/admin/producers/*/product-groups", (r) => json(r, []));
   await page.route("**/users/me/favorites", (r) => json(r, []));
   // MEH-3698: the account menu asks one read whether «ההזמנות שלי» has anything.
   await page.route("**/users/me/orders/any", (r) => json(r, { any: false }));
@@ -384,6 +391,7 @@ test.describe("/admin/producers — the licence field on the admin form", () => 
   // MT:MEH-530:8 — editing a producer that has a licence: the field is open with the value, no toggle.
   test("the edit page opens the licence field with the stored number — no toggle", async ({ page }) => {
     await stubAdmin(page);
+    // guard-ok: id 77 is the EDIT_PRODUCER fixture; stubAdmin serves /api/admin/producers/77 and stubs every other /api call
     await page.goto("/he/admin/producers/77/edit");
     await expect(page.getByRole("heading", { name: "עריכה: מאפיית שקד" })).toBeVisible({ timeout: 15_000 });
     await expect(licenceInput(page)).toHaveValue("1234567");
@@ -402,9 +410,10 @@ test.describe("/admin/producers/new — «סוג העסק»", () => {
     await stubAdmin(page);
     await openNewProducer(page);
     // MEH-4006: «קנייה או איסוף במקום» (with «מתי» under it), «משלוחים»;
-    // MEH-3977 adds «נמכר דרך חנויות אחרות», unchecked.
-    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(3);
+    // MEH-3977 adds «נמכר דרך חנויות אחרות», unchecked; MEH-4423 adds «דוכן בשוק», unchecked.
+    await expect(typeSection(page).getByRole("checkbox")).toHaveCount(4);
     await expect(page.getByTestId("admin-partner-stores-toggle")).not.toBeChecked();
+    await expect(page.getByTestId("admin-sells-at-markets")).not.toBeChecked();
     await expect(physical(page)).toBeChecked();
     await expect(page.getByTestId("admin-place-when").locator('[data-value="onsite"]')).toHaveAttribute("aria-checked", "true");
     await expect(delivery(page)).not.toBeChecked();

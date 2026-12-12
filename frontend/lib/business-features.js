@@ -37,6 +37,7 @@
 // is `rescueBagsEnabled()` at rescue.js:39 — flagged in the PR rather than
 // silently corrected, since the card's name does not exist.
 import { ORDERS_GUIDE_PATH } from "./orders-guide";
+import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "./tool-guides";
 import { rescueBagsEnabled } from "./rescue";
 
 /**
@@ -67,16 +68,18 @@ export const BUSINESS_FEATURE_GROUPS = [
 export const BUSINESS_FEATURES = [
   // ── page ────────────────────────────────────────────────────────────────
   { id: "gallery_story", group: "page", status: "live", tile: { icon: "Image" }, codeRef: ["frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx", "frontend/components/ImageGallery.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/ImagesCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/LogoCard.jsx"] },
+  // MEH-339: one video link per business, approved by the admin first.
+  { id: "video", group: "page", status: "live", codeRef: ["frontend/components/VideoChip.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/VideoCard.jsx", "backend/app/routers/producer_video.py"] },
   // MEH-3483: «ספרו לנו על העסק» — the page drafted from the owner's own text, on the edit hub.
   { id: "page_fill", group: "page", status: "live", codeRef: ["frontend/components/PageFillPanel.jsx", "frontend/lib/page-fill.js"] },
   // MEH-3902: the dashboard assistant — answers, fills the page, adds products, sends for review from the chat.
-  { id: "owner_assistant", group: "page", status: "live", codeRef: ["frontend/components/owner-assistant/OwnerAssistant.jsx", "frontend/components/owner-assistant/OwnerAssistantPanel.jsx"] },
+  { id: "owner_assistant", group: "page", status: "live", codeRef: ["frontend/components/owner-assistant/OwnerAssistant.jsx", "frontend/components/owner-assistant/OwnerAssistantPanel.jsx", "frontend/components/owner-assistant/OwnerAssistantPhotoCard.jsx"] },
   { id: "product_details", group: "page", status: "live", tile: { icon: "Tag" }, codeRef: ["frontend/components/ProductsSection.jsx", "frontend/components/public/ProductSheet.jsx", "frontend/components/MenuImport.jsx"] },
   { id: "top_product", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx"] },
-  { id: "hours", group: "page", status: "live", tile: { icon: "Clock" }, codeRef: ["frontend/lib/hours.js", "frontend/app/[locale]/producer/[id]/lib/order-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx"] },
-  { id: "vacation_mode", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx"] },
+  { id: "hours", group: "page", status: "live", tile: { icon: "Clock" }, codeRef: ["frontend/lib/hours.js", "frontend/app/[locale]/producer/[id]/lib/order-status.js", "frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/ExtraHoursEditor.jsx", "frontend/lib/extra-hours.js"] },
+  { id: "vacation_mode", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/components/dashboard/OpeningDateField.jsx"] },
   { id: "map_precision", group: "page", status: "live", tip: true, codeRef: ["frontend/lib/producer-points.js", "frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx"] },
-  { id: "multi_locations", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/PickupScheduleField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx"] },
+  { id: "multi_locations", group: "page", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx", "frontend/app/[locale]/producer/dashboard/edit/PickupScheduleField.jsx", "frontend/app/[locale]/producer/dashboard/edit/OrderCutoffPicker.jsx", "frontend/app/[locale]/producer/dashboard/edit/PlaceFeaturesField.jsx"] },
   { id: "draft_claim", group: "page", status: "live", tile: { icon: "PencilSimple" }, codeRef: ["backend/app/routers/producer_claim.py", "frontend/components/admin/ClaimLinkPanel.jsx"] },
   { id: "ai_writer", group: "page", status: "live", codeRef: ["backend/app/services/bio_generator.py", "frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx"] },
   { id: "guides", group: "page", status: "live", codeRef: ["frontend/app/[locale]/about/for-businesses/guides/page.js"] },
@@ -86,7 +89,7 @@ export const BUSINESS_FEATURES = [
 
   // ── found ───────────────────────────────────────────────────────────────
   { id: "vanity_link", group: "found", status: "live", tile: { icon: "LinkSimple" }, codeRef: ["frontend/components/producer/VanityLinkCard.jsx"] },
-  { id: "discovery", group: "found", status: "live", tile: { icon: "MapPin" }, codeRef: ["frontend/app/[locale]/producers/diet/[dietSlug]/page.js", "frontend/app/sitemap.js", "frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx"] },
+  { id: "discovery", group: "found", status: "live", tile: { icon: "MapPin" }, codeRef: ["frontend/app/[locale]/producers/diet/[dietSlug]/page.js", "frontend/app/sitemap.js", "frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/CuisineStylesField.jsx"] },
   { id: "similar_businesses", group: "found", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx"] },
   { id: "share_cards", group: "found", status: "live", tile: { icon: "ShareNetwork" }, codeRef: ["frontend/components/StoryCardCanvas.jsx", "frontend/components/ReviewCardCanvas.jsx", "frontend/components/producer/FeedPostCanvas.jsx", "frontend/components/producer/LinkEverywhere.jsx"] },
   // MEH-2791 said 'soon' "until MEH-2785 merges". It merged on 07/11 (PR
@@ -109,7 +112,7 @@ export const BUSINESS_FEATURES = [
   // by Sapir 19/11. Live: she approved turning PRODUCT_ORDERS_ENABLED on in
   // production (19/11 11:37Z); the flag is set right after the release that
   // carries this entry. Each business still opts in from its dashboard.
-  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx"], guide: ORDERS_GUIDE_PATH },
+  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx", "frontend/components/dashboard/orders/OrderDestinationsCard.jsx"], guide: ORDERS_GUIDE_PATH },
   { id: "wa_group", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
   { id: "nav_buttons", group: "contact", status: "live", tile: { icon: "NavigationArrow" }, codeRef: ["frontend/components/NavAppGlyphs.jsx"] },
   { id: "save_share", group: "contact", status: "live", codeRef: ["frontend/components/ShareButton.jsx", "frontend/app/[locale]/favorites/FavoritesClient.jsx"] },
@@ -117,24 +120,29 @@ export const BUSINESS_FEATURES = [
   // ── return ──────────────────────────────────────────────────────────────
   // MEH-3785: the offer has its own page under «כלים» (it was a card in עריכה › מוצרים ומחירים).
   { id: "offer", group: "return", status: "live", tip: true, codeRef: ["frontend/components/OfferBadge.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx", "frontend/app/[locale]/producer/dashboard/offer/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
-  { id: "group_buys", group: "return", status: "live", highlight: true, tip: true, tile: { icon: "UsersThree" }, codeRef: ["frontend/app/[locale]/group-buys/GroupBuysClient.jsx", "frontend/app/[locale]/producer/dashboard/group-buys"], dashboard: { home: "tools", href: "/producer/dashboard/group-buys" } },
+  // MEH-4569: short updates a business writes on its page; the people who
+  // saved it hear through the bell. Same page as the offer («עדכונים והטבות»).
+  { id: "posts", group: "return", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx", "backend/app/routers/producer_posts.py"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
+  { id: "group_buys", group: "return", status: "live", highlight: true, tip: true, tile: { icon: "UsersThree" }, codeRef: ["frontend/app/[locale]/group-buys/GroupBuysClient.jsx", "frontend/app/[locale]/producer/dashboard/group-buys"], dashboard: { home: "tools", href: "/producer/dashboard/group-buys" }, guide: GROUP_BUYS_GUIDE_PATH },
   { id: "events", group: "return", status: "live", highlight: true, tile: { icon: "CalendarBlank" }, codeRef: ["frontend/app/[locale]/events/EventsClient.jsx", "frontend/app/[locale]/producer/dashboard/events"], dashboard: { home: "tools", href: "/producer/dashboard/events" } },
   // MEH-2885: experiences (hosted visits) — he copy approved word for word by Sapir 10/11.
   { id: "experiences", group: "return", status: "live", codeRef: ["frontend/app/[locale]/(whats-on)/experiences/page.js", "frontend/app/[locale]/producer/dashboard/experiences/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/experiences" } },
   { id: "recipes", group: "return", status: "live", highlight: true, tile: { icon: "CookingPot" }, codeRef: ["frontend/app/[locale]/[slug]/recipes/[recipe_id]/page.jsx", "backend/app/routers/producer_recipes.py"], dashboard: { home: "tools", href: "/producer/dashboard/recipes" } },
   { id: "follower_updates", group: "return", status: "live", codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js"], dashboard: { home: "insights", href: "/producer/dashboard/insights" } },
   { id: "waitlist", group: "return", status: "live", codeRef: ["backend/app/services/delivery_waitlist.py", "frontend/components/DeliveryWaitlistForm.jsx"] },
-  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" } },
+  { id: "rescue_bags", group: "return", status: "live", highlight: true, tip: true, flag: () => rescueBagsEnabled(), tile: { icon: "ShoppingBag" }, codeRef: ["frontend/components/rescue/RescueSection.jsx", "frontend/lib/rescue.js"], dashboard: { home: "tools", href: "/producer/dashboard/rescue" }, guide: RESCUE_GUIDE_PATH },
   // MEH-3703: a sub-page of the rescue tab (DASHBOARD_SUBPAGES), so no `dashboard` of its own.
   { id: "rescue_schedule", group: "return", status: "live", tip: true, flag: () => rescueBagsEnabled(), codeRef: ["frontend/components/dashboard/RescueScheduleForm.jsx", "backend/app/services/rescue_schedule.py"] },
 
   // ── trust ───────────────────────────────────────────────────────────────
   { id: "verified_badge", group: "trust", status: "live", tile: { icon: "ShieldCheck" }, codeRef: ["frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx"] },
-  { id: "kashrut_verified", group: "trust", status: "live", tile: { icon: "Certificate" }, codeRef: ["frontend/app/[locale]/admin/kashrut/page.js", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx"] },
+  { id: "kashrut_verified", group: "trust", status: "live", tile: { icon: "Certificate" }, codeRef: ["frontend/app/[locale]/admin/kashrut/page.js", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutKitchenField.jsx"] },
   { id: "editor_pick", group: "trust", status: "live", tile: { icon: "Medal" }, codeRef: ["frontend/lib/featured-producer.js", "frontend/lib/badges.js"] },
-  { id: "reservist_diet_tags", group: "trust", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ReservistBadgeLine.jsx", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx"] },
+  { id: "reservist_diet_tags", group: "trust", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx"] },
   { id: "reviews_contacted", group: "trust", status: "live", tile: { icon: "Star" }, codeRef: ["backend/app/routers/reviews.py", "frontend/components/ReviewsSection.jsx", "frontend/components/ReviewReportMenu.jsx", "frontend/app/[locale]/producer/dashboard/reviews/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/reviews" } },
   { id: "review_request", group: "trust", status: "live", codeRef: ["frontend/components/producer/RequestReviewCard.jsx"] },
+  // MEH-4271: customer-praise screenshots, admin-approved, under «עליי».
+  { id: "testimonial_screenshots", group: "trust", status: "live", codeRef: ["frontend/components/producer/TestimonialsCard.jsx", "frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx", "backend/app/routers/testimonials.py"] },
 
   // ── insights ────────────────────────────────────────────────────────────
   { id: "views", group: "insights", status: "live", tile: { icon: "Eye" }, codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js", "backend/app/routers/producer_me.py"] },
@@ -221,6 +229,7 @@ export const EDITOR_FILES_WITHOUT_TOOL = {
   "frontend/app/[locale]/producer/dashboard/edit/cards/ViewOnPageLink.jsx": "UI helper: back-link inside a card",
   "frontend/app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx": "UI helper: live preview inside the contact card (MEH-3999), part of primary_cta",
   "frontend/app/[locale]/producer/dashboard/edit/OrganizerCityCard.jsx": "organizers only, not shown to a business",
+  "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx": "UI helper: the no-certificate switch inside KashrutCard (MEH-4476); feeds a filter, not a tool of its own",
 };
 
 /** The four cards above the tabs. */

@@ -4,8 +4,10 @@
 import { useEffect, useState } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import * as Sentry from "@sentry/nextjs";
+import { Link } from "@/i18n/navigation";
+import * as Sentry from "@/lib/sentry-capture";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
+import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 
 /**
  * MEH-1048 (chunk 2) — one short review quote above the fold, linked to the
@@ -22,29 +24,39 @@ import { readFirstReviewsPage } from "@/lib/reviews-page";
  * ReviewsSection (IO-lazy). Related: ProducerHeader.jsx (mount point),
  * backend reviews.py:149 (endpoint, PAGE_SIZE=10).
  */
-const MAX_LEN = 120;
-
-export default function ReviewExcerpt({ producerId, reviewsCount = 0 }) {
+/**
+ * MEH-3950 · MEH-4143: `initialExcerpt` is the quote the server picked with the
+ * page ([slug]/page.js): a string, or null for "this business has no quote".
+ * Either way the quote is in the first frame and nothing is read here. Only
+ * when it is undefined (a page the server did not read reviews for, e.g. the
+ * owner's preview by id) does the browser read page 1, as before. A server
+ * answer is not re-read when reviewsCount changes: the slug page is cached
+ * 60 s, so a new or removed review shows here within that minute.
+ *
+ * `href` (05/12/2026): the bag page links the quote to the business page's
+ * reviews; on the business page it stays the in-page #reviews.
+ *
+ * @param {{ producerId: string | number, reviewsCount?: number, initialExcerpt?: string | null, href?: string }} props
+ */
+export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExcerpt = undefined, href = "#reviews" }) {
   const t = useTranslations();
-  const [excerpt, setExcerpt] = useState(null);
+  const fromServer = initialExcerpt !== undefined;
+  const [fetched, setExcerpt] = useState(/** @type {string | null} */ (null));
+  // A quote the caller holds is read from the prop each render, so a caller
+  // that reads it again (the bag page after a cancel) is followed.
+  const excerpt = fromServer ? initialExcerpt : fetched;
 
   useEffect(() => {
-    // Guard: zero reviews → no fetch at all (Sapir condition a).
-    if (!producerId || reviewsCount <= 0) return undefined;
+    // Guard: zero reviews → no fetch at all (Sapir condition a). The server
+    // already answered → no fetch either.
+    if (fromServer || !producerId || reviewsCount <= 0) return undefined;
     let alive = true;
     // MEH-3836: the same read the reviews list makes on this page, joined to
     // it (lib/reviews-page.js). It is not aborted on unmount, because the list
     // may still be waiting on it; `alive` drops the answer instead.
     readFirstReviewsPage(producerId)
       .then((data) => {
-        if (!alive) return;
-        const reviews = data?.reviews ?? [];
-        // Newest-first order → first with non-empty body is the most-recent
-        // review that has text; rating-only reviews are skipped.
-        const withText = reviews.find((rv) => rv.body && rv.body.trim());
-        if (!withText) return;
-        const body = withText.body.trim();
-        setExcerpt(body.length > MAX_LEN ? `${body.slice(0, MAX_LEN).trimEnd()}…` : body);
+        if (alive) setExcerpt(excerptFromReviewsPage(data));
       })
       .catch((err) => {
         // Fail-open: no excerpt on error (the header rating pill still shows).
@@ -54,9 +66,12 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0 }) {
     return () => {
       alive = false;
     };
-  }, [producerId, reviewsCount]);
+  }, [producerId, reviewsCount, fromServer]);
 
   if (!excerpt) return null;
+  // Another page's reviews go through the locale-aware Link; the in-page
+  // #reviews anchor stays a plain <a>.
+  const Anchor = href.startsWith("#") ? "a" : Link;
 
   // MEH-1334: the editorial pull-quote, quiet source footer.
   // MEH-2596: a gold rule at the inline-start replaces the hairline frame and
@@ -64,8 +79,8 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0 }) {
   // `italic` only made the browser slant the letters. Display face, 20px.
   // The #reviews anchor, self-hiding guards, and testids are unchanged.
   return (
-    <a
-      href="#reviews"
+    <Anchor
+      href={href}
       className="mt-6 block border-s-[3px] border-accent ps-4 py-1 rounded-none transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       data-testid="review-excerpt"
     >
@@ -83,6 +98,6 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0 }) {
         <CaretLeft size={12} aria-hidden="true" />
       </span>
       <span className="sr-only">{t("producer.detail.header.review_excerpt_aria")}</span>
-    </a>
+    </Anchor>
   );
 }

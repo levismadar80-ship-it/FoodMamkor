@@ -16,8 +16,10 @@
  *           GET /admin/producers/{id}/product-groups (MEH-3472: a draft's group).
  * History:  MEH-2312 (creation); MEH-3472 (each draft shows its group; the
  *           page is told the draft list so the organizer can order drafts).
+ *           MEH-3872: the empty line's place is held while the drafts load.
  */
 
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PRICE_UNITS } from "@/lib/product-price";
@@ -177,7 +179,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   const count = drafts?.length ?? 0;
 
   return (
-    <section className="bg-surface rounded-md border border-border p-6 space-y-4" data-testid="admin-product-import">
+    <section className="bg-surface rounded-md border border-border p-4 md:p-6 space-y-4" data-testid="admin-product-import">
       <h2 className="font-semibold text-lg text-primary">{t("title")}</h2>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
@@ -231,7 +233,15 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
         )}
       </div>
       {loadFailed && <InlineMessage tone="error">{t("load_failed")}</InlineMessage>}
-      {drafts !== null && count === 0 && <p className="text-sm text-fg-muted">{t("drafts_empty")}</p>}
+      {drafts !== null && count === 0 && <p className="text-sm text-fg-muted" data-testid="drafts-empty">{t("drafts_empty")}</p>}
+      {/* MEH-3872: until the drafts answer, the empty line's place is held
+          unseen, so its arrival does not push the form below it down (the
+          load guard measured 36 px, ~1 s after load). */}
+      {drafts === null && !loadFailed && (
+        <p className="text-sm text-fg-muted invisible" aria-hidden="true" data-testid="draft-list-pending">
+          {t("drafts_empty")}
+        </p>
+      )}
       {count > 0 && (
         <ul className="divide-y divide-border text-sm" data-testid="draft-list">
           {drafts?.map((d) => (
@@ -246,7 +256,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
               </span>
               <span className="text-fg-muted shrink-0">
                 <span className="numeric" dir="ltr">
-                  ₪{Number(d.price_min ?? 0)}
+                  {MARKET.currencySymbol}{Number(d.price_min ?? 0)}
                 </span>{" "}
                 {tUnit(UNIT_KEYS.has(d.price_unit) ? d.price_unit : "unit")}
               </span>

@@ -5,6 +5,11 @@ export const BRAND_NAME = "מהמקור";
 // share text, EN-locale page titles). Q6 hybrid rule: UI chrome → BRAND_NAME;
 // outbound prose / non-Hebrew metadata → BRAND_NAME_LATIN. Defined here so
 // the two forms stay locked-step if a rebrand ever happens.
+// MEH-4253: one exception in UI chrome — the footer © line reads
+// «מהמקור · Mehamakor» (Sapir 03/12) so the Latin name Google keys on is
+// visible text, not only JSON-LD alternateName.
+// MEH-4380: a second one — the logo lockup (components/brand/LogoLockup.jsx)
+// and the footer brand name show BRAND_NAME_LATIN on /en (Sapir 06/12).
 export const BRAND_NAME_LATIN = "Mehamakor";
 
 // MEH-2192: the site's canonical one-line description. Lived as a private
@@ -39,18 +44,9 @@ export const SITE_DESCRIPTION =
 export const CANONICAL_SENTENCE =
   "אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.";
 
-// MEH-2192: `sameAs` for the Organization node — the profiles that corroborate
-// the entity, and the same four the footer links (components/Footer.jsx).
-// MEH-2311 (25/10): Facebook, TikTok and YouTube joined Instagram once each had
-// a fixed handle. Do not add a profile here until its URL is permanent: an
-// unresolvable sameAs is worse than an absent one, because it asserts an
-// identity nobody can verify.
-export const BRAND_SAME_AS = [
-  "https://www.instagram.com/meha_makor",
-  "https://www.facebook.com/mehamakor",
-  "https://www.tiktok.com/@mehamakor",
-  "https://www.youtube.com/@Mehamakor",
-];
+// MEH-2192 · MEH-2109: the Organization `sameAs` comes from the one list of
+// Mehamakor's own profiles, lib/brand-profiles.js.
+export { BRAND_SAME_AS } from "./brand-profiles";
 
 // MEH-3323: the founders, one place. Two sisters founded Mehamakor (Sapir
 // 15/11) — every surface that names a founder reads from here or from copy
@@ -62,3 +58,11 @@ export const FOUNDERS = Object.freeze([
   Object.freeze({ name: "ספיר שנפ" }),
   Object.freeze({ name: "טופז שנפ" }),
 ]);
+
+// MEH-4380: the site name a page announces about itself (og:site_name, the
+// home-screen title) follows the page's language — «Mehamakor» on /en
+// (Sapir 07/12/2026; supersedes the Q6 "siteName stays Hebrew" rule).
+/** @param {string} locale */
+export function brandNameFor(locale) {
+  return locale === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+}

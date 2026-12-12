@@ -21,7 +21,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-import { FILTER_AXES } from "@/lib/filter-taxonomy";
+import { CUISINE_STYLE_CODES, FILTER_AXES } from "@/lib/filter-taxonomy";
 import { GATED_AXIS_PREDICATES, GATED_DIET_KEYS } from "@/lib/producer-filters";
 import { ProducersResponseSchema } from "@/lib/schemas";
 import ROW from "./fixtures/producer-list-row.json";
@@ -34,6 +34,9 @@ const SERVER_FIELDS = new Set(Object.keys(OPENAPI.components.schemas.ProducerLis
 // A value that is truthy for a boolean field and for an object field alike
 // (rescue_today is an object: the bag's window and price).
 const TRUTHY = {
+  // MEH-4368: every style axis reads the one list; a list holding every code
+  // turns each of them on.
+  cuisine_styles: [...CUISINE_STYLE_CODES],
   rescue_today: {
     offer_id: "00000000-0000-4000-8000-000000000001",
     pickup_start: "2026-11-25T17:00:00Z",
@@ -42,6 +45,12 @@ const TRUTHY = {
     value_min_agorot: 7500,
     qty_left: 2,
   },
+  // MEH-4237: the vegan / vegetarian gates also read the business-wide
+  // declaration, and verified / kosher read a timestamp.
+  vegan_scope: "all",
+  vegetarian_scope: "all",
+  verified_at: "2026-11-25T10:00:00Z",
+  kashrut_verified_at: "2026-11-25T10:00:00Z",
 };
 
 /** The fields `predicate` reads from a producer. */

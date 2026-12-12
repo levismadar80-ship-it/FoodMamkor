@@ -13,9 +13,10 @@ The caller owns everything around the deletion: auth checks, rate limits and
 whether a confirmation email is sent. This function commits.
 """
 
+from typing import Any
 from uuid import UUID
 from fastapi import BackgroundTasks
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
@@ -34,6 +35,7 @@ from app.models.models import (
     Report,
     RescueOffer,
     RescueOrder,
+    ReviewPhoto,
 )
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
@@ -228,10 +230,28 @@ def _capture_image_urls(
         captured_urls += [url for url in producer.images or [] if url]  # type: ignore[union-attr]
         if producer.logo_url:  # MEH-3611
             captured_urls.append(producer.logo_url)  # type: ignore[arg-type]
+        # MEH-4271: praise screenshots, every status: they show customers' messages.
+        shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
+        captured_urls += [str(e["url"]) for e in shots if e.get("url")]
         products = db.query(Product).filter(Product.producer_id == producer.id)
-        captured_urls += [p.image_url for p in products.all() if p.image_url]  # type: ignore[misc]
+        for p in products.all():
+            # MEH-4254: the package-stamp photo is the business's image too.
+            captured_urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
+    # MEH-3034: the photos on her reviews, and the customers' photos on
+    # reviews of her own business (both cascade with their reviews; a
+    # customer's photo is personal data, not the business's content).
+    mine = ProducerReview.user_id == user.id
+    on_her_business = (
+        ProducerReview.producer_id == producer_id if producer_id is not None else None
+    )
+    photos = (
+        db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(or_(mine, on_her_business) if on_her_business is not None else mine)
+    )
+    captured_urls += [str(url) for (url,) in photos.all()]
     return captured_urls, old_story_card_url
 
 

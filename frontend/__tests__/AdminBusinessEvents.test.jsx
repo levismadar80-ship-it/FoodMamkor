@@ -171,7 +171,8 @@ describe("AdminBusinessEventsPanel", () => {
     fireEvent.click(screen.getByText(A.add));
     expect(screen.getByTestId("event-owner-consent")).toBeTruthy();
     expect(screen.queryByText(A.add)).toBeNull();
-    fireEvent.click(screen.getByText(T.cancel));
+    // The fill box (04/12) has its own «ביטול», hidden while it is closed.
+    fireEvent.click(screen.getByRole("button", { name: T.cancel }));
     expect(screen.queryByTestId("event-owner-consent")).toBeNull();
     expect(screen.getByText(A.add)).toBeTruthy();
   });

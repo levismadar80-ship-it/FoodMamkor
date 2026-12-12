@@ -65,7 +65,7 @@ export default function DashboardFooter({ year }) {
                   WCAG 2.5.5 tap target via vertical padding, not layout. */}
               <Link prefetch={false}
                 href={link.href}
-                className="inline-flex items-center min-h-touch text-sm text-green-100 hover:text-white transition"
+                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
               >
                 {link.label}
               </Link>
@@ -75,14 +75,14 @@ export default function DashboardFooter({ year }) {
           <li>
             <CookieSettingsButton
               testId="dashboard-footer-cookie-settings"
-              className="inline-flex items-center min-h-touch text-sm text-green-100 hover:text-white transition"
+              className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
             />
           </li>
         </ul>
       </div>
       {/* MEH-1954: no sr-only brand name here. Footer.jsx:117 uses one as an
           <h2> anchoring its brand COLUMN; this footer has no columns, and the
-          copyright line above already reads «© <year> מהמקור» — a second
+          copyright line above already reads «© <year> מהמקור · Mehamakor» — a second
           announcement of the same word is noise to a screen reader, not a
           label. The <footer> landmark needs no name to disambiguate either:
           FooterSlot renders exactly one footer per route. */}

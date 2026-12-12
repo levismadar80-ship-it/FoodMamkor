@@ -36,11 +36,12 @@ import DeliveryDefaultTerms from "./DeliveryDefaultTerms";
 import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import DeliveryFill from "./DeliveryFill"; // MEH-4057
+import SHARED from "@/lib/server-constants.json";
+import Select from "@/components/ui/Select";
 
-// MEH-1577: mirrors backend/app/schemas/schemas.py MAX_DELIVERY_MONEY. Not
-// importable across the Python/JS boundary, so kept in sync by hand — the
-// ceiling exists to catch a typo before the round-trip 422, not as security.
-const MAX_DELIVERY_MONEY = 1_000_000;
+// MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
+// exists to catch a typo before the round-trip 422, not as security.
+const MAX_DELIVERY_MONEY = SHARED.max_delivery_money;
 
 // ============================================================
 // MEH-1242 PR5: producer-facing location-mode + delivery editor. Mirrors the
@@ -72,6 +73,7 @@ function keepDays(stored, day) {
 export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl = "/producers/me" }) {
   const t = useTranslations("dashboard.producer.delivery");
   const tMap = useTranslations("map.producer_card");
+  const tStands = useTranslations("market_stands"); // MEH-4423
   const initial = {
     hasPhysical: profile?.has_physical_location ?? true,
     // MEH-2447: the owner's «בתיאום מראש» answer.
@@ -83,6 +85,8 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     excluded: profile?.delivery_excluded_cities ?? [],
     // MEH-3977: «נמכר דרך חנויות אחרות».
     partnerStores: profile?.partner_stores ?? [],
+    // MEH-4423: «דוכן בשוק». The stands themselves are edited in «מיקומים».
+    sellsAtMarkets: profile?.sells_at_markets ?? false,
     // MEH-1577: structured delivery cost. Held as STRINGS in form state (an
     // <input> value must be), with "" meaning "not stated" → null on save.
     // `?? ""` and not `|| ""`: a stored 0 is a real value ("משלוח חינם") and
@@ -151,6 +155,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
     form.excluded.length !== baseline.excluded.length ||
     form.excluded.some((c, i) => c !== baseline.excluded[i]) ||
     form.partnerStores.join("\n") !== baseline.partnerStores.join("\n") ||
+    form.sellsAtMarkets !== baseline.sellsAtMarkets ||
     // MEH-1577: String() both sides — baseline holds numbers after a save,
     // form holds input strings, and 35 !== "35" would keep the card
     // permanently dirty (blocking the unsaved-changes guard from ever clearing).
@@ -176,7 +181,9 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
   }, [dirty, reportDirty]);
 
   // MEH-3977: other stores alone are a way to reach customers.
-  const neitherType = !form.hasPhysical && !form.offersDelivery && form.partnerStores.length === 0;
+  // MEH-4423: so is a market stand.
+  const neitherType = !form.hasPhysical && !form.offersDelivery && form.partnerStores.length === 0
+    && !form.sellsAtMarkets;
   const zoneOf = zoneOfCity(form.zones);
   // MEH-2561: the tag her /map card shows, from the SAME function the card
   // uses. Delivery reads the live form (mirrors producer_queries.py:185 —
@@ -192,6 +199,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       storeWithHours: form.hasPhysical && !form.byArrangement && !!resolveStoreHours(profile),
       byArrangement: form.hasPhysical && form.byArrangement,
       partnerStores: form.partnerStores.length > 0, // MEH-3977
+      nationwide: form.offersDelivery && form.nationwide, // MEH-4222: same tag as the map card
     },
     tMap,
   );
@@ -225,6 +233,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
       cities,
       excluded,
       partnerStores: form.partnerStores,
+      sellsAtMarkets: form.sellsAtMarkets, // MEH-4423
       // Cost is meaningless for a pickup-only business — cleared alongside
       // nationwide/cities above, same normalisation rule.
       fee: form.offersDelivery ? toNullableInt(form.fee) : null,
@@ -269,6 +278,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_areas: rows,
         delivery_excluded_cities: normalized.excluded,
         partner_stores: normalized.partnerStores,
+        sells_at_markets: normalized.sellsAtMarkets,
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -285,6 +295,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
         delivery_areas: rows,
         delivery_excluded_cities: normalized.excluded,
         partner_stores: normalized.partnerStores,
+        sells_at_markets: normalized.sellsAtMarkets,
         delivery_fee: normalized.fee,
         free_delivery_above: normalized.freeAbove,
         delivery_min_order: normalized.minOrder,
@@ -605,14 +616,13 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             className="w-20"
                           />
                           </label>
-                          <select
+                          <Select inline size="xs"
                             value={form.days[c] || ""}
                             aria-label={t("day_select_aria", { city: c })}
                             data-testid={`delivery-day-select-${c}`}
                             onChange={(e) =>
                               set({ days: { ...form.days, [c]: e.target.value } })
                             }
-                            className="border border-border rounded-sm px-2 py-1 text-sm bg-surface focus-ring"
                           >
                             <option value="">{t("day_arranged")}</option>
                             {DELIVERY_DAYS.map((d) => (
@@ -620,7 +630,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                                 {d}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                           {/* MEH-1821: declares what an unstated row inherits.
                               `w-full` makes it wrap onto its own line inside
                               the flex row rather than competing for width with
@@ -678,6 +688,21 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
           value={form.partnerStores}
           onChange={(partnerStores) => set({ partnerStores })}
         />
+        {/* MEH-4423 (T9): «דוכן בשוק» — the declaration; the markets, days
+            and hours are «מיקומים» rows of kind «דוכן שוק». */}
+        <div>
+          <Checkbox
+            className="flex items-center gap-2 text-sm"
+            data-testid="delivery-sells-at-markets"
+            checked={form.sellsAtMarkets}
+            onChange={(e) => set({ sellsAtMarkets: e.target.checked })}
+          >
+            {tStands("field_label")}
+          </Checkbox>
+          {form.sellsAtMarkets && (
+            <p className="mt-1 ps-7 text-xs text-fg-muted">{tStands("field_hint")}</p>
+          )}
+        </div>
         {neitherType && (
           <p className="text-xs text-danger-600">{t("type_validation")}</p>
         )}

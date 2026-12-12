@@ -11,6 +11,7 @@
  * reopen case counts 2 calls.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -30,10 +31,21 @@ const ev = (to_status, actor, actor_name = null) => ({
   at: "2026-11-29T12:30:00Z",
 });
 
+// MEH-4518: the toggle lives in the order card's footer bar; this stands in for it.
+function Toggled({ label, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} aria-controls="panel" onClick={() => setOpen(!open)}>{label}</button>
+      {children(open, "panel")}
+    </>
+  );
+}
+
 function renderIt() {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderHistory orderId={ORDER} />
+      <Toggled label={H.title}>{(open, id) => <OrderHistory orderId={ORDER} open={open} panelId={id} />}</Toggled>
     </NextIntlClientProvider>,
   );
 }
@@ -64,7 +76,8 @@ describe("OrderHistory", () => {
     openIt();
     const rows = await screen.findByTestId("order-history-rows");
     expect(rows.children).toHaveLength(1);
-    expect(rows.textContent).toContain(`${H.created} · ${H.who_customer} · `);
+    expect(rows.children[0].querySelector("p")?.textContent).toBe(H.created);
+    expect(rows.textContent).toContain(`${H.who_customer} · `);
     expect(rows.textContent).not.toContain("יוסי");
   });
 
@@ -82,13 +95,18 @@ describe("OrderHistory", () => {
     });
     renderIt();
     openIt();
-    const items = [...(await screen.findByTestId("order-history-rows")).children].map((li) => li.textContent);
+    // Each step: the status as its title, who · when under it (MEH-4034).
+    const items = [...(await screen.findByTestId("order-history-rows")).children].map((li) => [
+      li.querySelector("p")?.textContent,
+      li.querySelector('[data-testid="order-history-meta"]')?.textContent ?? "",
+    ]);
     expect(items).toHaveLength(5);
-    expect(items[1].startsWith(`${S.confirmed} · דנה · `)).toBe(true);
-    expect(items[2].startsWith(`${S.ready} · ${H.who_business} · `)).toBe(true);
-    expect(items[3].startsWith(`${S.cancelled} · ${H.who_admin} · `)).toBe(true);
-    expect(items[4].startsWith(`${S.expired} · ${H.who_system} · `)).toBe(true);
-    expect(items[1]).toMatch(/14:30\u2069$/); // isolated; 12:30Z in late November is 14:30 in Israel (UTC+2)
+    expect(items.map(([title]) => title)).toEqual([H.created, S.confirmed, S.ready, S.cancelled, S.expired]);
+    expect(items[1][1].startsWith("דנה · ")).toBe(true);
+    expect(items[2][1].startsWith(`${H.who_business} · `)).toBe(true);
+    expect(items[3][1].startsWith(`${H.who_admin} · `)).toBe(true);
+    expect(items[4][1].startsWith(`${H.who_system} · `)).toBe(true);
+    expect(items[1][1]).toMatch(/14:30\u2069$/); // isolated; 12:30Z in late November is 14:30 in Israel (UTC+2)
   });
 
   it("a failed read says so", async () => {

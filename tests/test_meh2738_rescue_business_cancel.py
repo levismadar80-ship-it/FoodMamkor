@@ -141,7 +141,7 @@ class TestCancelOffer:
         ) in mail["body"]
         assert "מצטערים. אולי יש סל אחר באזור: לסלים של היום" in mail["body"]
         assert "/rescue" in mail["body"]
-        assert "צוות מהמקור 🌱" in mail["body"]
+        assert "צוות מהמקור" in mail["body"]
         assert 'href="' in mail["html"] and '/rescue"' in mail["html"]
         assert "לסלים של היום" in mail["html"]
 

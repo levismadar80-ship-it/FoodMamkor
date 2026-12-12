@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildLlmsTxt } from "@/lib/llms-txt";
@@ -82,6 +82,9 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     expect(Array.isArray(org.sameAs)).toBe(true);
     expect(org.sameAs.length).toBeGreaterThan(0);
     expect(org.sameAs).toEqual(BRAND_SAME_AS);
+    // MEH-2109: identity profiles an agent scanner counts (GitHub, Wikidata).
+    expect(org.sameAs.some((u) => u.startsWith("https://github.com/"))).toBe(true);
+    expect(org.sameAs.some((u) => u.startsWith("https://www.wikidata.org/wiki/Q"))).toBe(true);
     // A sameAs nobody can resolve asserts an identity that cannot be checked,
     // which is worse than omitting the field.
     for (const url of org.sameAs) {
@@ -110,6 +113,18 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     // a founder, or a constant edit that forgets the copy, reds here.
     const [first, second] = org.founder.map((p) => p.name);
     expect(he.about.signature.name).toBe(`${first} ו${second}`);
+  });
+
+  // MEH-2109 (ora phase 1): contactPoint names the contact page this app
+  // serves; the address is the country only, never a street (no storefront).
+  it("has a contactPoint pointing at the served /contact page and a country-only address", () => {
+    const org = buildOrganizationNode();
+    expect(org.contactPoint["@type"]).toBe("ContactPoint");
+    const contactPath = new URL(org.contactPoint.url).pathname;
+    expect(contactPath).toBe("/contact");
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    expect(existsSync(path.join(here, "..", "app", "[locale]", "contact", "page.js"))).toBe(true);
+    expect(org.address).toEqual({ "@type": "PostalAddress", addressCountry: "IL" });
   });
 
   it("is NOT typed as LocalBusiness — this is a directory, not a storefront", () => {

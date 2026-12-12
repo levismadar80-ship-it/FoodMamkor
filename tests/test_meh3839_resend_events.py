@@ -145,8 +145,14 @@ def test_a_display_name_recipient_stores_only_the_domain(client, db, secret):
 def test_two_accounts_differing_only_in_case_do_not_break_the_hook(
     client, db, secret
 ):
+    from sqlalchemy import text
+
     make_user(db, email="twin@farm.example.co.il")
-    make_user(db, email="TWIN@farm.example.co.il")
+    # Refs MEH-4259: new addresses are stored lowercased, so the old pair can
+    # only be written raw.
+    old = make_user(db, email="twin-old@farm.example.co.il")
+    db.execute(text("UPDATE users SET email = 'TWIN@farm.example.co.il' WHERE id = :i"), {"i": old.id})
+    db.commit()
     r = _post(client, _event("email.delivered", to="twin@farm.example.co.il"))
     assert r.status_code == 200
     [row] = _rows(db)
@@ -259,3 +265,136 @@ def test_the_purge_drops_events_older_than_30_days(db):
     retention_purge.run_purge(db)
 
     assert [r.svix_id for r in _rows(db)] == ["msg_fresh"]
+
+
+# --- MEH-4259: a business owner whose email does not arrive reaches the admin --
+
+
+def _digest_lines(db):
+    from app.models.email_outbox import EmailOutbox
+    from app.services.admin_digest import DIGEST_KIND
+
+    db.expire_all()
+    return [
+        r.body
+        for r in db.query(EmailOutbox).filter(EmailOutbox.kind == DIGEST_KIND).all()
+    ]
+
+
+@pytest.fixture
+def admin_email(monkeypatch):
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+
+
+def _owner(db, email="owner@farm.example.co.il"):
+    from conftest import make_producer
+
+    producer = make_producer(db, name="משק הגבעה")
+    owner = make_user(db, email=email, role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    return producer
+
+
+@pytest.mark.parametrize(
+    "event_type", ["email.bounced", "email.complained", "email.suppressed"]
+)
+def test_an_owner_whose_mail_fails_is_a_line_in_the_morning_digest(
+    client, db, secret, admin_email, event_type
+):
+    _owner(db)
+    assert _post(client, _event(event_type)).status_code == 200
+    lines = _digest_lines(db)
+    assert len(lines) == 1, lines
+    assert "משק הגבעה" in lines[0]
+    assert "@" not in lines[0]  # never the address
+
+
+def test_a_second_failure_the_same_day_adds_no_second_line(
+    client, db, secret, admin_email
+):
+    _owner(db)
+    _post(client, _event("email.bounced"))
+    _post(client, _event("email.bounced"))
+    assert len(_rows(db)) == 2
+    assert len(_digest_lines(db)) == 1
+
+
+def test_a_failure_to_an_account_with_no_business_adds_no_line(
+    client, db, secret, admin_email
+):
+    make_user(db, email="owner@farm.example.co.il")
+    _post(client, _event("email.bounced"))
+    assert _rows(db) and _digest_lines(db) == []
+
+
+def test_a_delivered_email_adds_no_line(client, db, secret, admin_email):
+    _owner(db)
+    _post(client, _event("email.delivered"))
+    assert _digest_lines(db) == []
+
+
+def test_a_replayed_failure_does_not_reach_the_digest_again(
+    client, db, secret, admin_email, monkeypatch
+):
+    # Counts calls, not lines: the 24 h dedupe would also hide a second line,
+    # so only the call count shows that a Svix retry stops before it.
+    import app.routers.resend_webhook as hook
+
+    calls = []
+    monkeypatch.setattr(hook, "note_failure", lambda db, **kw: calls.append(kw))
+    _owner(db)
+    body = _event("email.bounced")
+    _post(client, body, msg_id="msg_same")
+    _post(client, body, msg_id="msg_same")
+    assert len(calls) == 1
+
+
+def test_a_failing_digest_line_still_stores_the_event(
+    client, db, secret, admin_email, monkeypatch
+):
+    import app.services.admin_digest as digest
+
+    def boom(*a, **kw):
+        raise RuntimeError("digest down")
+
+    monkeypatch.setattr(digest, "defer_in", boom)
+    _owner(db)
+    assert _post(client, _event("email.bounced")).status_code == 200
+    assert len(_rows(db)) == 1
+    assert _digest_lines(db) == []
+
+
+def test_a_failure_to_a_test_business_adds_no_line(client, db, secret, admin_email):
+    producer = _owner(db)
+    producer.is_test = True
+    db.commit()
+    _post(client, _event("email.bounced"))
+    assert _rows(db) and _digest_lines(db) == []
+
+
+def test_a_failure_a_day_later_is_a_new_line(client, db, secret, admin_email):
+    from datetime import timedelta
+
+    from app.utils.clock import utc_now
+
+    _owner(db)
+    _post(client, _event("email.bounced"))
+    [first] = _rows(db)
+    first.created_at = utc_now() - timedelta(hours=25)
+    db.commit()
+    _post(client, _event("email.bounced"))
+    assert len(_digest_lines(db)) == 2
+
+
+def test_two_owners_of_one_business_share_the_one_line(
+    client, db, secret, admin_email
+):
+    producer = _owner(db)
+    other = make_user(db, email="partner@farm.example.co.il", role="producer")
+    other.producer_id = producer.id
+    db.commit()
+    _post(client, _event("email.bounced"))
+    _post(client, _event("email.bounced", to="partner@farm.example.co.il"))
+    assert len(_rows(db)) == 2
+    assert len(_digest_lines(db)) == 1

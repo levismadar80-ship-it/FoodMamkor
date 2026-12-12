@@ -45,15 +45,25 @@
 import * as zod from "zod/mini";
 import {
   AdminCreateDraftProductAdminProducersProducerIdProductsPostResponse,
+  GetMyVideoProducersMeVideoGetResponse,
+  ListPendingVideosAdminVideosPendingGetResponse,
   AdminCreateProducerAdminProducersPostResponse,
+  AuthorizeApproveOauthAuthorizeApprovePostResponse,
+  ListConnectionsOauthConnectionsGetResponse,
+  AuthorizeCheckOauthAuthorizeCheckPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
   MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse,
+  MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse,
+  AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse,
   CreateOwnerInviteAdminProducersProducerIdOwnerInvitePostResponse,
   GetFavoritesUsersMeFavoritesGetResponseItem,
   GetOwnerInviteAuthOwnerInviteTokenGetResponse,
   GetProducerProducersProducerIdGetResponse,
   GetReviewInviteLinkProducersMeReviewLinkGetResponse,
+  ListMyTestimonialsProducersMeTestimonialsGetResponse,
+  UploadMyTestimonialProducersMeTestimonialsPostResponse,
+  AdminTestimonialQueueAdminTestimonialsGetResponse,
   GetSavedIdsUsersMeSavedIdsGetResponse,
   GetSavedUsersMeSavedGetResponse,
   GetStatsStatsGetResponse,
@@ -70,13 +80,17 @@ import {
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
   ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
+  ListPendingProductStampsAdminProductStampsGetResponse, // MEH-4254
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
+  ListPartnerStoresPartnerStoresGetResponse,
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
+  ReadKashrutCertAdminKashrutReadCertPostResponse,
+  MyAlertReachProducersMeAlertReachGetResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -103,6 +117,8 @@ export const RandomProducerSchema = RandomProducerProducersRandomGetResponse;
 // --- city fields ----------------------------------------------------------
 // MEH-3867: a pasted list of cities, checked in one request.
 export const CitiesMatchSchema = MatchCitiesCitiesMatchPostResponse;
+// MEH-4272: the «חנויות מוכרות» chips under «שמות החנויות».
+export const KnownPartnerStoresSchema = ListPartnerStoresPartnerStoresGetResponse;
 
 // --- favorites and saved items -------------------------------------------
 // The hearts' cache needs `producer_id` only. Picking it keeps one bad nested
@@ -134,6 +150,10 @@ export const SavedExperienceSchema = /* @__PURE__ */ rowOf(GetSavedUsersMeSavedG
 export const ReviewInviteLinkSchema = /* @__PURE__ */ GetReviewInviteLinkProducersMeReviewLinkGetResponse.check(
   zod.refine((body) => isUrl(body.url), { message: "review link is not a URL" }),
 );
+// MEH-4271: the owner's praise screenshots, with their review status.
+export const MyTestimonialsSchema = ListMyTestimonialsProducersMeTestimonialsGetResponse;
+export const MyTestimonialSchema = UploadMyTestimonialProducersMeTestimonialsPostResponse;
+export const AdminTestimonialQueueSchema = AdminTestimonialQueueAdminTestimonialsGetResponse;
 // ReviewOut carries `user_name`; the share card must never print it, and
 // ApiResponsesNoFieldLists.test.js holds the card to that.
 // The contract says `stars: int`; the card draws that many stars, so a value
@@ -151,12 +171,21 @@ export const ProducerClaimPreviewSchema = /* @__PURE__ */ PreviewClaimProducerCl
 );
 export const ProducerClaimResultSchema = ClaimProducerProducerClaimPostResponse;
 
+// Owner MCP: the consent page that connects Claude / ChatGPT to a business.
+export const OAuthCheckSchema = AuthorizeCheckOauthAuthorizeCheckPostResponse;
+export const OAuthDecisionSchema = AuthorizeApproveOauthAuthorizeApprovePostResponse;
+// MEH-2109: the «עוזרי AI מחוברים» card on /settings → security.
+export const OAuthConnectionsSchema = ListConnectionsOauthConnectionsGetResponse;
+
 // --- admin ----------------------------------------------------------------
 export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreateProducerAdminProducersPostResponse, {
   id: true,
 });
 // MEH-3865: the admin's «העברת הטיוטה לבעלים» answer.
 export const DraftMergeSchema = MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse;
+// MEH-3885: the edit page's «pages that look like this one» panel.
+export const OwnedMergeSchema = MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse;
+export const IdentityMatchesSchema = AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse;
 // MEH-3081: the admin attaches a kashrut certificate (AdminKashrutPanel).
 export const KashrutGrantSchema = GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse;
 
@@ -243,3 +272,15 @@ export const AdminProductSourceSchema =
 /** Products that name a live business on the site: «אולי מבית» suggestions. */
 export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
+/** MEH-4238: what the AI read on a kashrut certificate (approval dialog). */
+export const KashrutCertReadingSchema = ReadKashrutCertAdminKashrutReadCertPostResponse;
+
+// MEH-4254: the package stamps waiting for review (/admin/kashrut).
+export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;
+/** MEH-339: the owner's video card (every /producers/me/video answer has this shape). */
+export const OwnerVideoSchema = GetMyVideoProducersMeVideoGetResponse;
+/** MEH-339: the admin's video review queue. */
+export const PendingVideosSchema = ListPendingVideosAdminVideosPendingGetResponse;
+
+/** MEH-4281: how many customers a new product reaches (`AlertReachLine.jsx`). */
+export const AlertReachSchema = MyAlertReachProducersMeAlertReachGetResponse;

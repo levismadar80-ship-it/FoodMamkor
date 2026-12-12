@@ -175,8 +175,9 @@ def send_no_show_email(
         lines.append("שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים.")
     else:
         lines.append(
-            "שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים. אם אי אפשר להגיע, "
-            "אפשר לבטל בחינם עד השעה שכתובה במייל השריון."
+            # MEH-4337: states the rule, does not invite a cancel.
+            "שתי אי-הגעות בתוך 30 יום חוסמות שריון של סלים חדשים. "
+            "ביטול עד השעה שכתובה במייל השריון לא נחשב אי-הגעה."
         )
     lines.append(f"אם זו טעות, כתבו לנו ונבדוק: {contact}")
     # MEH-0000: the shared card, like every other HTML mail. This was the one

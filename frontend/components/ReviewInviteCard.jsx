@@ -6,6 +6,7 @@ import { ShieldCheck, Star, User } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { showToast } from "@/lib/toast";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ReviewInviteCard
@@ -97,13 +98,13 @@ function InviteStar({ value, lit, mode, producerId, ariaLabel, onHover, onPick, 
   };
   if (mode === "write") {
     return (
-      <button type="button" aria-pressed={pressed} onClick={() => onPick(value)} {...common}>
+      <Pressable type="button" aria-pressed={pressed} onClick={() => onPick(value)} {...common}>
         {icon}
-      </button>
+      </Pressable>
     );
   }
   return (
-    <button
+    <Pressable
       type="button"
       onClick={() => {
         saveDraftStars(producerId, value);
@@ -112,7 +113,7 @@ function InviteStar({ value, lit, mode, producerId, ariaLabel, onHover, onPick, 
       {...common}
     >
       {icon}
-    </button>
+    </Pressable>
   );
 }
 
@@ -150,7 +151,12 @@ export default function ReviewInviteCard(p) {
           lastToastRef.current = now;
           showToast.info(t("contact_first_toast"));
         };
+  // MEH-4301 (Sapir 04/12): on the business page the name is already in the
+  // page head and in the assistant box right above, so the visible line is a
+  // bare «איך היה?». The star group keeps the name in its label, so a screen
+  // reader landing on it still hears whose stars they are.
   const title = t("invite_title", { name: producerName || "" });
+  const visibleTitle = t("invite_title_on_page");
   const shown = hovered || (mode === "write" ? value : 0);
   return (
     <div
@@ -166,7 +172,7 @@ export default function ReviewInviteCard(p) {
           <User size={24} />
         </span>
         <div className="min-w-0">
-          <p className="font-body-md text-base font-bold text-text">{title}</p>
+          <p className="font-body-md text-base font-bold text-text" data-testid="reviews-invite-title">{visibleTitle}</p>
           {/* -ms-2 on the outer box (page direction) lines the first star's
               edge up with the title: 44px tap − 28px icon = 8px each side. */}
           <div className="-ms-2 mt-0.5">

@@ -36,8 +36,13 @@ MAX_UPCOMING_EXPERIENCES = 30
 MAX_OPEN_GROUP_BUYS = 30
 # MEH-3526: people a business invited to handle its orders (pending + active).
 MAX_STAFF = 5
+# MEH-4424: extra places a business's new orders go (ADR-045 §2).
+MAX_ORDER_DESTINATIONS = 5
 # MEH-3617: sizes or flavours of ONE product (product_variants).
 MAX_VARIANTS_PER_PRODUCT = 10
+# MEH-4572: a business's add-on groups (product_option_groups), shared by its
+# dishes; a big menu reuses «רטבים» and «שתייה», it does not need hundreds.
+MAX_OPTION_GROUPS_PER_BUSINESS = 60
 # MEH-3933: active weekly repeats of an order, per business.
 MAX_ACTIVE_ORDER_REPEATS = 300
 # MEH-4038: private notes on customers — one per customer, so the same bound
@@ -53,7 +58,28 @@ MAX_EVENT_REPEAT_WEEKS = 26
 
 # --- Request-list caps ---------------------------------------------------------
 
+# MEH-4229: one gallery cap for the owner and the admin (the free-plan cap of 3
+# is gone). The forms read it through frontend/lib/server-constants.json.
 MAX_GALLERY_IMAGES = 20
+# ADR-044 §7: catalog sources a business may connect (sheet, CSV, a shop),
+# revoked ones not counted. One is primary; more than three is a mistake.
+MAX_CATALOG_CONNECTIONS = 3
+# MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
+# a request-list cap like product groups.
+MAX_TESTIMONIAL_IMAGES = 10
+# MEH-4569: live updates a business shows on its page at once. Expired ones are
+# not counted; the retention purge deletes them 90 days after they expire.
+MAX_LIVE_POSTS = 10
+# MEH-4229: the caps the owner's dashboard, the admin form and registration
+# show for the business description. Tighter than the sanitize ceilings in
+# schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
+# saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
+# Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
+BUSINESS_DESCRIPTION_MAX = 750
+# 80 = what the business card shows before it cuts with «…» (ProducerCard reads
+# the same number), so the owner never writes a line the card hides. Live
+# taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
+BUSINESS_TAGLINE_MAX = 80
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.
@@ -78,10 +104,17 @@ _CAP_DETAIL = {
     "experiences": f"אפשר להוסיף עד {MAX_UPCOMING_EXPERIENCES} חוויות עתידיות. כדי להוסיף חוויה חדשה, צריך קודם למחוק אחת קיימת.",
     "group_buys": f"אפשר להוסיף עד {MAX_OPEN_GROUP_BUYS} קבוצות רכישה פתוחות. כדי להוסיף קבוצה חדשה, צריך קודם לסגור אחת קיימת.",
     "staff": f"אפשר להזמין עד {MAX_STAFF} עובדים. כדי להזמין עובד חדש, צריך קודם להסיר אחד מהצוות.",
+    # MEH-4424: the 13/11 structure («אותו מבנה גם לשאר הסוגים»); listed
+    # for Sapir's word-for-word check with the schema PR (rule 22).
+    "order_destinations": f"אפשר להוסיף עד {MAX_ORDER_DESTINATIONS} יעדים להזמנות. כדי להוסיף יעד חדש, צריך קודם להסיר אחד קיים.",
+    "option_groups": f"אפשר להוסיף עד {MAX_OPTION_GROUPS_PER_BUSINESS} קבוצות תוספות. כדי להוסיף קבוצה חדשה, צריך קודם למחוק אחת קיימת.",
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
+    # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
+    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בעמוד. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
+    "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
 GALLERY_IMAGES_DETAIL = f"אפשר להוסיף עד {MAX_GALLERY_IMAGES} תמונות. כדי להוסיף תמונה חדשה, צריך קודם למחוק אחת קיימת."
@@ -115,9 +148,13 @@ CAPS = {
     "experiences": MAX_UPCOMING_EXPERIENCES,
     "group_buys": MAX_OPEN_GROUP_BUYS,
     "staff": MAX_STAFF,
+    "order_destinations": MAX_ORDER_DESTINATIONS,
     "variants": MAX_VARIANTS_PER_PRODUCT,
+    "option_groups": MAX_OPTION_GROUPS_PER_BUSINESS,
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
+    "catalog_connections": MAX_CATALOG_CONNECTIONS,
+    "posts": MAX_LIVE_POSTS,
 }
 
 
@@ -140,16 +177,26 @@ OWNED_TABLE_CAPS = {
     "events": "events",
     "group_buys": "group_buys",
     "producer_staff": "staff",
+    # MEH-4424: the ones not removed (removed_at IS NULL).
+    "producer_order_destinations": "order_destinations",
+    "product_option_groups": "option_groups",
     # MEH-3933: active ones; a stopped repeat is history, like a closed order.
     "product_order_repeats": "order_repeats",
     # MEH-4038: one row per customer; an empty note deletes it.
     "producer_customer_notes": "customer_notes",
+    # ADR-044: live ones; a revoked connection is history (and is reused when
+    # the same source is connected again).
+    "catalog_connections": "catalog_connections",
+    # MEH-4569: live ones; an expired post is deleted 90 days after expiry by
+    # the daily retention purge (services/retention_purge.py).
+    "producer_posts": "posts",
 }
 
 OWNED_TABLE_EXEMPT = {
     "delivery_areas": "written as the delivery_areas list on ProducerUpdate and as zone cities (services/delivery_zones.py), both capped by MAX_DELIVERY_CITIES",
     "producer_categories": "written only from category_ids, capped at MAX_PRODUCER_CATEGORIES (5, MEH-2925) by _cap_categories_validator",
     "rescue_typical_items": "one row per business (PUT replaces it)",
+    "holiday_hours_reminders": "one row per business: the business id is the primary key (MEH-4568)",
     "producer_offers": "history rows: each save deactivates the old offer and inserts one (producer_me.py ~190), so growth is bounded by the PUT /producers/me rate limit",
     "producer_name_change_requests": "409 while one is pending (producer_name_requests.py)",
     "kashrut_badge_requests": "409 while one is pending per badge (producer_me_review.py)",
@@ -158,22 +205,26 @@ OWNED_TABLE_EXEMPT = {
     "users": "the owner's own account row(s)",
     "producer_order_settings": "one row per business (producer_id is the primary key; PUT replaces it)",
     "producer_order_windows": "written only as the whole-week list on PUT /producers/me/order-windows, capped at PRODUCT_ORDER_MAX_WINDOWS by OrderWindowsIn",
-    "product_orders": "open orders are capped at MAX_OPEN_ORDERS_PER_BUSINESS per business and three per phone (services/product_order_create.py); closed orders are the business's ledger and are not capped",
+    "product_orders": "open orders are capped at MAX_OPEN_ORDERS_PER_BUSINESS per business and three per phone (services/product_order_create.py; custom requests, MEH-4390, count toward the same caps through services/product_order_custom.py); closed orders are the business's ledger and are not capped",
     "producer_reviews": "one review per user per business (upsert in reviews.py ~495), rate-limited",
     "favorites": "one row per user per business (existing-row check in favorites.py ~85), rate-limited",
     "favorite_alerts": "one row per favorite",
     "category_requests": "rate-limited public form, admin-moderated",
     "reports": "rate-limited public form, admin-moderated",
     "delivery_waitlist": "one row per email per business, rate-limited public form",
-    "phone_otp_tokens": "rate-limited OTP send; deleted one day after expiry by the daily retention purge (MEH-3171)",
+    "phone_otp_tokens": "rate-limited OTP send (MEH-4370: the claim code is also capped at 5 per draft a day, services/claim_phone_code.py); deleted one day after expiry by the daily retention purge (MEH-3171)",
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",
     "producer_analytics_daily": "one row per business per day, system-written",
+    "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
+    "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
+    "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
-    "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
+    "social_posts": "system-written (MEH-3325): a row is made only when a consenting business is approved, at most one queued row per business (uq_social_posts_one_queued) and one queued or published post per Israel day (uq_social_posts_one_per_day); no route writes it",
+    "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 
 # Write routes allowed to run without a per-route rate limit, with the reason.

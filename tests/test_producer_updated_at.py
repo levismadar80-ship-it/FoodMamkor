@@ -23,6 +23,9 @@ REUSES: tests/test_verified_email_enforcement.py — the producer-owner
 wiring (make_producer + make_user role=producer + user.producer_id).
 """
 
+from sqlalchemy import update
+
+from app.models.models import Producer
 from conftest import auth_header, make_producer, make_user
 
 
@@ -81,12 +84,9 @@ def test_admin_edit_stamps_updated_at(client, db):
     assert detail.json()["updated_at"] is not None
 
 
-def test_list_endpoint_does_not_expose_updated_at(client, db):
-    """Scope guard: updated_at is detail-page-only — never on ProducerListOut.
-
-    Locks the 'detail-only' contract so a future edit to ProducerListOut
-    (schemas.py) that adds updated_at trips this test.
-    """
+def test_list_endpoint_carries_updated_at(client, db):
+    """MEH-4455: updated_at is on ProducerListOut too (the detail inherits it),
+    because sitemap.js emits it as <lastmod>. Untouched row -> null."""
     make_producer(db, name="חוות ברשימה")  # approved -> appears in the public list
 
     r = client.get("/producers")
@@ -94,4 +94,30 @@ def test_list_endpoint_does_not_expose_updated_at(client, db):
     assert r.status_code == 200
     body = r.json()
     assert isinstance(body, list) and body
-    assert "updated_at" not in body[0]
+    assert "updated_at" in body[0]
+    assert body[0]["updated_at"] is None
+
+
+def test_send_stamps_do_not_move_updated_at(db):
+    """MEH-4455: the weekly-summary and freshness-email claims are bulk
+    UPDATEs, and SQLAlchemy applies onupdate to those too. A send stamp is not
+    a page edit, so each one holds updated_at, or every business would show a
+    fresh <lastmod> (and «עודכן לאחרונה») every week with nothing changed."""
+    from datetime import UTC, datetime
+
+    from app.services import page_freshness, weekly_owner_summary
+
+    producer = make_producer(db, name="חוות חותמת")
+    held = datetime(2026, 1, 1, tzinfo=UTC)
+    db.execute(
+        update(Producer).where(Producer.id == producer.id).values(updated_at=held)
+    )
+    db.commit()
+    now = datetime(2026, 12, 8, 9, 0, tzinfo=UTC)
+
+    for module in (weekly_owner_summary, page_freshness):
+        module._unclaim(db, producer.id, now, None)  # no-op WHERE miss is fine
+        module._claim(db, producer.id, now)
+        module._unclaim(db, producer.id, now, None)
+        db.expire_all()
+        assert db.get(Producer, producer.id).updated_at == held, module.__name__

@@ -23,6 +23,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -58,7 +59,13 @@ export async function generateMetadata({ params }) {
 
 const CARD = "rounded-lg border border-border bg-surface-card p-5 sm:p-6";
 const FREE_ITEMS = ["free_item_page", "free_item_found", "free_item_verified"];
-const FEE_ITEMS = ["fee_item_booking", "fee_item_group", "fee_item_bag", "fee_item_free"];
+const FEE_ITEMS = [
+  "fee_item_booking",
+  "fee_item_group",
+  "fee_item_order", // MEH-4320: a product order handed over is counted
+  "fee_item_bag",
+  "fee_item_free",
+];
 // MEH-3219 (B16): while rescue bags are off (production's default) the price
 // list does not price a tool the business cannot see.
 const BAG_ONLY_ITEMS = ["fee_item_bag"];
@@ -124,18 +131,19 @@ export default async function PricingPage({ params }) {
   const feeItems = FEE_ITEMS.filter((key) => bags || !BAG_ONLY_ITEMS.includes(key));
 
   return (
-    <div className="min-h-screen bg-background text-text" data-testid="pricing-page">
+    <div className="min-h-svh bg-background text-text" data-testid="pricing-page">
       <div className="mx-auto max-w-3xl px-4 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center sm:mb-10">
           <SeedMark size={56} className="mx-auto mb-4" />
           <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <h1 className="mb-5 font-headline-lg text-[clamp(30px,6.5vw,48px)] font-black leading-[1.15] text-primary-dark text-balance">
+          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
           <p className="mt-6">
             <BusinessCtaLink
               href="/register/producer"
+              trackPlacement="join-pricing"
               data-testid="pricing-hero-cta"
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-8 py-3.5 font-medium text-white transition hover:bg-primary-dark"
             >
@@ -158,7 +166,7 @@ export default async function PricingPage({ params }) {
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}
-                  className="rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+                  className="tap-area rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                   data-testid="pricing-tools-link"
                 >
                   {t("tools_link")}
@@ -267,6 +275,7 @@ export default async function PricingPage({ params }) {
         ctaHref="/register/producer"
         ctaLabel={tJoin("cta")}
         ctaTestId="pricing-closing-cta"
+        ctaPlacement="join-pricing-closing"
         contact
       />
     </div>

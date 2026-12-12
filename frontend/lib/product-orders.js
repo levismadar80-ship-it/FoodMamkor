@@ -15,7 +15,7 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory) · MEH-4233 (open and closed lists in one request each)
  */
 
 import api from "@/lib/api";
@@ -25,25 +25,30 @@ import {
   GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse,
   GetOrderMenuProducersProducerIdOrderMenuGetResponse,
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
+  OrderBoardProducersMeProductOrdersBoardGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
-import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
+import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a money field reads «1,250.5»
 
-const TZ = "Asia/Jerusalem";
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { localMobile } from "@/lib/phone";  // MEH-4465
+import { dateTimeFormat } from "@/lib/intl-cache";
+
+const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
 export const PAGE_LIMIT = 50;
 // Fired after any order action, so the tab counter re-reads (use-orders-tab).
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
-// Open orders are read in full, page by page, up to this many pages each.
+// Accepted orders are read in full, page by page, up to this many pages each.
 const MAX_OPEN_PAGES = 10;
-const DONE_STATUSES = ["handed", "declined", "cancelled", "expired", "no_show"];
+/** A day / week / month view pages further than an open status: 5,000 orders (MEH-3962). */
+const RANGE_PAGES = 100;
 const NOT_FOUND = 404;
 
 // The four lists of the tab (approved copy: מחכות לטיפול / מאושרות / היום /
 // הסתיימו). `today` is a time filter over the open statuses, not a status.
 export const LIST_KEYS = /** @type {const} */ (["waiting", "confirmed", "today", "done"]);
-const OPEN_STATUSES = ["pending", "change_proposed", "confirmed", "ready"];
 const GROUP_OF = {
   pending: "waiting",
   change_proposed: "waiting",
@@ -60,7 +65,7 @@ const GROUP_OF = {
 export function israelDay(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+  return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 }
 
 /**
@@ -100,6 +105,28 @@ export function isWeighedUnit(unit) {
 }
 
 /**
+ * MEH-4572 chunk E: what a decline for «אזל המלאי» can mark sold out on the
+ * site — the order's dishes and the add-ons picked on it, each once. A line
+ * whose dish was deleted, and an add-on copied before ids were kept, have no
+ * id and are left out.
+ * @param {{ items?: { product_id?: string | null, name: string, options?: { id?: string | null, group: string, name: string }[] }[] }} order
+ * @returns {{ dishes: { id: string, name: string }[], addOns: { id: string, name: string, group: string }[] }}
+ */
+export function soldOutChoices(order) {
+  /** @type {Map<string, { id: string, name: string }>} */
+  const dishes = new Map();
+  /** @type {Map<string, { id: string, name: string, group: string }>} */
+  const addOns = new Map();
+  for (const line of order.items ?? []) {
+    if (line.product_id && !dishes.has(line.product_id)) dishes.set(line.product_id, { id: line.product_id, name: line.name });
+    for (const o of line.options ?? []) {
+      if (o.id && !addOns.has(o.id)) addOns.set(o.id, { id: o.id, name: o.name, group: o.group });
+    }
+  }
+  return { dishes: [...dishes.values()], addOns: [...addOns.values()] };
+}
+
+/**
  * Why an order's price is not final yet (MEH-3974): "weighed" when an
  * estimated line is sold by weight, "range" when every estimate is a price
  * range on a unit product, null when the price is exact.
@@ -122,7 +149,7 @@ export function toPayAgorot(order) {
 export function hhmm(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("he-IL", {
+  return dateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -146,11 +173,26 @@ export function rangeEnds(startIso, endIso) {
   return { from: `${LRI}${hhmm(startIso)}`, until: `${hhmm(endIso)}${PDI}` };
 }
 
+/**
+ * MEH-4012: when an order is handed over. A day order («השעה בתיאום») gets
+ * its hour when the business confirms it; until then `open` is true and only
+ * the day is known (the slot is the day's span, never shown as an hour).
+ * @param {{ slot_start: string, slot_end: string, time_coordinated?: boolean, handover_start?: string | null, handover_end?: string | null }} order
+ * @returns {{ start: string, end: string, open: boolean }}
+ */
+export function handoverOf(order) {
+  return {
+    start: order.handover_start ?? order.slot_start,
+    end: order.handover_end ?? order.slot_end,
+    open: Boolean(order.time_coordinated && !order.handover_start),
+  };
+}
+
 /** «יום שישי 20.11» — the day of a slot, on the Israel clock. */
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "he-IL", {
+  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);
@@ -161,12 +203,14 @@ export function dayLabel(iso, locale = "he") {
 /**
  * Ordering is set up once it is switched on and has a hand-over window.
  * From then the settings cards start closed and the tab opens on the orders.
- * @param {{ enabled?: boolean, business_id_number?: string | null } | null} settings
+ * @param {{ enabled?: boolean, business_id_number?: string | null, time_mode?: string } | null} settings
  * @param {unknown[]} windows
  */
 export function isSetUp(settings, windows) {
   // MEH-3216: without «מספר עוסק» the business takes no orders, so it is not set up.
-  return Boolean(settings?.enabled && settings?.business_id_number) && windows.length > 0;
+  // MEH-4012: a day-only business («השעה בתיאום») needs no window: buyers
+  // pick a day and she agrees the hour (pickup at her address any day).
+  return Boolean(settings?.enabled && settings?.business_id_number) && (windows.length > 0 || settings?.time_mode === "day");
 }
 
 /**
@@ -177,16 +221,24 @@ export function isSetUp(settings, windows) {
  */
 export function localPhone(digits) {
   const d = String(digits ?? "").replace(/\D/g, "");
-  const m = /^972(5\d)(\d{3})(\d{4})$/.exec(d);
-  return m ? `0${m[1]}-${m[2]}-${m[3]}` : `+${d}`;
+  // MEH-4465: only the international form counts as the market's here (the
+  // API sends E.164 without «+»), so «44…» is never read as a local number.
+  return (d.startsWith(MARKET.phoneCountryCode) && localMobile(d)) || `+${d}`;
 }
 
-/** Shekels typed by the owner → agorot, or null when empty / not a number. */
-export function agorotFromInput(text) {
+/**
+ * Shekels typed by the owner → agorot: null when empty, NaN when not an
+ * amount. The one money-field reader of the dashboard (MEH-3962): «12,50» and
+ * «1,250» read as the pricing calculator reads them, a third decimal or an
+ * amount over `maxShekels` is refused rather than rounded or clipped.
+ * @param {unknown} text @param {number} [maxShekels]
+ */
+export function agorotFromInput(text, maxShekels = Number.POSITIVE_INFINITY) {
   const clean = String(text ?? "").trim();
   if (clean === "") return null;
-  const value = Number(clean);
-  if (!Number.isFinite(value) || value < 0) return Number.NaN;
+  const value = parseCostInput(clean);
+  const decimals = (String(value).split(".")[1] || "").length;
+  if (!Number.isFinite(value) || value < 0 || value > maxShekels || decimals > 2) return Number.NaN;
   return shekelsToAgorot(value);
 }
 
@@ -214,7 +266,12 @@ export async function saveSettings(body) {
 export async function loadWindows() {
   const { data } = await api.get("/producers/me/order-windows");
   const week = GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data);
-  return { windows: week.windows, deliveryPriced: week.delivery_priced, pickupPoints: week.pickup_points ?? [] };
+  return {
+    windows: week.windows,
+    deliveryPriced: week.delivery_priced,
+    pickupPoints: week.pickup_points ?? [],
+    deliveryZones: week.delivery_zones ?? [], // MEH-4233
+  };
 }
 
 /** @param {any[]} windows the whole week */
@@ -223,18 +280,25 @@ export async function saveWindows(windows) {
   return GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data).windows;
 }
 
-/** @param {string} [status] */
 /** @param {Record<string, any>} params */
 async function ordersPage(params) {
   const { data } = await api.get("/producers/me/product-orders", { params });
   return ListBusinessOrdersProducersMeProductOrdersGetResponse.parse(data);
 }
 
-/** Every order of an open status, soonest first, paged under the cap. */
+/** Every order of one status, soonest first, paged under the cap (the day sheet's accepted orders). */
 async function allOf(/** @type {string} */ status) {
+  return allPages({ status });
+}
+
+/**
+ * Every page of one query, under the cap.
+ * @param {Record<string, string | string[]>} query @param {number} [maxPages]
+ */
+async function allPages(query, maxPages = MAX_OPEN_PAGES) {
   const orders = [];
-  for (let page = 0; page < MAX_OPEN_PAGES; page += 1) {
-    const got = await ordersPage({ status, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
+  for (let page = 0; page < maxPages; page += 1) {
+    const got = await ordersPage({ ...query, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
     orders.push(...got.orders);
     if (orders.length >= got.total || got.orders.length === 0) break;
   }
@@ -246,26 +310,26 @@ export async function loadPendingPage() {
   return ordersPage({ status: "pending", limit: PAGE_LIMIT });
 }
 
-/** The latest page of a closed status (the list is soonest-first, so its tail). */
-async function latestOf(/** @type {string} */ status) {
-  const { total } = await ordersPage({ status, limit: 1 });
-  if (total === 0) return [];
-  const got = await ordersPage({ status, limit: PAGE_LIMIT, offset: Math.max(0, total - PAGE_LIMIT) });
-  return got.orders;
+/**
+ * The orders the tab shows: every open one, the latest page of each closed
+ * status, and every owed one (MEH-3962), in one request (MEH-4518, GET
+ * /board). It was ~15 requests, one per status, and a few reloads in a minute
+ * passed the list's 120/minute.
+ */
+export async function loadOrders() {
+  const { data } = await api.get("/producers/me/product-orders/board");
+  return OrderBoardProducersMeProductOrdersBoardGetResponse.parse(data).orders;
 }
 
 /**
- * The orders the tab shows: every open one (pending, change_proposed,
- * confirmed, ready), and the latest page of each closed status. One request
- * per status keeps a busy business's open orders from falling off the page.
+ * Every order whose slot starts between two Israel days, both included — the
+ * day / week / month view (lib/order-calendar.js). Refs MEH-3962.
+ * @param {string} from "YYYY-MM-DD" @param {string} to "YYYY-MM-DD"
  */
-export async function loadOrders() {
-  const [owed, ...lists] = await Promise.all([
-    loadOwedOrders(), // MEH-3962: an owed handed order older than the latest page
-    ...OPEN_STATUSES.map(allOf),
-    ...DONE_STATUSES.map(latestOf),
-  ]);
-  return withOwed(lists.flat(), owed);
+export async function loadOrdersBetween(from, to) {
+  // The server allows 42 days at most, so a month's orders are bounded by
+  // what the business takes; the open board's 500 cap would cut them short.
+  return allPages({ from, to }, RANGE_PAGES);
 }
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */

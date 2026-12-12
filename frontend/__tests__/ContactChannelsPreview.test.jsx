@@ -9,7 +9,13 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
 }));
-vi.mock("@/lib/api", () => ({ default: { put: vi.fn() } }));
+// MEH-3326: the card now also reads the brand-post switch on mount.
+vi.mock("@/lib/api", () => ({
+  default: {
+    put: vi.fn(),
+    get: vi.fn(() => Promise.resolve({ data: { on: false, source: null, at: null, queued_post: false } })),
+  },
+}));
 vi.mock("@/lib/contact-tracking", () => ({
   trackContactClick: vi.fn(),
   trackPrimaryCtaClick: vi.fn(),
@@ -53,7 +59,7 @@ describe("ContactChannelsCard — live preview (MEH-3999)", () => {
   it("adds a circle as soon as a channel is typed, and drops the one that became primary", () => {
     renderCard();
     expect(within(preview()).queryByTestId("contact-channel-email")).toBeNull();
-    fireEvent.change(screen.getByLabelText("dashboard.producer.contact_channels.field_email"), {
+    fireEvent.change(screen.getByLabelText("contact_fields.field_email"), {
       target: { value: "hi@ariel.co.il" },
     });
     expect(within(preview()).getByTestId("contact-channel-email")).toBeInTheDocument();
@@ -79,7 +85,7 @@ describe("ContactChannelsCard — link back to Mehamakor (MEH-3999)", () => {
   it.each(["field_website", "field_external_order"])("%s: a Mehamakor link is named under the field", (label) => {
     renderCard();
     expect(screen.queryByText(WARNING)).toBeNull();
-    fireEvent.change(screen.getByLabelText(`dashboard.producer.contact_channels.${label}`), {
+    fireEvent.change(screen.getByLabelText(`contact_fields.${label}`), {
       target: { value: SELF },
     });
     expect(screen.getByText(WARNING)).toBeInTheDocument();
@@ -87,7 +93,7 @@ describe("ContactChannelsCard — link back to Mehamakor (MEH-3999)", () => {
 
   it("an outside website shows no warning", () => {
     renderCard();
-    fireEvent.change(screen.getByLabelText("dashboard.producer.contact_channels.field_website"), {
+    fireEvent.change(screen.getByLabelText("contact_fields.field_website"), {
       target: { value: "https://ariel-power.co.il" },
     });
     expect(screen.queryByText(WARNING)).toBeNull();

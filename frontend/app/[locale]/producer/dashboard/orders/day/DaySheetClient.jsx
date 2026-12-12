@@ -19,16 +19,19 @@ import { useSearchParams } from "next/navigation";
 import { Printer } from "@phosphor-icons/react";
 
 import BackLink from "@/components/ui/BackLink";
+import SeedMark from "@/components/brand/SeedMark";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonList } from "@/components/Skeleton";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
 import { useRouter } from "@/i18n/navigation";
 import { loadAcceptedOrders } from "@/lib/product-orders";
 import { loadPrepList, prepDayName } from "@/lib/daily-stock-owner";
 import { groupDay, orderDays } from "@/lib/order-day";
 import useIsraelToday from "@/lib/use-israel-today";
+import { hasToolLines } from "@/components/dashboard/orders/PrepToolLines"; // MEH-4462
 
 const ORDERS_PATH = "/producer/dashboard/orders";
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,23 +96,38 @@ export default function DaySheetClient() {
   const today = useIsraelToday();
   const asked = useSearchParams().get("d") ?? "";
   const { orders, prep, failed, prepFailed, retry } = useDayData();
-  const days = orders ? orderDays(orders, today) : [];
+  // MEH-4462: a day with only a group buy or bags is a working day too.
+  const toolDays = (prep ?? []).filter((d) => hasToolLines({ day: d }) && d.day >= today).map((d) => d.day);
+  const days = orders ? [...new Set([...orderDays(orders, today), ...toolDays])].sort() : [];
   const day = isDay(asked) ? asked : (days[0] ?? today);
   const groups = orders ? groupDay(orders, day) : null;
-  const packLines = prep ? (prep.find((d) => d.day === day)?.lines ?? []) : null;
+  const prepDay = prep ? prep.find((d) => d.day === day) : null;
+  const packLines = prep ? (prepDay?.lines ?? []) : null;
+  const withTools = hasToolLines({ day: prepDay });
+  const hasWork = Boolean(groups && (groups.count > 0 || withTools));
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4" data-testid="order-day-page">
+    <div className="max-w-2xl mx-auto px-4 py-6 print:p-0 space-y-4" data-testid="order-day-page">
+      {/* MEH-4299: A4 with a 12mm margin; the brand green prints as shown;
+          the phone-nav padding on body is zeroed (as qr-card, MEH-3557). */}
+      <style>
+        {`@media print { @page { size: A4; margin: 12mm; } body { padding-bottom: 0 !important; min-height: 0 !important; } [data-testid="order-day-page"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`}
+      </style>
       <div className="print:hidden">
         <BackLink href={ORDERS_PATH} label={t("day.back")} />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* MEH-4299: paper only — the mark and the domain at the head of the sheet. */}
+      <p className="hidden print:flex items-center gap-2 text-sm text-fg-muted" dir="ltr" data-testid="order-day-brand">
+        <SeedMark size={24} />
+        <span>{MARKET.siteDomain}</span>
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:border-b-2 print:border-primary print:pb-3">
         <div>
-          <Heading level={1} variant="sans" className="font-bold text-2xl text-text">
+          <Heading level={1} variant="sans" className="font-bold text-2xl print:text-3xl !text-primary">
             {t("day.title", { day: prepDayName(day, locale, t) })}
           </Heading>
           {groups && groups.count > 0 && <p className="text-sm text-fg-muted" data-testid="order-day-count">{t("day.count", { count: groups.count })}</p>}
         </div>
-        {groups && groups.count > 0 && (
+        {hasWork && (
           <Button variant="outlined" size="sm" className="print:hidden" onClick={() => window.print()} data-testid="order-day-print">
             <Printer size={18} aria-hidden="true" />
             {t("day.print")}
@@ -124,8 +142,8 @@ export default function DaySheetClient() {
           <Button type="button" variant="outlined" size="sm" onClick={retry}>{t("retry")}</Button>
         </div>
       )}
-      {groups && groups.count === 0 && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
-      {groups && groups.count > 0 && <OrderDaySheet groups={groups} packLines={packLines} packFailed={prepFailed} />}
+      {groups && !hasWork && <p className="text-fg-muted" data-testid="order-day-empty">{t("day.empty")}</p>}
+      {hasWork && groups && <OrderDaySheet groups={groups} packLines={packLines} packFailed={prepFailed} packTools={prepDay} />}
     </div>
   );
 }

@@ -17,13 +17,14 @@
  *           the home page, and the page was never handed over.
  */
 import { readClaimToken, stashClaimToken } from "@/lib/claim-token";
+import SHARED from "@/lib/server-constants.json";
 
 // Same shape as backend services/share_links.py _CODE_RE.
-const CLAIM_CODE = /^[A-Za-z0-9]{12}$/;
+const CLAIM_CODE = new RegExp(`^[A-Za-z0-9]{${SHARED.claim_code_length}}$`);
 const CLAIM_PATH = /^\/(?:en\/)?claim(?:[?#]|$)/;
 
 /** @param {unknown} value @returns {value is string} */
-function isClaimCode(value) {
+export function isClaimCode(value) {
   return typeof value === "string" && CLAIM_CODE.test(value);
 }
 

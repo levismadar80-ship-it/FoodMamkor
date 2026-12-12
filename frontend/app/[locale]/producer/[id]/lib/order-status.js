@@ -6,7 +6,7 @@
  *           formats the Israel-local day/time the copy interpolates.
  * Does NOT: derive the order window itself (that is lib/order-window-status.js) and
  *           does not render — ProducerHeader.jsx owns the markup.
- * Related:  components/ProducerHeader.jsx (sole consumer),
+ * Related:  components/ProducerHeader.jsx, components/ProducerCard.jsx (status + label),
  *           lib/producer-format.js (sibling pure helper for this page).
  * History:  MEH-1546 — extracted from ProducerHeader so the mapper is unit
  *           testable: importing the component pulls next-intl → next/navigation
@@ -14,10 +14,12 @@
  *           MEH-2383 — `israelTime` / `israelDayKey` derive from
  *           lib/order-window-status.js `israelNowParts` instead of carrying a second
  *           private Asia/Jerusalem formatter (israel-clock-guard.sh).
+ *           MEH-3961 — `takesSiteOrders`: the pre-order branch.
  */
 
 import { DAY_KEYS } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
+import { humanTime } from "@/lib/time-format";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -45,8 +47,13 @@ export function israelDayKey(date) {
 /**
  * Resolve the single status element. First match wins (MEH-1546):
  *   1 vacation            → gold-deep, copy unchanged
+ *   1b opening soon       → gold-deep, «נפתח ב־{date}» (MEH-4571): the business
+ *                           has not opened, so its order hours say nothing yet.
+ *                           `openingDate` is the formatted date, or null.
  *   (2 full/full_this_week → muted — REMOVED, MEH-2759: pause-only states)
  *   3 order window closed → muted, "orders closed now · reopening {day} at {time}"
+ *     3a …and the business takes orders on the site → muted, "pre-order ·
+ *        taking orders again {day} at {time}" (MEH-3961)
  *   4 order window open   → primary, "open for orders · until {time}"
  *   5 no order window     → null: NOTHING renders (MEH-4052, Sapir 30/11). The
  *                           always-open default «מקבל הזמנות» told the customer
@@ -60,19 +67,22 @@ export function israelDayKey(date) {
  * assert both "open for orders" and "orders closed now" on the same page at
  * 16:00.
  *
- * `orderStatus` is null on the server pass and until mount, so SSR always
- * resolves to branch 5 (or vacation) — no hydration mismatch on a time-derived
- * value (MEH-1531 precedent). ProducerHeader reserves the line's height before
- * mount when the business has a window (`hasOrderWindow`), so it does not
- * shift the page when it appears.
+ * `orderStatus` is computed from useNow (lib/use-israel-today.js): the page's
+ * render moment on the server and while hydrating, the visitor's clock after.
+ * Both renders agree, so there is no hydration mismatch on a time-derived
+ * value (MEH-1531), and the line is in the server HTML (MEH-4452 follow-up;
+ * the reserved slot that waited for mount is gone).
  *
  * `closing_soon` is deliberately NOT a visual state: the helper still returns
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff
  * honestly — no urgency styling, no countdown.
  */
-export function resolveHeaderStatus({ isVacation, orderStatus }) {
+export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders = false, openingDate = null }) {
   if (isVacation) {
     return { branch: "vacation", tone: "text-gold-deep", testid: "status-vacation" };
+  }
+  if (openingDate) {
+    return { branch: "opening_soon", tone: "text-gold-deep", testid: "status-opening-soon", openingDate };
   }
   if (orderStatus?.state === "closed") {
     // A window object whose every day is unusable (close <= open on all of
@@ -82,6 +92,22 @@ export function resolveHeaderStatus({ isVacation, orderStatus }) {
     // format null as the epoch (rendering a bogus Thursday 02:00). With no
     // reopening time to state, degrade to the plain closed copy rather than
     // inventing one.
+    // MEH-3961: a business that takes orders on the site still takes them
+    // while its order hours are closed — the order form builds its slots from
+    // the delivery windows, not from `order_window` (MEH-3792 keeps the two
+    // apart on purpose). «ההזמנות סגורות עכשיו» beside an open «להזמנה»
+    // button was a contradiction; Wolt shows «הזמנה מראש» in that state.
+    // Muted like the closed branch: the order hours ARE closed.
+    if (takesSiteOrders) {
+      return orderStatus.nextChange
+        ? {
+            branch: "preorder",
+            tone: "text-muted",
+            testid: "status-preorder",
+            nextChange: orderStatus.nextChange,
+          }
+        : { branch: "preorder_no_time", tone: "text-muted", testid: "status-preorder" };
+    }
     if (!orderStatus.nextChange) {
       return { branch: "closed", tone: "text-muted", testid: "status-closed" };
     }
@@ -101,6 +127,55 @@ export function resolveHeaderStatus({ isVacation, orderStatus }) {
     };
   }
   return null;
+}
+
+/**
+ * The copy of every non-vacation branch, so the business page header and the
+ * business card say the same words (09/12, Sapir's decision card: a card with
+ * order hours always shows a line, open or closed). Vacation stays with the
+ * header, which owns the vacation date; this returns null for it.
+ * `t` is a next-intl translator.
+ */
+export function orderStatusLabel(status, t, { compact = false } = {}) {
+  if (!status) return null;
+  const withDay = (key, fallbackKey) => {
+    const dayKey = israelDayKey(status.nextChange);
+    return dayKey
+      ? t(key, {
+          day: t(`opening_hours.weekdays.${dayKey}`),
+          time: humanTime(israelTime(status.nextChange)),
+        })
+      : t(fallbackKey);
+  };
+  switch (status.branch) {
+    case "opening_soon": // MEH-4571
+      return t("producer.detail.header.status.opening_soon", { date: status.openingDate });
+    case "closed":
+      return t("producer.detail.header.status.closed");
+    // The mapper guarantees nextChange is a Date on these two. The dayKey
+    // fallback covers an ICU abbreviation we don't recognise: better the plain
+    // copy than `weekdays.undefined`.
+    // `compact` (the business card, 10/12): same branch, shorter words. In a
+    // 2-column grid at 390 the full strings took 3 lines; Google Maps and
+    // Wolt list items say «opens Fri 6:30» / «pre-order» and leave the rest
+    // to the page. The header keeps the full sentence.
+    case "orders_closed":
+      return compact
+        ? withDay("producer.detail.header.status.orders_closed_short", "producer.detail.header.status.closed")
+        : withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
+    case "preorder":
+      return compact
+        ? t("producer.detail.header.status.preorder_no_time")
+        : withDay("producer.detail.header.status.preorder", "producer.detail.header.status.preorder_no_time");
+    case "preorder_no_time":
+      return t("producer.detail.header.status.preorder_no_time");
+    case "orders_open":
+      return t("producer.detail.header.status.orders_open", {
+        time: humanTime(israelTime(status.nextChange)),
+      });
+    default:
+      return null;
+  }
 }
 
 /**

@@ -46,20 +46,34 @@ def test_initialize_echoes_a_supported_version_and_names_the_server(client):
     result = resp.json()["result"]
     assert result["protocolVersion"] == "2025-06-18"
     assert result["serverInfo"]["name"] == "mehamakor"
-    assert result["capabilities"] == {"tools": {"listChanged": False}}
+    # MEH-2109 phase 2: resources serve the MCP Apps view (mcp_apps.py).
+    assert result["capabilities"] == {
+        "tools": {"listChanged": False},
+        "resources": {"listChanged": False, "subscribe": False},
+    }
 
 
 def test_initialize_with_an_unknown_version_answers_the_newest(client):
-    reply = _rpc(client, "initialize", {"protocolVersion": "1999-01-01"})
+    params = {**INIT["params"], "protocolVersion": "1999-01-01"}
+    reply = _rpc(client, "initialize", params)
     assert reply["result"]["protocolVersion"] == "2025-11-25"
 
 
-def test_tools_list_names_exactly_the_three_read_only_tools(client):
+def test_tools_list_names_exactly_the_read_only_tools(client):
     tools = _rpc(client, "tools/list")["result"]["tools"]
     assert sorted(t["name"] for t in tools) == [
         "get_business",
+        # MEH-2109 (04/12): order menu and quote, tests/test_meh2109_mcp_orders.py
+        "get_order_menu",
         "list_categories",
+        "quote_order",
         "search_businesses",
+        # MEH-2109 (03/12): the activity tools, tests/test_meh2109_mcp_activities.py
+        "search_events",
+        "search_experiences",
+        "search_group_buys",
+        "search_recipes",
+        "search_rescue_bags",
     ]
     assert all(t["annotations"]["readOnlyHint"] is True for t in tools)
 
@@ -136,12 +150,17 @@ def test_search_rejects_a_weekday_outside_the_hebrew_list(client):
     assert "ראשון" in bad["content"][0]["text"]
 
 
-def test_search_caps_the_limit_at_twenty(client, db):
+def test_search_returns_at_most_twenty_and_refuses_more(client, db):
+    # Core hardening (04/12): the schema's maximum is checked before the
+    # handler, so 500 is a tool error the model corrects, not a silent clamp.
     for i in range(22):
         make_producer(db, name=f"עסק {i}")
-    found = _call(client, "search_businesses", {"limit": 500})["structuredContent"]
+    found = _call(client, "search_businesses", {"limit": 20})["structuredContent"]
     assert found["total"] == 22
     assert found["returned"] == 20
+    too_many = _call(client, "search_businesses", {"limit": 500})
+    assert too_many["isError"] is True
+    assert "limit" in too_many["content"][0]["text"]
 
 
 def test_get_business_returns_products_and_contact(client, db):
@@ -208,7 +227,8 @@ def test_malformed_json_is_a_parse_error(client):
 
 
 def test_unknown_method_and_unknown_tool_are_json_rpc_errors(client):
-    assert _rpc(client, "resources/list")["error"]["code"] == -32601
+    # resources/* answer since the MCP Apps view (MEH-2109); prompts do not.
+    assert _rpc(client, "prompts/list")["error"]["code"] == -32601
     assert (
         _rpc(client, "tools/call", {"name": "delete_everything"})["error"]["code"]
         == -32602
@@ -224,28 +244,49 @@ def test_non_object_body_and_non_object_arguments_are_refused(client):
     resp = client.post(
         "/mcp", content=b"null", headers={"content-type": "application/json"}
     )
+    # The SDK answers a body that is no JSON-RPC message with 400 and an
+    # error object (it names it invalid params, -32602).
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32602
     reply = _rpc(client, "tools/call", {"name": "list_categories", "arguments": [1]})
     assert reply["error"]["code"] == -32602
 
 
-def test_an_oversized_body_is_a_parse_error_not_a_crash(client):
-    big = (
-        b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"'
-        + b"a" * 70_000
-        + b'"}}'
-    )
+BIG = (
+    b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":"' + b"a" * 70_000 + b'"}}'
+)
+
+
+def test_an_oversized_body_is_413_not_a_crash(client):
     resp = client.post(
-        "/mcp", content=big, headers={"content-type": "application/json"}
+        "/mcp", content=BIG, headers={"content-type": "application/json"}
     )
-    assert resp.status_code in (400, 413)
+    assert resp.status_code == 413
+
+
+def test_an_oversized_chunked_body_is_413_too(client):
+    # No Content-Length: the cap counts the streamed chunks.
+    def chunks():
+        for start in range(0, len(BIG), 8192):
+            yield BIG[start : start + 8192]
+
+    resp = client.post(
+        "/mcp", content=chunks(), headers={"content-type": "application/json"}
+    )
+    assert resp.status_code == 413
+
+
+def test_initialize_can_negotiate_the_oldest_version_the_sdk_speaks(client):
+    params = {**INIT["params"], "protocolVersion": "2024-11-05"}
+    assert (
+        _rpc(client, "initialize", params)["result"]["protocolVersion"] == "2024-11-05"
+    )
 
 
 def test_a_batch_is_refused(client):
     resp = client.post("/mcp", json=[INIT])
     assert resp.status_code == 400
-    assert resp.json()["error"]["code"] == -32600
+    assert resp.json()["error"]["code"] == -32602
 
 
 def test_get_answers_405_with_allow_post(client):

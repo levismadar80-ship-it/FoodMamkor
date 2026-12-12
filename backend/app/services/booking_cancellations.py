@@ -65,6 +65,7 @@ from app.services.product_order_actions import (  # MEH-3768
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.social_post_queue import cancel_queued  # MEH-3327
 
 
 def _date_text(d: date | None) -> str:
@@ -79,9 +80,11 @@ def _event_place(event: Event) -> str:
     return address_line(event.location, event.city)  # type: ignore[arg-type]
 
 
-def _experience_place(ex: Experience) -> str:
-    # A home address is private (MEH-1417) — the city only.
-    if ex.location_type == "public" and ex.address:
+def experience_place(ex: Experience, registered: bool = False) -> str:
+    """A home address is private (MEH-1417): the page and a waitlisted visitor
+    get the city only. A registered visitor has to know where to come, so her
+    emails carry the full address (Sapir 06/12, MEH-4361)."""
+    if ex.address and (ex.location_type == "public" or registered):
         return address_line(ex.address, ex.city)  # type: ignore[arg-type]
     return ex.city or ""  # type: ignore[return-value]
 
@@ -95,7 +98,12 @@ def _experience_host_name(ex: Experience) -> str:
 def _message(
     reg: Registration, item: Event | Experience, host_name: str
 ) -> RegistrantEmail:
-    place = _event_place(item) if isinstance(item, Event) else _experience_place(item)
+    place = (
+        _event_place(item)
+        if isinstance(item, Event)
+        # bool(): mypy reads the comparison as a SQL expression; at runtime it is a str.
+        else experience_place(item, registered=bool(reg.status == "registered"))
+    )
     past_first = _is_recurring(item) and not _is_upcoming(item)
     day, at = item.event_date, item.event_time
     if reg.session_date is not None:  # MEH-3441: the date she booked
@@ -109,7 +117,13 @@ def _message(
         place=place,
         host_name=host_name,
         cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",
+        item_url=f"{settings.frontend_url}/{_kind_path(item)}/{item.id}",
     )
+
+
+def _kind_path(item: Event | Experience) -> str:
+    """MEH-4357: the item's public page, for the reminder's «לפרטים» button."""
+    return "events" if isinstance(item, Event) else "experiences"
 
 
 # MEH-3314: a waitlisted visitor is told the item is off too.
@@ -403,7 +417,7 @@ def send_owner_delisted(  # noqa: PLR0913 — one flag per line of the email (ME
     lines = [first]
     if cancelled_any:
         lines.append(
-            "שריונים לסלי הצלה, הרשמות לאירועים וקבוצות רכישה פתוחות בוטלו, "
+            "שריונים לסלי הפתעה, הרשמות לאירועים וקבוצות רכישה פתוחות בוטלו, "
             "והלקוחות קיבלו על כך מייל."
         )
     # MEH-3768 (copy: Sapir let Claude choose, 24/11).
@@ -453,6 +467,9 @@ def delist_business(
     mailed; with ``owner_notice`` "hidden" or "deleted" the owner is mailed
     too. Before any unlink or delete — it reads User.producer_id."""
     owners = owner_emails(db, producer) if owner_notice else []
+    # MEH-3327: a post that has not gone out yet does not introduce a business
+    # that is no longer on the site.
+    cancel_queued(db, producer.id)
     count = cancel_live_group_buys(db, producer, background_tasks)
     count += cancel_business_bookings(db, producer, background_tasks)
     orders, kept = release_unaccepted_orders(db, producer.id)  # MEH-3768

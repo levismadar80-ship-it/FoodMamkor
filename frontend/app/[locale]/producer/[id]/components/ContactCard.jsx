@@ -1,9 +1,11 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
+  CalendarCheck,
+  DotsThree,
   EnvelopeSimple,
   FacebookLogo,
   Globe,
@@ -17,6 +19,7 @@ import {
 
 import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 import { contactHref, duplicatesPrimary, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
@@ -150,6 +153,8 @@ const CHANNELS = [
   },
   { key: "facebook", Icon: FacebookLogo, href: (p) => contactHref("facebook", p) },
   { key: "external_order", Icon: Receipt, href: (p) => contactHref("external_order", p) },
+  // MEH-4564: the table-booking link.
+  { key: "reservation", Icon: CalendarCheck, href: (p) => contactHref("reservation", p) },
   // MEH-2626: the business's own WhatsApp link (group or channel).
   // MEH-3585: no longer a «עדכונים» bell — the page's one bell is Mehamakor's
   // own updates toggle (ProducerUpdatesButton, MEH-2526), and two bells with
@@ -201,6 +206,9 @@ const linkAttrs = (key) =>
 // bordered «שאלה אחרת?» pill read as one more question (Sapir 06/11). The row
 // is now a plain info line — icon + value — under the same hairline the
 // circle grid already has, so a sole channel reads as a contact DETAIL.
+// One row of the four-column grid. More channels than this → three + «עוד».
+const CHANNEL_ROW_MAX = 4;
+
 const ROW_ANATOMY = "flex w-full min-w-0 items-center gap-2 min-h-touch text-sm rounded-md";
 
 /** MEH-2775: a value in Latin script runs LTR so "@handle" keeps its "@" first. */
@@ -244,6 +252,23 @@ export default function ContactCard({ producer, isVacation }) {
   // circle would re-create the very orphan MEH-1551 closed.
   const single = channels.length === 1;
 
+  // Design pass 09/12 (Sapir chose it): eight circles in two rows read as a
+  // generic icon grid. Past one full row, the card shows the first three
+  // (CHANNELS order: WhatsApp, call, Instagram…) and a fourth «עוד» circle
+  // that opens the rest in place. Up to four channels: all shown, no «עוד».
+  const [showAllChannels, setShowAllChannels] = useState(false);
+  const collapsed = !single && channels.length > CHANNEL_ROW_MAX && !showAllChannels;
+  const shownChannels = collapsed ? channels.slice(0, CHANNEL_ROW_MAX - 1) : channels;
+  // «עוד» leaves the DOM once pressed; keyboard focus moves to the first
+  // channel it revealed instead of dropping to <body>.
+  const gridRef = useRef(null);
+  const focusRevealed = useRef(false);
+  useEffect(() => {
+    if (!showAllChannels || !focusRevealed.current) return;
+    focusRevealed.current = false;
+    gridRef.current?.querySelectorAll("a")[CHANNEL_ROW_MAX - 1]?.focus();
+  }, [showAllChannels]);
+
   // `|| revealed` is defensive only: since MEH-2775 a SOLE phone never reveals
   // (its number is already on the row), so a reveal always leaves ≥1 survivor.
   const showChannelRow = channels.length > 0 || revealed;
@@ -255,8 +280,10 @@ export default function ContactCard({ producer, isVacation }) {
   // no WhatsApp app switch and no dialler; out of the tab order; announced as
   // disabled. Sapir's ruling, 11/11.
   const isPreview = usePreviewMode();
-  const linkTarget = (value) =>
-    isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : { href: value };
+  // `href` is written on each <a> (not spread) so the anchor stays a real,
+  // keyboard-operable link to the linter as well as to the browser.
+  const linkHref = (value) => (isPreview ? undefined : value);
+  const previewInert = isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {};
 
   const onChannelClick = (e, { key }) => {
     if (isPreview) {
@@ -346,6 +373,7 @@ export default function ContactCard({ producer, isVacation }) {
             Seven bare circles in two rows gave no hint which was which. */}
         {showChannelRow && (
           <div
+            ref={gridRef}
             className={
               // MEH-3460 (Sapir 20/11, option ב): no hairline. It separated the
               // button from the questions block; with the questions gone from
@@ -357,7 +385,7 @@ export default function ContactCard({ producer, isVacation }) {
             // MEH-3191: no list roles — a listitem role on an <a> replaces the
             // link role (axe aria-allowed-role), so a screen reader lost "link".
           >
-            {channels.map((channel) => {
+            {shownChannels.map((channel) => {
               const { key, href } = channel;
               // MEH-3585: a channel may name and draw itself from its value.
               const Icon = channel.iconFor?.(producer) ?? channel.Icon;
@@ -371,7 +399,8 @@ export default function ContactCard({ producer, isVacation }) {
                 return (
                   <a
                     key={key}
-                    {...linkTarget(href(producer, t))}
+                    href={linkHref(href(producer, t))}
+                    {...previewInert}
                     {...linkAttrs(key)}
                     data-testid="contact-single-row"
                     // MEH-2775: a bare value ("0501234567") says nothing to a
@@ -405,7 +434,8 @@ export default function ContactCard({ producer, isVacation }) {
               return (
                 <a
                   key={key}
-                  {...linkTarget(href(producer, t))}
+                  href={linkHref(href(producer, t))}
+                  {...previewInert}
                   {...linkAttrs(key)}
                   // MEH-1583: stable locator for the VRT reveal shot — the
                   // circle's only other handle is its Hebrew aria-label, and
@@ -425,6 +455,24 @@ export default function ContactCard({ producer, isVacation }) {
               );
             })}
 
+            {collapsed && (
+              <Pressable
+                onClick={() => {
+                  focusRevealed.current = true;
+                  setShowAllChannels(true);
+                }}
+                aria-expanded="false"
+                aria-label={t("producer.detail.contact_card.more_aria")}
+                data-testid="contact-channels-more"
+                className="group flex flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="flex items-center justify-center w-11 h-11 rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
+                  <DotsThree size={18} weight="bold" aria-hidden="true" />
+                </span>
+                {t("producer.detail.contact_card.more")}
+              </Pressable>
+            )}
+
             {/* MEH-1583: the revealed number is the LAST child of the same
                 container and wears ROW_ANATOMY, so it reads as one more row
                 rather than a pill wedged between circles. w-full + the
@@ -435,7 +483,8 @@ export default function ContactCard({ producer, isVacation }) {
                 tel: link so a desktop softphone / click-to-call can act on it. */}
             {revealed && (
               <a
-                {...linkTarget(contactHref("phone", producer))}
+                href={linkHref(contactHref("phone", producer))}
+                {...previewInert}
                 data-testid="revealed-phone"
                 className={`${ROW_ANATOMY} ${single ? "" : "col-span-4"} text-primary-dark focus-visible:ring-2 focus-visible:ring-primary`}
               >

@@ -53,6 +53,9 @@ function mappedIds() {
  * manufacture honestly (demand_cities, drop_point_hosts, completeness).
  */
 const NO_VISUAL = new Set([
+  // MEH-4271: the demo business has no approved praise screenshot to shoot,
+  // and an invented customer message would be a fabricated testimonial.
+  "testimonial_screenshots",
   "draft_claim",
   "ai_writer",
   "guides",
@@ -68,6 +71,9 @@ const NO_VISUAL = new Set([
   "demand_cities",
   "drop_point_hosts",
   "completeness",
+  // MEH-4569: the demo business has written no update yet; a shot follows
+  // once one is on its page.
+  "posts",
   // MEH-3216: the demo business on /join has no order bar yet; a shot follows
   // once a real business turns ordering on.
   "product_orders",
@@ -82,6 +88,9 @@ const NO_VISUAL = new Set([
   // MEH-3703: an owner-only settings page; the /join demo already pictures
   // the bag it publishes (rescue_bags).
   "rescue_schedule",
+  // MEH-339: the demo business has no video; a shot follows once a real
+  // business's approved video can be pictured.
+  "video",
 ]);
 
 describe("the shot list against the tool registry", () => {

@@ -32,11 +32,11 @@ import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
 
-// Names taken from CATEGORY_CHIPS' `matches` (lib/map-chips.js).
+// Rows as the API sends them: chips match by slug (MEH-4467, lib/map-chips.js).
 const DB_CATEGORIES = [
-  { id: 3, name: "בשר" },
-  { id: 7, name: "חלב וגבינות" },
-  { id: 9, name: "לחמים ואפייה" },
+  { id: 3, name: "בשר", slug: "meat" },
+  { id: 7, name: "חלב וגבינות", slug: "dairy" },
+  { id: 9, name: "לחמים ואפייה", slug: "bread" },
 ];
 
 const roundTrip = (state) =>
@@ -316,17 +316,17 @@ describe("/map — category + city from the URL (feed + filters together)", () =
   const last = () => producers.at(-1).params;
 
   it("first filtered fetch carries the city; the catalog load wins even when the earlier load answers last", async () => {
-    window.history.replaceState(null, "", "/map?on_site=1&city=חיפה&category_group=dairy");
+    window.history.replaceState(null, "", "/map?site_orders=1&city=חיפה&category_group=dairy");
     const { result } = renderHook(() => useMapPage());
     // Snapshot answers before /categories: the chained filtered load follows.
     await act(async () => producers[0].d.resolve({ data: [{ id: "all", name: "a" }] }));
     expect(producers[0].params).toEqual({});
-    expect(producers[1].params).toEqual({ on_site: true, near_city: "חיפה" });
+    expect(producers[1].params).toEqual({ site_orders: true, near_city: "חיפה" });
 
     // /categories answers → the category load is issued as the newest call.
     await act(async () => categories.resolve({ data: DB_CATEGORIES }));
     expect(producers).toHaveLength(3);
-    expect(producers[2].params).toEqual({ on_site: true, near_city: "חיפה", category: [7] });
+    expect(producers[2].params).toEqual({ site_orders: true, near_city: "חיפה", category: [7] });
 
     await act(async () => producers[2].d.resolve({ data: [{ id: "dairy-haifa", name: "d" }] }));
     // The city-only load answers LAST — it must not overwrite the category one.
@@ -337,13 +337,13 @@ describe("/map — category + city from the URL (feed + filters together)", () =
   });
 
   it("when /categories answers before the snapshot, the snapshot's chained load is skipped", async () => {
-    // on_site=1 gives the snapshot a chained filtered load to skip.
-    window.history.replaceState(null, "", "/map?on_site=1&category_group=dairy");
+    // site_orders=1 gives the snapshot a chained filtered load to skip.
+    window.history.replaceState(null, "", "/map?site_orders=1&category_group=dairy");
     const { result } = renderHook(() => useMapPage());
     await act(async () => categories.resolve({ data: DB_CATEGORIES }));
-    expect(producers[1].params).toEqual({ on_site: true, category: [7] });
+    expect(producers[1].params).toEqual({ site_orders: true, category: [7] });
     await act(async () => producers[0].d.resolve({ data: [{ id: "all", name: "a" }] }));
-    expect(producers).toHaveLength(2); // no chained { on_site: true } load
+    expect(producers).toHaveLength(2); // no chained { site_orders: true } load
     expect(ids(result)).toEqual([]);
     expect(result.current.feed.catalogSnapshot.map((p) => p.id)).toEqual(["all"]);
     await act(async () => producers[1].d.resolve({ data: [{ id: "dairy", name: "d" }] }));

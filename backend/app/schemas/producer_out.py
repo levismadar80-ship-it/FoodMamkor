@@ -9,16 +9,19 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import date, datetime
-from typing import Any, Literal, Self
+from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
     ModelWrapValidatorHandler,
     BaseModel,
     EmailStr,
+    Field,
     field_validator,
     model_validator,
 )
+from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today
+from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -31,6 +34,8 @@ from app.schemas.catalog import (
 from app.schemas.registration import ProducerOwnerSummary
 from app.schemas.producer import normalize_google_place_id
 from app.schemas.rescue import RescueTodayOut
+from app.schemas.producer_video import VideoOut
+from app.schemas.producer_posts import ProducerPostOut  # MEH-4569
 
 
 class KashrutCertRef(BaseModel):
@@ -169,6 +174,8 @@ class ProducerListOut(BaseModel):
     availability_state: str = "accepting_orders"
     # MEH-155: optional vacation end date — auto-cleared when past.
     vacation_until: date | None = None
+    # MEH-4571: «נפתח בקרוב» until this Israel day (the frontend compares).
+    opening_date: date | None = None
     # MEH-2697: when the owner last confirmed her availability (tz-aware UTC);
     # None = never, and then nothing is shown.
     availability_confirmed_at: datetime | None = None
@@ -188,6 +195,8 @@ class ProducerListOut(BaseModel):
     # field exists to prevent. Defaults to None; every existing response is
     # byte-identical for a producer with no overrides.
     special_hours: dict[str, Any] | None = None
+    # MEH-4563: «שעות נוספות»; the list card reads it for «המקרר פתוח עכשיו».
+    extra_hours: list[dict[str, Any]] | None = None
     # MEH-17: flexible contact methods.
     primary_contact_method: str = "whatsapp"
     contact_email: str | None = None
@@ -198,6 +207,13 @@ class ProducerListOut(BaseModel):
     # columns. `days_since_created` is derived from created_at; counts
     # come from the already-joinloaded relationships.
     days_since_created: int | None = None
+    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
+    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
+    # column without backfill). Stamped by the model-level onupdate=func.now()
+    # on every owner/admin edit. Read-only exposure — never accepted as input.
+    # On the LIST contract since the indexing fix: sitemap.js emits it as
+    # <lastmod>, which Bing uses to decide what to recrawl.
+    updated_at: datetime | None = None
     products_count: int = 0
     delivery_count: int = 0
     avg_rating: float = 0
@@ -218,6 +234,19 @@ class ProducerListOut(BaseModel):
     kashrut_badges: list[str] = []
     kashrut_verified_at: datetime | None = None
     kashrut_expires_at: datetime | None = None
+    # MEH-4372 / MEH-4379: «חלבי · בשרי · פרווה», the owner's own declaration.
+    # Public outputs carry it only beside verified, unexpired kashrut
+    # (_gate_kashrut_dairy below), the same rule as ?kashrut_dairy=; the
+    # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
+    kashrut_dairy: str | None = None
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4476: «בלי תעודת כשרות». The owner's date is read in (never sent:
+    # exclude) and only the derived yes/no goes out, for the filter's chip
+    # count and the owner's switch. Never a tag on the page (Sapir 08/12).
+    kashrut_none_declared_at: datetime | None = Field(default=None, exclude=True)
+    no_kashrut_certificate: bool = False
+    # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
+    cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw
@@ -239,6 +268,9 @@ class ProducerListOut(BaseModel):
     # MEH-3977: «נמכר דרך חנויות אחרות» — the page line (PartnerStoresLine)
     # and the card's «נמכר בחנויות» tag. On the list so the card can read it.
     partner_stores: list[str] = []
+    # MEH-4423 (T9): sells at a market stand (its stands are `locations` rows
+    # of kind market_stand). Read by the submit-gate mirror and DeliveryCard.
+    sells_at_markets: bool = False
     # MEH-902: serialize the rich delivery relation so MapProducerCard's
     # "delivers to your city" pill can render — it needs per-row `city` +
     # `delivery_day`, which the flat `delivery_cities` above doesn't carry.
@@ -341,8 +373,42 @@ class ProducerListOut(BaseModel):
             # (MEH-2272 removed the field from this schema altogether).
             and self.availability_state == "on_vacation"
         ):
+            # MEH-2697 decision 3: before the state is rewritten below.
+            # Local import: availability_validation imports app.schemas.schemas,
+            # which imports this module, so a top-level import is a cycle.
+            from app.services.availability_validation import confirmation_still_holds
+
+            self.availability_confirmed_at = confirmation_still_holds(
+                self.availability_confirmed_at,
+                self.availability_state,
+                self.vacation_until,
+            )
             self.availability_state = "accepting_orders"
             self.vacation_until = None
+        return self
+
+    @model_validator(mode="after")
+    def _derive_no_kashrut_certificate(self) -> Self:
+        # MEH-4476: same rule as ?no_kashrut_certificate (kashrut_status.py).
+        status = kashrut_status(
+            self.kashrut_none_declared_at,
+            self.kashrut_verified_at,
+            self.kashrut_expires_at,
+        )
+        self.no_kashrut_certificate = status == "no_certificate"
+        return self
+
+    @model_validator(mode="after")
+    def _gate_kashrut_dairy(self) -> Self:
+        # MEH-4379 (חוק איסור הונאה בכשרות, MEH-986): a dairy / meat / parve
+        # mark next to no verified kashrut would read as a kashrut claim. Same
+        # predicate as producer_listing._kosher_condition(True): verified, and
+        # no expiry or an expiry still ahead (naive UTC, like the columns).
+        if self._KASHRUT_DAIRY_RAW:
+            return self
+        # MEH-4476: the one Python copy of the rule (kashrut_status.py).
+        if not kashrut_current(self.kashrut_verified_at, self.kashrut_expires_at):
+            self.kashrut_dairy = None
         return self
 
     @model_validator(mode="wrap")
@@ -396,6 +462,15 @@ class ProducerListOut(BaseModel):
             model.verification_tier = None
         return model
 
+    # MEH-4475: «פתוח בשבת» — derived, never stored (services/open_saturday.py,
+    # the same three sources as ?open_saturday). The chip counts this flag.
+    open_saturday: bool = False
+
+    @model_validator(mode="after")
+    def _derive_open_saturday(self) -> Self:
+        self.open_saturday = opens_on_saturday(self)
+        return self
+
     @model_validator(mode="after")
     def _derive_lat_lng_from_primary_location(self) -> Self:
         """MEH-1938 chunk 5a (Q1 ruling, Sapir 01/09): `lat` / `lng` STAY in the
@@ -443,6 +518,8 @@ class ProducerDetailOut(ProducerListOut):
     # MEH-296: extra contact channels (mirror website; owner-editable).
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (contact channel "reservation").
+    reservation_url: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
     # true so a row written before the column existed (or any client reading an
     # older payload) keeps the CTA rather than silently losing it -- the failure
@@ -462,15 +539,25 @@ class ProducerDetailOut(ProducerListOut):
     def _null_groups_are_empty(cls, v: Any) -> Any:
         return v or []
 
+    # MEH-4271: customer-praise screenshots, admin-APPROVED URLs only. The
+    # column holds pending/rejected too; this filter is the one public gate
+    # (same rule as services/testimonials.approved_urls). Never a review.
+    testimonial_images: list[str] = []
+
+    @field_validator("testimonial_images", mode="before")
+    @classmethod
+    def _approved_testimonials_only(cls, v: Any) -> list[str]:
+        return [
+            str(e["url"])
+            for e in (v or [])
+            if isinstance(e, dict) and e.get("status") == "approved" and e.get("url")
+        ]
+
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
     created_at: datetime | None = None
-    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
-    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
-    # column without backfill), so the page renders nothing for them. Stamped by
-    # the model-level onupdate=func.now() (models.py:186) on every owner/admin
-    # edit. Read-only exposure — never accepted as input.
-    updated_at: datetime | None = None
+    # MEH-1291: `updated_at` ("עודכן לאחרונה") moved up to ProducerListOut —
+    # this class inherits it, so the detail contract is unchanged.
     # MEH-53: Instagram story card URL (Cloudinary).
     story_card_url: str | None = None
     # MEH-1335: owner story fields — deliberately PUBLIC (unlike address just
@@ -492,6 +579,14 @@ class ProducerDetailOut(ProducerListOut):
     # on purpose: it is the link the business hands its customers, and the
     # group-buy page reads it from here (shown only on advance / deposit).
     payment_info: dict[str, Any] | None = None
+    # MEH-4390: the business takes custom requests («לבקשת הזמנה אישית»),
+    # and how many days ahead a request must be. None = it does not. Set by
+    # the business page route only (product_order_custom.custom_request_lead_days).
+    custom_request_lead_days: int | None = None
+    # MEH-4572: «הכי מוזמנים» — up to 4 product ids the business's customers
+    # ordered most, site and hand-added orders (services/popular_products.py). Business page
+    # route only, and only while it takes site orders; [] everywhere else.
+    popular_product_ids: list[str] = []
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = None
     # MEH-1490: admin-mapped Google Maps Place ID. Exposed on read so the admin
@@ -506,6 +601,13 @@ class ProducerDetailOut(ProducerListOut):
     # from the DOM. Inherited by ProducerAdminOut + ProducerOwnerOut (admin table
     # + owner dashboard prefill read the same value).
     established_year: int | None = None
+    # MEH-339: the approved, still-reachable video, or None. Read from the model
+    # property `Producer.video`, never from the pending columns.
+    video: VideoOut | None = None
+    # MEH-4569: the business's live page updates, newest first (at most
+    # MAX_LIVE_POSTS). Filled by services/producer_detail.detail_payload for
+    # the public page; every other builder leaves it empty (no ORM attribute).
+    posts: list[ProducerPostOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -573,6 +675,8 @@ class DraftTwinOut(BaseModel):
 
 
 class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
+    # MEH-4379: the admin sees the owner's raw mark, verified or not.
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
     # MEH-2110: the review queue's SLA surface. Both fields are admin-only —
     # deliberately NOT on ProducerDetailOut/ListOut, matching the
     # producer_license_number privacy precedent (MEH-530): when a business was
@@ -693,6 +797,10 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # MEH-3377: the optional screenshot of the written consent. Same class as
     # the note above — admin-only, never on the public or owner shapes.
     consent_screenshot_url: str | None = None
+    # MEH-3326: the owner's consent to a post on Mehamakor's Instagram and
+    # Facebook — when, and where it was given. Admin-only.
+    social_consent_at: datetime | None = None
+    social_consent_source: str | None = None
     # Derived, never stored — hydrated per response beside `has_owner` by
     # services/admin_producer_reads.py `attach_has_owner`, in that one batched query. None
     # means "this route did not hydrate it", exactly as for `has_owner`: a
@@ -768,6 +876,8 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
 # producer-side frontend consumers (the RiskBadge lives only in the
 # admin table, AdminProducersTable.jsx:181).
 class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
+    # MEH-4379: she sees and edits her own mark, verified or not.
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = True
     # MEH-986 ch3b: free-text kosher re-declared — removed from public
     # ProducerListOut but the owner still sees her own value (mirrors the
     # producer_license_number/address owner-private precedent below).
@@ -804,3 +914,14 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # gate's last requirement. Filled by GET/PUT /producers/me; False for every
     # other serializer path (fail-closed, like the gate).
     owner_email_verified: bool = False
+    # MEH-4423: workshops (not rejected) hosted by an owner of this business;
+    # the submit gate counts one as the offering when there is no product.
+    # Filled by GET/PUT /producers/me; 0 elsewhere (fail-closed).
+    owner_experiences_count: int = 0
+    # MEH-4463: customer-question ids this page does not answer yet, most
+    # important first (services/customer_questions.py). Filled by GET/PUT
+    # /producers/me; empty on every other serializer path.
+    customer_questions_missing: list[str] = []
+    # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
+    # (services/dismissed_hints.py). Owner-only.
+    dismissed_hints: list[str] = []

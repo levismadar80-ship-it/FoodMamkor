@@ -115,9 +115,10 @@ vi.mock("@phosphor-icons/react", () => {
     Lock: stub("Lock"), // MEH-2070 — the AccountSheet admin row.
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     UsersThree: stub("UsersThree"), // MEH-3609 «הקבוצות שלי»
+    Receipt: stub("Receipt"), // MEH-4315 — imported by the shared account-menu icon map
   };
 });
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: ({ variant, children }) => (
     <button type="button" data-testid="language-toggle" data-variant={variant}>
       {children}
@@ -492,7 +493,10 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     expect(mobileHrefs).toContain("/about");
   });
 
-  it("the gated hub link reaches desktop AND mobile while its gate is open", () => {
+  // MEH-3080 (Sapir 11/12): the desktop header has no page links, so the hub
+  // link is a BottomNav tab only (registry `only: "mobile"`); on desktop the
+  // hub is reached from the Footer.
+  it("the gated hub link reaches mobile while its gate is open, and not the desktop header", () => {
     const hub = NAV_ITEMS.find((i) => i.dataGate === "listing-supply");
     const header = render(<Header />);
     const desktopHrefs = hrefsIn(header.container);
@@ -504,7 +508,8 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     // lands on /experiences — the first hub route with supply — on both
     // platforms, and on /events (the registry's default href) on neither.
     expect(hub.href).toBe("/events");
-    expect(desktopHrefs).toContain("/experiences");
+    expect(hub.only).toBe("mobile");
+    expect(desktopHrefs).not.toContain("/experiences");
     expect(mobileHrefs).toContain("/experiences");
     expect(desktopHrefs).not.toContain(hub.href);
     expect(mobileHrefs).not.toContain(hub.href);
@@ -513,7 +518,7 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
 
   // MEH-3125: the second gated hub link. The loop above skips data-gated
   // items, so without this «הזדמנויות» could lose a platform unseen.
-  it("the opportunities link reaches desktop AND mobile while its gate is open, and not while closed", () => {
+  it("the opportunities link reaches mobile while its gate is open, and not while closed (never the desktop header, MEH-3080)", () => {
     const item = NAV_ITEMS.find((i) => i.dataGate === "opportunity-supply");
     expect(item, "no opportunity-supply item in the registry").toBeTruthy();
 
@@ -529,7 +534,8 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
     cleanup();
     const mobileHrefs = hrefsIn(render(<BottomNav />).container);
     // Only rescue has supply, so both land on /rescue, not the default href.
-    expect(desktopHrefs).toContain("/rescue");
+    expect(item.only).toBe("mobile");
+    expect(desktopHrefs).not.toContain("/rescue");
     expect(mobileHrefs).toContain("/rescue");
     expect(desktopHrefs).not.toContain(item.href);
     expect(mobileHrefs).not.toContain(item.href);

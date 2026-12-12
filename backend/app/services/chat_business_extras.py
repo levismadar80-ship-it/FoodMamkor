@@ -28,8 +28,14 @@ from typing import Any
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
+from app.services.group_buy_pricing import (
+    committed_units,
+    group_buy_unit_price,
+)  # MEH-4416
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
+from app.market import MARKET  # MEH-4465
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
+from app.utils.phone import split_number  # MEH-4465
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
 DAYS_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
@@ -51,6 +57,12 @@ PRICE_UNIT_HE = {
     "bottle": "לבקבוק",
     "box": "לארגז",
     "pack": "למארז",
+    "jar": "לצנצנת",
+    "liter": "לליטר",
+    "tray": "למגש",
+    "pan": "לתבנית",
+    "loaf": "לכיכר",
+    "person": "לאדם",
 }
 MAX_ACTIVITIES = 10  # per kind; a page's worth
 MAX_REVIEWS = 20  # newest with text; the page's first two pages
@@ -207,7 +219,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "date": e.event_date.isoformat(),
                 "time": e.event_time.strftime("%H:%M") if e.event_time else None,
                 "city": e.city,
-                "price": _money(e.price) or "חינם",
+                # MEH-4423: «מחיר בפנייה» — never «חינם».
+                "price": (
+                    "מחיר בפנייה" if e.price_on_request else _money(e.price) or "חינם"
+                ),
             }
             for e in events
         ],
@@ -217,7 +232,11 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "date": None if x.is_recurring else x.event_date.isoformat(),
                 "recurring": x.recurring_schedule if x.is_recurring else None,
                 "city": x.city,
-                "price_per_person": _money(x.price_per_person) or "חינם",
+                "price_per_person": (
+                    "מחיר בפנייה"
+                    if x.price_on_request
+                    else _money(x.price_per_person) or "חינם"
+                ),
             }
             for x in experiences
         ],
@@ -225,7 +244,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
             {
                 "title": g.title,
                 "product": g.product_name,
-                "group_price": _money(g.price_per_unit_group),
+                # MEH-4416: the price now (tiers / frozen).
+                "group_price": _money(
+                    group_buy_unit_price(g, committed_units(g.commits))
+                ),
                 "regular_price": _money(g.price_per_unit_regular),
                 "unit": g.unit,
                 "until": _israel_date(g.deadline),
@@ -281,9 +303,9 @@ def reviews(producer: Any) -> list[dict[str, Any]] | None:
 
 # REUSES: frontend/lib/contact-method.js getResolvedMethod — the declared
 # method if the business has the field it needs, else the first channel in
-# this order that has one. Same order as CONTACT_METHODS there; the pytest
-# tests/test_meh3584_chat_contact_channel.py reads that file and fails when
-# the two orders differ.
+# this order that has one. The order is app.constants.CONTACT_METHODS (the
+# frontend reads the same tuple); tests/test_meh3584_chat_contact_channel.py
+# fails when the keys here leave that order.
 CONTACT_CHANNELS: tuple[tuple[str, str], ...] = (
     ("whatsapp", "phone"),
     ("phone", "phone"),
@@ -292,11 +314,28 @@ CONTACT_CHANNELS: tuple[tuple[str, str], ...] = (
     ("instagram", "instagram"),
     ("facebook", "facebook"),
     ("external_order", "external_order_form"),
+    ("reservation", "reservation_url"),  # MEH-4564
 )
 _FIELD = dict(CONTACT_CHANNELS)
 
 
-_MOBILE = re.compile(r"972[5-9]\d{8}")
+# MEH-4465: the frontend's «whatsapp» rule (MARKET.phone.whatsapp in
+# frontend/lib/site-region.js), on a national number. Held equal to the
+# page's normalizePhone by the «whatsapp» column of
+# tests/fixtures/phone-notations.json.
+_WHATSAPP_NATIONAL = re.compile(r"[5-9]\d{8}")
+
+
+def _whatsapp_reachable(value: str) -> bool:
+    """Whether the page's normalizePhone builds a wa.me number from `value`."""
+    # «+050…» is a stray «+» before a local number: the page reads it as
+    # local (frontend/lib/phone.js), libphonenumber says None.
+    parts = split_number(value) or split_number(value.strip().removeprefix("+"))
+    return bool(
+        parts
+        and parts[0] == MARKET.phone_country_code
+        and _WHATSAPP_NATIONAL.fullmatch(parts[1])
+    )
 
 
 def _text(producer: Any, channel: str) -> str:
@@ -312,13 +351,12 @@ def _has(producer: Any, channel: str) -> bool:
         digits = re.sub(r"\D", "", value)
         if channel == "phone":
             return bool(digits)
-        local = "972" + digits[1:] if digits.startswith("0") else digits
-        return bool(_MOBILE.fullmatch(local))
+        return _whatsapp_reachable(value)
     if channel == "instagram":
         return bool(value.lstrip("@"))
     # MEH-4147: a link back to Mehamakor is a loop, and the page drops it
     # (contactHref → isMehamakorLink); so does the chat.
-    if channel in ("website", "external_order"):
+    if channel in ("website", "external_order", "reservation"):
         return bool(value) and not is_mehamakor_link(value)
     return bool(value)
 

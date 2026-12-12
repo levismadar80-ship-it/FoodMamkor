@@ -30,6 +30,13 @@ from app.schemas.password import PasswordField
 from app.services.share_links import looks_like_share_code  # MEH-3975
 from app.services.sanitization import sanitize_text
 from app.schemas.catalog import DeliveryAreaCreate
+from app.schemas.market_stands import (  # MEH-4423
+    MARKET_STAND_REQUIRED_DETAIL,
+    MAX_MARKET_STANDS,
+    MAX_MARKET_STANDS_DETAIL,
+    MarketStandIn,
+)
+from app.schemas.partner_stores import LOCATION_MODE_MESSAGE
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
@@ -231,6 +238,8 @@ class ProducerRegister(BaseModel):
     # status=="approved" (producer_listing.py). Default False = unchanged for
     # every existing caller.
     license_pending: bool = False
+    # MEH-3326: the optional «אפשר לפרסם…» box. Default False = no consent.
+    social_consent: bool = False
     # MEH-1471: self-reported attribution ("מאיפה שמעת עלינו?"). Optional at the
     # Pydantic layer — the DB column is nullable and the required-ness is a
     # front-end registration gate only, so an ABSENT value keeps the MEH-143
@@ -262,6 +271,13 @@ class ProducerRegister(BaseModel):
     delivery_nationwide: bool = False
     delivery_cities: list[str] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
+    )
+    # MEH-4423 (T9): «דוכן בשוק» — the fourth answer. Each stand becomes a
+    # producer_locations row (kind='market_stand'); the flag is the column
+    # producers.sells_at_markets, which satisfies producer_location_mode alone.
+    sells_at_markets: bool = False
+    market_stands: list[MarketStandIn] = Field(
+        default_factory=list, max_length=MAX_MARKET_STANDS
     )
     # MEH-3026 (F11): the outreach prefill token from `?prefill=` — when it
     # names a live lead, that lead is marked «registered». Optional; an
@@ -449,6 +465,8 @@ class ProducerRegister(BaseModel):
             self.delivery_areas = []
             self.producer_license_number = None
             self.license_pending = False
+            self.sells_at_markets = False  # MEH-4423: she runs markets, no stand
+            self.market_stands = []
             # Review #3711 F5: no street address and no map point — the form
             # does not ask, and coordinates would mint a producer_locations
             # row (create_primary_branch_location skips when lat/lng is None).
@@ -456,8 +474,18 @@ class ProducerRegister(BaseModel):
             self.lat = None
             self.lng = None
             return self
-        if not self.has_physical_location and not self.offers_delivery:
-            raise ValueError("חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, או משלוחים")
+        # MEH-4423: a stand is the declaration plus at least one market; stands
+        # sent without the flag are dropped rather than written unasked.
+        if self.sells_at_markets and not self.market_stands:
+            raise ValueError(MARKET_STAND_REQUIRED_DETAIL)
+        if not self.sells_at_markets:
+            self.market_stands = []
+        if (
+            not self.has_physical_location
+            and not self.offers_delivery
+            and not self.sells_at_markets
+        ):
+            raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
@@ -473,6 +501,11 @@ class ProducerRegister(BaseModel):
     def _cap_delivery_meh3022(cls, v: Any) -> Any:
         # MEH-3022: Hebrew sentence before pydantic's English max_length one.
         return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
+
+    @field_validator("market_stands", mode="before")
+    @classmethod
+    def _cap_market_stands_meh4423(cls, v: Any) -> Any:
+        return cap_list(v, MAX_MARKET_STANDS, MAX_MARKET_STANDS_DETAIL)
 
 
 class GoogleAuthRequest(BaseModel):
@@ -556,6 +589,15 @@ class ProducerClaimPreviewOut(BaseModel):
     short_description: str | None = None
     image: str | None = None
     category_names: list[str] = []
+    # MEH-3947: true when the page is already on the site (a /c/ link that
+    # outlived publish-with-consent, MEH-3945). The claim page then drops the
+    # draft line «העמוד עוד לא באתר».
+    is_live: bool = False
+    # MEH-4370: a /v/ preview code claims only after a WhatsApp code to the
+    # phone already on the draft (Sapir 06/12/2026). `phone_hint` is its last
+    # three digits, so she knows which phone to look at; never the number.
+    phone_code_required: bool = False
+    phone_hint: str | None = None
 
 
 class ProducerClaimPreviewRequest(BaseModel):
@@ -572,6 +614,10 @@ class ProducerClaimRequest(BaseModel):
     # MEH-3137: the grower line («גידלתי בחלקתי בלבד») apart from the licensing
     # declaration, required for ירקות/פירות (services/farmer_declaration.py).
     farmer_declaration_accepted: bool = False
+    # MEH-4370: the WhatsApp code, required when `token` is a /v/ preview code.
+    phone_code: str | None = Field(default=None, pattern=r"^\d{6}$")
+    # MEH-3326: «אפשר לפרסם את בית העסק שלי באינסטגרם ובפייסבוק של מהמקור».
+    social_consent: bool = False
 
 
 class ProducerClaimOut(BaseModel):
@@ -590,6 +636,39 @@ class DraftMergeOut(BaseModel):
     producer_id: UUID
     status: str
     products_moved: int
+
+
+class OwnedMergeRequest(BaseModel):
+    """MEH-3885: the other page of the same business, to merge INTO the page in
+    the path (both have an owner; routers/admin_owned_merge.py)."""
+
+    other_producer_id: UUID
+
+
+class OwnedMergeOut(BaseModel):
+    producer_id: UUID
+    status: str
+    products_moved: int
+    accounts_unlinked: int
+    # False when the kept page was already reviewed: only the duplicate went.
+    content_moved: bool
+
+
+class AdminIdentityMatchOut(BaseModel):
+    """MEH-3885: one business that shares a strong signal with this one."""
+
+    producer_id: UUID
+    name: str
+    status: str | None
+    owner_email: str | None
+    reasons: list[str]
+    # The server's answer to «may it be merged into this page?», and why not.
+    can_merge: bool
+    merge_blocked: str | None = None
+
+
+class AdminIdentityMatchesOut(BaseModel):
+    matches: list[AdminIdentityMatchOut]
 
 
 class ProducerClaimNewLinkOut(BaseModel):
@@ -765,7 +844,7 @@ class OwnerInvitePublicOut(BaseModel):
     # ללוח הבקרה»), because those are different promises.
     will_publish: bool = False
     # v3: what the page will look like, so she approves something she has
-    # seen. Same five public fields as `ProducerClaimPreviewOut` — every one of
+    # seen. Same public fields as `ProducerClaimPreviewOut` — every one of
     # them is already on the business's own page — and deliberately NOT the
     # public endpoint itself: a hidden business must not become reachable
     # through `/producers/*` before she accepts. Holding the link is the only

@@ -14,6 +14,25 @@ fail-open when dependencies are missing.
 | `protect-lint-config.sh` | PreToolUse | Edit / Write / MultiEdit | MEH-442 + MEH-466: blocks edits to lint configs (`frontend/.eslintrc.*`, `frontend/eslint.config.*`), `.claude/settings.json`, and itself. For `backend/pyproject.toml` — **section-aware** (MEH-466): blocks only `[tool.ruff*]` section changes; allows `[project]` deps, `[dependency-groups]`, `[tool.uv]`, comments. Prevents AI from disabling MEH-441 lint guardrails. |
 | `lint-feedback.sh` | PostToolUse | Edit / Write / MultiEdit | MEH-445: runs eslint (frontend) or ruff (backend) on the just-edited code file. Returns lint errors to Claude as feedback. 3-strikes-per-file: attempts 1-2 emit `decision:approve` + reason (continue with feedback), attempt 3 emits `decision:block` + exit 2. Skips `.claude/*` (self-protect) and missing tooling (silent exit 0). |
 
+## Thread guardrails (MEH-4377)
+
+- `agent_guardrails.py` — `gate` (PreToolUse on Gmail send/reply/forward,
+  Metricool posts, Cloudinary delete/move/rename, Chrome typing on messaging
+  sites), `mark-skill` and `audit` (PostToolUse), and the `approve` / `lint`
+  CLI. State lives outside the repo, in `/mnt/project-files/agent-guardrails/`
+  (`opt-outs.txt`, one name or phone per line, `#` comments; `approvals.jsonl`;
+  `sessions/`; `audit/`). A missing `opt-outs.txt` blocks every message.
+- `install_thread_settings.py` — renders `.claude/settings.json` with
+  absolute paths for project threads, which read no repository settings. The
+  environment setup script copies the output to
+  `/etc/claude-code/managed-settings.json`, the one location measured to load
+  in a thread (07/12); `~/.claude/settings.json` alone does not. Rules: `.claude/rules/security.md` «Runtime guardrails in threads».
+- `pr_skills_gate.py` — PreToolUse on Bash and `create_pull_request`: blocks
+  creating a PR whose `Skills:` line starts an item with a repo skill this
+  session never ran (reads the `mark-skill` record; workflow rule 43, Sapir
+  11/12). Edits are not gated. Tests: `tests/test_pr_skills_gate.py`.
+- Tests: `tests/test_agent_guardrails.py`.
+
 ## Requirements
 
 - **bash** (Git Bash on Windows, bash on Linux/macOS)

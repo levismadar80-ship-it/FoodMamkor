@@ -2,7 +2,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { israelToday } from "@/lib/israel-date";
+import { israelDaysBetween } from "@/lib/israel-date";
 import { formatDate } from "@/lib/format-date";
 
 /**
@@ -36,13 +36,6 @@ const WAITING_MARK_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 
-// `YYYY-MM-DD` → whole days since the epoch, so two Israel dates subtract
-// to a calendar-day count with no DST hour in it.
-function dayNumber(isoDate) {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  return Date.UTC(y, m - 1, d) / DAY_MS;
-}
-
 function linkAge(sentAtIso, now) {
   const sent = new Date(sentAtIso);
   if (Number.isNaN(sent.getTime())) return null;
@@ -51,7 +44,7 @@ function linkAge(sentAtIso, now) {
     sentDate: formatDate(sent, "he"),
     expiresDate: formatDate(expires, "he"),
     expired: now.getTime() >= expires.getTime(),
-    daysWaiting: dayNumber(israelToday(now)) - dayNumber(israelToday(sent)),
+    daysWaiting: israelDaysBetween(sent, now),
   };
 }
 

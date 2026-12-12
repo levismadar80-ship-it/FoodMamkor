@@ -46,7 +46,7 @@ const PRODUCER_DETAIL_RE = /\/api\/producers\/[0-9a-f-]{36}(?:\?|$)/;
 // block had ever been in a pixel. Two fixtures = producer-detail.json plus hours:
 //   · DIFFERENT — the demo seed (seed_demo_business.py): Sun–Thu 7:00–14:00 both
 //     sides, Friday split for orders (6:30–10:00, 11:00–13:00) vs 6:30–13:00 to
-//     visit, store hours typed in Hebrew → TWO labelled sets.
+//     visit, store hours typed in Hebrew → ONE two-column table (design pass 09/12).
 //   · IDENTICAL — Sun–Thu 7:00–14:00 both sides (store hours in Hebrew, H:MM,
 //     en-dashes) → ONE «הזמנות וביקור במקום» set.
 const PRODUCER_HOURS_DIFFERENT_FIXTURE = fs.readFileSync(
@@ -73,6 +73,12 @@ const MAP_PRODUCERS_FIXTURE = fs.readFileSync(
 // already churned this baseline once (MEH-1440), and the category table is in
 // active motion (MEH-1530 seed rekey merged, MEH-1456 chunk 3 pending). Partial
 // mocking would reopen this ticket within a week.
+// MEH-4467: chips and pins match by `slug` only now. The fixtures carry the
+// slugs that reproduce this baseline exactly as it was captured (when rows
+// still matched by name): rows 5/6 (honey, oil) of the CATEGORY list stay
+// slug-less, because the pantry chip matched by slug only and was hidden then.
+// Giving them slugs shows the pantry chip, a baseline change of its own. The
+// producers' own rows all carry their slug (their pins were styled by name).
 const MAP_CATEGORIES_FIXTURE = fs.readFileSync(
   path.join(__dirname, "fixtures", "map-categories.json"),
   "utf-8"
@@ -651,12 +657,9 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // Scoped to the hero's role="search" card — the header mounts a second
-    // (hidden) HeroSearch instance, so the bare testid is ambiguous under
-    // strict mode.
-    await expect(
-      page.getByRole("search").locator('[data-testid="hero-search"]')
-    ).toBeVisible({ timeout: 20_000 });
+    // MEH-3080: the hero has no chips any more; the one location control
+    // above the business list is the first block the server renders after it.
+    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -665,8 +668,19 @@ test.describe("Visual parity — MEH-991", () => {
     // green). MEH-2634 deleted that row's `chips_prefix` label, so the guard
     // moved to `near_me` — the first chip in the same row, still rendered, so
     // the row keeps a named copy assertion rather than losing one.
+    // MEH-3080 (first screen): the hero chips were removed; the near-me button
+    // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.hero.near_me");
+    await expectCopy(page, "home.location.near_me");
+    // v1.5.47 (12/12): the md+ hero photo row is live data — it takes the
+    // businesses after the grid's first page of the server's list and shows
+    // only when 3+ of them have a photo (HomeHero photoProducers). Which ones
+    // land there depends on the CI backend's catalog and its order, so the row
+    // was in the e84fe1e baseline and absent on dd34ad4, and the whole page
+    // below moved ~100px. A mask cannot hold that (it changes the hero's
+    // height), so the row is taken out of this frame; the grid is masked for
+    // the same reason. The row itself is covered by HomeHeroSearchZone.test.jsx.
+    await page.addStyleTag({ content: '[data-testid="hero-photo-row"]{display:none !important}' });
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
@@ -685,7 +699,12 @@ test.describe("Visual parity — MEH-991", () => {
   // vrt-regen:home reaches it. Same fixed/sticky hiding as the events shot.
   test("home trust band", async ({ page }) => {
     await preparePage(page);
-    await page.goto("/");
+    // MEH-4164: `domcontentloaded`, not the default `load`. The band is gated
+    // below on its own count and on settle(); `load` also waits for every
+    // image and third-party script of the whole home page, and once on CI
+    // that never came within the 30 s test budget (page.goto timeout, run
+    // 46882184244, 3.0 s on retry). settle() waits for the fonts.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     // MEH-3209: scoped to #main-content. During the page-transition window a
     // second copy of the page tree exists briefly OUTSIDE the landmark (the
     // MEH-1792 shape, _home-shared.ts:201-209), and a page-wide locator then
@@ -1280,9 +1299,11 @@ test.describe("Visual parity — MEH-991", () => {
   // "producer-detail-hours-*" so vrt-regen:producer-detail (--grep
   // producer.detail) reaches them. The OpeningHours «היום» row reads the frozen
   // VRT clock (Wed), so it is deterministic. Existing producer shots untouched.
-  for (const [name, fixture, sets] of [
-    ["producer-detail-hours-different", PRODUCER_HOURS_DIFFERENT_FIXTURE, 2],
-    ["producer-detail-hours-identical", PRODUCER_HOURS_IDENTICAL_FIXTURE, 1],
+  // Design pass 09/12: two sets that differ render as ONE table
+  // (`hours-table`), so the "different" shot waits for the table.
+  for (const [name, fixture, ready] of [
+    ["producer-detail-hours-different", PRODUCER_HOURS_DIFFERENT_FIXTURE, '[data-testid="hours-table"]'],
+    ["producer-detail-hours-identical", PRODUCER_HOURS_IDENTICAL_FIXTURE, '[data-testid="hours-set"]'],
   ] as const) {
     test(name, async ({ page }) => {
       await preparePage(page);
@@ -1299,8 +1320,8 @@ test.describe("Visual parity — MEH-991", () => {
       await page.goto(`/producer/${borrowedId}?preview=1`);
       const hours = page.locator('[data-testid="producer-hours"]');
       // The fixture reaches the page through the CLIENT re-fetch, so wait for
-      // the section to show the fixture's set count, not merely to exist.
-      await expect(hours.locator('[data-testid="hours-set"]')).toHaveCount(sets, { timeout: 20_000 });
+      // the section to show the fixture's layout, not merely to exist.
+      await expect(hours.locator(ready)).toHaveCount(1, { timeout: 20_000 });
       await hours.scrollIntoViewIfNeeded();
       await settle(page);
       // Same reason as "home upcoming events": hide fixed/sticky chrome (header,

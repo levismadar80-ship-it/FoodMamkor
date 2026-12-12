@@ -8,6 +8,8 @@
  *           unified line family — 11 Phosphor re-exports + 6 vendored glyphs
  *           (Tabler MIT ×5, Material Symbols Apache-2.0 ×1) normalized to the
  *           Phosphor line weight. Keyed by the canonical DB category name.
+ *           The line shell, OliveOil and Hive live in icons/FoodGlyphs.jsx
+ *           (shared with the «בעונה» badge, MEH-4356).
  * Touches:  nothing (pure presentational SVG; no hooks, no I/O).
  * Does NOT: own the taxonomy (backend/seed_data.py — 18 rows), the map colours
  *           (lib/map-categories.js), or the homepage photo cards
@@ -46,30 +48,7 @@ import {
   BowlFood,
   Cake,
 } from "@phosphor-icons/react";
-
-/* ---------- vendored line shell (Tabler MIT, viewBox 24, normalized) ----------
- * Reads size/color/className; ignores Phosphor's `weight` prop (the vendored
- * glyphs are single-weight line art). `weight` is left in props and never
- * spread onto the <svg>, so it can't leak to the DOM. */
-function TablerGlyph({ size = 24, color = "currentColor", className, children }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
-}
+import { TablerGlyph, Hive, OliveOil } from "@/components/icons/FoodGlyphs";
 
 // בשר · Tabler `meat` (MIT). See frontend/lib/icons/LICENSES.md.
 function Meat(props) {
@@ -129,49 +108,13 @@ function Candle(props) {
   );
 }
 
-// דבש · Material Symbols `hive` (Apache-2.0). Filled honeycomb (no stroke);
-// viewBox is Material's -960 baseline. `color` fills; `weight`/`size` ignored
-// beyond dimensions so it slots into the same render contract as the others.
-function Hive({ size = 24, color = "currentColor", className }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="0 -960 960 960"
-      fill={color}
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="m394-80-70-123H189l-87-154 69-123-69-123 87-154h135l70-123h172l70 123h135l87 154-69 123 69 123-87 154H636L566-80H394Zm243-429h100l54-94-54-94H637l-54 94 54 94ZM430-388h100l54-92-54-92H430l-54 92 54 92Zm0-244h100l54-94-54-94H430l-54 94 54 94ZM224-509h100l54-94-54-94H224l-54 94 54 94Zm0 246h100l54-94-55-94H223l-54 94 55 94Zm206 123h100l54-94-54-94H430l-54 94 54 94Zm207-123h100l54-94-54-94H637l-51 94 51 94Z" />
-    </svg>
-  );
-}
-
-// שמנים · SVG Repo #201507 "olive-oil" (CC0, public domain) — Sapir's pick.
-// Reproduced as line paths on the shared 24 grid (bottle + capped neck + a
-// vertical almond "olive" label) so it sits flush with the Tabler family (V4:
-// strokeWidth 1.5 = Phosphor 6.25%). svgrepo.com can't reach the CC sandbox
-// (MEH-397 WebFetch allowlist + proxy 403), so the CC0 original was redrawn
-// from its rendered form rather than byte-copied — CC0 permits reproduction.
-// Provenance: frontend/lib/icons/LICENSES.md.
-function OliveOil(props) {
-  return (
-    <TablerGlyph {...props}>
-      <path d="M10.5 4L10.5 6.2L7.2 9.2Q6.5 10 6.5 11.2L6.5 19.8Q6.5 22 8.7 22L15.3 22Q17.5 22 17.5 19.8L17.5 11.2Q17.5 10 16.8 9.2L13.5 6.2L13.5 4Z" />
-      <path d="M10.5 4L10.5 2L13.5 2L13.5 4" />
-      <path d="M12 10.6C14 10.6 15 13 15 15C15 17 14 19.4 12 19.4C10 19.4 9 17 9 15C9 13 10 10.6 12 10.6Z" />
-    </TablerGlyph>
-  );
-}
-
 // MEH-3076: the glyphs are reached through CATEGORY_GLYPHS only (keyed by
 // slug), so the components are no longer exported one by one.
 
 /**
  * CATEGORY_GLYPHS — category slug → glyph component (MEH-3076: keyed by the
  * stable slug of lib/category-taxonomy.js, no longer by the Hebrew DB name).
- * lib/category-registry.js derives the old name-keyed CATEGORY_ICONS from it.
+ * MEH-4467: the old name-keyed CATEGORY_ICONS view is gone; callers hold slugs.
  * CategoryTaxonomyGuard.test.js fails when a taxonomy slug has no glyph here.
  */
 export const CATEGORY_GLYPHS = {

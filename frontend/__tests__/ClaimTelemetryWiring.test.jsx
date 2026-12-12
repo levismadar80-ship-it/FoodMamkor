@@ -22,6 +22,11 @@ vi.mock("@sentry/nextjs", () => ({
   addIntegration: (...args) => addIntegration(...args),
   replayIntegration: (...args) => replayIntegration(...args),
   captureRouterTransitionStart: () => {},
+  // sentry-browser.js imports these by name (MEH-4088), and vitest throws on a
+  // named import that the mock does not define.
+  captureException: () => {},
+  captureMessage: () => {},
+  setTag: () => {},
 }));
 
 let speedInsightsProps;
@@ -53,6 +58,14 @@ afterEach(() => {
   for (const [type, fn] of added.splice(0)) window.removeEventListener(type, fn);
 });
 
+// Every recorder load the code started has landed and its add has run: the
+// chunk import settles (vi.dynamicImportSettled), then its .then callbacks run
+// before the next task. A count read after this is final, with no time budget.
+const drained = async () => {
+  await vi.dynamicImportSettled();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
 describe("Sentry configs redact the claim token", () => {
   const env = { ...process.env };
   beforeEach(() => {
@@ -69,7 +82,8 @@ describe("Sentry configs redact the claim token", () => {
   // MEH-2536: the browser init moved to instrumentation-client.js.
   it.each([["sentry.server.config"], ["sentry.edge.config"], ["instrumentation-client"]])("%s", async (file) => {
     await import(`../${file}.js`);
-    expect(init).toHaveBeenCalledTimes(1);
+    // MEH-4277: the browser SDK loads after the page (instrumentation-client.js).
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
     const options = init.mock.calls[0][0];
     for (const hook of ["beforeSend", "beforeSendTransaction"]) {
       expect(typeof options[hook], hook).toBe("function");
@@ -86,9 +100,10 @@ describe("Sentry configs redact the claim token", () => {
 // DISCRIMINATION: restore the old `integrations: onClaimLink ? [] : [replay]`
 // and the "no consent" rows fail (a replay at init without consent).
 // MEH-4088: the replay integration is loaded with a dynamic import, so it is
-// added a few microtasks after the decision. Let them run before counting —
-// including a count of 0, which would otherwise pass before anything ran.
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+// added some time after the decision. The decision is made synchronously right
+// after init (lib/sentry-browser.js startSentry), so: wait for init, then for
+// the expected count. A fixed wait (20 ms) went red on a loaded CI runner: the
+// chunk landed late, read 0 here and was counted by the next test.
 
 describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () => {
   const env = { ...process.env };
@@ -119,31 +134,43 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", path);
     if (consent) localStorage.setItem("cookieConsent", consent);
     await import("../instrumentation-client.js");
-    await settle();
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
     expect(init.mock.calls[0][0].integrations).toHaveLength(0);
+    // A 0 is final once init ran: the replay is refused in the same tick.
+    if (count) await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(count));
+    await drained();
     expect(addIntegration).toHaveBeenCalledTimes(count);
   });
+
+  // The consent listener is attached when the SDK starts (after init), and a
+  // refusal is made in the same tick as the event; only an accepted replay
+  // waits for its chunk.
+  const started = () => vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
 
   it("is added the moment she accepts all cookies, once", async () => {
     window.history.replaceState({}, "", "/producers");
     await import("../instrumentation-client.js");
+    await started();
     expect(addIntegration).not.toHaveBeenCalled();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
-    await settle();
-    expect(addIntegration).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     setCookieConsent("all");
-    await settle();
+    await drained();
+    expect(replayIntegration).toHaveBeenCalledTimes(1);
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
 
   it("two consent events while the recorder is still loading add it once", async () => {
     window.history.replaceState({}, "", "/producers");
     await import("../instrumentation-client.js");
+    await started();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
     setCookieConsent("all");
-    await settle();
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
+    await drained();
+    expect(replayIntegration).toHaveBeenCalledTimes(1);
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
 
@@ -151,7 +178,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", "/producers");
     localStorage.setItem("cookieConsent", "all");
     await import("../instrumentation-client.js");
-    await settle();
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     expect(addIntegration.mock.calls[0][0].options).toEqual({
       maskAllText: true,
       maskAllInputs: true,
@@ -166,20 +193,25 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", "/producers");
     localStorage.setItem("cookieConsent", "all");
     await import("../instrumentation-client.js");
-    await settle();
+    await vi.waitFor(() => expect(replayIntegration).toHaveBeenCalledTimes(1));
     expect(addIntegration).not.toHaveBeenCalled();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
-    setCookieConsent("all");
-    await settle();
-    expect(addIntegration).toHaveBeenCalledTimes(1);
+    // The retry is armed once the failed load settles; until then an event is
+    // refused as "already loading", so send one each poll.
+    await vi.waitFor(() => {
+      setCookieConsent("all");
+      expect(addIntegration).toHaveBeenCalledTimes(1);
+    });
+    expect(replayIntegration).toHaveBeenCalledTimes(2);
   });
 
   it("accepting all cookies on a token link still records nothing", async () => {
     window.history.replaceState({}, "", `/owner-invite/${TOKEN}`);
     await import("../instrumentation-client.js");
+    await started();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
-    await settle();
+    expect(replayIntegration).not.toHaveBeenCalled();
     expect(addIntegration).not.toHaveBeenCalled();
   });
 });

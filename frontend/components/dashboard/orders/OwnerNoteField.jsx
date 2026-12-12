@@ -13,26 +13,32 @@
  *           owner only on a customer). Does NOT show anything to a buyer.
  * Related:  components/dashboard/orders/OrderCard.jsx,
  *           components/dashboard/orders/OrderCustomersCard.jsx
- * History:  MEH-4038 (creation, 30/11/2026)
+ * History:  MEH-4038 (creation, 30/11/2026); MEH-4518 (the order card's
+ *           footer can open it: `open` + `onOpenChange` given → controlled,
+ *           and no «הוספת …» button of its own when there is no note)
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Textarea from "@/components/ui/Textarea";
 import { showErrorToast } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { isolate } from "@/lib/bidi";
+import SHARED from "@/lib/server-constants.json";
 
-// The server's cap (backend/app/models/product_order_notes.py OWNER_NOTE_MAX).
-const OWNER_NOTE_MAX = 500;
+// The server's cap (backend OWNER_NOTE_MAX, schemas/product_order_notes.py), via lib/server-constants.json.
+const OWNER_NOTE_MAX = SHARED.order_owner_note_max;
 
 /**
  * @typedef {{
  *   kind: "order" | "customer",
  *   note: string | null,
  *   onSave: (text: string) => Promise<string | null>,
+ *   open?: boolean,
+ *   onOpenChange?: (open: boolean) => void,
  * }} Props
  */
 
@@ -60,14 +66,25 @@ function ClosedNote({ kind, note, onOpen }) {
 }
 
 /** @param {Props} props */
-export default function OwnerNoteField({ kind, note, onSave }) {
+export default function OwnerNoteField({ kind, note, onSave, open: openProp, onOpenChange }) {
   const t = useTranslations("dashboard.producer.orders.owner_note");
   const tError = useTranslations("error");
   const tCommon = useTranslations("admin.common");
   const tOrders = useTranslations("dashboard.producer.orders.settings");
-  const [open, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlled ? openProp : ownOpen;
+  const setOpen = (/** @type {boolean} */ next) => (controlled ? onOpenChange?.(next) : setOwnOpen(next));
   const [draft, setDraft] = useState(note ?? "");
   const [saving, setSaving] = useState(false);
+  // Opened from outside (the card's footer): start from the saved note, as
+  // `start` does (adjusting state on a prop change, react.dev «You Might Not
+  // Need an Effect»).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(note ?? "");
+  }
 
   const start = () => {
     setDraft(note ?? "");
@@ -86,7 +103,7 @@ export default function OwnerNoteField({ kind, note, onSave }) {
     }
   };
 
-  if (!open) return <ClosedNote kind={kind} note={note} onOpen={start} />;
+  if (!open) return controlled && !note ? null : <ClosedNote kind={kind} note={note} onOpen={start} />;
   return (
     <div className="space-y-2" data-testid="owner-note-open">
       <Textarea
@@ -98,14 +115,14 @@ export default function OwnerNoteField({ kind, note, onSave }) {
         className="resize-y"
         data-testid="owner-note-input"
       />
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button size="sm" onClick={save} loading={saving} data-testid="owner-note-save">
           {tOrders("save")}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={saving} data-testid="owner-note-cancel">
           {tCommon("cancel")}
         </Button>
-      </div>
+      </ActionRow>
     </div>
   );
 }

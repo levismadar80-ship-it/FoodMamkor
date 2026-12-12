@@ -40,7 +40,7 @@ schemathesis = pytest.importorskip("schemathesis")
 # the dep is absent.
 pytestmark = pytest.mark.skipif(
     not os.environ.get("RUN_FUZZ"),
-    reason="opt-in property-based fuzz; run with RUN_FUZZ=1",
+    reason="MEH-780: opt-in property-based fuzz; run with RUN_FUZZ=1",
 )
 
 from hypothesis import HealthCheck, settings  # noqa: E402
@@ -100,6 +100,7 @@ def oauth_configured(monkeypatch):
 @unauth_schema.parametrize()
 @_fuzz_settings
 def test_fuzz_unauthenticated(case, db, oauth_configured):
+    # no-assert: call_and_validate raises on any failed schemathesis check.
     case.call_and_validate()
 
 
@@ -107,4 +108,5 @@ def test_fuzz_unauthenticated(case, db, oauth_configured):
 @schema.parametrize()
 @_fuzz_settings
 def test_fuzz_authenticated(case, db, admin_headers, oauth_configured):
+    # no-assert: call_and_validate raises on any failed schemathesis check.
     case.call_and_validate(headers=admin_headers)

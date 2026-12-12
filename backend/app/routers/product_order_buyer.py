@@ -15,7 +15,8 @@ Related:  app/services/product_order_create.py, product_order_actions.py,
           product_order_phone.py, product_order_views.py;
           app/routers/product_orders.py (the flag gate)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3933
-          (POST /product-orders/status/repeat/stop)
+          (POST /product-orders/status/repeat/stop); MEH-4390
+          (POST /product-orders/custom)
 """
 
 import logging
@@ -41,10 +42,13 @@ from app.schemas.product_order_buy import (
     OrderQuoteOut,
     PhoneCodeIn,
 )
+from app.schemas.product_order_custom import CustomRequestIn
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services import whatsapp
-from app.services.product_order_create import create_order, token_hash
+from app.services.one_time_secret import token_hash
+from app.services.product_order_create import create_order
+from app.services.product_order_custom import create_custom_request  # MEH-4390
 from app.services.product_order_quote import quote_order
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_buyer_scope import (
@@ -56,8 +60,10 @@ from app.services.product_order_menu import takes_orders
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
     BUYER_VIEW_AFTER_CLOSE,
+    BUYER_VIEW_LOADS,
     buyer_view,
     buyer_view_expired,
+    buyer_views,
 )
 from app.utils.clock import utc_now
 
@@ -146,6 +152,27 @@ def send_order(
     """Send an order request. The phone is proved with a code, except for a
     logged-in buyer ordering to her own verified account phone (MEH-3680)."""
     created = create_order(db, body, user)
+    _private(response)
+    return {**buyer_view(db, created.order), "status_token": created.status_token}
+
+
+@router.post(
+    "/product-orders/custom",
+    response_model=OrderCreatedOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_GATE,
+)
+@limiter.limit("20/hour")
+def send_custom_request(
+    request: Request,
+    response: Response,
+    body: CustomRequestIn,
+    user: User | None = Depends(get_current_user_optional),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,
+    caps and status token as an order; the business answers with a price."""
+    created = create_custom_request(db, body, user)
     _private(response)
     return {**buyer_view(db, created.order), "status_token": created.status_token}
 
@@ -274,12 +301,14 @@ def list_own_orders(
         # MEH-4070: + guest orders on her verified phone
         db.query(ProductOrder)
         .filter(listed_clause(user, shown_since))
+        .options(*BUYER_VIEW_LOADS)  # MEH-4126
         .order_by(ProductOrder.created_at.desc())
         .limit(MAX_OWN_ORDERS)
         .all()
     )
     _private(response)
-    return {"orders": [buyer_view(db, order) for order in orders]}
+    # MEH-4126: one read per table for the whole list, not 5-7 per order.
+    return {"orders": buyer_views(db, orders)}
 
 
 @router.post(

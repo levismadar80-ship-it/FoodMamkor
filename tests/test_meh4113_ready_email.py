@@ -40,10 +40,11 @@ def _ready(db, buyer):
     return order
 
 
-def test_marking_ready_owes_an_account_buyer_one_email(db):
+def test_marking_ready_owes_an_account_buyer_the_whatsapp_and_no_email(db):
+    """MEH-4345 (Sapir 06/12): WhatsApp only; the email is a fallback."""
     order = _ready(db, make_user(db, email="ready-4113@example.com"))
-    assert [k for k in owed(db, order.id) if k[0] == "ready_email"] == [
-        ("ready_email", "email")
+    assert [k for k in owed(db, order.id) if k[0].startswith("ready")] == [
+        ("ready", "whatsapp")
     ]
 
 
@@ -65,7 +66,7 @@ def test_marking_ready_owes_a_guest_the_whatsapp_and_no_email(db):
 
 def test_the_ready_whatsapp_goes_to_her_phone_filled_in(db, monkeypatch):
     wire = Wire(monkeypatch)
-    shop = Shop(db)
+    shop = Shop(db, home=False)
     order = due_order(db, shop, "ready", fulfilment="pickup")
     row = owe_now(db, order, "ready", "whatsapp")
     outbox.dispatch_due(db)
@@ -173,14 +174,13 @@ def test_an_unverified_address_gets_no_ready_email(db, monkeypatch):
     assert wire.mail == []
 
 
-def test_the_business_sees_both_ready_messages_after_the_day_before_reminder(db):
-    msgs = customer_messages(Shop(db).producer)
+def test_the_business_sees_the_ready_whatsapp_after_the_day_before_reminder(db):
+    msgs = customer_messages(db, Shop(db).producer)
     kinds = [m["kind"] for m in msgs]
     assert "ready" in WHATSAPP_KINDS
     assert kinds.index("ready") == kinds.index("day_before") + 1
-    assert kinds.index("ready_email") == kinds.index("ready") + 1
+    assert "ready_email" not in kinds  # MEH-4345: a fallback, not a message she gets
     by_kind = {m["kind"]: m["text"] for m in msgs}
-    assert "מוכנה לאיסוף" in by_kind["ready_email"]  # the sample order is a pickup
     assert by_kind["ready"].startswith("שלום, ההזמנה שלכם מבית העסק ")
     assert "אופן קבלה: איסוף" in by_kind["ready"]
     assert "{{" not in by_kind["ready"]

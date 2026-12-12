@@ -340,7 +340,7 @@ class TestPublicLookup:
             # Already approved, so accepting changes who controls the page,
             # not whether anyone can see it. The button copy follows this.
             "will_publish": False,
-            # The same five public fields the claim page carries, built from
+            # The same public fields the claim page carries, built from
             # the invite rather than from /producers/* so a HIDDEN business
             # does not become reachable before its owner accepts.
             "preview": {
@@ -349,6 +349,12 @@ class TestPublicLookup:
                 "short_description": p.short_description,
                 "image": (p.images or [None])[0],
                 "category_names": [],
+                # MEH-3947: the shared preview schema says whether it is live.
+                "is_live": True,
+                # MEH-4370: the WhatsApp-code fields of the shared preview
+                # schema; an invite never asks for a phone code.
+                "phone_code_required": False,
+                "phone_hint": None,
             },
         }
 

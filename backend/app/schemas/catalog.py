@@ -23,17 +23,25 @@ from pydantic import (
     model_validator,
 )
 
+from app.constants import PLACE_FEATURES  # MEH-4478
 from app.limits import MAX_PRODUCTS  # MEH-2312
 from app.limits import (  # MEH-3484
     MAX_CITIES_PER_ZONE,
     ZONE_CITIES_DETAIL,
     cap_list,
 )
-from app.schemas.product_order_offer import PriceUnit  # MEH-2936
+from app.models.product_orders import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
+from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
+from app.schemas.packaging_stamp import (  # MEH-4254
+    PackagingStampOut,
+    PackagingStampStatus,
+    PackagingSupervisorField,
+)
 from app.utils.clock import israel_today
 from app.utils.weekdays import weekdays_mask  # MEH-3618
 from app.schemas import order_cutoff  # MEH-3512
@@ -458,6 +466,9 @@ class ProducerLocationOut(BaseModel):
     # for an approximate point (below): the note may name the street the
     # point hides (MEH-829).
     pickup_note: str | None = None
+    # MEH-4478: what a visitor finds here (closed list, owner-declared);
+    # None when nothing is declared.
+    place_features: list[str] | None = None
     # MEH-4195: the point's own WhatsApp group or channel invite, found in
     # pickup_note. Kept for an approximate point too: an invite names no
     # street, and a business with one group per point (Petel Israeli) shows
@@ -488,6 +499,19 @@ class ProducerLocationOut(BaseModel):
         # approximate point withholds.
         if self.location_precision != "exact":
             self.pickup_note = None
+            # MEH-4478 review: seating or a step-free entrance describe a
+            # public place; a home point (approximate) has none to declare,
+            # and a row that turned approximate keeps no stale list.
+            self.place_features = None
+            # MEH-4423: «משוער» used to change only the pin's style, and the
+            # exact coordinates of a home went out to every visitor (map
+            # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
+            # ~1 km grid here, the one public shape; the business-level
+            # lat/lng is derived from this row (producer_out.py). The owner's
+            # editor reads OwnerLocationOut and keeps the exact values.
+            # Idempotent, so a re-validated dump stays on the same grid.
+            self.lat = round_coord(self.lat)
+            self.lng = round_coord(self.lng)
         return self
 
 
@@ -522,6 +546,16 @@ def _pickup_note(value: str | None) -> str | None:
     return _min_letters_validator(" ".join(value.split()))
 
 
+def _place_features(v: list[str] | None) -> list[str] | None:
+    """MEH-4478: only keys of PLACE_FEATURES, each once, in the list's order."""
+    if v is None:
+        return None
+    unknown = [f for f in v if f not in PLACE_FEATURES]
+    if unknown:
+        raise ValueError(f"מאפיין לא מוכר: {unknown[0]}")
+    return [f for f in PLACE_FEATURES if f in v]
+
+
 class ProducerLocationCreate(BaseModel):
     """MEH-1421 (MEH-1388 chunk 4a): owner-supplied physical presence point —
     the write side of ProducerLocationOut (schemas.py:414). `kind`/`precision`
@@ -552,6 +586,13 @@ class ProducerLocationCreate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4478: what a visitor finds here; [] clears it.
+    place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
+
+    @field_validator("place_features")
+    @classmethod
+    def _validate_place_features(cls, v: list[str] | None) -> list[str] | None:
+        return _place_features(v)
 
     @field_validator("label")
     @classmethod
@@ -611,6 +652,13 @@ class ProducerLocationUpdate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4478: what a visitor finds here; [] clears it.
+    place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
+
+    @field_validator("place_features")
+    @classmethod
+    def _validate_place_features(cls, v: list[str] | None) -> list[str] | None:
+        return _place_features(v)
 
     @field_validator("label")
     @classmethod
@@ -695,6 +743,8 @@ class ProducerLocationOwnerOut(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; None = none written.
     pickup_note: str | None = None
+    # MEH-4478
+    place_features: list[str] | None = None
 
     model_config = {"from_attributes": True}
 
@@ -889,6 +939,10 @@ class ProducerOfferOut(BaseModel):
 # persisted state — frontend always sends both fields together.
 class ProductCreate(BaseModel):
     name: SanitizedLabelField
+    # MEH-3962: what one unit costs her, agorot (materials and packaging, and
+    # her own work). Owner-only: never in ProductOut, only OwnerProductOut.
+    cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
+    cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
     price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
@@ -923,6 +977,10 @@ class ProductCreate(BaseModel):
     gluten_detail: AllergenDetailField | None = None  # MEH-3442
     nuts_detail: AllergenDetailField | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445: «אין במוצר אלרגנים מהרשימה»
+    # MEH-4254: «על האריזה: בהשגחת X» — the body as printed + the stamp photo.
+    # The review status is never the owner's (services/packaging_stamp.py).
+    packaging_supervisor: PackagingSupervisorField | None = None
+    packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64.
     # NULL (and 127, every day) = every day.
     available_weekdays: StrictInt | None = None
@@ -937,13 +995,13 @@ class ProductCreate(BaseModel):
     def _validate_weekdays(cls, v: int | None) -> int | None:
         return weekdays_mask(v)
 
-    @field_validator("image_url", mode="before")
+    @field_validator("image_url", "packaging_stamp_url", mode="before")
     @classmethod
     def empty_str_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
-    @field_validator("image_url")
+    @field_validator("image_url", "packaging_stamp_url")
     @classmethod
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
@@ -979,6 +1037,10 @@ class ProductCreate(BaseModel):
 
 class ProductUpdate(BaseModel):
     name: SanitizedLabelField | None = None
+    # MEH-3962: what one unit costs her, agorot (materials and packaging, and
+    # her own work). Owner-only: never in ProductOut, only OwnerProductOut.
+    cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
+    cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
     price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
@@ -1009,6 +1071,10 @@ class ProductUpdate(BaseModel):
     # MEH-3445: exclude_unset → unsent stays put; null means false (the
     # column is NOT NULL). The router clears it while a code is stored.
     no_allergens: bool | None = None
+    # MEH-4254: exclude_unset → unsent stays put; null clears (and the stamp
+    # leaves the page until both are filled again and admin approves).
+    packaging_supervisor: PackagingSupervisorField | None = None
+    packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: exclude_unset → unsent stays put; null = every day again.
     available_weekdays: StrictInt | None = None
 
@@ -1027,13 +1093,13 @@ class ProductUpdate(BaseModel):
     def _null_is_false(cls, v: bool | None) -> bool:
         return bool(v)
 
-    @field_validator("image_url", mode="before")
+    @field_validator("image_url", "packaging_stamp_url", mode="before")
     @classmethod
     def empty_str_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
-    @field_validator("image_url")
+    @field_validator("image_url", "packaging_stamp_url")
     @classmethod
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
@@ -1066,6 +1132,15 @@ class AdminProductPriceIn(BaseModel):
     # Omitted = unchanged (exclude_unset); an explicit null is a 422, as on
     # the owner's ProductUpdate — the column is NOT NULL.
     price_unit: PriceUnit = "unit"
+
+
+class AdminProductRenameIn(BaseModel):
+    """MEH-4286: the admin renames a product on a page with no owner yet
+    (draft or live). `name` is required; `description` omitted = unchanged,
+    null clears. Nothing else moves: photo, price and order stay."""
+
+    name: SanitizedLabelField
+    description: SanitizedDescriptionField | None = None
 
 
 class AdminProductSourceIn(BaseModel):
@@ -1125,8 +1200,21 @@ class ProductOut(BaseModel):
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
     variants: list[ProductVariantOut] = []
+    # MEH-4572: add-on and removal groups, in the owner's order. Empty = none.
+    option_groups: list[ProductOptionGroupOut] = []
+
+    @field_validator("option_groups", mode="before")
+    @classmethod
+    def _no_groups_is_empty(cls, value: Any) -> Any:
+        return value or []
+
     # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
+    # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
+    # Product.public_packaging_stamp. Never the business's kashrut badge.
+    packaging_stamp: PackagingStampOut | None = Field(
+        None, validation_alias="public_packaging_stamp"
+    )
 
     model_config = {"from_attributes": True}
 
@@ -1141,11 +1229,26 @@ class ProductOut(BaseModel):
         return public_source(v)
 
 
+class OwnerProductOut(ProductOut):
+    """MEH-4254: the owner's own product — ProductOut plus the stamp as she
+    submitted it and its review state («בבדיקה»). Only the owner routes use it."""
+
+    packaging_supervisor: str | None = None
+    packaging_stamp_url: str | None = None
+    packaging_stamp_status: PackagingStampStatus | None = None
+    # MEH-3962: her cost per unit; only the owner routes use this schema.
+    cost_materials_agorot: int | None = None
+    cost_labour_agorot: int | None = None
+
+
 class ProductGroupOut(BaseModel):
     """MEH-3055: one owner-defined product group (producers.product_groups)."""
 
     id: str
     name: str
+    # MEH-4572 chunk D: {"start": "07:00", "end": "12:00"} on the Israel
+    # clock; None = served whenever the business takes orders.
+    hours: dict[str, str] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -1219,3 +1322,15 @@ class ProductDraftApproveRequest(BaseModel):
 
 class ProductDraftApproveResult(BaseModel):
     approved: int
+
+
+class CatalogPlatformOut(BaseModel):
+    """MEH-4415: which platform a business's catalog lives on (admin only).
+
+    Read from its website link alone (services/catalog_platform.py).
+    """
+
+    website: str | None = None
+    platform: str
+    source_key: str | None = None
+    import_path: str

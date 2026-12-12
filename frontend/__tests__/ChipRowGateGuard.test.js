@@ -24,12 +24,15 @@ const SCAN = ["app", "components", "lib"];
 const REGISTRY = {
   "app/[locale]/group-buys/GroupBuysClient.jsx::dropZeroChips": { gate: "dropZeroChips" },
   "app/[locale]/events/EventsClient.jsx::gatedChips": { gate: "dropZeroChips" }, // categories: visibleCategoryChips; dates: dropZeroChips
-  "app/[locale]/home/HomeProducersGrid.jsx::gatedChips": { gate: "visibleAxisChips" },
+  "app/[locale]/home/HomeProducersGrid.jsx::rowChips": { gate: "visibleAxisChips" }, // gatedChips minus «משלוח» when a delivery city is set
   "app/[locale]/home/HomeProducersGrid.jsx::sheetChips": { gate: "visibleAxisChips" },
   "components/ProducersClient.jsx::visibleChipDefs": { gate: "visibleAxisChips" },
   "components/ProducersClient.jsx::sheetChips": { gate: "visibleAxisChips" },
   // categories with no live business are dropped (visibleCategories, MEH-2131)
   "components/ProducersClient.jsx::categoryChips": { gate: "visibleCategories" },
+  // MEH-3080: home's sticky category row, from the same builder, gated on the
+  // unfiltered catalog snapshot (visibleCategories in HomeProducersGrid)
+  "app/[locale]/home/HomeProducersGrid.jsx::categoryChips": { gate: "visibleCategories" },
   "app/[locale]/map/components/FilterChipsBar.jsx::categoryChipsWithIcons": { gate: "visibleCategoryChips" },
   "app/[locale]/map/components/FilterChipsBar.jsx::visibleToggleChips": { gate: "visibleToggleChips" },
   // the reader's own saved items: a type with 0 saved has no chip; «הכל»,

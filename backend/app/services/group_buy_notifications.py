@@ -57,6 +57,12 @@ def _group_buy_url(group_buy_id: str) -> str:
     return f"{settings.frontend_url}/group-buys/{group_buy_id}"
 
 
+def _owner_group_buy_url(group_buy_id: str) -> str:
+    # MEH-4466: the business's own card on the dashboard (pickup codes, how
+    # much to prepare). The public page is a buyer's and shows neither.
+    return f"{settings.frontend_url}/producer/dashboard/group-buys?gb={group_buy_id}"
+
+
 def _producer_url(producer_id: str) -> str:
     # The UUID route, not the slug: it always resolves, and the email has no
     # DB access to read a slug (see the module header).
@@ -83,7 +89,7 @@ def notify_producer_funded(
         f'קבוצת הרכישה "{title}" הגיעה ליעד.\n'
         f"מספר הצטרפויות: {participant_count}\n\n"
         f"נשלחה הודעה לכל מי שהצטרף, ופניות לתיאום ההזמנה יגיעו ישירות לעסק.\n\n"
-        f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
+        f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -224,8 +230,7 @@ def notify_participant_joined(  # noqa: PLR0913 — +test_cause, the MEH-2952 se
             f"שלום,\n\n"
             f'ההצטרפות לקבוצה "{title}" נקלטה. הכמות שנבחרה: {quantity}.\n'
             f"עד עכשיו הצטרפו {joined} מתוך {goal} שצריך כדי שהקבוצה תצא לדרך.\n\n"
-            f"נעדכן במייל כשהקבוצה תגיע ליעד, או אם עד {day:%d.%m.%Y} היא לא תגיע אליו.\n"
-            f"אפשר לבטל את ההצטרפות מדף הקבוצה עד המועד הזה.\n\n"
+            f"נעדכן במייל כשהקבוצה תגיע ליעד, או אם עד {day:%d.%m.%Y} היא לא תגיע אליו.\n\n"
             f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
             f"בברכה,\nצוות מהמקור"
         )
@@ -336,6 +341,35 @@ def notify_participant_expired(
     _send_email(participant_email, subject, body, test_cause=test_cause)
 
 
+def notify_participant_final_price(  # noqa: PLR0913 — plain data from the daily job
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    group_buy_id: str,
+    final_price: str,
+    group_price: str,
+    test_cause: bool = False,
+) -> None:
+    """slk item 2 (MEH-4416): joining closed and a tiered group's price is now
+    final. MEH-4439: also a group with a big-buyer price; `final_price` is
+    then her own price, so a big buyer reads the bulk price. Payment opens only after this (group_buy_pricing.payment_open), so
+    this mail is what tells her she can pay. Prices come formatted («80₪»).
+    No contact details (PRIVACY CONTRACT); the group page has the rest.
+    Wording decided 8/12/2026 under Sapir's night rule (hebrew-content-writer
+    + clarify), PR body «Copy».
+    """
+    lower = f" (במקום {group_price})" if final_price != group_price else ""
+    subject = f'מהמקור — המחיר הסופי בקבוצה "{title}"'
+    body = (
+        f"שלום,\n\n"
+        f'ההצטרפות לקבוצה "{title}" של {producer_name} נסגרה.\n'
+        f"המחיר הסופי ליחידה: {final_price}{lower}.\n\n"
+        f"לפרטי התשלום וההזמנה: {_group_buy_url(group_buy_id)}\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    _send_email(participant_email, subject, body, test_cause=test_cause)
+
+
 # --- MEH-3592: a late joiner (to the business) and a freed place (waitlist) ---
 
 
@@ -356,7 +390,7 @@ def notify_producer_late_joiner(  # noqa: PLR0913 — plain data for a Backgroun
         f'יש הצטרפות נוספת לקבוצת הרכישה "{title}", שכבר הגיעה ליעד.\n'
         f"מספר הצטרפויות עכשיו: {participant_count}\n"
         f"סך הכמות שהוזמנה: {units_total}\n\n"
-        f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
+        f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(

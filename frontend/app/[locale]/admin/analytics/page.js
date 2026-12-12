@@ -9,6 +9,9 @@ import { SkeletonTiles } from "@/components/Skeleton";
 import { COLOR } from "@/lib/color-tokens";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
+import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
+import AdminLiquidity from "@/components/admin/AdminLiquidity";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -54,9 +57,12 @@ export default function AdminAnalyticsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">{t("analytics.title")}</h1>
+        <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
       </div>
+
+      {/* MEH-4553: demand per business comes first — it is the number the rest of the page is for. */}
+      <AdminLiquidity />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Monthly chart */}
@@ -75,7 +81,7 @@ export default function AdminAnalyticsPage() {
             {months.map((m, i) => {
               const x = pad + i * stepX;
               return (
-                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="#6b6b6b">
+                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="rgb(var(--ink-muted))">
                   {m.month.slice(5)}
                 </text>
               );
@@ -148,6 +154,9 @@ export default function AdminAnalyticsPage() {
 
       {/* MEH-4098: searches with no result, so missing words and businesses show. */}
       <AdminSearchMisses rows={data.search_misses || []} />
+
+      {/* Refs MEH-2109 (07/12): AI assistants calling the site, before more is built for them. */}
+      <AdminAgentUsage usage={data.agent_usage} />
 
       {/* MEH-3524: the rescue-bag pilot. Nothing while the pilot is off. */}
       <AdminRescueMetrics />

@@ -17,7 +17,8 @@ Related:  backend/app/services/weekly_owner_summary.py (the claim / unclaim /
 History:  Page freshness (creation, 18/11/2026); MEH-3194 (24/11: the one
           monthly owner email — every live business from the 1st, never on
           Friday/Saturday, led by last month's numbers); MEH-3840 (never
-          within 7 days of the day-30 onboarding email).
+          within 7 days of the day-30 onboarding email); MEH-4404 (the month
+          before, for comparison).
 """
 
 from __future__ import annotations
@@ -37,8 +38,12 @@ from sqlalchemy.orm import Session
 
 from app.auth import _jwt_key
 from app.config import settings
+from app.market import MARKET
 from app.models import Producer, User
+from app.services.send_stamp import send_stamp
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
+from app.services.customer_questions import email_question  # MEH-4463
 from app.services import freshness_month_numbers as monthly
 from app.utils.clock import ISRAEL_TZ
 
@@ -51,7 +56,9 @@ logger = logging.getLogger(__name__)
 FRESHNESS_WINDOW = timedelta(days=30)
 # Friday and Saturday (date.weekday()): the email waits for Sunday morning,
 # like the weekly summary (Shabbat-aware, MEH-3194).
-NO_SEND_WEEKDAYS = (4, 5)
+# MEH-4443: the market's weekend, turned from Sunday = 0 into weekday()'s
+# Monday = 0 — (4, 5) in Israel.
+NO_SEND_WEEKDAYS = tuple(sorted((d - 1) % 7 for d in MARKET.weekend_days))
 # Sends only in the first days of the month (the 1st, or the Sunday after a
 # weekend 1st, or a catch-up after a failed run). Turned on mid-month, or
 # missed for a week, the email waits for the next 1st instead of landing on
@@ -87,12 +94,12 @@ SUBJECT = "העמוד של {name} במהמקור: הכול עדיין נכון?"
 BODY = """\
 היי {name},
 
-{numbers}פעם בחודש אנחנו מוודאים שעמוד העסק מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, המשלוחים, המחירים ודרכי הקשר עדיין נכונים?
+{numbers}פעם בחודש אנחנו מוודאים שעמוד העסק מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, האיסוף או המשלוח, המחירים ודרכי הקשר עדיין נכונים?
 
 כן, הכול נכון:
 {confirm_url}
 
-רוצה לעדכן:
+רוצים לעדכן:
 {dashboard_url}
 
 צוות מהמקור
@@ -108,8 +115,16 @@ class MonthLead:
     block: str = ""
 
 
+# MEH-4463: one customer question the page does not answer yet.
+QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: {question}\n\n"
+
+
 def build_email(
-    name: str, confirm_url: str, dashboard_url: str, lead: MonthLead = MonthLead()
+    name: str,
+    confirm_url: str,
+    dashboard_url: str,
+    lead: MonthLead = MonthLead(),
+    question: str | None = None,
 ) -> tuple[str, str]:
     """(subject, plain body). `str.replace`, not `.format`, on the business
     name: a name with braces must not raise inside the send loop. Each half of
@@ -121,7 +136,8 @@ def build_email(
     tail = tail.replace("{confirm_url}", confirm_url).replace(
         "{dashboard_url}", dashboard_url
     )
-    return subject, head + lead.block + tail
+    line = QUESTION_LINE.replace("{question}", question) if question else ""
+    return subject, head + lead.block + line + tail
 
 
 # ---------------------------------------------------------------------------
@@ -233,9 +249,45 @@ def _lead(db: Session, producer_id: Any, name: str, now: datetime) -> MonthLead:
             "[PAGE-FRESHNESS] producer_id=%s numbers failed", producer_id, exc_info=True
         )
         return MonthLead()
+    # A thin month shows no block, so it needs no month before (MEH-4404).
+    before = None if monthly.thin(n) else _month_before(db, producer_id, month)
     return MonthLead(
-        subject=monthly.subject(name, month, n), block=monthly.block(name, month, n)
+        subject=monthly.subject(name, month, n),
+        block=monthly.block(name, month, n, before),
     )
+
+
+def _question(db: Session, producer_id: Any) -> str | None:
+    """MEH-4463: the customer question for this month's email. A failure
+    here leaves the line out; it never stops the email."""
+    try:
+        producer = db.get(Producer, producer_id)
+        return email_question(producer) if producer is not None else None
+    except Exception:  # noqa: BLE001 — the line is optional
+        db.rollback()
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s question failed",
+            producer_id,
+            exc_info=True,
+        )
+        return None
+
+
+def _month_before(db: Session, producer_id: Any, month: Any) -> Any:
+    """MEH-4404: the month before `month`, for the comparison only. A failure
+    costs the comparison, never the block. Its views and clicks are read from
+    the raw tables, kept RAW_RETENTION_DAYS (90): on send days 1-7 that month
+    started at most 69 days back."""
+    try:
+        return monthly.month_numbers(db, producer_id, month.previous())
+    except Exception:  # noqa: BLE001 — the comparison is optional
+        db.rollback()
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s month-before failed",
+            producer_id,
+            exc_info=True,
+        )
+        return None
 
 
 def stale_clause(now: datetime | None = None) -> Any:
@@ -261,6 +313,9 @@ class _Candidate:
 
 
 def _candidates(db: Session, now: datetime) -> list[_Candidate]:
+    # Notifications audit 10/12: a festival on a weekday waits like Shabbat.
+    if prefs.rest_day_today(now.astimezone(ISRAEL_TZ).date()):
+        return []
     # created_at is naive UTC; a business younger than a month is not asked.
     young = (now - FRESHNESS_WINDOW).astimezone(timezone.utc).replace(tzinfo=None)
     rows: list[Any] = (
@@ -291,7 +346,7 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
     stmt = (
         update(Producer)
         .where(Producer.id == producer_id, _due(now))
-        .values(freshness_email_sent_at=now)
+        .values(**send_stamp(freshness_email_sent_at=now))  # MEH-4455: holds updated_at
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -304,7 +359,8 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
     db.execute(
         update(Producer)
         .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        .values(freshness_email_sent_at=previous)
+        # MEH-4455: send_stamp holds updated_at.
+        .values(**send_stamp(freshness_email_sent_at=previous))
         .execution_options(synchronize_session=False)
     )
     db.commit()
@@ -319,6 +375,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
         "sent": 0,
         "no_owner": 0,
         "already_claimed": 0,
+        "waiting": 0,
         "failed": 0,
     }
     if not freshness_enabled():
@@ -339,6 +396,15 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 continue
             owner_email = owner.email
             owner_is_test = bool(owner.is_test)
+            # Stopped «info_reminders», or another reminder went out today
+            # (a later run this week still sends it).
+            row = db.get(Producer, pid)
+            if (
+                row is not None
+                and prefs.send_block_reason(row, prefs.INFO, now) is not None
+            ):
+                counters["waiting"] += 1
+                continue
             if not _claim(db, pid, now):
                 counters["already_claimed"] += 1
                 continue
@@ -350,14 +416,17 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 confirm_url=f"{base}{CONFIRM_PATH}?token={token}",
                 dashboard_url=f"{base}{DASHBOARD_PATH}",
                 lead=_lead(db, pid, cand.name, now),
+                question=_question(db, pid),
             )
             # send_email is fail-open and never raises: from here the stamp
             # means "handed to the sender", as in weekly_owner_summary.
+            stop_line, stop_headers = prefs.stop_footer(pid, prefs.INFO)
             send_email(
                 owner_email,
                 subject,
-                body,
+                f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=cand.test_business or owner_is_test,
+                headers=stop_headers,
                 kind="page_freshness",  # MEH-3839: Resend events split by kind
             )
             counters["sent"] += 1

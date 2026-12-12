@@ -167,17 +167,14 @@ const PLUS_N = 24;
 let room = 150;
 let px = {};
 
-// «+N» keeps a 44px hit area inside a 24px box with a -10px margin, so in a
-// real browser it reaches 10px past the chip's end — and scrollWidth counts it.
-// The component must forgive exactly that reach, or it drops a pill that fits.
-const PLUS_N_REACH = 10;
+// MEH-4300: «+N» is its own 24px box, with no invisible reach past it, so the
+// strip's scrollWidth is the drawn content and nothing is forgiven.
 
 function stripContentWidth(strip) {
   const pills = [...strip.querySelectorAll("[data-badge]")].map((b) => px[b.dataset.badge] ?? 50);
   const hasPlus = Boolean(strip.querySelector('[data-testid="badge-overflow"]'));
   const parts = hasPlus ? [...pills, PLUS_N] : pills;
   let total = parts.reduce((a, b) => a + b, 0) + GAP * Math.max(0, parts.length - 1);
-  if (hasPlus) total += PLUS_N_REACH;
   // One pill alone may shrink and break inside itself (MEH-2849).
   return pills.length === 1 ? Math.min(total, room) : total;
 }
@@ -256,15 +253,25 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     expect(plusN()).toHaveTextContent("+1");
   });
 
-  it("three badges that just fit with «+1» keep both pills (the «+N» hit area is not overflow)", () => {
-    // 60 + 4 + 60 + 4 + 24 = 152 of 160 — the visible chip fits; its 10px
-    // reach (scrollWidth 162) must not count.
-    room = 160;
+  it("three badges that just fit with «+1» keep both pills", () => {
+    // 60 + 4 + 60 + 4 + 24 = 152 of 152 — exactly full is not overflow.
+    room = 152;
     const keys = allBadges(threeBadges).map((b) => b.key);
     px = Object.fromEntries(keys.map((k) => [k, 60]));
     render(<ProducerCard producer={threeBadges} />);
     expect(visibleKeys()).toEqual(keys.slice(0, 2));
     expect(plusN()).toHaveTextContent("+1");
+  });
+
+  it("three badges 2px over the room with «+1» → one + «+2» (no reach is forgiven, MEH-4307)", () => {
+    // 60 + 4 + 60 + 4 + 24 = 152 of 150. Before MEH-4307 the check forgave a
+    // 10px «+N» reach (152 > 161 is false) and kept both pills, cutting the chip.
+    room = 150;
+    const keys = allBadges(threeBadges).map((b) => b.key);
+    px = Object.fromEntries(keys.map((k) => [k, 60]));
+    render(<ProducerCard producer={threeBadges} />);
+    expect(visibleKeys()).toEqual([keys[0]]);
+    expect(plusN()).toHaveTextContent("+2");
   });
 
   it("three badges, narrow → one + «+2»", () => {
@@ -315,17 +322,17 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
   // (MEH-3321 had put them under the name, which added rows to the card).
   // What MEH-3321 fixed must not return: the photo strip carries only the
   // badge line — «משלוחים בלבד» stays in the body, under the name.
-  it("the badge strip is on the photo; «משלוחים בלבד» is in the body's delivery line", () => {
+  it("the badge strip is on the photo; the «איך מקבלים» line is in the body", () => {
     room = 400;
     render(<ProducerCard producer={{ ...threeBadges, has_physical_location: false, offers_delivery: true }} />);
     const strip = screen.getByTestId("card-badge-strip");
     expect(strip.className.split(/\s+/)).toEqual(expect.arrayContaining(["absolute", "bottom-3", "start-3"]));
     const body = screen.getByTestId("card-body");
     expect(body.contains(strip), "strip is not in the card body").toBe(false);
-    const only = screen.getByTestId("card-delivery-only");
+    // MEH-4222: the delivery fact is the body's «איך מקבלים» line now.
+    const only = screen.getByTestId("card-fulfillment");
     expect(body.contains(only)).toBe(true);
     expect(strip.contains(only)).toBe(false);
-    expect(only).toHaveTextContent("משלוחים בלבד");
   });
 
   it("0 badges: no strip at all, so the body has no empty gap (MEH-3321)", () => {
@@ -341,7 +348,8 @@ describe("card badge strip: one line, the rest in «+N» (MEH-2856)", () => {
     render(<ProducerCard producer={deliveryOnly} />);
     expect(screen.queryByTestId("card-badge-strip")).toBeNull();
     expect(screen.queryByTestId("card-meta-pills")).toBeNull();
-    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוחים בלבד");
+    // MEH-4222: one «איך מקבלים» line (the mock returns keys).
+    expect(screen.getAllByTestId("card-fulfillment")).toHaveLength(1);
   });
 
   it("StrictMode (dev) runs the fit effect twice — still exactly one pill, never 0", () => {

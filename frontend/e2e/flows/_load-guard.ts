@@ -123,20 +123,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     card: "MEH-3817",
   },
   {
-    // MEH-3875: staging f08f421 (run 45701938236), desktop, hard fail on both tries.
-    path: /^\/admin\/users$/,
-    ceiling: 0.18,
-    reason: "Admin users: the dashboard footer moves at ~1.8 s (largest 0.122, desktop, staging f08f421).",
-    card: "MEH-3875",
-  },
-  {
-    // MEH-3872: PR #5280 head a7e7572, mobile, flaky.
-    path: /^\/admin\/producers\/[^/]+\/edit$/,
-    ceiling: 0.23,
-    reason: "Admin business edit: the form moves once at ~0.6 s (largest 0.151, mobile, PR #5280).",
-    card: "MEH-3872",
-  },
-  {
     // MEH-3871: a late block above the delivery / reviews section. Only the
     // pages measured are listed; any other business page still fails at 0.1.
     path: /^\/ruach-hasadeh$/,
@@ -175,16 +161,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     reason: "Recommend: the page grows at load and pushes the footer (largest 0.410, staging c8ea4a4).",
     card: "MEH-3878",
   },
-  {
-    // MEH-3887: home with ?city= only; home without a city still fails at 0.1.
-    // A fixed vv-pin element moves once; run 45826156160 (staging c8ea4a4),
-    // 27-delivery-day-discoverability.spec.ts:150, mobile, flaky.
-    path: /^\/$/,
-    query: /[?&]city=/,
-    ceiling: 0.16,
-    reason: "Home with a city, mobile: a fixed vv-pin element moves once (largest 0.105, staging c8ea4a4).",
-    card: "MEH-3887",
-  },
 ];
 
 /** "/en/producer/dashboard/edit?group=x" → "/producer/dashboard/edit". */
@@ -211,13 +187,31 @@ export type LoadGuardState = {
   /** The `requestfailed` handlers still awaiting their response; teardown
    *  waits for them so a late push cannot turn an excused error into a fail. */
   pending?: Promise<void>[];
+  /** MEH-4502: every /api answer of 500 or more, and who made it. Locally the
+   *  /api rewrite is proxied by `next start`, which answers its own bare 500
+   *  when the backend connection fails; the backend's answers carry
+   *  X-Request-ID (and x-railway-request-id through Railway's edge). Printed
+   *  next to a failure, never a failure by itself. */
+  apiErrors?: { method: string; path: string; status: number; madeBy: string }[];
   shifts: Shift[];
   ready: Ready[];
 };
 
 /** Install the probes on a page. Call before the first navigation. */
 export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
-  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [] };
+  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [] };
+  page.on("response", (r) => {
+    if (r.status() < 500) return;
+    let path = r.url();
+    try {
+      const u = new URL(r.url());
+      path = u.pathname + u.search;
+    } catch {
+      /* keep the raw url */
+    }
+    if (!path.startsWith("/api/")) return;
+    state.apiErrors?.push({ method: r.request().method(), path, status: r.status(), madeBy: apiErrorSource(r.headers()) });
+  });
   page.on("requestfailed", (r) => state.pending?.push(recordFailed(r)));
   const recordFailed = async (r: Request) => {
     let path = r.url();
@@ -288,6 +282,15 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     w.__loadGuardReady?.({ doc, supported });
   });
   return state;
+}
+
+/** MEH-4502: who answered an /api 5xx — the backend (its request-id headers)
+ *  or the local `next start` proxy, whose own error page carries neither. */
+export function apiErrorSource(headers: Record<string, string>): string {
+  const railway = headers["x-railway-request-id"];
+  const app = headers["x-request-id"];
+  if (railway || app) return `the backend (${railway ? `x-railway-request-id ${railway}` : `x-request-id ${app}`})`;
+  return "no backend header came back: under next start, the local Next proxy (see «Failed to proxy» in its log)";
 }
 
 /** web-vitals CLS: the largest session window of one document's shifts. */
@@ -393,7 +396,7 @@ export async function enforceLoadGuard(
   if (failures.length === 0) return;
   await testInfo.attach("load-guard.json", {
     body: JSON.stringify(
-      { failures, errors: state.errors, failedRequests: state.failedRequests, shifts: state.shifts },
+      { failures, errors: state.errors, failedRequests: state.failedRequests, apiErrors: state.apiErrors, shifts: state.shifts },
       null,
       2,
     ),
@@ -404,6 +407,7 @@ export async function enforceLoadGuard(
   throw new Error(
     `Load guard (MEH-3809) — ${failures.length} problem(s) while this test's pages loaded:\n- ` +
       failures.join("\n- ") +
+      (state.apiErrors ?? []).map((a) => `\n  · ${a.method} ${a.path} → ${a.status}, answered by ${a.madeBy}`).join("") +
       "\nA real bug gets a card and a fix. Noise that is not an app error goes into CONSOLE_ALLOW in e2e/flows/_load-guard.ts with a reason and a card. KNOWN_CLS only shrinks.",
   );
 }

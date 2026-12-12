@@ -14,6 +14,7 @@ History:  MEH-3406 (creation).
 
 from __future__ import annotations
 
+from app.services import one_time_secret
 import importlib.util
 import re
 import uuid
@@ -55,13 +56,19 @@ EXEMPT: dict[str, str] = {
     "product_order_repeats.delivery_zone_name": "public zone name the repeat was for (MEH-4157)",
     "producers.owner_photo_url": "photo the business published",
     "producers.rejection_reason_code": "admin enum, no personal data",
+    "producers.email_opt_outs": "owner-email categories a business stopped (enum list), no personal data",
+    "product_tags.code": "diet tag id on a product, no personal data (MEH-4237)",
+    "producers.video_rejection_reason": "admin text about a video link (MEH-339)",
     "producers.primary_contact_method": "enum (whatsapp/phone/…), no value",
     "producers.recommended_note": "editorial note, public",
+    "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",
     "producer_locations.label": "public pickup point label",
     "products.name": "public product name",
+    "agent_usage_daily.name": "AI client family or MCP tool name from a fixed list, no personal data (MEH-2109)",
     "product_order_items.name": "product name snapshot",
     "product_order_items.variant_name": "product variant name snapshot (MEH-3617)",
     "product_variants.name": "public listing text (a product's size or flavour, MEH-3617)",
+    "product_option_groups.name": "public menu text (a business's add-on group, «רטבים», MEH-4572)",
     "categories.name": "category",
     "cities.name_he": "city",
     "group_buys.product_name": "public listing",
@@ -71,6 +78,7 @@ EXEMPT: dict[str, str] = {
     "producer_locations.pickup_note": "public listing text (pickup instructions)",
     "home_products.location_notes": "public listing text",
     "producer_reviews.body": "published review text (hidden/flagged ones are cleared by the SQL's WHERE)",
+    "producer_posts.body": "MEH-4569 update a business publishes on its own page, public content",
     "home_product_ratings.comment": "published rating text",
     "rescue_reviews.comment": "published review text",
     "static_pages.body": "site content",
@@ -97,6 +105,8 @@ EXEMPT: dict[str, str] = {
     "experiences.moderation_reason": "moderation verdict about a listing",
     "experiences.rejection_reason": "admin text about a listing",
     "home_products.moderation_reason": "moderation verdict about a listing",
+    "rescue_offers.item_name": "public listing text, the name of an item a business offers (MEH-4421)",
+    "rescue_offers.reason": "public listing text, why the business has the item today (MEH-4421)",
 }
 # Accepted risk, stated in docs/SECURITY.md §17b-1: "public" above means what
 # the row's owner submitted FOR publication. A pending or rejected business
@@ -232,7 +242,7 @@ def test_after_running_no_real_email_phone_or_push_survives(db):
         NewsletterSubscriber(email="sub@gmail.com"),
         FavoriteAlert(user_id=real.id, producer_id=prod.id,
                       push_subscription={"endpoint": "https://fcm.googleapis.com/x"}),
-        PhoneOtpToken(producer_id=prod.id, phone="0549876543", code="123456",
+        PhoneOtpToken(producer_id=prod.id, phone="0549876543", code_hash=one_time_secret.code_hash("0549876543", "123456"),
                       expires_at=datetime.now(timezone.utc) + timedelta(minutes=5)),
     ])
     db.commit()

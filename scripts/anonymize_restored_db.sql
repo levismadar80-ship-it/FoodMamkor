@@ -182,6 +182,9 @@ DELETE FROM admin_recovery_codes;
 DELETE FROM rescue_no_show_tombstones;
 -- MEH-3896: a restored copy must not honour a live preview/claim link.
 DELETE FROM share_links;
+-- Owner MCP: a restored copy must not keep an AI app connected to a real
+-- business (the tokens are hashes, but the connection list is personal).
+DELETE FROM oauth_grants;
 -- MEH-4038: a business's private notes on its customers (an allergy, a
 -- habit) name a real phone; there is no safe fake for what was written.
 DELETE FROM producer_customer_notes;
@@ -193,3 +196,7 @@ DELETE FROM email_events;
 -- MEH-3526: order staff hold an invited address and a live invite hash, and
 -- an active row lets an account into another business's orders.
 DELETE FROM producer_staff;
+-- MEH-4424: order destinations hold a real phone or email (and a live
+-- verify hash); a restored copy must never send an order copy to one. Their
+-- deliveries go with them (ON DELETE CASCADE).
+DELETE FROM producer_order_destinations;

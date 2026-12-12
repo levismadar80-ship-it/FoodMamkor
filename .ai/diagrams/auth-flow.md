@@ -52,7 +52,7 @@ flowchart TD
     ReturnTokenP --> Client
     ReturnTokenO --> Client
 
-    Client -.->|MEH-2322: arrived via an owner-claim link<br/>/claim/&lt;token&gt;, signed in with ANY path above| Claim[POST /producer-claim<br/>body: token + declaration + terms<br/>token scope=producer_claim, 14d, exp essential]
+    Client -.->|MEH-2322: arrived via an owner-claim link<br/>/claim/&lt;token&gt;, signed in with ANY path above| Claim[POST /producer-claim<br/>body: token + declaration + terms<br/>token scope=producer_claim, 14d, exp essential<br/>MEH-4370: or a short /v/ draft_preview code, ownerless draft only,<br/>plus phone_code from POST /producer-claim/phone-code (WhatsApp to the draft phone)]
     Claim -->|MEH-4106: unverified email → 403 email_unverified<br/>only the newest /c/ code is live; detach expires codes| ClaimLock[Producer row FOR UPDATE<br/>must be status=draft AND ownerless<br/>else 409; admin 403; already-owner 409]
     ClaimLock --> ClaimLink[User role=producer,<br/>producer_id=draft.id<br/>stamp declared_at + terms_accepted_at]
     ClaimLink -.->|same path as a self-registered draft| SubmitReview
@@ -70,7 +70,7 @@ sequenceDiagram
     U->>FE: email + password
     FE->>BE: POST /auth/login<br/>{email, password}
     Note over BE: slowapi: 5/minute per IP
-    BE->>DB: SELECT User WHERE email=?
+    BE->>DB: SELECT User WHERE lower(email)=lower(?) (exact first, Refs MEH-4259)
     alt User not found
         BE-->>FE: 401 Invalid credentials
     else is_blocked=true

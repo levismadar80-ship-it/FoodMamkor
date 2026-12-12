@@ -1,8 +1,9 @@
 import { heBadgeCopy } from "./helpers/he-badge-copy";
 import heMessages from "../messages/he.json";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
 import ProducerCard from "@/components/ProducerCard";
+import { slimCardList } from "@/lib/delivery-fee";
 // MEH-1847: the overflow explanation lines are asserted against the config
 // itself, never against copied literals — a paraphrase in the component would
 // satisfy a hardcoded string but not an equality with the source.
@@ -17,12 +18,24 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, values = {}) => {
     const flat = {
       "producer.card.favorites.saved_login_prompt": "שמרתי — התחברי לראות את כל המועדפים שלך",
+      "producers.distance_approx": `כ-${values.n} ק״מ`,
       "producer.card.favorites.login_cta": "התחברי",
       "error.generic": "משהו השתבש, נסו שוב",
       "producer.card.favorites.remove": "הסר ממועדפים",
       "producer.card.favorites.add": "הוסף למועדפים",
       "producer.card.favorites.aria": "שמירה",
       "producer.card.badges.delivery_only": "משלוחים בלבד",
+      // MEH-4222: the shared «איך מקבלים» line (map.producer_card.fulfillment,
+      // read through its own namespace — this mock ignores namespaces).
+      "fulfillment.delivery": "משלוח",
+      "fulfillment.delivery_only": "משלוח",
+      "fulfillment.delivery_nationwide": "משלוח לכל הארץ",
+      "fulfillment.pickup": "איסוף עצמי",
+      "fulfillment.pickup_only": "איסוף עצמי",
+      "fulfillment.on_site": "חנות",
+      "fulfillment.arranged": "בתיאום מראש",
+      "fulfillment.partner_stores": "נמכר בחנויות",
+      "filter_axes.site_orders.label": "הזמנה במהמקור",
       // MEH-1547: +N overflow disclosure aria.
       "producer.card.badges.overflow_aria": `הצגת עוד ${values.count} תגיות`,
       // MEH-76 chunk 4 — S12 tier badge keys consumed by BadgeRow.
@@ -34,6 +47,10 @@ vi.mock("next-intl", () => ({
     };
     if (flat[key]) return flat[key];
     if (key === "producer.card.aria.image_missing") return `${values.name} — תמונה חסרה`;
+    // MEH-3080: the business page header's review count, reused on the card.
+    if (key === "producer.detail.header.review_count") {
+      return values.count === 1 ? "ביקורת אחת" : values.count === 2 ? "שתי ביקורות" : `${values.count} ביקורות`;
+    }
     if (key === "producer.card.favorites_count_short") {
       // Match the HE plural rendering for `{count} שמרו` (one/two/other).
       return `${values.count} שמרו`;
@@ -141,6 +158,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -426,6 +444,36 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
   });
 
+  // MEH-3080 (home research 11/12): one or two reviews → the count alone, in
+  // the rating's slot — no star, no average — and the empty slot is not drawn
+  // beside it, so the row keeps one height.
+  it.each([
+    [1, "ביקורת אחת"],
+    [2, "שתי ביקורות"],
+  ])("%i review(s): shows the count without stars or average", (n, text) => {
+    const { container } = render(
+      <ProducerCard producer={{ ...fullProducer, reviews_count: n, avg_rating: 5 }} />,
+    );
+    expect(screen.getByTestId("card-review-count")).toHaveTextContent(text);
+    expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
+    expect(container.querySelectorAll('[data-testid="icon-star"]')).toHaveLength(0);
+    expect(container.textContent).not.toMatch(/5\.0/);
+  });
+
+  it("0 reviews: no count, the invisible slot holds the row; 3+: stars, no count line", () => {
+    const { unmount } = render(
+      <ProducerCard producer={{ ...fullProducer, reviews_count: 0, avg_rating: 0 }} />,
+    );
+    expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-rating-slot")).toBeInTheDocument();
+    unmount();
+    render(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("card-rating")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
+  });
+
   // MEH-1864: the zero-review case stated explicitly. The `< 3` case above
   // covers it arithmetically, but "a card with no reviews renders no rating
   // block at all — no stars, no 0, no filler" is the acceptance criterion, so
@@ -691,32 +739,51 @@ describe("ProducerCard — Phase B anatomy", () => {
 
   // MEH-1459: the delivery-only badge renders the Phosphor Truck glyph
   // (MEH-1418 set) instead of the 🚚 emoji; the label carries no emoji.
-  it("renders the Truck glyph (no 🚚 emoji) on the delivery-only badge", () => {
+  // MEH-4222 (Sapir 03/12): «משלוחים בלבד» and the truck row became the
+  // shared «איך מקבלים» line — the map card's facts, the fee on «משלוח».
+  it("delivery-only: the «איך מקבלים» line says «משלוח», no emoji", () => {
     render(
       <ProducerCard
-        producer={{ ...minimalProducer, has_physical_location: false, offers_delivery: true }}
+        producer={{ ...minimalProducer, has_physical_location: false, offers_delivery: true, delivers: true }}
       />,
     );
-    const label = screen.getByText("משלוחים בלבד");
-    expect(label).toBeInTheDocument();
-    // MEH-3508: the label opens the delivery fact line, whose one Truck it uses.
-    const line = label.closest('[data-testid="card-delivery-fee"]');
-    expect(line, "delivery-only sits in the delivery fact line").not.toBeNull();
-    expect(line.querySelectorAll('[data-testid="icon-truck"]')).toHaveLength(1);
+    const line = screen.getByTestId("card-fulfillment");
+    expect(line).toHaveTextContent(/^משלוח$/);
     expect(line.textContent).not.toMatch(/🚚/);
+    expect(screen.queryByText("משלוחים בלבד")).not.toBeInTheDocument();
   });
 
-  // MEH-3508: one delivery fact per card, one line — for a delivery-only
-  // business the line says «משלוחים בלבד» and the fee stays on the page.
-  it("delivery-only with a fee: one line, «משלוחים בלבד», no fee on the card", () => {
+  it("delivery-only with a fee: the fee is on the delivery word", () => {
     render(
       <ProducerCard
-        producer={{ ...minimalProducer, has_physical_location: false, offers_delivery: true, delivery_fee: 35 }}
+        producer={{ ...minimalProducer, has_physical_location: false, offers_delivery: true, delivers: true, delivery_fee: 35 }}
       />,
     );
-    const line = screen.getByTestId("card-delivery-fee");
-    expect(line).toHaveTextContent("משלוחים בלבד");
-    expect(line.textContent).not.toMatch(/35/);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 35₪");
+  });
+
+  it("joins every service with « · », and «הזמנה במהמקור» gets its own green line", () => {
+    render(
+      <ProducerCard
+        producer={{ ...minimalProducer, delivers: true, offers_pickup: true, sells_on_site: true, delivery_fee: 29, takes_site_orders: true }}
+      />,
+    );
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("משלוח: 29₪ · איסוף עצמי · חנות");
+    const orders = screen.getByTestId("card-site-orders");
+    expect(orders).toHaveTextContent("הזמנה במהמקור");
+    expect(orders.className).toMatch(/text-primary/);
+    expect(orders.className).toMatch(/font-semibold/);
+  });
+
+  it("no site orders → no «הזמנה במהמקור» line; nothing declared → «בתיאום מראש»", () => {
+    render(<ProducerCard producer={{ ...minimalProducer }} />);
+    expect(screen.queryByTestId("card-site-orders")).toBeNull();
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent(/^בתיאום מראש$/);
+  });
+
+  it("a nationwide shipper says so on the card", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, delivers: true, delivery_nationwide: true }} />);
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent(/^משלוח לכל הארץ$/);
   });
 
   it("does not render the delivery-only badge for a physical producer", () => {
@@ -743,13 +810,13 @@ describe("ProducerCard — Phase B anatomy", () => {
 // silently render the free case as "nothing to show".
 describe("ProducerCard — delivery fee row (MEH-1678)", () => {
   it("renders the fee amount when delivery_fee is a positive number", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: 15 }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 15 }} />);
     const row = screen.getByTestId("card-delivery-fee");
     expect(row).toHaveTextContent("משלוח: 15₪");
   });
 
   it("renders 'free delivery' — not '0₪' — when delivery_fee is exactly 0", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: 0 }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 0 }} />);
     const row = screen.getByTestId("card-delivery-fee");
     expect(row).toHaveTextContent("משלוח חינם");
     expect(row).not.toHaveTextContent("0₪");
@@ -760,7 +827,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
     render(
       <ProducerCard
         producer={{
-          ...fullProducer,
+          ...fullProducer, delivers: true,
           delivery_fee: 25,
           delivery_areas: [
             { city: "חדרה", delivery_fee: 20 },
@@ -780,7 +847,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
     render(
       <ProducerCard
         producer={{
-          ...fullProducer,
+          ...fullProducer, delivers: true,
           delivery_fee: null,
           delivery_areas: [
             { city: "עתלית", delivery_fee: 0 },
@@ -798,7 +865,7 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
     render(
       <ProducerCard
         producer={{
-          ...fullProducer,
+          ...fullProducer, delivers: true,
           delivery_nationwide: true,
           delivery_fee: 30,
           delivery_areas: [{ city: "אילת", delivery_fee: 0 }],
@@ -806,19 +873,48 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
       />,
     );
     const row = screen.getByTestId("card-delivery-fee");
-    expect(row).toHaveTextContent("משלוח: 30₪");
+    expect(row).toHaveTextContent("משלוח לכל הארץ: 30₪");
     expect(row).not.toHaveTextContent("חינם");
   });
 
   it("renders no row at all when delivery_fee is null (not stated)", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: null }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null }} />);
     expect(screen.queryByTestId("card-delivery-fee")).not.toBeInTheDocument();
   });
 
   it("renders no row at all when delivery_fee is undefined (field absent from the payload)", () => {
-    const { delivery_fee: _omit, ...withoutFee } = { ...fullProducer, delivery_fee: 15 };
+    const { delivery_fee: _omit, ...withoutFee } = { ...fullProducer, delivers: true, delivery_fee: 15 };
     render(<ProducerCard producer={withoutFee} />);
     expect(screen.queryByTestId("card-delivery-fee")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProducerCard — state that follows props and auth (MEH-4467)", () => {
+  it("a guest-saved heart clears on login and stays clear after a logout in place", () => {
+    const view = render(<ProducerCard producer={fullProducer} />);
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true");
+    authState.user = { id: "u1", producer_id: null };
+    view.rerender(<ProducerCard producer={fullProducer} />);
+    authState.user = null;
+    view.rerender(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
+    enqueueSpy.mockClear();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+  });
+
+  it("the saved count follows every new server count, also back to the one before an own tap", async () => {
+    authState.user = { id: "u1", producer_id: null };
+    const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
+    const view = render(at(7));
+    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    view.rerender(at(8));
+    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    view.rerender(at(7));
+    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
   });
 });
 
@@ -925,7 +1021,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
           has_gluten_free_products: true,
           // MEH-2046: the delivery badge reads `delivers` (the server-computed
           // predicate result), not the legacy `has_delivery` column.
-          delivers: true,
+          has_lactose_free_products: true, // MEH-4222: delivery left the card set
         }}
       />,
     );
@@ -954,7 +1050,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
     has_gluten_free_products: true,
     // MEH-2046: see the note on the fixture above — `delivers`, not the
     // legacy column, is what earns the delivery badge.
-    delivers: true,
+    has_lactose_free_products: true, // MEH-4222: delivery left the card set
   };
 
   it("+N is an interactive disclosure button (MEH-1547)", () => {
@@ -966,35 +1062,27 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
     expect(chip).toHaveAttribute("aria-label", "הצגת עוד 2 תגיות");
   });
 
-  // MEH-1508 chunk 3ב-2 (axe `target-size`, CI mobile /producers): the +N keeps
-  // a 44×44 hit area (min-h/min-w 44) inside a 24px layout box by pulling it
-  // back with a negative margin. That margin once reached into a wrapped row
-  // above and covered «חדש» (41.5×19.3, below WCAG 2.2 2.5.8's 24×24).
-  // MEH-3508: the strip is back on the photo and holds ONLY the no-wrap badge
-  // line, so there is no row above to cover — the strip must not wrap — and the
-  // pull-back must stay inside the photo: bottom inset ≥ pull-back.
-  // Read off the Tailwind spacing scale (1 unit = 4px).
-  it("+N keeps a 44px target whose pull-back stays on one line, inside the photo", () => {
+  // MEH-4300: the +N's hit area is its own 24×24 box (WCAG 2.5.8 AA), with no
+  // invisible reach. Its old 44px target (min-h/min-w 44 pulled back with a
+  // -m-2.5 margin, MEH-1508) put a 10px ring on the photo link around the chip,
+  // and a tap there opened the overflow popover instead of the business page
+  // (prod sweep 04/12: «badge-overflow over a» on /he and /he/producers).
+  it("+N's hit area is its own 24px box, with no reach past the chip, on one line", () => {
     render(<ProducerCard producer={overflowProducer} />);
     const chip = screen.getByTestId("badge-overflow");
     const chipClasses = chip.className.split(/\s+/);
-    expect(chipClasses).toContain("min-h-touch");
-    expect(chipClasses).toContain("min-w-touch");
+    expect(chipClasses).toContain("min-h-[24px]");
+    expect(chipClasses).toContain("min-w-[24px]");
+    for (const c of chipClasses) {
+      expect(c, "no 44px target on the +N (MEH-4300)").not.toMatch(/^min-[hw]-touch$/);
+      expect(c, "no negative margin reaching past the chip (MEH-4300)").not.toMatch(/^-m[xytbse]?-/);
+      expect(c, "no invisible ::before ring (MEH-4300)").not.toMatch(/^(tap-area|before:-?inset)/);
+    }
     const strip = chip.closest('[data-testid="card-badge-strip"]');
     expect(strip, "the +N must sit in the badge strip").not.toBeNull();
-    const stripClasses = strip.className.split(/\s+/);
-    expect(stripClasses, "the photo strip is one line").not.toContain("flex-wrap");
+    expect(strip.className.split(/\s+/), "the photo strip is one line").not.toContain("flex-wrap");
     const line = chip.closest("[data-badge-line]");
     expect(line.className.split(/\s+/)).toContain("flex-nowrap");
-    const units = (re, classes) => {
-      const hit = classes.map((c) => re.exec(c)).find(Boolean);
-      return hit ? Number(hit[1]) : null;
-    };
-    const pullBack = units(/^-m[ty]?-(\d+(?:\.\d+)?)$/, chipClasses);
-    expect(pullBack, "the +N's vertical negative margin must be readable").not.toBeNull();
-    const inset = units(/^bottom-(\d+(?:\.\d+)?)$/, stripClasses);
-    expect(inset, "the strip's bottom inset must be readable").not.toBeNull();
-    expect(inset).toBeGreaterThanOrEqual(pullBack);
   });
 
   it("tapping +N opens a popover listing ONLY the hidden badge labels (MEH-1547)", () => {
@@ -1004,7 +1092,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
     const panel = screen.getByTestId("badge-overflow-popover");
     // Hidden badges (positions 3+): kosher + delivery.
     expect(panel).toHaveTextContent("כשר");
-    expect(panel).toHaveTextContent("משלוח");
+    expect(panel).toHaveTextContent("ללא לקטוז");
     // The 2 visible badges must NOT be duplicated inside the disclosure.
     expect(panel).not.toHaveTextContent("גראס פד");
     expect(panel).not.toHaveTextContent("ללא גלוטן");
@@ -1030,12 +1118,12 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
       fireEvent.click(screen.getByTestId("badge-overflow"));
       const panel = screen.getByTestId("badge-overflow-popover");
       // Hidden badges are kosher + delivery. Label AND description for both.
-      expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.delivery).label);
-      expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.delivery).tooltip);
+      expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.lactose_free).label);
+      expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip);
       expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.kosher).tooltip);
       // Asserted against the config rather than a copied literal: a paraphrase
       // in the component would pass a hardcoded string but not this.
-      expect(heBadgeCopy(BADGE_CONFIG.delivery).tooltip).toBe("העסק מוסר או שולח לכתובת שלכם.");
+      expect(heBadgeCopy(BADGE_CONFIG.lactose_free).tooltip).toBe("לעסק יש מוצרים ללא לקטוז מסומנים בקטלוג.");
     });
 
     it("renders label only — no empty line — for a badge with no tooltip", () => {
@@ -1043,13 +1131,13 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
       // unreachable from any fixture. Removing one for the duration of this
       // test is what makes it testable at all; restored in finally so the
       // shared config cannot leak into another case.
-      const original = heMessages.badges.delivery.tooltip;
+      const original = heMessages.badges.lactose_free.tooltip;
       try {
-        delete heMessages.badges.delivery.tooltip;
+        delete heMessages.badges.lactose_free.tooltip;
         render(<ProducerCard producer={overflowProducer} />);
         fireEvent.click(screen.getByTestId("badge-overflow"));
         const panel = screen.getByTestId("badge-overflow-popover");
-        expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.delivery).label);
+        expect(panel).toHaveTextContent(heBadgeCopy(BADGE_CONFIG.lactose_free).label);
         expect(panel).not.toHaveTextContent(original);
         // POSITIVE CONTROL, and it is the whole reason this case discriminates.
         // Without it the assertions above pass on a panel that renders NO
@@ -1063,7 +1151,7 @@ describe("ProducerCard — badge overflow chip (MEH-991)", () => {
         const rows = panel.querySelectorAll('[role="listitem"]');
         expect(rows).toHaveLength(2);
       } finally {
-        heMessages.badges.delivery.tooltip = original;
+        heMessages.badges.lactose_free.tooltip = original;
       }
     });
 
@@ -1100,7 +1188,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   // MEH-2744: with a threshold the row shows only «חינם מעל 150₪» next to the
   // truck; the fee is left to the business page, «משלוח» is screen-reader only.
   it("shows only «חינם מעל 150₪» when there is also a fee, and drops the chip", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: 20, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: freeOffer }} />);
     const row = screen.getByTestId("card-delivery-fee");
     expect(row).toHaveTextContent("משלוח חינם מעל 150₪");
     expect(row).not.toHaveTextContent("20₪");
@@ -1109,23 +1197,33 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   });
 
   it("shows «חינם מעל 150₪» when no fee is stated", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: null, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null, active_offer: freeOffer }} />);
     expect(screen.getByTestId("card-free-above")).toHaveTextContent(/^חינם מעל 150₪$/);
     expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
   });
 
-  it("keeps the word «משלוח» for screen readers only", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: 20, active_offer: freeOffer }} />);
+  it("says the word «משלוח» before the threshold (MEH-4222)", () => {
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: freeOffer }} />);
+    // MEH-4222: visible again — the shared line has no truck to stand for it.
     const row = screen.getByTestId("card-delivery-fee");
-    const sr = row.querySelector(".sr-only");
-    expect(sr).not.toBeNull();
-    expect(sr).toHaveTextContent("משלוח");
-    // The visible part (everything outside .sr-only) does not repeat it.
+    expect(row.querySelector(".sr-only")).toBeNull();
+    expect(row).toHaveTextContent(/^משלוח חינם מעל 150₪$/);
     expect(screen.getByTestId("card-free-above")).not.toHaveTextContent("משלוח");
   });
 
+  // MEH-4222 review: «חינם» wins over the nationwide wording.
+  it("a nationwide shipper keeps its free-above threshold", () => {
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 30, active_offer: freeOffer }} />);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח לכל הארץ חינם מעל 150₪$/);
+  });
+
+  it("a nationwide shipper with a free delivery says «משלוח חינם»", () => {
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_nationwide: true, delivery_fee: 0, delivery_areas: [], active_offer: null }} />);
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent(/^משלוח חינם$/);
+  });
+
   it("still states the fee when there is no threshold", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: 20, active_offer: null }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: null }} />);
     expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("משלוח: 20₪");
     expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
   });
@@ -1133,7 +1231,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   it("uses the offer's unit when the threshold is not shekels", () => {
     render(
       <ProducerCard
-        producer={{ ...fullProducer, delivery_fee: null, active_offer: { ...freeOffer, threshold_value: 3, threshold_unit: "kg" } }}
+        producer={{ ...fullProducer, delivers: true, delivery_fee: null, active_offer: { ...freeOffer, threshold_value: 3, threshold_unit: "kg" } }}
       />,
     );
     expect(screen.getByTestId("card-free-above")).toHaveTextContent('חינם מעל 3 ק״ג');
@@ -1142,7 +1240,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
   it("keeps the chip for a free-delivery offer without a threshold", () => {
     render(
       <ProducerCard
-        producer={{ ...fullProducer, delivery_fee: 20, active_offer: { ...freeOffer, threshold_value: null, threshold_unit: null } }}
+        producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: { ...freeOffer, threshold_value: null, threshold_unit: null } }}
       />,
     );
     expect(screen.getByTestId("offer-chip")).toBeInTheDocument();
@@ -1151,7 +1249,7 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   it("keeps the chip for other offer types", () => {
     render(
-      <ProducerCard producer={{ ...fullProducer, delivery_fee: 20, active_offer: { ...freeOffer, offer_type: "gift_above" } }} />,
+      <ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: { ...freeOffer, offer_type: "gift_above" } }} />,
     );
     expect(screen.getByTestId("offer-chip")).toBeInTheDocument();
     expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
@@ -1159,13 +1257,13 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
 
   it("shows no threshold for an expired offer", () => {
     render(
-      <ProducerCard producer={{ ...fullProducer, delivery_fee: null, active_offer: { ...freeOffer, expires_at: "2000-01-01" } }} />,
+      <ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: null, active_offer: { ...freeOffer, expires_at: "2000-01-01" } }} />,
     );
     expect(screen.queryByTestId("card-delivery-fee")).not.toBeInTheDocument();
   });
 
   it("says just «משלוח חינם» when delivery is always free", () => {
-    render(<ProducerCard producer={{ ...fullProducer, delivery_fee: 0, active_offer: freeOffer }} />);
+    render(<ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 0, active_offer: freeOffer }} />);
     const row = screen.getByTestId("card-delivery-fee");
     expect(row).toHaveTextContent("משלוח חינם");
     expect(row).not.toHaveTextContent("מעל");
@@ -1205,5 +1303,52 @@ describe("ProducerCard — imagePriority (MEH-2233)", () => {
     const img = screen.getByAltText(fullProducer.name);
     expect(img.getAttribute("data-loading")).toBe("eager");
     expect(img.getAttribute("data-fetchpriority")).toBeNull();
+  });
+});
+
+// MEH-4088: the server pages (home, /producers) send their card lists through
+// slimCardList. The card must draw the same thing from the slim row, and the
+// slim row must be smaller: the long description, every photo after the
+// first, and the empty fields of each location are not read by a card.
+describe("ProducerCard — the slim server row draws the same card (MEH-4088)", () => {
+  const rich = {
+    ...fullProducer,
+    description: "סיפור ארוך על החווה, ".repeat(40),
+    images: ["https://example.com/photo.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"],
+    delivery_fee: 25,
+    delivery_areas: [
+      { city: "רחובות", delivery_fee: 20 },
+      { city: "נס ציונה", delivery_fee: 20 },
+      { city: "יבנה", delivery_fee: 30 },
+    ],
+    locations: [
+      { kind: "branch", label: null, city: "רחובות", lat: 31.89, lng: 34.81, is_primary: true, opening_hours: null, phone: null, pickup_days: null, pickup_note: null, upcoming: null, precision: "exact" },
+      { kind: "pickup", label: "נקודת איסוף", city: "נס ציונה", lat: 31.93, lng: 34.8, is_primary: false, opening_hours: null, phone: null, pickup_days: null, pickup_note: null, upcoming: null, precision: "approximate" },
+    ],
+  };
+
+  it("renders identical HTML from the full and the slim row", () => {
+    const [slim] = slimCardList([rich]);
+    // React's useId counts renders; the ids are not part of what is drawn.
+    const html = (producer) => render(<ProducerCard producer={producer} />).container.innerHTML.replace(/_r_\w+_/g, "_r_");
+    const full = html(rich);
+    cleanup();
+    expect(html(slim)).toBe(full);
+  });
+
+  it("the slim row carries no long description, one photo and no empty location fields", () => {
+    const [slim] = slimCardList([rich]);
+    expect("description" in slim).toBe(false);
+    expect(slim.images).toEqual(["https://example.com/photo.jpg"]);
+    expect(slim.locations.map((l) => Object.keys(l).length)).toEqual([6, 7]);
+    expect(slim.locations[1]).toEqual({ kind: "pickup", label: "נקודת איסוף", city: "נס ציונה", lat: 31.93, lng: 34.8, is_primary: false, precision: "approximate" });
+    expect(slim.delivery_areas.map((a) => a.city)).toEqual(["רחובות", "יבנה"]);
+    expect(rich.images).toHaveLength(3);
+    expect(rich.description).toBeTruthy();
+  });
+
+  it("a row with one photo, none, or no locations keeps what it has", () => {
+    const rows = slimCardList([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
+    expect(rows).toEqual([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
   });
 });

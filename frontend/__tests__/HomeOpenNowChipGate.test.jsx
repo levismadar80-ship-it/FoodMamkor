@@ -113,8 +113,14 @@ const openAllDay = () => ({ [todayKey()]: [{ open: "00:00", close: "23:59" }] })
 // zero-result condition can act on it.
 const NEVER_OPEN = {};
 
+// MEH-4237: kosher is gated at 1 now, and it is this file's control chip, so
+// every row carries a certificate.
 const rows = (n, order_window) =>
-  Array.from({ length: n }, (_, i) => ({ id: i + 1, order_window }));
+  Array.from({ length: n }, (_, i) => ({
+    id: i + 1,
+    order_window,
+    kashrut_verified_at: "2026-11-25T10:00:00Z",
+  }));
 
 // MEH-2767: the gate counts the snapshot — make it the rendered fixture.
 const props = (producers, overrides = {}) =>
@@ -125,7 +131,7 @@ const propsBase = (producers, overrides = {}) => ({
   visibleProducers: producers,
   hasMore: false,
   visibleCount: producers.length,
-  filters: { category: "", delivery_city: "", delivery_days: [] },
+  filters: { category: [], delivery_city: "", delivery_days: [] },
   chips: {},
   categories: [],
   showNewUserHint: false,

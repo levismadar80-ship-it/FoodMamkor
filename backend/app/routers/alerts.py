@@ -78,6 +78,7 @@ def get_alert_prefs(
             notify_new_recipe=False,
             notify_new_group_buy=False,
             notify_new_rescue=False,
+            notify_new_post=False,
             whatsapp_opt_in=False,
             has_push=False,
         )
@@ -89,6 +90,7 @@ def get_alert_prefs(
         notify_new_recipe=bool(alert.notify_new_recipe),
         notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
         notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_post=bool(alert.notify_new_post),
         whatsapp_opt_in=bool(alert.whatsapp_opt_in),
         has_push=bool(alert.push_subscription),
     )
@@ -142,6 +144,7 @@ def upsert_alert_prefs(
         alert.notify_new_recipe = data.notify_new_recipe  # type: ignore[assignment]
         alert.notify_new_group_buy = data.notify_new_group_buy  # type: ignore[assignment]
         alert.notify_new_rescue = data.notify_new_rescue  # type: ignore[assignment]
+        alert.notify_new_post = data.notify_new_post  # type: ignore[assignment]
         alert.whatsapp_opt_in = data.whatsapp_opt_in  # type: ignore[assignment]
         if data.push_subscription is not None:
             alert.push_subscription = data.push_subscription  # type: ignore[assignment]
@@ -155,6 +158,7 @@ def upsert_alert_prefs(
             notify_new_recipe=data.notify_new_recipe,
             notify_new_group_buy=data.notify_new_group_buy,
             notify_new_rescue=data.notify_new_rescue,
+            notify_new_post=data.notify_new_post,
             whatsapp_opt_in=data.whatsapp_opt_in,
             push_subscription=data.push_subscription,
         )
@@ -170,6 +174,7 @@ def upsert_alert_prefs(
         notify_new_recipe=bool(alert.notify_new_recipe),
         notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
         notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_post=bool(alert.notify_new_post),
         whatsapp_opt_in=bool(alert.whatsapp_opt_in),
         has_push=bool(alert.push_subscription),
     )
@@ -192,6 +197,9 @@ _ALERT_COL = {
     # MEH-3117: fired from rescue.create_offer once an offer dated TODAY is
     # committed — not for a later date, not on cancel or reservation.
     "new_rescue": "notify_new_rescue",
+    # MEH-4569: fired from producer_posts.create_my_post once the post is
+    # committed and public (an approved business) — not on delete.
+    "new_post": "notify_new_post",
 }
 
 # MEH-2828 (Sapir 08/11): for this column a NULL row reads as ON — the
@@ -355,35 +363,85 @@ def _fan_out_alerts(
         return
 
     try:
-        alerts = (
-            db.query(FavoriteAlert)
-            .options(
-                joinedload(FavoriteAlert.user),
-                joinedload(FavoriteAlert.producer),
-            )
-            # MEH-2513: a business that is not live (suspended, rejected,
-            # draft, pending) alerts no one — every alert links to its page,
-            # which is a 404 for the public. One gate here covers every
-            # caller (new product / event / delivery area / recipe).
-            .join(Producer, Producer.id == FavoriteAlert.producer_id)
-            .filter(
-                FavoriteAlert.producer_id == producer_id,
-                (
-                    or_(
-                        getattr(FavoriteAlert, col_name).is_(True),
-                        getattr(FavoriteAlert, col_name).is_(None),
-                    )
-                    if col_name in _NULL_IS_ON
-                    else getattr(FavoriteAlert, col_name).is_(True)
-                ),
-                is_business(),
-            )
-            .all()
-        )
+        alerts = _opted_in_alerts(db, producer_id, col_name)
     except Exception as exc:
         log.error("fire_alerts: DB query failed: %s", exc)
         return
 
+    _send_to_each(db, producer_id, alert_type, content, alerts, target_cities)
+
+
+def _opted_in_alerts(
+    db: Session, producer_id: UUID, col_name: str
+) -> list[FavoriteAlert]:
+    """Every alert row that has `col_name` switched on for a live business.
+
+    MEH-4281: shared by the fan-out and by `alert_reach`, so the number an
+    owner is shown and the people who get the message can't drift apart.
+    """
+    return (
+        db.query(FavoriteAlert)
+        .options(
+            joinedload(FavoriteAlert.user),
+            joinedload(FavoriteAlert.producer),
+        )
+        # MEH-2513: a business that is not live (suspended, rejected,
+        # draft, pending) alerts no one — every alert links to its page,
+        # which is a 404 for the public. One gate here covers every
+        # caller (new product / event / delivery area / recipe).
+        .join(Producer, Producer.id == FavoriteAlert.producer_id)
+        .filter(
+            FavoriteAlert.producer_id == producer_id,
+            (
+                or_(
+                    getattr(FavoriteAlert, col_name).is_(True),
+                    getattr(FavoriteAlert, col_name).is_(None),
+                )
+                if col_name in _NULL_IS_ON
+                else getattr(FavoriteAlert, col_name).is_(True)
+            ),
+            is_business(),
+        )
+        .all()
+    )
+
+
+def _alert_whatsapp_reachable(alert: FavoriteAlert) -> bool:
+    """A WhatsApp alert can go to this row: opted in, a phone, and consent."""
+    return bool(
+        alert.whatsapp_opt_in
+        and alert.user
+        and alert.user.phone
+        # MEH-3302 (D14): only a verified phone with standing consent. The
+        # opt-in flag is kept, so verifying resumes alerts.
+        and user_phone_verify.can_get_whatsapp(alert.user)
+    )
+
+
+def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
+    """MEH-4281: how many customers an `alert_type` alert would reach right now.
+
+    Counts the rows `_fan_out_alerts` sends to on at least one channel (push,
+    or WhatsApp to a verified phone). Ignores the 24h cap and the city filter:
+    the owner is told "up to one message a day", and delivery-area alerts are
+    not counted here.
+    """
+    col_name = _ALERT_COL[alert_type]
+    return sum(
+        1
+        for alert in _opted_in_alerts(db, producer_id, col_name)
+        if alert.push_subscription or _alert_whatsapp_reachable(alert)
+    )
+
+
+def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out unchanged (MEH-4281)
+    db: Session,
+    producer_id: UUID,
+    alert_type: str,
+    content: AlertContent,
+    alerts: list[FavoriteAlert],
+    target_cities: list[str] | None,
+) -> None:
     from app.services.push import send_push_notification
 
     producer_name = alerts[0].producer.name if alerts and alerts[0].producer else ""
@@ -429,14 +487,11 @@ def _fan_out_alerts(
             except Exception as exc:
                 log.warning("push failed for user %s: %s", alert.user_id, exc)
 
-        if (
-            alert.whatsapp_opt_in
-            and alert.user
-            and alert.user.phone
-            # MEH-3302 (D14): only a verified phone with standing consent. The
-            # opt-in flag is kept, so verifying resumes alerts.
-            and user_phone_verify.can_get_whatsapp(alert.user)
-            and not _recently_sent(db, alert.user_id, producer_id, _CHANNEL_WHATSAPP)  # type: ignore[arg-type]
+        if _alert_whatsapp_reachable(alert) and not _recently_sent(
+            db,
+            alert.user_id,  # type: ignore[arg-type]
+            producer_id,
+            _CHANNEL_WHATSAPP,
         ):
             try:
                 # MEH-1329: business-initiated favorite alerts must go out as the

@@ -58,6 +58,7 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail  # MEH-1943
 from app.auth import (
     get_current_user,
     require_admin,
@@ -69,12 +70,15 @@ from app.config import settings
 from app.data.cities import canonical_city
 from app.database import get_db
 from app.models.models import (
+    Producer,
     RescueOffer,
     RescueOrder,
     RescueReview,
     User,
 )
 from app.rate_limit import limiter
+from app.routers.reviews import review_from_rescue_bag  # MEH-4242: one review writer
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
 from app.schemas.rescue import (
     RescueNoShowStateOut,
@@ -89,6 +93,8 @@ from app.schemas.rescue import (
     RescueOrderCreatedOut,
     RescueOrderOut,
     RescueDonatedIn,
+    RescueHandedOut,  # MEH-4461
+    RescueOwnerHistoryOut,  # MEH-4461
     RescueOwnerOfferOut,
     RescueOwnerOrderOut,
     RescuePaidIn,
@@ -100,6 +106,7 @@ from app.schemas.rescue import (
 from app.schemas.rescue_schedule import (  # MEH-3703
     RescueScheduleIn,
     RescueScheduleRow,
+    RescueSkipRangeIn,
 )
 from app.sentry import capture_background_exception
 from app.services.rescue_business_emails import (
@@ -122,6 +129,7 @@ from app.services.rescue_routine_writes import (  # MEH-3537
     save_schedule,
     schedule_row,
     schedule_rows,
+    skip_range_everywhere,
     unskip_day,
 )
 from app.services.rescue_no_show import (  # MEH-3226
@@ -151,9 +159,11 @@ from app.services.rescue_writes import (  # MEH-3554
     reviewable_order,
     save_typical_items,
 )
+from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services.rescue_reads import (  # MEH-3541
     ALL_TOWNS,
     RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
+    business_offer_history,  # MEH-4461
     business_offers_today,
     business_orders_today,
     my_reservation_history,
@@ -287,6 +297,22 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
+    # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
+    # as on every route that stores an image.
+    assert_own_new_images(current_user, body.item_image_url)
+    # MEH-4421 · MEH-4242: an item's name and description print on public
+    # pages, so they get the AI check of every other public text, before
+    # anything is written. A bag sends neither, so it costs no AI call.
+    if body.item_name or body.item_description:
+        owner = db.get(Producer, current_user.producer_id)
+        approved_edit_moderation.check_item(
+            background_tasks,
+            owner,
+            None,
+            body.model_dump(include={"item_name", "item_description"}),
+            "rescue_item",
+            bool(current_user.is_test or (owner is not None and owner.is_test)),
+        )
     offer, producer = publish_offer(
         db,
         user=current_user,
@@ -487,7 +513,7 @@ def create_order(
 
 @router.post(
     "/orders/{order_id}/handed",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,  # MEH-4461: no user_id to the counter
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("60/minute")
@@ -496,7 +522,7 @@ def mark_handed(
     order_id: UUID,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> RescueOrderOut | RescueOrder:
+) -> RescueHandedOut | RescueOrder:
     """The business hands the bag over against the code.
 
     A second call is a 409 naming `handed_at`, not a silent success: at the
@@ -602,18 +628,40 @@ def cancel_order(
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_rescue_enabled)],
 )
-@limiter.limit("20/minute")
-def create_review(
+# MEH-4242: each call can reach the AI moderator, so the review form's 20/day.
+@limiter.limit("20/day")
+def create_review(  # noqa: PLR0913 — all 6 args are FastAPI-injected; MEH-4242 added BackgroundTasks for the owner mail
     request: Request,
     order_id: UUID,
     body: RescueReviewCreate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> RescueReviewOut | RescueReview:
-    """The buyer reviews a bag they actually collected. Once."""
+    """The buyer reviews a bag they actually collected. Once.
+
+    MEH-4242: the stars and the comment are her review of the business,
+    written by the one review writer (routers/reviews.py); what stays here is
+    about the bag. The 409 comes first, so a second rating of the same bag
+    never reaches the business review."""
     order = reviewable_order(db, user=current_user, order_id=order_id)
     assert_own_new_images(current_user, body.photo_url)  # MEH-3247
-    return add_review(db, order=order, body=body)
+    if order.review is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail("rescue_already_reviewed", "כבר דירגתם את הסל הזה"),
+        )
+    # Two commits, no transaction across them: if the bag row fails after the
+    # business review was written, a retry finds her review, skips it and
+    # saves the chips (only the owner mail of the failed request is lost).
+    comment_taken = review_from_rescue_bag(
+        db,
+        background_tasks,
+        order.offer.location.producer_id,
+        current_user,
+        body,
+    )
+    return add_review(db, order=order, body=body, keep_comment=not comment_taken)
 
 
 @admin_router.post(
@@ -646,7 +694,7 @@ def clear_no_show_block(
 @limiter.limit("120/minute")
 def list_my_orders(
     request: Request,
-    current_user: User = Depends(require_producer),
+    access: OrderAccess = Depends(require_hand_over_access),  # MEH-4461: staff too
     db: Session = Depends(get_db),
 ) -> list[RescueOwnerOrderOut] | list[dict[str, Any]]:
     """Today's and tomorrow's reservations across this business's pickup
@@ -657,15 +705,12 @@ def list_my_orders(
     included — a business that sees four codes and three people should be able
     to tell which one cancelled rather than wonder.
 
-    No buyer identity is returned; see RescueOwnerOrderOut for why.
+    No buyer identity is returned; see RescueOwnerOrderOut for why. Order staff
+    (MEH-3526) read it too, so they can hand a bag over at the counter
+    (MEH-4461); the owner-only actions check the owner themselves.
     """
-    if not current_user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
-        )
-
     return business_orders_today(
-        db, producer_id=current_user.producer_id, today=israel_today()
+        db, producer_id=access.producer_id, today=israel_today()
     )
 
 
@@ -690,6 +735,29 @@ def list_my_offers(
             status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
         )
     return business_offers_today(
+        db, producer_id=current_user.producer_id, today=israel_today()
+    )
+
+
+@me_router.get(
+    "/producers/me/rescue/history",
+    response_model=list[RescueOwnerHistoryOut],
+    dependencies=[Depends(require_rescue_enabled)],
+)
+@limiter.limit("60/minute")
+def list_my_offer_history(
+    request: Request,
+    current_user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[RescueOwnerHistoryOut] | list[dict[str, Any]]:
+    """MEH-4461: «סלים קודמים» — this business's bags of the last 30 days,
+    yesterday first. Read only; no buyer identity."""
+    if not current_user.producer_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
+        )
+    return business_offer_history(
         db, producer_id=current_user.producer_id, today=israel_today()
     )
 
@@ -769,6 +837,7 @@ def get_typical_items(
 def set_typical_items(
     request: Request,
     body: RescueTypicalItemsIn,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -778,6 +847,17 @@ def set_typical_items(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
         )
+    # MEH-4242: «בדרך כלל: …» prints on the public bag page — same AI check
+    # as the business's other public text, before anything is written.
+    producer = db.get(Producer, current_user.producer_id)
+    approved_edit_moderation.check_list(
+        background_tasks,
+        producer,
+        typical_items(db, producer_id=current_user.producer_id)["items"],
+        body.items,
+        "rescue_items",
+        bool(current_user.is_test or (producer is not None and producer.is_test)),
+    )
     return save_typical_items(
         db,
         producer_id=current_user.producer_id,  # type: ignore[arg-type]
@@ -851,6 +931,31 @@ def delete_my_schedule(
     """Stop the routine. Bags already published stay, as a pause leaves them."""
     location = owned_location(db, current_user, location_id)
     return clear_schedule(db, location, _routine_call())
+
+
+@me_router.put(
+    "/producers/me/rescue/schedules/skip-range",
+    response_model=list[RescueScheduleRow],
+    dependencies=[Depends(require_rescue_enabled)],
+)
+@limiter.limit("30/minute")
+def skip_my_range(
+    request: Request,
+    body: RescueSkipRangeIn,
+    current_user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[RescueScheduleRow]:
+    """A holiday or a vacation: skip, or bring back, every routine day in a
+    range at every pickup point of this business, in one call. The range
+    starts the day after tomorrow at the earliest, so no bag already up is in
+    it and no reservation is cancelled; tomorrow is skipped from the strip.
+    An account with no business has no points, so it gets an empty list."""
+    return skip_range_everywhere(
+        db,
+        current_user.producer_id,  # type: ignore[arg-type]
+        body,
+        _routine_call(),
+    )
 
 
 @me_router.put(

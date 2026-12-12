@@ -21,10 +21,11 @@
 import { israelToday } from "@/lib/israel-date";
 import { holidaysOn } from "@/lib/holidays";
 import { canAddOrderRange, emptyOrderRange, orderDayIssues } from "@/lib/order-window-editor";
+import SHARED from "@/lib/server-constants.json";
 
-export const MAX_SPECIAL_NOTE_LENGTH = 200;
-// Mirrors `_MAX_SPECIAL_DATES` in the backend validator.
-export const MAX_SPECIAL_DATES = 60;
+export const MAX_SPECIAL_NOTE_LENGTH = SHARED.special_note_max;
+// MAX_SPECIAL_DATES / SPECIAL_NOTE_MAX_LENGTH in backend schemas.py, via lib/server-constants.json.
+export const MAX_SPECIAL_DATES = SHARED.max_special_dates;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // PARSE filter only — "does this stored range have the HH:MM shape". It is not
@@ -76,6 +77,13 @@ export function rowsFromSpecialHours(specialHours, today = israelToday()) {
         closed: ranges.length === 0,
         ranges: ranges.length > 0 ? ranges : [emptyOrderRange()],
         note: typeof entry?.note === "string" ? entry.note : "",
+        // MEH-4568: «פתוחים כרגיל» from the holiday reminder. Kept as the
+        // ranges it was written with, so the mark survives a save of other
+        // rows and drops the moment this row's hours change.
+        asUsual:
+          entry?.as_usual === true
+            ? JSON.stringify(ranges.length === 0 ? [] : ranges.map((r) => ({ open: r.from, close: r.to })))
+            : null,
       };
     });
 }
@@ -95,6 +103,7 @@ export function serializeSpecialHours(rows) {
     };
     const note = (row.note ?? "").trim();
     if (note) entry.note = note;
+    if (row.asUsual && JSON.stringify(entry.ranges) === row.asUsual) entry.as_usual = true;
     out[row.date] = entry;
   }
   return Object.keys(out).length > 0 ? out : null;

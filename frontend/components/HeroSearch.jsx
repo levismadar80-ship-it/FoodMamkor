@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { MagnifyingGlass, ClockCounterClockwise } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import api from "@/lib/api";
@@ -22,6 +23,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { avatarInitial } from "@/components/ui/Avatar";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -83,10 +85,31 @@ function allocateCaps(counts, total) {
   return caps;
 }
 
+function readRecentRaw() {
+  // eslint-disable-next-line no-restricted-syntax -- a store read: null on the server and while hydrating (lib/use-client-store.js)
+  return typeof window !== "undefined" ? localStorage.getItem(RECENT_KEY) : null;
+}
+
 function readRecent() {
   try {
-    // eslint-disable-next-line no-restricted-syntax -- read inside a click or submit handler, after the page is on screen
-    const raw = typeof window !== "undefined" && localStorage.getItem(RECENT_KEY);
+    return parseRecent(readRecentRaw());
+  } catch {
+    return [];
+  }
+}
+
+/** @param {string[]} list true when storage holds exactly this list */
+function recentStored(list) {
+  try {
+    return readRecentRaw() === JSON.stringify(list);
+  } catch {
+    return false;
+  }
+}
+
+/** @param {string | null} raw */
+function parseRecent(raw) {
+  try {
     if (!raw) return [];
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? arr.slice(0, MAX_RECENT) : [];
@@ -121,6 +144,7 @@ export default function HeroSearch({
   placeholders,
   srLabel,
   className = "",
+  takeFocus = false,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -141,7 +165,21 @@ export default function HeroSearch({
   // MEH-3415: «לחפש בכל זאת» — re-run the query with no keyboard-layout
   // re-read. Any new keystroke clears it (see onChange).
   const [asTyped, setAsTyped] = useState(false);
-  const [recentSearches, setRecentSearches] = useState([]);
+  // MEH-4467: storage read as a store (empty on the server and while
+  // hydrating); a write here replaces it for the rest of the visit.
+  const storedRecentRaw = useStoredValue(readRecentRaw, null);
+  const [recentOverride, setRecentOverride] = useState(/** @type {string[] | null} */ (null));
+  // A list that storage took is read back from the store (so another tab's
+  // change still arrives); only a list storage refused is held here.
+  /** @param {string[]} next */
+  const setRecentSearches = (next) => {
+    notifyClientStore();
+    setRecentOverride(recentStored(next) ? null : next);
+  };
+  const recentSearches = useMemo(
+    () => recentOverride ?? parseRecent(storedRecentRaw),
+    [recentOverride, storedRecentRaw]
+  );
   // MEH-1684: rotating placeholder. `phIdx` is 0 on the server and on the first
   // client paint, so SSR and hydration agree; only the interval advances it.
   const [phIdx, setPhIdx] = useState(0);
@@ -150,24 +188,10 @@ export default function HeroSearch({
   // stricter mobile cap; the dropdown only renders after typing, i.e. after
   // the effect below has measured, so there is no SSR/hydration exposure.
   // REUSES: components/BackToTop.jsx:45 — same md (768px) breakpoint read.
-  const [isDesktop, setIsDesktop] = useState(false);
+  const isDesktop = useMediaQuery("(min-width: 768px)") === true;
   const containerRef = useRef(null);
   const inputRef = useRef(null);
   const abortRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    const h = (e) => setIsDesktop(e.matches);
-    mq.addEventListener?.("change", h);
-    return () => mq.removeEventListener?.("change", h);
-  }, []);
-
-  // Hydrate recent searches after mount (localStorage is client-only).
-  useEffect(() => {
-    setRecentSearches(readRecent());
-  }, []);
 
   // MEH-1684: rotating placeholder (Bobcat pattern — example queries teach what
   // the field accepts). Paused while the field is focused or holds text, so it
@@ -373,6 +397,9 @@ export default function HeroSearch({
         ref={inputRef}
         id={inputId}
         data-testid="hero-search"
+        // MEH-3080: the header's search sheet opens with the field ready to
+        // type in; useDialogFocus moves focus to [data-autofocus].
+        data-autofocus={takeFocus ? "" : undefined}
         type="text"
         value={value}
         onChange={(e) => {
@@ -513,9 +540,11 @@ export default function HeroSearch({
                   >
                     {/* MEH-3076: on /en the English name (the match is on the Hebrew
                         name, so there is nothing to highlight in it). */}
-                    {categoryLabel(tRoot, c) === c.name
-                      ? highlightMatch(c.name, trimmed, { inverted: true })
-                      : categoryLabel(tRoot, c)}
+                    <span>
+                      {categoryLabel(tRoot, c) === c.name
+                        ? highlightMatch(c.name, trimmed, { inverted: true })
+                        : categoryLabel(tRoot, c)}
+                    </span>
                   </Row>
                 );
               })}
@@ -534,7 +563,9 @@ export default function HeroSearch({
                     onSelect={() => navigate({ kind: "city", data: city })}
                     onHover={() => setHighlightIdx(i)}
                   >
-                    {highlightMatch(city, trimmed, { inverted: true })}
+                    {/* MEH-3080: one span, or the flex-col Row put each part
+                        of a highlighted name («בית» «לחם» «הגלילית») on its own line. */}
+                    <span>{highlightMatch(city, trimmed, { inverted: true })}</span>
                   </Row>
                 );
               })}
@@ -578,7 +609,7 @@ export default function HeroSearch({
                 </span>
                 {/* tabIndex -1: not a tab stop inside the option; keyboard
                     users remove via the Delete key (handleKeyDown). */}
-                <button
+                <Pressable
                   type="button"
                   tabIndex={-1}
                   className="text-fg-muted hover:text-text p-1.5 min-h-touch min-w-touch flex items-center justify-center"
@@ -590,7 +621,7 @@ export default function HeroSearch({
                   }}
                 >
                   ×
-                </button>
+                </Pressable>
               </li>
             ))}
           </Section>

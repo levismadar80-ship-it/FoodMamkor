@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
@@ -11,6 +12,7 @@ import { INERT_PRESENT } from "@/lib/inert-attr";
 import { COLOR } from "@/lib/color-tokens";
 import { useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * ChatWidget — floating Q&A bot, all screen sizes.
@@ -103,6 +105,24 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // above the BottomNav pill.
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
 const CHAT_FAB_CLEARANCE = "64px";
+// MEH-4300: from md up the launcher (24px from the bottom, 48px tall) covered
+// the footer's last row at the end of every page. That reserve is NOT published
+// from here: globals.css gives the footer a fixed 72px from md up. This widget
+// is loaded lazily and mounted again on a route change (Back from a business
+// page mounts a new instance), so a reserve set from here came a frame or more
+// after the page was shown, and the page grew 72px after Back (spec 58, staging
+// 10/12). Static CSS is there in the first frame of every page.
+
+const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
+
+const readChatWasOpened = () => {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- decides a fixed-position overlay, which floats over the page and cannot move it
+    return localStorage.getItem("chatWasOpened") === "true";
+  } catch {
+    return false; // storage blocked: show the pill text, as before
+  }
+};
 
 /**
  * @param {{ hideOnMobile?: boolean, businessOnly?: boolean }} [props]
@@ -148,20 +168,16 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   for (const id of SUGGESTED_PROMPT_IDS) promptIdByLabel[t(`prompts.${id}`)] = id;
 
   // ── Responsive: desktop vs mobile ──
-  const [isDesktop, setIsDesktop] = useState(false);
-  // MEH-2499: false until the matchMedia read below has run. Without it a
-  // desktop load painted one frame of the MOBILE launcher (isDesktop starts
-  // false) before jumping to the desktop pill.
-  const [viewportKnown, setViewportKnown] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    setViewportKnown(true);
-    const h = (e) => setIsDesktop(e.matches);
-    mq.addEventListener("change", h);
-    return () => mq.removeEventListener("change", h);
-  }, []);
+  // MEH-2499: `viewportKnown` is false until the media query has been read.
+  // Without it a desktop load painted one frame of the MOBILE launcher
+  // before jumping to the desktop pill. MEH-4467: read as a store (null on
+  // the server and while hydrating), not set from an effect. MEH-4300: the
+  // widget mounts after hydration (ChatWidgetLazy, ssr:false), so the store
+  // has the real value on its first render, and the clearance below lands in
+  // the same commit as the page (on Back it came ~65 ms late, spec 58).
+  const desktopQuery = useMediaQuery("(min-width: 768px)");
+  const viewportKnown = desktopQuery !== null;
+  const isDesktop = desktopQuery === true;
 
   // The mobile launcher used to step aside on scroll-down (MEH-2499). On a
   // phone that read as a button that "does not stay in place" (Sapir, 31/10),
@@ -194,10 +210,10 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     // Not known yet either: the launcher waits for the viewport, then for the
     // observer (a `false` here is what drew it for a moment on every mount).
     if (!viewportKnown) return undefined;
-    if (isDesktop || typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") {
-      setHiddenByPage(false);
-      return undefined;
-    }
+    // Desktop never steps aside, and without an observer nothing can hide
+    // it: `steppedAside` below reads both as "not hidden" (MEH-4467: derived,
+    // not written from here).
+    if (isDesktop || !canObservePage()) return undefined;
     const observed = new Set();
     const inView = new Set();
     const answered = new Set();
@@ -254,29 +270,42 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     };
   }, [viewportKnown, isDesktop]);
   // An open panel stays open: stepping aside only applies to the closed launcher.
-  const steppedAside = hiddenByPage !== false && !isDesktop && !open;
+  const steppedAside = hiddenByPage !== false && !isDesktop && !open && canObservePage();
 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
-  useEffect(() => {
+  const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : null;
+  // A layout effect, so the reserve is on <html> before the browser paints the
+  // commit that shows the launcher (an effect runs after that paint).
+  useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
-    if (!launcherOnMobile) {
+    if (!clearance) {
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
       return;
     }
-    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, CHAT_FAB_CLEARANCE);
+    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
     return () => {
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
     };
-  }, [launcherOnMobile]);
+  }, [clearance]);
+  // MEH-3080/MEH-4467: a layout-effect cleanup or a second lazy mount can
+  // briefly remove the room even while the launcher remains mounted. Keep the
+  // same root var stable in the passive effect; the layout effect paints it
+  // first and this one repairs any cleanup race before the next user frame.
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const root = document.documentElement;
+    if (clearance) root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
+    else root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
+    return undefined;
+  }, [clearance]);
 
   // ── "chatWasOpened" — shrink desktop pill to icon after first use ──
-  const [wasOpened, setWasOpened] = useState(true); // default icon-only until checked
-  useEffect(() => {
-    // eslint-disable-next-line no-restricted-syntax -- decides a fixed-position overlay, which floats over the page and cannot move it
-    try { setWasOpened(localStorage.getItem("chatWasOpened") === "true"); }
-    catch (e) { setWasOpened(false); }
-  }, []);
+  // Icon-only on the server and while hydrating (the default until checked);
+  // MEH-4467: storage read as a store, not set from an effect.
+  const storedWasOpened = useStoredValue(readChatWasOpened, true);
+  const [openedHere, setOpenedHere] = useState(false);
+  const wasOpened = openedHere || storedWasOpened;
 
   // MEH-3489: a business page asked for its chat — a fresh conversation about
   // that business (a site conversation is not carried into it).
@@ -308,7 +337,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const handleOpen = () => {
     setOpen(true);
     if (!wasOpened) {
-      setWasOpened(true);
+      setOpenedHere(true);
       try { localStorage.setItem("chatWasOpened", "true"); } catch (e) {}
     }
   };
@@ -402,11 +431,15 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   // MEH-1135: logical inline-end (was physical `right`). Distances (16/24) and
   // the MEH-850 vertical calc are unchanged — only the horizontal axis flips
   // from physical to logical, so the FAB tracks the inline-END corner per locale.
+  // MEH-4282: desktop clears the cookie banner too. At 24px flat the launcher
+  // covered the banner's «רק הכרחיים» at 1280, so refusing cookies was harder
+  // than accepting them. The var is 0 once the banner is gone.
+  const DESKTOP_BOTTOM = "calc(24px + var(--cookie-banner-h, 0px))";
   /** @type {import("react").CSSProperties} */
   const launcherStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
     insetInlineEnd: isDesktop ? 24 : 16,
-    bottom: isDesktop ? 24 : MOBILE_LAUNCHER_BOTTOM,
+    bottom: isDesktop ? DESKTOP_BOTTOM : MOBILE_LAUNCHER_BOTTOM,
   };
   // MEH-2499: on mobile the launcher sits just above the BottomNav pill and
   // BackToTop (z-1000) but BELOW every sheet/prompt that can cover the same
@@ -428,7 +461,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   /** @type {import("react").CSSProperties} */
   const panelStyle = {
     position: "fixed", zIndex: "var(--z-chat)",
-    bottom: isDesktop ? 24 : 0,
+    bottom: isDesktop ? DESKTOP_BOTTOM : 0,
     insetInlineEnd: isDesktop ? 24 : 0,
     insetInlineStart: isDesktop ? "auto" : 0,
     width: isDesktop ? 360 : "100%",
@@ -502,14 +535,14 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
                 {business ? tBusiness("panel_title", { name: business.name }) : t("panel_title")}
               </span>
             </div>
-            <button
+            <Pressable
               type="button"
               onClick={() => setOpen(false)}
               className="p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
               aria-label={t("panel_close_label")}
             >
               <X size={18} weight="bold" />
-            </button>
+            </Pressable>
           </div>
 
           {/* Messages */}
@@ -554,9 +587,9 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
                   : SUGGESTED_PROMPT_IDS.map((id) => ({ id, label: t(`prompts.${id}`) }))
                 ).map(({ id, label }) => {
                   return (
-                    <button key={id} type="button" onClick={() => sendMessage(label, business ? undefined : id)}
+                    <Pressable key={id} type="button" onClick={() => sendMessage(label, business ? undefined : id)}
                       className="text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
-                    >{label}</button>
+                    >{label}</Pressable>
                   );
                 })}
               </div>

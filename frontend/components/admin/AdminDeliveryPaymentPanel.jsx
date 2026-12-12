@@ -12,14 +12,15 @@
  *           OrderWindowEditor.jsx, PaymentInfoEditor.jsx;
  *           backend/app/routers/admin.py admin_update_producer.
  * History:  MEH-3475 (creation); MEH-3915 (each editor reports its unsaved
- *           edits to the page, which holds «שמרו שינויים» until they are saved)
+ *           edits to the page, which holds «שמרו שינויים» until they are saved);
+ *           MEH-4240 (no native leave dialog on the admin page)
  */
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryCard";
 import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
 import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
+import ExtraHoursEditor from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
 
 /**
  * MEH-3915: the key each editor reports through `reportDirty`, and its
@@ -39,7 +40,10 @@ const noop = () => {};
  * MEH-3915: the edit page's record of which of these sections, and the
  * locations editor, hold unsaved edits. Pass `reportDirty` to the panel; `unsavedSections` (the headings)
  * holds ProducerForm's save and PageFillPanel's (whose save remounts the
- * panel); leaving the page asks first, as on the owner's dashboard.
+ * panel).
+ * DO NOT add useUnsavedGuard here — MEH-4240: its native «לעזוב את האתר?» /
+ * window.confirm froze every mehamakor tab in Sapir's Chrome while threads
+ * drove the admin (27/11, 03/12). The in-page list is the admin's warning.
  */
 export function useUnsavedSections() {
   const t = useTranslations("dashboard.producer");
@@ -53,13 +57,15 @@ export function useUnsavedSections() {
   // The locations editor (inside ProducerForm, saves per location) reports
   // "locations" the same way; it comes first, as on the page.
   const tLoc = useTranslations("settings.locations");
+  const tExtra = useTranslations("producer.extra_hours");
   /** @type {[string, string][]} */
   const titles = [
     ["locations", tLoc("section_heading")],
     ...Object.entries(SECTION_TITLE_KEYS).map(([key, titleKey]) => /** @type {[string, string]} */ ([key, t(titleKey)])),
+    // MEH-4563: ExtraHoursEditor reports "extraHours" while its form is open.
+    ["extraHours", tExtra("heading")],
   ];
   const unsavedSections = titles.filter(([key]) => dirty[key]).map(([, title]) => title);
-  useUnsavedGuard(unsavedSections.length > 0, t("unsaved_guard.confirm"));
   return { reportDirty, unsavedSections };
 }
 
@@ -71,6 +77,7 @@ export function useUnsavedSections() {
  * }} props
  */
 export default function AdminDeliveryPaymentPanel({ producerId, producer, reportDirty = noop }) {
+  const tExtra = useTranslations("producer.extra_hours");
   const t = useTranslations("dashboard.producer");
   // The editors re-seed from `profile` after a save, so they need the saved
   // values back. Kept HERE and not in the page's producer: the page passes
@@ -85,6 +92,8 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
     // read as a zero-argument type; it is called with (key, dirty).
     { key: "delivery", title: t(SECTION_TITLE_KEYS.delivery), Editor: /** @type {any} */ (DeliveryCard) },
     { key: "order-window", title: t(SECTION_TITLE_KEYS.orderWindow), Editor: OrderWindowEditor },
+    // MEH-4563: the admin fills «שעות נוספות» for a business with no owner yet.
+    { key: "extra-hours", title: tExtra("heading"), Editor: ExtraHoursEditor },
     { key: "payment-info", title: t(SECTION_TITLE_KEYS.paymentInfo), Editor: PaymentInfoEditor },
   ];
   return (

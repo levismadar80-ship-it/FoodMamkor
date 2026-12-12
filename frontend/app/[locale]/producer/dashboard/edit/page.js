@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -61,6 +62,7 @@ import {
   Globe,
   FacebookLogo,
   ClipboardText,
+  CalendarCheck,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -71,12 +73,13 @@ import EditAccordionCard, {
   PreviewEmpty,
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
+import PageTitle from "@/components/ui/PageTitle";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import LocationsEditor from "./LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
-import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, BusinessNameCard, ViewOnPageLink } from "./cards";
+import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import OrganizerCityCard from "./OrganizerCityCard";
 // MEH-2729: one «תגים» card holds the dietary scope (MEH-1508) and grass_fed
@@ -111,7 +114,9 @@ import {
 import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
+import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
+import { useLatestRef } from "@/lib/use-latest-ref";
 
 // MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
 // card's header preview (icon + existing channel_* label, no new i18n).
@@ -123,6 +128,7 @@ const CHANNEL_ICONS = {
   website: Globe,
   facebook: FacebookLogo,
   external_order: ClipboardText,
+  reservation: CalendarCheck, // MEH-4564
 };
 
 
@@ -226,6 +232,7 @@ function EditPageInner() {
   const t = useTranslations("dashboard.producer");
   // MEH-1116: accordion titles + one-line status summaries.
   const tAcc = useTranslations("dashboard.producer.edit_accordion");
+  const tExtraHours = useTranslations("producer.extra_hours");
   const reservistBadge = useBadgeCopy()(BADGE_CONFIG.reservist_owned);
   // MEH-2155: the public renderer's namespace — the accordion summary resolves
   // the live question list, and must feed the resolver the same label strings
@@ -235,6 +242,7 @@ function EditPageInner() {
   const tName = useTranslations("dashboard.producer.name_change");
   const tProducts = useTranslations("settings.products");
   const tLoc = useTranslations("settings.locations");
+  const tStands = useTranslations("market_stands"); // MEH-4423
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState(null);
   // MEH-3788: «ספרו לנו על העסק» is for a page that is still empty (no
@@ -279,8 +287,7 @@ function EditPageInner() {
   // MEH-1408: fresh `group` for the hash resolver, whose effect deliberately
   // does NOT depend on `group` (so a group change never re-reads a stale hash
   // and bounces back into the group — the "back to hub" trap).
-  const groupRef = useRef(group);
-  groupRef.current = group;
+  const groupRef = useLatestRef(group);
   // Live product count for the products summary: seeded from the page profile
   // (/producers/me joins products), then kept live by ProductsSection's
   // onCountChange as the owner adds/removes inside the card.
@@ -410,7 +417,7 @@ function EditPageInner() {
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, [profile, router, pathname]);
+  }, [profile, router, pathname, groupRef]);
 
   // MEH-1408: drain a pending anchor once its group has become active — the
   // second half of a cross-group deep link / banner jump. Only fires when the
@@ -596,7 +603,8 @@ function EditPageInner() {
     delivery:
       profile.has_physical_location !== false ||
       Boolean(profile.offers_delivery) ||
-      (profile.partner_stores || []).length > 0, // MEH-3977
+      (profile.partner_stores || []).length > 0 || // MEH-3977
+      Boolean(profile.sells_at_markets), // MEH-4423: «דוכן בשוק» answers it too
     // MEH-1544: opt-in field — "filled" means at least one day accepts orders.
     orderWindow: Object.keys(profile.order_window || {}).length > 0,
     // MEH-2264: "filled" = at least one override still ahead. Clock-derived,
@@ -666,6 +674,7 @@ function EditPageInner() {
     hours: t("completeness.fields.hours"),
     orderWindow: t("order_window.heading"),
     specialHours: t("special_hours.heading"),
+    extraHours: tExtraHours("heading"),
     questions: t("custom_questions.heading"),
     paymentInfo: t("payment_info.heading"),
     // MEH-2475 (review #3728): the organizer's city card reports dirty state;
@@ -676,7 +685,7 @@ function EditPageInner() {
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 
@@ -685,7 +694,7 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <button
+    <Pressable
       type="button"
       onClick={backToHub}
       data-testid="hub-back"
@@ -693,7 +702,7 @@ function EditPageInner() {
     >
       <CaretLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
       {tAcc("hub_back")}
-    </button>
+    </Pressable>
   );
 
   return (
@@ -721,14 +730,14 @@ function EditPageInner() {
                 {i > 0 && (
                   <span aria-hidden="true" className="text-fg-muted">·</span>
                 )}
-                <button
+                <Pressable
                   type="button"
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
                   className="underline underline-offset-2 font-medium hover:text-primary transition-colors"
                 >
                   {DIRTY_CARD_NAMES[key]}
-                </button>
+                </Pressable>
               </span>
             ))}
           </span>
@@ -744,9 +753,7 @@ function EditPageInner() {
 
       {/* ===== HUB (default — no ?group) ===== */}
       <div hidden={effectiveGroup !== null} className="space-y-6" data-testid="edit-hub">
-        <h1 className="font-headline-lg text-xl font-bold text-text">
-          {tAcc("hub_title")}
-        </h1>
+        <PageTitle kind="tool">{tAcc("hub_title")}</PageTitle>
         {/* Locations as the page shows them (an edit this session wins over the loaded profile). */}
         {showFill && (<PageFillPanel profile={{ ...profile, locations: currentLocations }} readUrl="/producers/me/page-fill/read" saveUrl="/producers/me" blocked={anyDirty}
           onSaved={() => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); })} />)}
@@ -808,6 +815,8 @@ function EditPageInner() {
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
           />
+          {/* MEH-339: one video link, under the photos (the page shows it on the cover). */}
+          <VideoCard />
         </EditAccordionCard>
 
         {/* ② Edit-tab chunk A — producer-facing categories editor.
@@ -953,6 +962,7 @@ function EditPageInner() {
             topProductName={profile.top_product_name}
             topProductId={profile.top_product_id}
             onTopProductChange={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
+            takesOrders={Boolean(profile.takes_site_orders)}
           />
         </EditAccordionCard>
 
@@ -1074,6 +1084,8 @@ function EditPageInner() {
               profile.offers_delivery ? tAcc("delivery_mode_delivery") : null,
               // MEH-3977: «נמכר דרך חנויות אחרות».
               (profile.partner_stores || []).length > 0 ? tAcc("delivery_mode_partner_stores") : null,
+              // MEH-4423: «דוכן בשוק» — the box's own label, not a second copy.
+              profile.sells_at_markets ? tStands("field_label") : null,
             ]
               .filter(Boolean)
               .join(" · ") || tAcc("delivery_none")
@@ -1266,8 +1278,8 @@ function EditPageInner() {
           </div>
 
           {/* ②c MEH-1167 — kashrut-request card (second sub-section). Self-
-              fetches its request list; no onSave — badges land via admin
-              approval, not a producer profile write. */}
+              fetches its request list. Badges land via admin approval; the
+              one profile write is «המטבח שלכם» (MEH-4379), hence onSave. */}
           <div
             id="kashrut"
             className="scroll-mt-24 mt-8 pt-6 border-t border-border"
@@ -1275,7 +1287,11 @@ function EditPageInner() {
             <h3 className="font-headline-md text-sm font-bold text-text mb-3">
               {t("kashrut.heading")}
             </h3>
-            <KashrutCard profile={profile} reportDirty={reportDirty} />
+            <KashrutCard
+              profile={profile}
+              reportDirty={reportDirty}
+              onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
+            />
           </div>
         </EditAccordionCard>
       </div>

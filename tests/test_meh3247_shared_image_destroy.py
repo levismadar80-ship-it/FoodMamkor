@@ -153,6 +153,24 @@ def test_a_url_with_a_query_or_transform_still_counts_as_a_reference(db):
     assert image_refs.referenced_public_ids(db, {_B_PUBLIC_ID}) == {_B_PUBLIC_ID}
 
 
+def test_a_praise_screenshot_counts_as_a_reference(db):
+    """MEH-4271: a URL inside producers.testimonial_images (JSONB objects)."""
+    _a, _owner_a, b = _two_businesses(db)
+    b.testimonial_images = [
+        {
+            "id": "t1",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/"
+            + _B_PUBLIC_ID
+            + ".jpg",
+            "status": "pending",
+            "created_at": "2026-12-04T09:00:00",
+        }
+    ]
+    db.commit()
+
+    assert image_refs.referenced_public_ids(db, {_B_PUBLIC_ID}) == {_B_PUBLIC_ID}
+
+
 def test_a_longer_id_with_the_same_prefix_is_not_a_reference(db):
     _a, _owner_a, b = _two_businesses(db)
     b.owner_photo_url = (
@@ -221,18 +239,25 @@ _IMAGE_NAME = re.compile(r"image|photo|avatar|cover|logo|card|cert|_url$")
 _EXEMPT = {
     ("events", "registration_url"): "external sign-up link",
     ("experiences", "registration_url"): "external sign-up link",
+    ("producers", "reservation_url"): "external table-booking link, never a Cloudinary asset",
     ("producers", "coverage_cta_enabled"): "boolean flag, matched on 'cover'",
     ("producers", "organic_certified"): "boolean flag, matched on 'cert'",
     # MEH-2312: the source store's own image URL (e.g. Firebase Storage), kept
     # for a later import; never uploaded to Cloudinary, so never destroyed.
     ("products", "source_image_url"): "third-party URL, never a Cloudinary asset",
+    # MEH-4422: the address of a business's outside catalog (a sheet, a store).
+    ("catalog_connections", "source_url"): "outside catalog address, never a Cloudinary asset",
+    # MEH-3325: the link to the published Instagram / Facebook post.
+    ("social_posts", "post_url"): "published post link on Meta, not Cloudinary",
 }
 
 
 def test_every_image_like_column_is_in_the_registry_or_exempt():
     registered = {
         (col.class_.__tablename__, col.key)
-        for col in image_refs.SCALAR_URL_SOURCES + image_refs.ARRAY_URL_SOURCES
+        for col in image_refs.SCALAR_URL_SOURCES
+        + image_refs.ARRAY_URL_SOURCES
+        + image_refs.JSONB_URL_SOURCES
     }
     unclassified = []
     for table in Base.metadata.sorted_tables:

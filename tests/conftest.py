@@ -232,6 +232,34 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
+def _mcp_fields_documented(monkeypatch):
+    """08/12 (MEH-2109): every field an MCP tool returns, in any test, has a
+    line in services/mcp_output_docs.py. An assistant read a field by its name
+    alone (sells_on_site as "takes orders"); a new field without a
+    description fails the test that first returns it."""
+    from app.services import mcp_output_docs, mcp_sdk
+
+    missing: list[str] = []
+    real = mcp_sdk.call_tool
+
+    def checked(server, ctx, name, arguments):
+        result = real(server, ctx, name, arguments)
+        if isinstance(result, dict) and not result.get("isError"):
+            content = result.get("structuredContent")
+            if content is not None:
+                gaps = mcp_output_docs.undocumented(name, content)
+                missing.extend(f"{name}: {path}" for path in gaps)
+        return result
+
+    monkeypatch.setattr(mcp_sdk, "call_tool", checked)
+    yield
+    assert not missing, (
+        "MCP fields with no description in services/mcp_output_docs.py: "
+        + ", ".join(sorted(set(missing)))
+    )
+
+
+@pytest.fixture(autouse=True)
 def _outbound_guard_as_production(monkeypatch, request):
     """MEH-3402: the suite runs with ENV=development, where the outbound guard
     redirects mail and drops WhatsApp/push/newsletter sends. Every existing
@@ -247,6 +275,22 @@ def _outbound_guard_as_production(monkeypatch, request):
     from app.services import outbound_guard
 
     monkeypatch.setattr(outbound_guard, "is_production", lambda: True)
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _reminders_run_on_a_weekday(monkeypatch):
+    """Notifications audit 10/12: the onboarding tips and the signup reminders
+    send nothing on Shabbat or a festival (services/owner_email_prefs.py
+    rest_day_today). Their tests assert what a weekday run sends, so the
+    Israel date those jobs read is pinned to an ordinary Tuesday; without it
+    they go red whenever CI runs on a Saturday. A test about the rest-day
+    skip patches it again."""
+    from datetime import date
+
+    from app.services import owner_email_prefs
+
+    monkeypatch.setattr(owner_email_prefs, "israel_today", lambda: date(2026, 12, 15))
     yield
 
 
@@ -397,6 +441,28 @@ def make_producer(
     db.commit()
     db.refresh(producer)
     return producer
+
+
+def add_main_address(db, producer: Producer, *, commit: bool = True):
+    """MEH-4561: the primary location a pickup slot with no point is picked up
+    at, as registration writes it (producer_queries.create_primary_branch_location).
+    make_producer leaves it out on purpose (map and location counts); a test
+    whose business takes pickup orders without a pickup point adds it here."""
+    from app.models.catalog import ProducerLocation
+
+    loc = ProducerLocation(
+        producer_id=producer.id,
+        kind="branch",
+        is_primary=True,
+        city=producer.city,
+        lat=producer.lat,
+        lng=producer.lng,
+        location_precision="approximate",
+    )
+    db.add(loc)
+    if commit:
+        db.commit()
+    return loc
 
 
 def make_category(

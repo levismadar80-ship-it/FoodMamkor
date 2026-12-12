@@ -11,12 +11,23 @@ every name is still importable from app.schemas.schemas.
 from datetime import date, datetime, timedelta
 from typing import Literal
 from uuid import UUID
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StrictBool, field_validator
 from app.limits import MAX_ADMIN_LIST
 from app.utils.clock import israel_today
 from app.schemas.schemas import (
     _min_letters_validator,
 )
+
+
+# --- MEH-4476: «בלי תעודת כשרות», the owner's own switch ---
+class KashrutNoneIn(BaseModel):
+    """Strict: "yes" or 1 is a 422, not a statement."""
+
+    declared: StrictBool
+
+
+class KashrutNoneOut(BaseModel):
+    no_kashrut_certificate: bool
 
 
 # --- MEH-51: Kashrut badge requests ---
@@ -231,6 +242,31 @@ class KashrutApproveIn(BaseModel):
         if v > today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS):
             raise ValueError("תאריך התוקף רחוק מדי — בדקי את התאריך שמודפס על התעודה")
         return v
+
+
+# MEH-4238: the admin asks the AI to read a certificate before she decides.
+# cert_url is the pending request's own, or the photo she just uploaded on
+# the edit page; the reader fetches it from Cloudinary only.
+class KashrutCertReadIn(BaseModel):
+    producer_id: UUID
+    cert_url: str = Field(..., min_length=10, max_length=2000)
+
+
+class KashrutCertReadOut(BaseModel):
+    is_certificate: bool
+    packaging_stamp: bool
+    issuer: str | None = None
+    level: str | None = None
+    business_name: str | None = None
+    expires_on: date | None = None
+    # MEH-4238: required, no defaults: the route always sets all four, and a
+    # default would add an unused generated constant (knip ratchet).
+    expiry_uncertain: bool
+    name_match: str
+    # Computed here, not by the model: the dialog fills the date only when
+    # it would pass KashrutApproveIn.
+    expired: bool
+    expiry_in_range: bool
 
 
 class AdminKashrutGrantIn(KashrutApproveIn):

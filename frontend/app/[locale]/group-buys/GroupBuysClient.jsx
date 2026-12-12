@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -17,6 +18,7 @@ import CitySearch from "@/components/CitySearch";
 import { useUserCity } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
+import { useShownAgain } from "@/lib/route-memory"; // MEH-2863
 import { CountGroupBuysByStatusGroupBuysCountsGetResponse as StatusCountsOut } from "@/lib/generated/api.zod";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -101,7 +103,8 @@ function GroupBuyCard({ gb }) {
           {gb.title}
         </h2>
         {/* MEH-2472: what is being bought. */}
-        {gb.product_name && (
+        {/* MEH-4451: hidden when it only repeats the title. */}
+        {distinctFrom(gb.product_name, gb.title) && (
           <p className="text-sm text-text" data-testid="group-buy-product-name">
             {gb.product_name}
           </p>
@@ -157,9 +160,12 @@ function GroupBuyCard({ gb }) {
           )
             .filter(([, , note]) => note)
             .map(([kind, Icon, note]) => (
-              <span key={kind} className="inline-flex items-center gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
-                <Icon size={16} aria-hidden="true" className="shrink-0" />
-                <span className="truncate">{note}</span>
+              <span key={kind} className="inline-flex items-start gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
+                <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
+                {/* Design pass 09/12: two lines, not one. A pickup note usually
+                    ends with its hours («…יום ה' שאחרי סגירת הקבוצה, 17:00»),
+                    and one truncated line cut exactly them off at 390. */}
+                <span className="line-clamp-2">{note}</span>
               </span>
             ))}
         </div>
@@ -190,6 +196,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // render breaks react-hooks/refs).
   const [initialList] = useState(() => (Array.isArray(initialItems) ? initialItems : null));
   const seed = useRef(initialList);
+  const shownAgain = useShownAgain(); // MEH-2863
   const [items, setItems] = useState(() => initialList ?? []);
   const [loading, setLoading] = useState(() => !initialList);
   const [error, setError] = useState(false);
@@ -231,8 +238,11 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   useEffect(() => {
     const first = seed.current;
     seed.current = null; // one use only
+    // MEH-2863: the same filters again = the page was kept alive and shown
+    // again (Back); the list on screen is hers, so no skeleton.
+    const again = shownAgain(`${city}|${statusFilter}`);
     // MEH-2233: seeded → refresh without the skeleton and keep the seed on failure.
-    load({ quiet: Boolean(first && !city && statusFilter === "open") });
+    load({ quiet: again || Boolean(first && !city && statusFilter === "open") });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, statusFilter]);
 

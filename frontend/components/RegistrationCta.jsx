@@ -49,6 +49,8 @@ import { RegistrationSheet, StickyRegistrationBar, isDesktop, useInView } from "
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import RegistrationSessionSelect, { isFullSession, sessionKey } from "@/components/RegistrationSessionSelect";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 import NotAPartyLine from "@/components/public/NotAPartyLine"; // MEH-3570
 
 const BTN =
@@ -168,7 +170,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         </InlineMessage>
       )}
       {canWait && (
-        <button
+        <Pressable
           type="button"
           disabled={sending}
           onClick={(e) => submit(e, true)}
@@ -176,7 +178,7 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
           data-testid="registration-join-waitlist"
         >
           {t("waitlist_submit")}
-        </button>
+        </Pressable>
       )}
       {hasSessions && <RegistrationSessionSelect sessions={sessions} value={form.session} onChange={set("session")} error={errors.session} />}
       {/* MEH-3447: why the button now says waitlist — the line a full item shows. */}
@@ -233,9 +235,9 @@ function SignupForm({ kind, itemId, waitlist: wholeItemFull = false, sessions = 
         linkLabel={tPrivacyLink("privacy_link")}
         testId="registration-collection-notice"
       />
-      <button type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
+      <Pressable type="submit" disabled={sending} className={BTN} data-testid="registration-submit">
         {sending ? t("submitting") : waitlist ? t("waitlist_submit") : interest ? t("interest_submit") : t("submit")}
-      </button>
+      </Pressable>
       <NotAPartyLine name={sellerName} testId="registration-not-a-party" />
     </form>
   );
@@ -444,9 +446,9 @@ export default function RegistrationCta(props) {
       {showBar && (
         <StickyRegistrationBar note={barNote}>
           {formAction ? (
-            <button type="button" className={BTN} onClick={() => setOpen("sheet")} data-testid="registration-bar-action">
+            <Pressable type="button" className={BTN} onClick={() => setOpen("sheet")} data-testid="registration-bar-action">
               {label}
-            </button>
+            </Pressable>
           ) : (
             <ActionLink action={action} label={label} testId="registration-bar-action" onClick={onActionClick} />
           )}
@@ -513,20 +515,20 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
               (rtl.md, MEH-2038). */}
           <div className="relative mb-1">
             <h3 className="font-semibold text-text pe-12 min-h-touch flex items-center">{signupLabel}</h3>
-            <button
+            <IconButton
               type="button"
               onClick={onClose}
-              aria-label={closeLabel}
+              label={closeLabel}
               className="absolute top-0 end-0 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-background focus-ring"
               data-testid="registration-close"
             >
               <X size={20} aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
           {form}
         </div>
       ) : (
-        <button
+        <Pressable
           ref={openBtnRef}
           type="button"
           className={BTN}
@@ -534,7 +536,7 @@ function InlineBlock({ action, label, done, open, kind, title, form, question, s
           data-testid="registration-open"
         >
           {signupLabel}
-        </button>
+        </Pressable>
       )}
       {open !== "inline" && note}
       {/* While the phone sheet is open it carries the question link. */}

@@ -31,11 +31,12 @@ vi.mock("next-intl", () => ({
       "events.detail.when_today": "היום",
       "events.detail.when_tomorrow": "מחר",
       "events.list.free": "כניסה חופשית",
+      "product_price.varies": "מחיר בפנייה", // MEH-4423
       "events.categories.market": "שוק",
       "events.experience_categories.workshop": "סדנה",
       "group_buys.list.hero_title": "קבוצות רכישה",
       "group_buys.list.hero_subtitle": "קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי",
-      "rescue.home.title": "מה נשאר היום",
+      "rescue.home.title": "התפנה היום",
       "rescue.home.lead": "סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.",
       "rescue.home.all": "לכל הסלים",
       "producer.detail.sections.group_buys.show_all": "הצגת כל קבוצות הרכישה",
@@ -260,7 +261,7 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     // are not a page that rendered no headings at all.
     expect(screen.getByRole("heading", { name: "קבוצות רכישה" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "מה נשאר היום" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "התפנה היום" })).toBeNull();
     expect(screen.queryByText("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.")).toBeNull();
     expect(screen.queryByRole("link", { name: "לכל מה שקורה" })).toBeNull();
     expect(screen.queryByRole("link", { name: "לכל הסלים" })).toBeNull();
@@ -281,7 +282,7 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     expect(group("go").querySelector("p"), "events need no explanation").toBeNull();
     expect(group("groupBuy").querySelector("h2").textContent).toBe("קבוצות רכישה");
     expect(group("groupBuy").querySelector("p").textContent).toBe("קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי");
-    expect(group("rescue").querySelector("h2").textContent).toBe("מה נשאר היום");
+    expect(group("rescue").querySelector("h2").textContent).toBe("התפנה היום");
     expect(screen.getByTestId("home-whats-on").querySelector("h3"), "no row is nested under another").toBeNull();
     expect(group("rescue").querySelector("p").textContent).toBe("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.");
     // MEH-2962: the two unfamiliar rows carry a glyph, hidden from assistive
@@ -485,6 +486,24 @@ describe("HomeWhatsOn — what one row says", () => {
     expect(price("רכישה 4").textContent).toBe("48₪38₪");
     expect(price("רכישה 4").querySelector(".line-through").textContent).toBe("48₪");
     expect(price("רכישה 5"), "no price on record ⇒ no price shown, and never «free»").toBeNull();
+  });
+
+  it("MEH-4423: an event or a workshop on request says «מחיר בפנייה», never «כניסה חופשית»", async () => {
+    responses.current = {
+      [EVENTS]: [
+        { ...event(1, "2026-08-05"), price: 0, price_on_request: true },
+        { ...event(2, "2026-08-06"), price: 0 },
+      ],
+      [EXPERIENCES]: [{ ...experience(3, "2026-08-07"), price_per_person: null, price_on_request: true }],
+    };
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    await renderNear(HomeWhatsOn);
+    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
+    const price = (title) =>
+      screen.getByText(title).closest('[data-testid="whats-on-row"]').querySelector('[data-testid="whats-on-price"]');
+    expect(price("אירוע 1").textContent).toBe("מחיר בפנייה");
+    expect(price("חוויה 3").textContent).toBe("מחיר בפנייה");
+    expect(price("אירוע 2").textContent, "control: a free event keeps the free label").toBe("כניסה חופשית");
   });
 
   it("agorot are kept, and a regular price that is not higher is not struck (MEH-2962 review)", async () => {
@@ -724,18 +743,18 @@ describe("HomeWhatsOn — what one row says", () => {
     expect(all.getAttribute("href")).toBe("/events");
   });
 
-  it("carries the eyebrow + 32×1px gold rule + heading of the «קטגוריות» section", async () => {
+  it("carries the eyebrow + 32×1px gold rule + heading of the other home rows", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
     expect(screen.getByText("קרוב לבית")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeTruthy();
-    // Read the token off the «קטגוריות» grid rather than restating it, so a
-    // change there reds here instead of the two drifting apart.
+    // Read the token off the holiday shelf (the «קטגוריות» section that
+    // used to own it is gone, Sapir 11/12) rather than restating it.
     const read = (f) => fs.readFileSync(path.resolve(__dirname, "..", f), "utf8");
     const rule = /<span className="inline-block (w-8 h-px bg-accent)" aria-hidden="true" \/>/;
-    const grid = read("app/[locale]/home/HomeCategoryGrid.jsx").match(rule);
-    expect(grid, "control: the categories grid still has the gold rule").toBeTruthy();
+    const grid = read("app/[locale]/home/HomeHolidayShelf.jsx").match(rule);
+    expect(grid, "control: the holiday shelf still has the gold rule").toBeTruthy();
     expect(read("components/HomeWhatsOn.jsx")).toContain(grid[1]);
   });
 });
@@ -788,6 +807,19 @@ describe("HomeWhatsOn — rows the server already read are in the first render (
     expect(get).toHaveBeenCalledTimes(4);
     expect(screen.getByText("אירוע 9")).toBeInTheDocument();
     expect(screen.queryByText("אירוע 1")).toBeNull();
+  });
+
+  // Train 3 (04/12): shown red on the old `return next`, which took the whole
+  // section off the screen (flows/65 load guard, CLS 0.565 on a phone).
+  it("a refresh where every list is empty keeps the strip that is drawn", async () => {
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    responses.current = {};
+    render(<HomeWhatsOn initialSeed={SEED} />);
+    await act(async () => observers[0].fire(true));
+    expect(get).toHaveBeenCalledTimes(4);
+    expect(screen.getByTestId("home-whats-on")).toBeInTheDocument();
+    expect(screen.getByText("אירוע 1")).toBeInTheDocument();
+    expect(screen.getByText("רכישה 3")).toBeInTheDocument();
   });
 
   it("a refresh that fails keeps the rows already shown", async () => {

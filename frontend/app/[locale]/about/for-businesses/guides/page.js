@@ -14,11 +14,13 @@
  */
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { BUSINESS_GUIDES } from "@/lib/owner-guides";
+import { indexGuideGroups } from "@/lib/owner-guides";
+import Heading from "@/components/ui/Heading";
 import GuideCard from "@/components/GuideCard";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -38,7 +40,7 @@ export async function generateMetadata({ params }) {
       title: buildEntityTitle(title, locale),
       description: t("og_description"),
       type: "website",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)], // MEH-2590: not inherited from the layout
     },
@@ -52,7 +54,8 @@ export async function generateMetadata({ params }) {
 
 // 29/11/2026: the list moved to lib/owner-guides.js, shared with the
 // dashboard's «מדריכים» group. The reviews guide joined as the fourth.
-const GUIDES = BUSINESS_GUIDES;
+// 8/12/2026: shown in four topic groups (GUIDE_GROUPS), the same as the dashboard.
+const GROUPS = indexGuideGroups();
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
@@ -64,35 +67,42 @@ export default async function GuidesIndexPage({ params }) {
   // card (client components can't read the server-only `guides` namespace).
   const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
   return (
-    // MEH-2827 (FinalGuides): no min-h-screen and a short bottom pad, so no
+    // MEH-2827 (FinalGuides): no min-h-svh and a short bottom pad, so no
     // empty band is left between the last card and the site footer.
     <section className="bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-2">
         <header className="mb-10 sm:mb-14">
-          <p className="text-xs sm:text-sm mb-3 text-accent">
-            {ti("eyebrow")}
-          </p>
-          <h1 className="font-headline-lg mb-4 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
+          <PageTitle kind="page" tone="primary" className="mb-4">
             {ti("heading")}
-          </h1>
+          </PageTitle>
           <p className="text-lg sm:text-lg leading-relaxed text-text/90">
             {ti("intro")}
           </p>
         </header>
 
-        <ul className="flex flex-col gap-5">
-          {GUIDES.map((g) => (
-            <li key={g.slug}>
-              <GuideCard
-                guide={g}
-                minutes={tm("minutes", { minutes: g.readMinutes })}
-                title={t(`${g.nsKey}.title`)}
-                preview={t(g.cardKey)}
-                cta={ti("cta")}
-              />
-            </li>
-          ))}
-        </ul>
+        {GROUPS.map((group) => (
+          <section key={group.key} data-testid={`guides-group-${group.key}`} className="mb-10">
+            {/* The group is the h2; each card's title moves to h3 under it. */}
+            <Heading level={2} className="text-primary-dark mb-4">
+              {tm(`groups.${group.key}`)}
+            </Heading>
+            <ul className="flex flex-col gap-5">
+              {group.guides.map((g) => (
+                <li key={g.slug}>
+                  <GuideCard
+                    guide={g}
+                    minutes={tm("minutes", { minutes: g.readMinutes })}
+                    title={t(`${g.nsKey}.title`)}
+                    preview={t(g.cardKey)}
+                    cta={ti("cta")}
+                    headingLevel="h3"
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
         <footer className="mt-8 rounded-lg bg-background-alt p-5">
           {/* MEH-2832: questions go to the one contact form, not Instagram

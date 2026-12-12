@@ -8,6 +8,8 @@ import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
 import AdminPhotoGrid from "@/components/admin/AdminPhotoGrid";
 import AdminLogoField from "@/components/admin/AdminLogoField";
 import AdminOwnerStoryFields from "@/components/admin/AdminOwnerStoryFields";
+import AdminDescriptionFields from "@/components/admin/AdminDescriptionFields";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
@@ -26,7 +28,8 @@ import AddressSearch from "@/components/AddressSearch";
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
-import { deriveAvailability } from "@/lib/availability";
+import Textarea from "@/components/ui/Textarea";
+import { EMPTY_PRODUCER_FORM, formFromInitial, seedFromInitial } from "@/components/admin/producer-form-initial";
 import {
   hasLicenseFormatWarning,
   requiresProducerLicense,
@@ -40,16 +43,19 @@ import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
+import SHARED from "@/lib/server-constants.json";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
-// primary (drives categories[0] on the card/map pin). Mirrors the backend cap
+// primary (drives categories[0] on the card/map pin). Reads the backend cap
 // (schemas.MAX_PRODUCER_CATEGORIES) and the register CategorySelector.
-const MAX_CATEGORIES = 5;
+const MAX_CATEGORIES = SHARED.max_producer_categories;
 
-// MEH-1506: candidates under this review count are shown with a note that the
-// public rating line won't render for them (mirrors backend MIN_REVIEWS=10).
-// Still selectable — the admin decides.
-const GOOGLE_MIN_REVIEWS = 10;
+// MEH-1506: under this review count (backend MIN_REVIEWS) the public rating line
+// won't render, so candidates show a note. Still selectable — the admin decides.
+const GOOGLE_MIN_REVIEWS = SHARED.google_min_reviews;
 
 /**
  * MEH-530: license-number input with the same required/optional branching
@@ -86,13 +92,13 @@ function ProducerLicenseField({ form, categories, update }) {
   if (!showField) {
     return (
       <div className="pt-4 border-t border-border mt-4">
-        <button
+        <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
           className="text-xs text-primary underline hover:text-primary-dark"
         >
           {t("producers.form.fields.license_optional_toggle")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -147,104 +153,18 @@ function ProducerLicenseField({ form, categories, update }) {
       </div>
       {/* MEH-1271: manual cross-check against the Ministry of Health food
           manufacturers registry (by business name / license number). */}
-      <a
+      <ExternalLink
         href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
       >
         <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
         {t("producers.form.fields.license_registry_link")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }
 
-const EMPTY = {
-  name: "",
-  contact_name: "",
-  opening_hours: "",
-  phone: "",
-  instagram: "",
-  website: "",
-  whatsapp_group: "",
-  // MEH-17
-  primary_contact_method: "whatsapp",
-  contact_email: "",
-  // MEH-296 3d
-  facebook: "",
-  external_order_form: "",
-  city: "",
-  lat: "",
-  lng: "",
-  slug: "",
-  // MEH-1490: admin-only Google Maps Place ID mapping (live-fetch trust line).
-  google_place_id: "",
-  description: "",
-  short_description: "",
-  // MEH-3338: «מאחורי העסק» — the owner's line and photo.
-  owner_bio: "",
-  owner_photo_url: null, logo_url: null, // MEH-3611: the logo
-  // MEH-3339: optional second number + label (text line; CTAs stay on phone).
-  secondary_phone: "",
-  secondary_phone_label: "",
-  top_product_name: "",
-  price_range: "",
-  // MEH-1541: self-reported founding year → the public "מאז {שנה}" masthead line.
-  established_year: "",
-  category_ids: [],
-  // MEH-2521: has_delivery, kosher and organic_certified are gone from this
-  // form. None of the three reached any public surface any more (delivery is
-  // derived from the delivery areas, kosher only from VERIFIED kashrut —
-  // MEH-986 — and the organic badge was removed by MEH-1259), so a control
-  // here only told the admin she was setting something she was not. The
-  // columns stay; the payload simply omits the keys, and the admin PUT is
-  // exclude_unset, so an edit never clears a stored value.
-  grass_fed: false,
-  // MEH-2699: owner-declared «עסק של מילואימניקים». The admin sees it and can
-  // correct a false claim; `...initial` seeds it on edit.
-  reservist_owned: false,
-  // MEH-1508 ch2: business-level dietary scope (admin cross-check selects).
-  // `...initial` overrides these from ProducerAdminOut on edit; defaults here
-  // cover the admin-create path.
-  vegan_scope: "unknown",
-  vegetarian_scope: "unknown",
-  gluten_free_facility: "unknown",
-  // MEH-293: dietary flags (gluten_free / vegan / lactose_free) moved to per-product.
-  // MEH-766 ch3: is_verified removed — verification is the doc-grant flow, not a form toggle.
-  // MEH-18
-  is_recommended: false,
-  // MEH-2274 (MEH-1494 chunk B, frontend half): the editor's reason for the
-  // pick. "" and not null for the same reason as the date fields below — a
-  // controlled textarea must never flip to uncontrolled — and the submit path
-  // converts "" back to null so an admin can CLEAR a note she wrote.
-  recommended_note: "",
-  // MEH-530: admin form persists raw value; backend enforces conditional-
-  // required guard on category-license pairing.
-  producer_license_number: "",
-  // MEH-2072: licence expiry read off the document. "" (not null) so the
-  // controlled date input never flips to uncontrolled — same idiom as
-  // vacation_until below; the submit path converts "" back to null.
-  license_expires_at: "",
-  // MEH-1287 chunk B: editorial seasonal mark. "" = not marked.
-  in_season_until: "",
-  admin_notes: "",
-  images: [],
-  // MEH-213 — location mode
-  has_physical_location: true,
-  by_arrangement: false, // MEH-2447
-  offers_delivery: false,
-  delivery_nationwide: false,
-  delivery_cities: [],
-  // MEH-1255: nationwide exclusion list ("לכל הארץ חוץ מ:").
-  delivery_excluded_cities: [],
-  // MEH-3977: create only — on the edit page DeliveryCard owns it.
-  partner_stores: [],
-  // MEH-291 — unified 4-state availability. Backend dual-writes to legacy
-  // availability_status during the 7-day overlap; Phase 4 drops the legacy.
-  availability_state: "accepting_orders",
-  vacation_until: "",
-};
 
 /** MEH-3475: the delivery fields the edit page's panel owns. */
 const DELIVERY_GROUP = [
@@ -305,7 +225,7 @@ function changedOnly(payload, form, seed) {
 /** @param {{ title: import("react").ReactNode, children?: import("react").ReactNode, testId?: string }} props */
 function Section({ title, children, testId }) {
   return (
-    <div className="bg-surface rounded-md border border-border p-6" data-testid={testId}>
+    <div className="bg-surface rounded-md border border-border p-4 md:p-6" data-testid={testId}>
       <h2 className="font-semibold text-lg mb-4 text-primary">{title}</h2>
       {children}
     </div>
@@ -346,7 +266,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-3333: the page-open values of the fields another editor can change
   // while this form is open (the locations editor below writes the primary
   // row, which is where city / lat / lng come from).
-  const seedRef = useRef({
+  // MEH-4208: seeded from the business on the first render, like `form`.
+  const seedRef = useRef(initial ? seedFromInitial(initial) : {
     city: "",
     lat: "",
     lng: "",
@@ -359,15 +280,18 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-1242 PR2: reuse the owner LocationCard's Hebrew copy for the admin
   // address search — no new i18n keys (see dashboard.producer.location).
   const tLoc = useTranslations("dashboard.producer.location");
+  const tStands = useTranslations("market_stands"); // MEH-4423
   // MEH-1508 ch2: the admin cross-check selects reuse the owner form's locked
   // dietary-scope copy (§6.5) — one SoT, no admin-specific strings.
   const tDiet = useTranslations("dashboard.producer.dietaryScope");
   // MEH-1943 chunk 3: the delivery 422s resolve to the owner DeliveryCard's
   // copy (dashboard.producer.delivery.errors.<code>) — one home per sentence.
   const tDelivery = useTranslations("dashboard.producer.delivery");
+  const tAvail = useTranslations("dashboard.producer.availability");
   const router = useRouter();
   const { run, isBusy } = useAdminAction();
-  const [form, setForm] = useState(EMPTY);
+  // MEH-4208: start from the business, not an empty form.
+  const [form, setForm] = useState(() => (initial ? formFromInitial(initial) : EMPTY_PRODUCER_FORM));
   // MEH-2325: create-only. Kept out of `form` so the edit payload can never
   // carry it — a draft is born as a draft, never turned into one later.
   const [asDraft, setAsDraft] = useState(false);
@@ -380,6 +304,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const formRef = useRef(/** @type {HTMLFormElement | null} */ (null));
   const dupKey = [form.phone, form.secondary_phone, form.contact_email, form.instagram, form.website, form.facebook].join("|");
   const [blockedByUnsaved, setBlockedByUnsaved] = useState(false);
+  // MEH-4364: a failed save stays on screen beside the button. The toast alone
+  // lasted 2.8 s at the bottom of a long form, so «צור עסק» looked dead.
+  // REUSES: app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx errorMsg
+  const [saveError, setSaveError] = useState(/** @type {string | null} */ (null));
   // Once every section is saved the note goes, and a section edited after
   // that brings it back only on the next press of save.
   useEffect(() => {
@@ -402,91 +330,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [placeSearching, setPlaceSearching] = useState(false);
   const [placeSearchState, setPlaceSearchState] = useState(null); // null | "empty" | "error"
 
+  // MEH-4208: the form and its seed start from the business (the useState
+  // initialiser and the seedRef above), so this only refills it when the page hands a new `initial`
+  // (after a save or a page fill). On the first run it writes the same values.
   useEffect(() => {
     if (initial) {
-      // MEH-1938 chunk 5a (4b-ii, reduced per the Q1 ruling): the pin prefills
-      // from the PRIMARY producer_locations row, not from Producer.lat/lng —
-      // the row is where the admin's save lands anyway (MEH-2059 routes the
-      // lat/lng this form still submits into upsert_primary_branch_location).
-      // No fallback to the columns on purpose: they are dropped in chunk 5b.
-      const primaryLocation = initial.locations?.find((loc) => loc?.is_primary === true) ?? null;
-      // MEH-3333: what the page loaded, so an edit save can tell a field the
-      // admin changed from one she never touched (see `changedOnly` below).
-      seedRef.current = {
-        city: initial.city ?? "",
-        lat: primaryLocation?.lat ?? "",
-        lng: primaryLocation?.lng ?? "",
-        // MEH-3338: the owner edits these in her dashboard too.
-        owner_bio: initial.owner_bio ?? "",
-        owner_photo_url: initial.owner_photo_url ?? "", logo_url: initial.logo_url ?? "", // MEH-3611
-        // MEH-3339: owner-editable in her contact card too.
-        secondary_phone: initial.secondary_phone ?? "",
-        secondary_phone_label: initial.secondary_phone_label ?? "",
-      };
-      setForm({
-        ...EMPTY,
-        ...initial,
-        lat: primaryLocation?.lat ?? "",
-        lng: primaryLocation?.lng ?? "",
-        slug: initial.slug ?? "",
-        // MEH-1490: pre-fill the mapping so an unrelated admin save can't wipe it.
-        google_place_id: initial.google_place_id ?? "",
-        category_ids: initial.categories?.map((c) => c.id) ?? [],
-        images: initial.images ?? [],
-        // MEH-530: GET /admin/producers/{id} returns ProducerAdminOut, which
-        // exposes the raw producer_license_number; null becomes "".
-        //
-        // MEH-2072: that route did not exist when this comment was written —
-        // the edit page called the PUBLIC `/producers/{id}` and got 405 on the
-        // admin one. So every admin-only field below hydrated as "" and this
-        // form wrote the blanks back on save. The comment described the correct
-        // design and the code did something else; the route now exists and the
-        // page calls it. Do not point the edit page back at the public shape.
-        producer_license_number: initial.producer_license_number ?? "",
-        // MEH-2072: same ProducerAdminOut payload, admin-only like the number
-        // above. Already an ISO "YYYY-MM-DD" string (the column is DATE), which
-        // is exactly what <input type="date"> wants — no formatting needed.
-        license_expires_at: initial.license_expires_at ?? "",
-        in_season_until: initial.in_season_until ?? "",
-        // MEH-2274: read the note back after a save. Before this the admin
-        // could write it (the backend accepted it since #3446) and never see
-        // it again, which is the half-feature the card exists to close.
-        recommended_note: initial.recommended_note ?? "",
-        contact_name: initial.contact_name ?? "",
-        whatsapp_group: initial.whatsapp_group ?? "",
-        // MEH-17
-        primary_contact_method: initial.primary_contact_method ?? "whatsapp",
-        contact_email: initial.contact_email ?? "",
-        // MEH-296 3d
-        facebook: initial.facebook ?? "",
-        external_order_form: initial.external_order_form ?? "",
-        short_description: initial.short_description ?? "",
-        owner_bio: initial.owner_bio ?? "",
-        secondary_phone: initial.secondary_phone ?? "",
-        secondary_phone_label: initial.secondary_phone_label ?? "",
-        owner_photo_url: initial.owner_photo_url ?? null, logo_url: initial.logo_url ?? null, // MEH-3611
-        top_product_name: initial.top_product_name ?? "",
-        price_range: initial.price_range ?? "",
-        // MEH-1541: null → "" so the number input stays controlled + empty.
-        established_year: initial.established_year ?? "",
-        admin_notes: initial.admin_notes ?? "",
-        opening_hours: initial.opening_hours ?? "",
-        // MEH-213 — location mode
-        has_physical_location: initial.has_physical_location ?? true,
-        by_arrangement: initial.by_arrangement ?? false,
-        offers_delivery: initial.offers_delivery ?? false,
-        delivery_nationwide: initial.delivery_nationwide ?? false,
-        // MEH-903 A: the single cities input is populated from the delivery_areas
-        // relation (the store), not the legacy delivery_cities column.
-        delivery_cities: initial.delivery_areas?.map((d) => d.city).filter(Boolean) ?? [],
-        // MEH-1255: nationwide exclusion list.
-        delivery_excluded_cities: initial.delivery_excluded_cities ?? [],
-        // MEH-291 — unified 4-state availability (with legacy fallback during overlap).
-        // MEH-1854 — this chain was the most complete of the four and became
-        // the shared helper; it now calls it rather than restating it.
-        availability_state: deriveAvailability(initial),
-        vacation_until: initial.vacation_until ?? "",
-      });
+      seedRef.current = seedFromInitial(initial);
+      setForm(formFromInitial(initial));
     }
   }, [initial]);
 
@@ -556,7 +406,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = ""; // the same file can be picked again after a failure
-    gallery.upload(files);
+    gallery.upload(files.slice(0, Math.max(0, GALLERY_MAX - (form.images?.length ?? 0)))); // MEH-4229
   };
 
   const removeImage = (url) => {
@@ -568,6 +418,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     // MEH-3883: read-and-clear, so only the «create anyway» send carries it.
     const allowDuplicate = allowDuplicateRef.current;
     allowDuplicateRef.current = false;
+    setSaveError(null);
     // MEH-3915: a save leaves the page, so edits waiting in a section with
     // its own «שמירה» (delivery, order window, payment) would be lost unseen.
     if (unsavedSections.length) {
@@ -592,6 +443,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       contact_email: form.contact_email?.trim() || null,
       facebook: form.facebook,
       external_order_form: form.external_order_form,
+      reservation_url: form.reservation_url, // MEH-4564
       city: form.city,
       lat: form.lat === "" ? null : parseFloat(form.lat),
       lng: form.lng === "" ? null : parseFloat(form.lng),
@@ -653,6 +505,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       // the legacy delivery_cities column is intentionally omitted.
       delivery_area_cities: form.delivery_cities,
       ...(producerId ? {} : { partner_stores: form.partner_stores }), // MEH-3977: create only
+      // MEH-4423: create only too — the edit page's DeliveryCard sends it there.
+      ...(producerId ? {} : { sells_at_markets: form.sells_at_markets }),
       // MEH-1255: exclusion list only meaningful in nationwide mode; the
       // toggle already clears it otherwise, and the backend guard enforces it.
       delivery_excluded_cities: form.delivery_nationwide
@@ -664,6 +518,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         form.availability_state === "on_vacation" && form.vacation_until
           ? form.vacation_until
           : null,
+      // MEH-4571: «נפתח בקרוב» until this day; empty = already open.
+      opening_date: form.opening_date || null,
     };
 
     run(
@@ -699,19 +555,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         const found = duplicateMatchesOf(err);
         setDup(found && { ...found, key: dupKey });
         if (found) return;
-        showToast.error(
+        const message =
           detailToMessage(err.response?.data?.detail, makeDeliveryCodeResolver(tDelivery)) ||
-            t("producers.form.errors.save"),
-        );
+          t("producers.form.errors.save");
+        setSaveError(message);
+        showToast.error(message);
       },
     );
   };
-
-  // MEH-1128 Wave C: single-line inputs migrated to ui/Input — this recipe
-  // now feeds ONLY the selects + textareas (no primitive for them until the
-  // epic's later waves). Delete when those migrate.
-  const inputClass =
-    "w-full border border-border rounded-md px-3 py-2 focus:outline-none focus:border-primary bg-surface";
 
   return (
     <>
@@ -773,10 +624,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-17 — primary contact method + business email. */}
           <Field label={t("producers.form.fields.primary_contact")}>
-            <select
+            <Select inline size="sm"
               value={form.primary_contact_method}
               onChange={(e) => update("primary_contact_method", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="whatsapp">{t("producers.form.fields.primary_contact_whatsapp")}</option>
               <option value="phone">{t("producers.form.fields.primary_contact_phone")}</option>
@@ -785,7 +636,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="instagram">{t("producers.form.fields.primary_contact_instagram")}</option>
               <option value="facebook">{t("producers.form.fields.primary_contact_facebook")}</option>
               <option value="external_order">{t("producers.form.fields.primary_contact_external_order")}</option>
-            </select>
+              <option value="reservation">{t("producers.form.fields.primary_contact_reservation")}</option>
+            </Select>
           </Field>
           <Input
             type="email"
@@ -807,6 +659,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             label={t("producers.form.fields.external_order_form")}
             value={form.external_order_form}
             onChange={(e) => update("external_order_form", e.target.value)}
+            placeholder={t("producers.form.fields.external_order_form_placeholder")}
+            dir="ltr"
+          />
+          {/* MEH-4564: the table-booking link. */}
+          <Input
+            label={t("producers.form.fields.reservation_url")}
+            value={form.reservation_url}
+            onChange={(e) => update("reservation_url", e.target.value)}
             placeholder={t("producers.form.fields.external_order_form_placeholder")}
             dir="ltr"
           />
@@ -844,7 +704,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             />
             {producerId && (
               <div>
-                <button
+                <Pressable
                   type="button"
                   onClick={handleGooglePlaceSearch}
                   disabled={placeSearching}
@@ -853,7 +713,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   {placeSearching
                     ? t("producers.form.fields.google_place_searching")
                     : t("producers.form.fields.google_place_search")}
-                </button>
+                </Pressable>
                 <p className="mt-1 text-xs text-muted">
                   {t("producers.form.fields.google_place_search_hint")}
                 </p>
@@ -873,7 +733,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                       const lowReviews = c.user_rating_count < GOOGLE_MIN_REVIEWS;
                       return (
                         <li key={c.place_id}>
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => pickPlaceCandidate(c.place_id)}
                             className="w-full rounded-lg border border-border p-2.5 text-start text-sm hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -896,7 +756,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                                 {t("producers.form.fields.google_place_low_reviews")}
                               </span>
                             )}
-                          </button>
+                          </Pressable>
                         </li>
                       );
                     })}
@@ -988,7 +848,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             );
           })}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
           <Checkbox
             className="flex items-center gap-2 text-sm"
             checked={form.grass_fed}
@@ -1037,7 +897,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                  nothing to say, so nothing is rendered. */}
           <div className="md:col-span-2">
             <Field label={t("producers.form.fields.recommended_note")}>
-              <textarea
+              <Textarea
                 id="admin-producer-recommended-note"
                 value={form.recommended_note}
                 onChange={(e) => update("recommended_note", e.target.value)}
@@ -1045,7 +905,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 placeholder={t(
                   "producers.form.fields.recommended_note_placeholder"
                 )}
-                className={`${inputClass} h-20 resize-none`}
+                className="h-20 resize-none"
               />
             </Field>
             <p className="text-xs text-fg-muted mt-1">
@@ -1096,15 +956,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               vegan/vegetarian; 3-way facility state for gluten. Lactose omitted
               (§6.3). Copy is the owner form's locked §6.5 strings (tDiet). */}
           <Field label={tDiet("q_vegan")}>
-            <select
+            <Select inline size="sm"
               value={form.vegan_scope}
               onChange={(e) => update("vegan_scope", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="all">{tDiet("opt_yes")}</option>
               <option value="some">{tDiet("opt_no")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
           <DietaryScopeNotes
@@ -1113,15 +973,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
           />
           <Field label={tDiet("q_vegetarian")}>
-            <select
+            <Select inline size="sm"
               value={form.vegetarian_scope}
               onChange={(e) => update("vegetarian_scope", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="all">{tDiet("opt_yes")}</option>
               <option value="some">{tDiet("opt_no")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
           <DietaryScopeNotes
@@ -1130,15 +990,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
           />
           <Field label={tDiet("q_gluten")}>
-            <select
+            <Select inline size="sm"
               value={form.gluten_free_facility}
               onChange={(e) => update("gluten_free_facility", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="dedicated">{tDiet("gluten_dedicated")}</option>
               <option value="shared">{tDiet("gluten_shared")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           <DietaryScopeNotes
             axis="gluten"
@@ -1263,7 +1123,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             onChange={(stores) => update("partner_stores", stores)}
             testId="admin-partner-stores"
           />
-          {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && (
+          {/* MEH-4423 (T9): «דוכן בשוק», as in the owner's DeliveryCard. */}
+          <Checkbox
+            className="flex items-center gap-2 text-sm"
+            data-testid="admin-sells-at-markets"
+            checked={form.sells_at_markets}
+            onChange={(e) => update("sells_at_markets", e.target.checked)}
+          >
+            {tStands("field_label")}
+          </Checkbox>
+          {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets && (
             <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
           )}
         </div>
@@ -1294,20 +1163,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
 
       <Section title={t("producers.form.sections.description_price")}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="md:col-span-2">
-            <Input
-              label={t("producers.form.fields.short_description")}
-              value={form.short_description}
-              onChange={(e) => update("short_description", e.target.value)}
-            />
-          </div>
-          <Field label={t("producers.form.fields.description_full")} full>
-            <textarea
-              value={form.description}
-              onChange={(e) => update("description", e.target.value)}
-              className={`${inputClass} h-28 resize-none`}
-            />
-          </Field>
+          {/* MEH-4229: same caps and counters as the owner's dashboard. */}
+          <AdminDescriptionFields tagline={form.short_description} description={form.description} onChange={update} />
           <Input
             label={t("producers.form.fields.top_product")}
             value={form.top_product_name}
@@ -1355,7 +1212,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           multiple
           aria-label={t("producers.form.sections.images")}
           onChange={handleImageUpload}
-          disabled={gallery.busy}
+          disabled={gallery.busy || (form.images?.length ?? 0) >= GALLERY_MAX}
           className="text-sm w-full max-w-full"
         />
         {gallery.busy && <p className="text-sm text-muted mt-2">{t("producers.form.uploading")}</p>}
@@ -1416,14 +1273,26 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             dir="ltr"
           />
         )}
+        {/* MEH-4571: «נפתח בקרוב». No `min`: a past date is simply open, and
+            the form resubmits it on every save. */}
+        <div className="mt-3">
+          <Input
+            type="date"
+            label={tAvail("opening_date_label")}
+            helperText={t("producers.form.fields.opening_date_hint")}
+            value={form.opening_date}
+            onChange={(e) => update("opening_date", e.target.value)}
+            dir="ltr"
+          />
+        </div>
       </Section>
 
       <Section title={t("producers.form.sections.admin_notes")}>
-        <textarea
+        <Textarea
           value={form.admin_notes}
           aria-label={t("producers.form.sections.admin_notes")}
           onChange={(e) => update("admin_notes", e.target.value)}
-          className={`${inputClass} h-20 resize-none`}
+          className="h-20 resize-none"
         />
       </Section>
 
@@ -1461,6 +1330,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           {t("producers.form.errors.unsaved_sections", { sections: unsavedSections.join(", ") })}
         </InlineMessage>
       )}
+      {saveError && (
+        <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
+      )}
       <div className="flex gap-3">
         <Button
           type="submit"
@@ -1469,19 +1341,19 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             // MEH-3915: a save mid-upload wrote the gallery without the photos
             // still on their way and left the page.
             gallery.busy ||
-            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0)
+            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets)
           }
           variant="primary" size="lg"
         >
           {isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
         </Button>
-        <button
+        <Pressable
           type="button"
           onClick={() => router.push("/admin?tab=producers")}
           className="bg-surface border border-border px-8 py-3 rounded-md hover:bg-background transition"
         >
           {t("common.cancel")}
-        </button>
+        </Pressable>
       </div>
     </form>
     {/* MEH-3333: the locations editor lives OUTSIDE the form above. It has its

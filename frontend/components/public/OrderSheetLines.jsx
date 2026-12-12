@@ -27,10 +27,11 @@ import ProductThumb from "@/components/ui/ProductThumb";
 import { pickedLine } from "@/lib/order-cart";
 import { variantCap } from "@/lib/daily-stock";
 import { shekelsText } from "@/lib/product-orders";
-import { lineKey, splitKey, variantsOf } from "@/lib/product-variants";
+import { optionsText, pickedOf, splitKey } from "@/lib/product-variants";
+import SHARED from "@/lib/server-constants.json";
 
 const THUMB_PX = 44;
-const LINE_NOTE_MAX = 140; // backend/app/models/product_orders.py LINE_NOTE_MAX
+const LINE_NOTE_MAX = SHARED.order_line_note_max;
 
 /**
  * @param {{
@@ -58,6 +59,10 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
   const product = line?.product ?? byId.get(splitKey(pickKey).productId);
   // MEH-3617: «{product} · {variant}»
   const name = line?.variant ? `${product?.name} · ${line.variant.name}` : (product?.name ?? "");
+  // MEH-4572: two lines of one dish differ only by add-ons, so the stepper and
+  // the note field are named with them.
+  const picked = line ? optionsText(line.options) : "";
+  const fullName = picked ? `${name} (${picked})` : name;
   const estimate = line ? Boolean((line.variant ?? line.product).price_is_estimate) : true;
   const [noteOpen, setNoteOpen] = useState(Boolean(note));
   const [asked, setAsked] = useState(false);
@@ -67,6 +72,11 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
         <ProductThumb src={product?.image_url} name={product?.name ?? ""} px={THUMB_PX} className="w-11 h-11 rounded-lg" initialClassName="text-lg" decorative />
         <span className="flex-1 min-w-0">
           <span className="block text-text">{name}</span>
+          {picked && (
+            <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-options">
+              {picked}
+            </span>
+          )}
           {!estimate && line && (
             <span className="block text-xs text-fg-muted" data-testid="order-sheet-line-price">
               {t("line_price", { price: shekelsText(line.unitAgorot) })}
@@ -79,12 +89,12 @@ function Line({ pickKey, qty, picks, byId, onChange, note, onNote }) {
           )}
         </span>
         <OrderStepper
-          product={{ id: pickKey, name, in_stock: Boolean(line), left: leftFor(line, picks) }}
+          product={{ id: pickKey, name: fullName, in_stock: Boolean(line), left: leftFor(line, picks, pickKey) }}
           qty={qty}
           onChange={onChange}
         />
       </div>
-      {onNote && noteOpen && <LineNote name={name} value={note} focus={asked} onChange={(v) => onNote(pickKey, v)} />}
+      {onNote && noteOpen && <LineNote name={fullName} value={note} focus={asked} onChange={(v) => onNote(pickKey, v)} />}
     </li>
   );
 }
@@ -125,15 +135,15 @@ function LineNote({ name, value, focus, onChange }) {
  * @param {ReturnType<typeof pickedLine>} line
  * @param {Record<string, number>} picks
  */
-function leftFor(line, picks) {
+function leftFor(line, picks, pickKey) {
   if (!line) return null;
   // `left` comes with the daily-stock menu and is not in the generated type.
   const product = /** @type {any} */ (line.product);
   const variant = /** @type {any} */ (line.variant);
-  if (!variant) return typeof product.left === "number" ? product.left : null;
-  const others = variantsOf(product).reduce(
-    (sum, other) => (other.id === variant.id ? sum : sum + (picks[lineKey(product.id, other.id)] ?? 0)),
-    0,
-  );
-  return variantCap(variant.left ?? null, product.left ?? null, others);
+  // MEH-4572: the same dish or size can sit on other lines with other add-ons.
+  const sameProduct = pickedOf(picks, product.id, undefined, pickKey);
+  if (!variant) return typeof product.left === "number" ? Math.max(0, product.left - sameProduct) : null;
+  const sameSize = pickedOf(picks, product.id, variant.id, pickKey);
+  const ownLeft = typeof variant.left === "number" ? Math.max(0, variant.left - sameSize) : null;
+  return variantCap(ownLeft, product.left ?? null, sameProduct);
 }

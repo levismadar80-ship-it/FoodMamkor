@@ -16,6 +16,7 @@ from scripts.cleanup_cloudinary_orphans import (
     BATCH_SIZE_HARD_CAP,
     DEFAULT_MIN_AGE_HOURS,
     DEFAULT_PREFIXES,
+    JSONB_URL_SOURCES,
     SCALAR_URL_SOURCES,
     _add_array_urls,
     _add_scalar_urls,
@@ -190,7 +191,7 @@ class TestPrefixDefaultPostFill:
 
 
 class TestSourceConstants:
-    """Lock the source list (12 since MEH-3247). Drift in either tuple = silent miss in cleanup."""
+    """Lock the source list (12 since MEH-3247, 13 since MEH-4254). Drift in either tuple = silent miss in cleanup."""
 
     def test_scalar_sources_is_the_shared_registry(self):
         # Compare on InstrumentedAttribute identity via .key attribute, which
@@ -202,6 +203,7 @@ class TestSourceConstants:
             ("User", "avatar_url"),
             ("Producer", "story_card_url"),
             ("Product", "image_url"),
+            ("Product", "packaging_stamp_url"),  # MEH-4254: the package-stamp photo
             ("HomeProduct", "photo"),
             ("Event", "image_url"),
             ("Experience", "image_url"),
@@ -210,9 +212,16 @@ class TestSourceConstants:
             ("Producer", "logo_url"),  # MEH-3611
             ("ProducerRecipe", "image_url"),
             ("RescueReview", "photo_url"),
+            ("RescueOffer", "item_image_url"),  # MEH-4421: a single item's photo
             ("KashrutBadgeRequest", "cert_url"),
             # MEH-3377: the consent screenshot, an audit record.
             ("Producer", "consent_screenshot_url"),
+            # MEH-4390: the buyer's photo on a custom request.
+            ("ProductOrder", "inspiration_image_url"),
+            # MEH-3325: the photo a queued or published social post uses.
+            ("SocialPost", "image_url"),
+            ("ReviewPhoto", "url"),  # MEH-3034: a photo on a customer review
+            ("ProducerPost", "image_url"),  # MEH-4569: a business update's photo
         ]
 
     def test_array_sources_is_two_specific_columns(self):
@@ -222,10 +231,13 @@ class TestSourceConstants:
             ("HomeProduct", "images"),
         ]
 
-    def test_total_source_count_is_fourteen(self):
+    def test_total_source_count_is_eighteen(self):
         # MEH-3247: 10 scalar + 2 array = 12 (was 8). MEH-3377: +1 scalar.
-        # MEH-3611: +1 scalar (the business logo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 14
+        # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
+        # MEH-4390: +1 (a custom request's photo). MEH-4421: +1 (an item's photo).
+        # MEH-3325: +1 (a social post's photo).
+        # MEH-3034: +1 (a review photo). MEH-4569: +1 (a business update's photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 20
 
 
 class TestAddScalarUrls:
@@ -331,7 +343,7 @@ class TestBuildReferencedUrlSet:
     def _empty_table(self) -> dict:
         """One empty rowset per source — minimum to satisfy the stub
         coverage assertion."""
-        return {col: [] for col in SCALAR_URL_SOURCES + ARRAY_URL_SOURCES}
+        return {col: [] for col in SCALAR_URL_SOURCES + ARRAY_URL_SOURCES + JSONB_URL_SOURCES}
 
     def test_all_eight_sources_queried_with_empty_data(self):
         # If build_referenced_url_set ever skips a source, the stub raises
@@ -919,9 +931,16 @@ class TestPrintDryRunSummary:
 
 
 class TestConfirmOrAbort:
-    def test_lowercase_yes_returns(self):
-        # Real prompt; verify return path. No SystemExit.
-        _confirm_or_abort(3, 1024, _input=lambda prompt: "yes")
+    # `.strip()` applied before equality — newline / spaces don't break it.
+    @pytest.mark.parametrize("answer", ["yes", "  yes  ", "yes\n"])
+    def test_yes_returns_after_reading_the_answer_once(self, answer, capsys):
+        # A bare call also passed for a _confirm_or_abort that never reads the
+        # answer at all — the one bug that turns --apply into a silent delete.
+        asked: list[str] = []
+        reader = lambda prompt: asked.append(prompt) or answer  # noqa: E731
+        assert _confirm_or_abort(3, 1024, _input=reader) is None
+        assert len(asked) == 1
+        assert "Aborted." not in capsys.readouterr().out
 
     def test_no_aborts(self, capsys):
         with pytest.raises(SystemExit) as exc:
@@ -953,13 +972,6 @@ class TestConfirmOrAbort:
             _confirm_or_abort(3, 1024, _input=lambda prompt: "")
         assert exc.value.code == 0
         assert "Aborted." in capsys.readouterr().out
-
-    def test_whitespace_padded_yes_returns(self):
-        # `.strip()` applied before equality — newline / spaces don't break it.
-        _confirm_or_abort(3, 1024, _input=lambda prompt: "  yes  ")
-
-    def test_trailing_newline_yes_returns(self):
-        _confirm_or_abort(3, 1024, _input=lambda prompt: "yes\n")
 
     def test_prompt_contains_count_and_human_readable_bytes(self):
         captured: list[str] = []

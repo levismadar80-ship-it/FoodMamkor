@@ -6,6 +6,8 @@ import {
   allBadges,
   topBadges,
   badgeCount,
+  cardBadges,
+  CARD_HIDDEN_BADGES,
 } from "@/lib/badges";
 
 describe("BADGE_PRIORITY", () => {
@@ -15,6 +17,8 @@ describe("BADGE_PRIORITY", () => {
     expect(BADGE_PRIORITY).toEqual([
       "verified",
       "recommended",
+      // MEH-4339: up from last — the owner badge a narrow card is sure to show.
+      "reservist_owned",
       "new",
       "grass_fed",
       // MEH-1508 chunk 3ב-2: the whole-business declarations lead the diet run.
@@ -40,8 +44,6 @@ describe("BADGE_PRIORITY", () => {
       // MEH-4159: a calendar fact, after what the business did.
       "in_season_oil",
       "in_season_honey",
-      // MEH-2693: last — never displaces a badge a card already shows.
-      "reservist_owned",
     ]);
   });
 
@@ -365,13 +367,14 @@ describe("allBadges", () => {
       // MEH-1846: the second earned badge was "products" until it was removed;
       // "new" replaces it so this still asserts a MULTI-badge producer (a
       // single-badge fixture could not detect a stale count at all).
+      // MEH-4222: "new" left the card, so "recommended" is the second badge.
       const p = {
         ...deliveryOnly,
         verification_tier: "verified",
-        days_since_created: 3,
+        is_recommended: true,
       };
       expect(badgeCount(p)).toBe(2);
-      expect(topBadges(p, 5).map((b) => b.key)).toEqual(["verified", "new"]);
+      expect(topBadges(p, 5).map((b) => b.key)).toEqual(["verified", "recommended"]);
     });
   });
 
@@ -477,11 +480,13 @@ describe("topBadges", () => {
       has_producer_license: true,
       days_since_created: 5,
     };
-    expect(topBadges(p, 4).map((b) => b.key)).toEqual([
+    // MEH-4222: the card set leaves «חדש» out; the full set keeps it.
+    expect(allBadges(p).map((b) => b.key)).toEqual([
       "verified",
       "recommended",
       "new",
     ]);
+    expect(topBadges(p, 4).map((b) => b.key)).toEqual(["verified", "recommended"]);
     expect(topBadges(p, 2).map((b) => b.key)).toEqual(["verified", "recommended"]);
   });
 });
@@ -494,7 +499,7 @@ describe("dietary badge tooltips — any-product semantics (MEH-1439)", () => {
   it("vegan tooltip states any-product semantics, not 'all products'", () => {
     // MEH-1508 (Sapir 09/11): + the milk/egg allergy sentence.
     expect(heBadgeCopy(BADGE_CONFIG.vegan).tooltip).toBe(
-      "לעסק יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.",
+      "לעסק יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.",
     );
     expect(heBadgeCopy(BADGE_CONFIG.vegan).tooltip).not.toMatch(/כל המוצרים/);
   });
@@ -532,7 +537,16 @@ describe("badgeCount", () => {
         delivers: true,
         products_count: 7,
       }),
-    ).toBe(4);
+      // MEH-4222: the card count leaves «חדש» and «משלוח» out (4 → 2).
+    ).toBe(2);
+  });
+
+  it("MEH-4222: the card leaves «חדש» and «משלוח» out, the full set keeps them", () => {
+    const p = { verification_tier: "verified", days_since_created: 5, delivers: true, delivery_count: 1 };
+    const full = allBadges(p).map((b) => b.key);
+    expect(full).toEqual(expect.arrayContaining(["new", "delivery"]));
+    expect(cardBadges(p).map((b) => b.key)).toEqual(["verified"]);
+    expect(CARD_HIDDEN_BADGES).toEqual(["new", "delivery"]);
   });
 
   it("counts the new Phase B badges (organic no longer counts — MEH-1259)", () => {
@@ -558,24 +572,29 @@ describe("badgeCount", () => {
   });
 });
 
-// MEH-2693 «עסק של מילואימניקים» — owner-declared, LAST in priority so it never
-// displaces a badge already on a card (it reaches a card's 2 slots only when
-// the business earns at most one other badge).
-describe("reservist_owned badge (MEH-2693)", () => {
+// MEH-2693 «עסק של מילואימניקים» — owner-declared. MEH-4339 (Sapir 06/12)
+// moved it from last to right after the admin/editorial badges, so a narrow
+// card (one pill fits at 390) shows it instead of hiding it in «+N».
+describe("reservist_owned badge (MEH-2693 · MEH-4339)", () => {
   it("lights only on reservist_owned === true", () => {
     expect(allBadges({ reservist_owned: true }).map((b) => b.key)).toEqual(["reservist_owned"]);
     expect(allBadges({ reservist_owned: false }).map((b) => b.key)).toEqual([]);
     expect(allBadges({}).map((b) => b.key)).toEqual([]);
   });
 
-  it("is last in BADGE_PRIORITY", () => {
-    expect(BADGE_PRIORITY[BADGE_PRIORITY.length - 1]).toBe("reservist_owned");
+  it("comes right after verified and recommended", () => {
+    expect(BADGE_PRIORITY.indexOf("reservist_owned")).toBe(BADGE_PRIORITY.indexOf("recommended") + 1);
   });
 
-  it("falls into +N behind two higher badges on a card", () => {
+  it("leads a card's badges ahead of the self-declared and product ones", () => {
     const p = { grass_fed: true, has_gluten_free_products: true, reservist_owned: true };
-    expect(topBadges(p, 2).map((b) => b.key)).toEqual(["grass_fed", "gluten_free"]);
-    expect(allBadges(p).map((b) => b.key)).toContain("reservist_owned");
+    expect(topBadges(p, 1).map((b) => b.key)).toEqual(["reservist_owned"]);
+    expect(topBadges(p, 2).map((b) => b.key)).toEqual(["reservist_owned", "grass_fed"]);
+  });
+
+  it("still follows the verified seal", () => {
+    const p = { verification_tier: "verified", vegetarian_scope: "all", reservist_owned: true };
+    expect(topBadges(p, 2).map((b) => b.key)).toEqual(["verified", "reservist_owned"]);
   });
 
   it("carries the approved copy and self-declared metadata", () => {

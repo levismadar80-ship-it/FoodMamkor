@@ -9,14 +9,16 @@
  * Does NOT: edit anything, or name a buyer or an admin (the server sends a
  *           first name only for the business's own people).
  * Related:  backend/app/services/product_order_history.py, OrderCard.jsx
- * History:  MEH-4033 (creation; Shopify order timeline)
+ * History:  MEH-4033 (creation; Shopify order timeline); MEH-4034 (rows drawn
+ *           on ui/Timeline, 04/12/2026); MEH-4518 (the toggle moved to the
+ *           card's footer bar: this renders the panel, read on first open)
  */
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
-import ShowMore from "@/components/ui/ShowMore";
+import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
 
@@ -34,34 +36,37 @@ function HistoryRows({ events }) {
   if (events.length === 0) {
     return <p className="text-sm text-fg-muted" data-testid="order-history-empty">{t("empty")}</p>;
   }
+  // MEH-4034: one step per change on the shared timeline line, the status as
+  // the step's title and who / when under it (Shopify's order timeline).
   return (
-    <ol className="text-sm text-fg-muted space-y-0.5" data-testid="order-history-rows">
+    <Timeline className="pt-2 text-sm" testId="order-history-rows">
       {events.map((event, index) => (
-        <li key={`${event.at}-${index}`}>
-          {t("row", {
-            status: event.to_status === "pending" ? t("created") : tStatus(event.to_status),
-            who: who(event, t),
-            when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`),
-          })}
-        </li>
+        <TimelineStep
+          key={`${event.at}-${index}`}
+          title={event.to_status === "pending" ? t("created") : tStatus(event.to_status)}
+        >
+          <p className="text-xs text-fg-muted" data-testid="order-history-meta">
+            {t("meta", { who: who(event, t), when: isolate(`${dayLabel(event.at, locale)} ${hhmm(event.at)}`) })}
+          </p>
+        </TimelineStep>
       ))}
-    </ol>
+    </Timeline>
   );
 }
 
-/** @param {{ orderId: string }} props */
-export default function OrderHistory({ orderId }) {
+/**
+ * @param {{ orderId: string, open: boolean, panelId: string }} props The
+ *   toggle is the caller's (the order card's footer bar), and its
+ *   aria-controls names `panelId`.
+ */
+export default function OrderHistory({ orderId, open, panelId }) {
   const t = useTranslations("dashboard.producer.orders.history");
   const tA11y = useTranslations("a11y");
-  const panelId = useId();
-  const [open, setOpen] = useState(false);
   const [state, setState] = useState(/** @type {{ events?: any[], failed?: boolean }} */ ({}));
   const inFlight = useRef(false);
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (!next || state.events || inFlight.current) return;
+  const load = () => {
+    if (state.events || inFlight.current) return;
     inFlight.current = true;
     setState({});
     loadOrderHistory(orderId)
@@ -71,10 +76,14 @@ export default function OrderHistory({ orderId }) {
         inFlight.current = false;
       });
   };
+  // Read on the first open; a failed read is tried again on the next one.
+  const onOpen = useEffectEvent(load);
+  useEffect(() => {
+    if (open) onOpen();
+  }, [open]);
 
   return (
-    <div data-testid="order-history">
-      <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
+    <div data-testid="order-history-panel">
       <div id={panelId} className="pt-1" hidden={!open}>
         {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.events && (

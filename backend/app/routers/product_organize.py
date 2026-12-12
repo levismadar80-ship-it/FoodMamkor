@@ -9,12 +9,14 @@ Does NOT: create, edit or delete products (routers/producer_me.py), or render
 Related:  app/schemas/product_organize.py · app/limits.py MAX_PRODUCT_GROUPS ·
           alembic b7d4e2a9c615
 History:  MEH-3055 (creation); MEH-3472 (logic moved to
-          services/product_organize.py, shared with the admin routes)
+          services/product_organize.py, shared with the admin routes);
+          MEH-4242 (AI check on new group names)
 """
 
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.auth import require_producer
@@ -32,6 +34,7 @@ from app.schemas.product_organize import (
     ProductOrderIn,
 )
 from app.schemas.schemas import ProductGroupOut, ProductOut
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services import product_organize as svc
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
@@ -52,7 +55,7 @@ def _my_producer(user: User, db: Session) -> Producer:
 def list_my_product_groups(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     return svc.groups_of(_my_producer(user, db))
 
 
@@ -61,12 +64,24 @@ def list_my_product_groups(
 def replace_my_product_groups(
     request: Request,  # required by slowapi
     body: ProductGroupsIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     """The whole ordered list in one write: add (no id), rename, reorder,
     delete (absent). Products of a deleted group become ungrouped."""
-    return svc.replace_groups(db, _my_producer(user, db), body)
+    producer = _my_producer(user, db)
+    # MEH-4242: a group name is a public chip on the business page. Checked
+    # before replace_groups takes the producer row lock.
+    approved_edit_moderation.check_list(
+        background_tasks,
+        producer,
+        [g["name"] for g in svc.groups_of(producer)],
+        [g.name for g in body.groups],
+        "product_groups",
+        bool(producer.is_test or getattr(user, "is_test", False)),
+    )
+    return svc.replace_groups(db, producer, body)
 
 
 @router.put("/product-order", response_model=list[ProductOut])

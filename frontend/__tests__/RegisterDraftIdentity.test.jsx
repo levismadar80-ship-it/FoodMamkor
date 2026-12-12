@@ -25,7 +25,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
+  CONTACT_SESSION_KEY,
   DRAFT_KEY,
+  packContact,
   DRAFT_OMITTED_FIELDS,
   NON_CONTENT_FIELDS,
   hasDraftContent,
@@ -54,6 +56,7 @@ const EMPTY_FORM = {
   referral_source_other: "",
   kind: "producer",
   fulfilment: "",
+  market_stands: [], // MEH-4423
   external_order_form: "",
 };
 
@@ -185,6 +188,8 @@ describe("MEH-2915 · the draft stops carrying the person", () => {
     "city_known",
     "category_ids",
     "fulfilment",
+    // MEH-4423: the market stands — public business places, not the person.
+    "market_stands",
     // Business attributes collected by the wizard, not personal identifiers.
     "referral_source",
     "referral_source_other",
@@ -300,6 +305,7 @@ describe("MEH-2915 · logout drops the draft", () => {
   it("removes the stored draft when the seller signs out", async () => {
     localStorage.setItem("token", "t");
     localStorage.setItem(DRAFT_KEY, packDraft({ producer_name: "הבית של דנה" }, 2, T0));
+    sessionStorage.setItem(CONTACT_SESSION_KEY, packContact({ phone: "0501234567" }));
     render(
       <AuthProvider>
         <LogoutProbe />
@@ -312,11 +318,14 @@ describe("MEH-2915 · logout drops the draft", () => {
     });
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(localStorage.getItem("token"), "the existing logout still runs").toBeNull();
+    // MEH-2915 follow-up: the tab-session contact details go with it.
+    expect(sessionStorage.getItem(CONTACT_SESSION_KEY)).toBeNull();
   });
 
   it("…and when the account is deleted outright", async () => {
     localStorage.setItem("token", "t");
     localStorage.setItem(DRAFT_KEY, packDraft({ producer_name: "הבית של דנה" }, 2, T0));
+    sessionStorage.setItem(CONTACT_SESSION_KEY, packContact({ phone: "0501234567" }));
     render(
       <AuthProvider>
         <LogoutProbe />
@@ -328,5 +337,6 @@ describe("MEH-2915 · logout drops the draft", () => {
       btn.click();
     });
     expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    expect(sessionStorage.getItem(CONTACT_SESSION_KEY)).toBeNull();
   });
 });

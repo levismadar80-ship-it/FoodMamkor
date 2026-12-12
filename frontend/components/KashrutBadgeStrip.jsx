@@ -8,11 +8,14 @@ import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
 // API contract from the backend (snake-cased in messages: `organic-kosher`
-// → `organic_kosher`, `artisan-dairy` → `artisan_dairy`).
+// → `organic_kosher`). MEH-4352 removed `artisan-dairy`; a stored
+// unknown code is skipped by the filters below, never rendered.
 export const CODE_TO_KEY = {
   rabanut: "rabanut",
   badatz: "badatz",
@@ -21,7 +24,6 @@ export const CODE_TO_KEY = {
   "organic-kosher": "organic_kosher",
   shmitta: "shmitta",
   kilayim: "kilayim",
-  "artisan-dairy": "artisan_dairy",
 };
 
 function daysUntil(dateStr, now) {
@@ -52,16 +54,16 @@ function CertModal({ src, expiryText, onClose, t }) {
   // per open, which is what MEH-2129's mount-only effect protected.
   return (
     <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal" className="relative">
-        <button
+        <IconButton
           data-autofocus
           type="button"
           onClick={onClose}
-          aria-label={t("cert.close")}
+          label={t("cert.close")}
           data-testid="kashrut-cert-close"
           className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
         >
           <X size={16} weight="bold" aria-hidden="true" />
-        </button>
+        </IconButton>
         {/* raw img: src is our own /kashrut-cert proxy route, not a Cloudinary
             URL — lib/cloudinary.js has nothing to transform, and the host is
             not in next.config.js images.remotePatterns (frozen this ticket). */}
@@ -120,6 +122,10 @@ function CertModal({ src, expiryText, onClose, t }) {
  *   from producerId + badge_code and points at our proxy, never Cloudinary.
  * @param {string|number} [props.producerId] - required for the cert route; without
  *   it no badge becomes tappable and the strip renders exactly as before.
+ * @param {"dairy"|"meat"|"parve"|null} [props.kitchen] - MEH-4379: the business's
+ *   «המטבח שלכם» answer, appended to the quiet line («· חלבי»). The backend
+ *   already nulls it unless kashrut is verified and current; the strip's own
+ *   expiry gate hides it with the badges. Ignored by "chips".
  * @param {string} [props.className] - MEH-2592: the quiet line's own size + colour
  *   classes, replacing the default `text-[12.5px] text-muted` (the header
  *   renders the line as an outlined chip in its tags row). REPLACES rather than
@@ -128,6 +134,9 @@ function CertModal({ src, expiryText, onClose, t }) {
  *   caller's win. Layout classes (flex, wrap, gap) always stay. Ignored by
  *   "chips".
  */
+// MEH-4379: the values the API returns for kashrut_dairy.
+const KITCHENS = ["dairy", "meat", "parve"];
+
 export default function KashrutBadgeStrip({
   badges,
   verified_at,
@@ -135,6 +144,7 @@ export default function KashrutBadgeStrip({
   variant = "chips",
   certs = [],
   producerId = null,
+  kitchen = null,
   className = "",
 }) {
   const t = useTranslations("kashrut");
@@ -194,7 +204,7 @@ export default function KashrutBadgeStrip({
               <span key={code} className="flex items-center gap-x-1.5">
                 {i > 0 && <span aria-hidden="true">·</span>}
                 {certCodes.has(code) ? (
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
@@ -206,13 +216,16 @@ export default function KashrutBadgeStrip({
                         did not say «tap to see the certificate» (Sapir 02/12).
                         The icon marks only labels that open one. */}
                     <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-                  </button>
+                  </Pressable>
                 ) : (
                   label
                 )}
               </span>
             );
           })}
+          {KITCHENS.includes(kitchen) && (
+            <span data-testid="kashrut-kitchen-mark">· {t(`kitchen.${kitchen}`)}</span>
+          )}
           {nearExpiry && <span className="text-accent">· {t("expiry.near_expiry")}</span>}
         </p>
         {openCert && (
@@ -240,7 +253,7 @@ export default function KashrutBadgeStrip({
 
         if (certCodes.has(code)) {
           return (
-            <button
+            <Pressable
               key={code}
               type="button"
               title={tooltip}
@@ -252,7 +265,7 @@ export default function KashrutBadgeStrip({
               {label}
               {/* MEH-4159: same no-hover signifier as the quiet line above. */}
               <Certificate size={12} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-            </button>
+            </Pressable>
           );
         }
 

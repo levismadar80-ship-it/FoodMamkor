@@ -8,6 +8,7 @@ import {
   NAV_AUDIENCES,
   NAV_KINDS,
   itemsForSurface,
+  labelKeyFor,
 } from "@/lib/nav-registry";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
@@ -138,7 +139,7 @@ vi.mock("@phosphor-icons/react", () => {
 
 // Must not render an anchor — the language row is a CONTROL, and a stray <a>
 // here would pollute the link harvest.
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: ({ variant, children }) => (
     <button type="button" data-testid="language-toggle" data-variant={variant}>
       {children}
@@ -236,7 +237,8 @@ function expectedLinks(surfaceName, state, gates = {}) {
               // registry's href is for every other row — from one owner.
               loginLinkFor(pathnameRef.current)
             : item.href.replace(":producerId", state.producerId ?? ""),
-      label: surface.labelKey,
+      // MEH-3691: a business account's «הקניות שלי» (registry businessLabelKey).
+      label: labelKeyFor(surface, state.user),
     }));
 }
 
@@ -365,66 +367,21 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     });
   }
 
-  // MEH-2859: FOUR hooks can clear this one gate, and each is asserted on its
-  // own. A single "gates on" case would pass while three of the four were
-  // wired to nothing — which is the shape of gate this item replaced.
-  // MEH-3125: events + experiences clear `listing-supply` («אירועים»); group
-  // buys + rescue bags clear `opportunity-supply` («הזדמנויות»).
-  for (const [name, turnOn, hubHref, gate] of [
-    ["events", () => { eventsGateRef.current = true; }, "/events", "listing-supply"],
-    ["experiences", () => { experiencesGateRef.current = true; }, "/experiences", "listing-supply"],
-    ["group buys", () => { hubGateRefs.groupBuys = true; }, "/group-buys", "opportunity-supply"],
-    ["surprise baskets", () => { hubGateRefs.rescue = true; }, "/rescue", "opportunity-supply"],
-  ]) {
-    it(`header surface picks up the ${gate} link when ${name} alone clears it`, () => {
-      turnOn();
-      userRef.current = null;
-      const { container } = render(<Header />);
-      const rendered = sortLinks(renderedLinks(container));
-
-      expect(rendered).toEqual(
-        sortLinks(expectedLinks("header", STATES.guest, { [gate]: true, hubHrefs: { [gate]: hubHref } })),
-      );
-      // Belt and braces: the gate really did add a link, so the case above is
-      // not passing because both sides are missing it. MEH-2975: it lands on
-      // the type that has the supply, and on no other hub route.
-      const hubHrefs = rendered.map((l) => l.href).filter((h) => HUB_HREFS.includes(h));
-      expect(hubHrefs).toEqual([hubHref]);
-    });
-  }
-
-  // MEH-2975 / MEH-3125: each hub link is current on every route of its own
-  // group, wherever its href points, and on no route of the other group.
-  for (const [path, expected] of [
-    ["/events", "/experiences"],
-    ["/events/12", "/experiences"],
-    ["/experiences", "/experiences"],
-    ["/group-buys", "/rescue"],
-    ["/group-buys/7", "/rescue"],
-    ["/rescue", "/rescue"],
-  ]) {
-    it(`on ${path} the current hub link is ${expected}`, () => {
-      experiencesGateRef.current = true;
-      hubGateRefs.rescue = true;
-      userRef.current = null;
-      pathnameRef.current = path;
-      const { container } = render(<Header />);
-      const current = [...container.querySelectorAll('a[aria-current="page"]')].map((a) =>
-        a.getAttribute("href"),
-      );
-      expect(current).toEqual([expected]);
-    });
-  }
-
-  it("the hub link is not current off the hub", () => {
+  // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header has no
+  // page links, so supply opening any hub gate adds nothing to it. (Until
+  // MEH-3080 this block asserted that each of the four gates added «אירועים» /
+  // «הזדמנויות» to the header row; those links now live on BottomNav and the
+  // Footer only, and their gates are covered there.)
+  it("no gate adds a page link to the header", () => {
+    eventsGateRef.current = true;
+    experiencesGateRef.current = true;
     hubGateRefs.groupBuys = true;
+    hubGateRefs.rescue = true;
     userRef.current = null;
-    pathnameRef.current = "/about";
     const { container } = render(<Header />);
-    const current = [...container.querySelectorAll('a[aria-current="page"]')].map((a) =>
-      a.getAttribute("href"),
-    );
-    expect(current).toEqual(["/about"]);
+    const hrefs = renderedLinks(container).map((l) => l.href);
+    for (const href of HUB_HREFS) expect(hrefs).not.toContain(href);
+    expect(container.querySelectorAll('a[aria-current="page"]')).toHaveLength(0);
   });
 
   it("with all four types empty the hub link is absent, not disabled", () => {
@@ -433,19 +390,12 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(renderedLinks(container).map((l) => l.href)).not.toContain("/events");
   });
 
-  // MEH-3809: a hub link arriving after the first paint wrapped the row at
-  // 768 px and pushed the page down (CLS 0.40). Until the gates answer, the
-  // link holds its place, invisible and out of the tab order.
-  it("before the gates answer, the hub links hold their place, invisible and not links", () => {
+  // MEH-3809's held places (a gated link holding its slot until its gate
+  // answered) went with the link row in MEH-3080; none is drawn, answered or not.
+  it("before the gates answer, the header holds no place for a hub link", () => {
     gatesSettledRef.current = false;
     const { container } = render(<Header />);
-    const held = screen.getAllByTestId("nav-link-pending");
-    expect(held).toHaveLength(2);
-    for (const el of held) {
-      expect(el).toHaveClass("invisible");
-      expect(el).toHaveAttribute("aria-hidden", "true");
-    }
-    expect(renderedLinks(container).map((l) => l.href)).not.toContain("/events");
+    expect(container.querySelectorAll('[data-testid="nav-link-pending"]')).toHaveLength(0);
   });
 
   it("once the gates answer «none», the held places are gone", () => {
@@ -510,7 +460,12 @@ describe("MEH-1703 — Header link row matches the registry", () => {
     expect(screen.getAllByLabelText(search.surfaces.header.labelKey)).toHaveLength(
       search.surfaces.header.mounts,
     );
-    expect(screen.getAllByTestId("language-toggle")).toHaveLength(1);
+    // MEH-4315: the language switch left the pill for the account menu
+    // (registry: no `header` surface for `language`), so a signed-out header
+    // draws none — its desktop switch is the footer link.
+    const language = NAV_ITEMS.find((i) => i.id === "language");
+    expect(language.surfaces.header).toBeUndefined();
+    expect(screen.queryAllByTestId("language-toggle")).toHaveLength(0);
   });
 });
 
@@ -549,6 +504,16 @@ describe("MEH-1703 — Header avatar dropdown matches the registry", () => {
     render(<Header />);
     openUserMenu();
     expect(screen.getByText("account.menu.logout")).toBeInTheDocument();
+  });
+
+  it("renders the language row the registry declares, once, as a menu item (MEH-4315)", () => {
+    const language = NAV_ITEMS.find((i) => i.id === "language");
+    expect(language.surfaces.headerMenu).toBeDefined();
+    userRef.current = STATES.consumer.user;
+    render(<Header />);
+    expect(screen.queryAllByTestId("language-toggle")).toHaveLength(0); // closed
+    openUserMenu();
+    expect(screen.getAllByTestId("language-toggle")).toHaveLength(1);
   });
 });
 
@@ -727,16 +692,16 @@ describe("MEH-1703 — recorded asymmetries hold as described", () => {
     expect(renderedLinks(sheet.container).map((l) => l.href)).not.toContain("/admin");
   });
 
-  it("the home item renders a different i18n key on each shell", () => {
+  // MEH-3080: the home item left the desktop header, so its header key
+  // (nav.explore) is gone with it; the logo is the way home there.
+  it("the home item is a BottomNav tab only, and the header logo still links home", () => {
     const home = NAV_ITEMS.find((i) => i.id === "home");
-    expect(home.surfaces.header.labelKey).not.toBe(
-      home.surfaces.bottomNav.labelKey,
-    );
+    expect(home.surfaces.header).toBeUndefined();
+    expect(home.only).toBe("mobile");
 
     userRef.current = null;
     const header = render(<Header />);
-    const headerHome = renderedLinks(header.container).find((l) => l.href === "/");
-    expect(headerHome.label).toBe(home.surfaces.header.labelKey);
+    expect(header.container.querySelector('a[href="/"]')).not.toBeNull();
 
     cleanup();
     const bottom = render(<BottomNav />);

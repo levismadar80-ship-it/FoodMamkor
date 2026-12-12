@@ -109,6 +109,8 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   await page.addInitScript(() => localStorage.setItem("token", "e2e-token"));
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
+  await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
+  await page.route("**/producers/me/social-consent", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false, source: null, at: null, queued_post: false }) })); // MEH-3326 SocialConsentToggle
   for (const sub of ["products", "locations"]) await page.route(`**/producers/me/${sub}**`, (r) => json(r, 200, []));
   await page.route("**/producers/me/kashrut-requests**", (r) => json(r, 200, opts.kashrutRequests ?? []));
   await page.route("**/producers/me/kashrut-request", (r: Route) => { rec(r); const a = opts.kashrutPostAnswer ?? { status: 201, body: { id: 9, status: "pending" } }; return json(r, a.status, a.body); });
@@ -208,11 +210,9 @@ test.describe("licence card", () => {
     await openAt(page, "license");
     await expect(body(page, "license").getByText(HINT)).toHaveCount(0);
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
+    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
+    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await stubEdit(page, { profile: { ...BASE, categories: [{ id: 3, name: REQUIRED_CAT }] } });
     await openAt(page, "license");
     await expect(body(page, "license").getByText(HINT)).toBeVisible();
@@ -313,11 +313,9 @@ test.describe("kashrut card", () => {
     await stubEdit(page);
     await openAt(page, "kashrut");
     const code = await firstCode(page);
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
+    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
+    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await stubEdit(page, { kashrutRequests: [{ id: 5, badge_code: code, status: "rejected", notes: "התעודה לא קריאה — נא לצלם שוב" }] });
     await openAt(page, "kashrut");
     const list = page.getByTestId("kashrut-requests");

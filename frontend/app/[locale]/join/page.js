@@ -1,15 +1,20 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
-import JoinBenefits from "@/components/join/JoinBenefits";
+import FeatureTip from "@/components/join/FeatureTip";
+import { guidePath } from "@/lib/owner-guides";
+import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
+import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -94,15 +99,17 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
 }
 
 const LINK_CLASS =
-  "inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  "tap-area inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4";
 // MEH-2841 (Sapir, 08/11): cost and price lead, because they are the two
 // questions that stop a registration. (The price promise itself changed
 // with ADR-042 — MEH-3166; a_cost now takes its numbers from lib/pricing.js.) Then discovery, then the «one more place to
 // update» objection that keeps coming back in Topaz's calls.
+// Sapir, 08/12: «does it connect to my site?» right after «updates»,
+// the same objection from a business that already sells online.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "revenue", "customers"];
+const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "integrations", "home", "branches", "revenue", "customers"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
@@ -111,6 +118,20 @@ const SHARED_FAQ = new Set(["new_site"]);
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
 const FAQ_OPEN = new Set();
+// MEH-4459 (Sapir 08/12): answers that end with the link to the full tool list.
+const FAQ_TOOLS_LINK = new Set(["google", "new_site"]);
+function withTip(text, anchor, tip) {
+  const split = splitAfter(text, anchor);
+  return split ? (
+    <>
+      {split[0]}
+      {tip}
+      {split[1]}
+    </>
+  ) : (
+    text
+  );
+}
 
 export default async function JoinPage({ params }) {
   const { locale } = await params;
@@ -118,6 +139,8 @@ export default async function JoinPage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tFullFaq = await getTranslations({ locale, namespace: "about_business.faq" });
+  const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
+  const tA11y = await getTranslations({ locale, namespace: "a11y" });
   const faqQ = (key) => (SHARED_FAQ.has(key) ? tFullFaq(`${key}.q`) : t(`faq.q_${key}`));
   const pricingValues = pricingCopyValues();
   const sample = t("features.sample_label");
@@ -129,24 +152,31 @@ export default async function JoinPage({ params }) {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-text">
+    <div className="min-h-svh bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16">
         {/* ── Hero (unchanged copy; MEH-2799 adds only the marker the sticky bar observes) ── */}
         <header className="text-center mb-8 sm:mb-10" data-testid="join-hero">
           <p className="text-sm font-medium text-accent mb-3">{t("eyebrow")}</p>
-          <h1 className="font-headline-lg font-black text-primary-dark leading-[1.15] mb-5 text-[clamp(32px,7vw,52px)]">
+          <PageTitle kind="hero" tone="primary" className="mb-5">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("subhead")}</p>
           {/* MEH-1489: auth-state-aware — producer sees a dashboard link,
               admin sees nothing; guest keeps the join-cta testid. */}
           <span data-join-hero-cta className="inline-block">
             <BusinessCtaLink
               href="/register/producer"
+              trackPlacement="join-hero"
               data-testid="join-cta"
-              className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
+              // Design pass 09/12 (Sapir: «את הכפתור אפשר לשפר»): the house
+              // pill (ui/Button's primary look: buttonLook() lives in a client
+              // module, so this server page spells the same classes), taller
+              // and wider than the old rounded-lg box, with a forward arrow.
+              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring"
             >
               {t("cta")}
+              {/* MEH-938: ArrowRight + rtl:rotate-180 = reading-forward in both locales */}
+              <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
@@ -155,7 +185,7 @@ export default async function JoinPage({ params }) {
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the
             first screen at 375. Swap for a Wave 1 business photo when one lands. */}
         <EditorialPhoto
-          src="https://res.cloudinary.com/dfzpscjks/image/upload/login/hero-produce-crate.jpg"
+          src="https://res.cloudinary.com/dfzpscjks/image/upload/v1781201314/login/hero-produce-crate.jpg"
           testId="join-photo"
           // MEH-2233: on a phone this photo is the page's LCP (3.8s on
           // staging 20/11 while it waited as a lazy image); it is in the
@@ -176,8 +206,10 @@ export default async function JoinPage({ params }) {
               {t("draft.title")}
             </p>
             <p className="text-text/85 leading-relaxed mb-3">{t("draft.body")}</p>
-            <Link href="/contact" className={LINK_CLASS}>
-              {t("draft.cta")}
+            {/* Sapir 07/12: the request lands in the admin outreach list as
+                «ביקשו עמוד» (it used to go to the general contact page). */}
+            <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
+              {t("draft.cta_own")}
               <ArrowLeft size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -256,8 +288,34 @@ export default async function JoinPage({ params }) {
                 </summary>
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
-                <p className="px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
-                  {SHARED_FAQ.has(key) ? tFullFaq(`${key}.a`) : t(`faq.a_${key}`, pricingValues)}
+                <p className="relative px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
+                  {key === "google"
+                    ? // MEH-4459: the «?» sits right after the sentence it explains.
+                      t.rich("faq.a_google", {
+                        tip: () => (
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")}
+                            source={{ href: GOOGLE_TIMING_SOURCE, label: tFullFaq("google_how_source"), newWindow: tA11y("new_window") }}
+                          />
+                        ),
+                      })
+                    : key === "new_site"
+                      ? // MEH-4459: the «?» on «ChatGPT» says what we do so it can find the page.
+                        withTip(
+                          tFullFaq("new_site.a"),
+                          tFullFaq("chatgpt_tip_after"),
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: tFullFaq("chatgpt_how_link") }} />,
+                        )
+                      : SHARED_FAQ.has(key)
+                        ? tFullFaq(`${key}.a`)
+                        : t(`faq.a_${key}`, pricingValues)}
+                  {FAQ_TOOLS_LINK.has(key) && (
+                    <>
+                      {" "}
+                      <Link href={JOIN_TOOLS_PATH} className={LINK_CLASS} data-testid={`join-faq-tools-${key}`}>
+                        {tPricing("page.tools_link")}
+                      </Link>
+                    </>
+                  )}
                   {key === "cost" && (
                     <>
                       {" "}
@@ -287,12 +345,14 @@ export default async function JoinPage({ params }) {
         body={t("closing.line")}
         ctaHref="/register/producer"
         ctaLabel={t("cta")}
+        ctaPlacement="join-closing"
         ctaTestId="join-closing-cta"
         meta={t("meta_line")}
         contact
       />
 
       <JoinStickyBar />
+      <JoinViewBeacon />
     </div>
   );
 }

@@ -82,7 +82,7 @@ function mockReads({ windows = [], current = settings() } = {}) {
   apiMock.get.mockImplementation((url) => {
     if (url === "/producers/me/order-settings") return Promise.resolve({ data: current });
     if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
-    if (url === "/producers/me/product-orders") return Promise.resolve({ data: { orders: [], total: 0 } });
+    if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders: [], total: 0 } });
     if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products: apiMock.state.products } });
     return Promise.resolve({ data: null });
   });
@@ -157,7 +157,8 @@ describe("the «?» on the seven order-setup fields (MEH-3752)", () => {
       expect(screen.getByLabelText(label, { selector: "select" })).toBeInTheDocument();
     }
     const first = (await screen.findAllByTestId("order-product"))[0];
-    expect(within(first).getByRole("switch", { name: O.products.orderable })).toBeInTheDocument();
+    // MEH-4375: the products sit in their own tab, hidden until it is picked.
+    expect(within(first).getByRole("switch", { name: O.products.orderable, hidden: true })).toBeInTheDocument();
   });
 });
 

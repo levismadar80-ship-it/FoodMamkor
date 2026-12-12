@@ -35,8 +35,13 @@ export default async function WhatsOnLayout({ children }) {
   // around EventsClient too, which the layout renders outside the pages.
   return (
     <RouteMessagesProvider pick={routeMessages("(whats-on)")}>
-      <EventsClient initialRows={{ events, experiences }} />
+      {/* MEH-4338: the page goes FIRST. Its only output is the top marker
+          (HubTop), and Next scrolls a navigation to the first DOM node of the
+          page segment that changed. Below the hub, or with no node at all, a
+          visitor arriving from a scrolled home page kept that offset and landed
+          on the footer. Tab switches stay put: HubShell pushes scroll:false. */}
       {children}
+      <EventsClient initialRows={{ events, experiences }} />
     </RouteMessagesProvider>
   );
 }

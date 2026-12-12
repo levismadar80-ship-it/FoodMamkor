@@ -3,7 +3,7 @@
 > **Baseline:** `ef8fb1858f5b` — 34 טבלאות (ללא `alembic_version`). מוטמע על staging ו-production.
 > **Alembic הוא הסמכות היחידה לשינויי סכמה.** ⚠️ **`Base.metadata.create_all` עדיין על נתיב ה-boot** — `backend/app/startup.py:150`, בתוך `_run_db_init_sync`. השורה הזו אמרה קודם שהוא «הוסר מ-boot path ב-MEH-267», וזה **לא נכון**: MEH-267 הסיר את `_migrate_columns()`, ‏ADR-003 §Consequences שימר את `create_all` במפורש כרשת ביטחון ל-dev/CI, ו-MEH-352 (27/04, *אחרי* MEH-267) דווקא **הוסיף** אותו — ‏DB ריק ⇒ `seed()` קרס. תוקן 01/09 מול הקוד. שאלת ההסרה שייכת ל-MEH-2219 — אל תסירי אותו מכאן.
 >
-> **למה זה לא סותר את «סמכות יחידה» בפרודקשן:** ה-`Dockerfile` מריץ את המיגרציות לפני uvicorn: ב-staging דרך `scripts/migrate_on_boot.py`, שמריץ `alembic upgrade head` חוץ ממצב rollback שבו ה-DB כבר מקדים את ה-image (MEH-2903); ב-production עדיין `alembic upgrade head` ישירות, עד v1.5.1. בסביבות האלה `create_all` בכלל לא נקרא (`startup.py`, ‏MEH-2219), ובפיתוח מקומי הוא מוסיף רק טבלאות חסרות. הוא **אינו** מוסיף עמודות לטבלה קיימת — רק טבלאות חסרות — ולכן אינו יכול להסביר דריפט ברמת עמודה. ‏`alembic check` ב-CI (job ה-pytest ב-`pr-checks.yml`) חוסם טבלה שקיימת במודלים ואין לה revision.
+> **למה זה לא סותר את «סמכות יחידה» בפרודקשן:** ה-`Dockerfile` מריץ את המיגרציות לפני uvicorn: ב-staging דרך `backend/scripts/migrate_on_boot.py`, שמריץ `alembic upgrade head` חוץ ממצב rollback שבו ה-DB כבר מקדים את ה-image (MEH-2903); ב-production עדיין `alembic upgrade head` ישירות, עד v1.5.1. בסביבות האלה `create_all` בכלל לא נקרא (`startup.py`, ‏MEH-2219), ובפיתוח מקומי הוא מוסיף רק טבלאות חסרות. הוא **אינו** מוסיף עמודות לטבלה קיימת — רק טבלאות חסרות — ולכן אינו יכול להסביר דריפט ברמת עמודה. ‏`alembic check` ב-CI (job ה-pytest ב-`pr-checks.yml`) חוסם טבלה שקיימת במודלים ואין לה revision.
 > **גיבוי ושחזור:** מיגרציות מתקנות סכמה; גיבויים מתקנים data. ל-runbook של גיבוי/שחזור Postgres ראו [docs/BACKUPS.md](./BACKUPS.md).
 
 ---
@@ -47,6 +47,17 @@ psql -h localhost -U postgres -d mehamakor_dev -c "\d producers"
 דוגמה קנונית: MEH-291 (Phase 1-3) → **MEH-1854** (Phase 4) — availability-state consolidation.
 
 > **תוקן ב-MEH-1857 (02/08).** השורה הזו הפנתה ל-MEH-456 כטיקט ה-Phase 4. **הטיקט הזה אינו קיים ב-Linear** (נבדק 02/08 — `Could not find referenced Issue`). כלומר המדריך שמחייב Expand-Contract הצביע בעצמו על שלב contract שאף אחד לא פתח, וה-overlap של MEH-291 — שהוגדר ל-**7 ימים** — נמשך ~14 חודשים. זה המופע הרביעי של אותה מחלקה שנמצא באותו ציד, והוא הסיבה שהסקשן הבא קיים.
+
+---
+
+## קטגוריות מערכת: `categories.is_system` (revision `b7d3e5a9c1f4`, PR #3392)
+
+18 הקטגוריות שה-seed זורע (`CATEGORIES` ב-`backend/seed_data.py`) מסומנות `is_system = true`. קטגוריה שנוצרה באדמין היא `false`, ערך ברירת המחדל של העמודה.
+
+- ה-backfill במיגרציה סימן את השורות לפי `name`, ולא לפי `slug`: השם הוא UNIQUE, והוא גם ה-conflict key של ה-seed (`CATEGORY_CONFLICT_KEY`).
+- ‏`seed_categories` כותב `is_system=True` בעצמו. ב-DB חדש המיגרציות רצות לפני ה-seed, ולכן ה-backfill לבדו היה משאיר את השורות `false`.
+- שינוי שם או מחיקה של קטגוריית מערכת נחסמים באדמין, עם 422 והודעה בעברית (`update_category` / `delete_category` ב-`backend/app/routers/admin_extra.py`, ‏PR #3443). **שינוי שם של קטגוריית מערכת נעשה במיגרציה**, אף פעם לא בפאנל.
+- הפרונט מזהה קטגוריה לפי `slug` בלבד (`frontend/lib/category-taxonomy.js`, ‏`frontend/lib/map-chips.js`, ‏PR #6186). שם בעברית הוא תצוגה בלבד.
 
 ---
 
@@ -169,7 +180,7 @@ DATABASE_URL=postgresql://... .venv/bin/alembic current
 
 **Rollback ב-Railway (production / staging):** הנוהל המלא ב-[`docs/release/ROLLBACK.md`](./release/ROLLBACK.md) §2.
 - image ישן שמריץ `alembic upgrade head` ישירות **לא עולה** על DB שמקדים אותו (*Can't locate revision*), ו-Railway משאיר את הגרסה הנוכחית חיה. לכן קודם downgrade, ורק אז rollback (§2b/§2c).
-- image עם `scripts/migrate_on_boot.py` (MEH-2903) עולה במצב rollback אם ה-head שלו רשום ב-`alembic_lineage` (§2d).
+- image עם `backend/scripts/migrate_on_boot.py` (MEH-2903) עולה במצב rollback אם ה-head שלו רשום ב-`alembic_lineage` (§2d).
 
 ---
 
@@ -180,17 +191,17 @@ DATABASE_URL=postgresql://... .venv/bin/alembic current
 ```
 Postgres 18 service (fresh DB; the major version production runs, MEH-2914)
   → alembic upgrade head          ← broken-chain gate (revision / down_revision)
-  → psql verify: table count (excl. alembic_version) = EXPECTED_TABLES
+  → schema_tables.py: table set (excl. alembic_version) = Base.metadata  ← MEH-4428
   → alembic check                ← MEH-492 — sole model↔migration drift gate
   → pytest
 ```
 
 **כשה-gate נכשל:**
 - `alembic upgrade head` נכשל → migration chain שבורה (revision חסר, down_revision שגוי) — נתפס ישירות ב-upgrade. **MEH-836** הסיר את ה-assertion על `EXPECTED_REV` / `alembic_version` (היה toil ידני; `alembic check` + upgrade מכסים את אותו class).
-- `table count` שגוי → טבלה נוספה/נמחקה ב-migration בלי לעדכן את `EXPECTED_TABLES`
-- `alembic check` נכשל (MEH-492) → drift בין `Base.metadata` (מודלים) לסכמה ש-`upgrade head` יצרה. הסיבה הקלאסית: הוסיפי שדה ל-`models.py` בלי `alembic revision --autogenerate`. הפלט מצביע על העמודה/הטבלה החסרה. תיקון: ג'נרטי revision חדש, הריצי `upgrade head` מקומית, ופחתי לעדכן את `EXPECTED_TABLES` אם זו טבלה חדשה.
+- «table in the models but not in the migrated database» (או ההפך) → טבלה נוספה למודלים בלי revision, או revision יצר/מחק טבלה שהמודלים לא מכירים. הפלט מונה כל טבלה בשמה.
+- `alembic check` נכשל (MEH-492) → drift בין `Base.metadata` (מודלים) לסכמה ש-`upgrade head` יצרה. הסיבה הקלאסית: הוסיפי שדה ל-`models.py` בלי `alembic revision --autogenerate`. הפלט מצביע על העמודה/הטבלה החסרה. תיקון: ג'נרטי revision חדש, הריצי `upgrade head` מקומית.
 
-כאשר מוסיפים טבלה חדשה: עדכני `EXPECTED_TABLES=34` → `EXPECTED_TABLES=35` (וכן הלאה) ב-pr-checks.yml.
+טבלה חדשה לא דורשת שום שינוי ב-pr-checks.yml (MEH-4428): קבוצת הטבלאות נגזרת מ-`Base.metadata` בזמן ריצה (`scripts/ci/schema_tables.py`).
 
 ### ספירת ראשים — `alembic heads` בלבד. לא grep. (MEH-1909)
 
@@ -243,6 +254,9 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 >   נכשל בקול, במקום לבדוק כלום בשקט.
 > * **מוכיח שהוא יודע לומר "יותר מאחד"** — fixture דו-ראשי מובנה בתוכו; בלי זה
 >   סקריפט שמחזיר תמיד `1` היה עובר כל בדיקה.
+> * **נכשל על מזהה revision כפול** (08/12/2026) — שני קבצים עם אותו `revision`:
+>   ה-AST שמר רק את האחרון ודיווח ראש אחד תקין, בזמן ש-alembic עצמו ראה מעגל
+>   (`a9c3e5f7b1d2` שימש פעמיים). fixture כפול מובנה גם לזה.
 >
 > `uv run alembic heads` נשאר הסמכות ל-release. הסקריפט הוא השער שתופס את המקרה
 > לפני שמישהי סופרת ידנית.
@@ -274,6 +288,18 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 **כשכותבים את האודיט הזה, `check-bash-safety.sh` יחסום heredoc שמכיל `drop_table` — זו התנהגות תקינה. כתבו את הקובץ ב-Write/Edit, לא ב-`cat <<EOF`.** ה-hook חוסם **הרצה** ואינו יודע להבחין בין פקודה הרסנית לפרוזה שמצטטת אותה; כלי הקבצים הוא המסלול הנכון, לא עקיפה. **אין לרכך את ה-hook בשביל נוחות תיעוד** — בריפו שבו לפקודה הרסנית אחת יש יום רע אחד, זהו כיוון שגוי, וכלל 32 ממילא אוסר על CC להסיר אילוץ. (נתקל בפועל בהכנת release #2, בכתיבת גוף PR שציטט את הטבלה שלמעלה.)
 
 ---
+
+## מיגרציה על עותק של staging לפני מיזוג (MEH-4458)
+
+PR שנוגע ב-`backend/alembic/versions/` מריץ את ה-revisions החדשות, אחת אחת, על עותק טרי של ה-DB של staging (אותו תפקיד קריאה בלבד ואותן בדיקות כמו ב-Restore drill, MEH-1517). סיכום ה-job מראה לכל revision: כמה שניות לקחה, אילו טבלאות קיימות נכתבו מחדש (rewrite, למשל `ALTER TYPE`), והאם נכשלה על הנתונים האמיתיים (`NOT NULL` על שורות ריקות, `CHECK` על ערכים ישנים).
+
+* הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה מקרה ירוק ושני אדומים).
+* נכשל על שגיאה, ועל revision שלוקחת יותר מ-180 שניות (ההנחיה של GitLab למיגרציה רגילה, docs.gitlab.com/development/migration_style_guide). ב-staging יש פחות שורות מבייצור, אז הזמן כאן הוא גבול תחתון.
+* טבלה שנכתבה מחדש היא אזהרה, לא כישלון: בייצור היא נעולה כל זמן השכתוב. אם היא גדולה, עדיף Expand-Contract.
+* בפריסה כל ה-revisions רצות בטרנזקציה אחת, אז נעילה של הראשונה מוחזקת עד סוף האחרונה. הזמן לכל revision כאן לא מראה את זה.
+* הלוג ציבורי: בשגיאה מודפסות רק שורות השגיאה, בלי `DETAIL` ובלי `[parameters: …]`, שבהן Postgres ו-SQLAlchemy שמים ערכי שורות.
+* ענף שמאחורי staging נכשל עם הודעה לעשות merge ל-`origin/staging`.
+* ה-workflow: `docs/ci/migration-timing.patch.md`.
 
 ## Troubleshooting
 
@@ -308,12 +334,48 @@ Migration כותבת DDL ישיר (CREATE/ALTER) ללא IF NOT EXISTS.
 
 ---
 
-## עדכון EXPECTED_TABLES לאחר merge
+## ספירת טבלאות — נגזרת, לא נכתבת (MEH-4428)
 
-לאחר מיגרציה שמוסיפה או מוחקת טבלה:
+`EXPECTED_TABLES` הוסר מ-`pr-checks.yml` ב-08/12/2026. במקומו
+`scripts/ci/schema_tables.py --verify-db "$DATABASE_URL"` משווה את הטבלאות במסד
+אחרי `upgrade head` לטבלאות של `Base.metadata`, אחת-אחת. בדיקה מקומית:
+`backend/.venv/bin/python scripts/ci/schema_tables.py --verify-db postgresql://…`.
+הסיבה: כל טבלה חדשה דרשה עריכה ב-`.github` דרך Chrome, ושני PRs עם טבלאות לא
+יכלו להיות נכונים שניהם (#6022 / #6026). השוואת קבוצות גם מחמירה יותר: rename
+או טבלה אחת שנוספה ואחת שנמחקה עברו את הספירה.
 
-1. הרצי `alembic upgrade head` מקומית.
-2. ספרי טבלאות: `psql ... -tAc "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name <> 'alembic_version';"`.
-3. עדכני `EXPECTED_TABLES` ב-`.github/workflows/pr-checks.yml`.
+> **MEH-836:** `EXPECTED_REV` הוסר מ-`pr-checks.yml` — אין יותר head hardcoded לשמור מסונכרן (היה toil ידני בכל מיגרציה). drift מודל↔מיגרציה נתפס ע"י `alembic check` בלבד; chain שבורה ע"י `alembic upgrade head`. מאז MEH-4428 גם `EXPECTED_TABLES` הוסר; שום מספר בסכמה לא נשמר ביד.
 
-> **MEH-836:** `EXPECTED_REV` הוסר מ-`pr-checks.yml` — אין יותר head hardcoded לשמור מסונכרן (היה toil ידני בכל מיגרציה). drift מודל↔מיגרציה נתפס ע"י `alembic check` בלבד; chain שבורה ע"י `alembic upgrade head`. רק `EXPECTED_TABLES` (כשנוספת/נמחקת טבלה) עדיין דורש עדכון ידני.
+## נעילות: lock_timeout ו-squawk (MEH-4275)
+
+**מיגרציה מחכה לנעילה עד 5 שניות.** `backend/alembic/env.py` קובע `lock_timeout=5s` כערך ההתחלתי של חיבור המיגרציה. בלי זה, ALTER שמחכה מאחורי שאילתה ארוכה עוצר כל קריאה וכתיבה לטבלה עד שהשאילתה נגמרת. עם זה ה-boot נכשל אחרי 5 שניות עם `canceling statement due to lock timeout` בלוג, Railway ממשיך להגיש את הגרסה הקודמת ומנסה שוב (עד 10 פעמים, `railway.json`). המגבלה חלה על כל משפט, גם נעילות שורה של backfill, ועל כל ה-revisions באותה ריצה. `SET LOCAL lock_timeout TO DEFAULT` בתוך revision מחזיר ל-5 שניות. ההמתנה לרץ מקביל (advisory lock, MEH-273) לא מוגבלת, והוא נעילת session, כך שהוא מכסה גם `autocommit_block`.
+
+revision שצריך לחכות יותר בתוך הטרנזקציה: `op.execute("SET LOCAL lock_timeout = '30s'")`.
+
+**CREATE INDEX CONCURRENTLY.** בתוך `autocommit_block` אין `SET LOCAL`, ו-CONCURRENTLY מחכה לכל טרנזקציה פתוחה שכותבת לטבלה, כך ש-5 שניות היו מפילים אותו ומשאירים אינדקס INVALID. המתכון (נבדק ב-`tests/test_meh4275_migration_lock_timeout.py`):
+
+```python
+def upgrade() -> None:
+    with op.get_context().autocommit_block():
+        op.execute("SET lock_timeout = 0")
+        op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_name")  # שארית INVALID מניסיון קודם
+        op.create_index("ix_name", "table", ["col"], postgresql_concurrently=True)
+        op.execute("RESET lock_timeout")
+```
+
+ההמתנה כאן לא חוסמת קריאות וכתיבות (CONCURRENTLY לוקח SHARE UPDATE EXCLUSIVE).
+
+**squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow לא חוסם merge**: הוא לא חלק מ-`CI gate`. מי שממזג PR עם revision חדש קורא את התוצאה שלו קודם.
+
+## כללי בסיס לכל טבלה חדשה (MEH-4460)
+
+`tests/test_table_rules.py` עובר על כל הטבלאות במודלים ונכשל כשטבלה חדשה:
+
+1. בלי `created_at` ו-`updated_at`;
+2. עם עמודת FK שאף אינדקס, PK או unique לא מתחיל בה (Postgres לא יוצר אינדקס ל-FK מעצמו);
+3. עם עמודה בוליאנית nullable;
+4. בלי שורה ב-`docs/data/retention.tsv` שאומרת כמה זמן נשמרות השורות ומי מוחק אותן.
+
+מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 31 עמודות FK בלי אינדקס מלא, 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
+
+naming_convention ל-`uq`/`fk`/`ck`/`pk` עדיין לא ב-`Base.metadata` (יש רק `ix`). נמדד 8/12: הוספת `uq` גורמת ל-`alembic check` לזהות 17 אילוצי unique כ«הוסר + נוסף», ו-`fk`/`ck`/`pk` היו משנים שמות רק ב-create_all, כך שמיגרציה שמוחקת אילוץ לפי שם הייתה עוברת בטסטים ונכשלת ב-production. לכן זה יגיע כמיגרציה אחת שמשנה שמות (`ALTER TABLE … RENAME CONSTRAINT`) יחד עם ה-convention.

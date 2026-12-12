@@ -4,13 +4,17 @@
 import { Link } from "@/i18n/navigation";
 import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
-import { ArrowLeft, Faders, Info, Leaf, MapPin, X } from "@phosphor-icons/react";
+import { ArrowLeft, Faders, Info, Leaf, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
-import { categoryLabel } from "@/lib/category-label";
 import ProducerCard from "@/components/ProducerCard";
+import ChipScrollRow from "@/components/ChipScrollRow";
+import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
+import { categoryTiles } from "@/lib/home-categories";
+import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
@@ -34,10 +38,14 @@ import {
   withChipGroups,       // MEH-2173 — sheet group metadata
 } from "@/lib/producer-filters";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
+import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
+import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget"; // MEH-3080: the «show more» step
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_BLOCK_CLASSES } from "@/components/ui/ShowMore";
+import { useMountMoment } from "@/lib/use-client-store";
+import Pressable from "@/components/ui/Pressable";
 
 // 🔒 The axes the home row PROMOTES onto the surface; every other axis stays
 // one tap away inside the FilterSheet. CHANGING THIS LIST IS A SAPIR DECISION,
@@ -49,6 +57,8 @@ import ShowMore, { SHOW_MORE_BLOCK_CLASSES } from "@/components/ui/ShowMore";
 // (components/PromotedServiceChips.jsx). It replaced MEH-2173's «מאומת» +
 // «משלוח» pair; «מאומת» stays in the sheet.
 const PROMOTED_KEYS = SERVICE_CHIP_KEYS;
+/** MEH-3080: how many businesses come before the trust band (one lg row). */
+const FIRST_ROW = 4;
 
 /**
  * MEH-2198: the days a region-fallback producer delivers to the ACTIVE city,
@@ -96,7 +106,7 @@ function deliveryDaysForCity(producer, city) {
 
 /**
  * Producers grid section — heading + map link,
- * chip filter row, active-category pill, "showing X of Y" counter,
+ * sticky filter bar (categories since MEH-3080), "showing X of Y" counter,
  * new-user-hint banner, the producer grid itself, the empty-state,
  * and the "load more" button.
  *
@@ -119,6 +129,10 @@ export function HomeProducersGrid({
   producersLoading,
   visibleProducers,
   hasMore,
+  // MEH-3080: how many businesses the feed has (its X-Total-Count). The rows
+  // held can be fewer (the server sends at most the page budget), so the
+  // counter, the sheet's result count and the «show more» label read this.
+  producersTotal = producers.length,
   visibleCount,
   filters,
   chips,
@@ -126,6 +140,13 @@ export function HomeProducersGrid({
   // MEH-4063: the server's counts for the gated chips (lib/producer-filters.js
   // gatedAxisCounts), used until the browser's own catalog snapshot is ready.
   initialChipGate = null,
+  // MEH-4088: the unfiltered catalog the server read for the first paint, so
+  // the chip gate (and the mini-map, through the same snapshot) need not ask again.
+  // MEH-3080: only when that catalog fit the page budget; otherwise null.
+  catalogSeed = null,
+  // MEH-3080: the category ids with businesses, read by the server off the whole
+  // catalog — which categories the row offers until the browser has the catalog.
+  initialCategoryIds = null,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -136,6 +157,8 @@ export function HomeProducersGrid({
   onToggleFilterSheet,
   onCloseFilterSheet,
   onClearCategory,
+  // MEH-3080: the sticky category row — called with the selection after a tap.
+  onCategorySelect,
   onClearLocation,
   onLoadMore,
   onSurprise,
@@ -151,6 +174,11 @@ export function HomeProducersGrid({
   onSelectDay,
   geoEmptyNotice,
   regionFallback,
+  // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
+  // drawn between the heading and the filter row.
+  locationControl = null,
+  // MEH-3080 (11/12): the trust band, drawn after the first four businesses.
+  afterFirstRow = null,
 }) {
   const t = useTranslations();
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
@@ -165,10 +193,8 @@ export function HomeProducersGrid({
   // and the first client render, filled in afterwards. The chip's PRESENCE
   // depends on it, so reading `new Date()` during render would make the server
   // and client DOM disagree (lib/order-window-status.js header).
-  const [openNowClock, setOpenNowClock] = useState(null);
-  useEffect(() => {
-    setOpenNowClock(new Date());
-  }, []);
+  // MEH-4467: read once on mount as a store, not set from an effect.
+  const openNowClock = useMountMoment();
   // MEH-2173: the GATED axis list. Unchanged in what it computes — both
   // runtime gates below still decide what exists — but it now yields plain chip
   // defs instead of icon-attached ones, because its two consumers attach their
@@ -181,7 +207,21 @@ export function HomeProducersGrid({
   // `visibleProducers` (the first screenful of the FILTERED results), so a
   // diet chip could vanish because of another filter, or because its five
   // businesses sat below the fold.
-  const catalogSnapshot = useCatalogSnapshot();
+  // MEH-4088: a filtered home URL fetches in the browser anyway, so only the
+  // default load takes the server's catalog.
+  // MEH-3080: when the server sent its counts but not the whole catalog (past
+  // the page budget), the full list is not asked for on every home load: the
+  // server's counts gate the chips and its category ids gate the row until the
+  // filter sheet opens (the mini-map asks for the same list when it nears the
+  // screen, lib/use-catalog-snapshot.js fetchCatalogSnapshot).
+  const catalogSnapshot = useCatalogSnapshot(
+    {
+      catalog: catalogSeed,
+      complete: initialChipGate?.complete,
+      when: homeUrlIsDefaultFeed,
+    },
+    { defer: Boolean(initialChipGate) && !filterSheetOpen },
+  );
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({
@@ -190,14 +230,17 @@ export function HomeProducersGrid({
         status: catalogSnapshot.status,
         complete: catalogSnapshot.complete,
         // A failed snapshot gates on the feed home loaded (MEH-2131's source
-        // for open-now), so no guard drops out on a network blip.
+        // for open-now), so no guard drops out on a network blip. MEH-3080:
+        // that feed holds at most the page budget, so it is the whole catalog
+        // only when the total says so; otherwise a chip whose businesses sit
+        // past it is not hidden.
         fallbackCatalog: producers,
-        fallbackComplete: true,
+        fallbackComplete: producers.length >= producersTotal,
         chipState: chips,
         now: openNowClock,
         pendingCounts: initialChipGate,
       }),
-    [catalogSnapshot, chips, openNowClock, producers, initialChipGate],
+    [catalogSnapshot, chips, openNowClock, producers, producersTotal, initialChipGate],
   );
 
   // MEH-2173: the promoted pair, resolved out of CHIPS_CONFIG — the same
@@ -215,14 +258,61 @@ export function HomeProducersGrid({
   // the count assertion in HomePromotedFilters.test.jsx is what would catch it.
   // The sheet gets the gated list plus its group metadata (MEH-1862's seam).
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
+  // Sapir 11/12 (MEH-3080): with a delivery city set every result already
+  // delivers there, so the promoted «משלוח» steps out of the row until the
+  // city is cleared; a lit one stays so it can be turned off.
+  const rowChips = useMemo(
+    () =>
+      cityActive && !chips.has_delivery
+        ? gatedChips.filter((c) => c.key !== "has_delivery")
+        : gatedChips,
+    [cityActive, chips.has_delivery, gatedChips],
+  );
 
-  // MEH-1174: derive the active category once — drives both the dynamic
-  // heading and the removable applied-filters tag. `null` when no category
-  // is selected OR the id hasn't resolved against the loaded list yet, so
-  // the heading falls back to the default rather than rendering an empty name.
-  const activeCategory = filters.category
-    ? categories.find((c) => String(c.id) === filters.category)
-    : null;
+  // MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): the category row of
+  // /producers, from the same builder. A category is offered when the
+  // UNFILTERED catalog has a business in it (MEH-1088's dead-end rule, over the
+  // snapshot the chip gate above already reads); until that snapshot is
+  // complete every category is offered, and a selected one always is.
+  // MEH-3080: while the snapshot waits, or after it failed, the server's ids
+  // (read off the same whole catalog) decide, so the row does not offer an
+  // empty category and then take it away.
+  const visibleCategories = useMemo(() => {
+    let loaded = null;
+    if (catalogSnapshot.complete && catalogSnapshot.catalog) {
+      loaded = new Set();
+      for (const p of catalogSnapshot.catalog) for (const c of p?.categories ?? []) loaded.add(String(c.id));
+    } else if (catalogSnapshot.status !== "ready" && Array.isArray(initialCategoryIds)) {
+      loaded = new Set(initialCategoryIds.map(String));
+    }
+    if (!loaded) return categories;
+    return categories.filter((c) => loaded.has(String(c.id)) || filters.category.includes(String(c.id)));
+  }, [catalogSnapshot, categories, filters.category, initialCategoryIds]);
+  const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
+  const categoryChips = categoryRow.chips;
+  // Sapir 11/12 («כמו wolt»): ONE category row. The photo tiles at the top of
+  // this section are the category filter; the same groups show as chips in
+  // the sticky bar only once the tiles have scrolled away (below lg; lg+ has
+  // no sticky bar, so only the tiles). Until then a chip would repeat a tile.
+  const tiles = categoryTiles(categoryRow.row, categoryChips);
+  const [tilesRef, tilesPassed] = useScrolledPast();
+  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed);
+  // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
+  // below a list that just got shorter (measured at 390: the map and the stories
+  // under the grid filled the screen). Bring the section's top back under the
+  // header, as Wolt's sticky category bar does; a tap with the section's top
+  // still on screen moves nothing. Below lg only, where the bar sticks (at lg+
+  // the row is in flow beside the heading, so a tap there is never "deep").
+  // Reduced motion jumps instead of gliding, as BackToTop does.
+  const backToResultsTop = () => {
+    if (!window.matchMedia("(max-width: 1023.98px)").matches) return;
+    const section = document.getElementById("producers-grid");
+    if (!section) return;
+    const chromeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
+    const top = section.getBoundingClientRect().top - chromeTop;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: reduce ? "auto" : "smooth" });
+  };
   // MEH-2173: the applied-filter strip carries the NON-promoted active axes
   // only. A promoted axis shows its active state on its own chip, which is
   // still on screen — tagging it too would print the same filter twice in
@@ -245,6 +335,10 @@ export function HomeProducersGrid({
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
   const sheetOnlyCount = tagChips.length;
+  // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
+  // its total is the number of businesses /producers lists.
+  const unfiltered =
+    filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // since the row scrolls sideways on a phone and would clip it. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -259,6 +353,11 @@ export function HomeProducersGrid({
   // An empty state is not kept: its copy names the old filter («no delivery to
   // A» while B loads). It gives way to the skeleton, as before.
   const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
+  // MEH-3080: the band sits inside the grid once there is a first row to
+  // follow, and in the same slot of the skeleton before that, so it does not
+  // jump from under the list into the grid when the cards arrive.
+  const bandInGrid = !showSkeleton && visibleProducers.length >= FIRST_ROW;
+  const bandInSkeleton = showSkeleton && !!afterFirstRow;
   // MEH-2537: focus under the sticky «סינון» — lib/keep-focused-chip-clear.js.
   return (
     // MEH-2712: pb-8 so the gap to the mini-map below is 56px on phones, not
@@ -272,12 +371,16 @@ export function HomeProducersGrid({
           cookie banner and the city banner, and it explained what the cards
           and chips already show. Google / Yelp / Airbnb run no coach-mark tour
           on a listing page. */}
-      <div className="flex items-center justify-between mb-8">
-        <SectionHeading>
-          {/* MEH-1174: default vs "בתי עסק · {name}" when a category is active. */}
-          {activeCategory
-            ? t("home.producers.heading_category", { name: categoryLabel(t, activeCategory) })
-            : t("home.producers.heading")}
+      {/* MEH-3080 (11/12): mb-8 → mb-3, with the location row under it; the
+          first card row has to start on a 390×844 phone's first screen. */}
+      <div className="flex items-center justify-between gap-3 mb-3">
+        {/* Sapir 11/12: the heading no longer renames itself per category
+            (MEH-1174's «בתי עסק · {name}»): on a 390 phone it broke onto two
+            lines and pushed «הצגה במפה» onto two more. The lit tile right
+            below is the mark of the category, as on Wolt and Airbnb, whose
+            list headings stay put while a category chip is selected. */}
+        <SectionHeading className="min-w-0">
+          {t("home.producers.heading")}
         </SectionHeading>
         {/* MEH-2598: the active chips ride along (lib/filter-url), so the map
             opens on the same search the grid is showing.
@@ -285,11 +388,20 @@ export function HomeProducersGrid({
             chrome (MEH-2850). /map is static, so a viewport prefetch fetched
             its whole RSC payload (~76 KB) on every home load — the largest
             single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
       </div>
+
+      <HomeCategoryGrid
+        ref={tilesRef}
+        tiles={tiles}
+        activeKeys={categoryRow.activeKeys}
+        onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
+      />
+
+      {locationControl}
 
       {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by
           TWO promoted chips plus one "סינון" button opening the grouped
@@ -333,8 +445,18 @@ export function HomeProducersGrid({
           and the row looked lopsided (Sapir's iPhone, 29/10). The rail now
           stops at its edges, as chip rails do on Google Maps / Airbnb; it only
           governs this scroller's x-axis, so page scroll is untouched. */}
+      {/* MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): below lg the row and
+          its day panel stay under the header while the grid scrolls — the
+          /producers bar (ProducersClient.jsx producers-filter-bar, MEH-3075),
+          same classes. --chrome-top is the header's live height (Header.jsx,
+          MEH-1202). Bare z-30: above the cards, below the header (1050),
+          BottomNav (1000) and the sheet (1200, portalled). lg+ is plain flow. */}
       <div
-        className="-mx-4 -mt-1 mb-3 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
+        className="-mx-4 px-4 mb-3 bg-background max-lg:sticky max-lg:top-[var(--chrome-top,82px)] max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
+        data-testid="home-filter-bar"
+      >
+      <div
+        className="-mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="home-filter-row"
         onFocus={keepFocusedChipClear}
       >
@@ -351,9 +473,13 @@ export function HomeProducersGrid({
             -ms-4/ps-4 paint the
             gutter strip beside it, so chips pass under it there too, and
             -start-4 (not start-0) because a sticky box is held inside the
-            rail's PADDING edge: start-0 pinned it 16px in, over «מאומת». */}
-        <div className="sticky -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:start-auto lg:ms-0 lg:ps-0">
-          <button
+            rail's PADDING edge: start-0 pinned it 16px in, over «מאומת».
+            MEH-3080: z-10 since the category row joined the rail —
+            ChipScrollRow's root is `relative`, so as a later positioned
+            sibling it would paint OVER this trigger (as on /producers);
+            lg:z-auto keeps the lg+ anchored sheet out of a z-10 context. */}
+        <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
+          <Pressable
             type="button"
             onClick={onToggleFilterSheet}
             aria-expanded={filterSheetOpen}
@@ -375,7 +501,7 @@ export function HomeProducersGrid({
             {sheetOnlyCount > 0 && (
               <span className="numeric">{` · ${sheetOnlyCount}`}</span>
             )}
-          </button>
+          </Pressable>
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
@@ -383,18 +509,44 @@ export function HomeProducersGrid({
             chipState={chips}
             onToggleChip={onToggleChip}
             // The live client-side count, matching what the counter above the
-            // grid says. `producers` is the FILTERED set home last fetched.
-            resultCount={producers.length}
+            // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
+            resultCount={producersTotal}
             onClearAll={onClearChips}
             align="start"
           />
         </div>
+        {/* MEH-3080: the categories ride the same rail, after «סינון» and
+            before a hairline and the service chips — /producers' order
+            (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
+        {showCategoryChips && (
+          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
+            <p className="sr-only">{t("producers.filters.category_label")}</p>
+            <ChipScrollRow
+              variant="category"
+              chips={categoryChips}
+              activeKeys={categoryRow.activeKeys}
+              onChipClick={(key) => {
+                onCategorySelect(categoryRow.nextSelection(key));
+                backToResultsTop();
+              }}
+              className="max-lg:-mb-1"
+            />
+          </div>
+        )}
+        {showCategoryChips && (
+          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
+        )}
         {/* MEH-2598: the shared promoted trio. `gatedChips`, not CHIPS_CONFIG:
             on_site is data-gated (a new axis), and a promoted chip that
             returns nothing would look broken. An active axis survives every
             gate's carve-out, so a deep link is never stranded. */}
+        {/* Sapir 11/12: with a delivery city set (the hero's «משלוחים אליי»,
+            or a city picked), every result already delivers there
+            (`delivery_city` is strict "delivers to", producers.py), so «משלוח»
+            would be a second control for the same thing. It steps out until
+            the city is cleared; a lit one stays so it can be turned off. */}
         <PromotedServiceChips
-          chips={gatedChips}
+          chips={rowChips}
           chipState={chips}
           onToggle={(key) => onToggleChip(key, "row")}
           testIdPrefix="home-promoted-chip"
@@ -414,11 +566,17 @@ export function HomeProducersGrid({
           panelHost={dayPanelHost}
         />
       </div>
-      <div ref={setDayPanelHost} className="mb-3 empty:hidden" data-testid="home-day-panel-host" />
+      {/* MEH-3080: inside the sticky bar below lg, so a tall panel is capped
+          and scrolls (as /producers' day panel). */}
+      <div ref={setDayPanelHost} className="mt-3 empty:hidden max-lg:max-h-[60vh] max-lg:overflow-y-auto" data-testid="home-day-panel-host" />
+      </div>
       {/* MEH-1174: single applied-filters summary row — the active category
           now lives here as a removable "× {name}" tag alongside the chip
           summary (replacing the old separate "מציג:" row). */}
-      {(tagChips.length > 0 || activeCategory) && (
+      {/* MEH-3080: the category is no longer a tag here — its chip in the
+          sticky row above is lit, as on /producers, and two marks for one
+          filter is what MEH-2173 removed for the promoted chips. */}
+      {tagChips.length > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2" aria-live="polite">
           <span className="text-xs text-fg-muted">{t("home.producers.filter_prefix")}</span>
           {/* MEH-2130: each active attribute is now a REMOVABLE tag, matching
@@ -435,7 +593,7 @@ export function HomeProducersGrid({
               accessible name is just "× {label}", which does not say what the
               button does. It reuses an existing key, so no new i18n twin. */}
           {tagChips.map(withChipCopy).map((chip) => (
-              <button
+              <Pressable
                 key={chip.key}
                 type="button"
                 onClick={() => onRemoveChip(chip.key)}
@@ -452,23 +610,8 @@ export function HomeProducersGrid({
               >
                 <span aria-hidden="true" className="text-2xs font-bold">×</span>
                 {chip.label}
-              </button>
+              </Pressable>
           ))}
-          {activeCategory && (
-            <button
-              type="button"
-              onClick={onClearCategory}
-              // Same override as the attribute tags above (pre-existing, from
-              // the MEH-1174 summary row): the category name lives in a child
-              // span that the bare aria-label suppresses, so with an attribute
-              // tag also active the two buttons were indistinguishable by name.
-              aria-label={`${t("home.producers.clear_filter")} ${categoryLabel(t, activeCategory)}`}
-              className="inline-flex items-center gap-1 bg-green-50 text-primary ps-3 pe-2 py-1 rounded-full text-sm hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <span>{categoryLabel(t, activeCategory)}</span>
-              <X size={12} weight="bold" aria-hidden="true" />
-            </button>
-          )}
         </div>
       )}
 
@@ -478,16 +621,31 @@ export function HomeProducersGrid({
           filter row above since MEH-2537),
           so `daysActive` is no longer passed here. It still reaches this
           component for the empty-state CTA further down. */}
-      <ActiveFilterChip
-        geoActive={geoActive}
-        cityActive={cityActive}
-        onClear={onClearLocation}
-      />
+      {/* MEH-3887: under html[data-home-filtered] (lib/home-filter-gate-inline.js)
+          the chip, the server's default list and every section after this one
+          are hidden, and the slot below holds one screen until the filtered
+          list lands. They come back as new boxes, which is not a layout shift. */}
+      <div data-home-filter-hide data-home-filter-reserve>
+        <ActiveFilterChip
+          geoActive={geoActive}
+          cityActive={cityActive}
+          onClear={onClearLocation}
+        />
+      </div>
+
+      <div data-home-filter-pending data-testid="home-filter-pending">
+        <SkeletonProducerGrid count={4} />
+      </div>
 
       {showSkeleton ? (
-        <SkeletonProducerGrid count={8} />
+        <div data-home-filter-hide>
+          {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
+          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={afterFirstRow} slotAfter={FIRST_ROW} />
+        </div>
       ) : (
         <div
+          data-home-filter-hide
+          data-home-filter-result
           data-testid="home-producers-results"
           aria-busy={producersLoading || undefined}
           className={`transition-opacity duration-base ${producersLoading ? "opacity-60" : ""}`}
@@ -515,7 +673,7 @@ export function HomeProducersGrid({
               data-testid="producers-counter"
               aria-live="polite"
             >
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producers.length), total: producers.length })}
+              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
             </p>
           )}
           {/* MEH-2634: the first-visit "tap the heart" hint is gone. It was the
@@ -525,9 +683,18 @@ export function HomeProducersGrid({
               use-home-page.js is now unread (cleanup = MEH-3167 follow-up). */}
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
-              <FadeInSection key={p.id} className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
-                <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
-              </FadeInSection>
+              <Fragment key={p.id}>
+                <FadeInSection className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
+                  <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
+                </FadeInSection>
+                {/* MEH-3080 (11/12): the trust band follows the first four
+                    businesses: one row from lg, two rows of two on a phone.
+                    By DOM position, never by CSS placement (VisualOrderGuard),
+                    so it is drawn once and read where it is seen. */}
+                {bandInGrid && idx === FIRST_ROW - 1 && (
+                  <div className="col-span-2 lg:col-span-4">{afterFirstRow}</div>
+                )}
+              </Fragment>
             ))}
           </div>
           {/* MEH-1645: zero results while a DAY refinement is active → suggest
@@ -544,13 +711,13 @@ export function HomeProducersGrid({
                     paragraph, not the width-constrained chip, so it never
                     truncates the way ActiveFilterChip's label does. */}
                 {t("home.producers.day_empty_suggestion", { day: daysActive.join(" · "), city: filters.delivery_city })}{" "}
-                <button
+                <Pressable
                   type="button"
                   onClick={onClearDays}
                   className="underline text-primary hover:text-primary-dark transition font-medium"
                 >
                   {t("home.producers.day_empty_clear_cta")}
-                </button>
+                </Pressable>
               </p>
             </div>
           )}
@@ -635,12 +802,12 @@ export function HomeProducersGrid({
                   zero-result names the category as the cause and clears it in
                   place; only the geographic case escapes to /map. */}
               <h3 className="font-headline-md text-xl font-bold text-text mb-2">
-                {t(filters.category ? "home.producers.empty_heading_category" : "home.producers.empty_heading")}
+                {t(filters.category.length ? "home.producers.empty_heading_category" : "home.producers.empty_heading")}
               </h3>
               <p className="text-fg-muted mb-5 max-w-md mx-auto">
-                {t(filters.category ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
+                {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}
               </p>
-              {filters.category ? (
+              {filters.category.length ? (
                 <Button
                   type="button"
                   onClick={onClearCategory}
@@ -675,16 +842,27 @@ export function HomeProducersGrid({
               {/* MEH-1387: one expansion max — at the cap (reached by clicking
                   or restored from sessionStorage) the button becomes a link to
                   the full /producers listing, same outline-pill style. */}
+              {/* MEH-3080: both say how many. The button names the cards it adds;
+                  the link names the whole list it opens, and only on the
+                  unfiltered grid: under a filter it opens all of /producers,
+                  which is not the number on the counter. */}
               {visibleCount >= LOAD_MORE_CAP ? (
                 <Link
                   href="/producers"
                   className={SHOW_MORE_BLOCK_CLASSES}
                 >
-                  {t("home.producers.all_businesses")}
+                  {unfiltered
+                    ? t("home.producers.all_businesses_count", { count: producersTotal })
+                    : t("home.producers.all_businesses")}
                 </Link>
               ) : (
                 // MEH-3052: the shared ShowMore (block).
-                <ShowMore onClick={onLoadMore} label={t("home.producers.load_more")} />
+                <ShowMore
+                  onClick={onLoadMore}
+                  label={t("home.producers.load_more", {
+                    count: Math.min(visibleCount + HOME_FIRST_PAGE, LOAD_MORE_CAP, producersTotal) - visibleCount,
+                  })}
+                />
               )}
             </div>
           )}
@@ -699,13 +877,13 @@ export function HomeProducersGrid({
               Reuses t("home.hero.surprise_me"). */}
           {hasProducers && (
             <div className="text-center mt-3">
-              <button
+              <Pressable
                 type="button"
                 onClick={onSurprise}
                 className="inline-block px-4 py-3 text-primary hover:text-primary-dark underline underline-offset-4 text-sm transition-colors duration-base ease-quart focus-ring rounded"
               >
                 {t("home.hero.surprise_me")}
-              </button>
+              </Pressable>
             </div>
           )}
           {/* MEH-2827 PR 4: one quiet line after the list — no card, no button —
@@ -727,6 +905,8 @@ export function HomeProducersGrid({
           )}
         </div>
       )}
+      {/* Fewer than four businesses: the band follows the list. */}
+      {!bandInGrid && !bandInSkeleton && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
     </section>
   );
 }

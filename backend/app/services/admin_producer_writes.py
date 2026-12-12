@@ -32,6 +32,7 @@ from app.schemas.schemas import (
 from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-2528
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
 from app.services.availability_validation import (  # MEH-2758
@@ -177,28 +178,6 @@ def _retire_replaced_slug(
         retired_slugs.reclaim(db, payload["slug"], producer.id)  # type: ignore[arg-type]
 
 
-def _guard_vacation_return_date(producer: Producer, payload: dict[str, Any]) -> None:
-    """MEH-2782: a paused business always has a return date, on the admin PUT
-    too — the owner endpoint has required it since AUD-039/040. The past-date
-    check stays in ProducerUpdate._validate_vacation_until."""
-    if "availability_state" not in payload and "vacation_until" not in payload:
-        return  # an unrelated edit of a legacy dateless pause stays possible
-    state = payload.get("availability_state", producer.availability_state)
-    until = (
-        payload["vacation_until"]
-        if "vacation_until" in payload
-        else producer.vacation_until
-    )
-    if state == "on_vacation" and until is None:
-        raise HTTPException(
-            status_code=422,
-            detail={
-                "code": "vacation_return_date_required",
-                "message": "תאריך חזרה לחופשה נדרש",
-            },
-        )
-
-
 def _guard_availability_change(producer: Producer, payload: dict[str, Any]) -> None:
     """MEH-2758: pause-only availability writes on the admin PUT.
 
@@ -206,7 +185,8 @@ def _guard_availability_change(producer: Producer, payload: dict[str, Any]) -> N
     every save. Since MEH-2782 the schema enum is the same two values, so this
     is the second line of defence. Runs the MEH-2782 return-date check first.
     """
-    _guard_vacation_return_date(producer, payload)
+    # MEH-4571: a pause without a return date is «סגור זמנית», so the
+    # MEH-2782 guard that refused it here is gone.
     new_state = payload.get("availability_state")
     if "availability_state" not in payload or new_state == producer.availability_state:
         return
@@ -283,6 +263,7 @@ def admin_create_producer_row(
         # MEH-296 3d: admin-create parity for the new channels.
         facebook=data.facebook,
         external_order_form=data.external_order_form,
+        reservation_url=data.reservation_url,  # MEH-4564
         slug=stored_slug,
         top_product_name=data.top_product_name,
         price_range=data.price_range,
@@ -295,6 +276,7 @@ def admin_create_producer_row(
         kosher=data.kosher,
         producer_license_number=data.producer_license_number,
         admin_notes=data.admin_notes,
+        opening_date=data.opening_date,  # MEH-4571
         # MEH-766 ch3: is_verified no longer set on admin create — column default
         # False applies; verification is via grant-verified (verified_at) only.
         images=data.images or [],
@@ -307,6 +289,7 @@ def admin_create_producer_row(
         # rejected excluded-without-nationwide on create.
         delivery_excluded_cities=data.delivery_excluded_cities,
         partner_stores=data.partner_stores,  # MEH-3977
+        sells_at_markets=data.sells_at_markets,  # MEH-4423
         # MEH-903 A: the legacy delivery_cities column is no longer written —
         # delivery_areas (via _apply_delivery_cities below) is the single store.
         # Column stays declared (drop = Chunk C); new rows keep the [] default.
@@ -445,6 +428,7 @@ def admin_update_producer_row(
     for field, value in payload.items():
         setattr(producer, field, value)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
+    refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
     # Grill B8: an admin-typed number is not one the owner verified (MEH-745).
     reset_verification_if_phone_changed(db, producer, payload, old_phone)

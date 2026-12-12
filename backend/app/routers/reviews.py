@@ -20,7 +20,8 @@ MEH-103 verified reviews system:
 MEH-458: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 """
 
-from typing import Any, cast
+from dataclasses import dataclass
+from typing import Any, Protocol, cast
 import logging
 import math
 from datetime import datetime
@@ -29,14 +30,19 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, aliased, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
 from app.services.moderation_prompt import wrap_submission
 from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
-from app.services.review_ordered_here import ordered_here_user_ids
+from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
+from app.services.sanitization import sanitize_text
+from app.services import review_photos  # MEH-3034
+from app.cloudinary_utils import destroy_image, destroy_removed_images
+from app.api_errors import api_error_detail
+from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
     get_current_user,
@@ -49,10 +55,12 @@ from app.models import (
     Producer,
     ProducerCategory,
     ProducerReview,
+    ReviewPhoto,
     ProducerWhatsAppClick,
     User,
 )
 from app.rate_limit import limiter
+from app.schemas.reviews import AdminReviewPhotoOut  # MEH-3034
 from app.schemas.schemas import (
     AdminReviewOut,
     ReviewCreateNested,
@@ -60,6 +68,7 @@ from app.schemas.schemas import (
     ReviewReplyUpdate,
     ReviewsPage,
 )
+from app.services import owner_email_prefs
 from app.services.content_notifications import (
     notify_owner_new_review,
     notify_reviewer_reply,
@@ -108,8 +117,9 @@ def _checked_ai_status(body: str | None) -> str | None:
     """MEH-2349: moderate ``body`` and return the verdict to store on the row
     — "APPROVED" | "FLAGGED", or None when the moderator failed open
     (MEH-2390: stored as NULL, the review still publishes). REJECTED is never
-    stored: it raises the 422 here, before any write. The empty-body branch is
-    defensive only — ReviewCreateNested requires a body."""
+    stored: it raises the 422 here, before any write. An empty body has no
+    text to check: ReviewCreateNested requires one, a rescue bag rating
+    (MEH-4242) may be stars only."""
     if not body:
         return None
     verdict = _moderate_review_body(body)
@@ -304,6 +314,8 @@ def _serialize(
         # MEH-4127: «הזמנה דרך מהמקור» — the author received an order from
         # this business through the site.
         ordered_here=review.user_id in (ordered_here or set()),
+        # MEH-3034: without the photos the admin hid.
+        photos=review_photos.visible_urls(review),
     )
 
 
@@ -335,7 +347,7 @@ def list_reviews_nested(
     """Paginated visible reviews for a producer (10 per page, newest first)."""
     base = (
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         # MEH-2465: an organizer has no public reviews (ADR-036).
         .join(Producer, Producer.id == ProducerReview.producer_id)
         .filter(
@@ -384,7 +396,7 @@ def list_reviews(
 ) -> list[ReviewOut]:
     reviews = (
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         # MEH-2465: an organizer has no public reviews (ADR-036).
         .join(Producer, Producer.id == ProducerReview.producer_id)
         .filter(
@@ -443,10 +455,21 @@ def _invited_by_token(review_token: str | None, producer_id: UUID) -> bool:
     )
 
 
+class _ReviewText(Protocol):
+    """What a review write needs from its caller: the route's
+    ReviewCreateNested or a rescue bag rating (MEH-4242)."""
+
+    @property
+    def stars(self) -> int: ...
+
+    @property
+    def body(self) -> str | None: ...
+
+
 def _apply_review_edit(
     db: Session,
     review: ProducerReview,
-    data: ReviewCreateNested,
+    data: _ReviewText,
     ai_status: str | None,
 ) -> None:
     """Write an author edit onto an existing row (both upsert paths).
@@ -502,9 +525,43 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
       2b. Producer owner cannot review a business sharing a category with
           hers (MEH-2076 — conflict of interest; cross-category stays open).
       3. First-time reviewers must have a click on ANY of this producer's
-         contact channels — a WhatsApp click OR a contact click (MEH-2204).
+         contact channels — a WhatsApp click OR a contact click (MEH-2204) —
+         or a review link (MEH-1428), or an order this business handed
+         over: a product order or a rescue bag (MEH-4242).
       4. Body is moderated by Haiku (fail-open).
     """
+    _check_reviewable(db, producer_id, user)
+    existing_review = _own_review(db, producer_id, user)
+    source = _contact_proof(db, data.review_token, producer_id, user, existing_review)
+    # MEH-3034: a refused photo (not her review upload) is a 403 before the
+    # text is written, so nothing half-saves.
+    if data.photo_urls is not None:
+        review_photos.check_photos(db, existing_review, user, data.photo_urls)
+    review = _save_review(
+        db,
+        background_tasks,
+        _ReviewTarget(producer_id=producer_id, user=user, source=source),
+        data,
+        existing_review,
+    )
+    if data.photo_urls is not None:
+        removed = review_photos.sync_photos(db, review, user, data.photo_urls)
+        db.commit()
+        # MEH-375 order: free the removed photos only after the commit.
+        # destroy_removed_images keeps an asset another row still uses.
+        destroy_removed_images(removed, [], context="reviews.sync_photos", db=db)
+    review = (
+        db.query(ProducerReview)  # type: ignore[assignment]
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
+        .filter(ProducerReview.id == review.id)
+        .first()
+    )
+    return _serialize(review, user, _ordered_here(db, producer_id, [review]))
+
+
+def _check_reviewable(db: Session, producer_id: UUID, user: User) -> None:
+    """Guards 1, 1b, 2 and 2b of create_review_nested (MEH-4242: also run
+    before a rescue bag rating becomes a business review)."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     # MEH-2513: a business that is not live (suspended, rejected, draft,
     # pending) takes no new reviews — same 404 as a missing one, since its
@@ -539,7 +596,9 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
             detail="אי אפשר להשאיר ביקורת לבית עסק מאותה קטגוריה — כך אנחנו שומרות על הוגנות.",
         )
 
-    existing_review = (
+
+def _own_review(db: Session, producer_id: UUID, user: User) -> ProducerReview | None:
+    return (
         db.query(ProducerReview)
         .filter(
             ProducerReview.producer_id == producer_id,
@@ -548,6 +607,16 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         .first()
     )
 
+
+def _contact_proof(
+    db: Session,
+    review_token: str | None,
+    producer_id: UUID,
+    user: User,
+    existing_review: ProducerReview | None,
+) -> str:
+    """Guard 3: how this reviewer proved contact — the `source` a new review
+    is stored with. Raises the 403 when there is no proof."""
     # Guard: a first-time review requires prior contact with the business —
     # through ANY channel, not only WhatsApp.
     #
@@ -579,8 +648,9 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
     # to the click path — a customer who clicked AND pasted a stale link is
     # still a customer who clicked. Same detail on every failure: the reviewer
     # learns nothing about WHICH proof was rejected.
-    invited = _invited_by_token(data.review_token, producer_id)
-    if not existing_review and not invited:
+    if _invited_by_token(review_token, producer_id):
+        return "invite_link"
+    if existing_review is None:
         clicked = (
             db.query(ProducerWhatsAppClick.id)
             .filter(
@@ -596,18 +666,55 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
             )
             .first()
         )
-        if not clicked:
-            raise HTTPException(
-                status_code=403,
-                detail="יש ליצור קשר עם בית העסק לפני כתיבת ביקורת",
-            )
+        if clicked:
+            return "click"
+        # MEH-4242: an order the business handed over (a product order or a
+        # rescue bag) is proof of contact too — the strongest there is. Last,
+        # so the click and link paths keep their query count.
+        if received_an_order(db, producer_id, user.id):  # type: ignore[arg-type]
+            return "order"
+        raise HTTPException(
+            status_code=403,
+            detail="יש ליצור קשר עם בית העסק לפני כתיבת ביקורת",
+        )
+    return "click"  # an edit: the source was set at creation and is kept
 
+
+@dataclass(frozen=True)
+class _ReviewTarget:
+    """Who reviews which business, and how she proved contact."""
+
+    producer_id: UUID
+    user: User
+    source: str
+    # MEH-4242: False for a bag rating — a row that won the race is hers
+    # already, and a bag rating never overwrites her review.
+    edit_on_race: bool = True
+
+
+@dataclass(frozen=True)
+class _BagRating:
+    stars: int
+    body: str | None
+
+
+def _save_review(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    target: _ReviewTarget,
+    text: _ReviewText,
+    existing_review: ProducerReview | None,
+) -> ProducerReview:
+    """The one writer of producer_reviews (MEH-4242): moderation, the
+    create-or-edit with its unique-pair race, the aggregates, the owner mail.
+    Every route that rates a business goes through here."""
+    producer_id, user, source = target.producer_id, target.user, target.source
     # Haiku moderation (fail-open). MEH-2349: the verdict is kept on the row.
-    ai_status = _ai_status_for_write(data.body, existing_review)
+    ai_status = _ai_status_for_write(text.body, existing_review)
 
     is_new_review = existing_review is None
     if existing_review:
-        _apply_review_edit(db, existing_review, data, ai_status)
+        _apply_review_edit(db, existing_review, text, ai_status)
         # MEH-2348: an edit never touches is_hidden. Only the admin hide
         # endpoint sets it, so hidden ⇒ admin-hidden, and only an admin may
         # undo it (PUT /admin/reviews/{id}/unhide). If is_hidden ever gains a
@@ -619,11 +726,11 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         review = ProducerReview(
             producer_id=producer_id,
             user_id=user.id,
-            stars=data.stars,
-            body=data.body,
+            stars=text.stars,
+            body=text.body,
             # MEH-1428: records HOW the gate was passed, set once at creation.
             # An edit never rewrites it — the first proof is the one on record.
-            source="invite_link" if invited else "click",
+            source=source,
             ai_moderation_status=ai_status,
         )
         db.add(review)
@@ -644,21 +751,62 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
                 # Not the unique-pair race this branch exists for (that row
                 # would be here) — don't mask a different integrity error.
                 raise
-            _apply_review_edit(db, review, data, ai_status)
+            if not target.edit_on_race:
+                return review
+            _apply_review_edit(db, review, text, ai_status)
             db.commit()
             is_new_review = False  # the racing request already announced it
 
     _recompute_producer_rating(producer_id, db)
     _queue_new_review_mail(
-        db, background_tasks, producer_id, data.stars, is_new_review, reviewer=user
+        db, background_tasks, producer_id, text.stars, is_new_review, reviewer=user
     )
-    review = (
-        db.query(ProducerReview)  # type: ignore[assignment]
-        .options(joinedload(ProducerReview.user))
-        .filter(ProducerReview.id == review.id)
-        .first()
+    return review
+
+
+# MEH-4242: ReviewCreate.body min_length (schemas/reviews.py).
+_MIN_BODY = 10
+
+
+def review_from_rescue_bag(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    producer_id: UUID,
+    user: User,
+    bag: RescueReviewCreate,
+) -> bool:
+    """MEH-4242: a collected rescue bag rates the business, through the same
+    writer as every other review. Before, the bag rating lived only in
+    rescue_reviews and never reached the business rating, and its comment was
+    never moderated.
+
+    Skipped, without an error, where the business review form would refuse
+    her (guards 1–2b: a business that is not live, her own, a competitor's)
+    and where she already reviewed this business — a bag rating does not
+    overwrite what she wrote (Google, Wolt: one review per person per place).
+    The bag chips are saved by the caller either way. A comment the moderator
+    rejects is the 422 of the review form, raised before anything is written.
+
+    Returns whether her comment became the body of that review. When it did
+    not (no review was written, or the comment is shorter than the form's 10
+    characters, so the review is stars only), the caller keeps the comment
+    with the bag, so no text is lost.
+    """
+    try:
+        _check_reviewable(db, producer_id, user)
+    except HTTPException:
+        return False
+    if _own_review(db, producer_id, user) is not None:
+        return False
+    body = sanitize_text(bag.comment, max_length=500) if bag.comment else None
+    if body is not None and len(body.strip()) < _MIN_BODY:
+        body = None  # the review form's minimum; the bag keeps the text
+    # The bag was handed over, so the proof of contact is an order.
+    target = _ReviewTarget(
+        producer_id=producer_id, user=user, source="order", edit_on_race=False
     )
-    return _serialize(review, user, _ordered_here(db, producer_id, [review]))
+    _save_review(db, background_tasks, target, _BagRating(bag.rating, body), None)
+    return body is not None
 
 
 # ---------------------------------------------------------------------------
@@ -688,9 +836,17 @@ def delete_review(
     # 404 as a stranger (MEH-1001 style); the admin override stays.
     if review.is_hidden and not is_admin:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
+    # MEH-3034: the same for a review with a photo the admin hid. The hidden
+    # row is the record that stops the photo coming back; deleting the review
+    # would delete it with the review.
+    if not is_admin and any(p.is_hidden for p in review.photos):
+        raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     producer_id = review.producer_id
+    photo_urls = review_photos.all_urls(review)
     db.delete(review)
     db.commit()
+    for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
+        destroy_image(url, context="reviews.delete_review photo", db=db)
     _recompute_producer_rating(producer_id, db)  # type: ignore[arg-type]
     return {"detail": "Review deleted"}
 
@@ -720,6 +876,11 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
     if not is_new:
         return
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    # Notifications audit 10/12: the owner can stop «customer_activity».
+    if producer is None or owner_email_prefs.has_stopped(
+        producer, owner_email_prefs.CUSTOMER_ACTIVITY
+    ):
+        return
     owner = db.query(User).filter(User.producer_id == producer_id).first()
     if producer and owner and owner.email:
         background_tasks.add_task(
@@ -731,6 +892,7 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
             test_cause=bool(
                 producer.is_test or (reviewer is not None and reviewer.is_test)
             ),
+            producer_id=producer.id,
         )
 
 
@@ -788,7 +950,7 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
     review = cast(  # re-read of the row just committed
         ProducerReview,
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         .filter(ProducerReview.id == review.id)
         .first(),
     )
@@ -912,6 +1074,7 @@ def admin_list_reviews(
         .options(
             joinedload(ProducerReview.user),
             joinedload(ProducerReview.producer),
+            selectinload(ProducerReview.photos),  # MEH-3034
         )
         .order_by(ProducerReview.created_at.desc())
         .all()
@@ -941,6 +1104,70 @@ def admin_list_reviews(
             reply=r.reply,
             reply_at=_iso_or_none(r.reply_at),
             reply_ai_moderation_status=r.reply_ai_moderation_status,
+            # MEH-3034: every photo, hidden ones included.
+            photos=[AdminReviewPhotoOut.model_validate(p) for p in r.photos],
         )
         for r, is_owner, is_competitor in rows
     ]
+
+
+def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, Any]:
+    not_found = HTTPException(
+        status_code=404,
+        detail=api_error_detail("review_photo_not_found", "התמונה לא נמצאה"),
+    )
+    photo = db.query(ReviewPhoto).filter(ReviewPhoto.id == photo_id).first()
+    if photo is None:
+        raise not_found
+    # The review row first, the same lock an author's photo sync takes
+    # (review_photos.lock_review), then the photo re-read: a sync that ran
+    # meanwhile may have replaced it.
+    review = (
+        db.query(ProducerReview).filter(ProducerReview.id == photo.review_id).first()
+    )
+    if review is None:
+        raise not_found
+    review_photos.lock_review(db, review)
+    photo = (
+        db.query(ReviewPhoto)
+        .filter(ReviewPhoto.id == photo_id)
+        .populate_existing()
+        .first()
+    )
+    if photo is None:
+        raise not_found
+    if not hidden and photo.is_hidden:
+        # Unhide would show a 4th photo: the author added one after the hide,
+        # and her next save (max 3) would then be a 422.
+        if review_photos.visible_count(review) >= review_photos.MAX_REVIEW_PHOTOS:
+            raise HTTPException(
+                status_code=409,
+                detail=api_error_detail(
+                    "review_photo_unhide_full",
+                    "בביקורת כבר יש 3 תמונות מוצגות. אפשר להסתיר אחת מהן ואז להחזיר את זו.",
+                ),
+            )
+    review_photos.hide_everywhere(db, photo, hidden)
+    db.commit()
+    return {"id": str(photo_id), "is_hidden": hidden}
+
+
+@router.put("/admin/review-photos/{photo_id}/hide", response_model=None)
+def hide_review_photo(
+    photo_id: UUID,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3034: hide one photo of a review; the review stays up. The author
+    cannot bring it back by editing (review_photos.check_photos)."""
+    return _set_photo_hidden(db, photo_id, True)
+
+
+@router.put("/admin/review-photos/{photo_id}/unhide", response_model=None)
+def unhide_review_photo(
+    photo_id: UUID,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3034: show a photo the admin hid again."""
+    return _set_photo_hidden(db, photo_id, False)

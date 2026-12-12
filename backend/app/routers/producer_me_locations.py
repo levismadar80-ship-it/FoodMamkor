@@ -16,6 +16,7 @@ from app.limits import enforce_cap
 from app.auth import require_producer
 from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid  # MEH-2480
 from app.rate_limit import limiter
 from app.models import Producer, ProducerLocation, User
@@ -71,6 +72,46 @@ def _get_owned_location(
     if loc.producer_id != producer_id:
         raise HTTPException(status_code=403, detail="אין הרשאה למיקום זה")
     return loc
+
+
+# MEH-4423 (T9): a business whose only way to reach customers is a market
+# stand keeps at least one stand. The copy lives in
+# settings.locations.errors.last_market_stand; `message` is the fallback.
+LAST_MARKET_STAND_DETAIL = {
+    "code": "last_market_stand",
+    "message": "זה הדוכן היחיד של העסק. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
+    "params": {},
+}
+
+
+def _reject_last_market_stand(
+    db: Session, producer_id: UUID, loc: ProducerLocation
+) -> None:
+    """409 when `loc` is the last market stand of a stand-only business (no
+    place, no delivery, no partner store): the page would be left with no way
+    to reach it, and the submit gate would turn red behind her back."""
+    if loc.kind != "market_stand":
+        return
+    producer = db.get(Producer, producer_id)
+    if producer is None or not producer.sells_at_markets:
+        return
+    if (
+        producer.has_physical_location
+        or producer.offers_delivery
+        or (producer.partner_stores or [])
+    ):
+        return
+    other_stand = (
+        db.query(ProducerLocation.id)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.kind == "market_stand",
+            ProducerLocation.id != loc.id,
+        )
+        .first()
+    )
+    if other_stand is None:
+        raise HTTPException(status_code=409, detail=LAST_MARKET_STAND_DETAIL)
 
 
 SAME_CITY_NEEDS_LABEL_CODE = "location_same_city_needs_label"
@@ -357,6 +398,25 @@ def _maybe_fire_location_signal(
     _fire_sensitive_edit(background_tasks, producer, changed)
 
 
+def _check_location_text(
+    db: Session,
+    user: User,
+    loc: ProducerLocation | None,
+    payload: dict[str, Any],
+    background_tasks: BackgroundTasks,
+) -> None:
+    """MEH-4242: label, address and hours print on the map and on the business
+    page, so an approved business's changed text gets the same AI check as its
+    products (approved_edit_moderation.check_item). Before any write."""
+    producer = db.get(Producer, user.producer_id)
+    test_cause = bool(
+        producer is not None and (producer.is_test or getattr(user, "is_test", False))
+    )
+    approved_edit_moderation.check_item(
+        background_tasks, producer, loc, payload, "location", test_cause
+    )
+
+
 @router.get("/locations", response_model=list[ProducerLocationOwnerOut])
 def list_my_locations(
     user: User = Depends(require_producer),
@@ -386,6 +446,7 @@ def create_my_location(
     # becomes primary re-derives Producer.city, which is an identity change the
     # admin hears about when the business is already approved.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    _check_location_text(db, user, None, data.model_dump(), background_tasks)
     _reject_same_city_without_label(db, user.producer_id, data.city, data.label)  # type: ignore[arg-type]
     existing_count = (
         db.query(ProducerLocation)
@@ -454,6 +515,7 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
     patch = data.model_dump(exclude_unset=True)
+    _check_location_text(db, user, loc, patch, background_tasks)
     # Same-city check ONLY when this update actually touches city or label —
     # otherwise a pure is_primary toggle would re-validate an already-valid row
     # and falsely 422 a label-less FIRST location whose city a labeled sibling
@@ -468,6 +530,10 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
             new_label,
             exclude_id=loc.id,  # type: ignore[arg-type]
         )
+
+    # MEH-4423: re-kinding the last stand away is the same loss as deleting it.
+    if patch.get("kind", loc.kind) != "market_stand":
+        _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]
 
     want_primary = patch.pop("is_primary", None)
     for field, value in patch.items():
@@ -556,6 +622,7 @@ def delete_my_location(
     # true -> false edge on `has_primary` (Sapir's ruling, 02/09 evening).
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
+    _reject_last_market_stand(db, user.producer_id, loc)  # type: ignore[arg-type]  # MEH-4423
 
     # MEH-1938 follow-up (Sapir, 02/09): the system does not guess which
     # location becomes primary — the OWNER chooses. This used to promote the

@@ -35,6 +35,7 @@ from app.models import Event, Producer, User
 from app.rate_limit import limiter
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
+from app.services import price_on_request  # MEH-4423
 from app.schemas.schemas import (
     EventCreate,
     EventFilters,
@@ -53,7 +54,7 @@ from app.services.booking_cancellations import (  # MEH-3227
 )
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
-from app.services.producer_images import first_image  # MEH-3894
+from app.services.producer_images import event_fallback_image  # MEH-4486
 from app.services.producer_listing import (  # MEH-2952
     is_live_owner_row,
     not_test_producer,
@@ -76,7 +77,16 @@ router = APIRouter(tags=["events"])
 # (frontend/lib/event-categories.js EXPERIENCE_CATEGORIES) and still carries
 # both words — deliberately. Hebrew wire values are intentionally absent from
 # this comment so the absence assertion in the card greps clean.
-VALID_CATEGORIES = {"שוק", "קטיף", "טעימות", "אחר"}
+# (wire value, label key under events.categories in messages). Order = the
+# order of the form's options and the filter chips; the frontend reads this
+# tuple from frontend/lib/server-constants.json (03/12/2026).
+EVENT_CATEGORIES: tuple[tuple[str, str], ...] = (
+    ("שוק", "market"),
+    ("קטיף", "harvest"),
+    ("טעימות", "tasting"),
+    ("אחר", "other"),
+)
+VALID_CATEGORIES = {key for key, _ in EVENT_CATEGORIES}
 
 
 def _serialize(event: Event, registered: int | None = None) -> EventOut:
@@ -105,11 +115,17 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         # MEH-2768: «איך נרשמים?» = WhatsApp / phone, and «או שאלה למארחת»,
         # dial the business. The same number its public page already shows.
         producer_phone=event.producer.phone if event.producer else None,
-        # MEH-2546: the owner's first photo — the list rows fall back to it
-        # when the event has no image of its own (Meetup's group-cover rule).
-        # Read-only, no schema change.
-        # The first non-blank entry; blank / whitespace entries are skipped.
-        owner_image_url=first_image(event.producer.images) if event.producer else None,
+        # MEH-2546: an owner photo the event falls back to when it has no
+        # image of its own. One pick per event (event_fallback_image), so
+        # the business-page row, the lists and the event page show the same
+        # photo. Read-only, no schema change.
+        owner_image_url=(
+            event_fallback_image(
+                event.producer.images, cast("date | None", event.event_date)
+            )
+            if event.producer
+            else None
+        ),
         title=event.title,
         description=event.description,
         event_date=event.event_date,
@@ -122,6 +138,7 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         image_url=event.image_url,
         category=event.category,
         price=int(event.price or 0),
+        price_on_request=bool(event.price_on_request),  # MEH-4423
         max_participants=event.max_participants,
         registration_url=event.registration_url,
         registration_method=event.registration_method or "site_form",
@@ -404,6 +421,7 @@ def _new_event_row(producer_id: UUID, data: EventCreate, day: date) -> Event:
         image_url=data.image_url,
         category=data.category,
         price=data.price or 0,
+        price_on_request=data.price_on_request,  # MEH-4423
         max_participants=data.max_participants,
         registration_url=data.registration_url,
         registration_method=data.registration_method,
@@ -440,6 +458,8 @@ def create_event_for(
     # new-event alert to every follower.
     refuse_past_date(data.event_date)
     assert_own_new_images(actor, data.image_url)  # MEH-3247
+    if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
+        data.price = 0
     dates = _repeat_dates(data)  # MEH-4082
     _enforce_upcoming_cap(db, producer_id, len(dates))
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
@@ -562,6 +582,7 @@ def update_event_row(
     PUT /events/{id} and the admin's PUT /admin/events/{id} both land here.
     The caller has already decided that `actor` may edit this event."""
     changes = data.model_dump(exclude_unset=True)
+    price_on_request.reconcile(changes, "price", 0)  # MEH-4423
     # MEH-3224 (D6): moving an event INTO the past is refused; an edit that
     # leaves the stored date alone is not.
     refuse_past_date(changes.get("event_date"), event.event_date)  # type: ignore[arg-type]

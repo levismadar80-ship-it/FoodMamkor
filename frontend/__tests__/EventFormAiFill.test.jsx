@@ -33,7 +33,7 @@ const apiMock = vi.hoisted(() => {
     state,
     get: vi.fn((url) => Promise.resolve({ data: url === "/producers/me/locations" ? state.locations : [] })),
     post: vi.fn((url) => {
-      if (url.startsWith("/producers/me/ai-fill/")) {
+      if (url.includes("/ai-fill/")) {
         return state.fillError ? Promise.reject(state.fillError) : Promise.resolve({ data: state.fill });
       }
       return Promise.resolve({ data: { id: "e-new" } });
@@ -127,7 +127,7 @@ describe("the «?» on every event field (MEH-3751)", () => {
       end_time: T.field_end_time_label,
       location: T.field_location_label,
       city: T.field_city_label,
-      price: T.field_price_label_full,
+      price: T.field_price_label,
       max_participants: T.field_max_participants_label_full,
     };
     expect(Object.keys(labels).sort()).toEqual(KEYS.filter((k) => k !== "image_url").sort());
@@ -149,6 +149,16 @@ describe("«יש לכם מודעה על האירוע?» (MEH-3751)", () => {
   it("is not offered when editing an event", () => {
     renderForm({ mode: "edit", initial: { id: "e1", title: "קיים", event_date: "2026-12-01", city: "חיפה" } });
     expect(screen.queryByTestId("form-fill-event")).not.toBeInTheDocument();
+  });
+
+  it("reads through the admin route when an admin creates for a business (04/12)", async () => {
+    renderForm({ adminProducerId: "p1" });
+    apiMock.state.fill = { form: "event", draft: { ...EMPTY, title: "שוק מהפוסט" } };
+    fireEvent.click(screen.getByTestId("form-fill-event-toggle"));
+    fireEvent.change(screen.getByTestId("form-fill-event-text"), { target: { value: POST } });
+    fireEvent.click(screen.getByTestId("form-fill-event-read"));
+    await waitFor(() => expect(field("title").value).toBe("שוק מהפוסט"));
+    expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/ai-fill/event", { text: POST });
   });
 
   it("fills many fields from one post", async () => {
@@ -224,5 +234,11 @@ describe("applyEventDraft (MEH-3751)", () => {
     const next = applyEventDraft(form, { title: "שוק", price: 25 });
     expect([next.title, next.price]).toEqual(["שוק", "25"]);
     expect([next.lat, next.lng]).toEqual([32.8, 35]);
+  });
+
+  it("unticks «מחיר בפנייה» when the draft states a price, and only then (MEH-4423)", () => {
+    const ticked = { ...form, price_on_request: true };
+    expect(applyEventDraft(ticked, { price: 25 })).toMatchObject({ price: "25", price_on_request: false });
+    expect(applyEventDraft(ticked, { title: "שוק" }).price_on_request).toBe(true);
   });
 });

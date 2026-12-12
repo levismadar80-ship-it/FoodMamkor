@@ -40,6 +40,7 @@ fails when the rule is broken — review is the only gate. (MEH-3654, 21/11/2026
 | «אימייל» vs «מייל» | §3 below | Not enforced. **Open: see §3** |
 | Forward arrow `→` vs `←` | §4 below | Not enforced. **Open: see §4** |
 | Approved strings and why | [COPY_BANK.md](./COPY_BANK.md) | Record, not a check |
+| Say a thing once: a help line adds to its title, and what every row shares is written once above the list | §7 below (MEH-4451) | Partly: `scripts/checks/copy-repeat-guard.sh` (he.json: a repeated word pair in one string, a description that restates its title; ratchet) and `frontend/e2e/flows/68-repeated-copy.spec.ts` (the same he.json sentence shown 3+ times on one rendered page). A repeat built from two different keys is review only |
 
 Voice and tone stay in BRAND.md §4–7. This file owns the mechanics.
 
@@ -202,8 +203,36 @@ authors don't have to context-switch. BRAND.md is authoritative.
 ## 6. How to use this file
 
 - **Before adding/editing any Hebrew UI string:** check §1 (gender), §2
-  (producer terms + בית-עסק vs בעלת-עסק), §3 (spelling), §4 (arrows).
+  (producer terms + בית-עסק vs בעלת-עסק), §3 (spelling), §4 (arrows),
+  §7 (say it once).
 - **When `PENDING Sapir` blocks you:** flag it, do not guess — same discipline
   as the MEH-232 audit.
 - This file is the copy SoT; `DESIGN.md` micro-copy guidance points here for
   gender/spelling/glyph mechanics. Voice/tone stays in `BRAND.md` §4–7.
+
+---
+
+## 7. Say it once (MEH-4451, Sapir 08/12/2026)
+
+Sapir, after the AI-assistants card repeated «מה הוא יכול לעשות» on every row:
+«בכללי האתר יכול להיות כפילויות שלא באמת צריך».
+
+- **A help line adds information; it never restates its title or label.** If
+  the help line only says the title again in other words, drop it or replace
+  it with what the reader doesn't know yet (where it shows, an example, what
+  happens next).
+- **What is true for every row is written once, above the list or in the
+  column header,** not in each row. A field's `aria-describedby` can still
+  point every row at that one line.
+- **A value equal to its title is not shown twice** (`distinctFrom` in
+  `frontend/lib/distinct-text.js`).
+- **One sentence says one thing.** «כדאי לוודא ישירות מול בית העסק» after
+  «בית העסק מצהיר…» says «בית העסק» twice; «כדאי לשאול אותם ישירות» does not.
+- Labels next to their own field are not repeats: «איסוף או משלוח» beside each
+  order's field is how a form reads.
+
+Industry: style guides state it as a rule (GOV.UK, Singapore SGDS «avoid
+repetition», Pega), tables put the shared part in the header, and a second
+person reads the page before it ships (GOV.UK «2i»). Linters such as Vale and
+Acrolinx read text files only, so they cannot see a sentence that repeats
+because a page renders it once per row; spec 68 checks the rendered page.

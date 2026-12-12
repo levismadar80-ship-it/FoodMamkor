@@ -24,7 +24,7 @@
  * would pass against any shipped number at all.
  */
 import { describe, it, expect } from "vitest";
-import { FILTER_AXES, MAP_ONLY_GROUPS } from "@/lib/filter-taxonomy";
+import { FILTER_AXES, MAP_ONLY_GROUPS, CUISINE_STYLE_CODES, cuisineAxisKey } from "@/lib/filter-taxonomy";
 import {
   CHIPS_CONFIG,
   DIET_CHIP_MIN,
@@ -54,14 +54,19 @@ describe("MEH-1934 — diet chip data gate", () => {
         "gluten_free",
         "grass_fed",
         "group_buy",
+        "kosher", // MEH-4237: gated at 1, on kashrut_verified_at
         "lactose_free",
         "no_added_sugar",
-        "on_site",
+        "no_kashrut_certificate", // MEH-4476: owner statement, gated at 1
         "rescue_today",
         "site_orders", // MEH-4000: gated at 1, on takes_site_orders
+        "open_saturday", // MEH-4475: gated at 1, on open_saturday
         "vegan",
         "vegetarian",
-      ],
+        "verified", // MEH-4237: gated at 1, on verified_at
+        // MEH-4368: each «סגנון מטבח» style, gated at 1 on cuisine_styles.
+        ...CUISINE_STYLE_CODES.map(cuisineAxisKey),
+      ].sort(),
     );
     // MEH-2047: and the withdrawn axis is not gated either — it is GONE. A
     // stale entry here would keep a chip key alive that no config defines.

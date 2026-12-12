@@ -12,7 +12,8 @@ from uuid import UUID
 
 import structlog
 from fastapi import HTTPException
-from sqlalchemy import ColumnElement, func, ScalarSelect, select
+from sqlalchemy import ColumnElement, Float, Numeric, ScalarSelect, case, func, select
+from sqlalchemy import cast as sa_cast
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -77,6 +78,16 @@ def weighted_rating_expr() -> ColumnElement[Any]:
     return (total + RATING_PRIOR_MEAN * RATING_PRIOR_WEIGHT) / (n + RATING_PRIOR_WEIGHT)
 
 
+def _public_coord(column: Any) -> ColumnElement[Any]:
+    """MEH-4423: the coordinate a distance is measured to. An approximate point
+    is published rounded to 2 decimals (~1 km, `schemas/catalog.py`); measuring
+    to its exact value would let three «near me» queries find the door."""
+    return case(
+        (ProducerLocation.location_precision == "exact", column),
+        else_=sa_cast(func.round(sa_cast(column, Numeric), 2), Float),
+    )
+
+
 def haversine_min_km(lat: float, lng: float) -> ScalarSelect[Any]:
     """MEH-1402 (MEH-1388 chunk 2): NEAREST-point distance (km) from the
     caller's (lat, lng) to a producer, measured across ALL of that producer's
@@ -111,7 +122,12 @@ def haversine_min_km(lat: float, lng: float) -> ScalarSelect[Any]:
     return (
         select(
             func.min(
-                _haversine_expr(lat, lng, ProducerLocation.lat, ProducerLocation.lng)
+                _haversine_expr(
+                    lat,
+                    lng,
+                    _public_coord(ProducerLocation.lat),
+                    _public_coord(ProducerLocation.lng),
+                )
             )
         )
         .where(
@@ -201,6 +217,7 @@ def attach_badge_fields(producer: Any) -> Any:
     # listing predicate and must not drift from it:
     #   delivers      ↔ producer_listing._has_delivery_condition()
     #   offers_pickup ↔ producer_listing._pickup_condition() with no city
+    #   (MEH-4222: `?pickup_points=true` = offers_pickup OR sells_on_site)
     # The mirror is two forms of one rule (SQL for the filter, Python for the
     # payload) because this module cannot import producer_listing — that module
     # imports THIS one. What holds them together is not this comment: it is
@@ -390,6 +407,7 @@ def attach_rescue_today(producers: list[Any], db: Session) -> list[Any]:
                 "location_id": offer.producer_location_id,
                 "price_agorot": offer.price_agorot,
                 "value_min_agorot": offer.value_min_agorot,
+                "item_name": offer.item_name,  # MEH-4421
                 "pickup_start": offer.pickup_start,
                 "pickup_end": offer.pickup_end,
                 "qty_left": offer.qty_left,
@@ -677,3 +695,58 @@ def upsert_primary_branch_location(
     existing.lng = producer.lng
     _demote_other_primaries(db, producer.id, keep_id=existing.id)
     return existing
+
+
+MARKET_STAND_UNKNOWN_TOWN_MESSAGE = (
+    "לא מצאנו את העיר «{city}» ברשימת הערים. בחרו את העיר של השוק מהרשימה"
+)
+
+
+def market_stand_centroids(db: Session, stands: list[Any]) -> list[tuple[float, float]]:
+    """MEH-4423 (review F3): each stand's town centre, or a 422 naming the town.
+
+    A stand is a point on the map at its town's centre (approximate): the
+    signup form asks for the town, not the address. A town the centroid table
+    and the bundled file do not know would leave a stand with no point, so it
+    is refused before the first write, like the business's own town (MEH-213).
+    """
+    points = []
+    for stand in stands:
+        centroid = city_centroid(db, stand.city)
+        if centroid is None:
+            raise HTTPException(
+                status_code=422,
+                detail=MARKET_STAND_UNKNOWN_TOWN_MESSAGE.format(city=stand.city),
+            )
+        points.append(centroid)
+    return points
+
+
+def create_market_stand_locations(
+    db: Session, producer: Producer, stands: list[Any]
+) -> None:
+    """MEH-4423 (T9): the «דוכן בשוק» rows from a signup payload.
+
+    One `producer_locations` row per stand, `kind='market_stand'`, never
+    primary (a primary is a branch, MEH-1938). The signup form asks for the
+    market's town, not its address, so the point is the town's seeded centre
+    stamped `approximate` — what the dashboard's locations editor does for an
+    unpinned point (producer_me_locations._fill_centroid_when_unpinned,
+    MEH-2480). The router calls market_stand_centroids first, so an unknown
+    town never gets here. Does NOT commit; callers must have flushed
+    (`producer.id` is read here).
+    """
+    for stand, (lat, lng) in zip(stands, market_stand_centroids(db, stands)):
+        db.add(
+            ProducerLocation(
+                producer_id=producer.id,
+                kind="market_stand",
+                is_primary=False,
+                label=stand.label,
+                city=stand.city,
+                opening_hours=stand.opening_hours,
+                lat=lat,
+                lng=lng,
+                location_precision="approximate",
+            )
+        )

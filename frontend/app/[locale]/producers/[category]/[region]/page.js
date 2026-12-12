@@ -20,22 +20,19 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
-import { API_URL } from "@/lib/env";
-import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { fetchLandingCategories, fetchListing, landingMetadata } from "@/lib/landing-listing";
 import {
   REGION_KEYS,
   REGION_PAGE_MIN,
   getRegion,
-  regionCities,
+  regionCitiesQuery,
   regionPagePath,
 } from "@/lib/region-pages";
 import BackLink from "@/components/ui/BackLink";
 import { cardImagePriority } from "@/lib/card-image-priority";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -44,64 +41,15 @@ export const instant = false;
 
 const PER_PAGE = 24;
 
-function citiesQuery(regionKey) {
-  return regionCities(regionKey)
-    .map((city) => `cities=${encodeURIComponent(city)}`)
-    .join("&");
-}
-
 /**
- * MEH-1754 — the failure semantics are the whole point of this function, so
- * read before changing it. Copied deliberately from the diet page rather than
- * shared: the two pages must be able to diverge without one silently changing
- * the other's de-indexing behaviour.
- *
- * A 404 tells Google the page is GONE and de-indexing starts; a 5xx says "try
- * later". The ONLY thing that may become notFound() is a genuine "fewer than
- * REGION_PAGE_MIN businesses match" — a real, answered fact. Every transport
- * failure THROWS instead. Never add a bare `catch` returning an empty list:
- * that would 404 every cell during any backend wobble.
+ * MEH-1754 — a 404 de-indexes, so only a genuine "fewer than REGION_PAGE_MIN"
+ * may become notFound(); every transport failure and an absent X-Total-Count
+ * THROW. MEH-4406 moved the read itself to lib/landing-listing.js
+ * (fetchListing), which the category and region pages share; read its header
+ * before changing it.
  */
-async function fetchCell(categoryId, regionKey, limit) {
-  const url = `${API_URL}/producers?category=${encodeURIComponent(categoryId)}&${citiesQuery(regionKey)}&limit=${limit}&offset=0`;
-  const res = await serverFetch(url, { next: { revalidate: 60 } });
-  if (!res.ok) {
-    /** @type {Error & { status?: number }} */
-    const err = new Error(
-      `region listing failed: ${res.status} ${res.statusText} (category=${categoryId}, region=${regionKey})`,
-    );
-    err.status = res.status;
-    throw err;
-  }
-  // An ABSENT X-Total-Count means "unknown", not "zero", and the difference is
-  // a de-indexing event. `Number(null || 0)` would quietly resolve to 0, drop
-  // under the threshold and 404 every cell the moment the backend stopped
-  // sending the header — believing a negative the query never established.
-  const rawTotal = res.headers.get("x-total-count");
-  const total = Number(rawTotal);
-  if (rawTotal === null || !Number.isFinite(total)) {
-    /** @type {Error & { status?: number }} */
-    const err = new Error(
-      `region listing missing X-Total-Count (category=${categoryId}, region=${regionKey}) — refusing to infer an empty result`,
-    );
-    err.status = 502;
-    throw err;
-  }
-  const items = await res.json();
-  return { items: Array.isArray(items) ? items : [], total };
-}
-
-/** The category list, by slug. Throws on failure — the page cannot resolve without it. */
-async function fetchCategories() {
-  const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: 300 } });
-  if (!res.ok) {
-    /** @type {Error & { status?: number }} */
-    const err = new Error(`categories lookup failed: ${res.status} ${res.statusText}`);
-    err.status = res.status;
-    throw err;
-  }
-  const rows = await res.json();
-  return Array.isArray(rows) ? rows : [];
+function fetchCell(categoryId, regionKey, limit) {
+  return fetchListing(`category=${encodeURIComponent(categoryId)}&${regionCitiesQuery(regionKey)}`, limit);
 }
 
 /**
@@ -112,7 +60,7 @@ async function fetchCategories() {
  */
 async function resolveCell(categorySlug, regionKey) {
   if (!getRegion(regionKey)) return null;
-  const categories = await fetchCategories();
+  const categories = await fetchLandingCategories();
   const category = categories.find((c) => c.slug === categorySlug);
   if (!category) return null;
   const { items, total } = await fetchCell(category.id, regionKey, PER_PAGE);
@@ -177,30 +125,13 @@ export async function generateMetadata({ params }) {
   const regionIn = t(`regions.${regionKey}`);
   const path = regionPagePath(categorySlug, regionKey);
   const title = t("meta_title", { category: categoryName, region_in: regionIn });
-  // og/twitter get no template from Next.js, so they carry the brand themselves.
-  const socialTitle = buildEntityTitle(title, locale);
   const description = t("meta_description", {
     count: total,
     category: categoryName,
     region_in: regionIn,
   });
-
-  return {
-    // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
-    title,
-    description,
-    openGraph: {
-      title: socialTitle,
-      description,
-      type: "website",
-      url: urlForLocalePath(path, locale),
-      siteName: BRAND_NAME,
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    twitter: { card: "summary_large_image", title: socialTitle, description, images: [siteOgImageUrl(locale)] },
-    alternates: buildAlternates(path, locale),
-  };
+  // MEH-4406: the metadata shape is shared with the category and region pages.
+  return landingMetadata({ title, description, path, locale });
 }
 
 export default async function RegionLandingPage({ params }) {
@@ -217,17 +148,17 @@ export default async function RegionLandingPage({ params }) {
   const regionIn = t(`regions.${regionKey}`);
   const heading = t("h1", { category: categoryName, region_in: regionIn });
 
-  const categories = await fetchCategories();
+  const categories = await fetchLandingCategories();
   const siblings = await fetchServableSiblings(category, regionKey, categories);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
       <Breadcrumb
         className="mb-4"
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}
       />
 
-      <h1 className="text-2xl font-bold text-fg md:text-3xl">{heading}</h1>
+      <PageTitle kind="page">{heading}</PageTitle>
       <p className="mt-3 text-base text-fg-muted" data-testid="region-count-line">
         {t("count_line", { count: total })}
       </p>
@@ -298,6 +229,6 @@ export default async function RegionLandingPage({ params }) {
       <p className="mt-10">
         <BackLink href="/producers" label={t("back_to_hub")} />
       </p>
-    </main>
+    </div>
   );
 }

@@ -24,6 +24,7 @@ import {
   BRAND_SAME_AS,
   CANONICAL_SENTENCE,
   SITE_DESCRIPTION,
+  brandNameFor,
 } from "./constants";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
@@ -41,6 +42,11 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
+import { categoryHref } from "./region-pages"; // MEH-4605
+import { formatDate } from "./format-date"; // MEH-4605
+import { formatTimeRange } from "./time-range"; // MEH-4605
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -50,7 +56,7 @@ export { SITE_URL };
 // seo.producer.country (MEH-2774). Producer name/description and DB category
 // names are user content with no message-key translation, so they stay as-is
 // (locale-invariant), per the issue's "name/address unchanged" rule.
-const IN_LANGUAGE = { he: "he-IL", en: "en-US" };
+const IN_LANGUAGE = { he: MARKET.locale, en: "en-US" };
 // MEH-2774: the producer title/description templates and the country crumb
 // live in messages/{he,en}.json under seo.producer. An unknown locale reads
 // Hebrew (the default locale), never a raw key.
@@ -145,10 +151,57 @@ export function buildTitleNoBrand(producer, locale = "he") {
   return full.endsWith(suffix) ? full.slice(0, -suffix.length) : full;
 }
 
+const DESCRIPTION_MAX = 160;
+// MEH-4459: list bullets and emoji that owners type into their text. They
+// reached the meta description as-is (Bing's site scan, 08/12).
+// Every pattern here is a single class or a fixed run, so none can backtrack
+// (sonarjs/super-linear-regex); the edges are trimmed by a loop instead.
+const BULLET_RE = /[\u2022\u25AA\u25CF\u25E6]/gu; // • ▪ ● ◦ as escapes (emoji lock)
+const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+const EDGE_CHARS = new Set([" ", ",", ";", ":", "—", "–", "-"]);
+
+function trimEdges(text, chars, { start: fromStart = true } = {}) {
+  let start = 0;
+  let end = text.length;
+  while (fromStart && start < end && chars.has(text[start])) start++;
+  while (end > start && chars.has(text[end - 1])) end--;
+  return text.slice(start, end);
+}
+
+/**
+ * MEH-4459: owner text as one meta-description line. Whitespace and line
+ * breaks collapse, a bullet list becomes a comma list, emoji go, and a text
+ * over `max` is cut at the last word that fits. Only text with no space in
+ * its last 40% (a long URL) is cut inside a word.
+ */
+export function clampDescription(text, max = DESCRIPTION_MAX) {
+  const flat = String(text ?? "")
+    .replace(EMOJI_RE, "")
+    .replace(BULLET_RE, ",")
+    .replace(/\s+/g, " ")
+    .replace(/ ?, ?/g, ", ")
+    .replace(/([:;—–-]), /g, "$1 ");
+  const flatTrimmed = trimEdges(flat, new Set([" ", ","]));
+  if (flatTrimmed.length <= max) return flatTrimmed;
+  const room = flatTrimmed.slice(0, max - 3);
+  const lastSpace = room.lastIndexOf(" ");
+  const cut = lastSpace > max * 0.6 ? room.slice(0, lastSpace) : room;
+  return trimEdges(cut, EDGE_CHARS, { start: false }) + "...";
+}
+
+// MEH-4459: the product names, signature first, for a business with no text
+// of its own. Its generated sentence alone was ~45 characters.
+function productNames(producer) {
+  const products = Array.isArray(producer?.products) ? producer.products : [];
+  const top = producer?.top_product_id;
+  const ordered = top != null ? [...products].sort((a, b) => Number(String(b.id) === String(top)) - Number(String(a.id) === String(top))) : products;
+  return [...new Set(ordered.map((p) => p?.name?.trim()).filter(Boolean))];
+}
+
 /**
  * Build the meta description: «tagline — description» (either alone when the
- * other is empty), truncated to 160 chars — Google's rough display limit —
- * over a generated fallback.
+ * other is empty), cut to 160 chars on a word — Google's rough display limit —
+ * over a generated fallback, followed by the product names when there are any.
  */
 export function buildDescription(producer, locale = "he") {
   if (!producer) return "";
@@ -156,13 +209,14 @@ export function buildDescription(producer, locale = "he") {
   // when present, joined to the description (audit MEH-2470 finding 11).
   const tagline = producer.short_description?.trim() || "";
   const text = [tagline, producer.description?.trim() || ""].filter(Boolean).join(" — ");
-  if (text) {
-    return text.length > 160 ? text.slice(0, 157) + "..." : text;
-  }
+  const own = clampDescription(text);
+  if (own) return own;
   const category = localCategory(producer, locale);
   const city = producer.city || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";
-  return producerSeoT(locale)(`description_${shape}`, { name: producer.name, category, city });
+  const fallback = producerSeoT(locale)(`description_${shape}`, { name: producer.name, category, city });
+  const names = productNames(producer);
+  return names.length ? clampDescription(`${fallback}: ${names.join(", ")}`) : fallback;
 }
 
 /**
@@ -381,7 +435,7 @@ function variantOffer(p, v) {
   const offer = productOffer({ ...p, name: `${p.name.trim()} · ${v.name}` });
   if (typeof v.price_agorot === "number") {
     const price = String(agorotToShekels(v.price_agorot));
-    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: "ILS" };
+    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
   }
   if (v.in_stock === false) offer.availability = "https://schema.org/OutOfStock";
   return offer;
@@ -406,7 +460,7 @@ function productOffer(p) {
       "@type": "PriceSpecification",
       minPrice,
       maxPrice: toPrice(p.price_max) ?? minPrice,
-      priceCurrency: "ILS",
+      priceCurrency: MARKET.currency,
     };
   }
   return offer;
@@ -485,13 +539,18 @@ export function producerEventRefs(activities) {
   return [...pick(activities.events, "events"), ...pick(activities.experiences, "experiences")];
 }
 
-export function buildJsonLd(producer, locale = "he", activities = null) {
+// MEH-4605: `categoryTotals` — the national business count per category id
+// (lib/landing-listing.js categoryTotals), so the category crumb can name the
+// category page (/producers/<slug>) when it exists. Left out, the crumb keeps
+// the always-200 /producers?category=<id>.
+export function buildJsonLd(producer, locale = "he", activities = null, categoryTotals = null) {
   if (!producer) return null;
 
   const isDeliveryOnly = producer.has_physical_location === false && producer.offers_delivery;
   const pageUrl = buildPageUrl(producer);
   const title = buildTitle(producer, locale);
-  const category = producer.categories?.[0]?.name || "";
+  const primaryCategory = producer.categories?.[0];
+  const category = primaryCategory?.name || "";
   const city = producer.city || "";
 
   // FoodEstablishment ----------------------------------------------------
@@ -645,10 +704,13 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
   const crumbs = [
     { name: countryLabel(locale), item: SITE_URL },
   ];
-  if (category) {
+  // MEH-4605: the crumb used to carry the category NAME as `?category=`, a
+  // value the list does not read (it filters by id) — the crumb pointed at
+  // the unfiltered hub. Now the one helper the visible breadcrumb uses.
+  if (category && primaryCategory?.id != null) {
     crumbs.push({
       name: category,
-      item: `${SITE_URL}/producers?category=${encodeURIComponent(category)}`,
+      item: `${SITE_URL}${categoryHref(primaryCategory, categoryTotals?.[String(primaryCategory.id)])}`,
     });
   }
   if (city) {
@@ -667,7 +729,7 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
     "@id": `${pageUrl}#webpage`,
     url: pageUrl,
     name: title,
-    inLanguage: IN_LANGUAGE[locale] ?? "he-IL",
+    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     isPartOf: { "@id": `${SITE_URL}#website` },
     primaryImageOfPage: producer.images?.[0] || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
@@ -729,6 +791,16 @@ export function buildOrganizationNode() {
     // the value is the /about signature, never a second spelling.
     // MEH-3323: two founders — schema.org `founder` takes an array.
     founder: FOUNDERS.map(({ name }) => ({ "@type": "Person", name })),
+    // MEH-2109 (ora phase 1, "Organization schema completeness"): how to reach
+    // us, and the country only. Mehamakor has no storefront, so no street
+    // address (Sapir 07/12: country only until she says otherwise).
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      url: `${SITE_URL}/contact`,
+      availableLanguage: ["he", "en"],
+    },
+    address: { "@type": "PostalAddress", addressCountry: "IL" },
   };
 }
 
@@ -750,7 +822,7 @@ function buildWebSiteNode(locale = "he") {
     url: SITE_URL,
     name: BRAND_NAME,
     alternateName: BRAND_NAME_LATIN,
-    inLanguage: IN_LANGUAGE[locale] ?? "he-IL",
+    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     publisher: { "@id": `${SITE_URL}#organization` },
   };
 }
@@ -759,10 +831,11 @@ function buildWebSiteNode(locale = "he") {
  * MEH-804: homepage site-level JSON-LD. Emits the Organization + WebSite
  * graph (the homepage previously carried no structured data at all). The
  * SearchAction it used to add was removed in MEH-3638 (Google retired the
- * sitelinks search box). Shares the `#organization` / `#website` @ids with
- * buildJsonLd() (seo.js:297-315) so the cross-page entity graph stays
- * consistent. Standalone — the homepage has no producer FoodEstablishment to
- * describe.
+ * sitelinks search box; the site's search is /producers?q=, linked from the
+ * header, not from markup). Its two nodes come from buildOrganizationNode()
+ * and buildWebSiteNode(), the same builders buildJsonLd() uses, so the
+ * `#organization` / `#website` @ids match across pages. Standalone — the
+ * homepage has no producer FoodEstablishment to describe.
  */
 export function buildHomeJsonLd(locale = "he") {
   // MEH-2192: was a second, hand-written copy of the same node. Now the one
@@ -808,7 +881,7 @@ export function buildProducerMetadata(producer, locale = "he") {
       images: [{ url: img || siteOgImageUrl(locale), width: 1200, height: 630 }],
       type: "website",
       locale: "he_IL",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
     },
     // MEH-1062 (SEO-05): entity-specific Twitter/X card. Reuses the same
     // OG-transformed image + producer name so the card shows the producer,
@@ -852,9 +925,9 @@ export function israelOffset(date, time = "12:00") {
   // taken as UTC, then again at the instant that offset gives. The second read
   // is right on DST days too (01:30 on the spring-forward Friday is still +02).
   const read = (d) => {
-    const name = new Intl.DateTimeFormat("en-US", {
+    const name = dateTimeFormat("en-US", {
       // guard-ok: reads the UTC offset of a given event date, not today or the time now.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
       timeZoneName: "longOffset",
     })
       .formatToParts(d)
@@ -874,6 +947,31 @@ export function israelOffset(date, time = "12:00") {
   } catch {
     return "";
   }
+}
+
+/**
+ * MEH-4605: an event page's <title> part and meta description, both carrying
+ * the event's own date. «האירוע חוזר כל שבוע» (MEH-4082) saves a separate
+ * event per week with the same title and text, so without the date every
+ * week's page had the same title and description in search results. Each
+ * week stays its own page (its own date, places and sign-ups; the past ones
+ * end), so the date tells them apart rather than a canonical to one of them.
+ * The date reads as the event row does (format-date «long»: יום שישי, 18
+ * בדצמבר); the description adds the time, for two events on one day.
+ * @param {{ title?: string, event_date?: string, event_time?: string|null, end_time?: string|null, description?: string|null }} event
+ * @param {string} locale
+ * @param {string} fallbackDescription used when the event has no text of its own
+ * @returns {{ title: string, description: string }}
+ */
+export function buildEventMetaText(event, locale, fallbackDescription) {
+  const { title = "", event_date, event_time, end_time, description } = event ?? {};
+  const date = formatDate(event_date, locale, "long");
+  if (!date) return { title, description: clampDescription(description) || fallbackDescription };
+  const time = formatTimeRange(event_time, end_time);
+  const when = time ? `${date}, ${time}` : date;
+  const sep = " · ";
+  const text = clampDescription(description, DESCRIPTION_MAX - when.length - sep.length) || fallbackDescription;
+  return { title: `${title}${sep}${date}`, description: `${when}${sep}${text}` };
 }
 
 export function buildEventJsonLd(event, locale = "he") {
@@ -941,11 +1039,15 @@ export function buildEventJsonLd(event, locale = "he") {
 
   // offers — price is a required int on EventOut (0 = free); emit the real
   // value. registration_url when present, else the event page.
-  if (event.price != null) {
+  // MEH-4423: «מחיר בפנייה» has no price — the Offer says where to ask and
+  // carries no price (a 0 would tell a parser it is free).
+  if (event.price_on_request) {
+    ev.offers = { "@type": "Offer", url: event.registration_url || eventUrl };
+  } else if (event.price != null) {
     ev.offers = {
       "@type": "Offer",
       price: String(event.price),
-      priceCurrency: "ILS",
+      priceCurrency: MARKET.currency,
       url: event.registration_url || eventUrl,
     };
   }
@@ -1062,13 +1164,16 @@ export function buildExperienceJsonLd(experience, locale = "he") {
   // MEH-3348: endDate = start + duration, only with a start time.
   const end = time ? experienceEnd(date, time, experience.duration_minutes) : null;
   if (end) ev.endDate = end;
-  // price_per_person NULL means free (ExperienceCreate), so it is a real 0.
-  ev.offers = {
-    "@type": "Offer",
-    price: toPrice(experience.price_per_person) ?? "0",
-    priceCurrency: "ILS",
-    url: experience.registration_url || url,
-  };
+  // price_per_person NULL means free (ExperienceCreate), so it is a real 0 —
+  // unless it is «מחיר בפנייה» (MEH-4423): then no price at all.
+  ev.offers = experience.price_on_request
+    ? { "@type": "Offer", url: experience.registration_url || url }
+    : {
+        "@type": "Offer",
+        price: toPrice(experience.price_per_person) ?? "0",
+        priceCurrency: MARKET.currency,
+        url: experience.registration_url || url,
+      };
   applyEventCapacity(ev, experience);
 
   return { "@context": "https://schema.org", "@graph": [ev, breadcrumb] };
@@ -1154,7 +1259,7 @@ export function buildGroupBuyJsonLd(groupBuy, locale = "he", now = new Date()) {
   const offer = {
     "@type": "Offer",
     price,
-    priceCurrency: "ILS",
+    priceCurrency: MARKET.currency,
     availability: !isGroupBuyLive(groupBuy, now)
       ? "https://schema.org/OutOfStock"
       : isGroupBuyFull(groupBuy)

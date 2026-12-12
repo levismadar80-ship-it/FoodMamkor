@@ -24,25 +24,28 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Tuple
+from typing import Any, Tuple
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.market import MARKET  # MEH-4443
 from app.models.models import Producer, User
 from app.services import onboarding_day30_numbers as day30
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
 
 logger = logging.getLogger(__name__)
 
 
-# MEH-1242: single canonical site-domain constant. The public web domain is
+# MEH-1242: the site-domain constant the emails import; since MEH-4443 it is an
+# alias of MARKET.site_domain (app/market.py). The public web domain is
 # mehamakor.co.il (matches the frontend SITE_URL default,
 # frontend/lib/env.client.js). The email signatures below resolve their domain
 # from here via {site_domain} instead of hardcoding the literal 5×.
 # (mehamakor.online is the staging alias — never the public-facing address.)
-SITE_DOMAIN = "mehamakor.co.il"
+SITE_DOMAIN = MARKET.site_domain
 
 
 # MEH-1587: the ONLY Producer.status that may enter the onboarding sequence.
@@ -75,6 +78,11 @@ _FOLLOWUP_STEPS: list[tuple[int, int, str]] = [
     (5, 30, "email_followup_5_sent_at"),
 ]
 
+# Notifications audit 10/12: the least time between two steps of the series.
+# 44 h, not 48: the stamp lands seconds after the daily tick, so 48 h would
+# make «two days later» fail by those seconds and wait a third day.
+STEP_GAP = timedelta(hours=44)
+
 
 # ---------- email bodies (Hebrew, approved 16-May-2026 — Drive folder
 # 19yWq0iuNgxr59JHRGUV5KPGTh0LpMzKE, Phase 1 of MEH-539) ----------
@@ -89,7 +97,7 @@ _EMAIL_2_BODY = """\
 
 לכן הכנו 3 שאלות לפני שכותבים:
 
-1. למה התחלת?
+1. למה התחלתם?
 לא "למה פתחתי עסק" — אלא מה גרם לבחור דווקא את זה. גבינה? אפייה? תבלינים? תנו לקוראים להבין את הרגע הראשון.
 
 2. מה מיוחד אצלכם?
@@ -107,7 +115,7 @@ _EMAIL_2_BODY = """\
 ---
 
 רוצים דוגמאות לפני ואחרי?
-📖 מדריך מלא — איך לכתוב סיפור טוב על העסק:
+מדריך מלא — איך לכתוב סיפור טוב על העסק:
 {frontend_url}/about/for-businesses/guides/business-story
 
 החודש הראשון הוא הכי חשוב. משהו לא מסתדר? עונים למייל הזה ונעזור.
@@ -136,14 +144,14 @@ _EMAIL_3_BODY = """\
 המקום שלכם הוא חלק מהסיפור. נוף מהשדה, חזית של המאפייה, חצר הרפת בבוקר, שולחן עץ ישן עם המוצרים. אם זה משק בגליל — תנו לגליל להיראות.
 
 5. אל תפילטרו יותר מדי.
-בהירות + ניגודיות עדינים — בסדר. פילטר וינטג', VSCO look, HDR — לא. שינוי בצבע של המוצר יאכזב את מי שיקבל אותו. מה שרואים בתמונה — זה מה שמקבלים.
+בהירות + ניגודיות עדינים — בסדר. פילטרים חזקים שמשנים את הצבעים — לא. שינוי בצבע של המוצר יאכזב את מי שיקבל אותו. מה שרואים בתמונה — זה מה שמקבלים.
 
 ---
 
 טיפ סודי: צלמו 20 תמונות לכל מוצר. בחרו 3. תמיד תקבלו תמונה אחת ש"עובדת" בלי לדעת מראש למה.
 
 רוצים לראות דוגמאות של תמונות שעובדות ושלא?
-📖 מדריך מלא — איך לצלם את המוצרים שלכם נכון:
+מדריך מלא — איך לצלם את המוצרים שלכם נכון:
 {frontend_url}/about/for-businesses/guides/product-photography
 
 צוות מהמקור
@@ -181,7 +189,7 @@ _EMAIL_4_BODY = """\
 טיפ אחרון: שמרו 5–10 תבניות תגובה. "מחירון מלא", "זמני אספקה", "תשלום". זה חוסך שעות.
 
 רוצים דוגמאות של הודעות טובות ופחות טובות?
-📖 מדריך מלא — איך להגיב להודעות שמגיעות אליכם:
+מדריך מלא — איך להגיב להודעות שמגיעות אליכם:
 {frontend_url}/about/for-businesses/guides/customer-messages
 
 צוות מהמקור
@@ -207,8 +215,8 @@ _EMAIL_5A_BODY = """\
 1. תמונה חדשה פעם בשבוע.
 לא צריך צילומים מקצועיים. תמונה מתהליך, מהיום, מהמוצר העונתי החדש. פרופיל שמתעדכן נראה חי. פרופיל שלא — נראה נטוש.
 
-2. סיפור עונתי — להוסיף לתיאור.
-מה חדש בעסק החודש? מנגו עונתי הגיע? מאפה חדש בקטלוג? אביב = שזיף, חורף = הדרים. עונתיות מספרת שאתם פעילים.
+2. מה חדש — להוסיף לתיאור.
+מה חדש בעסק החודש? מוצר עונתי? סדנה חדשה? שוק חדש שאתם מגיעים אליו? עדכון קטן מספר שאתם פעילים.
 
 3. ביקורת אמיתית אחת.
 אם יש לקוחות מרוצים, בקשו מהם משפט קצר עם שם פרטי. ביקורת אחת אמיתית עם סיפור > 50 ביקורות "5 כוכבים" אנונימיות. (במהמקור אין דירוגים אנונימיים. כל ביקורת — עם שם וסיפור.)
@@ -235,8 +243,8 @@ _EMAIL_5B_BODY = """\
 {numbers}דבר אחד שעוד לא עשינו: תג "מאומת". הוא מופיע ליד שם העסק ואומר ללקוחות שבדקנו רישיון או פטור, ומתי. התג בחינם.
 
 כדי לקבל אותו:
-✅ רישיון ייצור, רישיון עסק או אישור פטור (PDF / תמונה ברורה)
-✅ בתגובה למייל הזה, או דרך לוח הבקרה
+• רישיון ייצור, רישיון עסק או אישור פטור (PDF / תמונה ברורה)
+• בתגובה למייל הזה, או דרך לוח הבקרה
 
 אין מסמך כזה? העמוד שלכם נשאר בדיוק כמו שהוא. התג הוא תוספת, לא תנאי. ואם אתם בתהליך רישוי, כתבו לנו ונעלה אותו כשיגיע.
 
@@ -337,10 +345,24 @@ def send_due_followups(db: Session) -> dict[int, int]:
     """
     counts: dict[int, int] = {2: 0, 3: 0, 4: 0, 5: 0}
     now = datetime.now(timezone.utc)
+    # Notifications audit 10/12: no tip goes out on Shabbat or a festival.
+    # The stamps stay NULL, so the next weekday's run sends it.
+    if prefs.rest_day_today():
+        return counts
 
+    previous_column: Any = None
     for step, days_old, column_attr in _FOLLOWUP_STEPS:
         cutoff = now - timedelta(days=days_old)
         column = getattr(Producer, column_attr)
+        # Notifications audit 10/12: the steps go out in order and at least
+        # STEP_GAP apart. Before, a business approved after a month in review
+        # was past every window at once and got all four emails the same day.
+        in_order: list[Any] = (
+            [previous_column.isnot(None), previous_column <= now - STEP_GAP]
+            if previous_column is not None
+            else []
+        )
+        previous_column = column
         candidates = (
             db.query(Producer)
             .filter(
@@ -370,11 +392,16 @@ def send_due_followups(db: Session) -> dict[int, int]:
                 func.coalesce(Producer.owner_invite_accepted_at, Producer.created_at)
                 <= cutoff,
                 column.is_(None),
+                *in_order,
             )
             .all()
         )
         for p in candidates:
             try:
+                # Stopped «tips», or already mailed today (this tick's earlier
+                # step included): wait, unstamped, for a later run.
+                if prefs.send_block_reason(p, prefs.TIPS, now) is not None:
+                    continue
                 user = db.query(User).filter(User.producer_id == p.id).first()
                 if not user or not user.email:
                     continue
@@ -382,12 +409,14 @@ def send_due_followups(db: Session) -> dict[int, int]:
                 first_name = parts[0] if parts else ""
                 numbers = _day30_block(db, p) if step == 5 else ""
                 subject, body = _build_email(step, p, first_name, numbers)
+                stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
                 # MEH-2952: a test business / test owner → dropped and logged.
                 send_email(
                     user.email,  # type: ignore[arg-type]
                     subject,
-                    body,
+                    f"{body.rstrip()}\n\n{stop_line}\n",
                     test_cause=bool(p.is_test or user.is_test),
+                    headers=stop_headers,
                     kind=f"onboarding_{step}",
                 )
                 setattr(p, column_attr, datetime.now(timezone.utc))

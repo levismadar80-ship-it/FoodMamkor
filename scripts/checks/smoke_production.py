@@ -14,7 +14,8 @@ Related:  backend/app/routers/health.py:60 (readiness) vs :138 (the alias that
 History:  MEH-2088 (creation, post-Release-#2 smoke for MEH-1909 / MEH-2083);
           MEH-3555 (--quick, run by the uptime probe every 30 minutes);
           MEH-3151 (WhatsApp link-preview check, scripts/checks/link_preview.py;
-          the Sentry line names the thread + connector, not Sapir)
+          the Sentry line names the thread + connector, not Sapir);
+          MEH-2109 (the MCP ordering journey, scripts/checks/mcp_journey.py)
 
 Usage
 -----
@@ -69,6 +70,7 @@ from pathlib import Path
 
 import vercel_count  # MEH-2864: sibling module, prints «requests to Vercel: N» at exit
 from link_preview import check_link_preview  # MEH-3151: sibling module
+import mcp_journey  # MEH-2109: the AI-ordering journey over MCP, sibling module
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SEED_FILE = REPO_ROOT / "backend" / "seed_data.py"
@@ -509,6 +511,10 @@ def main(argv: list[str] | None = None) -> int:
         board.add(SKIP, "WhatsApp link preview — business page",
                   "the catalog returned no business, so there was no business "
                   "page to fetch. NOT a pass.")
+    # MEH-2109: on 07/12 /api/mcp hung for hours while every check above was
+    # green, because none of them spoke MCP. One journey a tick, ~9 POSTs.
+    vercel_count.note(f"{base}/api/mcp")
+    mcp_journey.run(f"{base}/api/mcp", board.add)
     if not args.quick:
         check_sentry(board)
 

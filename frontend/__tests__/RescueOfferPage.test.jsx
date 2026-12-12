@@ -86,6 +86,10 @@ vi.mock("@/lib/rescue", async (importOriginal) => {
   };
 });
 
+// Sapir 05/12: the bag page quotes the business's newest written review.
+const readFirstReviewsPage = vi.fn();
+vi.mock("@/lib/reviews-page", () => ({ readFirstReviewsPage: (...a) => readFirstReviewsPage(...a) }));
+
 import RescueOfferPage from "@/app/[locale]/rescue/[offerId]/RescueOfferPage";
 
 const HOUR = 3_600_000;
@@ -135,9 +139,29 @@ beforeEach(() => {
   authUser = null;
   inlineButtonInView = false;
   fetchMyOrders.mockResolvedValue([]);
+  readFirstReviewsPage.mockResolvedValue({ reviews: [] });
 });
 
 describe("RescueOfferPage — an available bag", () => {
+  it("MEH-4320: a business that takes payment ahead is not described as «לא משלמים עכשיו»", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, prepay_link: "https://pay.example/x", prepay_timing: "advance" } }));
+    expect(screen.getByText(lookup("rescue.offer_page.how_1_prepay"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3_prepay"))).toBeTruthy();
+    expect(screen.queryByText(lookup("rescue.offer_page.how_1"))).toBeNull();
+  });
+
+  it("MEH-4320: a deposit says a deposit, and the rest at pickup", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, prepay_link: "https://pay.example/x", prepay_timing: "deposit" } }));
+    expect(screen.getByText(lookup("rescue.offer_page.how_1_deposit"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3_deposit"))).toBeTruthy();
+  });
+
+  it("MEH-4320: no link — pay at pickup, as before", async () => {
+    await renderWith(offer());
+    expect(screen.getByText(lookup("rescue.offer_page.how_1"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3"))).toBeTruthy();
+  });
+
   it("shows price, struck worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");
@@ -428,5 +452,60 @@ describe("RescueOfferPage — reserving", () => {
     await screen.findByRole("alert");
     expect(screen.getByText(lookup("rescue.offer_page.other_bags")).getAttribute("href")).toBe("/rescue");
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+  });
+});
+
+// MEH-3691 (04/12): the business's own account does not reserve its own bag
+// (the route answers 403), so its page shows a line to the dashboard instead.
+describe("RescueOfferPage — the business's own account", () => {
+  it("its own bag: no reserve button or bar, a line to manage the bags", async () => {
+    authUser = { id: "u1", producer_id: "p1" };
+    await renderWith(offer());
+    expect(screen.queryByTestId("rescue-reserve")).toBeNull();
+    expect(screen.queryByTestId("rescue-reserve-bar")).toBeNull();
+    const line = screen.getByTestId("rescue-own-bag");
+    expect(line.textContent).toContain(lookup("rescue.offer_page.own_bag"));
+    expect(line.querySelector("a").getAttribute("href")).toBe("/producer/dashboard/rescue");
+  });
+
+  it("another business's owner reserves like any buyer", async () => {
+    authUser = { id: "u2", producer_id: "p2" };
+    await renderWith(offer());
+    expect(screen.getAllByTestId("rescue-reserve")).toHaveLength(1);
+    expect(screen.queryByTestId("rescue-own-bag")).toBeNull();
+  });
+});
+
+describe("RescueOfferPage — what buyers say (Sapir 05/12)", () => {
+  it("quotes the newest written review, linked to the business page's reviews", async () => {
+    readFirstReviewsPage.mockResolvedValue({ reviews: [{ id: "r1", rating: 5, body: "סל מעולה, לחם טרי" }] });
+    await renderWith(offer());
+    const quote = await screen.findByTestId("review-excerpt");
+    // In the same frame as the bag, above the reserve card (Sapir 09/12).
+    const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByTestId("rescue-offer-business"), quote)).toBe(true);
+    expect(after(quote, screen.getAllByTestId("rescue-offer-action")[0])).toBe(true);
+    expect(quote.textContent).toContain("סל מעולה, לחם טרי");
+    expect(quote.getAttribute("href")).toBe("/hatzala#reviews");
+  });
+
+  it("the quote is drawn with the bag, never after it", async () => {
+    readFirstReviewsPage.mockResolvedValue({ reviews: [{ id: "r1", rating: 5, body: "סל מעולה" }] });
+    fetchOffer.mockResolvedValue(offer());
+    render(<RescueOfferPage offerId="o1" />);
+    await screen.findByTestId("rescue-offer-page");
+    expect(screen.getByTestId("review-excerpt")).toBeTruthy();
+  });
+
+  it("a failed reviews read: the bag, no quote", async () => {
+    readFirstReviewsPage.mockRejectedValue(new Error("down"));
+    await renderWith(offer());
+    expect(screen.queryByTestId("review-excerpt")).toBeNull();
+  });
+
+  it("a business with no reviews: no quote and no read", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, reviews_count: 0, avg_rating: null } }));
+    expect(screen.queryByTestId("review-excerpt")).toBeNull();
+    expect(readFirstReviewsPage).not.toHaveBeenCalled();
   });
 });

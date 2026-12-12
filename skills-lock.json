@@ -46,6 +46,11 @@
       "sourceType": "github",
       "computedHash": "ba9804e22f6e983717166cd19b1aaf6fe6a0e3894184de9d146848b21d7842ff"
     },
+    "business-type-check": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "17539a955370a43c691075af5133b0400f51df74e0e5a36dac0f2b15e4536f8b"
+    },
     "clarify": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
@@ -399,22 +404,22 @@
     "mehamakor-business-page": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "7c784822b5588aade367a94d217912c6f99f965525bde2ac7e4eb04c297b137d"
+      "computedHash": "7d7539ead1fe938d5fb6579c18af6aa04f290f2426deb5bb07547108a72fb86f"
     },
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "43a1e1ab4af104e777749d57da2c06d9fe211bc5a2d3aecd18d5dd49080aedce"
+      "computedHash": "61438e219c5d3f7970d34f9d6eebf4ec12cbd6bfb60f831281f5cc4c5ff07cba"
     },
     "mehamakor-instagram-posts": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "3d396513385662a9b85f13268f0b0c345b4d8ee901a2f16bbe6108343b164c7f"
+      "computedHash": "1619766ae65947ad62409318e3294b7c041dd106c8e30003d112964fba8fbf3e"
     },
     "mehamakor-voice-reel": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "65c408320a97802d10293e4dc979df014cf4b7d5e5e3b2625a77f66c8ec7cdae"
+      "computedHash": "740f4229953de1a11f3a6c60f5b313e156a5b69f4d2d87c46172640fc6be77d4"
     },
     "screenshot-review": {
       "source": "local",

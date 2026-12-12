@@ -52,6 +52,7 @@ import Button from "@/components/ui/Button";
 import { copyOrThrow } from "@/lib/clipboard";
 import { COLOR } from "@/lib/color-tokens";
 import { isCloudinaryUrl } from "@/lib/cloudinary";
+import Pressable from "@/components/ui/Pressable";
 
 const W = 1080;
 const H = 1920;
@@ -443,14 +444,14 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       {/* MEH-1267: X sits at the logical-start top corner; kebab toggle unchanged. */}
       <div className="flex items-center gap-2">
         {onClose && (
-          <button
+          <Pressable
             type="button"
             onClick={onClose}
             aria-label={t("close")}
-            className="shrink-0 rounded-full p-1 text-muted hover:bg-gray-100 hover:text-text transition"
+            className="shrink-0 rounded-full p-1 text-muted hover:bg-background-alt hover:text-text transition"
           >
             <X size={18} aria-hidden="true" />
-          </button>
+          </Pressable>
         )}
         <p className="text-sm font-semibold text-text inline-flex items-center gap-1"><Camera size={16} className="text-current" />{t("title")}</p>
       </div>
@@ -476,7 +477,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
 
       {/* Actions */}
       <div className="flex flex-wrap gap-2">
-        <button
+        <Pressable
           onClick={download}
           disabled={!rendered}
           data-testid="story-card-download"
@@ -484,7 +485,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
         >
           <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
           {downloadLabel}
-        </button>
+        </Pressable>
         {/* MEH-1428: the Cloudinary upload is admin-only — POST
             /admin/producers/{id}/story-card sits behind require_admin, so in
             owner mode the button is not rendered at all (a disabled button
@@ -499,13 +500,13 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
             {uploading ? t("uploading") : t("save_cloudinary")}
           </Button>
         )}
-        <button
+        <Pressable
           onClick={copyCaption}
           data-testid="story-card-copy-caption"
           className="text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
         >
           {captionCopied ? copiedLabel : copyLabel}
-        </button>
+        </Pressable>
       </div>
 
       {/* The uploaded Cloudinary URL is an admin artifact — never surfaced to

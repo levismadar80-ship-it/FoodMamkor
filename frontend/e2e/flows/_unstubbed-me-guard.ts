@@ -13,7 +13,8 @@
  *           frontend/lib/api.js:75-79 (the Bearer header this reads) ·
  *           flows/manual/dashboard-manage-events.spec.ts:91-104 (the two
  *           incidents this exists for, 08/11 and 11/11).
- * History:  MEH-2957 (creation).
+ * History:  MEH-2957 (creation); MEH-4259 follow-up (also answers the
+ *           dashboard's email-status hint for a fake token, see below).
  *
  * ── WHY THE ORDER WORKS ─────────────────────────────────────────────────────
  * Playwright runs route handlers in REVERSE registration order: the last one
@@ -81,6 +82,57 @@ export async function guardUnstubbedMe(page: Page, specFile: string): Promise<vo
         body: JSON.stringify({ detail: msg }),
       });
       throw new Error(msg);
+    },
+  );
+}
+
+const EMAIL_STATUS_PATH = /\/api\/users\/me\/email-status$/;
+
+/**
+ * The dashboard reads `/users/me/email-status` for a hint banner
+ * (EmailBouncedBanner, MEH-4259) that no flows spec asserts on. Unstubbed, a
+ * fake token draws a 401 there and the session ends (the MEH-2957 class): on
+ * 09/12 it failed spec 34 and admin-producers-decisions on the train PR #6205.
+ * This answers it «nothing bounced» for a fake token only; a real JWT passes
+ * through, and a spec's own page.route still wins (registered later).
+ */
+export async function stubEmailStatusForFakeToken(page: Page): Promise<void> {
+  await page.route(
+    (url) => EMAIL_STATUS_PATH.test(url.pathname),
+    async (route: Route) => {
+      if (!isFakeBearer(route.request().headers()["authorization"])) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ undeliverable: false, can_change: true, email: "seller@example.com" }),
+      });
+    },
+  );
+}
+
+const HOLIDAY_HOURS_PATH = /\/api\/producers\/me\/holiday-hours$/;
+
+/**
+ * The dashboard home reads `GET /producers/me/holiday-hours` for the
+ * pre-holiday row (HolidayHoursRow, MEH-4568) that no flows spec asserts on.
+ * Unstubbed, the guard above fails every fake-token dashboard spec on it
+ * (dashboard-availability on PR #6342). This answers «nothing to ask» (null,
+ * so no row renders) for a fake token's GET only; a real JWT passes through,
+ * and a spec's own page.route still wins (registered later).
+ */
+export async function stubHolidayHoursForFakeToken(page: Page): Promise<void> {
+  await page.route(
+    (url) => HOLIDAY_HOURS_PATH.test(url.pathname),
+    async (route: Route) => {
+      const req = route.request();
+      if (req.method() !== "GET" || !isFakeBearer(req.headers()["authorization"])) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: "null" });
     },
   );
 }

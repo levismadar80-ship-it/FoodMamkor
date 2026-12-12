@@ -12,7 +12,7 @@
  *           site order the day before (product_order_outbox.py, day_before).
  * Related:  OrderDaySheet.jsx (the groups), lib/nav-links.js, lib/contact-method.js
  * History:  MEH-4201 (creation; delivery days stage 3b); MEH-4202 (the
- *           WhatsApp reminder)
+ *           WhatsApp reminder); MEH-4186 (the sum to collect on an unpaid order)
  *
  * Links are `print:hidden`: globals.css prints every href after its link, so a
  * printed sheet shows the phone and address as text instead.
@@ -28,7 +28,7 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { addressNavLinks } from "@/lib/nav-links";
 import { isOwed } from "@/lib/order-paid";
-import { localPhone, rangeEnds } from "@/lib/product-orders";
+import { estimateKind, handoverOf, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
 import { reminderText } from "@/lib/order-reminder";
@@ -54,8 +54,11 @@ function DeliveryWhere({ order }) {
 }
 
 /** «09:00–10:00», one left-to-right run (lib/product-orders.js rangeEnds). */
-function slotText(/** @type {any} */ order) {
-  const { from, until } = rangeEnds(order.slot_start, order.slot_end);
+function slotText(/** @type {any} */ order, /** @type {string} */ coordinated) {
+  // MEH-4012: a day order whose hour is not agreed yet.
+  const when = handoverOf(order);
+  if (when.open) return coordinated;
+  const { from, until } = rangeEnds(when.start, when.end);
   return `${from}–${until}`;
 }
 
@@ -79,25 +82,53 @@ function ReminderLink(/** @type {{ order: any }} */ { order }) {
   );
 }
 
+/**
+ * MEH-4299: an empty box to tick by hand on the printed day sheet («ready»,
+ * «packed»). Paper only: on screen the row has its own actions.
+ * @param {{ className?: string }} props
+ */
+export function PrintCheckbox({ className = "" }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="order-day-checkbox"
+      className={`hidden print:block w-5 h-5 shrink-0 rounded border-2 border-primary bg-surface ${className}`}
+    />
+  );
+}
+
 /** @param {{ order: any }} props */
 export default function OrderDayRow({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const tStatus = useTranslations("order_status");
+  // «השעה בתיאום» lives once, under settings (messages-hygiene: no duplicate values).
+  const tSettings = useTranslations("dashboard.producer.orders.settings");
   const phone = localPhone(order.customer_phone);
   const call = order.customer_phone ? telHref(`+${order.customer_phone}`) : null;
   return (
-    <li className="py-3 space-y-1 break-inside-avoid" data-testid="order-day-row">
+    <li className="relative py-3 print:ps-9 space-y-1 break-inside-avoid" data-testid="order-day-row">
+      <PrintCheckbox className="absolute start-0 top-3.5" />
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-semibold text-text">{order.customer_name}</span>
         {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
-        {slotText(order)}
+        {slotText(order, tSettings("time_coordinated"))}
         {isOwed(order) && (
-          <span className="ms-2" data-testid="order-day-owed"><Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge></span>
+          <span className="ms-2" data-testid="order-day-owed">
+            <Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge>
+            {/* MEH-4186: whoever hands it over (the driver, a pickup host) knows how much to collect */}
+            <span className="ms-2 font-medium text-text" data-testid="order-day-to-pay">{t("total", { total: shekelsText(toPayAgorot(order)) })}</span>
+            {/* A weighed order is not final until weighed: say so, as the order card does. */}
+            {order.has_estimate && (order.final_total_agorot ?? null) === null && (
+              <span className="ms-2" data-testid="order-day-estimate">{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</span>
+            )}
+          </span>
         )}
       </p>
+      {/* MEH-4389: a custom request has no lines; the sheet says what it is. */}
+      {order.is_custom && <p className="text-sm font-medium text-text" data-testid="order-day-custom">{t("custom_guests", { guests: order.guests ?? 0 })}</p>}
       <ul className="text-sm text-text">
         {order.items.map((/** @type {any} */ line, /** @type {number} */ index) => (
           <li key={`${line.name}-${index}`}>
@@ -106,7 +137,7 @@ export default function OrderDayRow({ order }) {
           </li>
         ))}
       </ul>
-      {order.note && <p className="text-sm text-fg-muted">{t("note", { note: isolate(order.note) })}</p>}
+      {order.note && <p className="text-sm text-fg-muted">{t(order.is_custom ? "custom_note" : "note", { note: isolate(order.note) })}</p>}
       {order.fulfilment === "delivery" && <DeliveryWhere order={order} />}
       {call && (
         <div className="print:hidden flex flex-wrap gap-x-4">

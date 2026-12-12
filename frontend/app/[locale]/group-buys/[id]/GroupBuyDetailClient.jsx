@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import Breadcrumb from "@/components/Breadcrumb";
 import HistoryBackLink from "@/components/HistoryBackLink";
 import BackLink from "@/components/ui/BackLink";
@@ -12,7 +13,7 @@ import Image from "next/image";
 import OwnerRow from "@/components/OwnerRow";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useTranslations, useLocale } from "next-intl";
-import { groupBuyPrepay } from "@/lib/payment-info";
+import { groupBuyPrepay, prepayLink } from "@/lib/payment-info";
 import { formatEventDate } from "@/lib/format-date";
 import { useAuth } from "@/lib/auth-context";
 import { detailToMessage } from "@/lib/errors";
@@ -48,9 +49,13 @@ import GroupBuyCalendarButton from "@/components/group-buy/GroupBuyCalendarButto
 import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
+import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
+import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
+import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
+import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 
 // MEH-975: schema bounds for GroupBuyCommitRequest.quantity
 // (backend/app/schemas/schemas.py:1602 — int, ge=1, le=100). Clamp the
@@ -58,6 +63,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import PageTitle from "@/components/ui/PageTitle";
 const QTY_MAX = 100;
 
 function clampQuantity(value) {
@@ -162,9 +168,9 @@ export default function GroupBuyDetailClient({ id }) {
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   useEffect(() => {
-    // Drop the previous business first: if this instance is reused for another
-    // group, its link and checker must not sit beside the new group meanwhile.
-    setProducerEntry(null);
+    // The entry carries its business id and `producer` above reads it only
+    // for this group's business: if this instance is reused for another
+    // group, the previous link and checker never sit beside the new group.
     if (!producerId) return undefined;
     let alive = true;
     api
@@ -335,7 +341,7 @@ export default function GroupBuyDetailClient({ id }) {
   const joinsClosed = Boolean(gb.joins_closed);
   // MEH-3691: the business's own account cannot join its group (the commit
   // route answers 403), so the owner sees no join form or waitlist.
-  const isOwner = Boolean(user?.producer_id) && user.producer_id === gb.producer_id;
+  const isOwner = ownsBusiness(user, gb.producer_id);
   const qtyMax = typeof gb.units_left === "number" ? Math.min(QTY_MAX, gb.units_left) : QTY_MAX;
   const discount = groupBuyDiscountPct(gb.price_per_unit_regular, gb.price_per_unit_group);
   const heroSrc = gb.producer_image_url
@@ -414,6 +420,10 @@ export default function GroupBuyDetailClient({ id }) {
         </div>
       </div>
       {discount > 0 && <p className="mt-2 text-sm font-semibold text-gold-deep">{t("discount_hint", { discount })}</p>}
+      {/* slk item 2 stage C: lower prices by the group's total units. */}
+      <GroupBuyPriceTiers gb={gb} showNext={joinable} />
+      {/* MEH-4446: a lower price for one large order («הנחת כמות»). */}
+      <GroupBuyBulkOffer gb={gb} joinable={joinable} />
 
       <div className="mt-4 rounded-lg bg-background-alt px-3 py-3" data-testid="group-buy-progress">
         {stacked ? (
@@ -477,7 +487,11 @@ export default function GroupBuyDetailClient({ id }) {
             {/* MEH-2999: the «יש להתחבר כדי להצטרף…» line under the button is
                 gone — the button already says «כניסה להצטרפות». */}
             {/* MEH-3597: when she pays, before she joins (Sapir 21/11). */}
-            <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">{t("pay_line")}</p>
+            {/* MEH-4320: a business with a prepay link asks for payment once the
+                group is funded; say so before she joins, not after. */}
+            <p className="text-xs text-fg-muted text-center" data-testid="group-buy-pay-line">
+              {t(prepayLink(producer?.payment_info) ? "pay_line_prepay" : "pay_line")}
+            </p>
           </form>
         )}
 
@@ -509,7 +523,7 @@ export default function GroupBuyDetailClient({ id }) {
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">
-        <button
+        <Pressable
           type="button"
           onClick={handleShare}
           data-testid="group-buy-share"
@@ -517,7 +531,7 @@ export default function GroupBuyDetailClient({ id }) {
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
-        </button>
+        </Pressable>
       </div>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be
@@ -546,6 +560,8 @@ export default function GroupBuyDetailClient({ id }) {
             { label: gb.title },
           ]}
           className="mb-4"
+          // «→ חזרה» above shows on every width, so the component adds none.
+          phoneBack={false}
         />
 
         {funded && (
@@ -597,9 +613,10 @@ export default function GroupBuyDetailClient({ id }) {
 
             <div className="mt-5">
               <p className="text-sm text-fg-muted">{gb.city}</p>
-              <h1 className="font-headline-lg text-3xl md:text-4xl font-black text-text mt-1 leading-tight">{gb.title}</h1>
+              <PageTitle kind="page" className="mt-1">{gb.title}</PageTitle>
               {/* MEH-2472: the product being bought. */}
-              {gb.product_name && (
+              {/* MEH-4451: hidden when it only repeats the title. */}
+              {distinctFrom(gb.product_name, gb.title) && (
                 <p className="text-base font-medium text-text mt-2" data-testid="group-buy-product-name">{gb.product_name}</p>
               )}
               {/* MEH-3610: the pickup time right under the title, as on the bag

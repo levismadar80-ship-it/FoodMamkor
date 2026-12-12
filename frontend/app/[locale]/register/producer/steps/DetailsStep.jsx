@@ -14,7 +14,9 @@ import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import PlaceWhenField from "@/components/PlaceWhenField";
-import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
+import MarketStandsField from "./MarketStandsField"; // MEH-4423
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
@@ -181,8 +183,38 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
               >
                 <span className="text-sm text-text">{t("auth.register.producer.fields.fulfilment.delivery")}</span>
               </Checkbox>
+              {/* MEH-4423 (T9): a business that sells at a market stand —
+                  alone, or beside a place or delivery. Ticked → the stand rows. */}
+              <Checkbox
+                className="flex items-center gap-3"
+                id="fulfilment-market"
+                name="fulfilment"
+                value="market"
+                data-testid="register-fulfilment-market"
+                checked={fulfilmentHasAxis(fulfilment, "market")}
+                onChange={() => {
+                  setStepError("");
+                  setFulfilmentError("");
+                  setAndSave((prev) => ({ ...prev, fulfilment: toggleFulfilmentAxis(prev.fulfilment, "market") }));
+                }}
+              >
+                <span className="text-sm text-text">{t("market_stands.field_label")}</span>
+              </Checkbox>
+              {fulfilmentHasAxis(fulfilment, "market") && (
+                <MarketStandsField
+                  stands={form.market_stands || []}
+                  // Review F9: the message is tied to the rows it is about.
+                  problem={fulfilmentError ? marketStandsProblem(form.market_stands) : null}
+                  errorId="register-fulfilment-error"
+                  onChange={(next) => {
+                    setFulfilmentError("");
+                    setAndSave((prev) => ({ ...prev, market_stands: next }));
+                  }}
+                  t={t}
+                />
+              )}
               {fulfilmentError && (
-                <p className="text-xs text-error" data-testid="register-fulfilment-error">
+                <p id="register-fulfilment-error" className="text-xs text-error" data-testid="register-fulfilment-error">
                   {fulfilmentError}
                 </p>
               )}
@@ -192,7 +224,7 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
 
             <div className="flex gap-3">
               {!isUpgrade && (
-                <button data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</button>
+                <Pressable data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
               )}
               <Button
                 data-testid="register-details-next"
@@ -226,6 +258,16 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                   if (!form.fulfilment) {
                     setFulfilmentError(t("auth.register.producer.fields.fulfilment.required"));
                     return;
+                  }
+                  // MEH-4423: «דוכן בשוק» needs at least one stand, and every
+                  // row she started needs a name and a town (the server
+                  // refuses a half row; the empty row the box opens is fine).
+                  if (fulfilmentHasAxis(form.fulfilment, "market")) {
+                    const problem = marketStandsProblem(form.market_stands);
+                    if (problem) {
+                      setFulfilmentError(t(problem.messageKey));
+                      return;
+                    }
                   }
                   setStepError("");
                   setStep(STEP.CATEGORY);

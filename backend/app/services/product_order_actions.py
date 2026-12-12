@@ -21,7 +21,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3768 (a business
 """
 
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -34,8 +34,14 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
 )
-from app.services import order_places, product_daily_stock
+from app.services import billing_ledger, order_places, product_daily_stock
 from app.services.product_order_clock import answer_deadline
+from app.services.product_order_handover import (
+    agreed_end,
+    agreed_start,
+    answer_by,
+    set_handover,
+)
 from app.services.product_order_menu import offered_slots
 from app.services.product_order_state import (
     Actor,
@@ -63,6 +69,15 @@ TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
 )
 PROPOSED_SLOT_DETAIL = "המועד המוצע לא נמצא בחלונות הזמן של בית העסק"
 SLOT_PASSED_DETAIL = "מועד ההזמנה כבר עבר, ולכן אי אפשר לאשר אותה"
+# MEH-4390: a custom request has no price the buyer saw; the business sends
+# one («שליחת מחיר», a proposal with a total) and the buyer accepts it.
+# MEH-1943 shape: the copy lives in messages/*.json under error.api.<code>.
+CUSTOM_NEEDS_PRICE_DETAIL = api_error_detail(
+    "custom_request_needs_price", "לבקשה אישית שולחים מחיר, והלקוחה מאשרת אותו"
+)
+CUSTOM_PROPOSAL_TOTAL_DETAIL = api_error_detail(
+    "custom_request_proposal_total", "בבקשה אישית צריך לכתוב מחיר"
+)
 PROPOSAL_PASSED_DETAIL = "המועד שהוצע כבר עבר. צריך לפנות ישירות לבית העסק"
 FINAL_TOTAL_FIXED_DETAIL = (
     "בהזמנה במחיר קבוע הסכום כבר ידוע. כדי לשנות אותו צריך להציע שינוי"
@@ -163,7 +178,8 @@ def buyer_can_cancel(order: ProductOrder, cutoff: int, now: datetime) -> bool:
     if order.status in ("pending", "change_proposed"):
         return True
     if order.status == "confirmed":
-        return bool(now <= order.slot_start - timedelta(hours=cutoff))
+        # MEH-4012: a day order's cutoff runs from the agreed hour.
+        return bool(now <= agreed_start(order) - timedelta(hours=cutoff))
     return False
 
 
@@ -191,8 +207,13 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
     order = lock_order(db, order.id)
     # MEH-3263: an order confirmed after its slot could be reported as a
     # no-show at once, for a hand-over nobody was ever told to come to.
-    agreed_start = order.proposed_slot_start or order.slot_start
-    if order.status == "change_proposed" and utc_now() >= agreed_start:
+    # MEH-4012: a day order's proposal carries its hour (handover_start).
+    deadline = (
+        order.handover_start
+        if order.time_coordinated and order.handover_start is not None
+        else order.proposed_slot_start or order.slot_start
+    )
+    if order.status == "change_proposed" and utc_now() >= deadline:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=PROPOSAL_PASSED_DETAIL
         )
@@ -209,6 +230,12 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
+    if order.is_custom and not order.proposed_total_agorot:
+        # MEH-4390: never confirm a custom request without a price (a second
+        # wall behind business_propose_change).
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=CUSTOM_NEEDS_PRICE_DETAIL
+        )
     _move(db, order, "confirmed", actor, None)
     order.final_total_agorot = (
         order.proposed_total_agorot
@@ -231,7 +258,8 @@ def _check_confirmable(
     told to come). The final total is hers to set only where the buyer was
     shown an estimate, and only up to the figure shown; anything above it, or
     any change to a fixed price, needs the buyer's yes — propose-change."""
-    if utc_now() >= order.slot_start:
+    # MEH-4012: a day order can be agreed until its day's span ends.
+    if utc_now() >= answer_by(order):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=SLOT_PASSED_DETAIL
         )
@@ -250,8 +278,12 @@ def _check_confirmable(
         )
 
 
-def business_confirm(
-    db: Session, order_id: Any, actor: Actor, final_total_agorot: int | None
+def business_confirm(  # noqa: PLR0913 — MEH-4012 adds the agreed hour
+    db: Session,
+    order_id: Any,
+    actor: Actor,
+    final_total_agorot: int | None,
+    handover: tuple[time | None, time | None] = (None, None),
 ) -> ProductOrder:
     producer_id = (
         db.query(ProductOrder.producer_id).filter(ProductOrder.id == order_id).scalar()
@@ -259,14 +291,31 @@ def business_confirm(
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
     has_estimate = any(line.price_is_estimate for line in order.items)
+    if order.is_custom and order.status == "pending":
+        # MEH-4390: confirming would bind the buyer to a price she never saw
+        # (the estimate is 0). The price goes through a proposal she accepts.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=CUSTOM_NEEDS_PRICE_DETAIL
+        )
     if order.status == "pending":
         _check_confirmable(order, has_estimate, final_total_agorot)
+        # MEH-4012: a day order is confirmed with the hour agreed for it.
+        set_handover(order, *handover, _observant(db, order.producer_id))
     _move(db, order, "confirmed", actor, None)
     if final_total_agorot is None:
         final_total_agorot = int(order.estimated_total_agorot)
     order.final_total_agorot = final_total_agorot  # type: ignore[assignment]
     assign_pickup_code(db, order)
     return order
+
+
+def _observant(db: Session, producer_id: Any) -> bool:
+    found = (
+        db.query(ProducerOrderSettings.shabbat_observant)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+    return bool(found)
 
 
 def business_propose_change(  # noqa: PLR0913 — one argument per proposal field
@@ -276,6 +325,7 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
     slot_start: datetime | None,
     total_agorot: int | None,
     note: str,
+    handover: tuple[time | None, time | None] = (None, None),
 ) -> ProductOrder:
     producer_id = (
         db.query(ProductOrder.producer_id).filter(ProductOrder.id == order_id).scalar()
@@ -284,6 +334,13 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
     # the day's stock, and two moves onto one day must not both pass.
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
+    if order.is_custom and not total_agorot:
+        # MEH-4390: accepting a proposal without a total (or a total of 0)
+        # would confirm the request at 0 ₪ (buyer_accept_change).
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,
+        )
     now = utc_now()
     if slot_start is not None:
         producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
@@ -316,12 +373,25 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
         )
         order.proposed_slot_start = slot.start  # type: ignore[assignment]
         order.proposed_slot_end = slot.end  # type: ignore[assignment]
+    # MEH-4012: a buyer's yes confirms the order, so a day order's proposal
+    # carries the hour it is confirmed for, on the proposed day.
+    set_handover(
+        order,
+        *handover,
+        _observant(db, order.producer_id),
+        on_slot=order.proposed_slot_start or order.slot_start,  # type: ignore[arg-type]
+    )
     _move(db, order, "change_proposed", actor, note)
     order.proposed_total_agorot = total_agorot  # type: ignore[assignment]
     order.proposal_note = note  # type: ignore[assignment]
-    # MEH-3956: the buyer's answer is due before the slot she would agree to.
+    # MEH-3956: the buyer's answer is due before the slot she would agree to
+    # (MEH-4012: a day order's, before the hour it carries).
     # Legacy untyped model: read the column as a plain value.
-    agreed_slot: datetime = order.proposed_slot_start or order.slot_start  # type: ignore[assignment]
+    agreed_slot: datetime = (
+        order.handover_start  # type: ignore[assignment]
+        if order.time_coordinated
+        else order.proposed_slot_start or order.slot_start
+    )
     order.expires_at = answer_deadline(  # type: ignore[assignment]
         now, PROPOSAL_ANSWER_WINDOW.total_seconds() / 3600, agreed_slot
     )
@@ -337,6 +407,7 @@ def business_hand_over(
             status_code=status.HTTP_409_CONFLICT, detail=WRONG_PICKUP_CODE_DETAIL
         )
     _move(db, order, "handed", actor, None)
+    billing_ledger.record_product_order_handed(db, order)  # MEH-4320
     return order
 
 
@@ -344,7 +415,7 @@ def business_no_show(db: Session, order_id: Any, actor: Actor) -> ProductOrder:
     """Two of these close ordering to the buyer's phone for ninety days, so
     it can only be said once the slot has actually passed."""
     order = lock_order(db, order_id)
-    if utc_now() < order.slot_end:
+    if utc_now() < agreed_end(order):  # MEH-4012: the agreed hour, if any
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=TOO_EARLY_NO_SHOW_DETAIL
         )

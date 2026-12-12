@@ -9,7 +9,7 @@ Does NOT: Parse a third-party store (rows arrive ready; see
           a single draft as a side effect of anything else.
 Related:  services/product_import.py:import_drafts; models.Producer.products
           (the relationship hides drafts from every public reader).
-History:  MEH-2312 (creation).
+History:  MEH-2312 (creation); MEH-4415 (GET catalog-platform, ADR-044 phase 1).
 """
 
 import logging
@@ -23,12 +23,15 @@ from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.schemas.catalog import (
+    CatalogPlatformOut,
     ProductDraftApproveRequest,
     ProductDraftApproveResult,
     ProductDraftOut,
     ProductImportRequest,
     ProductImportResult,
 )
+from app.services.catalog_platform import detect_platform
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.services.product_import import import_drafts
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
@@ -55,6 +58,25 @@ def admin_import_products(
     return import_drafts(db, producer_id, body.rows)
 
 
+# MEH-4415: ADR-044 phase 1. Which import door fits this business, from its
+# website link alone; nothing is fetched.
+@router.get("/{producer_id}/catalog-platform", response_model=CatalogPlatformOut)
+def admin_catalog_platform(
+    producer_id: UUID,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> CatalogPlatformOut:
+    producer = _require_producer_row(db, producer_id)
+    website = str(producer.website) if producer.website else None
+    guess = detect_platform(website)
+    return CatalogPlatformOut(
+        website=website,
+        platform=guess.platform,
+        source_key=guess.source_key,
+        import_path=guess.import_path,
+    )
+
+
 @router.get("/{producer_id}/product-drafts", response_model=list[ProductDraftOut])
 def admin_list_product_drafts(
     producer_id: UUID,
@@ -64,7 +86,11 @@ def admin_list_product_drafts(
     _require_producer_row(db, producer_id)
     return (
         db.query(Product)
-        .filter(Product.producer_id == producer_id, Product.is_draft.is_(True))
+        .filter(
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(True),
+            not_owner_removed(),
+        )
         .order_by(Product.name.asc())
         .all()
     )
@@ -90,7 +116,9 @@ def admin_approve_product_drafts(
     """
     _require_producer_row(db, producer_id)
     q = db.query(Product).filter(
-        Product.producer_id == producer_id, Product.is_draft.is_(True)
+        Product.producer_id == producer_id,
+        Product.is_draft.is_(True),
+        not_owner_removed(),  # the owner deleted it; never republish
     )
     if body.product_ids is not None:
         q = q.filter(Product.id.in_(body.product_ids))
@@ -121,6 +149,7 @@ def admin_delete_product_draft(
             Product.id == product_id,
             Product.producer_id == producer_id,
             Product.is_draft.is_(True),
+            not_owner_removed(),  # ADR-044 §7: deleting it would let a sync re-create it
         )
         .first()
     )

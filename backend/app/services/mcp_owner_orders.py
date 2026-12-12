@@ -1,0 +1,570 @@
+"""
+Module:   mcp_owner_orders
+Purpose:  The order tools of the owner MCP server: an AI app the business
+          owner connected can list her orders, read one, and confirm, decline
+          or propose a change to one — the same moves as the dashboard's
+          «הזמנות», through the same service functions.
+Touches:  product_orders (read; the moves write through
+          services/product_order_actions.py, which also queues the customer's
+          message exactly as the dashboard does).
+Does NOT: check the token (routers/mcp_owner.py, before any tool runs), take a
+          business id (the business is the connection's), or show a
+          customer's phone number or street address: the owner reads those in
+          the dashboard, and an AI app needs neither to answer her.
+Related:  app/routers/product_order_business.py (the dashboard's routes, the
+          same moves) · services/mcp_owner_tools.py (registers these) ·
+          docs/MCP.md «The owner server».
+History:  owner MCP, orders chunk (04/12/2026, refs MEH-2109) — moved ahead of
+          chunks B–D so the owner side ships with the customer server.
+
+Every write is preview-and-confirm. The first call returns what would change
+and a confirm_token; only a second call with confirm=true, the same arguments
+and that token applies it. The token is an HMAC over the connection, the
+order, the move, its arguments and the order's last update, so it cannot be
+reused for another order or another move, and it dies as soon as the order
+changes or after CONFIRM_TTL.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime
+from typing import Any, Callable
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy.orm import Session, selectinload
+
+from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
+from app.models.product_orders import ProductOrder
+from app.schemas.product_order_buy import (
+    ORDER_NOTE_MAX,
+    ConfirmIn,
+    NoteIn,
+    ProposeChangeIn,
+)
+from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import mcp_confirm_token as confirm_token
+from app.services import product_order_actions as actions
+from app.services.mcp_directory import ToolInputError, site_url
+from app.services.order_access import OrderAccess, visible_orders
+from app.services.product_order_state import Actor
+from app.utils.money import shekels_text
+
+logger = logging.getLogger(__name__)
+
+OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
+ALL_STATUSES = (
+    *OPEN_STATUSES,
+    "handed",
+    "declined",
+    "cancelled",
+    "expired",
+    "no_show",
+)
+LIST_MAX = 50
+CONFIRM_TTL = confirm_token.CONFIRM_TTL
+_TOKEN_MAX = confirm_token.TOKEN_MAX
+_ORDERS_URL = "producer/dashboard/orders"
+
+
+def _orders_enabled() -> bool:
+    from app.routers.product_orders import product_orders_enabled
+
+    return product_orders_enabled()
+
+
+def _access(ctx: Any, scope: str) -> OrderAccess:
+    if not ctx.session.has_scope(scope):
+        raise ToolInputError(
+            f"This connection was not given '{scope}'. Ask the owner to connect again."
+        )
+    if not _orders_enabled():
+        raise ToolInputError("Ordering is not switched on for Mehamakor yet.")
+    session = ctx.session
+    return OrderAccess(session.producer.id, session.user, True)
+
+
+def _order_id(arguments: dict[str, Any]) -> UUID:
+    raw = arguments.get("order_id")
+    try:
+        return UUID(str(raw))
+    except ValueError:
+        raise ToolInputError("order_id must be an order id from list_orders") from None
+
+
+def _owned_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrder:
+    order = visible_orders(
+        db.query(ProductOrder).filter(ProductOrder.id == order_id), access
+    ).first()
+    if order is None:
+        raise ToolInputError(f"No order {order_id} at this business.")
+    return order  # type: ignore[no-any-return]
+
+
+def _shekels(agorot: Any) -> str | None:
+    if agorot is None:
+        return None
+    return f"{shekels_text(int(agorot))} ₪"
+
+
+def _iso_time(value: Any) -> str | None:
+    """The columns are naive UTC; say so with an offset, so an agent never
+    reads 14:00 UTC as 14:00 in Israel (08/12, mcp_output_docs)."""
+    if value is None:
+        return None
+    if getattr(value, "tzinfo", None) is None and hasattr(value, "hour"):
+        value = value.replace(tzinfo=UTC)
+    return str(value.isoformat())
+
+
+def _order_summary(order: ProductOrder) -> dict[str, Any]:
+    total = (
+        order.final_total_agorot
+        if order.final_total_agorot is not None
+        else order.estimated_total_agorot
+    )
+    return {
+        "id": str(order.id),
+        "status": order.status,
+        "fulfilment": order.fulfilment,
+        "slot_start": _iso_time(order.slot_start),
+        "slot_end": _iso_time(order.slot_end),
+        "customer_name": order.customer_name,
+        "total": _shekels(total),
+        "items": [f"{line.qty} × {line.name}" for line in order.items],
+    }
+
+
+def line_options(stored: Any) -> list[dict[str, Any]]:
+    """MEH-4572: the add-ons picked for one unit of a line, as the copy
+    stored with the order (a menu edit later does not change it)."""
+    return [
+        {"group": o.get("group"), "name": o.get("name"), "qty": int(o.get("qty") or 1)}
+        for o in (stored or [])
+        if isinstance(o, dict)
+    ]
+
+
+def _order_detail(order: ProductOrder) -> dict[str, Any]:
+    proposal = None
+    if order.status == "change_proposed":
+        proposal = {
+            "slot_start": _iso_time(order.proposed_slot_start),
+            "slot_end": _iso_time(order.proposed_slot_end),
+            "total": _shekels(order.proposed_total_agorot),
+            "note": order.proposal_note,
+        }
+    return {
+        **_order_summary(order),
+        "items": [
+            {
+                "name": line.name,
+                "variant": line.variant_name,
+                "options": line_options(line.options),
+                "qty": line.qty,
+                "unit_price": _shekels(line.unit_price_agorot),
+                "price_is_estimate": bool(line.price_is_estimate),
+                "note": line.note,
+            }
+            for line in order.items
+        ],
+        "estimated_total": _shekels(order.estimated_total_agorot),
+        "final_total": _shekels(order.final_total_agorot),
+        "delivery_fee": _shekels(order.delivery_fee_agorot),
+        "delivery_city": order.delivery_city,
+        "customer_note": order.note,
+        "owner_note": order.owner_note,
+        "proposal": proposal,
+        "created_at": _iso_time(order.created_at),
+        "expires_at": _iso_time(order.expires_at),
+        "dashboard_url": site_url(_ORDERS_URL),
+        "contact_details": "The customer's phone and address are in the dashboard.",
+    }
+
+
+# --- read tools -------------------------------------------------------------
+
+
+def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, {"status", "limit", "offset"})
+    access = _access(ctx, "business:read")
+    status = arguments.get("status")
+    limit = arguments.get("limit", 20)
+    if status is not None and status not in ALL_STATUSES:
+        raise ToolInputError(f"status must be one of {', '.join(ALL_STATUSES)}")
+    if (
+        not isinstance(limit, int)
+        or isinstance(limit, bool)
+        or not 1 <= limit <= LIST_MAX
+    ):
+        raise ToolInputError(f"limit must be a whole number from 1 to {LIST_MAX}")
+    offset = offset_of(arguments)
+    query = visible_orders(ctx.db.query(ProductOrder), access)
+    if status is None:
+        query = query.filter(ProductOrder.status.in_(OPEN_STATUSES))
+    else:
+        query = query.filter(ProductOrder.status == status)
+    total = query.count()
+    orders = (
+        query.options(selectinload(ProductOrder.items))
+        .order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return {
+        "orders": [_order_summary(order) for order in orders],
+        "total": total,
+        "shown": len(orders),
+        "next_offset": next_offset(offset, len(orders), total),
+        "dashboard_url": site_url(_ORDERS_URL),
+    }
+
+
+def get_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, {"order_id"})
+    access = _access(ctx, "business:read")
+    return _order_detail(_owned_order(ctx.db, access, _order_id(arguments)))
+
+
+# --- preview-and-confirm ----------------------------------------------------
+
+
+# MEH-2109: the purpose prefix keeps this MAC from matching any other HMAC
+# made with the same secret, the customer server's tokens included.
+_PURPOSE = b"mcp-owner-confirm:"
+
+
+def _move_subject(order: ProductOrder, move: str, args: dict[str, Any]) -> list[Any]:
+    return [str(order.id), move, args, str(order.status), _iso_time(order.updated_at)]
+
+
+def _token(ctx: Any, order: ProductOrder, move: str, args: dict[str, Any]) -> str:
+    return confirm_token.issue(
+        _PURPOSE, ctx.session.grant.id, _move_subject(order, move, args)
+    )
+
+
+def _token_ok(  # noqa: PLR0913 — the token binds every one of these
+    ctx: Any, order: ProductOrder, move: str, args: dict[str, Any], token: Any
+) -> bool:
+    return confirm_token.valid(
+        _PURPOSE, ctx.session.grant.id, _move_subject(order, move, args), token
+    )
+
+
+def _run(  # noqa: PLR0913 — a write tool's whole shape
+    ctx: Any,
+    arguments: dict[str, Any],
+    move: str,
+    args: dict[str, Any],
+    describe: str,
+    apply: Callable[[Session, Any, Actor], ProductOrder],
+) -> dict[str, Any]:
+    access = _access(ctx, "business:write")
+    db: Session = ctx.db
+    order = _owned_order(db, access, _order_id(arguments))
+    confirm = arguments.get("confirm", False)
+    if not isinstance(confirm, bool):
+        raise ToolInputError("confirm must be true or false")
+    if not confirm:
+        return {
+            "preview": True,
+            "applied": False,
+            "action": describe,
+            "will_apply": args,
+            "order": _order_detail(order),
+            "confirm_token": _token(ctx, order, move, args),
+            "next_step": (
+                "Show the owner this order and the action in her language. Only "
+                "if she says yes, call this tool again with the same arguments, "
+                "confirm=true and this confirm_token. The customer is told as "
+                "soon as it is applied."
+            ),
+        }
+    # MEH-2109: check the token against the order under the same locks the
+    # move takes (business, then order), so nothing can change it between the
+    # check and the move. Both locks are re-entrant inside this transaction.
+    actions.lock_business(db, order.producer_id)
+    order = actions.lock_order(db, order.id)
+    if not _token_ok(ctx, order, move, args, arguments.get("confirm_token")):
+        db.rollback()
+        raise ToolInputError(
+            "This confirmation does not match a current preview (the order "
+            "changed, the arguments differ, or it is older than 15 minutes). "
+            "Call again without confirm to get a new preview."
+        )
+    actor = Actor("business", access.user.id)  # type: ignore[arg-type]
+    try:
+        done = apply(db, order.id, actor)
+        db.commit()
+    except HTTPException as exc:
+        db.rollback()
+        raise ToolInputError(str(exc.detail)) from None
+    except Exception:
+        db.rollback()
+        logger.exception("owner MCP %s failed on order %s", move, order.id)
+        raise ToolInputError(
+            "The change could not be applied, and nothing was changed. Try "
+            "again, or make it in the dashboard."
+        ) from None
+    db.refresh(done)
+    return {
+        "preview": False,
+        "applied": True,
+        "action": describe,
+        "order": _order_detail(done),
+    }
+
+
+def _validated(model: Any, data: dict[str, Any]) -> Any:
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
+        raise ToolInputError(f"{field}: {first.get('msg')}") from None
+
+
+def _known(arguments: dict[str, Any], allowed: set[str]) -> None:
+    extra = set(arguments) - allowed
+    if extra:
+        raise ToolInputError(f"Unknown argument(s): {', '.join(sorted(extra))}")
+
+
+def _only(arguments: dict[str, Any], allowed: set[str]) -> None:
+    _known(arguments, allowed | {"order_id", "confirm", "confirm_token"})
+
+
+def _whole(arguments: dict[str, Any], name: str) -> Any:
+    """Agorot are whole numbers as sent: no "12", no true (pydantic's lax mode
+    would take both), so what is previewed is what she typed."""
+    value = arguments.get(name)
+    if value is not None and (not isinstance(value, int) or isinstance(value, bool)):
+        raise ToolInputError(f"{name} must be a whole number of agorot")
+    return value
+
+
+def _aware_slot(value: Any) -> Any:
+    """A slot without a UTC offset would be read as UTC, two or three hours
+    off Israel time, and sent to the customer that way."""
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except ValueError:
+        raise ToolInputError("slot_start must be an ISO time") from None
+    if parsed.tzinfo is None:
+        raise ToolInputError(
+            "slot_start needs a UTC offset, e.g. 2026-12-06T10:00:00+02:00"
+        )
+    return value
+
+
+def tool_confirm_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _only(arguments, {"final_total_agorot"})
+    body = _validated(
+        ConfirmIn, {"final_total_agorot": _whole(arguments, "final_total_agorot")}
+    )
+    return _run(
+        ctx,
+        arguments,
+        "confirm",
+        {"final_total_agorot": body.final_total_agorot},
+        "Confirm the order",
+        lambda db, oid, actor: actions.business_confirm(
+            db, oid, actor, body.final_total_agorot
+        ),
+    )
+
+
+def tool_decline_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _only(arguments, {"note"})
+    body = _validated(NoteIn, {"note": arguments.get("note")})
+    return _run(
+        ctx,
+        arguments,
+        "decline",
+        {"note": body.note},
+        "Decline the order",
+        lambda db, oid, actor: actions.business_simple_move(
+            db, oid, actor, "declined", body.note
+        ),
+    )
+
+
+def tool_propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _only(arguments, {"slot_start", "total_agorot", "note"})
+    body = _validated(
+        ProposeChangeIn,
+        {
+            "slot_start": _aware_slot(arguments.get("slot_start")),
+            "total_agorot": _whole(arguments, "total_agorot"),
+            "note": arguments.get("note"),
+        },
+    )
+    return _run(
+        ctx,
+        arguments,
+        "propose",
+        {
+            "slot_start": _iso_time(body.slot_start),
+            "total_agorot": body.total_agorot,
+            "note": body.note,
+        },
+        "Propose a change to the customer",
+        lambda db, oid, actor: actions.business_propose_change(
+            db, oid, actor, body.slot_start, body.total_agorot, body.note
+        ),
+    )
+
+
+# --- tool definitions -------------------------------------------------------
+
+_ORDER_ID = {
+    "type": "string",
+    "maxLength": 36,
+    "description": "The order's id, from list_orders.",
+}
+_CONFIRM = {
+    "confirm": {
+        "type": "boolean",
+        "description": "Leave out (or false) to preview. true applies, with confirm_token.",
+    },
+    "confirm_token": {
+        "type": "string",
+        "maxLength": _TOKEN_MAX,
+        "description": "The confirm_token the preview returned.",
+    },
+}
+_READ = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
+# A move tells the customer and cannot be taken back by the tool.
+_WRITE = {
+    "readOnlyHint": False,
+    "destructiveHint": True,
+    "openWorldHint": True,
+    "idempotentHint": False,
+}
+_NOTE = {
+    "type": "string",
+    "maxLength": ORDER_NOTE_MAX,
+}
+
+ORDER_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "list_orders",
+        "title": "My orders",
+        "description": (
+            "The orders sent to this business, soonest slot first. Without "
+            "status: the open ones (pending, change_proposed, confirmed, "
+            "ready). Pending orders wait for the owner's answer."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "enum": list(ALL_STATUSES)},
+                "limit": {"type": "integer", "minimum": 1, "maximum": LIST_MAX},
+                "offset": OFFSET_SCHEMA,
+            },
+            "additionalProperties": False,
+        },
+        "annotations": _READ,
+    },
+    {
+        "name": "get_order",
+        "title": "One order",
+        "description": "One order of this business: items, slot, totals and notes.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"order_id": _ORDER_ID},
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _READ,
+    },
+    {
+        "name": "confirm_order",
+        "title": "Confirm an order",
+        "description": (
+            "Confirm a pending order. Preview first (no confirm), show it to "
+            "the owner, then call again with confirm=true and the "
+            "confirm_token. When a line is an estimate (weighed goods), pass "
+            "final_total_agorot (1 ₪ = 100 agorot)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "order_id": _ORDER_ID,
+                "final_total_agorot": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_MIN_ORDER_AGOROT,
+                },
+                **_CONFIRM,
+            },
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+    {
+        "name": "decline_order",
+        "title": "Decline an order",
+        "description": (
+            "Decline an order, with an optional note to the customer. Preview "
+            "first, then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {"order_id": _ORDER_ID, "note": _NOTE, **_CONFIRM},
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+    {
+        "name": "propose_order_change",
+        "title": "Propose a change to an order",
+        "description": (
+            "Offer the customer another slot, another total, or both, with a "
+            "note that explains why (in Hebrew). The customer accepts or "
+            "declines on the site. Preview first, then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "order_id": _ORDER_ID,
+                "slot_start": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "ISO 8601 with a time zone offset.",
+                },
+                "total_agorot": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_MIN_ORDER_AGOROT,
+                },
+                "note": _NOTE,
+                **_CONFIRM,
+            },
+            "required": ["order_id", "note"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+]
+
+ORDER_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
+    "list_orders": list_orders,
+    "get_order": get_order,
+    "confirm_order": tool_confirm_order,
+    "decline_order": tool_decline_order,
+    "propose_order_change": tool_propose_order_change,
+}

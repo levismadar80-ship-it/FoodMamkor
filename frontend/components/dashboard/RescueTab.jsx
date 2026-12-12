@@ -13,6 +13,7 @@ import { MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLoca
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { bagDay, DAY_MS, israelTime, leftoverGroupUrl, RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; // MEH-3703
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -20,7 +21,9 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
+import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 
 
 /**
@@ -84,6 +87,9 @@ export default function RescueTab() {
   // empty selection into null on the wire; see allergens.py for why [] must
   // never persist.
   const [allergens, setAllergens] = useState([]);
+  const [item, setItem] = useState(EMPTY_ITEM); // MEH-4421: bag or one item
+  const isItem = item.kind === "item";
+  const tItem = useTranslations("rescue.dashboard.item");
   const [form, setForm] = useState(
     /** @type {{ qty_total: number | string, price: number | string, worth: number | string, from: string, to: string, cancelMin: number | string }} */ ({
       qty_total: 4,
@@ -110,6 +116,8 @@ export default function RescueTab() {
   // Answered (or failed) — until then the form waits, so an out-of-pilot
   // point never flashes a form it cannot submit (reviewer finding).
   const [pilotChecked, setPilotChecked] = useState(false);
+  // The pickup point the publish form sends to, when there are several.
+  const [pickedLocationId, setPickedLocationId] = useState("");
 
   // MEH-2703: today's bags with what was not collected. Reloaded with the
   // orders, so marking «לא הגיע» updates the leftover count at once.
@@ -336,9 +344,19 @@ export default function RescueTab() {
   // MEH-2921 (c): the point bags go out from — exact AND in a pilot town.
   // An exact point outside the pilot used to get the full form and a refusal
   // only after «לפרסם».
-  const publishLocation = locations.find(
+  // Several branches (04/12): every point a bag can go out from, and the one
+  // the business picked; the first (the primary) until it picks another.
+  const publishLocations = locations.filter(
     (l) => l.location_precision === "exact" && (pilotIds === null || pilotIds.includes(String(l.id))),
   );
+  const publishLocation =
+    publishLocations.find((l) => String(l.id) === pickedLocationId) ?? publishLocations[0];
+  // A bag row names its point only when the business has more than one.
+  const pointName = (/** @type {any} */ o) => {
+    if (locations.length < 2) return "";
+    const l = locations.find((x) => String(x.id) === String(o.producer_location_id));
+    return l ? l.label || l.address || "" : "";
+  };
 
   async function publish(dayOffset = 0) {
     clearNotice();
@@ -368,9 +386,11 @@ export default function RescueTab() {
         cancel_until: cancel,
         // Buyers see a worth only above the price (worthAgorot), so one at
         // or below it is not sent at all.
-        ...(Number(form.worth) > Number(form.price) ? { value_min_agorot: Math.round(Number(form.worth) * 100) } : {}),
+        ...(!isItem && Number(form.worth) > Number(form.price) ? { value_min_agorot: Math.round(Number(form.worth) * 100) } : {}),
+        ...itemPayload(item),
       });
-      setNotice("publish", t("published"), false);
+      setNotice("publish", isItem ? tItem("published") : t("published"), false);
+      setItem(EMPTY_ITEM);
       await load();
     } catch (err) {
       // MEH-2918: one email notice, not the 403 text beside it a second time.
@@ -584,9 +604,29 @@ export default function RescueTab() {
           {(emailUnverified || unverifiedHits > 0) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
           {/* MEH-2921 (e): the numbers below are a suggestion, not a setting. */}
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-publish-suggestion">{t("publish_suggestion")}</p>
+          {publishLocations.length > 1 && (
+            <label className="block font-body-sm text-sm">
+              {t("field.point")}
+              <Select
+                inline
+                size="xs"
+                value={String(publishLocation?.id ?? "")}
+                onChange={(e) => setPickedLocationId(e.target.value)}
+                data-testid="rescue-publish-point"
+                className="w-full mt-1"
+              >
+                {publishLocations.map((l) => (
+                  <option key={l.id} value={String(l.id)}>
+                    {[l.label, l.address].filter(Boolean).join(" · ") || l.city}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
+          <RescueItemFields value={item} onChange={setItem} />
           <div className="grid grid-cols-2 gap-3">
             <label className="font-body-sm text-sm">
-              {t("field.qty")}
+              {isItem ? tItem("qty") : t("field.qty")}
               <Input inline size="xs"
                 type="number"
                 min={1}
@@ -598,7 +638,7 @@ export default function RescueTab() {
               />
             </label>
             <label className="font-body-sm text-sm">
-              {t("field.price")}
+              {isItem ? tItem("price") : t("field.price")}
               <Input inline size="xs"
                 type="number"
                 min={0}
@@ -608,7 +648,7 @@ export default function RescueTab() {
                 className="w-full mt-1"
               />
             </label>
-            <div className="font-body-sm text-sm col-span-2">
+            {!isItem && <div className="font-body-sm text-sm col-span-2">
               <label>
                 {t("field.worth")}
                 <Input inline size="xs"
@@ -623,7 +663,7 @@ export default function RescueTab() {
                 />
               </label>
               <p id="rescue-publish-worth-help" className="text-xs text-fg-muted mt-1">{t("field.worth_help")}</p>
-            </div>
+            </div>}
             {/* MEH-3823: hour and minute selects, not <input type="time">,
                 which shows AM/PM on an iPhone set to English. min-w-0 keeps
                 the row inside its column on iOS (MEH-2730). */}
@@ -668,19 +708,21 @@ export default function RescueTab() {
           <Button
             type="button"
             onClick={() => publish(0)}
+            disabled={itemIncomplete(item)}
             data-testid="rescue-publish-today"
             variant="primary" className="w-full"
           >
-            {t("publish_today", { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price })}
+            {(isItem ? tItem : t)("publish_today", { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price })}
           </Button>
           <Button
             type="button"
             onClick={() => publish(1)}
+            disabled={itemIncomplete(item)}
             data-testid="rescue-publish-tomorrow"
             variant="outlined" className="w-full"
           >
             {/* MEH-2935: both buttons state the same two facts. */}
-            {t("publish_tomorrow", { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price })}
+            {(isItem ? tItem : t)("publish_tomorrow", { n: Number(form.qty_total) || 0, price: shekels(Number(form.price) * 100) ?? form.price })}
           </Button>
           {noticeAt(AT.publish)}
           {/* MEH-3703: the same bag every week, set once on its own page. */}
@@ -807,7 +849,9 @@ export default function RescueTab() {
                 className="border border-border rounded-md px-4 py-3 space-y-3 bg-surface-card"
               >
                 <p id={`rescue-offer-cancel-title-${o.id}`} className="font-body-sm text-base font-bold text-text">
-                  {t(bagDay(o.date, day) === "tomorrow" ? "cancel_offer_title_tomorrow" : "cancel_offer_title")}
+                  {o.item_name
+                    ? t(bagDay(o.date, day) === "tomorrow" ? "cancel_item_title_tomorrow" : "cancel_item_title")
+                    : t(bagDay(o.date, day) === "tomorrow" ? "cancel_offer_title_tomorrow" : "cancel_offer_title")}
                 </p>
                 <p className="font-body-sm text-sm text-text">
                   {open === 0
@@ -816,7 +860,7 @@ export default function RescueTab() {
                       ? t("cancel_offer_one")
                       : t("cancel_offer_many", { n: open })}
                 </p>
-                <div className="flex gap-2">
+                <ActionRow>
                   <Button
                     variant="danger"
                     size="sm"
@@ -835,7 +879,7 @@ export default function RescueTab() {
                   >
                     {t("cancel_offer_no")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             ) : (
               // MEH-3823: the link stood alone under «ההזמנות של מחר» and did
@@ -843,7 +887,12 @@ export default function RescueTab() {
               // window and how many bags it holds.
               <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap" data-testid="rescue-offer-cancel-row">
                 <span className="font-body-sm text-sm text-text" data-testid="rescue-offer-cancel-label">
-                  {t("cancel_offer_row", { window: pickupWindow(o), count: o.qty_total })}
+                  {/* MEH-4421: a single item is named, not counted in bags. */}
+                  {o.item_name
+                    ? t("cancel_offer_row_item", { name: o.item_name, window: pickupWindow(o) })
+                    : pointName(o)
+                    ? t("cancel_offer_row_at", { place: pointName(o), window: pickupWindow(o), count: o.qty_total })
+                    : t("cancel_offer_row", { window: pickupWindow(o), count: o.qty_total })}
                 </span>
                 <Button
                   variant="text"
@@ -852,11 +901,11 @@ export default function RescueTab() {
                     clearNotice();
                     setAskingOffer(o.id);
                   }}
-                  aria-label={t("cancel_offer_aria", { window: pickupWindow(o) })}
+                  aria-label={o.item_name ? t("cancel_item_aria", { name: o.item_name, window: pickupWindow(o) }) : t("cancel_offer_aria", { window: pickupWindow(o) })}
                   data-testid="rescue-offer-cancel"
                   className="underline"
                 >
-                  {t("cancel_offer")}
+                  {t(o.item_name ? "cancel_item" : "cancel_offer")}
                 </Button>
               </div>
             );

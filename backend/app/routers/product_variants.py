@@ -8,7 +8,7 @@ Does NOT: price an order — services/product_variants.py and
           they ride on every ProductOut (the editor and the business page).
 Related:  app/schemas/product_variants.py, app/limits.py (the cap),
           app/models/catalog.py::ProductVariant
-History:  MEH-3617 (creation)
+History:  MEH-3617 (creation); MEH-4242 (AI check on new variant names)
 
 A file of its own because producer_me.py does not grow (code-execution §16).
 """
@@ -16,16 +16,17 @@ A file of its own because producer_me.py does not grow (code-execution §16).
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
 from app.limits import enforce_cap
 from app.models.catalog import Product, ProductVariant
-from app.models.models import User
+from app.models.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.product_variants import ProductVariantsIn, ProductVariantsOut
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 router = APIRouter(tags=["product-variants"])
@@ -61,18 +62,55 @@ def _writable_product(db: Session, user: User, product_id: UUID) -> Product:
     return product
 
 
+def _check_new_names(
+    db: Session,
+    user: User,
+    product_id: UUID,
+    body: ProductVariantsIn,
+    background_tasks: BackgroundTasks,
+) -> None:
+    """MEH-4242: a new variant name is public text, so the owner's save goes
+    through the same AI check as the product's own name. Runs BEFORE the row
+    lock (a slow AI must not hold it); the ownership 404 still comes from
+    `_writable_product` right after. The admin's own edits are not checked —
+    she wrote them (approved_edit_moderation.check_item)."""
+    if user.role != "producer" or user.producer_id is None:
+        return
+    product = (
+        db.query(Product)
+        .filter(Product.id == product_id, Product.producer_id == user.producer_id)
+        .first()
+    )
+    if product is None:
+        return
+    producer = db.get(Producer, user.producer_id)
+    test_cause = bool(
+        producer is not None and (producer.is_test or getattr(user, "is_test", False))
+    )
+    approved_edit_moderation.check_list(
+        background_tasks,
+        producer,
+        [v.name for v in product.variants],
+        [v.name for v in body.variants],
+        "variants",
+        test_cause,
+    )
+
+
 @router.put("/products/{product_id}/variants", response_model=ProductVariantsOut)
 @limiter.limit("60/hour")
-def put_product_variants(
+def put_product_variants(  # noqa: PLR0913 — FastAPI-injected parameters
     request: Request,
     product_id: UUID,
     body: ProductVariantsIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
     """Replace the product's whole list. An id of an existing variant keeps
     that row (renamed, repriced, moved); any other row is deleted. Order lines
     that named a deleted variant keep their copied name (SET NULL)."""
+    _check_new_names(db, user, product_id, body, background_tasks)
     product = _writable_product(db, user, product_id)
     # MEH-3022: the per-product cap, a 409 in Hebrew. The schema's own
     # max_length is the looser bound on the request body.

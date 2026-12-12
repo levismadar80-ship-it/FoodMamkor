@@ -465,34 +465,32 @@ class TestCloudinaryHebrewErrors:
     """Upload error responses must be Hebrew (MEH-153)."""
 
     def test_freemium_limit_returns_hebrew(self, client, db):
-        """A free-plan producer growing the gallery past 3 gets a Hebrew 403."""
+        """A gallery past MAX_GALLERY_IMAGES gets a Hebrew error, on every plan.
 
-        user = make_user(db, role="producer", email="upload_limit@test.com")
-        producer = make_producer(db)
+        MEH-4229: the free-plan cap of 3 (MEH-3220) is gone; the one cap is
+        the schema's MAX_GALLERY_IMAGES, shared by the owner and the admin.
+        """
+        from app.limits import MAX_GALLERY_IMAGES
+
+        def url(i):
+            return f"https://res.cloudinary.com/demo/image/upload/v1/g{i}.jpg"
+
+        user = make_user(db, role="producer", email="upload_limit@example.com")
+        producer = make_producer(db, images=[url(i) for i in range(3)])
         user.producer_id = producer.id
         producer.plan = "free"
-        # images is ARRAY(Text) on Producer; set 3 URLs to hit the limit
-        producer.images = [
-            "https://res.cloudinary.com/test/img/0.jpg",
-            "https://res.cloudinary.com/test/img/1.jpg",
-            "https://res.cloudinary.com/test/img/2.jpg",
-        ]
         db.commit()
 
-        # MEH-3220: the cap is enforced on the gallery write, not the upload.
         resp = client.put(
             "/producers/me",
-            json={"images": [f"https://res.cloudinary.com/test/img/{i}.jpg" for i in range(4)]},
+            json={"images": [url(i) for i in range(MAX_GALLERY_IMAGES + 1)]},
             headers=auth_header(user),
         )
-        assert resp.status_code == 403
-        detail = resp.json()["detail"]
-        # MEH-1008: the cap copy dropped "חשבון החינם" (no tier framing while
-        # MEH-617 is undecided) — assert Hebrew via the stable cap phrase instead.
-        assert "עד 3 תמונות" in detail, f"Expected Hebrew cap message, got: {detail}"
-        assert "Free plan" not in detail, "English error leaked to user"
+        assert resp.status_code == 422, resp.text
+        assert f"עד {MAX_GALLERY_IMAGES} תמונות" in resp.text
+        assert "Free plan" not in resp.text, "English error leaked to user"
         # MEH-1008: no premium/upgrade promise in the cap error.
-        assert "פרמיום" not in detail and "שדרג" not in detail
+        assert "פרמיום" not in resp.text and "שדרג" not in resp.text
 
     def test_oversized_image_returns_hebrew(self, client, db):
         """Files over 5 MB return a Hebrew 400 error."""

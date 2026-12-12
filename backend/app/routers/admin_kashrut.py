@@ -5,8 +5,10 @@ from datetime import timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.models.models import KashrutBadgeRequest, Producer
@@ -21,18 +23,25 @@ from app.schemas.schemas import (
     KashrutRejectIn,
     KashrutRevokeIn,
 )
+from app.schemas.admin_review import (
+    KASHRUT_EXPIRY_MAX_DAYS,
+    KashrutCertReadIn,
+    KashrutCertReadOut,
+)
 from app.sentry import capture_background_exception
 from app.services.content_notifications import (
     notify_kashrut_approved,
     notify_kashrut_rejected,
 )
 from app.services.image_ownership import assert_own_new_images
+from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 from app.services.kashrut_grant import apply_badge
 from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV1
 from app.utils.pii import mask_phone
-from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.phone import whatsapp_destination
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
@@ -40,6 +49,9 @@ router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 # param — a caller-chosen window would let a mistyped value blast every
 # business on file, and the ticket scopes this to 30 days.
 EXPIRY_REMINDER_WINDOW_DAYS = 30
+# Notifications audit 10/12: a second press of the button within this many
+# days does not WhatsApp the same business again.
+REMINDER_RESEND_DAYS = 7
 
 
 @router.get("/kashrut", response_model=list[KashrutRequestOut])
@@ -63,6 +75,58 @@ def list_kashrut_requests(
         out.producer_name = r.producer.name if r.producer else None
         results.append(out)
     return results
+
+
+@router.post("/kashrut/read-cert", response_model=KashrutCertReadOut)
+@limiter.limit("20/minute")
+def read_kashrut_cert(
+    request: Request,
+    body: KashrutCertReadIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> KashrutCertReadOut:
+    """MEH-4238: what the AI reads on a certificate, for the approval dialog.
+
+    Advisory only: nothing is stored and no badge moves. 404 when the
+    business is gone, 422 when the image cannot be fetched (not Cloudinary,
+    not an image), 503 when the AI cannot read it (fail-open: the admin
+    types the date herself)."""
+    producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
+    if not producer:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail(
+                "kashrut_cert_business_missing", "לא מצאנו את בית העסק"
+            ),
+        )
+    business_name = str(producer.name or "")
+    # The fetch (15 s) and the read (45 s) need no database: give the pooled
+    # connection back before them.
+    db.close()
+    image = fetch_cert_image(body.cert_url)
+    if image is None:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "kashrut_cert_image_unreadable", "לא הצלחנו לפתוח את התמונה של התעודה"
+            ),
+        )
+    reading = read_certificate(image, business_name)
+    if reading is None:
+        raise HTTPException(
+            status_code=503,
+            detail=api_error_detail(
+                "kashrut_cert_reader_unavailable",
+                "הקריאה האוטומטית לא זמינה כרגע, אפשר להקליד את התאריך",
+            ),
+        )
+    today = israel_today()
+    expires_on = reading.get("expires_on")
+    expired = expires_on is not None and expires_on <= today
+    in_range = expires_on is not None and (
+        today < expires_on <= today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS)
+    )
+    return KashrutCertReadOut(**reading, expired=expired, expiry_in_range=in_range)
 
 
 @router.post("/kashrut/{request_id}/approve", response_model=None)
@@ -276,15 +340,8 @@ def revoke_kashrut_badge(
     return {"detail": "התג בוטל"}
 
 
-def _normalize_il_phone(phone: str) -> str:
-    """Strip hyphens/whitespace; prepend +972 if local 0… format.
-    # REUSES: backend/app/services/auth_notifications.py:39 — same
-    # normalization every other producer-facing template send uses.
-    """
-    phone = phone.replace("-", "").strip()
-    if not phone.startswith("+"):
-        phone = "+972" + phone.lstrip("0")
-    return phone
+# MEH-4449: one helper for every WhatsApp send (utils/phone.py).
+_normalize_il_phone = whatsapp_destination
 
 
 @router.post("/kashrut/expiry-reminders", response_model=KashrutExpiryReminderOut)
@@ -326,6 +383,11 @@ def kashrut_expiry_reminders(
             # row in the report — a dropped send would otherwise read as
             # "template may not be approved" and inflate failed_count.
             Producer.is_test.is_(False),
+            or_(
+                Producer.kashrut_reminder_sent_at.is_(None),
+                Producer.kashrut_reminder_sent_at
+                < now - timedelta(days=REMINDER_RESEND_DAYS),
+            ),
         )
         .order_by(Producer.kashrut_expires_at.asc())
         .all()
@@ -374,6 +436,12 @@ def kashrut_expiry_reminders(
         row.sent = ok
         if ok:
             sent_count += 1
+            try:
+                producer.kashrut_reminder_sent_at = now  # type: ignore[assignment]
+                db.commit()
+            except Exception as exc:  # noqa: BLE001 — the WhatsApp went; the batch goes on
+                db.rollback()
+                capture_background_exception(exc, task="kashrut_reminder_stamp")
         else:
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the

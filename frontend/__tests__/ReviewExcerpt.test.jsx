@@ -73,4 +73,29 @@ describe("ReviewExcerpt (MEH-1048 chunk 2)", () => {
     expect(text.endsWith("…")).toBe(true);
     expect(text.length).toBeLessThanOrEqual(121); // 120 chars + ellipsis
   });
+
+  // MEH-3950 · MEH-4143: the business page sends the quote with the page.
+  it("draws the server's quote in the first render and reads nothing", async () => {
+    render(<ReviewExcerpt producerId="p1" reviewsCount={3} initialExcerpt="נשלח עם הדף" />);
+    // No findBy: the quote must be there on the first render, not after a read.
+    expect(screen.getByTestId("review-excerpt")).toHaveTextContent("נשלח עם הדף");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
+  it("draws nothing and reads nothing when the server said there is no quote", async () => {
+    render(<ReviewExcerpt producerId="p1" reviewsCount={3} initialExcerpt={null} />);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("review-excerpt")).not.toBeInTheDocument();
+  });
+
+  it("follows a quote the caller read again (the bag page after a cancel)", () => {
+    const view = render(<ReviewExcerpt producerId="p1" initialExcerpt="ישן" href="/b#reviews" />);
+    expect(screen.getByTestId("review-excerpt-text").textContent).toBe("ישן");
+    view.rerender(<ReviewExcerpt producerId="p1" initialExcerpt="חדש" href="/b#reviews" />);
+    expect(screen.getByTestId("review-excerpt-text").textContent).toBe("חדש");
+    view.rerender(<ReviewExcerpt producerId="p1" initialExcerpt={null} href="/b#reviews" />);
+    expect(screen.queryByTestId("review-excerpt")).not.toBeInTheDocument();
+  });
 });

@@ -16,6 +16,10 @@ import { formatEventDate } from "@/lib/format-date";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
+import StatusPage from "@/components/StatusPage";
+import { LinkBreak, WarningCircle } from "@phosphor-icons/react";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -23,7 +27,9 @@ const BTN =
 export default function CancelRegistrationClient({ token }) {
   const t = useTranslations("registration.cancel");
   const tDetail = useTranslations("experiences.detail"); // MEH-4020
+  const tErr = useTranslations("error");
   const locale = useLocale();
+  const [attempt, setAttempt] = useState(0);
   const [info, setInfo] = useState(null);
   const [state, setState] = useState("loading"); // loading | ready | missing | cancelling | error
   const [failed, setFailed] = useState(false);
@@ -46,7 +52,7 @@ export default function CancelRegistrationClient({ token }) {
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   const cancel = async () => {
     setFailed(false);
@@ -65,18 +71,43 @@ export default function CancelRegistrationClient({ token }) {
 
   const itemHref = info ? `/${info.kind === "event" ? "events" : "experiences"}/${info.item_id}` : null;
 
+  // A dead link reads like every other link page (claim, unsubscribe,
+  // draft preview): icon, one line, a way on. It used to be a bare sentence
+  // at the top of an empty page (design pass 3, 10/12).
+  if (state === "missing" || state === "error") {
+    const missing = state === "missing";
+    return (
+      <StatusPage
+        testid="registration-cancel"
+        icon={missing ? LinkBreak : WarningCircle}
+        title={
+          <span role="alert" data-testid="registration-cancel-missing">
+            {missing ? t("not_found") : t("generic")}
+          </span>
+        }
+        primary={
+          missing
+            ? { href: "/", label: t("home") }
+            : {
+                label: tErr("retry"),
+                testid: "registration-cancel-retry",
+                onClick: () => {
+                  setState("loading");
+                  setAttempt((n) => n + 1);
+                },
+              }
+        }
+      />
+    );
+  }
+
   return (
     // The layout already renders <main id="main-content"> (layout.js) — one landmark.
     <section className="max-w-md mx-auto px-4 py-12" data-testid="registration-cancel">
       {state === "loading" && <SkeletonBlock as="div" className="h-6 w-48 rounded" aria-busy="true" />}
-      {(state === "missing" || state === "error") && (
-        <p role="alert" className="text-text" data-testid="registration-cancel-missing">
-          {state === "missing" ? t("not_found") : t("generic")}
-        </p>
-      )}
       {info && (state === "ready" || state === "cancelling") && (
         <div className="space-y-5">
-          <h1 className="font-headline-lg text-2xl font-bold text-text">{t("title", { title: info.title })}</h1>
+          <PageTitle kind="tool">{t("title", { title: info.title })}</PageTitle>
           <p className="text-fg-muted numeric" data-testid="registration-cancel-when">
             {info.status === "interested" || leftInterest
               ? tDetail("by_arrangement")
@@ -99,7 +130,7 @@ export default function CancelRegistrationClient({ token }) {
                   {t("generic")}
                 </InlineMessage>
               )}
-              <button
+              <Pressable
                 type="button"
                 onClick={cancel}
                 disabled={state === "cancelling"}
@@ -113,7 +144,7 @@ export default function CancelRegistrationClient({ token }) {
                     : info.status === "interested"
                       ? t("confirm_interest")
                       : t("confirm")}
-              </button>
+              </Pressable>
             </>
           )}
           <BackLink href={itemHref} label={info.kind === "event" ? t("back_event") : t("back_experience")} />

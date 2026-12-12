@@ -16,11 +16,15 @@ const MESSAGES = {
   "holidays.sukkot.name": "סוכות",
   "holidays.sukkot.tagline": "פירות העונה",
   "holidays.sukkot.cta": "הצגת פירות",
+  "home.seasonal.heading": "עכשיו בעונה",
+  "stories.items.oil_press.eyebrow": "סיפור לחנוכה",
+  "stories.items.oil_press.title": "השמן של השנה כבר בבקבוקים",
 };
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => {
     const t = (key, vars) => {
-      const msg = MESSAGES[`${ns}.${key}`] ?? `${ns}.${key}`;
+      const full = ns ? `${ns}.${key}` : key;
+      const msg = MESSAGES[full] ?? full;
       return vars ? msg.replace("{name}", vars.name) : msg;
     };
     t.has = (key) => `${ns}.${key}` in MESSAGES;
@@ -59,7 +63,13 @@ vi.mock("@/lib/api", () => ({ default: { get: (...a) => apiGet(...a) } }));
 const getActiveHoliday = vi.fn();
 vi.mock("@/lib/holidays", () => ({ getActiveHoliday: (...a) => getActiveHoliday(...a) }));
 
-import HomeHolidayShelf, { HOLIDAY_SHELF_MAX } from "@/app/[locale]/home/HomeHolidayShelf";
+// MEH-3080 (11/12): the shelf is now the ONE seasonal section; it also picks
+// the holiday's story (through useActiveHoliday, which reads /holiday-mode
+// and the layout's clock). No story holiday unless a test sets one.
+const storyHoliday = vi.hoisted(() => vi.fn(() => null));
+vi.mock("@/lib/use-active-holiday", () => ({ default: () => storyHoliday() }));
+
+import HomeHolidayShelf, { HOLIDAY_SHELF_MAX, withoutShown } from "@/app/[locale]/home/HomeHolidayShelf";
 
 const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" }, categorySlug: "fruit" };
 const FORCED = { sukkot: SUKKOT };
@@ -78,7 +88,7 @@ const NAMES_IT = producer(50, { name: "סנדרה", description: "טחינה ו�
 const WORDS_APART = producer(51, { name: "מאפייה", description: "בלי סוכר, שמן ושמרים. אפשר להוסיף זיתים" });
 
 /** @param {{ rows?: any, text?: any[], fail?: boolean, holiday?: any, mode?: any, categories?: any }} opts */
-async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }) } = {}) {
+async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mode = Promise.resolve({ data: { enabled: false } }), categories = Promise.resolve({ data: CATEGORIES }), props = {} } = {}) {
   getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : holiday));
   apiGet.mockImplementation((url, opts) => {
     if (url === "/holiday-mode") return mode;
@@ -95,7 +105,7 @@ async function mount({ rows = [], text = [], fail = false, holiday = CHANUKA, mo
     return Promise.resolve({ data: [] });
   });
   await act(async () => {
-    render(<HomeHolidayShelf />);
+    render(<HomeHolidayShelf {...props} />);
   });
   await settle();
 }
@@ -114,6 +124,8 @@ beforeEach(() => {
   cleanup();
   apiGet.mockReset();
   getActiveHoliday.mockReset();
+  storyHoliday.mockReset();
+  storyHoliday.mockReturnValue(null);
 });
 
 describe("HomeHolidayShelf (MEH-3993)", () => {
@@ -125,7 +137,8 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(screen.getByText("כתית מעולה, ישר מבית הבד.")).toBeTruthy();
     expect(shelf().querySelectorAll("li")).toHaveLength(3);
     const all = screen.getByRole("link", { name: /לכל השמנים/ });
-    expect(all.getAttribute("href")).toBe("/producers?category=19");
+    // MEH-4285: rows from the category → the holiday's own page.
+    expect(all.getAttribute("href")).toBe("/producers/holiday/hanukkah");
   });
 
   it("MEH-4088: the link to all results loads /producers on intent, not on sight", async () => {
@@ -135,13 +148,13 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(all.getAttribute("data-prefetch")).toBe("false");
     expect(routerPrefetch).not.toHaveBeenCalled();
     fireEvent.touchStart(all);
-    expect(routerPrefetch).toHaveBeenCalledWith("/producers?category=19");
+    expect(routerPrefetch).toHaveBeenCalledWith("/producers/holiday/hanukkah");
   });
 
-  it("asks for the holiday's category (by its id here) with a limit of 5; a full category needs no free text; shows at most 5", async () => {
+  it("asks for the holiday's category (by its id here), 20 rows to choose from; a full category needs no free text; shows at most 5", async () => {
     await mount({ rows: many(7), text: [NAMES_IT] });
     expect(producersCalls()).toHaveLength(1);
-    expect(producersCalls()[0][1]).toEqual({ params: { category: 19, limit: HOLIDAY_SHELF_MAX } });
+    expect(producersCalls()[0][1]).toEqual({ params: { category: 19, limit: 20 } });
     expect(HOLIDAY_SHELF_MAX).toBe(5);
     expect(shelf().querySelectorAll("li")).toHaveLength(5);
   });
@@ -151,6 +164,8 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(textCalls()[0][1]).toEqual({ params: { q: "שמן זית", limit: 20 } });
     expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
     expect(screen.queryByText("מאפייה")).toBeNull();
+    // MEH-4285: only 2 from the category — the holiday page would be thin
+    // (noindex), so the link keeps the category list.
     expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers?category=19");
   });
 
@@ -225,6 +240,34 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(producersCalls()[0][1]).toEqual({ params: { q: "כשר לפסח", limit: HOLIDAY_SHELF_MAX } });
     expect(apiGet.mock.calls.filter(([url]) => url === "/categories")).toHaveLength(0);
     expect(shelf().querySelector("a[href]").getAttribute("href")).toBe(`/producers?q=${encodeURIComponent("כשר לפסח")}`);
+  });
+
+  it("MEH-3080: a business with the category only as a side line (vegetables first) yields to the category's own", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const greengrocer = producer(60, { name: "ירקן", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [greengrocer, oil(1), oil(2), oil(3)] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "בית בד 3"]);
+  });
+
+  it("MEH-3080: a side-line business still fills the shelf up to its minimum of 3", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const greengrocer = producer(60, { name: "ירקן", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [greengrocer, oil(1), oil(2)] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "ירקן"]);
+  });
+
+  it("MEH-3080: a free-text match that names the phrase comes before a side-line business", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const greengrocer = producer(60, { name: "ירקן", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [greengrocer, oil(1), oil(2)], text: [NAMES_IT] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
+  });
+
+  it("MEH-3080: a side-line business whose own description names the phrase leads (read before parsing)", async () => {
+    const oil = (i) => producer(i, { categories: [{ id: 19, name: "שמנים", slug: "oil" }] });
+    const farm = producer(61, { name: "משק", description: "ירקות, פירות ושמן זית מהמסיק", categories: [{ id: 1, name: "ירקות", slug: "vegetables" }, { id: 19, name: "שמנים", slug: "oil" }] });
+    await mount({ rows: [farm, oil(1), oil(2), oil(3)] });
+    expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["משק", "בית בד 1", "בית בד 2", "בית בד 3"]);
   });
 
   it("1 business → renders nothing", async () => {
@@ -327,5 +370,157 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
     await mount({ rows: many(3), holiday: null });
     expect(observers).toHaveLength(0);
     expect(producersCalls()).toHaveLength(0);
+  });
+});
+
+// 05/12 (MEH-4110 pattern) — the shelf's rows come with the page. Without them the shelf drew
+// a 1px sentinel, read its rows when it neared the viewport, and then pushed
+// «מה קורה» off a phone screen (CLS 0.57, flows/65 load guard, 05/12).
+describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
+  const SEED = { key: "sukkot", asOf: "2026-10-05T09:00:00.000Z", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
+
+  it("a seed puts the shelf in the server HTML, before any effect runs", async () => {
+    const { renderToString } = await import("react-dom/server");
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
+    const html = renderToString(<HomeHolidayShelf seed={SEED} />);
+    expect(html).toContain('data-testid="home-holiday-shelf"');
+    expect(html.match(/data-testid="card"/g)).toHaveLength(3);
+    // Control: the same render with no seed has no rows yet (it holds the
+    // holiday's heading and reads them in the browser).
+    const bare = renderToString(<HomeHolidayShelf />);
+    expect(bare).not.toContain('data-testid="home-holiday-shelf"');
+  });
+
+  it("a seed of an upcoming holiday keeps its eyebrow «לקראת …» in the server HTML", async () => {
+    const { renderToString } = await import("react-dom/server");
+    // A key alone resolves like an admin override, which is never upcoming.
+    getActiveHoliday.mockImplementation((key) => (key === "chanuka" ? { ...CHANUKA, upcoming: false } : CHANUKA));
+    const html = renderToString(<HomeHolidayShelf seed={{ key: "chanuka", upcoming: true, asOf: "2026-12-01T09:00:00.000Z", rows: many(3), href: "/producers?category=19", categoryCount: 3 }} />);
+    expect(html).toContain("לקראת חנוכה");
+  });
+
+  it("a seeded shelf does not read its rows again in the browser", async () => {
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
+    apiGet.mockImplementation((url) =>
+      url === "/holiday-mode" ? Promise.resolve({ data: { enabled: false } }) : Promise.resolve({ data: [] }),
+    );
+    await act(async () => {
+      render(<HomeHolidayShelf seed={SEED} />);
+    });
+    await settle();
+    expect(shelf()).not.toBeNull();
+    expect(shelf().querySelectorAll("li")).toHaveLength(3);
+    expect(producersCalls()).toHaveLength(0);
+  });
+});
+
+describe("withoutShown — the shelf skips what the grid already shows (MEH-3080)", () => {
+  const r = (id) => ({ id });
+  it("drops businesses the grid shows while 3 or more remain", () => {
+    expect(withoutShown([r(1), r(2), r(3), r(4), r(5)], [2, "5"]).map((p) => p.id)).toEqual([1, 3, 4]);
+  });
+  it("keeps just enough shown ones, after the fresh ones, to reach 3", () => {
+    expect(withoutShown([r(1), r(2), r(3), r(4)], [1, 2, 3]).map((p) => p.id)).toEqual([4, 1, 2]);
+  });
+  it("nothing shown → the rows as they were", () => {
+    expect(withoutShown([r(1), r(2)], [])).toEqual([r(1), r(2)]);
+  });
+});
+
+// MEH-3080 (11/12): the holiday story, the holiday shelf and «עכשיו בעונה»
+// were three sections at the end of the page. They are one now: one heading,
+// the story as a short line, the shelf rows, then the season's items.
+describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
+  const STORY = {
+    slug: "oil-press",
+    namespace: "stories.items.oil_press",
+    producerSlug: "beit-bad",
+    holidayKey: "chanuka",
+    coverImage: "https://res.cloudinary.com/demo/image/upload/oil.jpg",
+    published: true,
+    structure: [],
+  };
+  const season = (n) => Array.from({ length: n }, (_, i) => producer(80 + i, { name: `עונה ${i}` }));
+  const section = () => screen.queryByTestId("home-season");
+
+  it("holiday shelf + story + season items: one section, one h2, in that order", async () => {
+    storyHoliday.mockReturnValue({ key: "chanuka" });
+    await mount({ rows: many(3), props: { inSeason: season(3), stories: [STORY] } });
+    expect(screen.getAllByTestId("home-season")).toHaveLength(1);
+    const h2s = section().querySelectorAll("h2");
+    expect(h2s).toHaveLength(1);
+    expect(h2s[0].textContent).toBe("שמן זית מהמסיק של השנה");
+    const story = screen.getByTestId("home-holiday-story");
+    const rows = screen.getByTestId("home-holiday-shelf");
+    const items = screen.getByTestId("home-seasonal-now");
+    for (const el of [story, rows, items]) expect(section().contains(el)).toBe(true);
+    expect(story.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(rows.compareDocumentPosition(items) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The story is one line with a link, not a card with a cover.
+    expect(story.querySelector("a").getAttribute("href")).toBe("/stories/oil-press");
+    expect(story.textContent).toContain("השמן של השנה כבר בבקבוקים");
+    expect(story.querySelector("img")).toBeNull();
+    // The season's items sit under the holiday's h2 with an h3 of their own.
+    expect(items.querySelector("h3").textContent).toBe("עכשיו בעונה");
+  });
+
+  it("no holiday: the season items alone, under the h2 «עכשיו בעונה»", async () => {
+    await mount({ holiday: null, props: { inSeason: season(3) } });
+    expect(section().querySelector("h2").textContent).toBe("עכשיו בעונה");
+    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+    expect(shelf()).toBeNull();
+    expect(screen.getByTestId("home-seasonal-now").querySelector("h3")).toBeNull();
+  });
+
+  it("a story for the holiday but too few shelf businesses: the holiday heading and the story line", async () => {
+    storyHoliday.mockReturnValue({ key: "chanuka" });
+    await mount({ rows: many(1), props: { stories: [STORY] } });
+    expect(section().querySelector("h2").textContent).toBe("שמן זית מהמסיק של השנה");
+    expect(screen.getByTestId("home-holiday-story")).toBeTruthy();
+    expect(shelf()).toBeNull();
+  });
+
+  it("a story only for another holiday, or only a draft: no story line", async () => {
+    storyHoliday.mockReturnValue({ key: "chanuka" });
+    await mount({ rows: many(3), props: { stories: [{ ...STORY, holidayKey: "sukkot" }, { ...STORY, slug: "d", published: false }] } });
+    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+    expect(shelf()).not.toBeNull();
+  });
+
+  // Review of PR #6408: the heading follows the shelf's holiday, the story the
+  // layout's; when the two disagree the story line is left out.
+  it("a story for another holiday than the shelf's heading: no story line under it", async () => {
+    storyHoliday.mockReturnValue({ key: "sukkot" });
+    await mount({ rows: many(3), props: { stories: [{ ...STORY, holidayKey: "sukkot" }] } });
+    expect(section().querySelector("h2").textContent, "control: the shelf's holiday heads").toBe("שמן זית מהמסיק של השנה");
+    expect(shelf()).not.toBeNull();
+    expect(screen.queryByTestId("home-holiday-story")).toBeNull();
+  });
+
+  // Review of PR #6408: with no server seed the heading started as «עכשיו
+  // בעונה» and turned into the holiday's when the rows came, adding an h3.
+  it("no seed: the holiday's heading is in the first HTML and stays when the rows arrive", async () => {
+    const { renderToString } = await import("react-dom/server");
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : CHANUKA));
+    const html = renderToString(<HomeHolidayShelf inSeason={season(3)} />);
+    expect(html).toContain("שמן זית מהמסיק של השנה");
+    expect(html).toContain("כתית מעולה, ישר מבית הבד.");
+    expect(html).not.toContain(">עכשיו בעונה</h2>");
+    await mount({ rows: many(3), props: { inSeason: season(3) } });
+    expect(section().querySelector("h2").textContent).toBe("שמן זית מהמסיק של השנה");
+    expect(shelf()).not.toBeNull();
+  });
+
+  it("no seed and the holiday's rows come back short: the section falls back to «עכשיו בעונה»", async () => {
+    await mount({ rows: many(1), props: { inSeason: season(3) } });
+    expect(section().querySelector("h2").textContent).toBe("עכשיו בעונה");
+    expect(shelf()).toBeNull();
+  });
+
+  it("no holiday, no story and fewer than 3 season items: nothing at all", async () => {
+    await mount({ holiday: null, props: { inSeason: season(2) } });
+    expect(section()).toBeNull();
+    expect(screen.queryByTestId("home-seasonal-now")).toBeNull();
+    expect(screen.queryByTestId("home-holiday-shelf-sentinel")).toBeNull();
   });
 });

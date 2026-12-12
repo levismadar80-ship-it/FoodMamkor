@@ -40,7 +40,8 @@ vi.mock("@/lib/auth-context", () => ({
 }));
 
 const captureMessage = vi.fn();
-vi.mock("@sentry/nextjs", () => ({ captureMessage: (...a) => captureMessage(...a) }));
+// MEH-4277: app code reports through the lazy wrapper, not the SDK.
+vi.mock("@/lib/sentry-capture", () => ({ captureMessage: (...a) => captureMessage(...a) }));
 
 const toastSuccess = vi.fn();
 vi.mock("@/lib/toast", () => ({
@@ -111,6 +112,19 @@ const actionIds = (card) =>
     // MEH-3592: the card also carries the settings disclosure; only state moves count here.
     .filter((id) => id?.startsWith("group-buy-action-"));
 
+// MEH-4467: on a funded card «ביטול הקבוצה» sits in the ⋮ next to «סימון
+// שנמסר». The moves of a card = its buttons, then its menu items as menu:<key>.
+const menuOf = (card) => within(card).queryByRole("button", { name: /dashboard\.producer\.questions\.menu_aria/ });
+const moves = (card) => {
+  const ids = actionIds(card);
+  const trigger = menuOf(card);
+  if (!trigger) return ids;
+  fireEvent.click(trigger);
+  const items = screen.getAllByRole("menuitem").map((m) => `menu:${m.textContent.replace(`${A}.`, "")}`);
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  return [...ids, ...items];
+};
+
 beforeEach(() => {
   get.mockClear();
   patch.mockReset();
@@ -135,7 +149,7 @@ describe("which buttons each card shows", () => {
   it("funded: deliver and cancel", async () => {
     await renderWith([groupBuy({ status: "funded", commits_count: 6 })]);
     const [card] = screen.getAllByTestId("manage-group-buy-card");
-    expect(actionIds(card)).toEqual(["group-buy-action-deliver", "group-buy-action-cancel"]);
+    expect(moves(card)).toEqual(["group-buy-action-deliver", "menu:cancel"]);
   });
 
   it.each(["cancelled", "fulfilled"])("%s: no action row at all", async (status) => {
@@ -158,9 +172,9 @@ describe("which buttons each card shows", () => {
       groupBuy({ id: "d", deadline: PAST }),
     ]);
     const cards = screen.getAllByTestId("manage-group-buy-card");
-    expect(cards.map(actionIds)).toEqual([
+    expect(cards.map(moves)).toEqual([
       ["group-buy-action-cancel"],
-      ["group-buy-action-deliver", "group-buy-action-cancel"],
+      ["group-buy-action-deliver", "menu:cancel"],
       [],
       ["group-buy-action-close"],
     ]);
@@ -185,10 +199,22 @@ describe("the confirm dialog", () => {
 
   it("cancel on a funded group adds how many joined", async () => {
     await renderWith([groupBuy({ status: "funded", commits_count: 6 })]);
-    fireEvent.click(screen.getByTestId("group-buy-action-cancel"));
+    fireEvent.click(menuOf(screen.getByTestId("manage-group-buy-card")));
+    fireEvent.click(screen.getByRole("menuitem", { name: `${A}.cancel` }));
     expect(screen.getByTestId("group-buy-cancel-funded-note")).toHaveTextContent(
       `${A}.cancel_funded_note:{"count":6}`,
     );
+  });
+
+  it("cancel from a funded card's ⋮: «חזרה» puts focus back on that ⋮, not the top of the page", async () => {
+    await renderWith([groupBuy({ status: "funded", commits_count: 6 })]);
+    const trigger = menuOf(screen.getByTestId("manage-group-buy-card"));
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: `${A}.cancel` }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(`${A}.cancel_title`);
+    fireEvent.click(screen.getByText(`${A}.back`));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("close and deliver show their own wording", async () => {

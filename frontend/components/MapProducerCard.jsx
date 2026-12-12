@@ -8,15 +8,15 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
-import { CaretRight } from "@phosphor-icons/react";
+import { CaretRight, ShoppingBag } from "@phosphor-icons/react";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { styleForProducer } from "@/lib/category-registry";
 import { useUserLocation } from "@/lib/user-location";
-import { haversineKm, formatDistance } from "@/lib/distance";
+import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import {
   fulfillmentTags,
   FULFILLMENT_WASH_GREEN,
@@ -92,25 +92,26 @@ export default function MapProducerCard({ producer, active, onClick }) {
   // the threshold the row still reserves its height so every card is equal-height.
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const showRating = hasCardRating(p);
+  // MEH-3080: 1–2 reviews → the count alone, as on the list card (ProducerCard).
+  const reviewCountOnly = cardReviewCountOnly(p);
 
   // MEH-826: client-side distance — haversine(user GPS, producer lat/lng). GPS is
   // read from sessionStorage (useUserLocation); shows only for GPS users (null
   // otherwise). Mirrors ProducerCard.jsx.
   const userLoc = useUserLocation();
-  // MEH-1243 (🔒 §3): Hebrew unit, digits-first, no "ממך" suffix — rendered
-  // inside the <bdi dir="ltr"> below. e.g. "1.2 ק״מ". (MEH-1307 dropped the
+  // MEH-1243 (🔒 §3): digits-first, no "ממך" suffix — rendered inside the
+  // <bdi dir="ltr"> below, e.g. «כ-3 ק״מ». The unit follows the locale like
+  // every other card (MEH-1301, producers.distance_approx, MEH-3158). (MEH-1307 dropped the
   // "ממך" tail everywhere, so no per-call suffix flag is needed anymore.)
   // MEH-1938 chunk 3: distance to the CLOSEST point via producerPoints()
   // instead of Producer.lat/lng directly (mirrors ProducerCard.jsx). No
   // fallback to the columns since chunk 5a — no usable row, no distance.
   const points = producerPoints(p);
-  const distanceLabel =
+  const distanceKm =
     userLoc && points.length > 0
-      ? formatDistance(
-          Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))),
-          { unit: "he" },
-        )
+      ? approxKm(Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))))
       : null;
+  const distanceLabel = distanceKm != null ? tRoot("producers.distance_approx", { n: distanceKm }) : null;
 
   // MEH-1243 (Direction B): body tap SELECTS an unselected card (pin-sync,
   // MEH-1010 — two-way, via onClick) and NAVIGATES a card that is already
@@ -127,6 +128,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the chevron <Link> is the keyboard path to the page, and pin-sync select stays pointer-only, like hover
     <article
       onClick={handleRootClick}
       data-testid="map-card"
@@ -202,12 +204,21 @@ export default function MapProducerCard({ producer, active, onClick }) {
           )}
         </p>
 
-        {/* Rating row — reserves its height ALWAYS; renders content only at ≥3
-            reviews (uniform-height guarantee, 🔒 §5). MEH-1296: below the meta line. */}
+        {/* Rating row — reserves its height ALWAYS; the rating at ≥3 reviews,
+            the bare count at 1–2 (MEH-3080), nothing at 0 (uniform-height
+            guarantee, 🔒 §5). MEH-1296: below the meta line. */}
         <div className="h-[18px] flex items-center" data-testid="map-rating-row">
           {showRating && (
             // 🔒 §7: ★ X.X (N), whole block dir="ltr" — the shared RatingCompact (MEH-3071).
             <RatingCompact avg={p.avg_rating} count={p.reviews_count} size="xs" data-testid="map-rating" />
+          )}
+          {/* MEH-3080: one or two reviews → how many, no star, no average, in
+              the row's own height and the rating's text size (matches the
+              list card). */}
+          {reviewCountOnly > 0 && (
+            <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="map-review-count">
+              {tRoot("producer.detail.header.review_count", { count: reviewCountOnly })}
+            </span>
           )}
         </div>
 
@@ -228,6 +239,8 @@ export default function MapProducerCard({ producer, active, onClick }) {
               byArrangement: !!p.by_arrangement && p.has_physical_location !== false,
               // MEH-3977: sold only through other stores.
               partnerStores: Array.isArray(p.partner_stores) && p.partner_stores.length > 0,
+              // MEH-4222: «משלוח לכל הארץ», same as the list card.
+              nationwide: !!p.delivery_nationwide,
             },
             t,
           ).map((tag) => (
@@ -249,6 +262,19 @@ export default function MapProducerCard({ producer, active, onClick }) {
               {tag.label}
             </span>
           ))}
+          {/* MEH-4222: «הזמנה במהמקור», the filter's own words, in the green
+              wash and bold (Sapir 3/12: «אני רוצה שיזמינו באתר»). Not against
+              ADR-042: every business can switch it on for free and it moves
+              no ranking. */}
+          {p.takes_site_orders && (
+            <span
+              data-testid="map-site-orders"
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-4 whitespace-nowrap font-semibold ${FULFILLMENT_WASH_GREEN}`}
+            >
+              <ShoppingBag size={FULFILLMENT_ICON_PX} weight="regular" aria-hidden="true" className="shrink-0" />
+              {tRoot("filter_axes.site_orders.label")}
+            </span>
+          )}
         </div>
       </div>
 

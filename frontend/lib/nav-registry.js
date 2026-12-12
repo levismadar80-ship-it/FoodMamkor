@@ -31,12 +31,10 @@
  * That is not tidiness — fusing would change rendered output, which is the
  * one thing this ticket forbids:
  *
- *   1. The home item uses `nav.explore` in the Header (Header.jsx:180) and
- *      `nav.discover` in the BottomNav (BottomNav.jsx:143). In he.json both
- *      render "גלו", so the split is INVISIBLE in Hebrew — but en.json has
- *      "Explore" vs "Discover", so picking one key would change what /en
- *      renders on one of the two surfaces. Header.jsx:171-173 records the
- *      split as deliberate (MEH-732, ADR-014).
+ *   1. The home item used `nav.explore` in the Header and `nav.discover` in
+ *      the BottomNav (MEH-732, ADR-014): the same word in Hebrew, different
+ *      words in /en. Since MEH-3080 the desktop header has no page links, so
+ *      only the BottomNav key is left; the split is history, not a rule.
  *   2. `favorites` and `settings` were auth-gated in the desktop dropdown
  *      (they live inside UserMenu, which only mounts for a logged-in user)
  *      but UNGATED in the mobile sheet. MEH-2982 gated the sheet too, so both
@@ -55,7 +53,7 @@
 
 /** The four nav surfaces, and which component owns each. */
 export const NAV_SURFACES = Object.freeze({
-  /** Desktop pill's main link row — Header.jsx:385-396. */
+  /** Desktop header. Since MEH-3080 (11/12) it carries no page links: logo, search, account. */
   header: "components/Header.jsx",
   /** Desktop avatar dropdown — Header.jsx:569-586 (mounts only when signed in). */
   headerMenu: "components/Header.jsx",
@@ -133,28 +131,32 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/",
     surfaces: {
-      header: { labelKey: "nav.explore", audience: "all" },
       bottomNav: { labelKey: "nav.discover", audience: "all" },
     },
+    only: "mobile",
     note:
-      "Two different label keys on purpose (MEH-732 / ADR-014). Identical in " +
-      "he.json ('גלו'), different in en.json ('Explore' / 'Discover').",
+      "Mobile only as a nav item since MEH-3080 (Sapir 11/12): the desktop " +
+      "header dropped its link row, and the logo is the way home there. It had " +
+      "a second key, nav.explore, on the header (MEH-732 / ADR-014).",
   },
   {
     id: "map",
     kind: "link",
     href: "/map",
     surfaces: {
-      header: { labelKey: "nav.map", audience: "all" },
       bottomNav: { labelKey: "nav.map", audience: "all" },
     },
+    only: "mobile",
+    note:
+      "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
   {
     id: "about",
     kind: "link",
     href: "/about",
+    only: "mobile",
+    note: "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer.",
     surfaces: {
-      header: { labelKey: "nav.about", audience: "all" },
       // MEH-2965: on the pill «אודות» shares its slot with the hub entry
       // below and gives it up while that gate is open. The Header shows both.
       // `yieldsTo: <gate>` on a surface = "absent from this surface while
@@ -169,9 +171,6 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/events",
     surfaces: {
-      // MEH-3125: «אירועים» on desktop too (Sapir 14/11), not «מה קורה» —
-      // with «הזדמנויות» beside it, this link names events + experiences only.
-      header: { labelKey: "nav.events", audience: "all" },
       // MEH-2965: «אירועים», not «מה קורה» — as a lone tab label the latter
       // reads as a greeting (Sapir 12/11). An existing string; it names the
       // hub's first tab, and the other three types are in the same tab row.
@@ -198,8 +197,11 @@ export const NAV_ITEMS = Object.freeze([
      * gate; `listing-supply` now means "events or experiences have supply".
      */
     dataGate: "listing-supply",
+    only: "mobile",
     note:
-      "Both platforms since MEH-2965. On the pill it takes the third slot from " +
+      "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
+      "its link row; on desktop the hub is reached from the Footer. " +
+      "Both platforms MEH-2965 to MEH-3080. On the pill it takes the third slot from " +
       "the about item (which declares `yieldsTo` on its bottomNav surface) while the " +
       "gate is open, so the pill stays at four tabs. The Footer still links " +
       "/experiences separately and is untouched.",
@@ -213,12 +215,13 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/group-buys",
     surfaces: {
-      header: { labelKey: "nav.opportunities", audience: "all" },
       bottomNav: { labelKey: "nav.opportunities", audience: "all" },
     },
     dataGate: "opportunity-supply",
+    only: "mobile",
     note:
-      "Both platforms. On the pill it is a fifth tab (Apple/Material cap), " +
+      "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
+      "its link row; on desktop these pages are reached from the Footer. On the pill it is a fifth tab (Apple/Material cap), " +
       "present only while a group buy is open or rescue bags are on today; the " +
       "about item does not yield to it, only to whatsOn.",
   },
@@ -230,7 +233,7 @@ export const NAV_ITEMS = Object.freeze([
       // and a mobile-only circle (Header.jsx:458-464). One item, one surface:
       // the Header owns search at both widths, and no mobile shell duplicates
       // it. The two mounts differ only in wrapper classes, which stay local.
-      header: { labelKey: "nav.search_label", audience: "all", mounts: 2 },
+      header: { labelKey: "home.search.sr_label", audience: "all", mounts: 2 },
     },
     only: "desktop",
     note:
@@ -242,12 +245,17 @@ export const NAV_ITEMS = Object.freeze([
     id: "language",
     kind: "control",
     surfaces: {
-      header: { labelKey: null, audience: "all", variant: "default" },
+      // MEH-4315 (Sapir 04/12): on desktop the switch is a row of the avatar
+      // menu, like the phone sheet's row — it left the header pill. A
+      // signed-out desktop visitor switches from the footer link.
+      headerMenu: { labelKey: null, audience: "auth", variant: "bare" },
       accountSheet: { labelKey: null, audience: "all", variant: "bare" },
     },
     note:
       "The MEH-1698 incident: removed from the Header in b7919b39 (21/06) and " +
       "missing for five weeks, leaving /en a one-way door on desktop. " +
+      "MEH-4315 moved it from the pill into the desktop account menu; the " +
+      "signed-out desktop switch is the footer link. " +
       "LanguageToggle supplies its own aria-label, so there is no labelKey here.",
   },
   {
@@ -307,8 +315,11 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/my-orders",
     surfaces: {
-      headerMenu: { labelKey: "my_orders.title", audience: "auth" },
-      accountSheet: { labelKey: "my_orders.title", audience: "auth" },
+      // MEH-3691 (04/12): an account with a business reads «הקניות שלי», so
+      // the row is not taken for the business's incoming orders (Etsy's
+      // «Purchases» beside the shop's «Orders»). labelKeyFor picks it.
+      headerMenu: { labelKey: "my_orders.title", businessLabelKey: "my_orders.title_business", audience: "auth" },
+      accountSheet: { labelKey: "my_orders.title", businessLabelKey: "my_orders.title_business", audience: "auth" },
     },
     /** MEH-3698: only for someone with an order, a group buy or a bag (lib/use-my-orders-nav-gate.js). */
     dataGate: "orders-on",
@@ -464,4 +475,16 @@ export function itemsForSurface(surface, state = {}) {
   return NAV_ITEMS.filter((item) => item.surfaces[surface])
     .filter((item) => matches(item.surfaces[surface].audience))
     .map((item) => ({ item, surface: item.surfaces[surface] }));
+}
+
+/**
+ * MEH-3691 (04/12): the label a surface shows this person. An account that
+ * owns a business gets `businessLabelKey` where the item has one.
+ *
+ * @param {{ labelKey: string, businessLabelKey?: string }} surface
+ * @param {{ producer_id?: string|null } | null | undefined} user
+ * @returns {string}
+ */
+export function labelKeyFor(surface, user) {
+  return user?.producer_id && surface.businessLabelKey ? surface.businessLabelKey : surface.labelKey;
 }

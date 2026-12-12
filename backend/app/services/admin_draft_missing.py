@@ -20,8 +20,11 @@ from typing import Any
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models.models import Event, User
-from app.services.submission_gate import submission_missing_items
+from app.models.models import Event, Experience, User
+from app.services.submission_gate import (
+    live_experience_filter,
+    submission_missing_items,
+)
 from app.utils.clock import israel_today
 
 
@@ -68,6 +71,18 @@ def attach_draft_missing(db: Session, producers: Sequence[Any]) -> None:
             .filter(User.producer_id.in_(business_ids), User.email_verified.is_(True))
             .all()
         }
+    # MEH-4423: workshops count as the offering when there is no product —
+    # also one query for the whole list.
+    workshops: dict[Any, int] = {}
+    if business_ids:
+        workshops = {
+            pid: int(n)
+            for pid, n in db.query(User.producer_id, func.count(Experience.id))
+            .join(Experience, Experience.host_user_id == User.id)
+            .filter(User.producer_id.in_(business_ids), *live_experience_filter())
+            .group_by(User.producer_id)
+            .all()
+        }
     for p in claimed:
         if p.id in organizer_ids:
             p.draft_missing = submission_missing_items(
@@ -75,5 +90,7 @@ def attach_draft_missing(db: Session, producers: Sequence[Any]) -> None:
             )
         else:
             p.draft_missing = submission_missing_items(
-                p, email_verified=p.id in verified
+                p,
+                email_verified=p.id in verified,
+                experiences=workshops.get(p.id, 0),
             )

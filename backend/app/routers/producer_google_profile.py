@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
+from app.market import MARKET  # MEH-4443
 from app.models import Producer, User
 from app.rate_limit import limiter
 from app.schemas.google_profile import (
@@ -53,7 +54,7 @@ TAKEN = (
     "הפרופיל הזה בגוגל כבר מחובר לבית עסק אחר במהמקור. אם הוא שלכם, כתבו לנו ונבדוק."
 )
 # The main site, always counted as «ours» for the website row.
-_SITE_HOSTS = ("mehamakor.co.il",)
+_SITE_HOSTS = (MARKET.site_domain,)
 
 
 def _my_producer(user: User, db: Session) -> Producer:

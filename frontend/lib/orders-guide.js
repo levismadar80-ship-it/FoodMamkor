@@ -9,13 +9,20 @@
  * History:  MEH-3981 (creation, 2026-11-27).
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 export const ORDERS_GUIDE_PATH = "/join/orders";
 
 export const ORDERS_GUIDE_NUMBERS = Object.freeze({
   // backend/app/services/product_order_outbox.py REMIND_BUSINESS_AFTER_HOURS
-  remindHours: 4,
+  remindHours: SHARED.order_remind_business_after_hours,
   // backend/app/services/product_order_outbox.py ANSWER_HOURS
-  answerHours: 24,
+  answerHours: SHARED.order_answer_hours,
   // backend/app/limits.py MAX_STAFF
-  maxStaff: 5,
+  maxStaff: SHARED.max_staff,
+  // MEH-4320 — product_order_outbox.py DAY_BEFORE_MIN_NOTICE (in hours)
+  dayBeforeHours: SHARED.order_day_before_min_notice_hours,
+  // MEH-4320 — product_order_create.py NO_SHOW_LIMIT / NO_SHOW_WINDOW
+  noShowLimit: SHARED.order_no_show_limit,
+  noShowDays: SHARED.order_no_show_window_days,
 });

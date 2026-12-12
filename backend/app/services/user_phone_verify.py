@@ -18,15 +18,15 @@ Does NOT: send alerts (routers/alerts.py fire_alerts reads `can_get_whatsapp`).
 from __future__ import annotations
 
 import logging
-import secrets
-import string
 from dataclasses import dataclass
 from typing import cast
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444: the calling code is the market's
 from app.models import InboundMessage, User, UserPhoneOtpToken
+from app.services import one_time_secret
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
@@ -114,7 +114,7 @@ def prepare_send(
     if is_opted_out(db, canonical):
         return SendDecision("opted_out")
 
-    code = fixed_code or "".join(secrets.choice(string.digits) for _ in range(6))
+    code = one_time_secret.new_otp_code(fixed_code)
     # One live code per user: earlier unused ones die.
     db.query(UserPhoneOtpToken).filter(
         UserPhoneOtpToken.user_id == user.id,
@@ -124,7 +124,8 @@ def prepare_send(
         UserPhoneOtpToken(
             user_id=user.id,
             phone=canonical,
-            code=code,
+            # Only the HMAC is stored; the code goes out on WhatsApp.
+            code_hash=one_time_secret.code_hash(canonical, code),
             expires_at=utc_now() + CODE_TTL,
         )
     )
@@ -162,7 +163,11 @@ def confirm(db: Session, user: User, code: str) -> bool:
     )
     if token is None:
         return False
-    if not secrets.compare_digest(str(token.code), code):
+    if not one_time_secret.code_matches(
+        token.code_hash,  # type: ignore[arg-type]
+        canonical,
+        code,
+    ):
         token.attempts = int(token.attempts or 0) + 1  # type: ignore[assignment]
         if token.attempts >= MAX_ATTEMPTS:
             token.used = True  # type: ignore[assignment]
@@ -187,6 +192,26 @@ def confirm(db: Session, user: User, code: str) -> bool:
     return True
 
 
+def keep_order_proved_phone(user: User, proved: str) -> None:
+    """A signed-in buyer proved `proved` (canonical) with an order's WhatsApp
+    code: the same proof `confirm` takes. Her account keeps it, verified, so
+    the next order sheet fills it in and asks no code (Wolt, Shop Pay).
+
+    Only an empty account phone, or the same number not yet verified, is
+    filled; another number on her account is hers to change in her profile.
+    WhatsApp alert consent is NOT set: an order is not a yes to alerts.
+    Caller commits (it is mid-order)."""
+    if user.phone:
+        if canonical_il_msisdn(str(user.phone)) != proved or is_verified(user):
+            return
+    else:
+        # The local form the profile field shows (972501234567 → 0501234567).
+        cc = MARKET.phone_country_code
+        local = "0" + proved[len(cc) :] if proved.startswith(cc) else proved
+        user.phone = local  # type: ignore[assignment]
+    user.phone_verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+
+
 def on_phone_changed(db: Session, user: User) -> None:
     """A new phone is unverified, and codes sent to the old one die.
 
@@ -205,6 +230,7 @@ __all__ = [
     "can_get_whatsapp",
     "confirm",
     "is_verified",
+    "keep_order_proved_phone",
     "on_phone_changed",
     "prepare_send",
 ]

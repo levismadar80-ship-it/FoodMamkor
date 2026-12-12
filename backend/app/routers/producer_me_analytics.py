@@ -27,10 +27,15 @@ from app.models import (
 )
 import logging
 from app.services.analytics import israel_day_of, unique_views_count
+from app.services.search_terms import search_terms_summary  # MEH-4613
+from app.services.agent_gaps import agent_gaps  # MEH-4616
 from app.services.producer_insights import (
+    agent_appearances,
+    group_buy_joins,
     metric_windows,
     new_followers_since,
     previous_windows,
+    traffic_sources,
 )
 
 log = logging.getLogger(__name__)
@@ -58,6 +63,17 @@ def producer_analytics(
     Returns:
       - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}
       - share_visits (MEH-3331): visits through a link the owner shared, same shape
+      - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days
+      - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique
+        views by where they came from (producer_insights.SOURCE_KEYS order)
+      - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,
+        assistants: [{name, shown, opened}]}} how often AI assistants showed
+        the business in their search results and opened its card
+      - search_terms (MEH-4613): {this_month, last_month: [{term, shown,
+        clicked, contacted} | {term, rare: true}]} what site searches showed
+        the business, and how many of those went on to open and contact it
+      - agent_gaps (MEH-4616): [key] questions an AI assistant gets about the
+        business that its card leaves empty (agent_gaps.GAP_KEYS order)
       - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
         headline metrics — the same length immediately before each window
       - follower_count + new_followers_this_week
@@ -296,7 +312,13 @@ def producer_analytics(
         "whatsapp_clicks": whatsapp_clicks,
         "contact_clicks": contact_clicks,
         "share_visits": share_visits,
+        # Joins to this business's group buys, last 30 days.
+        "group_buy_joins_30d": group_buy_joins(db, pid),
         "previous_windows": previous,  # MEH-4036
+        "traffic_sources": traffic_sources(db, pid),  # MEH-4609
+        "agent_appearances": agent_appearances(db, pid),  # MEH-4610
+        "search_terms": search_terms_summary(db, pid),  # MEH-4613
+        "agent_gaps": agent_gaps(db, pid),  # MEH-4616
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),

@@ -11,11 +11,45 @@ import BusinessLogo from "./BusinessLogo";
 import FavoriteButton from "./FavoriteButton";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import ShareButton from "./ShareButton";
+import VideoChip from "./VideoChip"; // MEH-339
 import Lightbox from "./Lightbox";
 import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
+import { optimizeCloudinary } from "@/lib/cloudinary";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
+
+/**
+ * The phone carousel's mounted slides: the current one FIRST (so the first
+ * <img> in the carousel is always the visible, priority one — what a reader,
+ * a crawler or `locator("img").first()` takes as the hero), then its two
+ * neighbours (wrapping), deduplicated for 1–2 photos. Load jumps 04/12.
+ * @param {number} current @param {number} count @returns {number[]}
+ */
+export function carouselSlides(current, count) {
+  if (count <= 0) return [];
+  const next = (current + 1) % count;
+  const prev = (current - 1 + count) % count;
+  return [...new Set([current, next, prev])];
+}
+
+/**
+ * A small copy (320px, our R2 copy when one exists) painted behind the
+ * hero while the full photo loads, so the slot shows the photo softly at
+ * once instead of an empty sand box (LQIP — the placeholder pattern of
+ * next/image `placeholder="blur"` and Cloudinary's «image loading
+ * reloaded»). Load jumps 04/12.
+ * @param {string | undefined} src @returns {Record<string, string> | undefined}
+ */
+function previewBackground(src) {
+  const small = optimizeCloudinary(src, { width: 320 });
+  // Not one of our uploads (no smaller copy to ask for) → no preview: the
+  // original itself would be the "small" file.
+  if (!small || typeof small !== "string" || small === src) return undefined;
+  return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
+}
 
 // The hero corner overlay is mobile-only; the desktop hero stays clean because
 // both controls live in the header's quiet-actions row there.
@@ -30,7 +64,7 @@ import { getVerifiedPopoverBody } from "./BadgeRow";
 // to match this component's existing prop style (producerId / producerName /
 // verified are all scalars). Absent → getVerifiedPopoverBody falls back to the
 // generic dateless sentence, which is still true, just less specific.
-export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null }) {
+export default function ImageGallery({ images = [], producerId = null, producerName = "", logoUrl = null, verified = false, verificationDocType = null, verifiedAt = null, shareUrl = "", onFavorited, updatesButton = null, video = null }) {
   const isPreview = usePreviewMode(); // MEH-2916
   const t = useTranslations("gallery");
   // MEH-3395: alt names the business («סנדרה…, תמונה 1») so search, AI answers
@@ -157,9 +191,9 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
             <BusinessLogo url={logoUrl} size={64} />
-            <h1 className="font-headline-lg text-5xl md:text-6xl font-black text-text leading-tight [overflow-wrap:anywhere]">
+            <PageTitle kind="hero" className="[overflow-wrap:anywhere]">
               {producerName}
-            </h1>
+            </PageTitle>
             {/* MEH-1358: the masthead seal opens the SAME verification popover
                 as the header seal (BadgeRow hero branch) — imageless verified
                 producers previously had a static span and no way to open the
@@ -183,7 +217,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 contentClassName="w-64 flex flex-col gap-1.5"
                 sheetContentClassName="flex flex-col gap-2"
                 trigger={
-                  <button
+                  <Pressable
                     type="button"
                     aria-label={tBadge("aria_verified_plain")}
                     data-testid="masthead-verified"
@@ -200,7 +234,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                       <SealCheck size={16} aria-hidden="true" />
                       {tBadge("verified_label")}
                     </span>
-                  </button>
+                  </Pressable>
                 }
               >
                 <span className="flex items-center gap-1.5 font-bold text-sm text-text">
@@ -227,6 +261,8 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 </LocaleLink>
               </Popover>
             )}
+            {/* MEH-339: no photo → the chip sits beside the name. */}
+            <VideoChip video={video} producerName={producerName} />
           </div>
         </div>
         {/* MEH-1693: imageless masthead — same two-circle hero cluster as the
@@ -292,7 +328,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         data-testid="gallery-grid"
       >
         {/* Hero cell — inline-start; spans both rows when a stacked pair exists */}
-        <button
+        <Pressable
           type="button"
           onClick={(e) => openLightbox(0, e.currentTarget)}
           aria-label={t("open_aria", { current: 1 })}
@@ -315,13 +351,13 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             className="object-cover"
             sizes="(min-width: 1024px) 40vw, 45vw"
           />
-        </button>
+        </Pressable>
         {/* Secondary cells — images[1] (+ images[2] when 3+). */}
         {images.slice(1, 3).map((src, i) => {
           const idx = i + 1;
           const isPillCell = images.length >= 3 && idx === 2;
           return (
-            <button
+            <Pressable
               key={idx}
               type="button"
               onClick={(e) => openLightbox(idx, e.currentTarget)}
@@ -349,7 +385,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                   {t("view_all", { n: images.length })}
                 </span>
               )}
-            </button>
+            </Pressable>
           );
         })}
       </div>
@@ -358,27 +394,43 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
       // screen edge; a single image on md+ stands 380px instead of a strip.
       className={`relative h-[min(78vw,340px)] md:h-[380px] md:rounded-xl overflow-hidden bg-background-alt${single ? "" : " md:hidden"}`}
+      style={previewBackground(images[current])}
       data-testid="gallery-carousel"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <button
+      <Pressable
         ref={imageButtonRef}
         type="button"
         onClick={(e) => openLightbox(current, e.currentTarget)}
         aria-label={t("open_aria", { current: current + 1 })}
         className="absolute inset-0 w-full h-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        <ImageWithFallback
-          src={images[current]}
-          alt={imageAlt(current + 1)}
-          fill
-          priority={current === 0}
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 60vw"
-        />
-      </button>
+        {/* Load jumps (04/12): one <Image> whose src changed on every swipe
+            showed the sand box for 1–2 s per photo on a phone. Now the current
+            slide AND its neighbours are mounted, each keyed by its index, so
+            the next photo is already fetched before the swipe and a photo
+            seen once never reloads — the carousel pattern of Swiper /
+            Fancybox «preload prev/next». The neighbours keep next/image's
+            native lazy loading on purpose: on a phone they sit in the
+            viewport (opacity-0), so the browser fetches them at once; on
+            desktop this carousel is display:none and a lazy image there is
+            never fetched — no wasted download next to the grid. Only the
+            current slide is visible; the rest are aria-hidden. */}
+        {carouselSlides(current, images.length).map((i) => (
+          <ImageWithFallback
+            key={i}
+            src={images[i]}
+            alt={imageAlt(i + 1)}
+            aria-hidden={i === current ? undefined : true}
+            fill
+            priority={i === 0}
+            className={`object-cover${i === current ? "" : " opacity-0"}`}
+            sizes="(max-width: 768px) 100vw, 60vw"
+          />
+        ))}
+      </Pressable>
       {images.length > 1 && (
         <>
           {/* MEH-1047 chunk 2: counter chip (1/N) — opposite the actions
@@ -441,6 +493,14 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         )}
       </div>
     )}
+    {/* MEH-339: «סרטון» on the cover. Phone: bottom-end (logo bottom-start,
+        circles top-end). md+: top-start of the hero, the one free corner
+        there («כל התמונות» is bottom-end, the counter is phone-only). */}
+    <VideoChip
+      video={video}
+      producerName={producerName}
+      className="absolute bottom-4 end-4 md:bottom-auto md:end-auto md:top-5 md:start-5 z-20"
+    />
     {/* MEH-3611: the logo sits on the cover's bottom-start corner, a white
         ring around it (Wolt / Uber Eats / Too Good To Go store pages). That
         corner is free on both layouts: the photo counter is top-start, the

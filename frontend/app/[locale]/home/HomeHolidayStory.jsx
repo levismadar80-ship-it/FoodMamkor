@@ -1,82 +1,46 @@
 // @ts-check
 /**
  * Module:   HomeHolidayStory
- * Purpose:  The home page's story card (MEH-3994): while a holiday is up and a
- *           published story is tied to it, one editorial card — cover, eyebrow,
- *           serif heading, one-line preview, «לסיפור המלא» — linking to
- *           /stories/<slug>. No story for the holiday → nothing renders.
- * Touches:  GET /holiday-mode (through useActiveHoliday).
+ * Purpose:  The holiday's story on the home page, as ONE line inside the
+ *           seasonal section (MEH-3080, 11/12): the story's eyebrow and its
+ *           title, linking to /stories/<slug>. No story → nothing renders.
+ * Touches:  nothing. The section (HomeHolidayShelf.jsx) picks the story for
+ *           the holiday (lib/stories.js storyForHoliday, through
+ *           lib/use-active-holiday.js, so the server draws it too: MEH-4300).
  * Does NOT: list stories (there is no index page yet) or read the business —
  *           the story page does that.
- * Related:  lib/stories.js (storyForHoliday), lib/use-active-holiday.js,
- *           home/HomeCategoryGrid.jsx:65 (the eyebrow + rule pattern).
- * History:  MEH-3994 (creation).
+ * History:  MEH-3994 (a card of its own: cover, heading, preview, about 450px
+ *           tall on a phone) · MEH-4300 (drawn by the server too) · MEH-3080
+ *           (11/12: one line in the one seasonal section; the cover and the
+ *           preview stay on the story page).
  */
 "use client";
 
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { ArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeft, BookOpenText } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
-import SectionHeading from "@/components/ui/SectionHeading";
-import useActiveHoliday from "@/lib/use-active-holiday";
-import useInBrowser from "@/lib/use-in-browser";
-import { optimizeCloudinary } from "@/lib/cloudinary";
-import { storyForHoliday, storyPath, STORIES } from "@/lib/stories";
+import { storyPath } from "@/lib/stories";
 
-const CARD_IMAGE_WIDTH = 900;
-
-/**
- * @param {{ stories?: import("@/lib/stories").Story[] }} props
- *   `stories` is for tests; the page passes nothing and reads the registry.
- */
-export default function HomeHolidayStory({ stories = STORIES }) {
-  const holiday = useActiveHoliday();
-  // MEH-3994: the holiday comes from the clock, and the server's clock (and
-  // Israel day) can differ from the visitor's — render in the browser only,
-  // so the server HTML and the hydration render agree (no React 418).
-  const inBrowser = useInBrowser();
-  const story = storyForHoliday(holiday?.key, stories);
-  if (!inBrowser || !story) return null;
-  return <StoryCard story={story} />;
-}
-
-/** @param {{ story: import("@/lib/stories").Story }} props */
-function StoryCard({ story }) {
+/** @param {{ story?: import("@/lib/stories").Story | null }} props */
+export default function HomeHolidayStory({ story = null }) {
   // A literal namespace, so the client-messages scan sees it (MEH-2233); the
   // story's own keys sit under `stories.items.<key>`.
   const tStories = useTranslations("stories");
+  if (!story) return null;
   const base = story.namespace.slice("stories.".length);
   /** @param {string} key */
   const t = (key) => tStories(`${base}.${key}`);
   return (
-    <section className="max-w-7xl mx-auto px-4 pb-10" data-testid="home-holiday-story">
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm" data-testid="home-holiday-story">
+      <BookOpenText size={18} className="text-accent shrink-0" aria-hidden="true" />
+      <span className="font-medium text-accent">{t("eyebrow")}</span>
       <Link
         href={storyPath(story)}
-        className="group grid gap-4 lg:grid-cols-2 lg:gap-8 lg:items-center text-text"
+        className="inline-flex items-center gap-1 min-h-touch font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
-        <div className="relative w-full h-[220px] lg:h-[320px] overflow-hidden rounded-xl">
-          <Image
-            src={optimizeCloudinary(story.coverImage, { width: CARD_IMAGE_WIDTH })}
-            alt={t("cover_alt")}
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
-          />
-        </div>
-        <div>
-          <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
-            {t("eyebrow")}
-            <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
-          </span>
-          <SectionHeading className="mb-2">{t("title")}</SectionHeading>
-          <p className="text-fg-muted text-sm mb-2 max-w-prose">{t("preview")}</p>
-          <span className="inline-flex items-center gap-1.5 min-h-touch font-semibold text-sm text-primary group-hover:underline">
-            {tStories("read_more")}
-            <ArrowLeft size={16} weight="bold" className="rtl:rotate-0 ltr:rotate-180" aria-hidden="true" />
-          </span>
-        </div>
+        {t("title")}
+        <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
       </Link>
-    </section>
+    </p>
   );
 }

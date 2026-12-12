@@ -19,6 +19,8 @@ import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 const ROW =
   "flex items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
@@ -30,6 +32,7 @@ export default function SupportContactSheet({ onClose }) {
   useDialogFocus(dialogRef, true);
   useDialogEscape(true, onClose);
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop-click dismiss; Escape (useDialogEscape) and the close button are the keyboard path
     <div
       ref={dialogRef}
       className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 px-4"
@@ -42,10 +45,9 @@ export default function SupportContactSheet({ onClose }) {
       <div className="vv-pin bg-surface rounded-t-xl sm:rounded-xl w-full max-w-sm p-6 space-y-4">
         <h2 className="font-semibold text-text text-lg">{t("heading")}</h2>
         <p className="text-sm text-fg-muted">{t("body")}</p>
-        <a
+        <ExternalLink
           href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
-          target="_blank"
-          rel="noopener noreferrer"
+          newTab
           data-testid="support-whatsapp"
           className={ROW}
         >
@@ -54,25 +56,25 @@ export default function SupportContactSheet({ onClose }) {
             <p className="text-sm font-medium">{t("whatsapp_label")}</p>
             <p className="text-xs text-fg-muted">{t("whatsapp_hours")}</p>
           </div>
-        </a>
-        <a href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>
+        </ExternalLink>
+        <ExternalLink href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>
           <EnvelopeSimple size={24} className="text-primary shrink-0" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t("email_label")}</p>
             <p className="text-xs text-fg-muted" dir="ltr">{CONTACT_EMAIL}</p>
           </div>
-        </a>
+        </ExternalLink>
         <LocaleLink href="/contact?topic=business" data-testid="support-form" className={ROW}>
           <ChatText size={24} className="text-primary shrink-0" aria-hidden="true" />
           <p className="text-sm font-medium">{t("form_label")}</p>
         </LocaleLink>
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
         >
           {t("close_cta")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );

@@ -17,16 +17,21 @@
  *           MEH-4010 the slots moved to OrderSheetSlots.jsx (day, then time);
  *           the note opens from outside too («צריכים שעה אחרת?»)
  *           MEH-4006 PillChoice moved to ui/ (its second user is /join)
+ *           MEH-4231 NoDeliveryHelp: the served cities and a way back to pickup
  */
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import Button from "@/components/ui/Button";
 import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
+import SHARED from "@/lib/server-constants.json";
+import Pressable from "@/components/ui/Pressable";
+import { SERVED_CITIES_SHOWN } from "@/lib/order-sheet";
 
-// The note's cap, the same as the server's (product_order_buy.py max_length=500).
-export const NOTE_MAX = 500;
+// The note's cap: backend ORDER_NOTE_MAX (schemas/product_order_buy.py), via lib/server-constants.json.
+export const NOTE_MAX = SHARED.order_note_max;
 
 /** @param {{ ways: string[], value: string, onChange: (v: string) => void }} props */
 export function WayChoice({ ways, value, onChange }) {
@@ -82,14 +87,42 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+      <Pressable type="button" onClick={() => setOpen(true)} className="text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
         {t("add_note")}
-      </button>
+      </Pressable>
     );
   }
   return (
     <div ref={box}>
       <Textarea autoFocus={!value} label={t("note")} value={value} onChange={(event) => onChange(event.target.value)} maxLength={NOTE_MAX} rows={2} data-testid="order-sheet-note" />
+    </div>
+  );
+}
+
+/**
+ * MEH-4231: under «no delivery to this city»: the cities the business does
+ * deliver to (when it lists them) and one tap to pickup (when it offers it).
+ * Uber Eats and Wolt answer an address out of range the same way: switch to
+ * pickup rather than a dead end. Nothing to show: null.
+ * @param {{ cities: string[], canPickup: boolean, onPickup: () => void }} props
+ */
+export function NoDeliveryHelp({ cities, canPickup, onPickup }) {
+  const t = useTranslations("producer.detail.order_sheet");
+  if (cities.length === 0 && !canPickup) return null;
+  const shown = cities.slice(0, SERVED_CITIES_SHOWN).join(", ");
+  const more = cities.length - SERVED_CITIES_SHOWN;
+  return (
+    <div className="mt-2 space-y-2" data-testid="order-sheet-no-delivery-help">
+      {cities.length > 0 && (
+        <p className="text-sm text-text" data-testid="order-sheet-served-cities">
+          {more > 0 ? t("served_cities_more", { cities: shown, count: more }) : t("served_cities", { cities: shown })}
+        </p>
+      )}
+      {canPickup && (
+        <Button type="button" variant="outlined" size="sm" onClick={onPickup} data-testid="order-sheet-to-pickup">
+          {t("to_pickup")}
+        </Button>
+      )}
     </div>
   );
 }
