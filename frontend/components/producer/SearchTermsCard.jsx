@@ -61,7 +61,10 @@ export default function SearchTermsCard({ terms }) {
         <ul className="divide-y divide-border">
           {rows.map((r) => (
             <li key={r.term} className="py-2 first:pt-0 last:pb-0" data-testid="insights-search-terms-row">
-              <p className="text-sm font-semibold text-text" dir="auto">{r.term}</p>
+              {/* A visitor typed it: up to 60 characters, maybe with no space (a
+                  pasted link). Breaks only where it cannot fit, so it stays
+                  inside the card at 390 (MEH-3200 placement audit). */}
+              <p className="text-sm font-semibold text-text [overflow-wrap:anywhere]" dir="auto" data-testid="insights-search-terms-term">{r.term}</p>
               {"rare" in r ? (
                 <p className="text-xs text-fg-muted" data-testid="insights-search-terms-rare">
                   {t("rare")}
