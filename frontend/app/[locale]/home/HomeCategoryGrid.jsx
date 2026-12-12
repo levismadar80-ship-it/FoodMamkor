@@ -14,6 +14,7 @@ import FadeInSection from "@/components/FadeInSection";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
+import { trackEvent } from "@/lib/analytics";
 
 // MEH-643: ease-quart curve [0.25,1,0.5,1] mirrored for Framer (= .ease-quart, MEH-136).
 /** @type {[number, number, number, number]} cubic-bezier control points */
@@ -28,8 +29,10 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
  * (= DB value verbatim). MEH-2441 removed the gold 01–10 numerals (Sapir 27/10:
  * a numbered list of things that aren't a sequence is the template tell).
  *
- * MEH-1080 [T-A] (MEH-1077 DISC-01): each card is a real <Link> to
- * /producers?category=<id> — navigable, crawlable, Back-able. The old
+ * MEH-1080 [T-A] (MEH-1077 DISC-01): each card is a real <Link> —
+ * navigable, crawlable, Back-able. MEH-3080 (11/12): to the clean category
+ * page /producers/<slug> where it exists, else /producers?category=<id>
+ * (`card.href`, lib/home-categories.js matchCategoryId). The old
  * in-place homepage filtering (onCardClick → filter + scroll) is gone.
  * A card whose categoryId hasn't resolved yet (categories still loading,
  * or category absent in this environment) renders inert — same visual,
@@ -45,7 +48,11 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
  * the glyph paths (CategoryIcons.jsx).
  *
  * Props:
- *   categoryCards: card[] joined with API category IDs (card.key/slug/categoryId).
+ *   categoryCards: card[] joined with API category IDs (card.key/slug/categoryId/href).
+ *
+ * MEH-3080 (11/12): these ten are the home page's ONE category list; the
+ * department chip row of the producers grid below is gone from home. A tap
+ * sends `home_category_filter`, the event that row sent, with source "tile".
  *
  * History: PREMIUM_DESIGN (photo cards); MEH-643 (Assembly-v2 flat redesign);
  * MEH-1080 (buttons → links, 1:1 card↔category split); MEH-1183 (bridge
@@ -185,14 +192,21 @@ export function HomeCategoryGrid({ categoryCards }) {
               // Sapir 07/12: 76px tile on a phone (was w-36, 144px).
               className="shrink-0 w-[76px] snap-start md:w-auto"
             >
-              {card.categoryId != null ? (
+              {card.href ? (
                 // MEH-4088: no prefetch on sight. Five tiles in view each pulled
                 // /producers' RSC into every home load (~30 KB, measured 02/12);
                 // the house pattern (MEH-2850) loads it on intent instead.
                 <Link
                   prefetch={false}
-                  {...intent(`/producers?category=${card.categoryId}`)}
-                  href={`/producers?category=${card.categoryId}`}
+                  {...intent(card.href)}
+                  href={card.href}
+                  onClick={() =>
+                    trackEvent("home_category_filter", {
+                      category: [String(card.categoryId)],
+                      slug: card.slug,
+                      source: "tile",
+                    })
+                  }
                   aria-label={t("home.categories.aria", { name: label })}
                   className={cardClassName}
                   data-testid="home-category-card"

@@ -22,7 +22,7 @@ vi.mock("framer-motion", () => ({
 }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
 
-const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1 }));
+const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1, href: `/producers?category=${i + 1}` }));
 const renderIn = (locale, messages) =>
   render(
     <NextIntlClientProvider locale={locale} messages={messages}>

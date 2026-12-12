@@ -8,6 +8,8 @@ import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse,
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
+import { categoryPageSlugs } from "../../../lib/home-categories.js";
+import { REGION_PAGE_MIN } from "../../../lib/region-pages.js";
 import {
   FIRST_PAINT,
   scope,
@@ -57,7 +59,6 @@ import {
   GPS,
   grantGps,
   pinWeekdayNoon,
-  categoryRow,
 } from "./_home-shared";
 
 
@@ -387,6 +388,51 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › category cards — caption strip + hover zoom (MEH-1224)", () => {
   const catCards = (page: Page) => scope(page).getByTestId("home-category-card");
+  // The tiles render in CARDS order (lib/home-categories.js CATEGORY_CARDS).
+  const tileOf = (page: Page, slug: string) => catCards(page).nth(CARDS.findIndex((c) => c.slug === slug));
+  // A resolved tile is a link in one of the two forms below; the gate before a
+  // measurement only needs it resolved. Which form each tile takes is asserted
+  // exactly by the MEH-3080 test right below.
+  const RESOLVED = /^\/(en\/)?producers(\/[a-z-]+|\?category=\d+)$/;
+  /** The first tile whose category exists on the backend but has no clean page. */
+  const tileWithoutPage = (categories: Array<{ id: number | string; slug?: string | null }>, pages: string[]) =>
+    CARDS.map((card) => ({ slug: card.slug, cat: categories.find((x) => x.slug === card.slug) }))
+      .filter(({ slug, cat }) => cat !== undefined && !pages.includes(slug))
+      .map(({ slug, cat }) => ({ slug, id: cat!.id }))[0];
+
+  // MEH-3080 — a tile with a clean category page (REGION_PAGE_MIN businesses
+  //   or more, the page's own 404 gate) links to /producers/<slug>; one with
+  //   fewer links to /producers?category=<id>, which always answers. The server
+  //   counts over its own unfiltered GET /producers, which page.route cannot
+  //   reach (_home-shared.ts header), so this reads the same catalog past the
+  //   intercept and holds each side to its premise.
+  test("a tile opens the clean category page when it has one, the filtered list otherwise (MEH-3080)", async ({ page }) => {
+    await consent(page);
+    await stubTiles(page);
+    await mockApi(page);
+    // Every e2e target has a backend (the PR's own on localhost, else staging).
+    const [p, c] = await Promise.all([page.request.get("/api/producers"), page.request.get("/api/categories")]);
+    expect(p.ok(), "the backend the server read answers GET /producers").toBe(true);
+    expect(c.ok(), "the backend the server read answers GET /categories").toBe(true);
+    const categories = CategoriesResponseSchema.parse(await c.json()) as Array<{ id: number | string; slug?: string | null }>;
+    const pages = categoryPageSlugs(await p.json(), categories) ?? [];
+    // «לחמים ואפייה» has its page on every e2e target: the PR seed alone gives
+    // it eight approved businesses (seed_data, seed_demo_producers,
+    // seed_demo_business, seed_order_journey_demo, seed_delivery_days_demo).
+    const WITH_PAGE = "bread";
+    expect(pages, `premise: «${WITH_PAGE}» has ${REGION_PAGE_MIN}+ businesses on this backend`).toContain(WITH_PAGE);
+    const withoutPage = tileWithoutPage(categories, pages);
+    expect(withoutPage, `premise: one tile category has fewer than ${REGION_PAGE_MIN} businesses here`).toBeDefined();
+    const { slug, id } = withoutPage!;
+
+    await gotoHome(page);
+    await expect(catCards(page)).toHaveCount(CARDS.length, FIRST_PAINT);
+    await expect(tileOf(page, WITH_PAGE)).toHaveAttribute("href", /^\/(en\/)?producers\/bread$/, FIRST_PAINT);
+    await expect(tileOf(page, slug)).toHaveAttribute(
+      "href",
+      new RegExp(String.raw`^/(en/)?producers\?category=${id}$`),
+    );
+  });
 
   // MT:1224:1 — the name sits BELOW the photo, and no text is painted over
   //   the image. Asserted geometrically (caption box entirely below the image
@@ -400,9 +446,10 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     await gotoHome(page);
     await expect(catCards(page)).toHaveCount(CARDS.length, FIRST_PAINT);
     // The grid re-renders once `/categories` resolves (a card with an unresolved
-    // id is an inert <div>, a resolved one a <Link>), which DETACHES the first
+    // id is an inert <div>, a resolved one a <Link> to /producers/<slug> or
+    // /producers?category=<id>, MEH-3080), which DETACHES the first
     // render's nodes. Gate on the resolved form before measuring anything.
-    await expect(catCards(page).first()).toHaveAttribute("href", /category=/, FIRST_PAINT);
+    await expect(catCards(page).first()).toHaveAttribute("href", RESOLVED, FIRST_PAINT);
     const card = catCards(page).first();
     await card.scrollIntoViewIfNeeded();
     // Both rects in ONE evaluate: the card enters on a `whileInView` y-slide, so
@@ -429,7 +476,7 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(catCards(page).first()).toHaveAttribute("href", /category=/, FIRST_PAINT);
+    await expect(catCards(page).first()).toHaveAttribute("href", RESOLVED, FIRST_PAINT);
     const card = catCards(page).first();
     const img = card.getByTestId("home-category-image");
     await card.scrollIntoViewIfNeeded();
@@ -453,7 +500,7 @@ test.describe("manual › category cards — caption strip + hover zoom (MEH-122
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    await expect(catCards(page).first()).toHaveAttribute("href", /category=/, FIRST_PAINT);
+    await expect(catCards(page).first()).toHaveAttribute("href", RESOLVED, FIRST_PAINT);
     const card = catCards(page).first();
     const img = card.getByTestId("home-category-image");
     await card.scrollIntoViewIfNeeded();
@@ -708,16 +755,18 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › the filter bar stays under the header on a phone (MEH-3080)", () => {
-  // Sapir 07/12, «כמו בדף כל בתי העסק»: the home filter bar, categories
-  // included, sticks under the header while the grid scrolls — the /producers
-  // bar (MEH-3075). Measured against the header's own bottom, so a bar that
-  // scrolled away with the page (the old row) reads as far above it.
-  test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
+  // Sapir 07/12, «כמו בדף כל בתי העסק»: the home filter bar sticks under the
+  // header while the grid scrolls — the /producers bar (MEH-3075). Measured
+  // against the header's own bottom, so a bar that scrolled away with the page
+  // (the old row) reads as far above it. MEH-3080 (11/12): the bar no longer
+  // carries category chips; the ten tiles above are home's one category list.
+  test("after a scroll into the grid the bar sits at the header's bottom, with no category row in it", async ({ page }, info) => {
     mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const bar = scope(page).getByTestId("home-filter-bar");
-    await expect(categoryRow(page)).toHaveCount(1);
+    await expect(bar).toHaveCount(1);
+    await expect(bar.getByTestId("home-category-row"), "one category list on home: the tiles").toHaveCount(0);
     const topBefore = (await bar.boundingBox())!.y;
     // Scroll so the last card is on screen: the bar's own place is far above.
     await cards(page).last().scrollIntoViewIfNeeded();
@@ -731,17 +780,5 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
       .poll(async () => Math.round((await bar.boundingBox())!.y), { message: "bar top = header bottom" })
       .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 1);
     expect(Math.round((await bar.boundingBox())!.y)).toBeLessThanOrEqual(Math.ceil(chromeTop) + 1);
-    // The category chips ride inside the stuck bar, on screen.
-    const box = (await categoryRow(page).boundingBox())!;
-    expect(box.y + box.height, "the category row is inside the viewport").toBeGreaterThan(0);
-    expect(box.y).toBeLessThan((page.viewportSize()?.height ?? 0) / 2);
-    // A tap on the stuck bar brings the results' top back under the header,
-    // so the reader is not left below a list that just got shorter.
-    await categoryRow(page).getByRole("button").nth(1).click();
-    await expect
-      .poll(async () => Math.round((await scope(page).locator("#producers-grid").boundingBox())!.y), {
-        message: "the section's top returns to the header's bottom",
-      })
-      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 2);
   });
 });

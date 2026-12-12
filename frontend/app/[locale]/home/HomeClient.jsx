@@ -56,6 +56,9 @@ export const TRUST_COUNT_LINE = "mt-1 min-h-7 px-4 font-body-sm text-sm text-fg-
 export default function HomeClient({
   initialProducers = null,
   initialCategories = null,
+  // MEH-3080 (improvement 7): the slugs whose clean category page exists
+  // (lib/home-categories.js categoryPageSlugs); null → query-form links.
+  initialCategoryPages = null,
   // MEH-1287 chunk B: the seasonal rows, fetched by the server shell. Not part
   // of useHomePage's state — nothing on this page mutates the set, and the
   // module below hides itself when there are fewer than three of them.
@@ -92,8 +95,8 @@ export default function HomeClient({
     // same way MEH-1684 dropped `scrollToProducers` from this list.
     handleRemoveChip, handleToggleChip, handleClearChips,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
-    handleClearCategory, handleCategorySelect, handleLoadMore,
-  } = useHomePage({ initialProducers, initialCategories, initialStats });
+    handleClearCategory, handleRemoveCategory, handleLoadMore,
+  } = useHomePage({ initialProducers, initialCategories, initialStats, initialCategoryPages });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
 
@@ -253,8 +256,10 @@ export default function HomeClient({
         onSelectCity={handleCitySelected}
       />
 
-      {/* MEH-1080: cards are real links to /producers?category=<id> —
-          no click handler, no selection state on the homepage anymore. */}
+      {/* MEH-1080: cards are real links — no selection state on the homepage.
+          MEH-3080 (11/12): to /producers/<slug> where that page exists, and
+          they are the page's one category list (the department chip row
+          under them is gone from home). */}
       <HomeCategoryGrid categoryCards={categoryCards} />
 
       <HomeProducersGrid
@@ -273,7 +278,7 @@ export default function HomeClient({
         onToggleFilterSheet={toggleFilterSheet}
         onCloseFilterSheet={closeFilterSheet}
         onClearCategory={handleClearCategory}
-        onCategorySelect={handleCategorySelect}
+        onRemoveCategory={handleRemoveCategory}
         onClearLocation={handleClearLocation}
         onLoadMore={handleLoadMore}
         onSurprise={handleSurprise}

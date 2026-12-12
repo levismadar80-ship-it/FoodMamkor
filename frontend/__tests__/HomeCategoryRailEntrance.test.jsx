@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe("phone category rail — one entrance trigger (MEH-2418)", () => {
   it("only the rail is observed for the entrance, not each of the ten cards", () => {
-    const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1 }));
+    const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1, href: `/producers?category=${i + 1}` }));
     const { getByTestId } = render(<HomeCategoryGrid categoryCards={cards} />);
     const rail = getByTestId("home-category-rail");
     const cardWrappers = [...rail.children];

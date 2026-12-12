@@ -424,6 +424,20 @@ html[data-home-filtered] #producers-grid ~ * {
   display: none;
 }
 
+/* MEH-3080: the home applied-filter row (HomeProducersGrid.jsx) is in the
+   server HTML even with no tag, and hidden then. A first paint whose URL
+   carries a category or a tag chip (html[data-home-filter-tags], set by the
+   same inline gate) shows it with an invisible stand-in tag, so the real
+   tags arrive after hydration in a box of the same height: the skeleton
+   under it does not move. lib/use-home-filter-gate.js drops the flag with
+   the gate. */
+[data-home-tag-row][data-home-tag-row-empty] {
+  display: none;
+}
+html[data-home-filter-tags] [data-home-tag-row][data-home-tag-row-empty] {
+  display: flex;
+}
+
 /* A fixed bar is not drawn until its last child is parsed (10/12/2026).
    Chrome paints a half-parsed document when the parser yields (a slow phone,
    a loaded CI runner). The bottom nav and the cookie banner sit near the end

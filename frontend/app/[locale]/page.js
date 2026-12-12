@@ -18,6 +18,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
 import { catalogChipGate } from "@/lib/catalog-chip-gate";
+import { categoryPageSlugs } from "@/lib/home-categories";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { fetchHolidayShelfSeed } from "@/lib/holiday-shelf-ssr";
@@ -138,13 +139,16 @@ async function fetchFirstPaint() {
     // GET /producers the browser's catalog snapshot reads.
     // MEH-4400: over the rows the browser's schema keeps, as the snapshot counts.
     chipGate: catalogChipGate(producers, totals["/producers"]),
+    // MEH-3080 (improvement 7): which category tiles can link to their clean
+    // page /producers/<slug>, counted over the same unfiltered list.
+    categoryPages: categoryPageSlugs(producers, categories),
   };
 }
 
 export default async function HomePage({ params }) {
   const { locale } = await params;
   preloadHeroImage(locale);
-  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes } =
+  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes, categoryPages } =
     await fetchFirstPaint();
 
   return (
@@ -166,6 +170,7 @@ export default async function HomePage({ params }) {
         <HomeClient
           initialProducers={producers}
           initialCategories={categories}
+          initialCategoryPages={categoryPages}
           initialInSeason={inSeason}
           initialSeasonalRecipes={seasonalRecipes}
           initialFriday={friday}

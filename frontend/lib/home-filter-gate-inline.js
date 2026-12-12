@@ -32,13 +32,26 @@
 import { CHIPS_CONFIG } from "@/lib/producer-filters";
 import { homeParamFor } from "@/lib/filter-taxonomy";
 import { REVEAL_GATE_TIMEOUT_MS } from "@/lib/reveal-gate-inline";
+import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 
 export const HOME_FILTER_GATE_ATTR = "data-home-filtered";
+/**
+ * MEH-3080: set with the gate when the URL carries a filter the applied-filter
+ * row shows as a tag (a category, or a chip that is not one of the promoted
+ * service chips, HomeProducersGrid.jsx). That row is added after hydration,
+ * above the skeleton; app/globals.css holds its height from the first paint,
+ * so the skeleton under it does not move when the tags land.
+ */
+export const HOME_FILTER_TAGS_ATTR = "data-home-filter-tags";
 
 /** Params that filter the feed with any non-empty value. */
 const VALUE_PARAMS = ["category", "city"];
 /** Chip params: they filter only as `=1` (readHomeUrl's own test). */
 const FLAG_PARAMS = CHIPS_CONFIG.map((chip) => homeParamFor(chip.key));
+/** The subset that shows as a tag in the applied-filter row (not promoted). */
+const TAG_FLAG_PARAMS = CHIPS_CONFIG.filter((chip) => !SERVICE_CHIP_KEYS.includes(chip.key)).map((chip) =>
+  homeParamFor(chip.key),
+);
 
 /** Characters that could end the <script> tag or a JS string line, as escapes. */
 const SCRIPT_UNSAFE = new Map([
@@ -60,9 +73,11 @@ export function scriptJson(value) {
   return JSON.stringify(value).replaceAll(/[<>/\u2028\u2029]/g, (ch) => SCRIPT_UNSAFE.get(ch) ?? ch);
 }
 
-export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},f=false,i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");setTimeout(function(){if(!window.__revealReady)d.removeAttribute("${HOME_FILTER_GATE_ATTR}")},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
+export const HOME_FILTER_GATE_SCRIPT = `(function(){try{var p=new URLSearchParams(window.location.search),v=${scriptJson(VALUE_PARAMS)},o=${scriptJson(FLAG_PARAMS)},g=${scriptJson(TAG_FLAG_PARAMS)},f=false,t=!!p.get("category"),i;for(i=0;i<v.length;i++)if(p.get(v[i]))f=true;for(i=0;i<o.length;i++)if(p.get(o[i])==="1")f=true;for(i=0;i<g.length;i++)if(p.get(g[i])==="1")t=true;if(!f)return;var d=document.documentElement;d.setAttribute("${HOME_FILTER_GATE_ATTR}","");if(t)d.setAttribute("${HOME_FILTER_TAGS_ATTR}","");setTimeout(function(){if(!window.__revealReady){d.removeAttribute("${HOME_FILTER_GATE_ATTR}");d.removeAttribute("${HOME_FILTER_TAGS_ATTR}")}},${REVEAL_GATE_TIMEOUT_MS})}catch(e){}})();`;
 
 /** Called by the home hook once the filtered list is on screen (or it gave up). */
 export function releaseHomeFilterGate() {
-  if (typeof document !== "undefined") document.documentElement.removeAttribute(HOME_FILTER_GATE_ATTR);
+  if (typeof document === "undefined") return;
+  document.documentElement.removeAttribute(HOME_FILTER_GATE_ATTR);
+  document.documentElement.removeAttribute(HOME_FILTER_TAGS_ATTR);
 }

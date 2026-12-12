@@ -4,11 +4,13 @@
  * Purpose:  The category chip row of the discovery surfaces: «כל הקטגוריות»
  *           first, then the 6 department groups /map shows (MEH-2783), each
  *           with its glyph and tint, plus which chips are lit for a selection.
- *           One builder for /producers and home, so the two rows cannot drift.
+ *           Used by /producers. Home used it too from 07/12 until MEH-3080's
+ *           improvement 2 (11/12) made the ten home tiles that page's one
+ *           category list.
  * Touches:  none — derives chips from the categories it is given.
  * Does NOT: decide which categories are visible (the caller's data gate), hold
- *           the selection, or fetch (ProducersClient.handleCategorySelect,
- *           use-home-page.handleCategorySelect own that). Renders nothing:
+ *           the selection, or fetch (ProducersClient.handleCategorySelect
+ *           owns that). Renders nothing:
  *           components/ChipScrollRow.jsx draws the row.
  * Related:  lib/map-chips.js categoryGroupRow / toggleCategoryGroup.
  * History:  MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): moved out of

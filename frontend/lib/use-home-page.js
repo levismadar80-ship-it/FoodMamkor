@@ -181,7 +181,7 @@ export function homeUrlIsDefaultFeed() {
  *   - 6 derived values (visibleProducers, hasMore, categoryCards,
  *     statsProducersCount, statsCategoriesCount, statsLoaded)
  *     — was 7; MEH-1688 dropped newestProducers with the section it fed.
- *   - 2 thin adapter callbacks (handleClearCategory, handleLoadMore)
+ *   - thin adapter callbacks (handleClearCategory, handleRemoveCategory, handleLoadMore)
  *     wrap inline JSX-side calls so the producers grid component
  *     does not need setFilters / setVisibleCount / loadProducers /
  *     buildChipParams / updateURL injected as separate props.
@@ -192,9 +192,9 @@ export function homeUrlIsDefaultFeed() {
  * when it is null (backend blip, or any caller that does not pass it) every
  * path below behaves exactly as it did before this change.
  *
- * @param {{initialProducers?: object[]|null, initialCategories?: object[]|null, initialStats?: object|null}} [initialData]
+ * @param {{initialProducers?: object[]|null, initialCategories?: object[]|null, initialStats?: object|null, initialCategoryPages?: string[]|null}} [initialData]
  */
-export function useHomePage({ initialProducers = null, initialCategories = null, initialStats = null } = {}) {
+export function useHomePage({ initialProducers = null, initialCategories = null, initialStats = null, initialCategoryPages = null } = {}) {
   const { user } = useAuth();
   // MEH-1288: real navigation to a random producer page (a page change, unlike
   // the MEH-1293 same-URL History-API mirroring below — push is correct here).
@@ -1023,11 +1023,12 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
 
   // Adapters for the producers-grid component (avoids passing the full
   // setFilters/updateURL/loadProducers/buildChipParams quartet).
-  // MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): the sticky category row
-  // filters this grid in place, as on /producers. Every other axis (chips,
-  // city, day, near-me) is carried, the applyChips discipline. The clear used
-  // to reload with the chips alone, dropping an active city or near-me filter
-  // while its chip still showed it.
+  // MEH-3080: a category filter of the home grid comes only from the URL now
+  // (`?category=`, an old or shared link): the sticky department chip row that
+  // set it in place (Sapir 07/12) left home on 11/12, when the ten tiles became
+  // the page's one category list. Its applied-filter tag clears it here. Every
+  // other axis (chips, city, day, near-me) is carried, the applyChips
+  // discipline.
   const applyCategory = (ids) => {
     // MEH-1282: a category change is a filter action — clear the geo-empty notice.
     setGeoEmptyNotice(false);
@@ -1046,9 +1047,11 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     }
     loadProducers(params);
   };
-  /** @param {string[]} ids the selection after the tap (lib/use-category-chips.js nextSelection) */
-  const handleCategorySelect = (ids) => {
-    trackEvent("home_category_filter", { category: ids });
+  /** @param {string} id one category's tag ✕ drops that id and keeps the rest. */
+  const handleRemoveCategory = (id) => {
+    const ids = filters.category.filter((c) => c !== String(id));
+    // A removal is its own event, so home_category_filter counts picks only (MEH-3080).
+    trackEvent("home_category_removed", { category: String(id), remaining: ids });
     applyCategory(ids);
   };
   const handleClearCategory = () => applyCategory([]);
@@ -1077,7 +1080,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // Derived values
   const visibleProducers = producers.slice(0, visibleCount);
   const hasMore = visibleCount < producers.length;
-  const categoryCards = matchCategoryId(CATEGORY_CARDS, categories);
+  // MEH-3080: the tiles' links — the clean page where the server found one.
+  const categoryCards = matchCategoryId(CATEGORY_CARDS, categories, initialCategoryPages);
   // MEH-607: statsLoaded gates the F10 skeleton in page.js. Null-safe
   // accessors handle the `stats === null` initial state without crashing
   // (optional chaining + `|| fallback`).
@@ -1177,7 +1181,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     closeFilterSheet,
     toggleFilterSheet,
     handleClearCategory,
-    handleCategorySelect, // MEH-3080
+    handleRemoveCategory, // MEH-3080
     handleLoadMore,
   };
 }
