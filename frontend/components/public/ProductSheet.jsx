@@ -21,7 +21,7 @@ import { usePreviewMode } from "@/lib/preview-mode";
 
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
-import ProductVariantsBlock from "@/components/public/ProductVariantsBlock";  // MEH-3617
+import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import {
   formatPriceRange,
@@ -38,6 +38,8 @@ import {
 } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
@@ -415,7 +417,7 @@ export default function ProductSheet({
   return (
     <div
       className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 md:items-center"
-      onClick={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
     >
@@ -425,7 +427,6 @@ export default function ProductSheet({
         aria-modal="true"
         aria-label={product.name}
         data-testid="product-sheet"
-        onClick={(e) => e.stopPropagation()}
         // Stable frame while paging: a sheet that pages has ONE height, its
         // 85vh cap, so a short description no longer shrinks it. The panel
         // sits on the bottom edge on a phone, so every height change used to
@@ -529,7 +530,7 @@ export default function ProductSheet({
             {canPage && (
               <>
                 {canPrev && (
-                  <button
+                  <Pressable
                     ref={prevRef}
                     type="button"
                     onClick={onPrev}
@@ -541,11 +542,11 @@ export default function ProductSheet({
                     className={`absolute z-10 start-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
                     <PrevIcon size={20} weight="bold" aria-hidden="true" />
-                  </button>
+                  </Pressable>
                 )}
 
                 {canNext && (
-                  <button
+                  <Pressable
                     ref={nextRef}
                     type="button"
                     onClick={onNext}
@@ -557,7 +558,7 @@ export default function ProductSheet({
                     className={`absolute z-10 end-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
                     <NextIcon size={20} weight="bold" aria-hidden="true" />
-                  </button>
+                  </Pressable>
                 )}
 
                 {/* Centred with inset-x-0 + mx-auto + w-fit rather than the
@@ -659,7 +660,7 @@ export default function ProductSheet({
                 {freeTextPrice}
               </p>
             )}
-            <ProductVariantsBlock
+            <ProductOrderBlock
               product={product}
               orderable={order?.orderable ?? null}
               picks={order?.picks}
@@ -710,17 +711,16 @@ export default function ProductSheet({
             </a>
 
             {showSecondaryWa && (
-              <a
+              <ExternalLink
                 href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
                 className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}
-              </a>
+              </ExternalLink>
             )}
           </div>
         )}

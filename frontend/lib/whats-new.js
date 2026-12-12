@@ -38,6 +38,65 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.47 (12/12): merge trains 10 and 11 (#6412): order destinations, dish
+  // add-ons and serving hours, SEO fixes, «עדכונים מבית העסק», insights, the
+  // dashboard at 390 and the home first screen, with their additive
+  // migrations. The four lines of docs/release/whats-new-pending.md moved
+  // here verbatim (i0–i2 product_orders, i3 posts), under Sapir's 11/12
+  // 18:24 approval of all wording for this release («מאשרת גם את כל
+  // הניסוחים וכל מה שצריך כדי שהיא תעלה»). The English lines are the
+  // release thread's translation.
+  { version: "1.5.47", key: "v1_5_47", date: "2026-12-12", items: 4 },
+  // 1.5.46 (12/12): focused patch release with #6372, which avoids repeating
+  // the «משלוח» category when a city is selected. No new business tool or
+  // owner-facing workflow; the pending list is empty, so items: 0.
+  { version: "1.5.46", key: "v1_5_46", date: "2026-12-12", items: 0 },
+  // 1.5.45 (11/12): merge train 9: the AI-assistants links in the footer,
+  // the reservation link, order-sheet fixes, the owner-email and admin
+  // phone fixes and the CI and flake fixes of train 9, with one additive
+  // migration. The pending list was empty, so items: 0. Release branch
+  // feature/meh-3200-release-1-5-45.
+  { version: "1.5.45", key: "v1_5_45", date: "2026-12-11", items: 0 },
+  // 1.5.44 (11/12): merge train 8: «שעות נוספות» (MEH-4563), «נפתח בקרוב»
+  // and «סגור זמנית» (MEH-4571), photos on reviews (MEH-3034), testimonial
+  // screenshots, pricing by weight and by pack (MEH-4124), the business
+  // card states pass and the ntor order features, with their migrations
+  // chained in one line. The three pending lines moved here (i0 hours, i1
+  // vacation_mode, i2 testimonial_screenshots), checked with
+  // hebrew-content-writer and clarify. Release branch
+  // feature/meh-3200-release-1-5-44.
+  { version: "1.5.44", key: "v1_5_44", date: "2026-12-11", items: 3 },
+  // 1.5.43 (11/12): merge train 7: the dashboard «שיתוף» tab (link and QR,
+  // ready posts, reviews), one hours table and an «עוד» row on the business
+  // page, menu sizes as variants and Hebrew number words in AI fill
+  // (MEH-4554), /llms-full.txt and cursor paging for agents (MEH-4556,
+  // MEH-4548), the API versioning policy (MEH-4552), cold reads of the
+  // Hebrew copy and the guides' jump row. The pending list was empty, so
+  // items: 0. Release branch feature/meh-3200-release-1-5-43.
+  { version: "1.5.43", key: "v1_5_43", date: "2026-12-11", items: 0 },
+  // 1.5.42 (11/12): merge train 6: the brand-post consent and social_posts
+  // queue (MEH-3325..3327), the admin MCP server's read tools, agent API
+  // headers, paging, ETag and problem documents (MEH-2109), privacy text,
+  // pilot fixes (MEH-4540..4544) and admin phone fixes. The pending list
+  // was empty, so items: 0. Release PR #6344.
+  { version: "1.5.42", key: "v1_5_42", date: "2026-12-11", items: 0 },
+  // 1.5.41 (10/12): merge trains 4 and 5: the order card, order search,
+  // product photos on order lines and free items in a manual order
+  // (MEH-4518), one /board read for the orders tab, Intl formatter caching
+  // (#6246), the 500 ms progress-bar delay (MEH-4167), privacy text,
+  // design passes and flake fixes. The pending list was empty (each tool PR
+  // carried its own Whats-new line), so items: 0.
+  { version: "1.5.41", key: "v1_5_41", date: "2026-12-10", items: 0 },
+  // 1.5.40 (10/12): merge trains 2 and 3: «הנחת כמות» on group buys
+  // (MEH-4446, the one pending line, written and checked in its PR), the
+  // questions customers ask per category (MEH-4463), the agent discovery
+  // page (MEH-2109), staged migrations, flake fixes, and more. The group-buy
+  // tiers line left in the pending list already shipped as 1.5.38 i0.
+  { version: "1.5.40", key: "v1_5_40", date: "2026-12-10", items: 1 },
+  // 1.5.39 (09/12): hotfix — /join/pricing leads with the free page and says
+  // orders through the site are optional (MEH-4505, copy of #6196). Nothing
+  // new for businesses to learn, so no lines.
+  { version: "1.5.39", key: "v1_5_39", date: "2026-12-09", items: 0 },
   // 1.5.38 (09/12): group-buy price tiers form and public block (MEH-4430),
   // six more price units and «מחיר בפנייה» on workshops and events (MEH-4423),
   // custom requests reach the business on WhatsApp, the Sentry bundle diet,

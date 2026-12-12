@@ -25,9 +25,10 @@ MIN_PARTNER_STORE_NAME = 2
 
 # MEH-3977: one sentence for the schema ValueErrors and the effective-state
 # 422 in services/delivery_validation.ensure_location_mode.
+# MEH-4423: a market stand (sells_at_markets) is the fourth way.
 LOCATION_MODE_MESSAGE = (
     "חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, משלוחים, "
-    "או חנויות אחרות שמוכרות את המוצרים"
+    "חנויות אחרות שמוכרות את המוצרים, או דוכן בשוק"
 )
 PARTNER_STORES_DETAIL = f"אפשר לרשום עד {MAX_PARTNER_STORES} חנויות"
 # MEH-555 pattern (letters counted after strip), at 2 not 3: «AM» is a store.

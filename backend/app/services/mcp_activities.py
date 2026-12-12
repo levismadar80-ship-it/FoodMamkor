@@ -25,6 +25,8 @@ from typing import Any
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
+from app.market import MARKET  # MEH-4444
+from app.services import mcp_apps
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
@@ -278,8 +280,15 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "regular": _amount(gb.price_per_unit_regular),
             # MEH-4416: the price now (tiers / frozen), not the base group price.
             "group": _amount(data["current_unit_price"]),
-            "currency": "ILS",
+            "currency": MARKET.currency,
         },
+        # MEH-4439: a lower price for one order of at least min_units, or None.
+        "bulk_price": {
+            "min_units": data["bulk_min_units"],
+            "per_unit": _amount(data["bulk_price_per_unit"]),
+        }
+        if data.get("bulk_min_units")
+        else None,
         "participants": {
             "joined": data["commits_count"],
             "needed": gb.min_participants,
@@ -341,12 +350,12 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         value = {
             "min": row["value_min_agorot"] / 100,
             "max": (row["value_max_agorot"] or row["value_min_agorot"]) / 100,
-            "currency": "ILS",
+            "currency": MARKET.currency,
         }
     return {
         "url": site_url(f"rescue/{row['id']}"),
         "date": row["date"].isoformat(),
-        "price": {"amount": row["price_agorot"] / 100, "currency": "ILS"},
+        "price": {"amount": row["price_agorot"] / 100, "currency": MARKET.currency},
         "worth": value,
         "bags_left": row["qty_left"],
         "pickup": {
@@ -477,6 +486,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_experiences",
@@ -499,6 +509,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_group_buys",
@@ -520,6 +531,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_rescue_bags",
@@ -538,6 +550,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_recipes",

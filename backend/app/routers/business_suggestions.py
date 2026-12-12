@@ -26,6 +26,7 @@ from app.models.models import OutreachLead, User
 from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
+from app.utils.clock import utc_now
 
 router = APIRouter(tags=["business-suggestions"])
 
@@ -81,7 +82,11 @@ def _find_existing_lead(db: Session, name: str, city: str) -> OutreachLead | Non
 
 
 def _append_second_suggestion_note(lead: OutreachLead, reason: str | None) -> None:
-    """Record a repeat suggestion on the lead that already exists."""
+    """Record a repeat suggestion on the lead that already exists.
+
+    MEH-2638: the reason is folded onto one line, because the 180-day erase
+    (retention_purge._erase_old_second_suggestions) works line by line."""
+    reason = " ".join(reason.split()) if reason else reason
     line = (
         f"{SECOND_SUGGESTION_PREFIX}: {reason}" if reason else SECOND_SUGGESTION_PREFIX
     )
@@ -259,6 +264,7 @@ def _update_existing_for_own_request(
     lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
     if lead.status == "declined":
         lead.status = "new"  # type: ignore[assignment]
+        lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638
     note = OWN_REQUEST_NOTE
     if not lead.phone:
         lead.phone = body.phone  # type: ignore[assignment]

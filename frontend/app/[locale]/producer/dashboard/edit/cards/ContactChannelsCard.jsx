@@ -24,6 +24,7 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
+import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -37,6 +38,7 @@ export const METHOD_FIELD = {
   website: "website",
   facebook: "facebook",
   external_order: "external_order_form",
+  reservation: "reservation_url", // MEH-4564
 };
 
 // ============================================================
@@ -51,7 +53,7 @@ export const METHOD_FIELD = {
 const SHARED_NAME = { whatsapp: "channel_whatsapp", phone: "channel_phone" };
 
 // MEH-3999: fields whose link leads OUT of the business page.
-const OWN_LINK_FIELDS = ["website", "external_order_form"];
+const OWN_LINK_FIELDS = ["website", "external_order_form", "reservation_url"];
 
 const PRIMARY_METHODS = [
   "whatsapp",
@@ -61,8 +63,13 @@ const PRIMARY_METHODS = [
   "website",
   "facebook",
   "external_order",
+  "reservation", // MEH-4564
 ];
 
+/**
+ * @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void,
+ *   onMethodChange?: (method: any) => void, onPhoneVerified?: () => void, productsCount?: number | null }} props
+ */
 export function ContactChannelsCard({
   profile,
   onSave,
@@ -96,6 +103,7 @@ export function ContactChannelsCard({
     contact_email: profile?.contact_email || "",
     facebook: profile?.facebook || "",
     external_order_form: profile?.external_order_form || "",
+    reservation_url: profile?.reservation_url || "",
     primary_contact_method: profile?.primary_contact_method || "whatsapp",
   };
   const [form, setForm] = useState(seed);
@@ -154,6 +162,7 @@ export function ContactChannelsCard({
         contact_email: form.contact_email.trim() || null,
         facebook: form.facebook.trim() || null,
         external_order_form: form.external_order_form.trim() || null,
+        reservation_url: form.reservation_url.trim() || null,
         primary_contact_method: form.primary_contact_method,
       };
       const res = await api.put("/producers/me", payload);
@@ -211,7 +220,10 @@ export function ContactChannelsCard({
         {/* MEH-4399: the channel value fields live in one component, shared
             with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626
             updates link, MEH-1115 order-form explainer are there now). */}
-        <ContactChannelFields values={form} onChange={upd} errorFor={fieldError} />
+        {/* MEH-3326: the brand-post switch sits under the Instagram field and
+            saves on its own tap. */}
+        <ContactChannelFields values={form} onChange={upd} errorFor={fieldError}
+          after={{ instagram: <SocialConsentToggle /> }} />
       </div>
 
       <fieldset className="mt-5">

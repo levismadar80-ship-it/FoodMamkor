@@ -16,6 +16,7 @@
  *           publish tomorrow; a point with reservations still asks on its row.
  */
 
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -23,11 +24,12 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
 import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
-import { DAY_MS, shekels } from "@/lib/rescue";
+import { DAY_MS, routinePlan, shekels } from "@/lib/rescue";
 import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /** Tomorrow on the Israel clock, and its mask bit (Sunday = 1). @param {string} today */
@@ -146,11 +148,13 @@ export default function RescueScheduleStrip({ today, onChanged }) {
       )}
       {shown.map((row) => {
         const s = row.schedule;
+        // Tomorrow's own hours and bags when its weekday has a row of its own.
+        const plan = routinePlan(s, tomorrowOf(today || fallbackDay).bit);
         const place = row.label || row.address || "";
         // The window is isolated left-to-right (LRI before {from}, PDI after
         // {to}, the dash between them inside), or the Hebrew line shows it
         // backwards, «20:00–18:00».
-        const values = { place, qty: s.qty, price: `${shekels(s.price_agorot)} ₪`, from: `\u2066${s.pickup_start}`, to: `${s.pickup_end}\u2069` };
+        const values = { place, qty: plan.qty, price: `${shekels(s.price_agorot)} ${MARKET.currencySymbol}`, from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
         // Whole keys, never built from parts, so the unused-key scan can read them.
         const key = row.skipped
           ? many && place ? "strip_skipped_at" : "strip_skipped"
@@ -177,14 +181,14 @@ export default function RescueScheduleStrip({ today, onChanged }) {
             {asking.includes(row.producer_location_id) && (
               <div className="space-y-2" data-testid="rescue-schedule-ask">
                 <p className="font-body-sm text-sm text-text">{t("skip_has_orders")}</p>
-                <div className="flex gap-2">
+                <ActionRow>
                   <Button type="button" variant="danger" size="sm" disabled={busy} onClick={() => skip(row, true)} data-testid="rescue-schedule-skip-yes">
                     {t("skip_yes")}
                   </Button>
                   <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => setAsking((ids) => ids.filter((id) => id !== row.producer_location_id))} data-testid="rescue-schedule-skip-no">
                     {t("skip_no")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             )}
           </div>

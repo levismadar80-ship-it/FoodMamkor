@@ -276,6 +276,10 @@ def _validate_special_date(key: Any, entry: Any) -> dict[str, Any]:
         cleaned = sanitize_text(note, max_length=SPECIAL_NOTE_MAX_LENGTH)
         if cleaned:
             day["note"] = cleaned
+    # MEH-4568: «פתוחים כרגיל» from the holiday reminder — the page says
+    # «שעות רגילות בחג». Only a literal true is kept; anything else drops it.
+    if entry.get("as_usual") is True:
+        day["as_usual"] = True
     return day
 
 
@@ -333,6 +337,59 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
                 f"מה-{_SPECIAL_HOURS_RETENTION_DAYS} הימים האחרונים ואילך"
             )
     return normalized
+
+
+# MEH-4563: hours of a service beside the opening hours (Google «More hours»).
+# The display name derives from `kind` (approved copy «מקרר בשירות עצמי»), so
+# there is no free text and each kind appears at most once; the list is capped
+# at the number of kinds.
+EXTRA_HOURS_KINDS: tuple[str, ...] = (
+    "self_service",
+    # 10/12 Sapir («תחקור מה גוגל עושים ותעשה גם», restaurants may join):
+    # Google's food «More hours» types (support.google.com/business/answer/9876800,
+    # seroundtable 11/12/2024). Drive-through, senior and religious hours left
+    # out: no business on the site has them.
+    "kitchen",
+    "takeout",
+    "delivery",
+    "breakfast",
+    "brunch",
+    "lunch",
+    "dinner",
+    "happy_hours",
+)
+
+
+def _extra_hours_validator(v: Any) -> list[dict[str, Any]] | None:
+    """Validate producers.extra_hours on write (MEH-4563).
+
+    Shape: [{"kind": "self_service", "always_open": true, "hours": null}, ...].
+    `always_open` true stores `hours` as null (a full day cannot be a range:
+    _HHMM_REGEX stops at 23:59). Otherwise `hours` is order_window's day shape,
+    validated by `_order_window_validator` reused verbatim, and must name at
+    least one day. None or [] clears the field. Returns the normalised list.
+    """
+    if v is None:
+        return None
+    if not isinstance(v, list):
+        raise ValueError("שעות נוספות חייבות להיות רשימה")
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in v:
+        if not isinstance(item, dict):
+            raise ValueError("כל שירות בשעות הנוספות חייב להיות אובייקט")
+        kind = item.get("kind")
+        if kind not in EXTRA_HOURS_KINDS:
+            raise ValueError("סוג השירות בשעות הנוספות לא תקין")
+        if kind in seen:
+            raise ValueError("כל סוג שירות יכול להופיע פעם אחת בשעות הנוספות")
+        seen.add(kind)
+        always_open = item.get("always_open") is True
+        hours = None if always_open else _order_window_validator(item.get("hours"))
+        if not always_open and not hours:
+            raise ValueError("צריך לבחור שעות לשירות, או לסמן שהוא פתוח 24 שעות")
+        out.append({"kind": kind, "always_open": always_open, "hours": hours})
+    return out or None
 
 
 def clean_display_city(value: str | None) -> str:
@@ -943,6 +1000,8 @@ from app.schemas.admin_review import (  # noqa: E402
     KashrutExpiryReminderOut as KashrutExpiryReminderOut,
     KashrutExpiryReminderRow as KashrutExpiryReminderRow,
     KashrutRejectIn as KashrutRejectIn,
+    KashrutNoneIn as KashrutNoneIn,
+    KashrutNoneOut as KashrutNoneOut,
     KashrutRequestCreate as KashrutRequestCreate,
     KashrutRequestOut as KashrutRequestOut,
     KashrutRevokeIn as KashrutRevokeIn,
@@ -985,6 +1044,7 @@ from app.schemas.catalog import (  # noqa: E402
     _optional_label_letters as _optional_label_letters,
 )
 from app.schemas.community import (  # noqa: E402
+    EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
     ReportCreate as ReportCreate,
@@ -1073,6 +1133,7 @@ from app.schemas.recipes_outreach import (  # noqa: E402
     ProducerRecipeCreate as ProducerRecipeCreate,
     ProducerRecipeModerationAction as ProducerRecipeModerationAction,
     ProducerRecipeOut as ProducerRecipeOut,
+    SeasonalRecipeOut as SeasonalRecipeOut,
     ProducerRecipeUpdate as ProducerRecipeUpdate,
     _OUTREACH_PHONE_MAX_LEN as _OUTREACH_PHONE_MAX_LEN,
 )
@@ -1153,6 +1214,7 @@ from app.schemas.site import (  # noqa: E402
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,
     ProducerViewIn as ProducerViewIn,
+    SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
     ProductHit as ProductHit,
     ProfileUpdate as ProfileUpdate,
     SavedEventOut as SavedEventOut,

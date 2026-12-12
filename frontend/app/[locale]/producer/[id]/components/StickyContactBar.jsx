@@ -147,7 +147,8 @@ export default function StickyContactBar({
           // announced as disabled. The onClick below also returns early, so
           // the attribution beacon never fires for her own look at her own
           // page. Sapir's ruling, 11/11.
-          {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : { href })}
+          href={isPreview ? undefined : href}
+          {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
           data-testid="sticky-primary-cta"
           {...(!isPreview && isPrimaryExternal(producer)
             ? { target: "_blank", rel: isWebsite ? "noopener" : "noopener noreferrer" }

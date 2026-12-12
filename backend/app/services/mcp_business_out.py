@@ -16,10 +16,14 @@ History:  MEH-2109 (08/12: the agent saw 4 of 28 product fields and no diet
 
 from __future__ import annotations
 
+import re
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.diet_tags import DIET_TAGS
+from app.market import MARKET
 from app.schemas.schemas import DELIVERY_DAYS
+from app.services.availability_validation import opening_soon  # MEH-4571
 from app.utils.weekdays import DAYS_IN_WEEK, days_of
 
 AGOROT_PER_SHEKEL = 100
@@ -50,6 +54,35 @@ def offers_now(card: Any) -> list[str]:
     return [k for k, on in flags.items() if on]
 
 
+_PLAIN_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+
+
+def _shekel_text(part: str) -> str:
+    # The site's canon (frontend/lib/utils.js formatPrice): the grouped number,
+    # at most two decimals (rounded half up, as Intl does), then the sign.
+    amount = Decimal(part).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    digits = f"{amount:,.2f}".rstrip("0").rstrip(".")
+    return f"{digits}{MARKET.currency_symbol}"
+
+
+def price_range_text(label: str | None) -> str | None:
+    """MEH-4607: the business's price label as the site shows it
+    (priceLabelText in frontend/lib/utils.js). A bare number or range gets the
+    currency sign after each number (tests/test_meh4607_mcp_card.py has the
+    cases); words stay as written; empty is null, as the output docs say."""
+    text = (label or "").strip()
+    if not text:
+        return None
+    parts = [p.strip() for p in text.replace("–", "-").split("-")]
+    # ASCII digits only, as the site's /^\d+$/; a 100-digit label stays text.
+    if len(parts) > 2 or not all(
+        _PLAIN_NUMBER.fullmatch(p) and len(p) <= 12 for p in parts
+    ):
+        return text
+    low, high = _shekel_text(parts[0]), _shekel_text(parts[-1])
+    return low if low == high else f"{low}–{high}"
+
+
 def summary_extra(card: Any) -> dict[str, Any]:
     """The marks the search list carries, beside mcp_directory._summary."""
     on_break = card.availability_state == "on_vacation"
@@ -63,10 +96,14 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "on_break_until": card.vacation_until.isoformat()
         if on_break and card.vacation_until
         else None,
+        # MEH-4571: a break with no return date is «סגור זמנית».
+        "temporarily_closed": bool(on_break and not card.vacation_until),
+        # MEH-4571: «נפתח בקרוב» — the day it opens, while that is still ahead.
+        "opens_on": card.opening_date.isoformat() if opening_soon(card) else None,
         "in_season": card.in_season,
         "grass_fed": card.grass_fed,
         "reservist_owned": card.reservist_owned,
-        "price_range": card.price_range,
+        "price_range": price_range_text(card.price_range),
     }
 
 
@@ -118,10 +155,13 @@ def detail_extra(detail: Any, clip: Any) -> dict[str, Any]:
         "lactose_free_kitchen": detail.lactose_free_facility,
         "order_hours": detail.order_window,
         "special_hours": detail.special_hours,
+        # MEH-4563: a service with hours of its own (a 24/7 self-service fridge).
+        "more_hours": detail.extra_hours,
         "payment": detail.payment_info,
         "places": [_place(loc) for loc in detail.locations[:20]],
         "sold_in_stores": list(detail.partner_stores)[:30],
         "external_order_form": detail.external_order_form,
+        "reservation_url": detail.reservation_url,  # MEH-4564
         "story": clip(detail.owner_bio, 600),
         "established_year": detail.established_year,
         "video": detail.video.url if detail.video else None,
@@ -214,6 +254,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "has_listed_experience",
         "availability_state",
         "vacation_until",
+        "opening_date",  # MEH-4571: as opens_on (and temporarily_closed)
         "in_season",
         "grass_fed",
         "reservist_owned",
@@ -237,10 +278,12 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "lactose_free_facility",
         "order_window",
         "special_hours",
+        "extra_hours",
         "payment_info",
         "locations",
         "partner_stores",
         "external_order_form",
+        "reservation_url",
         "owner_bio",
         "established_year",
         "video",
@@ -254,6 +297,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "status": "Only approved businesses are ever served.",
     "kind": "Internal row kind; only real businesses are served.",
     "noindex": "Search-engine setting.",
+    "sells_at_markets": "Signup flag for businesses that sell only at market stands (MEH-4423); the page shows their stands.",
     "plan": "Internal billing plan.",
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
@@ -282,6 +326,9 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     ),
     "kashrut_expires_at": "kosher_certificates holds only current certificates.",
     "kashrut_verified_at": "Same as kashrut_expires_at.",
+    "kashrut_none_declared_at": "Excluded from the payload; no_kashrut_certificate is the derived answer.",
+    "no_kashrut_certificate": "Derived chip flag (MEH-4476); kosher_certificates and kashrut_badges already answer kashrut.",
+    "open_saturday": "Derived chip flag (MEH-4475) from the opening hours, which opening_hours already shows.",
     "verified_at": "verification is the current answer.",
     "verification_doc_type": "Which document was checked; verification answers it.",
     "has_producer_license": "verification answers it.",
@@ -298,12 +345,17 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "story_card_url": "A share image.",
     "rescued_recently": "A 30-day badge; offers says what is open today.",
     "active_offer": "A promotional banner; offers lists what is open.",
+    "posts": "Short dated notes the business writes on its page (MEH-4569); the page link carries them.",
     "top_product_id": "products lists them.",
     "top_product_name": "products lists them.",
     "products_count": "products_total counts them.",
     "product_groups": "Menu sections; each product is listed on its own.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
     "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
+    # MEH-4271: screenshots the business chose; the site does not verify them.
+    "testimonial_images": "Unverified praise screenshots, not reviews; rating answers quality.",
+    # MEH-4572: the «הכי מוזמנים» row, shown only while it takes site orders.
+    "popular_product_ids": "A «most ordered» row on the page; products lists every dish.",
 }
 
 PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
@@ -340,6 +392,8 @@ PRODUCT_FIELDS_NOT_SHOWN: dict[str, str] = {
     "price_range": "price min/max carry it.",
     "image_url": "A picture; the agent sends the user to the page.",
     "is_low_carb": "Withdrawn as a claim (MEH-2047).",
+    # MEH-4572: add-on and removal groups belong to ordering.
+    "option_groups": "Add-on groups; get_order_menu lists them with the ids an order needs.",
 }
 
 AREA_FIELDS_SHOWN: frozenset[str] = frozenset(
@@ -361,6 +415,7 @@ PLACE_FIELDS_SHOWN: frozenset[str] = frozenset(
     }
 )  # fmt: skip
 PLACE_FIELDS_NOT_SHOWN: dict[str, str] = {
+    "place_features": "Seating, takeaway and accessibility marks (MEH-4478); not yet part of what the agent reads.",
     "lat": "The page URL, not coordinates, sends the user there.",
     "lng": "Same as lat.",
     "location_precision": "How exact lat/lng are; lat/lng are not shown.",

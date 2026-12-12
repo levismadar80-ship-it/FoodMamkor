@@ -8,6 +8,11 @@ import { producerCompleteness, COMPLETENESS_FIELDS } from "@/lib/producer-comple
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Heading from "@/components/ui/Heading";
+import CustomerQuestions from "@/components/CustomerQuestions";
+import DismissHintMenu from "@/components/DismissHintMenu";
+import DismissHintNotice from "@/components/DismissHintNotice";
+import useDismissedHints from "@/hooks/useDismissedHints";
 import {
   MISSING_CATEGORY,
   MISSING_EMAIL_VERIFIED,
@@ -15,10 +20,12 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  hasWorkshops,
   isDeliveryOnly as gateDeliveryOnly,
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * ProfileCompletenessCard — MEH-288.
@@ -158,7 +165,7 @@ function buildSteps(producer, missingLabels) {
       key: "products",
       required: true,
       // MEH-4423: a workshop counts as the offering, as in the submit gate.
-      done: productsCount >= CHECKLIST_PRODUCTS_MIN || (Number(producer.owner_experiences_count) || 0) > 0,
+      done: productsCount >= CHECKLIST_PRODUCTS_MIN || hasWorkshops(producer),
       href: `${EDIT_HUB}#profile-products`,
     },
     { key: "contact", done: has("contact"), required: true, href: `${EDIT_HUB}#profile-contact` },
@@ -202,6 +209,9 @@ function buildSteps(producer, missingLabels) {
       done: has("hours"),
       required: false,
       href: `${EDIT_HUB}#hours`,
+      // MEH-4463: a market stand or a by-appointment workshop has no fixed
+      // hours — «לא רלוונטי לעסק שלנו» takes the row out of the count.
+      dismissKey: "checklist:hours",
     },
     // MEH-3032: the owner's own photo — the face on the public OwnerCard
     // (Airbnb «meet your host», Etsy «meet the owner»). Recommended, and
@@ -213,6 +223,7 @@ function buildSteps(producer, missingLabels) {
       done: !!producer.owner_photo_url?.trim(),
       required: false,
       href: `${EDIT_HUB}#owner-story`,
+      dismissKey: "checklist:owner_photo",
     },
   ];
 }
@@ -273,7 +284,7 @@ function EmailResend({ t }) {
       {resendError && (
         <InlineMessage data-testid="completeness-email-error">{resendError}</InlineMessage>
       )}
-      <button
+      <Pressable
         type="button"
         onClick={handleResend}
         disabled={resendSending}
@@ -281,13 +292,13 @@ function EmailResend({ t }) {
         className={`${PRIMARY_BTN} disabled:opacity-50`}
       >
         {t("email_resend")}
-      </button>
+      </Pressable>
     </div>
   );
 }
 
 const ROW_LINK =
-  "flex items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
+  "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
 const PRIMARY_BTN =
   "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
 
@@ -309,7 +320,13 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
  * a plain label link. One open row at a time is the Shopify setup-guide shape; the
  * WhatsApp code row is the exception and stays open while undone (MEH-3886).
  */
-function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
+/** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
+function DismissRow({ row, onDismiss, text }) {
+  if (!onDismiss || !row.dismissKey || row.done) return null;
+  return <DismissHintMenu item={text} onDismiss={() => onDismiss(row.dismissKey)} testId={`completeness-dismiss-${row.key}`} />;
+}
+
+function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined }) {
   const openKey = rows.find((r) => !r.done)?.key;
   return (
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
@@ -331,11 +348,14 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
               data-testid={`completeness-open-${r.key}`}
               className="bg-primary/5 border border-primary/20 rounded-md p-4 my-2"
             >
-              <p className="flex items-center gap-2 text-sm font-semibold text-text">
-                <RowMark done={false} />
-                {text}
-                {status}
-              </p>
+              <div className="flex items-start gap-2">
+                <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
+                  <RowMark done={false} />
+                  {text}
+                  {status}
+                </p>
+                <DismissRow row={r} onDismiss={onDismiss} text={text} />
+              </div>
               <div className="mt-3">
                 {openContent?.(r) ?? (
                   <Link href={r.href} className={PRIMARY_BTN} data-testid={`completeness-open-cta-${r.key}`}>
@@ -348,7 +368,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
           );
         }
         return (
-          <li key={r.key} data-testid={`completeness-row-${r.key}`} data-done={r.done}>
+          <li key={r.key} data-testid={`completeness-row-${r.key}`} data-done={r.done} className="flex items-center gap-1">
             {r.inline ? (
               <span className={ROW_LINK}>
                 <RowMark done={r.done} />
@@ -369,6 +389,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
                 />
               </Link>
             )}
+            <DismissRow row={r} onDismiss={onDismiss} text={text} />
           </li>
         );
       })}
@@ -377,12 +398,20 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
 }
 
 /** Title + «N מתוך M» — the one heading both modes share. */
-function CardHead({ title, done, total, t }) {
+function CardHead({ title, done, total, t, embedded = false }) {
+  // MEH-4467: inside the welcome card the checklist is a sub-section (h3).
+  // The stand-alone h2 stays literal so the MEH-3020 heading ratchet sees it.
   return (
     <>
-      <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
-        {title}
-      </h2>
+      {embedded ? (
+        <Heading level={3} variant="sans" aria-live="polite">
+          {title}
+        </Heading>
+      ) : (
+        <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
+          {title}
+        </h2>
+      )}
       <p className="text-sm text-fg-muted mt-1" data-testid="completeness-counter">
         {t("counter", { done, total })}
       </p>
@@ -393,11 +422,20 @@ function CardHead({ title, done, total, t }) {
 // MEH-2883: `footer` — for a business in `draft`, the dashboard passes the
 // submit action (DraftSubmitBanner variant="actions"). MEH-3659: it renders
 // only once every row is done, under «הכול מוכן».
-export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified }) {
+// MEH-4467: `embedded` — the welcome card hosts the checklist (Sapir 9/12,
+// «כרטיס אחד»), so it drops its own card shell and its heading becomes an h3.
+/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean }} props */
+export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false }) {
+  const shell = (/** @type {string} */ own) => (embedded ? "mt-4 border-t border-border pt-4" : own);
   const t = useTranslations("dashboard.producer.completeness");
   // Rows that are also gate codes read the banner's label, so one string has
   // one key (messages-hygiene guard, MEH-3657).
   const tMissing = useTranslations("dashboard.producer.draft.missing");
+  const tQ = useTranslations("dashboard.producer.questions");
+  // MEH-4463: tips she marked «לא רלוונטי לעסק שלנו», kept on the server.
+  const dh = useDismissedHints(producer);
+  // Shared words, one key each (messages-hygiene): the save error.
+  const tSave = useTranslations("settings.profile");
   if (!producer) return null;
 
   if (producer.status === "draft") {
@@ -409,13 +447,14 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       <div
         data-testid="profile-completeness-card"
         data-mode="draft"
-        className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+        className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
       >
         <CardHead
           title={ready ? t("draft_ready") : t("draft_headline", { count: remaining })}
           done={doneCount}
           total={rows.length}
           t={t}
+          embedded={embedded}
         />
         <Checklist
           rows={rows}
@@ -453,7 +492,33 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   }
 
   const { missing } = producerCompleteness(producer);
-  const steps = buildSteps(producer, new Set(missing));
+  // A dismissed recommended row leaves the list and the count. A required
+  // row has no dismissKey, so it can never leave.
+  const steps = buildSteps(producer, new Set(missing)).filter(
+    (s) => !(s.dismissKey && !s.done && dh.isDismissed(s.dismissKey)),
+  );
+  const rowHidden = dh.lastHidden?.startsWith("checklist:") ? dh.lastHidden : null;
+  const extras = (
+    <>
+      {rowHidden && (
+        <DismissHintNotice text={tQ("row_hidden")} onUndo={dh.undo} testId="completeness-row-hidden" />
+      )}
+      <CustomerQuestions producer={producer} dh={dh} />
+      {dh.failed && (
+        <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
+      )}
+      {dh.hints.length > 0 && (
+        <button
+          type="button"
+          onClick={dh.restoreAll}
+          data-testid="dismissed-hints-restore"
+          className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
+        >
+          {tQ("restore")}
+        </button>
+      )}
+    </>
+  );
   const doneCount = steps.filter((s) => s.done).length;
 
   // Complete → collapse to a single confirmation line (the card never fully
@@ -462,7 +527,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     return (
       <div
         data-testid="profile-completeness-card"
-        className="bg-background border border-border rounded-lg px-6 py-4 mb-8"
+        className={shell("bg-background border border-border rounded-lg px-6 py-4 mb-8")}
         role="status"
       >
         <div className="flex items-center gap-3">
@@ -471,6 +536,8 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
             {t("green_headline")}
           </p>
         </div>
+        {/* MEH-4463: what customers ask and the page does not answer yet. */}
+        {extras}
         {footer && <div className="mt-4">{footer}</div>}
       </div>
     );
@@ -482,10 +549,17 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     <div
       data-testid="profile-completeness-card"
       data-mode="improve"
-      className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+      className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
     >
-      <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} />
-      <Checklist rows={steps} label={t("checklist_aria")} labelOf={(row) => t(`steps.${row.key}`)} t={t} />
+      <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} embedded={embedded} />
+      <Checklist
+        rows={steps}
+        label={t("checklist_aria")}
+        labelOf={(row) => t(`steps.${row.key}`)}
+        t={t}
+        onDismiss={dh.hide}
+      />
+      {extras}
       {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
     </div>
   );

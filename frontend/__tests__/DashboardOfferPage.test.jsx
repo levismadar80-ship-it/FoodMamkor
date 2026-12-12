@@ -77,7 +77,7 @@ describe("«כלים» › «להציע ללקוחות» carries «הטבה» (M
     const group = await screen.findByTestId("tools-group-offer");
     const tile = await within(group).findByTestId("tools-offer-tile");
     expect(tile.getAttribute("href")).toBe("/producer/dashboard/offer");
-    expect(tile.textContent).toContain("producer.offer.card_title");
+    expect(tile.textContent).toContain("producer.posts.page_title");
   });
 
   it("an organizer has no offer tile", async () => {
@@ -94,7 +94,7 @@ describe("the offer page (MEH-3785)", () => {
   it("renders the offer form with the owner's profile", async () => {
     render(<OfferPage />);
     expect((await screen.findByTestId("offers-card-stub")).textContent).toBe("חוות ערוגות נועם");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("producer.offer.card_title");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("producer.posts.page_title");
   });
 
   it("sends an organizer back to «כלים»", async () => {

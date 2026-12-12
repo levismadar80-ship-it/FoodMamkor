@@ -16,6 +16,7 @@ business page already shows. Card: MEH-2109.
 | Auth | none |
 | Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
+| Logo | `serverInfo.icons` + `websiteUrl` on all three servers (`SERVER_ICONS` in `mcp_protocol.py`, files in `frontend/public/`). claude.ai does not read them for a custom connector yet: it shows the domain's favicon as Google's favicon service has it, else the first letter of the name (anthropics/claude-ai-mcp#152) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
   connector → the URL above.
@@ -26,7 +27,7 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset`, and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
@@ -34,8 +35,8 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
-| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
 (the site's own list page; for recipes, which have no list page, the business
@@ -64,15 +65,33 @@ affected. Opening CORS is a separate decision, with its own card.
 
 ## Cards in the chat (MCP Apps)
 
-`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
-ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
+`search_businesses`, `get_business`, and from MEH-4607 `search_events`,
+`search_experiences`, `search_group_buys`, `search_rescue_bags` and
+`get_order_menu` carry `_meta.ui.resourceUri =
+ui://mehamakor/businesses.html` (one view for all; `search_recipes` and
+`quote_order` stay JSON). A host that supports the MCP Apps extension
 (`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
 (`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
 a carousel of business cards (photo, or the name's first letter; name, which
 opens the business page through `ui/open-link`; city, rating, categories, a
 two-line description, the verified / delivery / pickup chips; a link to all
-businesses), or for `get_business` one card with up to 6 products and prices
-and a button to the full page. The page takes the host's theme, design tokens
+businesses), or for `get_business` one card: the business's one-line
+`short_description` (else the long text, cut between words), three products,
+each with what it is («יחידה של כ-700 גרם») and its price in the site's canon
+with the unit («229.9₪ לק״ג», «35₪–60₪»; a price per unit says no unit),
+«ועוד N» when it has more, and a button to the full page (white text in dark
+mode too, MEH-4607). From MEH-4607 part 2 the business card also shows the
+first category, where it delivers when it has no town («משלוחים ל: חיפה, טבעון,
+עכו + עוד 4», from `delivery.areas_total`), the kashrut, grass-fed and
+free-delivery chips, and an order button: «להזמנה» when it takes orders on the
+site, else its own form or site (`external_order_form`), with the full page as
+a second link. A list of events, experiences, group buys or rescue bags is a
+text card each (title, «מאת» the business, when, where, price or «כניסה
+חופשית» / «מחיר בפנייה»), told apart by the page its `more_results_url` opens.
+`get_order_menu` is one card: whether it can be ordered now, the next slot,
+the minimum order, five products with «אזל כרגע», and «להזמנה». Money, dates
+and times follow `backend/app/market.py` (locale, zone, currency sign),
+passed to the page as `__MARKET__`. The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
@@ -126,7 +145,7 @@ every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_si
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). 1.2.0 published and active 10/12/2026. Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, marked **deprecated** 10/12/2026 with a pointer to the new name; source now at 1.3.0 (`cursor` on `search_businesses`, MEH-4548), to publish after the release that ships it ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | From Sapir's PC only (Remote Control; the key never leaves it): `mcp-publisher login http --domain mehamakor.co.il --private-key <hex from key.pem>`, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder), then `mcp-publisher logout`. The old `login github` path only manages the deprecated `io.github` entry. An update = a new `version` (a published version is never edited or deleted). Every change to the tool list or a tool description needs one ([API_VERSIONING.md](./API_VERSIONING.md), MEH-4552). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -146,7 +165,7 @@ the result returns that has no description there; a new field is described in
 the same PR.
 
 Every list tool pages the same way (`backend/app/services/mcp_paging.py`): it
-takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
+takes `offset` and answers `next_offset` (null on the last page); `search_businesses` also takes the `GET /producers` `cursor` and answers `next_cursor` (MEH-4548). Added 08/12:
 search returned 20 of 29 businesses with no next page, so an agent never saw
 nine a visitor sees. A tool with a `limit` and no `offset` fails
 `tests/test_meh2109_mcp_output_docs.py`.
@@ -211,12 +230,15 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 * **Load (incident 07/12/2026).** At most 3 MCP calls run at once across the
-  three servers; one more answers 503 with `Retry-After: 2` at once. A call
-  still running after 20 s is cancelled, answered with the same 503 if nothing
-  was sent yet, and logged at ERROR as `mcp_deadline_exceeded`
-  (`MCP_MAX_IN_FLIGHT` / `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`).
+  three servers. A call still running after 20 s is cancelled, answered with
+  503 if nothing was sent yet, and logged at ERROR as `mcp_deadline_exceeded`.
   Before this, hung MCP calls filled the whole server's gate and the site
-  answered 503.
+  answered 503. A 4th call waits up to 3 s for a place, then answers 503 with
+  `Retry-After: 2`; at most 16 wait at once, any more get the 503 at once
+  (MEH-4560: an assistant sends its tool calls in parallel, and 6 of 9 got 503
+  when every extra call was shed at once). `MCP_MAX_IN_FLIGHT`,
+  `MCP_WAIT_SECONDS`, `MCP_MAX_WAITING`, `MCP_DEADLINE_SECONDS` in
+  `backend/app/db_bulkhead.py`.
 
 **Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
 the protocol: initialize, tools/list, tools/call, ping, errors, and both the
@@ -277,8 +299,29 @@ and 2,000/min per IP): ours are per connection and per IP.
   (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
   rewrite in `frontend/next.config.js` sends `/<path>.md` to
   `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
-  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
-  404 with a Markdown body.
+  own messages (`frontend/lib/page-md.js`). Since 09/12 `/mcp.md`, every page
+  `/llms.txt` lists, and each business (`/<slug>.md`) have a twin too
+  (`frontend/lib/agent-twins.js`). A `.md` path with no twin answers 404 with a
+  Markdown body.
+- **Content negotiation (09/12).** A page URL itself answers Markdown when the
+  request asks for it (`Accept: text/markdown` preferred over HTML), or when a
+  user-driven assistant fetch (ChatGPT-User, Claude-User, Perplexity-User)
+  does not ask for HTML. The middleware (`markdownTwin`) rewrites to the twin
+  and sets `Vary: Accept`; the HTML answer carries `Vary: Accept` too. A
+  browser always asks for HTML, so people see no change. Rules:
+  `frontend/lib/md-twins.js`.
+  Known limits: `/en` asks go to the Hebrew `/index.md` (as `/llms.txt`), the
+  twin of a listed page is its Hebrew `/llms.txt` line in either locale, and a
+  moved business slug answers the Markdown 404 (the HTML path redirects it).
+- **Skill, auth and Schema Feed (09/12).** `/.well-known/agent-skills/index.json`
+  (Agent Skills discovery 0.2.0) lists one skill, `mehamakor/SKILL.md`, with
+  its sha256 digest; `frontend/__tests__/AgentReadyFiles.test.js` fails when
+  the file changes and the digest does not. `/auth.md` explains in prose the
+  no-login reads and the OAuth 2.1 flow of the owner and customer servers; the
+  public OpenAPI declares the same flow as `components.securitySchemes`
+  (scopes from `oauth_server.py`). `/schema-feed.jsonl` is one schema.org
+  FoodEstablishment per approved business (the node the business page
+  carries), and `/schemamap.xml`, named by robots.txt `Schemamap:`, points at it.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
@@ -298,7 +341,7 @@ asks. The public server above is untouched and stays anonymous.
 | Auth | OAuth 2.1 bearer token; no token → `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp/owner", scope="business:read business:write"` |
 | Discovery | `/.well-known/oauth-protected-resource[/api/mcp/owner]` (RFC 9728) · `/.well-known/oauth-authorization-server` (RFC 8414) |
 | Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
-| Redirect URIs | https on `claude.ai`, `claude.com`, `chatgpt.com` only; compared exactly |
+| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`) and Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration); compared exactly. One client = one app |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
 | Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
@@ -320,9 +363,9 @@ asks. The public server above is untouched and stays anonymous.
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
-| `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
+| `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
-| `decline_order` | `business:write` | decline, with an optional note to the customer |
+| `decline_order` | `business:write` | decline, with an optional note to the customer. It marks nothing sold out (MEH-4572: the dashboard's decline can; here `update_product` sets `in_stock`) |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
 
 The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
@@ -376,6 +419,7 @@ Checked on every call, so a stolen token dies with its cause:
 
 - she approves the same app again (one connection per owner × business × app);
 - the token is revoked (`POST /api/oauth/revoke`);
+- she disconnects it in her settings («עוזרי AI מחוברים», `DELETE /api/oauth/connections/{id}`, MEH-2109 08/12);
 - her account is blocked or deleted, she changes her password, or she signs out
   of every device (`token_version`);
 - she no longer owns that business (`users.producer_id` changed);
@@ -387,6 +431,142 @@ Checked on every call, so a stolen token dies with its cause:
 
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
+
+## The admin server (10/12/2026, refs MEH-2109)
+
+Sapir connects Claude to **her admin account**, so a thread reads admin data
+through a connector instead of driving her Chrome (the Chrome keeper froze it
+again and again, and its queue holds one task at a time). Chunk 2 reads;
+chunk 3a (11/12/2026) adds a short allowlist of writes on leads and draft
+pages, each a preview first and a confirm with the preview's token.
+
+| | |
+|---|---|
+| URL | `https://mehamakor.co.il/api/mcp/admin` |
+| Switch | env `MCP_ADMIN_ENABLED`; off: every admin route 404, an admin `resource` is `invalid_target`, and every admin grant is deleted (at boot, `startup.py`, and on any admin request), so switching it on again never revives an old connection |
+| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), and only with a fresh assertion of that passkey made on the consent page (`passkey: {ticket, credential}` in the approve body, from `/oauth/authorize/passkey-options`, a ticket purpose of its own): the session or a password never connects; a recovery code only by first enrolling a new passkey, which signs every other session out |
+| Tokens | access 15 min; refresh rotated but never past 7 days from the approval: she approves again with the passkey every week |
+| Connections | at most 2 (one per app); a mail to the account on every approval |
+| Scopes | `admin:read`, `admin:write` (an app that names no scope is offered both; a connection made with `admin:read` alone cannot write) |
+| Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
+| Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
+| Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`) |
+| Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
+
+**The writes (chunk 3a).** Each one calls the function the /admin page calls
+(`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
+same validation and duplicate checks run.
+
+- **Preview, then confirm.** Without `confirm` nothing is saved and the answer
+  carries a `confirm_token` (purpose `mcp-admin-write-confirm:`) over the
+  connection, the tool, the exact arguments and the row as it stood (a
+  draft's last-change time; a lead has no such column, so all its fields).
+  The confirm reads the row under a lock and is refused if anything moved.
+  The token is claimed (one atomic hit) before the save, so two confirms sent
+  together apply once, and a refused save needs a new preview. The
+  spent-token store and the budget live in the app's rate-limit store: in
+  memory, so a deploy resets them (the token still expires in 15 minutes).
+- **Drafts only, and only drafts with no owner.** `admin_update_draft_business`
+  refuses any page whose status is not `draft`, and a draft that has an owner
+  (she is writing it and submits it herself); `admin_create_draft_business`
+  always creates a draft. A draft is not public, but the business may hold a
+  preview or claim link to it: then the preview carries a `warning` that it
+  will see the change.
+- **Leads.** `admin_update_lead` may not set `registered` (the business's own
+  sign-up sets it) or move a lead out of `declined`.
+  Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
+  fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
+  logo, categories and delivery rows.
+- **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
+  <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
+  in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
+  row commit together; a preview adds none.
+  One budget of 60 applied writes an hour per connection.
+- **The draft's sections (chunk 3b-1, 11/12/2026).** Same preview/confirm,
+  same "ownerless draft only", same audit row and budget, same `warning` when
+  the business already holds a link. Each calls the /admin save:
+  `admin_update_draft_order_settings` → `admin_update_producer_row` (order
+  hours per weekday, special dates, payment, delivery fee / free-delivery
+  threshold / minimum order, opening hours text, delivery cities; a list
+  replaces the list). `admin_add_draft_product` →
+  `routers/producer_claim.add_admin_product` (name, text, price only: the
+  diet, allergen, ingredient and storage marks are hers and are not
+  arguments; the product count is bound, so a product added since the
+  preview refuses the confirm). `admin_add_draft_event` →
+  `routers/events.create_event_for` (no alert on a draft; sign-up is the
+  outside link when one is given, else none; the site's own form is refused,
+  since it is hers to turn on and, when priced, a paid tool; the past-date and
+  sign-up checks run at preview too). The city list is trimmed and
+  de-duplicated before the preview, and refused on a nationwide draft or one
+  that does not deliver. Order settings, products and the preview link are
+  for a business page only, not an organizer's.
+  `admin_create_draft_preview_link` → `share_links.mint_share_code`, the same
+  14-day `/v/<code>` link as the /admin button; it returns the link and sends
+  nothing. Its confirm binds the count of live preview links, so one token
+  mints one link.
+  Not here yet: logo and gallery by URL, editing or removing a product or
+  event.
+- **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
+  invite, the claim link, the publish with consent and the thank-you to a
+  suggester are never done from the chat: Sapir chose "tap only outward
+  actions" (a message, an invite or a live page cannot be taken back, and a
+  prompt hidden in a lead's notes must not be able to send one). Each
+  `admin_prepare_*` tool only reads, with `admin:read`: it runs the same
+  refusals as the endpoint behind the button (`_load_invitable` and the
+  photo gate and taken email for the invite, `create_claim_link`'s,
+  `_ownerless_draft` / the photo gate / `assert_slug_decided` for the
+  publish, the five of `thank_suggester`), without the row lock, and answers
+  `ready`, the `problems`, what the press does and `open_url` (the edit
+  page's `#edit-owner` section, or /admin/outreach). It writes nothing: no
+  token, link, stamp, mail or audit row. The consent tick is typed on the
+  site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
+  the real endpoint after each check, so a check and its button cannot
+  drift apart unseen.
+- Nothing here publishes, deletes, or sends an email or a message.
+
+- **Claude:** Settings → Connectors → Add custom connector →
+  `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and
+  its passkey, approve. Her claude.ai connectors are what project threads use,
+  so threads get the tools from there.
+- **Why not an admin API key in the cloud environment:** a key never expires,
+  is not tied to her passkey, and the sandbox proxy refuses POSTs to
+  production anyway. OWASP's MCP cheat sheet and Stripe both steer to scoped,
+  revocable OAuth access instead.
+- **What big companies do, and what is copied:** GitHub's MCP server ships
+  read-only mode and named toolsets (copied: read-only first, a fixed list);
+  GitHub's lockdown mode treats content from other users as untrusted
+  (copied: business, lead and suggester text is data, said in the
+  instructions); Supabase recommends read-only and never production for
+  agents (production is the point here, so the writes will be a short
+  allowlist with preview and confirm).
+- Tool names do not repeat the public server's (`admin_search_businesses`,
+  `admin_get_business`): `OUTPUT_DOCS` is one map keyed by tool name.
+
+**Switching it on in production (chunk 4).** Sapir said yes on 11/12/2026 to
+switching it on once chunks 3b-1 and 3b-2 are in a production release. In
+order:
+
+1. The release with both chunks is live (`GET /api/health` shows its
+   `git_sha`). Each production release still needs her own yes.
+2. Railway, `believable-tenderness`, production environment, backend
+   service: set `MCP_ADMIN_ENABLED=1`, then deploy the staged change so the
+   service restarts with it. Nothing else changes.
+3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
+   answers 200 (404 while off).
+4. Passkeys must be on in production, or no admin can approve the
+   connection: /admin/settings shows «מפתח גישה לא זמין בסביבה הזאת» while
+   `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` are unset (seen there 11/12/2026).
+   Set them on the same service (`mehamakor.co.il`,
+   `https://mehamakor.co.il`), and she adds a passkey in /admin/settings and
+   keeps its recovery codes. From then on every sign-in to that account asks
+   for the passkey.
+5. Sapir connects it in claude.ai as above, with her passkey (only she can).
+6. A thread calls `get_admin_stats` and compares one counter with /admin.
+
+To switch it off: delete the variable (or set it to anything but a true
+value). That deletes every admin grant at boot, so switching it on again
+needs a new approval with the passkey. Staging works the same way, with the
+same variable in the staging environment.
 
 ## The customer server (MEH-2109)
 
@@ -412,7 +592,7 @@ connection's account; no tool takes a user, a name or a phone.
 | Tool | Scope | Does |
 |---|---|---|
 | `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
-| `get_my_order` | `orders:read` | one of them; someone else's order and no order give the same answer |
+| `get_my_order` | `orders:read` | one of them, each line with the add-ons she picked (MEH-4572); someone else's order and no order give the same answer |
 | `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
 | `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
 | `accept_order_change` | `orders:write` | `buyer_accept_change`; to refuse a change she cancels |
@@ -462,7 +642,16 @@ connection's account; no tool takes a user, a name or a phone.
   app is one line in `REDIRECT_URIS` / `CIMD_HOSTS`
   (`backend/app/services/oauth_clients.py`). The allowlist is by exact
   callback URI, not by origin: an open redirect anywhere else on claude.ai or
-  chatgpt.com must not be able to receive a code.
+  chatgpt.com must not be able to receive a code. Sapir 08/12/2026: «רק את
+  הגדולים» — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
+  consumer Copilot cannot add a server.
+- **The name she sees comes from the callback**, never from the client's own
+  `client_name` (`app_name_for`): a client cannot call itself «מהמקור» while
+  its codes go elsewhere. The consent screen's «תחזרו אל» names
+  gemini.google.com for Gemini, not Google's relay host (`return_host`).
+- **A refused app is not lost.** A registration refused for its redirect URIs
+  is logged and put in the 08:00 admin digest, one line per app and host, at
+  most 5 at a time (`backend/app/services/oauth_refusals.py`).
 - **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
   token's hash: every owner's calls arrive from the same few egress IPs of
   Claude or ChatGPT, so a per-IP limit would be one limit shared by all.

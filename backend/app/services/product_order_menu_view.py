@@ -21,12 +21,24 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Producer, Product
 from app.models.product_orders import WEIGHED_PRICE_UNITS, ProducerOrderSettings
-from app.services import order_places, product_daily_stock, product_variants
-from app.services.product_order_menu import menu_product_clause, offered_slots
+from app.services import (
+    order_places,
+    product_daily_stock,
+    product_group_hours,
+    product_options,
+    product_variants,
+)
+from app.services.product_order_menu import (
+    menu_product_clause,
+    offered_slots,
+    pickup_needs_place,
+)
 from app.utils.money import agorot_from_shekels as _agorot
 
 
-def menu_product(product: Product) -> dict[str, Any]:
+def menu_product(
+    product: Product, group_hours: dict[str, dict[str, str]] | None = None
+) -> dict[str, Any]:
     low = _agorot(product.price_min)  # type: ignore[arg-type]
     high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
     weighed = product.price_unit in WEIGHED_PRICE_UNITS
@@ -41,11 +53,17 @@ def menu_product(product: Product) -> dict[str, Any]:
         # weight is only known when the order is packed.
         "price_is_estimate": high != low or weighed,  # MEH-2936
         # MEH-3617: all variants out = the product is out.
-        "in_stock": product_variants.has_stock(product),
+        "in_stock": product_variants.has_stock(product)
+        and product_options.orderable(product),  # MEH-4572
         "contains_alcohol": product.contains_alcohol,
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932
+        # MEH-4572 chunk D: its group's serving hours, or None.
+        "serve_hours": (group_hours or {}).get(str(product.group_id))
+        if product.group_id
+        else None,
         "variants": product_variants.menu_variants(product, low, high, weighed),
+        "option_groups": product_options.dish_groups(product),  # MEH-4572
     }
 
 
@@ -69,6 +87,11 @@ def menu_body(
     slots = offered_slots(db, producer, row, now)
     products = menu_products(db, producer.id, bool(row.alcohol_licensed))
     days = {product_daily_stock.israel_day(slot.start) for slot in slots}
+    # MEH-4572 chunk D: a day-mode business picks a day, not an hour, so its
+    # groups' hours limit nothing (the create path skips them too).
+    hours = (
+        {} if row.time_mode == "day" else product_group_hours.hours_by_group(producer)
+    )
     return {
         "producer_id": producer.id,
         "min_order_agorot": row.min_order_agorot,
@@ -76,7 +99,7 @@ def menu_body(
         "lead_time_hours": row.lead_time_hours,
         "time_mode": row.time_mode,  # MEH-4012
         "business_id_number": row.business_id_number,
-        "products": [menu_product(product) for product in products],
+        "products": [menu_product(product, hours) for product in products],
         # Daily stock: units left per offered day of each limited line.
         "stock": product_daily_stock.menu_stock(db, producer.id, products, days),
         "slots": [
@@ -91,4 +114,6 @@ def menu_body(
             for slot in slots
         ],
         "pickup_points": order_places.menu_points(db, producer.id, slots),
+        # MEH-4561: pickup hours with no place to pick up from (her preview).
+        "pickup_needs_place": pickup_needs_place(db, producer, row),
     }

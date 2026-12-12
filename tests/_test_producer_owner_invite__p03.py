@@ -373,13 +373,19 @@ class TestTokenNeverReachesSentry:
         arrive in, including the ones that are not dicts at all."""
         from app.sentry import _scrub_event_urls
 
+        import copy
+
         for event in (
             {},
             {"request": None},
             {"request": {"url": 7}},
             {"transaction": []},
         ):
+            before = copy.deepcopy(event)
             _scrub_event_urls(event)  # must not raise
+            # …and must not "fix" a malformed event by dropping fields:
+            # nothing in these shapes is a string URL, so nothing changes.
+            assert event == before
 
     def test_the_middleware_binds_the_redacted_form(self, client, db):
         """The unit above proves the function; this proves it is WIRED. A
@@ -645,6 +651,31 @@ class TestOnboardingFollowupClock:
         counts = onboarding_followup.send_due_followups(db)
         return counts, sent
 
+    def _run_series(self, db, monkeypatch, producer_id):
+        """Notifications audit 10/12: one step per run, at least STEP_GAP
+        apart. Runs until nothing is due, backdating each new stamp past the
+        gap, and returns the steps that went out in order."""
+        from app.services import onboarding_followup
+
+        steps: list[int] = []
+        for _ in range(5):
+            counts, _sent = self._run(db, monkeypatch)
+            due = [step for step, n in counts.items() if n]
+            if not due:
+                break
+            steps += due
+            row = db.get(Producer, producer_id)
+            for step in due:
+                setattr(
+                    row,
+                    f"email_followup_{step}_sent_at",
+                    datetime.now(timezone.utc)
+                    - onboarding_followup.STEP_GAP
+                    - timedelta(hours=1),
+                )
+            db.commit()
+        return steps
+
     def test_an_invite_accepted_today_is_due_for_nothing(self, db, monkeypatch):
         # `israel_days_ago`, never `now() - timedelta(days=N)`: the code counts
         # days in Asia/Jerusalem, and N x 24 h is N Israel days only while the
@@ -673,9 +704,7 @@ class TestOnboardingFollowupClock:
         u = make_user(db, role="producer", email="selfreg@example.com")
         u.producer_id = p.id
         db.commit()
-        counts, sent = self._run(db, monkeypatch)
-        assert len(sent) == 4, sent
-        assert counts == {2: 1, 3: 1, 4: 1, 5: 1}
+        assert self._run_series(db, monkeypatch, p.id) == [2, 3, 4, 5]
 
     def test_accepted_eleven_days_ago_is_due_for_the_first_three_only(
         self, db, monkeypatch
@@ -687,8 +716,7 @@ class TestOnboardingFollowupClock:
         u = make_user(db, role="producer", email="eleven@example.com")
         u.producer_id = p.id
         db.commit()
-        counts, _ = self._run(db, monkeypatch)
-        assert counts == {2: 1, 3: 1, 4: 1, 5: 0}
+        assert self._run_series(db, monkeypatch, p.id) == [2, 3, 4]
 
 
 class TestRevisionShape:

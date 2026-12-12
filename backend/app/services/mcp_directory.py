@@ -12,13 +12,17 @@ Related:  services/producer_listing.py:126 (is_business — the one "live
 History:  MEH-2109 (creation).
 """
 
-from typing import Any
+from datetime import datetime, timezone
+from typing import Any, cast
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.services.mcp_paging import next_offset, offset_of
+from app.market import MARKET  # MEH-4444
+from app.services import agent_usage  # MEH-4610
+from app.services.mcp_paging import cursor_of, next_cursor, next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
@@ -35,6 +39,7 @@ from app.services.mcp_business_out import (
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
 from app.services.mcp_search_args import parse as parse_search_args
 from app.services.search_service import SearchFilters, search  # MEH-4366
+from app.services.kashrut_status import kashrut_current  # MEH-4476
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -56,11 +61,26 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     if not text:
         return None
     text = text.strip()
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    # MEH-4607: end at the last space, never inside a word (a card showed
+    # «...במרעה פת…»). One very long word has no space to end at.
+    space = max(cut.rfind(c) for c in " \n\t")
+    if space > limit // 2:
+        cut = cut[:space]
+    return cut.rstrip() + "…"
+
+
+def _kashrut_answer(certified: bool, none_said: bool) -> str:
+    if certified:
+        return "yes"
+    return "no" if none_said else "unknown"
 
 
 def _summary(card: ProducerListOut) -> dict[str, Any]:
     """The fields an agent needs to pick a business and send the user to it."""
+    certified = kashrut_current(card.kashrut_verified_at, card.kashrut_expires_at)
     return {
         "name": card.name,
         "slug": card.slug,
@@ -69,9 +89,15 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "city": card.city,
         "description": _clip(card.short_description or card.description, 300),
         "categories": [c.name for c in card.categories],
-        "kosher_certificates": list(card.kashrut_badges),
+        # MEH-4476: an expired certificate is not on file any more.
+        "kosher_certificates": list(card.kashrut_badges) if certified else [],
+        # MEH-4476: yes = a verified certificate; no = the owner said she has
+        # none; unknown = she never said. Never guess kashrut from anything else.
+        "kashrut_certificate": _kashrut_answer(certified, card.no_kashrut_certificate),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
+        # MEH-4475: hours or order hours on Saturday; False also = no hours given.
+        "open_saturday": card.open_saturday,
         # A walk-in store with opening hours — not ordering on the site.
         # 08/12: the name says it; sells_on_site stays for connected clients.
         "walk_in_store": card.sells_on_site,
@@ -148,6 +174,14 @@ def _reject_unknown(arguments: dict[str, Any], allowed: frozenset[str]) -> None:
         )
 
 
+def _flag_arg(arguments: dict[str, Any], name: str) -> bool:
+    """A yes/no argument: absent = False; anything but a boolean is refused."""
+    value = arguments.get(name)
+    if value is not None and not isinstance(value, bool):
+        raise ToolInputError(f"{name} must be true or false.")
+    return bool(value)
+
+
 def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, SEARCH_ARGS)
     filters: dict[str, Any] = {
@@ -156,6 +190,9 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "limit": _limit(arguments),
         "offset": offset_of(arguments),
     }
+    cursor = cursor_of(arguments)  # MEH-4548
+    if cursor is not None:
+        filters["offset"], filters["created_before"] = cursor
     region = _optional_text(arguments, "region")
     if region:
         # MEH-2790: `cities` = located in any of them (a region is 7-18 towns).
@@ -163,11 +200,17 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     category = _optional_text(arguments, "category")
     if category:
         filters["category"] = _category_ids(db, category)
-    kosher = arguments.get("kosher")
-    if kosher is not None and not isinstance(kosher, bool):
-        raise ToolInputError("kosher must be true or false.")
-    if kosher:
-        filters["kosher"] = True
+    kosher = _flag_arg(arguments, "kosher")
+    none_said = _flag_arg(arguments, "no_kashrut_certificate")  # MEH-4476
+    if none_said and kosher:
+        raise ToolInputError("kosher and no_kashrut_certificate cannot both be true.")
+    for name, on in (
+        ("kosher", kosher),
+        ("open_saturday", _flag_arg(arguments, "open_saturday")),  # MEH-4475
+        ("no_kashrut_certificate", none_said),
+    ):
+        if on:
+            filters[name] = True
     day = _optional_text(arguments, "delivery_day")
     if day:
         if day not in DELIVERY_DAYS:
@@ -182,12 +225,17 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Approved businesses matching the filters, newest first, at most 20."""
     filters = _search_filters(db, arguments)
+    # MEH-4548: page 1 pins the walk to now; later pages keep the cursor's moment.
+    as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
+    # MEH-4610: each business on this page was shown to an assistant.
+    agent_usage.record_producers(agent_usage.SHOWN, (cast(UUID, p.id) for p in rows))
     return {
         "total": total,
         "returned": len(results),
         "next_offset": next_offset(filters["offset"], len(results), total),
+        "next_cursor": next_cursor(filters["offset"], len(results), total, as_of),
         "results": results,
         "more_results_url": site_url("producers"),
     }
@@ -197,7 +245,12 @@ def _product_summary(p: Any) -> dict[str, Any]:
     price = None
     if p.price_min is not None:
         low, high = float(p.price_min), float(p.price_max or p.price_min)
-        price = {"min": low, "max": high, "currency": "ILS", "unit": p.price_unit}
+        price = {
+            "min": low,
+            "max": high,
+            "currency": MARKET.currency,
+            "unit": p.price_unit,
+        }
     return {
         "name": p.name,
         "description": _clip(p.description, 200),
@@ -212,6 +265,8 @@ def _delivery_summary(detail: Any) -> dict[str, Any]:
         "delivers": detail.delivers,
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
+        # MEH-4607: the count beside the list, so «ועוד N» is never short.
+        "areas_total": len({a.city for a in detail.delivery_areas}),
         "offers_pickup": detail.offers_pickup,
         "walk_in_store": detail.sells_on_site,
         "sells_on_site": detail.sells_on_site,
@@ -238,9 +293,19 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """One approved business: what it sells, where, how to reach it."""
     _reject_unknown(arguments, frozenset({"slug"}))
     producer = business_by_slug(db, arguments)
+    agent_usage.record_producers(agent_usage.OPENED, (producer.id,))  # MEH-4610
+    return business_card(db, producer)
+
+
+def business_card(db: Session, producer: Any) -> dict[str, Any]:
+    """What get_business answers for one business, counting nothing. MEH-4616:
+    the owner's «שאלות שעוזרי AI לא מוצאים להן תשובה» reads the same card."""
     detail = detail_payload(db, producer)
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)
+    # MEH-4607: the line the business wrote for its card; the chat card shows
+    # it in place of the long text.
+    summary["short_description"] = _clip(detail.short_description, 300)
     return {
         **summary,
         "opening_hours": detail.opening_hours,

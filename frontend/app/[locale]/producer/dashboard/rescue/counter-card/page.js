@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Basket, ChatText, CheckCircle, HandCoins, ListChecks } from "@phosphor-icons/react/ssr";
 
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 import BackLink from "@/components/ui/BackLink";
 import CounterCardBusinessName from "@/components/producer/CounterCardBusinessName";
 
@@ -77,7 +78,7 @@ export default async function CounterCardPage() {
   const t = await getTranslations("rescue.counter_card");
 
   return (
-    <main className="min-h-svh bg-background print:bg-surface" data-testid="rescue-counter-card">
+    <div className="min-h-svh bg-background print:bg-surface" data-testid="rescue-counter-card">
       {/* MEH-4292: A5 with no browser margin, so the card is the page; the
           phone-nav padding on body is zeroed so nothing spills to a 2nd sheet
           (same as qr-card, MEH-3557). Colours print as shown. */}
@@ -104,7 +105,7 @@ export default async function CounterCardPage() {
           {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG mark; next/image adds nothing to a print page */}
           <img src="/logo.svg" alt="" width={36} height={36} className="w-9 h-9 shrink-0" />
           <CounterCardBusinessName />
-          <span className="font-body-sm text-sm text-fg-muted shrink-0" dir="ltr">mehamakor.co.il</span>
+          <span className="font-body-sm text-sm text-fg-muted shrink-0" dir="ltr">{MARKET.siteDomain}</span>
         </div>
 
         <h1 className="font-headline-md text-3xl print:text-4xl font-black text-primary leading-tight mt-[7mm]">
@@ -125,6 +126,6 @@ export default async function CounterCardPage() {
           </div>
         </div>
       </article>
-    </main>
+    </div>
   );
 }

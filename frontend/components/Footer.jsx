@@ -17,6 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
@@ -28,10 +29,16 @@ import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
 import { useSeedRainTaps } from "@/components/brand/SeedRain";
 import { SEEDS_DARK } from "@/lib/brand-seeds";
+
 // MEH-2998: the © year is the Israel calendar year, so the server (UTC) and
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
+
+// MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
+const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -65,18 +72,22 @@ import LanguageToggle from "@/components/LanguageToggle";
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» holds the height of all six links on desktop from the
+ *   - MEH-3847: «גלו» holds the height of all seven links on desktop from the
  *     first paint (DISCOVER_RESERVE), so the gated links no longer push the
  *     footer down when they arrive.
+ *   - MEH-3080: the brand column says the consumer brand sentence
+ *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
+ *     owners, opens the «לבתי עסק» group (nav.footer.brand_tagline).
  */
 // MEH-3847: «גלו» gets up to four links (events, experiences, group buys,
 // rescue bags) only once their checks answer, after the first paint. On
 // desktop the groups are stacked, so a growing list pushed the rest of the
 // footer down (CLS 0.42 on /recommend, MEH-3809 guard). Its space is held for
-// all six links from the first paint: 6 × 24px rows + 5 × 8px gaps = 184px
-// (each <li> measured 24px at 1280, 25/11). On a phone the list is a closed
+// all seven links from the first paint: 7 × 24px rows + 6 × 8px gaps = 216px
+// (each <li> measured 24px at 1280, 25/11; the seventh, AI ordering, was
+// added 11/12). On a phone the list is a closed
 // accordion row, so nothing is held there.
-const DISCOVER_RESERVE = "md:min-h-[11.5rem]";
+const DISCOVER_RESERVE = "md:min-h-[13.5rem]";
 
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
@@ -165,6 +176,9 @@ export default function Footer({ year }) {
       : []),
     ...(showGroupBuys ? [{ href: "/group-buys", label: t("nav.footer.group_buys") }] : []),
     ...(showRescue ? [{ href: "/rescue", label: t("nav.footer.rescue") }] : []),
+    // MEH-2109: customers search and order through their own assistant
+    // (customer MCP); the business twin sits in «לבתי עסק».
+    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },
@@ -182,6 +196,11 @@ export default function Footer({ year }) {
     // the utility row (MEH-2633), then briefly in «גלו» (MEH-3042).
     { href: "/recommend", label: t("nav.footer.recommend") },
     { href: "/recommend#share", label: t("share_page.footer_link") },
+    // MEH-2109 (ora `api-docs-link`, 09/12): the public API and MCP docs, one
+    // tap from every page, where sites put «Developers» in their footer.
+    // /developers: the path agent scanners (ora.ai) look for; next.config
+    // redirects it to the /mcp docs page, MEH-2109.
+    { href: "/developers", label: t("nav.footer.developers") },
   ];
   const businessLinks = [
     // MEH-721/995: the canonical recruitment door; the wizard stays one tap
@@ -200,6 +219,8 @@ export default function Footer({ year }) {
     // The label repeats the page's approved title (guides.index.meta_title) —
     // its own key, because guides is a server-only namespace.
     { href: "/about/for-businesses/guides", label: t("nav.footer.guides") },
+    // MEH-2109: owners manage their page from Claude or ChatGPT (owner MCP).
+    { href: "/mcp#business", label: t("nav.footer.ai_manage_page") },
   ];
 
   return (
@@ -232,35 +253,38 @@ export default function Footer({ year }) {
               </span>
             </Link>
             {seedRain.rain}
-            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50">
-              {t("nav.footer.brand_tagline")}
+            {/* MEH-3080 (home research 11/12): the brand column is read by
+                someone looking for food, so it carries the consumer brand
+                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
+                ADR-011 tagline speaks to business owners and moved to the
+                «לבתי עסק» group below, its own audience. */}
+            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50" data-testid="footer-brand-line">
+              {t("nav.footer.brand_line")}
             </p>
-            {/* MEH-2417: all four profiles as ONE row of equal icon links, in
-                BRAND_SAME_AS order. Instagram used to sit alone above as icon +
+            {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
+                FOOTER_PROFILES order (lib/brand-profiles, MEH-2109). Instagram used to sit alone above as icon +
                 "@meha_makor" text with the other three as bare icons below — two
                 styles for one job (Sapir circled it, 27/10). No visible text, so
                 the sr-only label IS the accessible name and the MEH-2308 2.5.3
                 mismatch cannot arise. 44×44 tap targets (MEH-2311); -ms-3 pulls
                 the first glyph back in line with the tagline's start edge. */}
             <ul className="-ms-3 flex items-center">
-              {[
-                { href: "https://www.instagram.com/meha_makor", Icon: InstagramLogo, label: "nav.footer.instagram_aria" },
-                { href: "https://www.facebook.com/mehamakor", Icon: FacebookLogo, label: "nav.footer.facebook_aria" },
-                { href: "https://www.tiktok.com/@mehamakor", Icon: TiktokLogo, label: "nav.footer.tiktok_aria" },
-                { href: "https://www.youtube.com/@Mehamakor", Icon: YoutubeLogo, label: "nav.footer.youtube_aria" },
-              ].map(({ href, Icon, label }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
-                  >
-                    <Icon size={20} aria-hidden="true" />
-                    <span className="sr-only">{t(label)}</span>
-                  </a>
-                </li>
-              ))}
+              {FOOTER_PROFILES.map(({ network, url: href }) => {
+                const Icon = SOCIAL_ICONS[network];
+                const label = `nav.footer.${network}_aria`;
+                return (
+                  <li key={href}>
+                    <ExternalLink
+                      href={href}
+                      newTab
+                      className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
+                    >
+                      <Icon size={20} aria-hidden="true" />
+                      <span className="sr-only">{t(label)}</span>
+                    </ExternalLink>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -280,7 +304,8 @@ export default function Footer({ year }) {
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
               { id: "footer-group-about", heading: t("nav.footer.group_about_heading"), links: aboutLinks },
-              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks },
+              // MEH-3080: the ADR-011 tagline opens the group it speaks to.
+              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks, intro: t("nav.footer.brand_tagline") },
             ].map((group) => {
               const open = openGroup === group.id;
               return (
@@ -297,7 +322,7 @@ export default function Footer({ year }) {
                     {isDesktop ? (
                       group.heading
                     ) : (
-                      <button
+                      <Pressable
                         type="button"
                         aria-expanded={open}
                         aria-controls={group.id}
@@ -310,27 +335,40 @@ export default function Footer({ year }) {
                           aria-hidden="true"
                           className={`shrink-0 transition-transform md:hidden ${open ? "rotate-180" : ""}`}
                         />
-                      </button>
+                      </Pressable>
                     )}
                   </h3>
-                  <ul
+                  {/* MEH-3080: the element the heading button controls
+                      (aria-controls) holds the group's intro line, if any,
+                      and its links, so both fold together on a phone. */}
+                  <div
                     id={group.id}
-                    className={`${open ? "flex" : "hidden"} md:flex flex-col gap-3 pb-4 md:gap-2 md:pb-0 ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
+                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
                   >
-                    {group.links.map((link) => (
-                      <li key={link.href + link.label}>
-                        {/* MEH-1103: inline fontSize → utility class (13px unchanged)
-                            — interactive text carries no inline font sizing. */}
-                        <Link prefetch={false}
-                          href={link.href}
-                          {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
-                          className="text-sm text-green-100 hover:text-white transition"
-                        >
-                          {link.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                    {group.intro && (
+                      <p
+                        className="text-sm leading-relaxed max-w-xs text-green-50 pb-3 md:pb-0 md:mb-3"
+                        data-testid="footer-business-tagline"
+                      >
+                        {group.intro}
+                      </p>
+                    )}
+                    <ul className="flex flex-col gap-3 pb-4 md:gap-2 md:pb-0">
+                      {group.links.map((link) => (
+                        <li key={link.href + link.label}>
+                          {/* MEH-1103: inline fontSize → utility class (13px unchanged)
+                              — interactive text carries no inline font sizing. */}
+                          <Link prefetch={false}
+                            href={link.href}
+                            {...(link.intentPrefetch ? intentPrefetch(link.href) : {})}
+                            className="text-sm text-green-100 hover:text-white transition"
+                          >
+                            {link.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               );
             })}
@@ -366,7 +404,7 @@ export default function Footer({ year }) {
                 className="w-full bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
               />
-              <button
+              <Pressable
                 type="submit"
                 disabled={status === "loading"}
                 aria-label={t("nav.footer.newsletter_submit")}
@@ -380,7 +418,7 @@ export default function Footer({ year }) {
                   // in RTL reading direction). Replaces a raw "→" glyph.
                   <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
                 )}
-              </button>
+              </Pressable>
             </form>
             {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
                 purpose of the one field this form takes, with the /privacy
@@ -480,14 +518,14 @@ export default function Footer({ year }) {
                 a button (it opens the banner, it goes nowhere), styled as the
                 links beside it. */}
             <li>
-              <button
+              <Pressable
                 type="button"
                 onClick={openCookieSettings}
                 data-testid="footer-cookie-settings"
                 className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
               >
                 {t("nav.footer.cookie_settings")}
-              </button>
+              </Pressable>
             </li>
           </ul>
         </div>

@@ -9,6 +9,7 @@ import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import Button from "@/components/ui/Button";
 import { COLOR } from "@/lib/color-tokens";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function GlobalError({ error, reset }) {
   const t = useTranslations("errors.boundary");
@@ -21,7 +22,7 @@ export default function GlobalError({ error, reset }) {
   }, [error]);
 
   return (
-    <main className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
+    <div className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <div className="text-center max-w-md">
         <Link href="/" className="inline-block mb-8" tabIndex={-1} aria-hidden="true">
           {/* MEH-4380: the lockup in the page's language (Hebrew images incl.
@@ -35,9 +36,9 @@ export default function GlobalError({ error, reset }) {
           className="mx-auto mb-5"
           aria-hidden="true"
         />
-        <h1 className="font-headline-lg text-4xl font-bold text-text mb-3">
+        <PageTitle kind="page" className="mb-3">
           {t("heading")}
-        </h1>
+        </PageTitle>
         <p className="text-fg-muted text-lg mb-8 leading-relaxed">
           {t("message")}
         </p>
@@ -69,6 +70,6 @@ export default function GlobalError({ error, reset }) {
           </pre>
         )}
       </div>
-    </main>
+    </div>
   );
 }

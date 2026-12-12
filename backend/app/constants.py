@@ -105,7 +105,9 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #   v4 ("2026-12-v4") — MEH-4432: section 4 adds that a business which sends
 #      its orders to extra addresses answers for who receives them and how
 #      the customer details are kept there (MEH-4424).
-TERMS_VERSION: str = "2026-12-v4"
+#   v5 ("2026-12-v5") — MEH-4437: sections 12–14 on orders, group buys and
+#      registrations, reviews, and ordering through an AI assistant.
+TERMS_VERSION: str = "2026-12-v5"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי
@@ -181,6 +183,24 @@ CONTACT_METHODS: tuple[str, ...] = (
     "instagram",
     "facebook",
     "external_order",
+    "reservation",  # MEH-4564
+)
+
+
+# MEH-4478 (Sapir 10/12): what a visitor finds at a place of the business, as
+# Google Business Profile lists place attributes. A closed list, in display
+# order; the owner ticks them per location (producer_locations.place_features).
+# The frontend reads it from frontend/lib/server-constants.json; each key's
+# label is place_features.<key> in messages/{he,en}.json.
+PLACE_FEATURES: tuple[str, ...] = (
+    "dine_in",
+    "takeaway",
+    "outdoor_seating",
+    "kid_friendly",
+    "dogs_allowed",
+    "accessible_entrance",
+    "accessible_parking",
+    "accessible_restroom",
 )
 
 

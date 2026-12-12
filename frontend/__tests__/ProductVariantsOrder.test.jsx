@@ -27,6 +27,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -124,7 +125,7 @@ function Page({ page, menu }) {
       <ProducerSections
         producer={{ id: "7e57a6f0-0000-4000-8000-000000000007", name: "מאפייה", slug: "b", products: [page] }}
         events={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={false}
         orderCart={orderCart}
@@ -235,8 +236,8 @@ describe("cart sums and lines with variants (MEH-3617)", () => {
   });
 
   it("splitKey reverses lineKey", () => {
-    expect(splitKey(lineKey(A, S))).toEqual({ productId: A, variantId: S });
-    expect(splitKey(A)).toEqual({ productId: A, variantId: null });
+    expect(splitKey(lineKey(A, S))).toEqual({ productId: A, variantId: S, optionIds: [] });
+    expect(splitKey(A)).toEqual({ productId: A, variantId: null, optionIds: [] });
   });
 
   it("the row estimate: none for many variants, the variant's for one", () => {

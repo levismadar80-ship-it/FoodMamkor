@@ -1394,7 +1394,13 @@ The backend and the migrations can connect as two different Postgres roles:
 | The migrations at boot (`backend/scripts/migrate_on_boot.py`, `alembic/env.py`) | `MIGRATION_DATABASE_URL` | the schema owner (Railway's `postgres`) | everything |
 
 `MIGRATION_DATABASE_URL` unset → the migrations use the app's URL, as before
-(`app/database.py::migration_database_url`). The SQL for the role is printed by
+(`app/database.py::migration_database_url`). It must be a direct connection
+with no `options` of its own: `alembic/env.py` sends `-c lock_timeout=5s`
+(MEH-4275), which replaces any in the URL and which a transaction pooler would
+refuse. **A boot can now fail with `canceling statement due to lock timeout`**:
+a migration waited more than 5 s for a table lock. Railway keeps the previous
+deployment serving and retries the boot (`railway.json`, up to 10 times); the
+fix for a revision that must wait is in docs/MIGRATIONS.md «נעילות». The SQL for the role is printed by
 `python backend/scripts/app_runtime_role.py`; `tests/test_meh3307_app_runtime_role.py`
 runs that same SQL on a database migrated to head and checks that the role
 writes rows and that every kind of DDL is refused.

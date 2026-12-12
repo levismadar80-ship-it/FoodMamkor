@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +20,7 @@ import ConfirmInboxStep from "./steps/ConfirmInboxStep";
 import {
   STEP,
   fulfilmentBooleans,
+  marketStandsForPayload,
   STEP_NAME,
   safeResumeStep,
   EMPTY_FORM,
@@ -31,22 +33,27 @@ import {
 const ADDRESS_CONFIRM_ZOOM = 16;
 import { validateIsraeliPhone } from "@/lib/validators";
 import { useAuth } from "@/lib/auth-context";
-import { getSeasonalPlaceholder } from "@/lib/producer-description-placeholders";
+import { getPlaceholderSeason } from "@/lib/producer-description-placeholders";
 import { licenseRequiringCategoryNames } from "@/lib/license-required-categories";
 // MEH-1977: the draft's on-disk rules (envelope, 7-day expiry, what counts as
 // content) live in one module so they can be tested without rendering this
 // wizard. What is NOT there: which step a restored draft may land on — that
 // depends on auth state, which only this component knows.
 import {
+  CONTACT_SESSION_KEY,
   DRAFT_KEY,
   hasDraftContent,
+  packContact,
   packDraft,
+  parseContact,
   parseDraft,
 } from "@/lib/register-draft";
 import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
 import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
 
@@ -143,7 +150,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // Only ever holds those three, which is what lets the STORY summary below
   // derive itself from this object instead of carrying its own state — an
   // entry disappearing on-change (Baymard) removes the summary line too.
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   // MEH-1807: the element the NEXT render must focus. The id rides a ref and
   // only the sequence number is state, so requesting focus twice for the SAME
   // field still re-fires the effect and the effect never has to setState to
@@ -164,6 +171,10 @@ function RegisterProducerPageBody({ routeKind }) {
   // field. A distinct affirmative act = stronger evidentiary value (Brief Q1.4).
   const [declarationConfirmed, setDeclarationConfirmed] = useState(false);
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
+  // MEH-3326: opt-in to a post on Mehamakor's Instagram and Facebook.
+  // Optional and unticked by default; never gates the submit.
+  const [socialConsent, setSocialConsent] = useState(false);
+  const socialConsentBox = { checked: socialConsent, onChange: setSocialConsent };
   // MEH-328 Chunks C+D: emailExistsWarning (onBlur) + emailExistsSubmitError
   // (409 on submit) state both removed. Backend's non-upgrade path no longer
   // returns 409 (collisions return identical 200 ack); the duplicate-attempt
@@ -189,7 +200,8 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-532: seasonal placeholder is locked to the value at first render
   // so it doesn't flicker if the user crosses a season boundary mid-session.
   // Disabled flag is set when the seller picks "אני אכתוב אחר כך".
-  const [descriptionPlaceholder] = useState(() => getSeasonalPlaceholder());
+  const [placeholderSeason] = useState(() => getPlaceholderSeason());
+  const descriptionPlaceholder = t(`auth.register.producer.description_placeholder.${placeholderSeason}`);
   const [descriptionDisabled, setDescriptionDisabled] = useState(false);
   // MEH-619: snapshot of the user-typed description captured at the moment
   // they click "אני אכתוב אחר כך", so the matching "ערוך תיאור" undo link
@@ -402,8 +414,38 @@ function RegisterProducerPageBody({ routeKind }) {
           if (hasDraftContent(draft.form)) setShowDraftBanner(true);
         }
       }
+      // MEH-2915 follow-up: a fill that so far holds only her phone (or
+      // name / email) lives in the tab session alone, and is offered back too.
+      // eslint-disable-next-line no-restricted-syntax -- restores contact details the visitor typed in this tab; the fields it fills are already on screen
+      if (Object.keys(parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY))).length > 0) {
+        setShowDraftBanner(true);
+      }
     } catch {}
   }, []);
+
+  // MEH-2915 follow-up (Sapir 09/12): a signed-in owner whose account already
+  // has a phone gets it in the WhatsApp field, still editable, never over what
+  // she typed (MEH-3112's rule). Read from `useAuth` like the rest of this
+  // wizard; the account phone is never written to any storage from here.
+  const accountPhone = typeof user?.phone === "string" ? user.phone.trim() : "";
+  // Adjusted during render, not in an effect (react.dev «You Might Not Need an
+  // Effect» → adjusting state when a prop changes): once per account phone.
+  // Review (rule 5a): the field follows the ACCOUNT, not the first value — a
+  // phone that is still exactly the previous account's prefill is replaced
+  // (or emptied on sign-out), so one person's number never stays for the next.
+  // What she typed is never touched. This is useAccountPrefill's rule
+  // (MEH-3112); the hook itself is not used because it reads
+  // useOptionalAuth, which this wizard's tests and gate do not provide.
+  const [prefilledPhone, setPrefilledPhone] = useState("");
+  if (accountPhone !== prefilledPhone) {
+    const previous = prefilledPhone;
+    setPrefilledPhone(accountPhone);
+    setForm((prev) => {
+      const typed = String(prev.phone || "").trim();
+      if (typed && typed !== previous) return prev;
+      return typed === accountPhone ? prev : { ...prev, phone: accountPhone };
+    });
+  }
 
   // MEH-22: admin-minted prefill token
   useEffect(() => {
@@ -430,9 +472,30 @@ function RegisterProducerPageBody({ routeKind }) {
     try {
       localStorage.setItem(DRAFT_KEY, packDraft(updated, atStep, Date.now()));
     } catch {}
+    // MEH-2915 follow-up: name / email / phone never enter the 7-day draft
+    // above; they live in this tab only, so a reload no longer empties them.
+    try {
+      // Signed in, the wizard never shows the account frame: only the phone
+      // is hers to type here, so only the phone is kept (review, rule 5a).
+      const packed = packContact(user ? { phone: updated.phone } : updated);
+      if (packed === "{}") sessionStorage.removeItem(CONTACT_SESSION_KEY);
+      else sessionStorage.setItem(CONTACT_SESSION_KEY, packed);
+    } catch {}
+  };
+
+  const clearContact = () => {
+    try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
   };
 
   const restoreDraft = () => {
+    // MEH-2915 follow-up: the tab-session contact fields come back with the
+    // draft (and on their own when nothing else was typed yet).
+    let contact = {};
+    try {
+      // eslint-disable-next-line no-restricted-syntax -- restores contact details the visitor typed in this tab; the fields it fills are already on screen
+      contact = parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY));
+    } catch {}
+    if (Object.keys(contact).length > 0) setForm((prev) => ({ ...prev, ...contact }));
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
       const saved = localStorage.getItem(DRAFT_KEY);
@@ -442,7 +505,7 @@ function RegisterProducerPageBody({ routeKind }) {
           // MEH-2773: the route decides the kind, never the stored draft —
           // both routes share DRAFT_KEY, so a business draft restored on the
           // organizer link (or the reverse) must not switch the flow.
-          setForm((prev) => ({ ...prev, ...draft.form, kind: routeKind }));
+          setForm((prev) => ({ ...prev, ...draft.form, ...contact, kind: routeKind }));
           // MEH-1977: only ever forward, and only where the seller can
           // actually finish from — see safeResumeStep for why a signed-out
           // resume must still cross the account frame.
@@ -457,7 +520,7 @@ function RegisterProducerPageBody({ routeKind }) {
           // (CROSS_STEP_REQUIRED, the gate at the «הצטרפו» handler). Landing
           // on the frame that owns the missing field is the honest stop.
           const cappedResume =
-            resumeAt && !validateIsraeliPhone(form.phone) ? STEP.DETAILS : resumeAt;
+            resumeAt && !validateIsraeliPhone(contact.phone ?? form.phone) ? STEP.DETAILS : resumeAt;
           // MEH-2460 (review #3711): an organizer never stands on CATEGORY —
           // neither as a resume target nor as the frame she was on when she
           // pressed «continue».
@@ -488,6 +551,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // key that the next keystroke would immediately contradict.
   const dismissDraft = () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    clearContact();
     setShowDraftBanner(false);
   };
 
@@ -604,6 +668,7 @@ function RegisterProducerPageBody({ routeKind }) {
     setError("");
     setLoading(true);
     try {
+      /** @type {Record<string, any>} */
       const body = {
         producer_name: form.producer_name,
         // MEH-532: description is optional on the backend (sanitize_text
@@ -669,6 +734,8 @@ function RegisterProducerPageBody({ routeKind }) {
         // stamped. Distinct from declaration_accepted directly above: that is
         // the LICENSING declaration, recorded on the producer row.
         terms_accepted: agreedToTerms,
+        // MEH-3326: the optional brand-post consent (social_posts).
+        social_consent: socialConsent,
         // MEH-1838 chunk B: the delivery axis finally reaches the endpoint.
         // Chunk A (#2959) added all four to ProducerRegister (schemas.py:701-704);
         // until this line they were never sent — and Pydantic drops unknown
@@ -680,6 +747,9 @@ function RegisterProducerPageBody({ routeKind }) {
         // in by a shared draft must not ride along — send the default shape.
         ...fulfilmentBooleans(isOrganizer ? "" : form.fulfilment),
       };
+      // MEH-4423: the «דוכן בשוק» rows, only with the box ticked (the server
+      // drops stands sent without it, and an unticked box posts none).
+      if (body.sells_at_markets) body.market_stands = marketStandsForPayload(form.market_stands);
       // Sent only when non-empty: a physical-only registration posts no empty
       // array (the card's own acceptance criterion) and the server default is
       // `[]` regardless. The router folds a non-empty list into delivery_areas
@@ -720,6 +790,7 @@ function RegisterProducerPageBody({ routeKind }) {
         // a full wizard fill. The draft now waits in localStorage and the
         // existing banner offers it back; "לא" still drops it (dismissDraft).
         localStorage.removeItem(DRAFT_KEY);
+        clearContact();
         // UPGRADE PATH (UNCHANGED post-MEH-328): store token, refresh
         // auth context, surface whatsapp_sent on step 3.
         localStorage.setItem("token", res.data.access_token);
@@ -791,15 +862,15 @@ function RegisterProducerPageBody({ routeKind }) {
           <div className="mb-4 flex justify-center">
             <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
           </div>
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.gate.producer_heading")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.producer_heading")}</PageTitle>
           <p className="text-fg-muted mb-6">{t("auth.register.producer.gate.producer_body")}</p>
           {/* CTA reuses the account-menu dashboard label (single owner, no new key). */}
-          <button
+          <Pressable
             onClick={() => router.push("/producer/dashboard")}
             className="border-2 border-primary-dark text-primary-dark bg-transparent px-6 py-3 rounded-full hover:bg-primary-dark hover:text-white transition font-medium text-sm"
           >
             {t("account.menu.dashboard")}
-          </button>
+          </Pressable>
         </div>
       </div>
     );
@@ -810,7 +881,7 @@ function RegisterProducerPageBody({ routeKind }) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
         <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate-admin">
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.gate.admin_heading")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.admin_heading")}</PageTitle>
           <p className="text-fg-muted">{t("auth.register.producer.gate.admin_body")}</p>
         </div>
       </div>
@@ -830,9 +901,9 @@ function RegisterProducerPageBody({ routeKind }) {
             {/* MEH-2773: the organizer route has its own heading and line
                 (copy approved by Sapir 06/11); the subtitle reuses the
                 already-approved organizer_hint sentence. */}
-            <h1 data-testid="register-hero-heading" className="font-headline-lg text-3xl font-black text-text mb-2 text-center">
+            <PageTitle kind="page" data-testid="register-hero-heading" className="mb-2 text-center">
               {t(routeIsOrganizer ? "auth.register.producer.organizer_heading" : "auth.register.producer.heading")}
-            </h1>
+            </PageTitle>
             <p className="text-fg-muted text-center mb-4">
               {t(routeIsOrganizer ? "auth.register.producer.fields.organizer_hint" : "auth.register.producer.subtitle")}
             </p>
@@ -860,8 +931,8 @@ function RegisterProducerPageBody({ routeKind }) {
           <div data-testid="register-draft-banner" className="bg-green-50 border border-primary/20 rounded-md px-4 py-3 mb-4 flex items-center justify-between text-sm">
             <span className="text-text">{t("auth.register.producer.draft.prompt")}</span>
             <div className="flex gap-3">
-              <button data-testid="register-draft-continue" onClick={restoreDraft} className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.draft.continue")}</button>
-              <button data-testid="register-draft-dismiss" onClick={dismissDraft} className="text-fg-muted hover:text-text">{t("auth.register.producer.draft.dismiss")}</button>
+              <Pressable data-testid="register-draft-continue" onClick={restoreDraft} className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">{t("auth.register.producer.draft.continue")}</Pressable>
+              <Pressable data-testid="register-draft-dismiss" onClick={dismissDraft} className="text-fg-muted hover:text-text">{t("auth.register.producer.draft.dismiss")}</Pressable>
             </div>
           </div>
         )}
@@ -1024,6 +1095,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setAgreedToTerms={setAgreedToTerms}
             setDeclarationConfirmed={setDeclarationConfirmed}
             setFarmerConfirmed={setFarmerConfirmed}
+            socialConsentBox={socialConsentBox}
           />
         )}
 
@@ -1050,6 +1122,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setDescriptionDisabled={setDescriptionDisabled}
             setError={setError}
             setFarmerConfirmed={setFarmerConfirmed}
+            socialConsentBox={socialConsentBox}
             setStep={setStep}
             setStepError={setStepError}
             t={t}

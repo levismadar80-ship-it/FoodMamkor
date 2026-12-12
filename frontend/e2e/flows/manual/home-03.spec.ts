@@ -24,7 +24,6 @@ import {
   HOME_CHIPS,
   PROMOTED,
   I18N_KEY_PATH,
-  CARDS,
   CAT_A,
   CATEGORIES,
   CITY,
@@ -51,6 +50,8 @@ import {
   gotoWithFeed,
   cards,
   heroSearch,
+  openSearch,
+  searchSheet,
   box,
   strangersBetweenGridAndMap,
   pinWeekdayNoon,
@@ -132,7 +133,8 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
       (await strangersBetweenGridAndMap(page)).join(" | "),
       "the mini-map is the businesses grid's next block; these sat between them",
     ).toBe("");
-    // …and on screen the trust band (above the grid) is above it, not below.
+    // …and on screen the trust band (inside the grid since MEH-3080 11/12,
+    // after its first row of cards) is above it, not below.
     // `home-minimap` is a `dynamic({ ssr:false, loading })` slot: the skeleton is
     // REPLACED by the live map, which detaches the node a boundingBox() read was
     // about to measure (observed on the mobile project: "element has no box").
@@ -172,6 +174,38 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         await mockApi(page);
         await gotoHome(page);
         await expect(scope(page).getByTestId("home-minimap")).toHaveCount(1, FIRST_PAINT);
+        // MEH-4504: the server renders by the real date and the page then moves
+        // to this context's pinned clock. On a holiday (Hanukkah, 09/12) the
+        // holiday story and shelf are in the server HTML and leave once the
+        // client clock takes over, so a read taken right after the map appeared
+        // caught each viewport at a different point of that switch. Read only
+        // once React owns every top-level section and the list of shown
+        // sections has not changed for 10 frames.
+        await page.waitForFunction(
+          () => {
+            const w = window as unknown as { __secKey?: string; __secSame?: number };
+            const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
+            const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
+            if (!top.length || !top.every((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))) {
+              w.__secSame = 0;
+              return false;
+            }
+            const key = top
+              .filter((el) => el.getBoundingClientRect().height > 0)
+              .map((el) => el.getAttribute("data-testid"))
+              .join("|");
+            w.__secSame = key === w.__secKey ? (w.__secSame ?? 0) + 1 : 0;
+            w.__secKey = key;
+            return w.__secSame >= 10;
+          },
+          null,
+          { polling: "raf", timeout: 15_000 },
+        ).catch(async (e) => {
+          // `_hydrated.ts` gates one element; this needs every section and a
+          // stable list, so the same React-props test is inlined above.
+          const last = await page.evaluate(() => (window as unknown as { __secKey?: string }).__secKey ?? "(no hydrated read)");
+          throw new Error(`home sections never hydrated and held still for 10 frames; last list: ${last}. ${e}`);
+        });
         return await page.evaluate(() => {
           const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
           const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
@@ -197,6 +231,11 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect([...phone.dom, ...desk.dom], "clock pin reached both contexts: no Friday strip").not.toContain(
       "friday-delivery-strip"
     );
+    // MEH-4504 control: the pinned clock (15/07, no holiday) is what both reads
+    // saw, not the server's real date.
+    for (const id of ["home-holiday-story", "home-holiday-shelf"]) {
+      expect([...phone.dom, ...desk.dom], `clock pin reached both contexts: no ${id}`).not.toContain(id);
+    }
     expect(phone.painted, "375: painted order = DOM order (no CSS reorder)").toEqual(phone.dom);
     expect(desk.painted, "1440: painted order = DOM order (no CSS reorder)").toEqual(desk.dom);
     expect(phone.dom, "the same sections, in the same order, on phone and desktop").toEqual(desk.dom);
@@ -401,6 +440,33 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     ).toBeLessThanOrEqual(60);
   });
 
+  // MEH-4427: the shared stub, left to its default, must not change the band
+  //   the server sent. Its old default (10 businesses) took away the count line
+  //   the server drew from the real backend (over 25), a 32px collapse that the
+  //   load guard caught as CLS 0.39 on /?category=2 whenever it landed after
+  //   the test had scrolled (home-01 «an active sheet chip is tagged…»).
+  test("the default /stats stub keeps the trust band the server sent", async ({ page }) => {
+    await consent(page);
+    await stubTiles(page);
+    const seen = await mockApi(page, PRODUCERS);
+    const statsAnswered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/stats"));
+    await page.goto("/");
+    const band = scope(page).getByTestId("home-trust-band");
+    await expect(band).toHaveCount(1, FIRST_PAINT);
+    // The case this test is about: the server drew the count line (the CI seed
+    // and staging both hold over 25 businesses). Without it there is nothing
+    // the stub could take away, and the height check below would pass blind.
+    await expect(scope(page).getByTestId("trust-count"), "the server shell drew the count line").toHaveCount(1);
+    const before = await band.evaluate((el) => el.getBoundingClientRect().height);
+    await statsAnswered;
+    expect(seen.stats, "the browser's /stats went through the stub").toBeGreaterThan(0);
+    // One frame for React to commit what the answer changed.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const after = await band.evaluate((el) => el.getBoundingClientRect().height);
+    await expect(scope(page).getByTestId("trust-count"), "the count line is still there").toHaveCount(1);
+    expect(after, `trust band height when the browser's /stats lands (was ${before}px)`).toBe(before);
+  });
+
   // MT:607:1 replacement — the STALE «גליון מאי» copy is gone and the live lead
   //   comes from he.json. MEH-2804 follow-up (07/11): the sentence renders at
   //   EVERY count; below TRUST_COUNT_THRESHOLD (25) there is no number at all.
@@ -521,27 +587,28 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
     await expect(scope(page).locator("table"), "the full comparison table moved to /about (MEH-841)").toHaveCount(0);
   });
 
-  // MT:CCI adjacent — the live category grid, asserted so that section's seven
-  //   STALE rows leave a live successor rather than a hole: TEN cards, each
-  //   named by lib/home-categories.js, and NO tint layer over any photo (the
-  //   65% green scrim MEH-1183 forbade).
-  test("the category grid renders the ten declared cards with no tint over the photos", async ({ page }) => {
+  // MT:CCI adjacent — the live category tiles (Sapir 11/12: one row, the chip
+  //   row's department groups, filtering in place), and NO tint layer over any
+  //   photo (the 65% green scrim MEH-1183 forbade). The old «גלו לפי קטגוריה»
+  //   heading is gone with its section.
+  test("the category tiles carry no tint over the photos, and the old categories section is gone", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
     const grid = scope(page).getByTestId("home-category-grid");
     await expect(grid).toHaveCount(1, FIRST_PAINT);
-    const names = await grid.getByTestId("home-category-card").getByRole("heading", { level: 3 }).allTextContents();
-    expect(names, "one card per declaration in lib/home-categories.js").toEqual(CARDS.map((c) => c.name));
-    await expect(grid.getByRole("heading", { level: 2, name: CATS_COPY.heading })).toBeVisible();
+    await expect(grid.getByTestId("home-category-card").first()).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: CATS_COPY.heading })).toHaveCount(0);
     // The forbidden scrim would be an absolutely-positioned sibling INSIDE the
     // image frame; there is exactly one child (the <img>) per frame.
     const overlays = await grid
       .getByTestId("home-category-image-frame")
       .evaluateAll((els) => els.map((el) => el.childElementCount));
+    expect(overlays.length).toBeGreaterThan(0);
     for (const n of overlays) expect(n, "no scrim/tint layer inside an image frame").toBe(1);
   });
+
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -555,7 +622,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   //   grid and calls it «ביקרת לאחרונה». MEH-912 demoted it to a band just above
   //   the closing CTA (BELOW the grid), and the live heading is
   //   `home.recent.heading`. Both are asserted as they live.
-  test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
+  test("the recently-viewed band renders from storage, above the grid, and its cards navigate", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
@@ -565,18 +632,19 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(items).toHaveCount(2);
     await expect(items.first()).toContainText(P1.name);
     await expect(items.first()).toContainText(String(P1.city));
-    // Position: BELOW the producer grid (MEH-912), ABOVE the closing CTA.
-    const [g, b, c] = [
-      await box(scope(page).getByTestId("home-producers-grid")),
+    // Position (MEH-3080, 11/12): right under the hero, ABOVE the categories
+    // and the producer grid (MEH-912 had it at the foot).
+    const [b, k, g] = [
       await box(band),
-      await box(scope(page).getByTestId("home-cta")),
+      await box(scope(page).getByTestId("home-category-grid")),
+      await box(scope(page).getByTestId("home-producers-grid")),
     ];
-    expect(b.y, "the band sits below the producer grid").toBeGreaterThan(g.y + g.height - 1);
-    expect(b.y, "…and above the closing CTA").toBeLessThan(c.y);
+    expect(b.y + b.height, "the band ends above the categories").toBeLessThanOrEqual(k.y + 1);
+    expect(b.y, "…and so above the producer grid").toBeLessThan(g.y);
     // MEH-3486 (WebKit, 20/11, passed on retry): the click left the page on «/».
-    // The band sits at the foot of a page whose grid is still settling, so the
-    // card can move between mousedown and mouseup and the click is lost with no
-    // error (MEH-3449). Scroll it in and wait for it to be still first.
+    // The card can move between mousedown and mouseup while the page settles,
+    // and the click is lost with no error (MEH-3449). Scroll it in and wait
+    // for it to be still first.
     await items.first().scrollIntoViewIfNeeded();
     await layoutSettled(items.first());
     await items.first().click();
@@ -700,8 +768,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const stored = ["לחם", "גבינה", "ירקות", "דבש", "יין"];
     await seedStorage(page, "mehamakor_recent_searches", JSON.stringify([...stored, "שישי-שביעי"]));
     await gotoWithFeed(page);
+    await openSearch(page);
     await heroSearch(page).click();
-    const history = scope(page).getByTestId("hero-search-history");
+    const history = searchSheet(page).getByTestId("hero-search-history");
     await expect(history).toBeVisible(FIRST_PAINT);
     await expect(history).toContainText(HERO_SEARCH.recent_heading);
     await expect(history.getByRole("option"), "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
@@ -721,9 +790,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const trendingCall = page
       .waitForRequest(/\/api\/search\/trending/, { timeout: 1500 })
       .then(() => "requested", () => "none");
+    await openSearch(page);
     await heroSearch(page).click();
     expect(await trendingCall, "no /search/trending request after focus").toBe("none");
-    await expect(scope(page).getByTestId("hero-search-history")).toHaveCount(0);
+    await expect(searchSheet(page).getByTestId("hero-search-history")).toHaveCount(0);
   });
 
   // MT:MEH-99:3 + MT:MEH-99:8 — one character fires NOTHING; two characters fire
@@ -735,6 +805,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await stubTiles(page);
     const seen = await mockApi(page);
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("ל");
     // Inverted bounded wait (testing.md): await the UNWANTED event and require
     // that it times out. Deterministic in both worlds, dependent on no network
@@ -767,13 +838,14 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await mockApi(page, PRODUCERS, {
       search: {
         producers: [{ id: P1.id, name: P1.name, city: CITY, slug: P1.slug }],
-        categories: [{ id: CAT_A.id, name: CAT_A.name }],
+        categories: [{ id: CAT_A.id, name: CAT_A.name, slug: CAT_A.slug }],
         cities: [CITY],
       },
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
+    const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     for (const heading of [HERO_SEARCH.section_producers, HERO_SEARCH.section_categories, HERO_SEARCH.section_cities]) {
       await expect(dropdown).toContainText(heading);
@@ -789,13 +861,14 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await mockApi(page, PRODUCERS, {
       search: {
         producers: [{ id: P1.id, name: P1.name, city: CITY, slug: P1.slug }],
-        categories: [{ id: CAT_A.id, name: CAT_A.name }],
+        categories: [{ id: CAT_A.id, name: CAT_A.name, slug: CAT_A.slug }],
         cities: [CITY],
       },
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
+    const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     // The rows arrive after the 300ms debounce; `aria-activedescendant` is only
     // set once there ARE rows, so reading it before they land returns "" — which
@@ -822,8 +895,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   test("a submitted term is stored most-recent-first and capped at five", async ({ page }) => {
     await seedStorage(page, "mehamakor_recent_searches", JSON.stringify(["a", "b", "c", "d", "e"]));
     await gotoWithFeed(page);
+    await openSearch(page);
     await heroSearch(page).fill("מחמצת");
-    await scope(page).getByTestId("hero-search-submit").click();
+    await searchSheet(page).getByTestId("hero-search-submit").click();
     await expect(page).toHaveURL(/\/producers\?q=/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mehamakor_recent_searches") || "[]"));
     expect(stored[0], "the newest term leads").toBe("מחמצת");
@@ -850,8 +924,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       return route.fulfill({ json: { producers: [{ id: P1.id, name: P1.name }], categories: [], cities: [] } });
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    await expect(scope(page).getByTestId("hero-search-dropdown")).toBeVisible(FIRST_PAINT);
+    await expect(searchSheet(page).getByTestId("hero-search-dropdown")).toBeVisible(FIRST_PAINT);
     await heroSearch(page).fill("ל");
     release();
     // The stale payload must never appear in the dropdown.

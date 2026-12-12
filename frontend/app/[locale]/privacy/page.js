@@ -5,6 +5,8 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
+import { pageUpdated } from "@/lib/page-dates";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -48,6 +50,7 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
+const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8];
 const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
@@ -58,18 +61,18 @@ const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // it was the one processor wired in code (`lib/analytics.js:10`) but absent
 // from this list. An enumeration that names eight and omits a live ninth is
 // worse than a general statement, because it presents itself as complete.
-const THIRD_PARTY_ITEMS = ["cloudinary", "cloudflare", "google", "osm", "anthropic", "meta", "resend", "sentry", "clarity", "posthog", "infra"];
+const THIRD_PARTY_ITEMS = ["cloudinary", "cloudflare", "google", "osm", "anthropic", "meta", "resend", "sentry", "clarity", "posthog", "infra", "push", "youtube", "hibp"];
 const RIGHTS_ITEMS = ["access", "rectify", "erase", "object", "portability", "withdraw"];
 
 function MailLink({ email }) {
   return (
-    <a
+    <ExternalLink
       href={`mailto:${email}`}
       className="text-primary underline break-all"
       dir="ltr"
     >
       {email}
-    </a>
+    </ExternalLink>
   );
 }
 
@@ -173,6 +176,14 @@ function renderBody(id, t) {
       return (
         <>
           <p>{t("sections.cookies.body")}</p>
+          {/* MEH-4437: what the site keeps in the browser regardless of the banner. */}
+          <p className="mt-3">{t("sections.cookies.storage_intro")}</p>
+          <ul className="list-disc ps-6 space-y-2 mt-2">
+            {STORAGE_ITEMS.map((n) => (
+              <li key={n}>{t(`sections.cookies.storage_${n}`)}</li>
+            ))}
+          </ul>
+          <p className="mt-3">{t("sections.cookies.storage_outro")}</p>
           <CookieSettingsButton
             testId="privacy-cookie-settings"
             variant="outlined"
@@ -208,7 +219,7 @@ export default async function PrivacyPage({ params }) {
     <LegalPage
       testId="privacy-page"
       heading={t("heading")}
-      dateLines={[t("date_label")]}
+      dateLines={[t("date_label", { date: pageUpdated("privacy", locale) })]}
       sections={SECTION_IDS.map((x) => ({
         id: x,
         title: t(`sections.${x === "third-parties" ? "third_parties" : x}.title`),

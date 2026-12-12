@@ -50,6 +50,17 @@ psql -h localhost -U postgres -d mehamakor_dev -c "\d producers"
 
 ---
 
+## קטגוריות מערכת: `categories.is_system` (revision `b7d3e5a9c1f4`, PR #3392)
+
+18 הקטגוריות שה-seed זורע (`CATEGORIES` ב-`backend/seed_data.py`) מסומנות `is_system = true`. קטגוריה שנוצרה באדמין היא `false`, ערך ברירת המחדל של העמודה.
+
+- ה-backfill במיגרציה סימן את השורות לפי `name`, ולא לפי `slug`: השם הוא UNIQUE, והוא גם ה-conflict key של ה-seed (`CATEGORY_CONFLICT_KEY`).
+- ‏`seed_categories` כותב `is_system=True` בעצמו. ב-DB חדש המיגרציות רצות לפני ה-seed, ולכן ה-backfill לבדו היה משאיר את השורות `false`.
+- שינוי שם או מחיקה של קטגוריית מערכת נחסמים באדמין, עם 422 והודעה בעברית (`update_category` / `delete_category` ב-`backend/app/routers/admin_extra.py`, ‏PR #3443). **שינוי שם של קטגוריית מערכת נעשה במיגרציה**, אף פעם לא בפאנל.
+- הפרונט מזהה קטגוריה לפי `slug` בלבד (`frontend/lib/category-taxonomy.js`, ‏`frontend/lib/map-chips.js`, ‏PR #6186). שם בעברית הוא תצוגה בלבד.
+
+---
+
 ## שער LEGACY-expiry — לכל overlap יש תאריך תפוגה (MEH-1857)
 
 **כשפותחים expand, קובעים מתי ה-contract קורה.** לא "ב-PR נפרד", לא "אחר כך" — תאריך.
@@ -334,3 +345,37 @@ Migration כותבת DDL ישיר (CREATE/ALTER) ללא IF NOT EXISTS.
 או טבלה אחת שנוספה ואחת שנמחקה עברו את הספירה.
 
 > **MEH-836:** `EXPECTED_REV` הוסר מ-`pr-checks.yml` — אין יותר head hardcoded לשמור מסונכרן (היה toil ידני בכל מיגרציה). drift מודל↔מיגרציה נתפס ע"י `alembic check` בלבד; chain שבורה ע"י `alembic upgrade head`. מאז MEH-4428 גם `EXPECTED_TABLES` הוסר; שום מספר בסכמה לא נשמר ביד.
+
+## נעילות: lock_timeout ו-squawk (MEH-4275)
+
+**מיגרציה מחכה לנעילה עד 5 שניות.** `backend/alembic/env.py` קובע `lock_timeout=5s` כערך ההתחלתי של חיבור המיגרציה. בלי זה, ALTER שמחכה מאחורי שאילתה ארוכה עוצר כל קריאה וכתיבה לטבלה עד שהשאילתה נגמרת. עם זה ה-boot נכשל אחרי 5 שניות עם `canceling statement due to lock timeout` בלוג, Railway ממשיך להגיש את הגרסה הקודמת ומנסה שוב (עד 10 פעמים, `railway.json`). המגבלה חלה על כל משפט, גם נעילות שורה של backfill, ועל כל ה-revisions באותה ריצה. `SET LOCAL lock_timeout TO DEFAULT` בתוך revision מחזיר ל-5 שניות. ההמתנה לרץ מקביל (advisory lock, MEH-273) לא מוגבלת, והוא נעילת session, כך שהוא מכסה גם `autocommit_block`.
+
+revision שצריך לחכות יותר בתוך הטרנזקציה: `op.execute("SET LOCAL lock_timeout = '30s'")`.
+
+**CREATE INDEX CONCURRENTLY.** בתוך `autocommit_block` אין `SET LOCAL`, ו-CONCURRENTLY מחכה לכל טרנזקציה פתוחה שכותבת לטבלה, כך ש-5 שניות היו מפילים אותו ומשאירים אינדקס INVALID. המתכון (נבדק ב-`tests/test_meh4275_migration_lock_timeout.py`):
+
+```python
+def upgrade() -> None:
+    with op.get_context().autocommit_block():
+        op.execute("SET lock_timeout = 0")
+        op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_name")  # שארית INVALID מניסיון קודם
+        op.create_index("ix_name", "table", ["col"], postgresql_concurrently=True)
+        op.execute("RESET lock_timeout")
+```
+
+ההמתנה כאן לא חוסמת קריאות וכתיבות (CONCURRENTLY לוקח SHARE UPDATE EXCLUSIVE).
+
+**squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow לא חוסם merge**: הוא לא חלק מ-`CI gate`. מי שממזג PR עם revision חדש קורא את התוצאה שלו קודם.
+
+## כללי בסיס לכל טבלה חדשה (MEH-4460)
+
+`tests/test_table_rules.py` עובר על כל הטבלאות במודלים ונכשל כשטבלה חדשה:
+
+1. בלי `created_at` ו-`updated_at`;
+2. עם עמודת FK שאף אינדקס, PK או unique לא מתחיל בה (Postgres לא יוצר אינדקס ל-FK מעצמו);
+3. עם עמודה בוליאנית nullable;
+4. בלי שורה ב-`docs/data/retention.tsv` שאומרת כמה זמן נשמרות השורות ומי מוחק אותן.
+
+מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 31 עמודות FK בלי אינדקס מלא, 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
+
+naming_convention ל-`uq`/`fk`/`ck`/`pk` עדיין לא ב-`Base.metadata` (יש רק `ix`). נמדד 8/12: הוספת `uq` גורמת ל-`alembic check` לזהות 17 אילוצי unique כ«הוסר + נוסף», ו-`fk`/`ck`/`pk` היו משנים שמות רק ב-create_all, כך שמיגרציה שמוחקת אילוץ לפי שם הייתה עוברת בטסטים ונכשלת ב-production. לכן זה יגיע כמיגרציה אחת שמשנה שמות (`ALTER TABLE … RENAME CONSTRAINT`) יחד עם ה-convention.

@@ -1,7 +1,7 @@
 ---
 name: verify-frontend
 description: Run frontend verification suite. Use after frontend edits before PR.
-tools: Bash(npm:*), Read, Grep, Glob
+tools: Bash(npm --prefix frontend run build:*), Bash(npm --prefix frontend run lint:*), Bash(bash .claude/scripts/rtl-scan.sh:*), Read, Grep, Glob
 model: sonnet
 ---
 
@@ -24,9 +24,11 @@ You do NOT fix issues — report only.
 
 ## Steps
 
+Run every command from the repository root.
+
 1. Run the build (SKIP this entire step if `--skip-build` flag was passed):
    ```
-   cd "$(git rev-parse --show-toplevel)/frontend" && npm run build 2>&1
+   npm --prefix frontend run build 2>&1
    ```
    Note exit code (0 = pass, non-zero = fail).
    If fail: extract the first error line (first line containing "error", "Error",
@@ -36,13 +38,13 @@ You do NOT fix issues — report only.
 
 2. Run the linter:
    ```
-   cd "$(git rev-parse --show-toplevel)/frontend" && npm run lint 2>&1
+   npm --prefix frontend run lint 2>&1
    ```
    Note exit code. If fail: count error lines and capture first 5.
 
 3. Run RTL scan via the externalized script:
    ```
-   bash "$(git rev-parse --show-toplevel)/.claude/scripts/rtl-scan.sh"
+   bash .claude/scripts/rtl-scan.sh
    ```
    Capture exit code and full stdout.
 

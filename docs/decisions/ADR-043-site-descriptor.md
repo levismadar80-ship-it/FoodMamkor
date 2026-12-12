@@ -28,7 +28,7 @@ Uniformity where a machine reads, variety where a person reads. Three sentences,
 |---|---|---|---|
 | **«במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.»** (approved word for word by Sapir, 18/11/2026) | What the site is, for search engines and AI | `seo.site.description`, `seo.home.description`, the layout fallback `description`, the Organization JSON-LD `description`, the `llms.txt` summary, the PWA manifest `description` | `SITE_DESCRIPTION`, `frontend/lib/constants.js` |
 | **«אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.»** | The promise to someone looking for food | the home hero subheading, the shared-link card (`seo.site.og_description`, `seo.site.twitter_description`, the layout fallback og/twitter), the Organization JSON-LD `slogan` | `CANONICAL_SENTENCE`, same file |
-| **«מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.»** | The promise to a business owner | the footer brand line; the sentence to use when presenting the site to a business | `nav.footer.brand_tagline` (ADR-011) |
+| **«מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.»** | The promise to a business owner | the footer brand line (since 2026-12-11 the footer's «לבתי עסק» group, see the amendment below); the sentence to use when presenting the site to a business | `nav.footer.brand_tagline` (ADR-011) |
 
 A page with its own share copy (`/join`, `/about` and others) keeps it; the table sets the site-wide defaults.
 
@@ -61,3 +61,7 @@ A page with its own share copy (`/join`, `/about` and others) keeps it; the tabl
 - **One sentence everywhere** (this ADR's first version). For it: the simplest rule, and a search result and a shared link always match. Against: it throws away two approved sentences Sapir likes, and a shared link is read by a person, where a promise does more than a definition.
 - **Leave it as it was.** For it: nothing to change, and every sentence was already approved. Against: no rule said which sentence goes where, so a shared link spoke to business owners and the machine-facing surfaces could drift apart.
 - **Lead with "we check".** It is the clearest difference from Google Maps and Facebook groups. Rejected for the descriptor because it answers a question the reader has not asked yet; it lives on in the brand sentence («שבחרנו אישית»).
+
+## Amendment 2026-12-11 (MEH-3080): the footer's brand column speaks to buyers
+
+The footer's brand column, under the logo, is read on every page by someone looking for food, and it carried the tagline, a promise to business owners. By the rule of §1b (a consumer surface carries the brand sentence) it now shows `CANONICAL_SENTENCE` from `nav.footer.brand_line` (en: the English brand sentence). The tagline keeps its wording and stays in the footer: it opens the «לבתי עסק» link group, the part of the footer written for business owners (`nav.footer.brand_tagline`, `frontend/components/Footer.jsx`). On a phone it folds with that group. `frontend/__tests__/adr011-tagline.test.js` pins both keys.

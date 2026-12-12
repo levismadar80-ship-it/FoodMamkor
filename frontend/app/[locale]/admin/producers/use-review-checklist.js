@@ -21,8 +21,9 @@
  *           state updaters made pure).
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
 
 export function useReviewChecklist(approve) {
   const [openId, setOpenId] = useState(null);
@@ -30,16 +31,6 @@ export function useReviewChecklist(approve) {
   // state updater. See the note on `toggleOpen` for why the state value is
   // not good enough there.
   const openIdRef = useRef(null);
-  // The active items, from the API. `null` = not loaded yet, which is NOT the
-  // same as `[]` (an admin who deactivated everything) — the component renders
-  // those two differently, so they must stay distinguishable.
-  const [items, setItems] = useState(null);
-  const [itemsError, setItemsError] = useState(false);
-  // MEH-2175: whether the list is KNOWN, tracked as its own fact rather than
-  // inferred from a count. `items` collapses three worlds into one falsy
-  // length — not fetched yet, fetch failed, and an admin genuinely deactivated
-  // everything — and only the third is a real "nothing left to check".
-  const [itemsLoaded, setItemsLoaded] = useState(false);
   // { [producerId]: Set<itemId> } — mirrors what the server has recorded.
   const [checked, setChecked] = useState({});
   const [approveConfirm, setApproveConfirm] = useState(null);
@@ -55,24 +46,26 @@ export function useReviewChecklist(approve) {
   // response is authoritative either way, so there is nothing to race.
   const [saving, setSaving] = useState({});
 
-  const loadItems = useCallback(() => {
-    setItemsError(false);
-    setItemsLoaded(false);
-    api
-      // Active only. A retired item must never be offered to an admin working
-      // a business — the settings screen is the one that asks for all of them.
-      .get("/admin/checklist-items")
-      .then((res) => {
-        setItems(res.data);
-        setItemsLoaded(true);
-      })
-      .catch(() => {
-        setItems([]);
-        setItemsError(true);
-      });
-  }, []);
-
-  useEffect(loadItems, [loadItems]);
+  // Active only. A retired item must never be offered to an admin working a
+  // business — the settings screen is the one that asks for all of them.
+  // One cached read (MEH-4467); a retry reads again with no deduping.
+  const itemsRead = useUserApi("/admin/checklist-items", { dedupingInterval: 0 });
+  const itemsFailed = Boolean(itemsRead.error) && !itemsRead.isValidating;
+  // The active items. `null` = not loaded yet (or a retry in flight), which is
+  // NOT the same as `[]` (an admin who deactivated everything) — the component
+  // renders those two differently, so they must stay distinguishable. A
+  // failed read is `[]` plus `itemsError`, as before.
+  let items = itemsRead.error ? null : (itemsRead.data ?? null);
+  if (itemsFailed) items = [];
+  const itemsError = itemsFailed;
+  // MEH-2175: whether the list is KNOWN, tracked as its own fact rather than
+  // inferred from a count. `items` collapses three worlds into one falsy
+  // length — not fetched yet, fetch failed, and an admin genuinely deactivated
+  // everything — and only the third is a real "nothing left to check".
+  // A cached answer still being checked again counts as not known yet, so the
+  // soft approve gate fails closed on it rather than trusting a stale list.
+  const itemsLoaded = itemsRead.data !== undefined && !itemsRead.error && !itemsRead.isValidating;
+  const loadItems = () => itemsRead.mutate();
 
   // Expanding loads that producer's recorded ticks. Phase 1 cleared state on
   // collapse because it was ephemeral; now collapsing must NOT clear anything —

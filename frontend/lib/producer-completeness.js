@@ -55,7 +55,10 @@ export function producerCompleteness(p) {
   const isDeliveryOnly = p.has_physical_location === false && p.offers_delivery;
   // MEH-3977: no place and no delivery, sold through other stores — no
   // coordinates and no store hours to ask for (submission-gate.js agrees).
-  const noPlace = p.has_physical_location === false && (p.offers_delivery || (p.partner_stores?.length ?? 0) > 0);
+  // MEH-4423: or at a market stand — the stands' town is the signal, and the
+  // pin, when there is one, is the town's centre.
+  const noPlace = p.has_physical_location === false
+    && (p.offers_delivery || (p.partner_stores?.length ?? 0) > 0 || !!p.sells_at_markets);
   // MEH-1938 chunk 3 / 5a: true when the producer has a usable point in a
   // producer_locations row — the only source since chunk 5a.
   const hasCoords = producerPoints(p).length > 0;
@@ -112,8 +115,12 @@ export function producerCompleteness(p) {
   // HAS hours, and the old check would have kept telling her she did not —
   // while pointing at an editor this change removed.
   // MEH-2447: an owner who answered «בתיאום מראש» is not asked to invent hours.
-  const noHours = !resolveStoreHours(p) && !(p.by_arrangement && p.has_physical_location !== false)
-    && !(p.has_physical_location === false && !p.offers_delivery); // MEH-3977: no place, no hours
+  // MEH-4467: no place for visitors → no visitor hours to ask for, whether she
+  // ships (T6, delivery hours live in the order settings) or not (MEH-3977).
+  // Asking anyway left a row she could never complete: HoursCard has no
+  // location to hang the hours on.
+  const noHours = !resolveStoreHours(p) && !p.by_arrangement
+    && p.has_physical_location !== false;
   if (noHours) missing.push(COMPLETENESS_FIELDS.hours);
 
   let priority = "green";

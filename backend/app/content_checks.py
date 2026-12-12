@@ -127,9 +127,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "delivery_zones.delivery_days delivery_zones.order_cutoff_day "
             "delivery_zones.order_cutoff_time delivery_zones.previous_name "
             "primary_contact_method vegan_scope vegetarian_scope "
-            "gluten_free_facility lactose_free_facility order_window images "
+            "gluten_free_facility lactose_free_facility order_window extra_hours images "
             "logo_url owner_photo_url website instagram facebook whatsapp_group "
-            "external_order_form producer_license_number contact_name",
+            "external_order_form reservation_url producer_license_number contact_name",
             "fixed values, cities, times, URLs (a swapped link pings the admin: "
             "SENSITIVE_FIELDS) and the owner's own name (prints on her page — known "
             "and accepted, not AI-checked, like PERSON_NAME); image files are "
@@ -147,13 +147,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "admin_review",
             "producer_name description short_description address instagram "
             "website external_order_form referral_source referral_source_other "
-            "producer_license_number",
+            "producer_license_number market_stands.label market_stands.opening_hours",
             "a new business is pending until the admin approves it (LOCK)",
         ),
         d(
             "not_content",
             "name city delivery_areas.city delivery_areas.delivery_day "
-            "delivery_areas.delivery_days delivery_cities primary_contact_method",
+            "delivery_areas.delivery_days delivery_cities primary_contact_method "
+            "market_stands.city",
             f"{PERSON_NAME}; {CITY_ETC}",
         ),
     ),
@@ -184,7 +185,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d(
             "not_content",
-            "city order_cutoff_day order_cutoff_time pickup_days",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
     ),
@@ -197,7 +198,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d(
             "not_content",
-            "city order_cutoff_day order_cutoff_time pickup_days",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
     ),
@@ -235,6 +236,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "a menu heading becomes a public product-group chip",
             LIST_CHECK,
         ),
+        # MEH-4554: a size name is public (the size picker); it joins the
+        # product names in the same one-call batch check.
+        d(
+            "ai_text",
+            "products.variants.name",
+            "size names ride in the product-name text of the batch check",
+            PRODUCT_CHECK,
+        ),
         d(
             "not_content",
             "products.allergens products.may_contain products.image_url",
@@ -256,16 +265,74 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             MENU_READER,
         ),
     ),
+    # ── catalog sync (ADR-044) ──────────────────────────────────────────
+    "POST /producers/me/catalog-connections/sheet": (
+        d("not_content", "url", CITY_ETC),
+    ),
+    "POST /producers/me/catalog-connections/csv": (
+        d(
+            "admin_review",
+            "<file>",
+            "rows become draft products that an admin approves before they are "
+            "public; on an approved product only price and stock change, and a "
+            "rename is skipped (services/catalog_ingest.py)",
+        ),
+    ),
     "PUT /products/{product_id}/variants": (
         d("ai_text", "variants.name", "a size or flavour name, public", LIST_CHECK),
+    ),
+    "POST /producers/me/option-groups": (  # MEH-4572
+        d("ai_text", "name", "an add-on group name, public", LIST_CHECK),
+        d("ai_text", "options.name", "an add-on or removal name, public", LIST_CHECK),
+        d(
+            "not_content",
+            "options.size_prices",
+            "prices keyed by the dish's own size names",
+        ),
+    ),
+    "PUT /producers/me/option-groups/{group_id}": (  # MEH-4572
+        d("ai_text", "name", "an add-on group name, public", LIST_CHECK),
+        d("ai_text", "options.name", "an add-on or removal name, public", LIST_CHECK),
+        d(
+            "not_content",
+            "options.size_prices",
+            "prices keyed by the dish's own size names",
+        ),
     ),
     "PUT /producers/me/product-groups": (
         d("ai_text", "groups.name", "a public chip on the business page", LIST_CHECK),
         d("not_content", "groups.id", "the id of an existing group"),
+        # MEH-4572 chunk D: serving hours, HH:MM or a 422 (GroupHoursIn).
+        d(
+            "not_content",
+            "groups.hours.start groups.hours.end",
+            "HH:MM times, anything else is a 422",
+        ),
     ),
     "PUT /producers/me/rescue/typical-items": (
         d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
         d("not_content", "allergens", PRODUCT_FIXED),
+    ),
+    "PUT /producers/me/dismissed-hints": (
+        d(
+            "not_content",
+            "key",
+            "one key from a closed list (is_allowed_hint), anything else is a 422; never shown",
+        ),
+    ),
+    # MEH-4424: one more place her orders go. Seen only by the business, the
+    # person on it (who confirms it first) and the admin.
+    "POST /producers/me/order-destinations": (
+        d(
+            "not_content",
+            "address",
+            "a phone number or an email address, normalized or refused (canonical_address)",
+        ),
+        d(
+            "private",
+            "label",
+            "the business's own name for a destination, never public",
+        ),
     ),
     "PUT /producers/me/order-windows": (
         d(
@@ -389,6 +456,17 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d("not_content", "image_url", "the image URL"),
     ),
+    # MEH-4569: every business, approved or not (its posts go public at
+    # approval); FLAGGED sends no follower alert.
+    "POST /producers/me/posts": (
+        d(
+            "ai_text",
+            "body",
+            "an update on the business page",
+            f"{_APPROVED_EDIT}.check_or_reject",
+        ),
+        d("not_content", "image_url", "the image URL"),
+    ),
     "POST /group-buys": (
         d(
             "ai_text",
@@ -405,6 +483,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     # ── reviews and reports ──────────────────────────────────────────────
     "POST /producers/{producer_id}/reviews": (
         d("ai_text", "body", "a review, public", REVIEW_CHECK),
+        d(
+            "not_content",
+            "photo_urls",
+            "URLs of the author's own uploads, each AI-checked by "
+            "POST /upload/review-photo (MEH-3034)",
+        ),
     ),
     "PUT /reviews/{review_id}/reply": (
         d("ai_text", "reply", "the business's public reply", REPLY_CHECK),
@@ -493,6 +577,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "items.note note",
             ORDER_NOTE,
         ),
+        # MEH-4575: where the buyer came from; a value outside
+        # PRODUCT_ORDER_CHANNELS is dropped to None, never stored.
+        d("not_content", "channel", "one of a fixed set of values, else dropped"),
     ),
     # MEH-4390: a custom request. The text is seen only by the buyer and the
     # business, like an order note; the photo is her own upload (is_own_upload).
@@ -515,12 +602,19 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "customer_name delivery_address delivery_city delivery_zone_name "
-            "items.note note",
+            "free_items.name items.note note",
             ORDER_NOTE,
+        ),
+        # MEH-4575: inherited from the buyer's body; an owner-added order
+        # stores no channel (product_order_create passes None).
+        d(
+            "not_content",
+            "channel",
+            "ignored on an owner-added order; a fixed set of values",
         ),
     ),
     "POST /producers/me/product-orders/manual/quote": (
-        d("private", "delivery_city items.note", ORDER_NOTE),
+        d("private", "delivery_city free_items.name items.note", ORDER_NOTE),
     ),
     "POST /producers/me/product-orders/{order_id}/cancel": (
         d("private", "note", ORDER_NOTE),
@@ -546,12 +640,34 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     ),
     "POST /producers/{producer_id}/view": (
         d("not_content", "referrer", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
     ),
     "POST /producers/{producer_id}/whatsapp-click": (
         d("not_content", "city", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
     ),
     "POST /producers/{producer_id}/contact-click": (
         d("not_content", "method", "a page-view analytics value"),
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
+    ),
+    "POST /producers/search-impressions": (
+        d(
+            "private",
+            "search_term",
+            "MEH-4613: normalized query is stored only as a business-level aggregate",
+        ),
     ),
     "POST /producers/{producer_id}/delivery-waitlist": (
         d("not_content", "city", "a city from the list"),
@@ -560,6 +676,23 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /upload/image": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/avatar": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/owner-photo": (d("gap", "<file>", IMAGES_GAP),),
+    "POST /upload/review-photo": (
+        d(
+            "ai_text",
+            "<file>",
+            "a review photo, public: the AI image check runs before it is kept "
+            "(MEH-3034)",
+            "app.services.review_photos.moderate_photo",
+        ),
+    ),
+    "POST /producers/me/testimonials": (
+        d(
+            "admin_review",
+            "<file>",
+            "MEH-4271: a praise screenshot shows nowhere until an admin approves "
+            "it in /admin/testimonials",
+        ),
+    ),
     "POST /upload/kashrut-cert": (
         d(
             "admin_review",

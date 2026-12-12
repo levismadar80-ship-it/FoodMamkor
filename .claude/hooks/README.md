@@ -27,6 +27,10 @@ fail-open when dependencies are missing.
   environment setup script copies the output to
   `/etc/claude-code/managed-settings.json`, the one location measured to load
   in a thread (07/12); `~/.claude/settings.json` alone does not. Rules: `.claude/rules/security.md` «Runtime guardrails in threads».
+- `pr_skills_gate.py` — PreToolUse on Bash and `create_pull_request`: blocks
+  creating a PR whose `Skills:` line starts an item with a repo skill this
+  session never ran (reads the `mark-skill` record; workflow rule 43, Sapir
+  11/12). Edits are not gated. Tests: `tests/test_pr_skills_gate.py`.
 - Tests: `tests/test_agent_guardrails.py`.
 
 ## Requirements

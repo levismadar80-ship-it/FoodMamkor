@@ -11,9 +11,12 @@ Related:  app/routers/product_organize.py · app/limits.py MAX_PRODUCT_GROUPS
 History:  MEH-3055 (creation); MEH-3477 (moves); MEH-3478 (suggestion out)
 """
 
+from __future__ import annotations
+
+import re
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.limits import (
     MAX_PRODUCT_GROUPS,
@@ -26,11 +29,38 @@ from app.services.sanitization import sanitize_text
 
 MAX_GROUP_NAME = 40
 
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+GROUP_HOURS_DETAIL = "שעות ההגשה צריכות להיות בפורמט 07:30, ושעת הסיום אחרי שעת ההתחלה"
+
+
+class GroupHoursIn(BaseModel):
+    """MEH-4572 chunk D: the hours a group's dishes are served («ארוחת בוקר»
+    07:00–12:00), on the Israel clock, within one day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # No max_length: the pattern check below refuses anything that is not
+    # HH:MM, with the Hebrew detail (a length error would be English).
+    start: str
+    end: str
+
+    @model_validator(mode="after")
+    def _check(self) -> GroupHoursIn:
+        if (
+            not (_HHMM.match(self.start) and _HHMM.match(self.end))
+            or self.start >= self.end
+        ):
+            raise ValueError(GROUP_HOURS_DETAIL)
+        return self
+
 
 class ProductGroupIn(BaseModel):
     # None = a new group; the server mints its id.
     id: str | None = Field(None, max_length=36)
     name: str = Field(..., max_length=200)
+    # MEH-4572 chunk D. Left out = keep the group's hours (an older client,
+    # the admin's list); null = served whenever the business takes orders.
+    hours: GroupHoursIn | None = None
 
     @field_validator("name")
     @classmethod

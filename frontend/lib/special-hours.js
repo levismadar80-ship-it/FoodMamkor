@@ -77,6 +77,13 @@ export function rowsFromSpecialHours(specialHours, today = israelToday()) {
         closed: ranges.length === 0,
         ranges: ranges.length > 0 ? ranges : [emptyOrderRange()],
         note: typeof entry?.note === "string" ? entry.note : "",
+        // MEH-4568: «פתוחים כרגיל» from the holiday reminder. Kept as the
+        // ranges it was written with, so the mark survives a save of other
+        // rows and drops the moment this row's hours change.
+        asUsual:
+          entry?.as_usual === true
+            ? JSON.stringify(ranges.length === 0 ? [] : ranges.map((r) => ({ open: r.from, close: r.to })))
+            : null,
       };
     });
 }
@@ -96,6 +103,7 @@ export function serializeSpecialHours(rows) {
     };
     const note = (row.note ?? "").trim();
     if (note) entry.note = note;
+    if (row.asUsual && JSON.stringify(entry.ranges) === row.asUsual) entry.as_usual = true;
     out[row.date] = entry;
   }
   return Object.keys(out).length > 0 ? out : null;

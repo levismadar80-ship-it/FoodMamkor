@@ -30,6 +30,13 @@ from app.schemas.password import PasswordField
 from app.services.share_links import looks_like_share_code  # MEH-3975
 from app.services.sanitization import sanitize_text
 from app.schemas.catalog import DeliveryAreaCreate
+from app.schemas.market_stands import (  # MEH-4423
+    MARKET_STAND_REQUIRED_DETAIL,
+    MAX_MARKET_STANDS,
+    MAX_MARKET_STANDS_DETAIL,
+    MarketStandIn,
+)
+from app.schemas.partner_stores import LOCATION_MODE_MESSAGE
 from app.schemas.schemas import (
     EMAIL_MAX_LENGTH,
     PhoneNumberField,
@@ -231,6 +238,8 @@ class ProducerRegister(BaseModel):
     # status=="approved" (producer_listing.py). Default False = unchanged for
     # every existing caller.
     license_pending: bool = False
+    # MEH-3326: the optional «אפשר לפרסם…» box. Default False = no consent.
+    social_consent: bool = False
     # MEH-1471: self-reported attribution ("מאיפה שמעת עלינו?"). Optional at the
     # Pydantic layer — the DB column is nullable and the required-ness is a
     # front-end registration gate only, so an ABSENT value keeps the MEH-143
@@ -262,6 +271,13 @@ class ProducerRegister(BaseModel):
     delivery_nationwide: bool = False
     delivery_cities: list[str] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
+    )
+    # MEH-4423 (T9): «דוכן בשוק» — the fourth answer. Each stand becomes a
+    # producer_locations row (kind='market_stand'); the flag is the column
+    # producers.sells_at_markets, which satisfies producer_location_mode alone.
+    sells_at_markets: bool = False
+    market_stands: list[MarketStandIn] = Field(
+        default_factory=list, max_length=MAX_MARKET_STANDS
     )
     # MEH-3026 (F11): the outreach prefill token from `?prefill=` — when it
     # names a live lead, that lead is marked «registered». Optional; an
@@ -449,6 +465,8 @@ class ProducerRegister(BaseModel):
             self.delivery_areas = []
             self.producer_license_number = None
             self.license_pending = False
+            self.sells_at_markets = False  # MEH-4423: she runs markets, no stand
+            self.market_stands = []
             # Review #3711 F5: no street address and no map point — the form
             # does not ask, and coordinates would mint a producer_locations
             # row (create_primary_branch_location skips when lat/lng is None).
@@ -456,8 +474,18 @@ class ProducerRegister(BaseModel):
             self.lat = None
             self.lng = None
             return self
-        if not self.has_physical_location and not self.offers_delivery:
-            raise ValueError("חייב לפחות אחד: מקום שהלקוחות מגיעים אליו, או משלוחים")
+        # MEH-4423: a stand is the declaration plus at least one market; stands
+        # sent without the flag are dropped rather than written unasked.
+        if self.sells_at_markets and not self.market_stands:
+            raise ValueError(MARKET_STAND_REQUIRED_DETAIL)
+        if not self.sells_at_markets:
+            self.market_stands = []
+        if (
+            not self.has_physical_location
+            and not self.offers_delivery
+            and not self.sells_at_markets
+        ):
+            raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         if self.delivery_nationwide and len(self.delivery_cities) > 0:
@@ -473,6 +501,11 @@ class ProducerRegister(BaseModel):
     def _cap_delivery_meh3022(cls, v: Any) -> Any:
         # MEH-3022: Hebrew sentence before pydantic's English max_length one.
         return cap_list(v, MAX_DELIVERY_CITIES, DELIVERY_CITIES_DETAIL)
+
+    @field_validator("market_stands", mode="before")
+    @classmethod
+    def _cap_market_stands_meh4423(cls, v: Any) -> Any:
+        return cap_list(v, MAX_MARKET_STANDS, MAX_MARKET_STANDS_DETAIL)
 
 
 class GoogleAuthRequest(BaseModel):
@@ -583,6 +616,8 @@ class ProducerClaimRequest(BaseModel):
     farmer_declaration_accepted: bool = False
     # MEH-4370: the WhatsApp code, required when `token` is a /v/ preview code.
     phone_code: str | None = Field(default=None, pattern=r"^\d{6}$")
+    # MEH-3326: «אפשר לפרסם את בית העסק שלי באינסטגרם ובפייסבוק של מהמקור».
+    social_consent: bool = False
 
 
 class ProducerClaimOut(BaseModel):

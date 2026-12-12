@@ -74,7 +74,13 @@ def test_a_city_the_business_does_not_serve_is_refused_in_hebrew(client, db, fla
     db.commit()
     res = quote(client, shop, fulfilment="delivery", delivery_city="אילת")
     assert res.status_code == 409
-    assert res.json()["detail"] == delivery.CITY_NOT_SERVED_DETAIL
+    # MEH-4231: a code beside the sentence, so the sheet can offer the served
+    # cities and pickup instead of a dead end.
+    assert res.json()["detail"] == {
+        "code": "city_not_served",
+        "message": delivery.CITY_NOT_SERVED_DETAIL,
+        "params": {},
+    }
 
 
 def test_a_delivery_quote_without_a_city_is_refused(client, db, flag_on):

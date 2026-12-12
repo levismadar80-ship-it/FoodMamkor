@@ -54,6 +54,15 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
 
 ### ✅ 2. Rate Limiting — SHIPPED (SECURITY FIX #2, corrected in MEH-256)
 
+**Response headers (MEH-2109, 10/12/2026):** a rate-limited response states its
+limit (`X-RateLimit-Limit`, `RateLimit-Policy`). The caller's own window
+(`X-RateLimit-Remaining`, `X-RateLimit-Reset`, `RateLimit`, and `Retry-After`
+on a 429) appears only on a response that is not publicly cached, and only on a
+429 that the limiter itself refused (`limiter_refusal` in
+`backend/app/middleware.py`). A 429 a handler raises (the MEH-3372 login
+lockout) keeps its own answer. See `apply_rate_limit_headers` in
+`backend/app/rate_limit.py`.
+
 **Status:** slowapi decorators in place on all sensitive endpoints
 with the limits below. MEH-256 closed the proxy-IP bypass: the limiter
 now keys on the real client IP via `X-Real-IP` (set by Railway's edge,
@@ -586,9 +595,17 @@ to a browser cookie (8b) that a server-side app does not have. The app gets its
 own opaque token instead (`backend/app/services/oauth_server.py`):
 
 - PKCE S256 only, public clients only; a redirect URI must be one of the
-  callbacks Claude and ChatGPT publish (`REDIRECT_URIS`, plus ChatGPT's
-  `/connector/oauth/<id>` shape), not any path on their origins, so an open
-  redirect elsewhere on those sites cannot receive a code; control characters
+  callbacks Claude, ChatGPT and Perplexity publish (`REDIRECT_URIS`, plus
+  ChatGPT's `/connector/oauth/<id>` shape and Gemini's Google relay,
+  `/r/user_bound_custom-mcp-<id>` and `/a/<id>` on the three
+  `oauth-redirect*.googleusercontent.com` hosts; Sapir 08/12/2026: only the
+  big assistants), not any path on their origins, so an open
+  redirect elsewhere on those sites cannot receive a code. The name she sees
+  comes from the callback, never from the client's own `client_name`, and one
+  client belongs to one app. A refused registration is logged and adds one
+  line (name and hosts reduced to letters and plain DNS, so no link reaches
+  the email; at most 5 pending) to the 08:00 admin digest
+  (`services/oauth_refusals.py`). Control characters
   are refused before parsing; a CIMD document is fetched only from those
   hosts (and openai.com), with no redirects, a 5 s timeout and a 16 KB cap (SSRF).
 - Both MCP routes refuse a present Origin that is not ours with 403 before the
@@ -628,6 +645,33 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   customer connection as they end an owner's. The consent page words a
   customer request as her orders and does not ask for a business (step 4);
   the server's approve re-checks the audience either way.
+- The admin server (admin MCP, 10/12/2026, refs MEH-2109): an `admin`
+  audience on the same table. Approve demands `role = 'admin'` AND a passkey
+  enrolled (`admin_passkey.requires_passkey`, which is true only where
+  WebAuthn is configured) AND a fresh assertion of that passkey sent with the
+  approval (`/oauth/authorize/passkey-options`: single-use ticket of purpose
+  `oauth_admin`, same account, user verification), so neither a session
+  (stolen or stale) nor a password can connect an assistant to the admin
+  account. A recovery code can only do it by first enrolling a new passkey,
+  which signs every other session out. Turning
+  `MCP_ADMIN_ENABLED` off deletes every admin grant (boot sweep and any admin
+  request), so turning it on again revives nothing. Access tokens live 15 minutes and the refresh token is capped at 7
+  days from the approval (rotation never extends it), so she re-approves with
+  the passkey weekly. Every call re-checks the switch (`MCP_ADMIN_ENABLED`),
+  the role and the passkey, besides block / password / sign-out-everywhere;
+  any failure deletes the grant. A mail goes to the account on every approval
+  (`send_admin_connection_notice`). At most 2 admin apps. The read tools say
+  `readOnlyHint` (tested). The write tools (chunk 3a, 11/12/2026,
+  `services/mcp_admin_writes.py`) need `admin:write`, reach only outreach
+  leads and pages whose status is `draft` and that have no owner (re-checked
+  under a row lock at confirm), and each runs only as a confirm carrying the
+  token of its own preview (HMAC over connection, tool, arguments and the
+  row; claimed atomically before the save, single use). Status, consent,
+  kashrut, licence and recommendation fields are not arguments. Each applied
+  write adds an `admin_audit_log` row in the same transaction; 60 an hour per
+  connection. The spent-token store and the budget are in memory (reset by a
+  deploy; the token's own 15 minutes still hold). Nothing publishes, deletes or sends a message. Text from businesses, leads and suggesters is returned
+  as data and the server's instructions say never to act on it.
 - Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
   customer is the connection's account, never an argument, and an order she
   does not own answers as no order. Every write is preview-then-confirm with
@@ -1104,7 +1148,10 @@ clicked) and writes `email_events`. The Svix signature is the gate.
 
 `GET /internal/leads-sync` (`backend/app/routers/leads_sync.py`) gives the
 leads Google Sheet's Apps Script every non-test business: status, phones,
-owner yes/no, claim-link state, live URL. It writes nothing.
+owner yes/no, claim-link state, live URL, and since MEH-4536 every outreach
+lead (business name, city, phone, Instagram, website, source, status, the
+recommendation text) without the suggester's name, email or opt-in and
+without the prefill token. It writes nothing.
 
 - **Why not the admin JWT:** an Apps Script cannot pass the fingerprint
   binding `get_current_user` enforces, so the route has its own gate.
@@ -1124,10 +1171,10 @@ owner yes/no, claim-link state, live URL. It writes nothing.
 
 A third signed link next to the claim link and the owner invite, and the weakest of the three on purpose.
 
-- **Scope.** HS256 JWT `{producer_id, scope: "producer_draft_preview"}`, `exp` essential, 14 days (`backend/app/services/draft_preview.py`). The claim decoder refuses it and its decoder refuses a claim token; `get_current_user` refuses both.
+- **Scope.** Since MEH-4072 (11/12/2026) the link is only a `share_links` code of scope `draft_preview`, 14 days (`DRAFT_PREVIEW_TTL_DAYS` in `backend/app/services/draft_preview.py`). It began as an HS256 JWT `{producer_id, scope: "producer_draft_preview"}`; MEH-4072 removed that decoder once every such link had expired (the last was minted by the 27/11 release that shipped MEH-3896), so a JWT-shaped token now gets the same 404 as any dead link. A claim token never opened a preview, and `get_current_user` refuses both.
 - **What it grants.** Reading one ownerless draft as `ProducerDetailOut`, the same shape the live page serves. It cannot edit or publish. **MEH-4370 (Sapir 06/12/2026): a short `/v/` code also claims an ownerless draft**, through the same `POST /producer-claim` checks as a `/c/` code (verified email, her own declaration and terms ticks, the producer lock and the re-read under it). It never reaches the consent-published exception of `_claim_link_usable`, which stays bound to the `/c/` link the admin sent. The reason: outreach already sent `/v/` and `/c/` in one message, so holding one meant holding both; the page now links to `/c/<its own code>` and no `/c/` is minted, so a `/c/` already sent stays valid. A detach expires the draft's preview codes with its claim codes. A legacy preview JWT does not claim. **Second ruling, same day («כמו גוגל ו-Yelp»): a `/v/` code claims only with a WhatsApp code** sent to the phone already on the draft (`POST /producer-claim/phone-code`, a verified account only, 3 per 10 minutes per IP and 5 per draft per 24 hours; `backend/app/services/claim_phone_code.py`, the same `phone_otp_tokens` rows, HMAC, 10-minute TTL and 5-attempt cap as the dashboard's phone check). The code is spent under the producer lock, before any write, and must match the draft's current phone, so a forwarded `/v/` link alone is not enough. The claim page shows only the last three digits. The claimer cannot change the number there (that would hand the code to whoever holds the link); a wrong number is fixed by the admin, or a `/c/` link is sent, which needs no code. Tests: `tests/test_meh4370_preview_code_claims.py`.
-- **Stateless.** No table and no revocation before `exp`. The row's state is the revocation: once the draft is published, claimed, rejected or deleted, every link to it answers the same 404 as a forged one.
-- **MEH-3896, the short link.** The admin now gets `/v/<code>` (preview) and `/c/<code>` (claim): 12 random base62 characters from `secrets.choice` (~71 bits, above OWASP's 64-bit floor for a value that is itself the credential), stored only as SHA-256 in `share_links`, with its own scope column, a 14-day `expires_at`, and the producer row's state as the revocation, exactly as for the JWT. MEH-4106: a `/c/` code can also be expired on its own — a new mint and an owner detach expire the draft's earlier claim codes (`revoke_share_codes`; the claim route re-reads the code under the producer lock, so a claim waiting on that lock cannot use a code that was just expired), and `POST /producer-claim` requires a verified email (`require_verified_email`, 403 `email_unverified`). A legacy `/claim/<JWT>` cannot be expired; it lives to its own `exp`, 14 days after the release that shipped MEH-3896. MEH-3945: a `/c/` link also survives publish-with-consent on an ownerless page (`_claim_link_usable`), and dies at the claim, at hide and at reject, which clear `producers.claim_link_sent_at`. Unknown, expired, wrong-scope and dead codes all get the same 404 as a forged JWT, and a code is shape-checked before any query. Guessing is bounded by the route's rate limit (60/min preview, 30/min claim preview) against a 62^12 space. The JWT decoders stay for the links already sent, until their `exp`. `lib/claim-token.js`, `ClarityScript.jsx` and `backend/app/utils/pii.py` redact `/v/<code>`, `/c/<code>` and `/producer-preview/<code>` like the JWT paths. Tests: `tests/test_meh3896_share_links.py`.
+- **The producer row decides.** A preview code is not expired on its own before its 14 days, except by a detach (MEH-4370). The row's state is the revocation: once the draft is published, claimed, rejected or deleted, every link to it answers the same 404 as a forged one.
+- **MEH-3896, the short link.** The admin now gets `/v/<code>` (preview) and `/c/<code>` (claim): 12 random base62 characters from `secrets.choice` (~71 bits, above OWASP's 64-bit floor for a value that is itself the credential), stored only as SHA-256 in `share_links`, with its own scope column, a 14-day `expires_at`, and the producer row's state as the revocation, exactly as for the JWT. MEH-4106: a `/c/` code can also be expired on its own — a new mint and an owner detach expire the draft's earlier claim codes (`revoke_share_codes`; the claim route re-reads the code under the producer lock, so a claim waiting on that lock cannot use a code that was just expired), and `POST /producer-claim` requires a verified email (`require_verified_email`, 403 `email_unverified`). A legacy `/claim/<JWT>` cannot be expired; it lives to its own `exp`, 14 days after the release that shipped MEH-3896. MEH-3945: a `/c/` link also survives publish-with-consent on an ownerless page (`_claim_link_usable`), and dies at the claim, at hide and at reject, which clear `producers.claim_link_sent_at`. Unknown, expired, wrong-scope and dead codes all get the same 404 as a forged JWT, and a code is shape-checked before any query. Guessing is bounded by the route's rate limit (60/min preview, 30/min claim preview) against a 62^12 space. The claim JWT decoder stays for the claim links already sent, until their `exp`; the preview JWT decoder was removed in MEH-4072. `lib/claim-token.js`, `ClarityScript.jsx` and `backend/app/utils/pii.py` redact `/v/<code>`, `/c/<code>` and `/producer-preview/<code>` like the JWT paths. Tests: `tests/test_meh3896_share_links.py`.
 - **MEH-4181, the draft's events.** `GET /producer-preview/{token}/events` is a second unauthenticated read behind the same link: it resolves the code through the same helper as the page read (`_draft_from_link`), so it has the same 404 for every dead link and the same 60/min limit, and it returns only what the live page will show once the business says yes (active events of that draft, today onward). The admin may save an event on an ownerless draft without `owner_consent`; the route re-reads the producers row FOR UPDATE before the save, so a claim or a publish cannot land between the check and the commit, and anywhere else the box is still required (422 `owner_consent_required`). Tests: `tests/test_meh4181_draft_events.py`.
 - **MEH-3975, the claim code on the verification mail.** An owner who signs up by email from the claim page sends the stashed short code with `POST /auth/register` (`claim_code`, shape-checked by `looks_like_share_code`, 422 otherwise; `send_verify_email` drops anything else as well), and the verify link carries `&claim=<code>`. So the code now also sits in that mailbox and, briefly, in the `/verify-email` address: the page strips it with `history.replaceState` on mount (`lib/claim-return.js`), `redactClaimPath` scrubs `?claim=` (and its encoded form) from telemetry, and Sentry replay and Clarity are off on `/verify-email`. The code grants only what it did before: opening the claim page; claiming still needs a signed-in account and the owner's own consent ticks. Only short codes ride on the mail, never the old JWT links. Not carried: a re-sent verification mail (`resend-verify`) and a sign-up whose tab refused sessionStorage; both land on the home page as before. Tests: `tests/test_meh3975_claim_after_verify.py`, `frontend/__tests__/VerifyEmailReturnsToClaim.test.jsx`, `frontend/__tests__/RegisterSendsClaimCode.test.jsx`.
 - **It sits in the address bar** for as long as the page is open, unlike the claim token, which is moved to sessionStorage. So `lib/claim-token.js` redacts `/draft-preview/<jwt>` and `/producer-preview/<jwt>` from Sentry, Speed Insights and analytics events, and the page is `noindex` with `referrer: no-referrer`. The backend logs ids only, and `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts both paths from backend Sentry events and access-log URLs (before 18/11 it did not: the `/producer-preview/<jwt>` request path reached Sentry).
@@ -1137,7 +1184,7 @@ A third signed link next to the claim link and the owner invite, and the weakest
 
 A business can let up to 5 people handle its orders, and nothing else.
 
-- **The gate.** `require_order_access` (`backend/app/services/order_access.py`) admits the owner, or a user with an `active` row in `producer_staff` on a business that still has an owner. It is read from the database on every request; there is no JWT claim, so a removed member is out on the next call. It guards only the eight routes of `product_order_business.py`; every other owner route, the customer list included, keeps `require_producer`. Staff keep `role = consumer` and `producer_id = NULL`.
+- **The gate.** `require_order_access` (`backend/app/services/order_access.py`) admits the owner, or a user with an `active` row in `producer_staff` on a business that still has an owner. It is read from the database on every request; there is no JWT claim, so a removed member is out on the next call. It guards the eight routes of `product_order_business.py`. MEH-4461 adds the hand-over of bags and group-buy codes: `may_hand_over` on `POST /rescue/orders/{id}/handed`, `POST /group-buys/{id}/commits/{commit_id}/handed` and the pickup list, and `require_hand_over_access` on `GET /producers/me/rescue/orders` and `GET /producers/me/group-buys` (codes and sums, never a buyer; the bag hand-over answers `RescueHandedOut`, without `user_id`). «לא הגיע», paid, cancel and every other owner route, the customer list included, keep their owner checks. Staff keep `role = consumer` and `producer_id = NULL`.
 - **The link.** `secrets.token_urlsafe(32)`, stored only as sha256 (`token_hash`), 7 days, single use through a conditional UPDATE whose row count decides; a resend replaces the hash. Accepting needs a signed-in plain consumer account whose verified email equals the invited one. The page moves the token to sessionStorage and leaves the address; `lib/claim-token.js`, Clarity, the Sentry replay gate and `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redact `/staff-invite/<token>`; the page is `noindex` and `no-referrer`.
 - **The preview (MEH-4137).** `POST /staff-invites/preview` reads a live invite by the same token without sign-in and answers only the business name and the invited address masked by `mask_email` (first letter, `***`, the domain; a 1–2 letter local part is hidden whole). The full address is never sent, so a forwarded link does not leak it. POST so the token stays out of URLs and access logs; 30/hour per IP; a used, withdrawn, expired or unknown token gets the same 404. The wrong-address 403 on accept names the same masked address, and is reachable only with the token too.
 - **No enumeration.** The invite answer is the same whether or not the address has an account.
@@ -1181,6 +1228,16 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Text in the photo is data**: the prompt says so, the output is a fixed JSON schema (kind / name / description only, no price, allergens or kashrut), and `to_guess` re-shapes and caps it. The worst a crafted photo can do is a wrong suggested name its own uploader sees and edits.
 - **Cost**: 20/hour per IP (`UPLOAD_IMAGE_LIMIT`), 40 photos/day per business (`PHOTOS_PER_BUSINESS_DAY`, on the limiter's storage, before the upload), and each read spends the shared 20/day per-business heavy count. The site-wide `ai_budget` is checked first, inside `product_photo_reader` (MEH-3498 test), so a spent site day does not spend her count. The site ceiling and the shared count fail open like the other owner-assistant counters; the photo count is a plain limiter hit, as in menu_import.
 
+## 17b-4. A photo on a customer review → a public image and a model call (MEH-3034)
+
+`POST /upload/review-photo` (`backend/app/routers/upload.py`) takes one photo from a signed-in user, before her review is sent; `photo_urls` on `POST /producers/{id}/reviews` attaches up to 3. What holds it:
+- **Size and type**: the shared `read_validated_image` (size cap, magic bytes). 15/hour (`REVIEW_PHOTO_LIMIT`).
+- **No location in the file**: every kind but HEIC is decoded and re-encoded as a JPEG with no EXIF, GPS, XMP, ICC or comment (pixels pasted into a fresh image) (`review_photos.strip_metadata`), turned upright first. Over 25MP is refused before decoding, a JPEG decodes at reduced scale, and at most two decodes run at once. A file that passed the sniff but does not decode is a 400, never sent on. Only a sniffed HEIC goes to Cloudinary as is, with `format="jpg"`; that Cloudinary drops its metadata on the transcode is Cloudinary's documented default, not measured here (RELEASE_CHECKLIST § ד׳).
+- **Checked before it is public**: the vision check runs before the store (a HEIC: right after, and destroyed on REJECTED, mirrored to R2 only once accepted). No verdict fails open, like the review text; it is save moderation and stays out of the daily AI ceiling (`tests/test_ai_daily_caps.py`).
+- **Only this route's output attaches**: a review accepts a URL only from the author's own `mehamakor/u/<owner_key>/reviews/` folder (`check_photos`, strict `is_own_upload`), so a photo that skipped the cleaning or the check, or someone else's, is a 403 and the text is not saved either.
+- **A hidden photo stays hidden**: the hide reaches every row of that author with the same Cloudinary asset; compared by asset id, not URL text, against every photo the admin hid on any of her reviews (a re-upload of the same picture is a new asset and is checked again); the author cannot delete a review that holds one (MEH-2348 pattern). An author sync and an admin hide take the same review-row lock.
+- **Freed when gone**: removed photos, a deleted review's photos, an erased account's photos (hers, and her customers' on her own business) and a deleted business's customer photos are destroyed after the commit (`destroy_image`, which keeps an asset another row still uses). Picked but never sent photos are left for the orphan sweep.
+
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
 The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by a marked row in every environment; this guard covers the row nobody marked — a staging business built from real data, or a restored production backup.
@@ -1205,6 +1262,10 @@ The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by
 - **Per-account cap (MEH-3425):** besides the route's 10/hour per IP, 5 WRONG passwords an hour per account lock the change for that account (429), even for the right password; a right password spends nothing. Counter in `backend/app/services/email_change_guard.py`, fail-open like `resend_verify_cap.py`. The user row is locked (`SELECT … FOR UPDATE`) before the check, so parallel guesses are counted one at a time (measured: 10 parallel wrong guesses → 5×403, 5×429). An absent password spends nothing. Limits: the window is fixed, not moving (up to 10 guesses around a window edge), and the counter is in process memory, so a deploy resets it.
 - **Other devices signed out (MEH-3425):** a real change bumps `token_version`, as `/auth/logout-all-devices` does; the caller's device gets fresh refresh + fingerprint cookies and recovers via `/auth/refresh`.
 - **No password on the account (MEH-3425):** a non-OAuth account with no `password_hash` gets its own 403, which points to «שכחתי סיסמה», instead of «הסיסמה הנוכחית שגויה».
+
+## 17d-1. One address in any letter case is one account (Refs MEH-4259, 09/12/2026)
+
+A capital letter used to open a second account (`Golan@` next to `golan@`), because signup, login and the Google / Apple fallback matched the address exactly. Since then `users.email` is stored trimmed and lowercased on every write (`User._canonical_email`), and every lookup by address goes through `signup_race.user_by_email`: one query on `lower(email)`, the exact spelling first, so a known and an unknown address take the same time (MEH-626). The OAuth fallback still never links by email: a different provider id is 409. Every mail goes to the stored address, never the typed one. `is_super_admin` stays exact (plus the setting's lowercased form), so an old case-variant row does not inherit the owner's protection. Old pairs still exist until they are merged; a unique `lower(email)` index follows that. Guard: `tests/test_meh4259_email_letter_case.py`.
 
 ## 17e. Password changed notice (MEH-3591)
 
@@ -1650,6 +1711,7 @@ Stage 2b of on-site ordering adds the first routes where a **guest** writes data
 - **Unauthenticated code sender:** `POST /product-orders/phone-code` messages a phone through WhatsApp. Bounds: only for a business that takes orders now; 5/hour per IP; 3 codes an hour per phone and 500 a day site-wide, both counted in `product_order_phone_codes` (not in memory). At the site-wide ceiling the route answers 503 and logs an error: it fails closed. **Accepted cost:** an attacker with several IPs can spend the ceiling and close ordering for the day, and can spend a victim phone's 3 codes an hour. Delay, not exposure. The route does not say whether a phone is blocked for no-shows.
 - **The code:** six digits, 10 minutes, newest only, single use. Stored as `HMAC-SHA256(server secret, phone:code)`. A wrong try is committed before the 422, so five wrong tries end the code even when every request fails.
 - **No code for the account's own verified phone (MEH-3680):** a logged-in buyer (Bearer token, the full `get_current_user` checks) whose `phone_verified` is true and whose account phone equals the order phone in canonical form orders without a code. A phone change through `PATCH /users/me` clears `phone_verified_at`, so an old verification never covers a new number. The codeless path keeps the old bound: from the 4th order to one phone within an hour a code is asked again (`_codeless_orders_left`), so an order-then-cancel loop is bounded as it was by the 3 codes an hour. **Accepted risk:** a verification has no maximum age and `users.phone` is not unique, so the former holder of a recycled number keeps a codeless path to it until she changes her phone. The new holder would get the order's WhatsApp messages and could be blocked by two no-shows. Same exposure as any account with a stale verified phone; a maximum age on `phone_verified_at` is the fix if this shows up.
+- **An order code verifies the account phone (09/12/2026):** an order or custom request accepted with a WhatsApp code proves the number exactly as `/users/me/verify-phone/confirm` does (a six-digit code to that number, single use, 5 tries), so a logged-in buyer's account keeps it verified (`user_phone_verify.keep_order_proved_phone`). Only an empty account phone or the same unverified number is written; a different number is never replaced, and WhatsApp alert consent is not set.
 - **Guest status token:** `base64url(HMAC(server secret, "product-order-status:" + idempotency key))`; only its sha256 is stored. It travels in the POST **body**, never in a URL. The buyer view masks the phone, omits the street address, shows the pickup code only while it can be used, sends `Cache-Control: no-store`, and stops answering 30 days after the order closed.
 - **A verified account phone is a second key to a guest order (MEH-4070):** a signed-in buyer whose account phone is verified (a WhatsApp code to it) sees guest orders placed to that phone, through `backend/app/services/product_order_buyer_scope.py`, and can cancel or accept a change on them. Two limits close the obvious holes: an order another account placed is never matched, and only guest orders placed **before** her verification match, because a verification stamp never expires and the number may since have passed to someone else. **Accepted risk:** a new holder of a recycled number who verifies it sees the previous holder's guest orders on that number that are still within 30 days of closing (name, items, note, and the pickup code while confirmed/ready; never the street address or the full phone). Israeli carriers hold a released number for months before reissuing it, which is longer than that window in almost every case.
 - **The 30-day window after close binds the token and the phone match, not the account (MEH-4122):** an order whose `user_id` is the signed-in buyer is listed and readable by id for good (`visible_after_close`), like any shop's order history. A token is a link that may have been forwarded and a phone number may change hands, so a token read and a phone-matched guest order keep `BUYER_VIEW_AFTER_CLOSE`. A request carrying a token is judged by the token even when signed in.

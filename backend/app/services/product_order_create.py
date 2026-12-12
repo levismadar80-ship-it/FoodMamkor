@@ -27,6 +27,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3617 (a line may
 import base64
 import hashlib
 import hmac
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -53,17 +54,23 @@ from app.schemas.product_order_buy import (
     OrderCreateIn,
     OrderQuoteIn,
 )
+from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import product_options  # MEH-4572
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
 from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_variants  # MEH-3617
+from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
+from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
+from app.services.product_order_free_lines import free_lines  # MEH-4518
+from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import offered_slots, takes_orders
@@ -237,7 +244,7 @@ def order_lines(
         raise _conflict(PRODUCT_GONE_DETAIL)
     by_id: dict[Any, Product] = {p.id: p for p in products}
     lines = []
-    seen: set[tuple[Any, Any]] = set()
+    seen: set[tuple[Any, Any, Any]] = set()
     for line in body.items:  # the buyer's own order of lines
         product = by_id[line.product_id]
         # MEH-3617: which size or flavour, and its price — never the client's.
@@ -247,10 +254,25 @@ def order_lines(
             raise HTTPException(
                 status_code=refused.status_code, detail=refused.detail
             ) from refused
+        # MEH-4572: the picked add-ons / removals and what they add.
+        try:
+            options = product_options.choose_options(
+                product,
+                str(variant.name) if variant is not None else None,
+                line.option_ids,
+            )
+        except product_options.OptionRefused as refused:
+            raise HTTPException(
+                status_code=refused.status_code, detail=refused.detail
+            ) from refused
         # The schema compares the ids as sent; a product's single variant can
         # be sent bare and by id, so twins are compared on what was resolved
         # (else one line slips past the per-line qty cap).
-        resolved = (product.id, variant.id if variant is not None else None)
+        resolved = (
+            product.id,
+            variant.id if variant is not None else None,
+            product_options.line_key(line.option_ids),
+        )
         if resolved in seen:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -260,12 +282,14 @@ def order_lines(
         low = _agorot(product.price_min)  # type: ignore[arg-type]
         high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
         price, is_range = product_variants.unit_price(low, high, variant)
+        price += options.extra_agorot  # MEH-4572
         lines.append(
             ProductOrderItem(
                 product_id=product.id,
                 name=product.name,
                 variant_id=variant.id if variant is not None else None,
                 variant_name=variant.name if variant is not None else None,
+                options=options.picked or None,  # MEH-4572
                 unit_price_agorot=price,
                 price_is_estimate=is_range
                 or product.price_unit in WEIGHED_PRICE_UNITS,  # MEH-2936
@@ -273,6 +297,7 @@ def order_lines(
                 qty=line.qty,
                 contains_alcohol=bool(product.contains_alcohol),
                 note=line.note,  # MEH-4073
+                **line_cost(product, variant),  # MEH-3962
             )
         )
     return lines
@@ -506,6 +531,25 @@ def _check_buyer(
     return code_row
 
 
+def spend_code(
+    db: Session, code_row: ProductOrderPhoneCode | None, user: User | None, phone: str
+) -> None:
+    """Spend the phone code that proved this order (a twin request that spent
+    it first gets 422). A signed-in buyer who proved her phone with it keeps
+    it on her account, verified, so her next order asks no code
+    (services/user_phone_verify.keep_order_proved_phone). Shared by the order
+    and the custom request (product_order_custom.py)."""
+    if code_row is None:
+        return
+    if not phone_codes.consume(db, code_row):
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
+        )
+    if user is not None:
+        user_phone_verify.keep_order_proved_phone(user, phone)
+
+
 def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     db: Session,
     row: ProducerOrderSettings,
@@ -531,6 +575,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     repeat_id: Any = None,
     owner: Actor | None = None,
     via_app: str | None = None,
+    free_items: Sequence[FreeLineIn] = (),
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -546,7 +591,11 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     no account (`user_id` NULL) and `source` "owner".
 
     MEH-2109: `via_app` is the AI app a buyer sent it from (the customer MCP
-    server), written in the same transaction; every check runs as for her."""
+    server), written in the same transaction; every check runs as for her.
+
+    MEH-4518: `free_items` are the owner's lines that are not on the menu.
+    They join after the checks that belong to a product (day, lead time,
+    daily stock) and count in the total and its cap."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -580,9 +629,18 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     product_lead_days.refuse_too_soon(
         db, [ln.product_id for ln in lines], slot.start, now
     )
+    # MEH-4572 chunk D: a dish of a group served only at some hours.
+    product_group_hours.refuse_outside_hours(
+        db,
+        producer,
+        [ln.product_id for ln in lines],
+        slot.start,
+        day_mode=bool(row.time_mode == "day"),
+    )
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.
     product_daily_stock.refuse_over_limit(db, producer.id, lines, slot.start)
+    lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
@@ -624,6 +682,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         repeat_id=repeat_id,
         source="owner" if owner else "site",
         via_app=via_app,
+        # MEH-4575: the buyer's way in; an order the business typed has none.
+        channel=None if owner else body.channel,
     )
     db.add(order)
     try:
@@ -637,10 +697,6 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
     _settle_born_order(db, row, order, lines, subtotal, owner)
-    if code_row is not None and not phone_codes.consume(db, code_row):
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
-        )
+    spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token)

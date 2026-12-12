@@ -5,6 +5,7 @@ from datetime import timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.api_errors import api_error_detail
@@ -39,6 +40,7 @@ from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV1
 from app.utils.pii import mask_phone
+from app.utils.phone import whatsapp_destination
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
@@ -47,6 +49,9 @@ router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 # param — a caller-chosen window would let a mistyped value blast every
 # business on file, and the ticket scopes this to 30 days.
 EXPIRY_REMINDER_WINDOW_DAYS = 30
+# Notifications audit 10/12: a second press of the button within this many
+# days does not WhatsApp the same business again.
+REMINDER_RESEND_DAYS = 7
 
 
 @router.get("/kashrut", response_model=list[KashrutRequestOut])
@@ -335,15 +340,8 @@ def revoke_kashrut_badge(
     return {"detail": "התג בוטל"}
 
 
-def _normalize_il_phone(phone: str) -> str:
-    """Strip hyphens/whitespace; prepend +972 if local 0… format.
-    # REUSES: backend/app/services/auth_notifications.py:39 — same
-    # normalization every other producer-facing template send uses.
-    """
-    phone = phone.replace("-", "").strip()
-    if not phone.startswith("+"):
-        phone = "+972" + phone.lstrip("0")
-    return phone
+# MEH-4449: one helper for every WhatsApp send (utils/phone.py).
+_normalize_il_phone = whatsapp_destination
 
 
 @router.post("/kashrut/expiry-reminders", response_model=KashrutExpiryReminderOut)
@@ -385,6 +383,11 @@ def kashrut_expiry_reminders(
             # row in the report — a dropped send would otherwise read as
             # "template may not be approved" and inflate failed_count.
             Producer.is_test.is_(False),
+            or_(
+                Producer.kashrut_reminder_sent_at.is_(None),
+                Producer.kashrut_reminder_sent_at
+                < now - timedelta(days=REMINDER_RESEND_DAYS),
+            ),
         )
         .order_by(Producer.kashrut_expires_at.asc())
         .all()
@@ -433,6 +436,12 @@ def kashrut_expiry_reminders(
         row.sent = ok
         if ok:
             sent_count += 1
+            try:
+                producer.kashrut_reminder_sent_at = now  # type: ignore[assignment]
+                db.commit()
+            except Exception as exc:  # noqa: BLE001 — the WhatsApp went; the batch goes on
+                db.rollback()
+                capture_background_exception(exc, task="kashrut_reminder_stamp")
         else:
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the

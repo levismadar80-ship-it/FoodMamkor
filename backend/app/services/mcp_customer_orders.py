@@ -39,10 +39,11 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
+from app.services.mcp_owner_orders import line_options
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
@@ -73,6 +74,7 @@ from app.services.product_order_views import (
     buyer_view,
     buyer_view_expired,
 )
+from app.services.product_order_views import BUYER_VIEW_LOADS, buyer_views  # MEH-4126
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -115,10 +117,14 @@ def _need(ctx: Any, scope: str) -> None:
 # --- what she sees of an order ------------------------------------------------
 
 
-def _order_out(db: Session, order: ProductOrder) -> dict[str, Any]:
+def _order_out(
+    db: Session, order: ProductOrder, view: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Her view (buyer_view), minus what an AI app needs no copy of: her own
-    masked phone and the seller's id number stay on the site."""
-    view = buyer_view(db, order)
+    masked phone and the seller's id number stay on the site. A list passes
+    each `view` from buyer_views (MEH-4126)."""
+    if view is None:
+        view = buyer_view(db, order)
     total = view["final_total_agorot"]
     if total is None:
         total = view["estimated_total_agorot"]
@@ -135,6 +141,7 @@ def _order_out(db: Session, order: ProductOrder) -> dict[str, Any]:
             {
                 "name": line["name"],
                 "variant": line["variant_name"],
+                "options": line_options(line.get("options")),
                 "qty": line["qty"],
                 "unit_price": _shekels(line["unit_price_agorot"]),
                 "price_is_estimate": bool(line["price_is_estimate"]),
@@ -203,14 +210,18 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     )
     total = query.count()
     orders = (
-        query.options(selectinload(ProductOrder.items))
+        query.options(*BUYER_VIEW_LOADS)  # MEH-4126
         .order_by(ProductOrder.created_at.desc())
         .offset(offset)
         .limit(limit)
         .all()
     )
+    views = buyer_views(ctx.db, orders)
     return {
-        "orders": [_order_out(ctx.db, order) for order in orders],
+        "orders": [
+            _order_out(ctx.db, order, view)
+            for order, view in zip(orders, views, strict=True)
+        ],
         "total": total,
         "shown": len(orders),
         "next_offset": next_offset(offset, len(orders), total),

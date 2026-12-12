@@ -25,6 +25,7 @@ from app.services.booking_cancellations import (  # MEH-2498, MEH-3227
 from app.services.product_order_guards import refuse_delete_with_open_orders  # MEH-3262
 from app.services import retired_slugs  # MEH-2528
 from app.services import indexnow  # MEH-2852
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
 # MEH-1242: SITE_DOMAIN is the single canonical domain constant. Import it —
 # never re-declare the literal.
@@ -271,7 +272,11 @@ def toggle_producer_status(
     db.commit()
     # MEH-2852: hidden or back on the site — either way the page changed.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
-    return {"detail": "Status toggled", "status": producer.status}
+    new_status = producer.status
+    if not was_approved:
+        # MEH-3327: back on the site — a post the pause cancelled is queued again.
+        queue_social_post_after_commit(db, producer_id)
+    return {"detail": "Status toggled", "status": new_status}
 
 
 @router.delete("/producers/{producer_id}", response_model=None)
@@ -289,6 +294,17 @@ def admin_delete_producer(
     # MEH-1335: the owner photo is read before the delete and destroyed after
     # the commit (personal data). Every other image stays — MEH-4224 below.
     old_owner_photo_url = producer.owner_photo_url
+    # MEH-3034: customers' review photos are their personal data, not the
+    # business's content (MEH-4224 keeps only the latter): freed below.
+    from app.models import ProducerReview, ReviewPhoto
+
+    review_photo_urls = [
+        str(url)
+        for (url,) in db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(ProducerReview.producer_id == producer.id)
+        .all()
+    ]
     # MEH-2852: the page goes with the row — its URL is read before the delete.
     removed_urls = (
         indexnow.producer_urls(producer) if indexnow.is_public_owner(producer) else []
@@ -348,6 +364,8 @@ def admin_delete_producer(
         context="admin.admin_delete_producer owner_photo",
         db=db,  # MEH-3247
     )
+    for url in review_photo_urls:
+        destroy_image(url, context="admin.admin_delete_producer review_photo", db=db)
 
     return {"detail": "Producer deleted"}
 

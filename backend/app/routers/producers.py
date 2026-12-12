@@ -1,10 +1,12 @@
 from typing import Any, Literal
 from uuid import UUID
 
-from datetime import date
+from datetime import date, datetime, timezone
+from urllib.parse import quote
 
 import httpx  # noqa: F401 — tests patch producers_module.httpx.stream (MEH-3559)
 import structlog
+
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -41,6 +43,7 @@ from app.schemas.schemas import (
     ProducerListOut,
     ProducerRandomOut,
     ProducerViewIn,
+    SearchImpressionsIn,
     WhatsAppClickIn,
 )
 from app.services.delivery_waitlist_requests import (  # MEH-3537
@@ -50,17 +53,22 @@ from app.services.delivery_waitlist_requests import (  # MEH-3537
 )
 from app.services.analytics import (
     EventContext,
+    is_bot_user_agent,
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.search_terms import record_shown  # MEH-4613
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
+from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
+from app.services import list_cursor  # MEH-2109
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
+    is_business,
     is_business_row,
 )
 from app.services.search_service import (  # MEH-4366
     SearchFilters,
-    search as search_businesses,
+    search_result as search_businesses,  # MEH-4562: carries the correction
 )
 from app.services.producer_queries import (
     get_producer_or_404,
@@ -182,6 +190,12 @@ def list_producers(
     # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
     # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
     cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
+    # MEH-4475: «פתוח בשבת» — hours or order window on Saturday
+    # (services/open_saturday.py). Only `true` filters; false/absent = all.
+    open_saturday: bool | None = None,
+    # MEH-4476: «בלי תעודת כשרות» — the owner said she has no certificate, and
+    # none is verified (services/kashrut_status.py). Only `true` filters.
+    no_kashrut_certificate: bool | None = None,
     # MEH-1881: opt-in "accepting orders right NOW" filter, evaluated against the
     # declared `order_window` in Asia/Jerusalem. Deliberately NOT `opening_hours`
     # — that is when the shop is staffed; this is when the owner said she takes
@@ -259,8 +273,20 @@ def list_producers(
     # so the frontend can render "X מתוך Y" and numbered pagination.
     limit: int = Query(100, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    # MEH-2109 — cursor paging: the X-Next-Cursor / Link of the page before.
+    # Wins over `offset`; pins the walk to the first page's moment, so a
+    # business that joins mid-walk never pushes a row onto the next page.
+    cursor: str | None = Query(None, max_length=200),
+    # MEH-2109 — only businesses changed or added at or after this time
+    # (ISO 8601; no zone = UTC). The sitemap's <lastmod> signal: a change
+    # saved only on a product or a branch, or a business that left, is not
+    # seen, so a syncing client still re-reads the whole list now and then.
+    updated_since: datetime | None = Query(None),
     # MEH-102 — exclude a single producer by UUID (used by similar-producers widget).
     exclude: UUID | None = None,
+    # MEH-4562: «לחפש בכל זאת» — the query exactly as typed, with no spelling
+    # correction (MEH-4562; unlike GET /search it does not skip the layout re-read).
+    as_typed: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),
 ) -> list[ProducerListOut] | list[Producer]:
@@ -276,8 +302,12 @@ def list_producers(
         allergen_free=allergen_free,
     )
     validate_order_date(order_date)  # MEH-4074
+    if cursor is not None:
+        offset, as_of = list_cursor.decode(cursor)
+    else:
+        as_of = datetime.now(timezone.utc)
     # MEH-4366: every business search goes through search_service.
-    results, total_count = search_businesses(
+    found = search_businesses(
         db,
         SearchFilters(
             lat=lat,
@@ -301,6 +331,8 @@ def list_producers(
             kosher_level=kosher_level,
             kashrut_dairy=kashrut_dairy,
             cuisine=cuisine,  # MEH-4368
+            open_saturday=open_saturday,  # MEH-4475
+            no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
             open_for_orders_now=open_for_orders_now,  # MEH-1881
             site_orders=site_orders,  # MEH-4000
             allergen_free=allergen_free,  # MEH-4360
@@ -327,14 +359,38 @@ def list_producers(
             limit=limit,
             offset=offset,
             exclude=exclude,
+            created_before=as_of if cursor is not None else None,
+            updated_since=updated_since,
         ),
+        as_typed=as_typed,
     )
+    results, total_count = found.rows, found.total
     if response is not None:
         response.headers["X-Total-Count"] = str(total_count)
+        # MEH-4562: the query the rows are for, when a misspelt word was
+        # corrected («שמן זיית» → «שמן זית»). Percent-encoded: a header is
+        # Latin-1, and the query is Hebrew. The results page shows it with
+        # «מציגים תוצאות עבור …».
+        if found.corrected_query:
+            response.headers["X-Corrected-Query"] = quote(
+                found.corrected_query, safe=""
+            )
         # MEH-1833: public catalog listing — safe to cache at the edge. Set on
         # the same guarded branch as X-Total-Count because `response` is an
         # optional injected param here (defaults to None in direct-call tests).
         response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+        if offset + len(results) < total_count:
+            next_cursor = list_cursor.encode(offset + len(results), as_of)
+            response.headers["X-Next-Cursor"] = next_cursor
+            # The public address, not the internal host the proxy called.
+            query = (
+                request.url.remove_query_params(["offset", "cursor"])
+                .include_query_params(cursor=next_cursor)
+                .query
+            )
+            response.headers["Link"] = (
+                f'<{PUBLIC_API_BASE}/producers?{query}>; rel="next"'
+            )
     return results
 
 
@@ -462,8 +518,34 @@ def record_producer_view(
         db,
         event="page_view",
         producer_id=producer_id,
-        ctx=EventContext(request=request, viewer=current_user, referrer=data.referrer),
+        ctx=EventContext(
+            request=request,
+            viewer=current_user,
+            referrer=data.referrer,
+            search_term=data.search_term,  # MEH-4613
+        ),
     )
+
+
+@router.post("/producers/search-impressions", status_code=204)
+@limiter.limit("30/minute")
+def record_search_impressions(
+    request: Request,
+    data: SearchImpressionsIn,
+    db: Session = Depends(get_db),
+) -> None:
+    """MEH-4613: the businesses a /producers search showed, for the owner's
+    «מה חיפשו כשמצאו אתכם». Only approved businesses count; a bot's beacon,
+    an empty or unsafe term (search_terms.normalize_term) counts nothing."""
+    if is_bot_user_agent(request.headers.get("user-agent")) or not data.producer_ids:
+        return
+    ids = [
+        pid
+        for (pid,) in db.query(Producer.id)
+        .filter(Producer.id.in_(data.producer_ids), is_business())
+        .all()
+    ]
+    record_shown(db, ids, data.search_term)
 
 
 @router.post("/producers/{producer_id}/whatsapp-click", response_model=None)
@@ -517,7 +599,10 @@ def record_whatsapp_click(
         event="whatsapp_click",
         producer_id=producer_id,
         ctx=EventContext(
-            request=request, viewer=current_user, city=data.city if data else None
+            request=request,
+            viewer=current_user,
+            city=data.city if data else None,
+            search_term=data.search_term if data else None,  # MEH-4613
         ),
     )
     return {"detail": "logged"}
@@ -541,6 +626,7 @@ _VALID_CONTACT_METHODS = frozenset(
         "whatsapp_group",
         "facebook",
         "external_order",
+        "reservation",  # MEH-4564
     }
 )
 
@@ -578,7 +664,12 @@ def record_contact_click(
         db,
         event="contact_click",
         producer_id=producer_id,
-        ctx=EventContext(request=request, viewer=current_user, method=data.method),
+        ctx=EventContext(
+            request=request,
+            viewer=current_user,
+            method=data.method,
+            search_term=data.search_term,  # MEH-4613
+        ),
     )
 
 

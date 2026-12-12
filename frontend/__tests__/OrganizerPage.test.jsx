@@ -245,15 +245,23 @@ describe("MEH-2461 organizer page", () => {
     expect(screen.queryByTestId("event-row-owner-initial")).toBeNull();
   });
 
-  it("MEH-3892: with several photos, photo-less rows skip the cover and take the others in turn", async () => {
+  it("with several photos, each photo-less row shows the photo the API picked for it, not a browser pick from the gallery", async () => {
+    // Production 08/12: rows rotated the gallery here while the event page
+    // showed the cover. The row now shows the event's owner_image_url, the
+    // same value its event page reads.
+    const U = (n) => `https://res.cloudinary.com/x/image/upload/${n}.jpg`;
     respond(200, {
       ...ORG,
-      images: ["https://res.cloudinary.com/x/image/upload/cover.jpg", "https://res.cloudinary.com/x/image/upload/p2.jpg"],
-      upcoming_events: [ev("e1", "2026-11-01"), ev("e2", "2026-11-08")],
+      images: [U("cover"), U("p2"), U("p3")],
+      upcoming_events: [
+        { ...ev("e1", "2026-11-07"), owner_image_url: U("p3") },
+        { ...ev("e2", "2026-11-14"), owner_image_url: U("p2") },
+      ],
     });
     await renderPage();
     const thumbs = screen.getAllByTestId("event-row-image");
-    expect(thumbs.map((el) => el.style.backgroundImage.includes("p2.jpg"))).toEqual([true, true]);
+    expect(thumbs[0].style.backgroundImage).toContain("p3.jpg");
+    expect(thumbs[1].style.backgroundImage).toContain("p2.jpg");
   });
 
   it("MEH-3892: an organizer with no photos keeps the category tile", async () => {
@@ -268,6 +276,9 @@ describe("MEH-2461 organizer page", () => {
     expect(screen.getByTestId("organizer-cover").getAttribute("src")).toContain("org.jpg");
     // Decorative next to the h1 — a repeated name would be read twice.
     expect(screen.getByTestId("organizer-cover").getAttribute("alt")).toBe("");
+    // MEH-4605: the cover carries its size (16:9 at the delivered 1100).
+    expect(screen.getByTestId("organizer-cover").getAttribute("width")).toBe("1100");
+    expect(screen.getByTestId("organizer-cover").getAttribute("height")).toBe("619");
     expect(screen.queryByTestId("organizer-cover-band")).toBeNull();
     expect(screen.getByTestId("organizer-avatar").textContent).toBe("ש");
   });
@@ -338,6 +349,9 @@ describe("MEH-2461 organizer page", () => {
     expect(primary.getAttribute("href")).toBe("mailto:market@example.com");
     // never twice: the primary channel has no circle of its own
     expect(screen.queryByTestId("contact-channel-email")).not.toBeInTheDocument();
+    // Past four channels the card shows three and «עוד» (business-page pass,
+    // 10/12); every channel is one tap away, none is dropped.
+    fireEvent.click(screen.getByTestId("contact-channels-more"));
     expect(screen.getByTestId("contact-channel-whatsapp_group")).toBeInTheDocument();
     expect(screen.getByTestId("contact-channel-external_order").getAttribute("href")).toBe(
       "https://forms.example.com/stand",

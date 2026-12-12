@@ -29,7 +29,11 @@ import ShowMore from "@/components/ui/ShowMore";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
+import ReviewPhotoPicker from "@/components/ReviewPhotoPicker"; // MEH-3034
+import ReviewPhotoRow from "@/components/ReviewPhotoRow"; // MEH-3034
 
 // MEH-2833 (seed layer, board 4): a reviewer's initial sits on a soft tint of
 // "their" seed — the seed colour mixed ~24% into the cream page, with an inset
@@ -149,10 +153,17 @@ export function shiftRatingCounts(counts, fromStars, toStars) {
 }
 
 function RatingDistribution({ counts, total, t }) {
+  // MEH-4452: null = the counts are still on their way; the rows hold their
+  // place unseen (the same five rows, so the same height).
+  const pending = counts === null;
   return (
-    <ul className="flex-1 min-w-0 max-w-xs space-y-1" data-testid="rating-distribution">
+    <ul
+      className={`flex-1 min-w-0 max-w-xs space-y-1${pending ? " invisible" : ""}`}
+      aria-hidden={pending || undefined}
+      data-testid="rating-distribution"
+    >
       {[5, 4, 3, 2, 1].map((n) => {
-        const c = Number(counts[String(n)]) || 0;
+        const c = pending ? 0 : Number(counts[String(n)]) || 0;
         const pct = total > 0 ? Math.round((c / total) * 100) : 0;
         return (
           <li
@@ -236,35 +247,35 @@ export function ReviewReply({ review, isOwner, onSaved }) {
         <label htmlFor={`reply-${review.id}`} className="block text-sm font-semibold text-primary-dark mb-1 mt-3">
           {t("reply_heading")}
         </label>
-        <textarea
+        <Textarea inline size="sm"
           id={`reply-${review.id}`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
           maxLength={1000}
           placeholder={t("reply_placeholder")}
-          className="w-full border border-border rounded-sm px-3 py-2 bg-surface resize-none focus-visible:ring-2 focus-visible:ring-primary outline-none text-sm"
+          className="w-full resize-none"
         />
         {error && (
           <InlineMessage className="mt-1">{error}</InlineMessage>
         )}
         <div className="flex items-center gap-4 mt-2">
           {/* MEH-1103: action buttons carry min-h-touch (WCAG 2.5.5). */}
-          <button
+          <Pressable
             type="button"
             onClick={save}
             disabled={saving || draft.trim().length < 2}
             className="min-h-touch bg-primary-dark text-white px-5 py-1.5 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
           >
             {saving ? t("submit_saving") : t("reply_save")}
-          </button>
-          <button
+          </Pressable>
+          <Pressable
             type="button"
             onClick={() => { setDraft(reply || ""); setEditing(false); setError(""); }}
             className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
           >
             {t("cancel")}
-          </button>
+          </Pressable>
         </div>
       </div>
     );
@@ -290,13 +301,13 @@ export function ReviewReply({ review, isOwner, onSaved }) {
       {/* MEH-1103: 44px hit area + text-[13px] → text-sm (the DESIGN.md 14px
           floor applies to all interactive text, secondary included). */}
       {isOwner && (
-        <button
+        <Pressable
           type="button"
           onClick={() => { setDraft(reply || ""); setEditing(true); }}
           className="mt-2 min-h-touch inline-flex items-center text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {reply ? t("reply_edit") : t("reply_add")}
-        </button>
+        </Pressable>
       )}
     </>
   );
@@ -326,24 +337,39 @@ export default function ReviewsSection({
   isOwner = false,
   onTotalChange,
   producerName = "",
+  // MEH-4452: page 1 of the reviews, read on the server with the page
+  // ([slug]/page.js). With it the rows and the rating bars are in the first
+  // frame; the browser still reads page 1 once (for `is_mine`, which a read
+  // without the reader's session cannot know) and updates the rows in place.
+  initialPage = null,
 }) {
   const t = useTranslations("reviews");
   // MEH-848: shared generic error copy (collapsed from reviews.error_generic).
   const tError = useTranslations("error");
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
-  const [reviews, setReviews] = useState([]);
-  const [total, setTotal] = useState(reviewCount);
-  const [pages, setPages] = useState(1);
+  const seeded = Array.isArray(initialPage?.reviews) ? initialPage : null;
+  const [reviews, setReviews] = useState(() => (seeded ? seeded.reviews : []));
+  // The rows that came with the page, so page 1's read can tell them from a
+  // review posted on this page meanwhile.
+  const seededIdsRef = useRef(new Set(seeded ? seeded.reviews.map((x) => x.id) : []));
+  const [total, setTotal] = useState(() => seeded?.total ?? reviewCount);
+  const [pages, setPages] = useState(() => seeded?.pages ?? 1);
   // MEH-1337: per-star counts from the server; null until it answers.
-  const [ratingCounts, setRatingCounts] = useState(null);
+  const [ratingCounts, setRatingCounts] = useState(() =>
+    seeded?.rating_counts && typeof seeded.rating_counts === "object" ? seeded.rating_counts : null,
+  );
   const [page, setPage] = useState(1);
   // Reviews render 3-at-a-time; "הצג עוד" reveals +3 and appends the next
   // server page when the local buffer runs out (replaces the old carousel).
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
   const [body, setBody] = useState("");
+  // MEH-3034: the form's photos (URLs already uploaded) and whether one is
+  // still on its way, which holds «פרסום».
+  const [photos, setPhotos] = useState(/** @type {string[]} */ ([]));
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -444,9 +470,16 @@ export default function ReviewsSection({
         // Append (was replace) so "הצג עוד" accumulates pages. id-dedupe guards
         // a double page-1 fetch (StrictMode / IO re-observe) from producing
         // duplicate React keys; an error keeps what's already loaded.
+        // MEH-4452: page 1 replaces what the server sent with the page (up
+        // to 60 s old: a row removed since then goes, a new one comes first,
+        // and the browser's `is_mine` is on them). A row posted on this page
+        // before the read ended stays. Later pages append.
         setReviews((prev) => {
           const seen = new Set(prev.map((x) => x.id));
-          return [...prev, ...fresh.filter((x) => !seen.has(x.id))];
+          if (p !== 1) return [...prev, ...fresh.filter((x) => !seen.has(x.id))];
+          const freshIds = new Set(fresh.map((x) => x.id));
+          const postedHere = prev.filter((x) => !freshIds.has(x.id) && !seededIdsRef.current.has(x.id));
+          return [...postedHere, ...fresh];
         });
         setTotal(r.data?.total ?? 0);
         setPages(r.data?.pages ?? 1);
@@ -493,18 +526,20 @@ export default function ReviewsSection({
     return () => io.disconnect();
   }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pre-fill form if user already has a review (passed WA gate before).
-  useEffect(() => {
-    if (!user) return;
-    // MEH-3221 (B10): the server says which review is mine — no user_id in
-    // the public payload any more.
-    const mine = reviews.find((r) => r.is_mine);
-    if (mine) {
-      setStars(mine.stars);
-      setBody(mine.body || "");
-      setHasClickedWa(true);
-    }
-  }, [reviews, user]);
+  // Pre-fill form if user already has a review (passed WA gate before), in
+  // render, once per review read (the effect this replaced re-ran on the same
+  // `reviews` change).
+  // MEH-3221 (B10): the server says which review is mine — no user_id in
+  // the public payload any more.
+  const mine = user ? reviews.find((r) => r.is_mine) : undefined;
+  const [prefilledFrom, setPrefilledFrom] = useState(/** @type {any} */ (null));
+  if (mine && mine !== prefilledFrom) {
+    setPrefilledFrom(mine);
+    setStars(mine.stars);
+    setBody(mine.body || "");
+    setPhotos(mine.photos || []);
+    setHasClickedWa(true);
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -521,7 +556,10 @@ export default function ReviewsSection({
     try {
       // MEH-1428 chunk 2: the key is sent only when a token exists, so the
       // WhatsApp-click path posts exactly the body it always did.
-      const payload = inviteToken ? { stars, body, review_token: inviteToken } : { stars, body };
+      // MEH-3034: photo_urls always goes with the form, so removing the last
+      // photo ([]) removes it on the server too.
+      const base = { stars, body, photo_urls: photos };
+      const payload = inviteToken ? { ...base, review_token: inviteToken } : base;
       const r = await api.post(`/producers/${producerId}/reviews`, payload);
       // MEH-3221: one review per user per business, so the previous one is
       // the row with the same id, or the one flagged mine.
@@ -558,7 +596,11 @@ export default function ReviewsSection({
   };
 
   const showSummary = total > 0 && avgRating > 0;
-  const showDistribution = showSummary && total >= DISTRIBUTION_MIN && ratingCounts !== null;
+  // MEH-4452: the layout follows the total, not the counts' arrival. Without
+  // the server's page the bars' column holds its place unseen while page 1 is
+  // read, instead of turning the one-line summary into a 96px block after the
+  // paint. A read that ends without counts (an error) drops it.
+  const showDistribution = showSummary && total >= DISTRIBUTION_MIN && (ratingCounts !== null || loading);
   const anonymousFallback = t("anonymous_fallback");
   // MEH-3053: at zero reviews (no heading, no summary, no list) the invite row
   // is the first thing in the section. Its hairline + mt-8 then framed an
@@ -620,7 +662,7 @@ export default function ReviewsSection({
           stand in for the list in place: one row per review that will show
           (up to the 3 the list opens with), and none for a business with no
           reviews — its empty state is drawn at once, and the read confirms it. */}
-      {loading && total > 0 ? (
+      {loading && reviews.length === 0 && total > 0 ? (
         <>
           {/* MEH-3871: rows in the real row's box, and the «הצג עוד» slot held
               when more reviews than the list opens with are coming, so the
@@ -714,6 +756,10 @@ export default function ReviewsSection({
                     {review.body}
                   </p>
                 )}
+                <ReviewPhotoRow
+                  photos={review.photos}
+                  authorName={formatName(review.user_name, anonymousFallback)}
+                />
                 {/* MEH-1039: business reply (display + owner edit). Endpoint
                     lands in CHUNK B (reviews.py, blocked on MEH-1001). */}
                 <ReviewReply
@@ -793,37 +839,42 @@ export default function ReviewsSection({
               <label htmlFor="review-body" className="block text-sm text-text mb-1">
                 {t("body_label")}
               </label>
-              <textarea
+              <Textarea inline size="sm"
                 id="review-body"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
                 maxLength={500}
-                className="w-full border border-border rounded-sm px-3 py-2.5 bg-surface-card resize-none focus-visible:ring-2 focus-visible:ring-primary outline-none"
+                className="w-full resize-none"
                 placeholder={t("body_placeholder")}
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>
             </div>
+            <ReviewPhotoPicker value={photos} onChange={setPhotos} onBusy={setPhotoBusy} />
             {error && (
               <InlineMessage>
                 {error}
               </InlineMessage>
             )}
             <div className="flex items-center gap-4">
-              <button
+              <Pressable
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || photoBusy}
                 className="min-h-touch bg-primary-dark text-white px-6 py-2 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
               >
                 {submitting ? t("submit_saving") : t("submit")}
-              </button>
-              <button
+              </Pressable>
+              <Pressable
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowForm(false);
+                  // MEH-3034: photos picked and not sent are dropped with the form.
+                  setPhotos(mine?.photos || []);
+                }}
                 className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}
-              </button>
+              </Pressable>
             </div>
           </form>
         ) : (

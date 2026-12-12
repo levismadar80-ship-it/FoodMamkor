@@ -12,8 +12,12 @@
  * Does NOT: format shekels (lib/utils.js:formatPrice) or render anything
  *           (components/PricingCalculator.jsx).
  *
- * The order, per unit:
- *   cost      = (ingredients + labour) / (units × (1 − waste)) + packaging
+ * Since 10/12 a product can be sold as a pack («מארז של 6 מאפינס»): `packSize`
+ * units go in one pack, packaging is per pack, and every price below is per
+ * pack (the sold item). packSize 1 = the old per-unit calculator.
+ *
+ * The order, per sold item (a unit, or a pack of `packSize` units):
+ *   cost      = (ingredients + labour) / (units × (1 − waste)) × packSize + packaging
  *   before    = cost × (1 + overhead% + profit%)      ← the guide's «28 + 25%»
  *               + delivery / quantity (event order only; a pass-through,
  *               so it is not marked up)
@@ -28,6 +32,14 @@ const MINUTES_PER_HOUR = 60;
 const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
 /** Israel's VAT rate, 2026 (18% since 1/1/2025; the 2026 budget kept it). */
 export const VAT_RATE = 0.18;
+/**
+ * The exempt-dealer (עוסק פטור) turnover ceiling, in whole shekels, and the
+ * year it is for. Mirrors EXEMPT_DEALER_CEILING_AGOROT / _YEAR in
+ * backend/app/pricing.py, and PricingCeilingSync.test.js fails when the two
+ * differ. Updated every January (MEH-3739): change both files together.
+ */
+export const EXEMPT_DEALER_CEILING_ILS = 122_833;
+export const EXEMPT_DEALER_CEILING_YEAR = 2026;
 /** Waste and the payment fee are shares of something, so they stay below 100%. */
 const MAX_SHARE_PCT = 90;
 
@@ -81,13 +93,15 @@ const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
  * @typedef {{ ingredients?: unknown, units?: unknown, wastePct?: unknown,
  *   minutes?: unknown, hourlyRate?: unknown, packaging?: unknown,
  *   delivery?: unknown, quantity?: unknown, overheadPct?: unknown,
- *   profitPct?: unknown, feePct?: unknown, vat?: boolean, event?: boolean }} PricingInput
+ *   profitPct?: unknown, feePct?: unknown, packSize?: unknown, vat?: boolean, event?: boolean, byWeight?: boolean }} PricingInput
  *
  * @typedef {{ materials: number, labour: number, packaging: number,
  *   overhead: number, profit: number, fee: number, vat: number }} PricingParts
  *
  * @typedef {{ price: number, costPerUnit: number, parts: PricingParts,
- *   profitSharePct: number, quantity: number, total: number | null }} PricingResult
+ *   profitSharePct: number, quantity: number, total: number | null,
+ *   packSize: number, perUnit: number | null, byWeight: boolean }} PricingResult
+ *   perUnit: the price of one unit inside a pack (null when packSize is 1)
  */
 
 /**
@@ -106,14 +120,19 @@ const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
 export function computeUnitPrice(input) {
   const units = costValue(input.units);
   if (units === 0) return null;
-  const quantity = input.event ? Math.floor(costValue(input.quantity)) : 1;
+  // By weight an order is kilos, so 1.5 stays 1.5; units are counted whole.
+  const q = costValue(input.quantity);
+  const quantity = input.event ? (input.byWeight ? q : Math.floor(q)) : 1;
   if (quantity === 0) return null;
   return priceFrom(input, units, quantity);
 }
 
 /** @param {PricingInput} input @param {number} units @param {number} quantity @returns {PricingResult} */
 function priceFrom(input, units, quantity) {
-  const sellable = units * (1 - share(input.wastePct));
+  // A pack of kilos is not a thing: by weight the price is per kilo.
+  const pack = input.byWeight ? 1 : packSizeOf(input.packSize);
+  // Per sold item: a pack holds `pack` units' worth of batch cost.
+  const sellable = (units * (1 - share(input.wastePct))) / pack;
   const materials = costValue(input.ingredients) / sellable;
   const labour = ((costValue(input.minutes) / MINUTES_PER_HOUR) * costValue(input.hourlyRate)) / sellable;
   const packaging = costValue(input.packaging);
@@ -124,7 +143,7 @@ function priceFrom(input, units, quantity) {
   const before = cost + overhead + profit + delivery;
   const vat = input.vat ? before * VAT_RATE : 0;
   const price = round2((before + vat) / (1 - share(input.feePct)));
-  const parts = splitParts(price, { materials, labour, packaging: packaging + delivery, overhead, vat, fee: price - before - vat });
+  const parts = splitParts(price, { materials, labour, packaging: packaging + delivery, overhead, vat, fee: share(input.feePct) > 0 ? price - before - vat : 0 });
   return {
     price,
     costPerUnit: round2(cost + delivery),
@@ -133,7 +152,31 @@ function priceFrom(input, units, quantity) {
     profitSharePct: price > 0 ? Math.round((parts.profit / price) * PERCENT) : 0,
     quantity,
     total: input.event ? round2(price * quantity) : null,
+    packSize: pack,
+    perUnit: pack > 1 ? round2(price / pack) : null,
+    byWeight: Boolean(input.byWeight),
   };
+}
+
+/**
+ * A price that fits a price tag, rounded UP so the margin never shrinks:
+ * to a whole shekel under 50, to 5 under 200, to 10 above (Shopify's market
+ * rounding also rounds up to a fixed step). 53.13 → 55.
+ * @param {number} price
+ */
+export function roundUpPrice(price) {
+  const step = price < 50 ? 1 : price < 200 ? 5 : 10;
+  // The epsilon keeps 55 at 55 when float math gives 55.0000000001.
+  return Math.ceil(price / step - 1e-9) * step;
+}
+
+/** The largest pack: the text reader's cap too (pricing_reader COUNTS). */
+const MAX_PACK = 1000;
+
+/** Units in one pack: a whole number from 1 to 1,000; empty or 0 means sold
+ * one by one. @param {unknown} v */
+export function packSizeOf(v) {
+  return Math.min(MAX_PACK, Math.max(1, Math.floor(costValue(v))));
 }
 
 /**
@@ -166,6 +209,7 @@ export const PRICING_EXAMPLE = Object.freeze({
   packaging: "4",
   delivery: "0",
   quantity: "100",
+  packSize: "1",
   overheadPct: "10",
   profitPct: "15",
   feePct: "0",

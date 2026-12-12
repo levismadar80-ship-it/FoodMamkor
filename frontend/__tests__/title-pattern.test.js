@@ -181,7 +181,9 @@ const ROUTES = [
   ["/rescue", () => import("@/app/[locale]/rescue/page"), p()],
   ["/newsletter/unsubscribe", () => import("@/app/[locale]/newsletter/unsubscribe/page"), p()],
   ["/delivery-waitlist/unsubscribe", () => import("@/app/[locale]/delivery-waitlist/unsubscribe/page"), p()],
+  ["/unsubscribe/order-copies", () => import("@/app/[locale]/unsubscribe/order-copies/page"), p()],
   ["/unsubscribe/weekly", () => import("@/app/[locale]/unsubscribe/weekly/page"), p()],
+  ["/order-destinations/verify", () => import("@/app/[locale]/order-destinations/verify/page"), p()],
   ["/delivery-waitlist/host-confirm", () => import("@/app/[locale]/delivery-waitlist/host-confirm/page"), p()],
   ["/registration/[token]", () => import("@/app/[locale]/registration/[token]/page"), p({ token: "t" })],
   ["/about/for-businesses/guides", () => import("@/app/[locale]/about/for-businesses/guides/page"), p()],
@@ -196,6 +198,7 @@ const ROUTES = [
   ["/about/for-businesses/guides/whatsapp-replies", () => import("@/app/[locale]/about/for-businesses/guides/whatsapp-replies/page"), p()],
   ["/about/for-businesses/guides/events-workshops", () => import("@/app/[locale]/about/for-businesses/guides/events-workshops/page"), p()],
   ["/about/for-businesses/guides/getting-paid", () => import("@/app/[locale]/about/for-businesses/guides/getting-paid/page"), p()],
+  ["/about/for-businesses/guides/self-check", () => import("@/app/[locale]/about/for-businesses/guides/self-check/page"), p()],
 ];
 
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs

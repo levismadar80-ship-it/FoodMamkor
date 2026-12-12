@@ -57,6 +57,7 @@ from app.services.producer_approval import (
 )
 from app.services.producer_queries import attach_badge_fields
 from app.services.review_conflicts import recompute_after_categories_changed  # MEH-3258
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 
 logger = logging.getLogger(__name__)
 
@@ -184,6 +185,10 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
 
     # MEH-3589: no WhatsApp to the admin about her own decision — the screen
     # already shows it, and it was free text Meta rarely delivered.
+
+    # MEH-3327: a business that agreed gets its post on Mehamakor's Instagram
+    # and Facebook queued. Fail-open: the approval is already committed.
+    queue_social_post_after_commit(db, p_id)
 
     return {"detail": "Producer approved"}
 

@@ -94,6 +94,13 @@ describe("OrderCustomersCard", () => {
     expect(screen.getAllByTestId("orders-customers-row")).toHaveLength(FIRST_ROWS);
   });
 
+  it("a row shows what her orders came to; nothing when it is 0 (Refs MEH-3962)", async () => {
+    renderCard([customer(1, { order_count: 2, total_agorot: 46000 }), customer(2, { total_agorot: 0 })]);
+    const rows = await screen.findAllByTestId("orders-customers-row");
+    expect(rows[0].querySelector('[data-testid="orders-customers-total"]').textContent).toBe("סכום ההזמנות: 460 ₪");
+    expect(rows[1].querySelector('[data-testid="orders-customers-total"]')).toBeNull();
+  });
+
   it("a failed read shows nothing, not «no customers»", async () => {
     api.get.mockRejectedValueOnce(new Error("500"));
     render(
@@ -110,16 +117,16 @@ describe("OrderCustomersCard", () => {
 describe("customers CSV", () => {
   it("a BOM, the headers, a local phone and one row per customer", () => {
     const csv = customersCsv(
-      [customer(1, { order_count: 3 }), customer(2)],
-      ["שם", "טלפון", "הזמנות", "הזמנה אחרונה"],
+      [customer(1, { order_count: 3, total_agorot: 12550 }), customer(2)],
+      ["שם", "טלפון", "הזמנות", "הזמנה אחרונה", "סכום ההזמנות (₪)"],
       () => "19.11.2026",
     );
     expect(csv.startsWith("﻿")).toBe(true);
     const lines = csv.slice(1).split("\r\n");
     expect(lines).toEqual([
-      '"שם","טלפון","הזמנות","הזמנה אחרונה"',
-      '"לקוח 1","050-000-0001","3","19.11.2026"',
-      '"לקוח 2","050-000-0002","1","19.11.2026"',
+      '"שם","טלפון","הזמנות","הזמנה אחרונה","סכום ההזמנות (₪)"',
+      '"לקוח 1","050-000-0001","3","19.11.2026","125.5"',
+      '"לקוח 2","050-000-0002","1","19.11.2026","0"',
     ]);
   });
 

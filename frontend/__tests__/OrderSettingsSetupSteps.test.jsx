@@ -167,7 +167,7 @@ describe("MEH-4009 · MEH-4375 — the tab that opens first follows the setup", 
     apiMock.get.mockImplementation((url) => {
       if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
       if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
-      if (url === "/producers/me/product-orders") return Promise.resolve({ data: { orders: [], total: 0 } });
+      if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders: [], total: 0 } });
       if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products: [] } });
       return Promise.resolve({ data: null });
     });
@@ -181,10 +181,10 @@ describe("MEH-4009 · MEH-4375 — the tab that opens first follows the setup", 
     reads(windows);
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-settings");
-    for (const name of ["orders", "products", "settings", "messages"]) {
+    for (const name of ["orders", "customers", "products", "settings", "messages"]) {
       expect(screen.getByTestId(`orders-panel-${name}`).hidden).toBe(name !== open);
     }
     expect(screen.getByTestId("order-settings").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-settings"));
-    expect(screen.getByTestId("customers-card").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-orders"));
+    expect(screen.getByTestId("customers-card").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-customers"));
   });
 });

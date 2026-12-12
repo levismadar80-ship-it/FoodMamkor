@@ -67,7 +67,7 @@ import Footer from "@/components/Footer";
 // MEH-3847: «גלו» gets its data-gated links (חוויות, …) only after a count
 // read answers, and each one pushed the footer down at 1280 (CLS on
 // /recommend, MEH-3809 load guard). The list now reserves the height of all
-// six rows from the first render. The read above never settles, so this is
+// seven rows from the first render. The read above never settles, so this is
 // the first-paint state: the gated links are absent and the reserve is what
 // keeps the column's height.
 describe("Footer «גלו» height reserve (MEH-3847)", () => {
@@ -75,15 +75,17 @@ describe("Footer «גלו» height reserve (MEH-3847)", () => {
     const { container } = render(<Footer />);
     const discover = container.querySelector("#footer-group-discover");
     expect(discover).not.toBeNull();
-    expect(discover.className).toContain("md:min-h-[11.5rem]");
+    expect(discover.className).toContain("md:min-h-[13.5rem]");
   });
 
   it("reserves nothing on the other groups, whose links never arrive late", () => {
     const { container } = render(<Footer />);
-    const others = [...container.querySelectorAll("ul[id^='footer-group-']")].filter(
-      (ul) => ul.id !== "footer-group-discover",
+    // MEH-3080: the id sits on the element each heading button controls (the
+    // group's links, plus the business group's intro line).
+    const others = [...container.querySelectorAll("[id^='footer-group-']")].filter(
+      (el) => el.id !== "footer-group-discover",
     );
     expect(others.length).toBeGreaterThan(0);
-    for (const ul of others) expect(ul.className).not.toContain("min-h-");
+    for (const el of others) expect(el.className).not.toContain("min-h-");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 // TrustBadge resolves tier label/tooltip via trust.tier_<n>.{label,tooltip}.
 // MEH-1120 (MEH-1074 Task B): TrustBadge is now recognition-only — it renders
@@ -35,12 +35,14 @@ describe("TrustBadge (MEH-1120 recognition-only)", () => {
     expect(screen.getByText("מובילת קהילה")).toBeInTheDocument();
   });
 
-  it("wires the tooltip text into aria-label", () => {
+  // The explanation used to ride on the pill as aria-label, which hid the
+  // visible label from assistive tech. Now the badge is named by what it shows
+  // (WCAG 2.5.3) and the explanation is its description once focused.
+  it("is a keyboard stop named by its visible label, described by the tooltip text", () => {
     render(<TrustBadge tier={4} />);
-    expect(screen.getByText("מובילת קהילה")).toHaveAttribute(
-      "aria-label",
-      "10+ ביקורות עם דירוג ממוצע 4.5 ומעלה",
-    );
+    const trigger = screen.getByRole("button", { name: "מובילת קהילה" });
+    fireEvent.focus(trigger);
+    expect(trigger).toHaveAccessibleDescription("10+ ביקורות עם דירוג ממוצע 4.5 ומעלה");
   });
 
   // MEH-2509: a stale tier 5 must not borrow the tier-4 «מובילת קהילה»

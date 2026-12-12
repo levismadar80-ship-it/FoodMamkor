@@ -111,11 +111,11 @@ def test_agent_catalogs_list_valid_entries_that_resolve():
 
 def test_card_names_the_registry_entry_and_the_version_the_server_reports():
     """MEH-2109: the card, the server's initialize answer and the registry entry
-    (docs/mcp/server.json, io.github.levismadar80-ship-it/mehamakor) carry one
+    (docs/mcp/server.json, il.co.mehamakor/mehamakor) carry one
     name and one version, so a client that reads the card meets the server it
     names."""
     card = json.loads(CARD.read_text(encoding="utf-8"))
-    assert card["name"] == "io.github.levismadar80-ship-it/mehamakor"
+    assert card["name"] == "il.co.mehamakor/mehamakor"
     assert card["version"] == SERVER_INFO["version"]
 
 

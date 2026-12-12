@@ -19,20 +19,23 @@ import { useTranslations } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { orderLineName } from "@/lib/product-variants";
+import { addOnsText } from "@/lib/daily-stock-owner"; // MEH-4572
 import { isolate } from "@/lib/bidi";
 import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
+import PrepToolLines, { hasToolLines } from "./PrepToolLines"; // MEH-4462
 
 /** MEH-4299: section headings in brand green over a light rule, on screen and paper.
  *  `!` because Heading's own `text-text` is emitted later in the CSS. */
 const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1 print:break-after-avoid";
 
-/** @param {{ lines: any[] | null, failed: boolean }} props */
-function PackList({ lines, failed }) {
+/** @param {{ lines: any[] | null, tools: any, failed: boolean }} props  tools: the prep day (group_buys, bags) */
+function PackList({ lines, tools, failed }) {
   const t = useTranslations("dashboard.producer.orders");
   // The day's own lines, confirmed only. Not prepRows: its «all kinds» sum row
   // would read as more to pack next to the sizes it sums.
   const rows = (lines ?? []).filter((line) => line.confirmed > 0);
-  if (!failed && rows.length === 0) return null;
+  const withTools = hasToolLines({ day: tools });
+  if (!failed && rows.length === 0 && !withTools) return null;
   return (
     <section className="space-y-2 break-inside-avoid rounded-xl bg-background px-4 py-3" aria-labelledby="order-day-pack" data-testid="order-day-pack">
       <Heading level={2} variant="sans" id="order-day-pack" className={SECTION_HEADING}>{t("day.pack")}</Heading>
@@ -43,9 +46,17 @@ function PackList({ lines, failed }) {
           {rows.map((line) => (
             <li key={`${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
               <PrintCheckbox />
-              <span>{t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}</span>
+              <span>
+                {t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
+                {/* MEH-4572: the confirmed units' add-ons, to pack. */}
+                {addOnsText(line, "confirmed") && (
+                  <span className="block text-xs text-fg-muted print:text-sm" data-testid="order-day-pack-add-ons">{addOnsText(line, "confirmed")}</span>
+                )}
+              </span>
             </li>
           ))}
+          {/* MEH-4462: the day's group buys and surprise bags, to pack too. */}
+          {withTools && <PrepToolLines day={tools} lead={() => <PrintCheckbox />} itemClassName="flex flex-wrap items-center gap-2" />}
         </ul>
       )}
     </section>
@@ -80,14 +91,14 @@ function PlaceSection({ id, title, groups }) {
 /**
  * @param {{
  *   groups: { pickups: { label: string, orders: any[] }[], deliveries: { label: string, orders: any[] }[] },
- *   packLines: any[] | null, packFailed: boolean,
- * }} props
+ *   packLines: any[] | null, packFailed: boolean, packTools?: any,
+ * }} props  packTools: the prep day's group buys and bags (MEH-4462)
  */
-export default function OrderDaySheet({ groups, packLines, packFailed }) {
+export default function OrderDaySheet({ groups, packLines, packFailed, packTools = null }) {
   const t = useTranslations("dashboard.producer.orders.day");
   return (
     <div className="space-y-6" data-testid="order-day-sheet">
-      <PackList lines={packLines} failed={packFailed} />
+      <PackList lines={packLines} tools={packTools} failed={packFailed} />
       <PlaceSection id="order-day-pickups" title={t("pickups")} groups={groups.pickups} />
       <PlaceSection id="order-day-deliveries" title={t("deliveries")} groups={groups.deliveries} />
     </div>

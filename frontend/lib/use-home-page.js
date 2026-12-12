@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
-import { getRecentlyViewedIds } from "@/lib/recently-viewed";
+import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
@@ -36,16 +36,21 @@ const HOME_CHIP_KEYS = CHIPS_CONFIG.map((c) => c.key);
 import { useRouter as useLocaleRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
-import { CATEGORY_CARDS, matchCategoryId } from "@/lib/home-categories";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
-import { consumeHistoryReturn } from "@/lib/route-memory";
+import { consumeHistoryReturn, useShownAgain } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
-import { ProducerSchema, ProducersFeedSchema } from "@/lib/schemas";
+import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
+import { restoreScrollTo } from "@/lib/restore-scroll";
+// MEH-3080: the grid's sizes live with the server's page budget, in a module a
+// Server Component can import (constants of this "use client" file reach the
+// server only as client references).
+import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
-const PAGE_SIZE = 8;
+// Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
+export const PAGE_SIZE = HOME_FIRST_PAGE;
 
 // MEH-2714: the last /stats answer, kept for the life of the JS document. On a
 // back-navigation the trust band used to start from its skeleton again (90px)
@@ -58,6 +63,8 @@ let statsMemo = null;
 // visibleCount hits the cap the grid swaps the load-more button for a
 // link to /producers (the full listing owns deep browsing, not home).
 // Exported so HomeProducersGrid can compare against visibleCount.
+// MEH-3080: 24 (12 + one step of 12). The server sends exactly this many rows
+// (HOME_SSR_PRODUCER_BUDGET, lib/home-feed-budget.js; HomeFeedBudget.test.jsx).
 export const LOAD_MORE_CAP = PAGE_SIZE * 2;
 // MEH-2714: how far the native back-restore may sit from the stash before the
 // hook corrects it (a sub-card drift is the browser's own scroll anchoring).
@@ -111,6 +118,28 @@ function normalizeDays(values) {
  */
 function categoryParams(f) {
   return f.category.length ? { category: f.category } : {};
+}
+
+/**
+ * MEH-3080: a feed response's X-Total-Count, or null when it has none.
+ * @param {{ headers?: Record<string, unknown> }} response
+ */
+function feedTotal(response) {
+  const total = Number(response?.headers?.["x-total-count"]);
+  return Number.isFinite(total) && total >= 0 && response?.headers?.["x-total-count"] != null ? total : null;
+}
+
+/**
+ * MEH-3080: the total the grid can deliver. X-Total-Count counts the rows the
+ * API has; ProducersFeedSchema drops a malformed one, so each row it dropped
+ * from this page is a business the «show more» button would promise and never
+ * bring. null when the header is missing (the rows are then all of it).
+ */
+function keptTotal(response, rows) {
+  const total = feedTotal(response);
+  if (total == null) return null;
+  const sent = Array.isArray(response?.data) ? response.data.length : rows.length;
+  return Math.max(rows.length, total - (sent - rows.length));
 }
 
 function readHomeUrl(search) {
@@ -177,7 +206,7 @@ export function homeUrlIsDefaultFeed() {
  *     to /producers. handleCategoryCardClick was removed in
  *     MEH-1080 — category cards are real links to /producers?category=
  *     now; the ?category= deep-link path below stays for old shared URLs.
- *   - 6 derived values (visibleProducers, hasMore, categoryCards,
+ *   - 5 derived values (visibleProducers, hasMore,
  *     statsProducersCount, statsCategoriesCount, statsLoaded)
  *     — was 7; MEH-1688 dropped newestProducers with the section it fed.
  *   - 2 thin adapter callbacks (handleClearCategory, handleLoadMore)
@@ -191,9 +220,21 @@ export function homeUrlIsDefaultFeed() {
  * when it is null (backend blip, or any caller that does not pass it) every
  * path below behaves exactly as it did before this change.
  *
- * @param {{initialProducers?: object[]|null, initialCategories?: object[]|null, initialStats?: object|null}} [initialData]
+ * MEH-3080: the server sends at most the page budget of rows
+ * (lib/home-feed-budget.js), so `initialProducersTotal` (its X-Total-Count) is
+ * how many there are, and `initialFeatured` is the «היכרות» pick it made over
+ * the whole list. Without them (a caller that passes only rows) the rows are
+ * taken as the whole list, as before.
+ *
+ * @param {{initialProducers?: object[]|null, initialCategories?: object[]|null, initialStats?: object|null, initialProducersTotal?: number|null, initialFeatured?: object|null}} [initialData]
  */
-export function useHomePage({ initialProducers = null, initialCategories = null, initialStats = null } = {}) {
+export function useHomePage({
+  initialProducers = null,
+  initialCategories = null,
+  initialStats = null,
+  initialProducersTotal = null,
+  initialFeatured = undefined,
+} = {}) {
   const { user } = useAuth();
   // MEH-1288: real navigation to a random producer page (a page change, unlike
   // the MEH-1293 same-URL History-API mirroring below — push is correct here).
@@ -204,7 +245,23 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   const t = useTranslations();
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
   const historyReturnRef = useRef(null);
+  // MEH-2863: home is kept alive on Back (React Activity), so the mount effect
+  // below runs again when it is shown again. Train 11 (v1.5.47) caught one
+  // step of it that must not run then: see «recently viewed» in that effect.
+  const shownAgain = useShownAgain();
   const [producers, setProducers] = useState(initialProducers ?? []);
+  // MEH-3080: how many businesses the current feed has — X-Total-Count, which
+  // may be more than the rows held (the server's page budget; the API's
+  // 100-row page). Null: the rows are the whole feed. The counter, «show
+  // more» and the link at the cap read this, not producers.length.
+  const [producersTotal, setProducersTotal] = useState(
+    /** @type {number|null} */ (initialProducers && Number.isFinite(initialProducersTotal) ? initialProducersTotal : null),
+  );
+  // MEH-3080: the server's «היכרות» pick, made over the whole list, while the
+  // grid holds the server's cut rows. A client fetch clears it (undefined), and
+  // the pick is made over the rows that fetch brought, as before. Null is a
+  // real answer: nothing to feature.
+  const [featuredSeed, setFeaturedSeed] = useState(initialProducers ? initialFeatured : undefined);
   // MEH-1487: region fallback — { regionName, producers } when a delivery_city
   // filter returned 0 AND the city belongs to a region in data/regions.js;
   // null otherwise. Drives the "בתי עסק שמגיעים לאזור" section in the empty state.
@@ -248,7 +305,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // server's default list is never swapped under the reader.
   useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
-  // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
+  // fetch are in flight, so the home location control's home.location.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
   const [geoLoading, setGeoLoading] = useState(false);
   // MEH-1269: {lat, lng} while a geographic "קרוב אליי" filter is active, else
@@ -272,6 +329,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // (FilterChipsBar.jsx) and /producers' (ProducersClient.jsx:156).
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
+  // MEH-3080: the strip sits near the top now and keeps empty frames until
+  // this is true, so the page below does not move when the cards arrive.
+  const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
   const { city: userCity, setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -354,11 +414,21 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
         setStats(statsMemo);
       })
       .catch(() => setStats({}));
+    // MEH-2863 · v1.5.47: Back from a business page shows the strip she left.
+    // Since MEH-3080 «צפית לאחרונה» sits ABOVE the list, and the business she
+    // just opened is now in storage: re-reading it here added the strip (or a
+    // card) above the list on Back, and the list under her finger moved down
+    // (262px on WebKit 390, which has no scroll anchoring —
+    // 58-back-keeps-the-list, train 11 run 12/12). The next visit reads it.
+    if (shownAgain("mount")) return;
     // Task 13 + MEH-11: load recently viewed producer IDs from
     // localStorage. The helper applies a 7-day TTL and gracefully
     // ignores legacy storage shapes.
     const ids = getRecentlyViewedIds();
     if (ids.length > 0) {
+      // MEH-3080: ids the server answers 404 for are forgotten, so the
+      // strip above the categories reserves room for them once at most.
+      const gone = [];
       Promise.all(
         ids.map((id) =>
           api
@@ -366,12 +436,21 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
             // Rule-19: a malformed producer is dropped (null), then
             // filtered out by `.filter(Boolean)` below — never rendered.
             .then((r) => {
-              const parsed = ProducerSchema.safeParse(r.data);
+              const parsed = ProducerDetailSchema.safeParse(r.data);
               return parsed.success ? parsed.data : null;
             })
-            .catch(() => null),
+            .catch((err) => {
+              if (err?.response?.status === 404) gone.push(id);
+              return null;
+            }),
         ),
-      ).then((results) => setRecentlyViewed(results.filter(Boolean)));
+      ).then((results) => {
+        forgetRecentlyViewed(gone);
+        setRecentlyViewed(results.filter(Boolean));
+        setRecentlyViewedSettled(true);
+      });
+    } else {
+      setRecentlyViewedSettled(true);
     }
   }, []);
 
@@ -442,7 +521,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // smooths wheel input — it does not take part in that restore); step in
     // only when it fell short. Overriding a correct native restore shifted the
     // reader's card by 24px in the 375 measurement.
-    if (Math.abs(window.scrollY - pending.y) > RESTORE_TOLERANCE_PX) window.scrollTo(0, pending.y);
+    if (Math.abs(window.scrollY - pending.y) > RESTORE_TOLERANCE_PX) restoreScrollTo("home", pending.y);
   }, [visibleCount]);
 
   // Stash scrollY just before the user navigates away (pagehide fires
@@ -528,6 +607,15 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
       .catch(() => ({ city, regionName: region.name, producers: [] }));
   };
 
+  // MEH-3080: one setter for a feed the browser fetched: the rows, how many the
+  // API says there are (its X-Total-Count; missing → the rows are all of it),
+  // and the server's featured pick no longer applies.
+  const showFeed = (rows, total) => {
+    setProducers(rows);
+    setProducersTotal(Number.isFinite(total) && total >= rows.length ? total : null);
+    setFeaturedSeed(undefined);
+  };
+
   const loadProducers = (params = {}) => {
     setProducersLoading(true);
     api
@@ -538,18 +626,19 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
         // crashing on a malformed row.
         const parsed = ProducersFeedSchema.safeParse(r.data);
         const rows = parsed.success ? parsed.data : [];
+        const total = parsed.success ? keptTotal(r, rows) : null;
         // MEH-3821: an empty city result waits for its region fallback and
         // lands with it. Committing the empty grid first showed the one-line
         // "no delivery" note, then the fallback grid a moment later — the
         // section collapsed and grew back and moved the mini-map (≈ 0.4 CLS).
         if (rows.length === 0 && params.delivery_city) {
-          return fetchRegionFallback(params.delivery_city).then((fallback) => ({ rows, fallback }));
+          return fetchRegionFallback(params.delivery_city).then((fallback) => ({ rows, total, fallback }));
         }
-        return { rows, fallback: undefined };
+        return { rows, total, fallback: undefined };
       })
-      .then(({ rows, fallback }) => {
+      .then(({ rows, total, fallback }) => {
         if (fallback !== undefined) setRegionFallback(fallback);
-        setProducers(rows);
+        showFeed(rows, total);
         // Only reset visibleCount when the user actually changed filters
         // (i.e. was given `params`). The initial load and the back-from-
         // producer load should keep the restored visibleCount.
@@ -587,9 +676,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     };
   }, [producers, producersLoading, filters.delivery_city]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // MEH-1080: handleCategoryCardClick removed — homepage category cards are
-  // real <Link>s to /producers?category=<id> (HomeCategoryGrid.jsx); no
-  // in-place category filtering is triggered from the cards anymore. The
+  // Sapir 11/12: the home category tiles filter in place again, through
+  // handleCategorySelect (HomeCategoryGrid.jsx, inside HomeProducersGrid). The
   // ?category= deep-link support (initFilters + updateURL + the grid's
   // active pill/clear) is kept for backward compat with old shared URLs.
 
@@ -696,17 +784,17 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
         })
         .then((r) => {
           const parsed = ProducersFeedSchema.safeParse(r.data);
-          return parsed.success ? parsed.data : [];
+          return parsed.success ? { rows: parsed.data, total: keptTotal(r, parsed.data) } : { rows: [], total: null };
         });
     fetchAtRadius(GEO_RADIUS_KM)
-      .then((rows) =>
-        rows.length > 0 || !allowExpansion ? rows : fetchAtRadius(GEO_RADIUS_KM_RETRY)
+      .then((page) =>
+        page.rows.length > 0 || !allowExpansion ? page : fetchAtRadius(GEO_RADIUS_KM_RETRY)
       )
-      .then((rows) => {
+      .then(({ rows, total }) => {
         if (rows.length > 0) {
           // MEH-1282: a successful geo search clears any prior empty notice.
           setGeoEmptyNotice(false);
-          setProducers(rows);
+          showFeed(rows, total);
           setVisibleCount(PAGE_SIZE);
           return;
         }
@@ -714,7 +802,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
         // answer, not a failure to find one — render the ordinary empty grid and
         // leave the radius, the geo filter and the toast alone.
         if (!allowExpansion) {
-          setProducers([]);
+          showFeed([], 0);
           setVisibleCount(PAGE_SIZE);
           return;
         }
@@ -1075,13 +1163,17 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
 
   // Derived values
   const visibleProducers = producers.slice(0, visibleCount);
-  const hasMore = visibleCount < producers.length;
-  const categoryCards = matchCategoryId(CATEGORY_CARDS, categories);
+  // MEH-3080: against the feed's TOTAL. With the server's cut rows the list
+  // held can be shorter than the feed (34 businesses, 24 rows): «show more»
+  // and, at the cap, the link to /producers must still appear. The cap (24)
+  // never passes the rows the server sends (lib/home-feed-budget.js).
+  const totalCount = producersTotal ?? producers.length;
+  const hasMore = visibleCount < totalCount;
   // MEH-607: statsLoaded gates the F10 skeleton in page.js. Null-safe
   // accessors handle the `stats === null` initial state without crashing
   // (optional chaining + `|| fallback`).
   const statsLoaded = stats !== null;
-  const statsProducersCount = stats?.producers_count || producers.length;
+  const statsProducersCount = stats?.producers_count || totalCount;
   const statsCategoriesCount = stats?.categories_count || categories.length || 6;
   const showStatsCounter = statsLoaded && statsProducersCount >= STATS_DISPLAY_THRESHOLD;
   // MEH-1692: at/above the trust threshold the band LEADS with the count, and
@@ -1108,7 +1200,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // existing is_recommended flag (zero schema / zero new endpoint). Pure
   // selection + mapping lives in lib/featured-producer.js (unit-tested);
   // null ⇒ §10 self-hides (HomeStaticBlocks.jsx:199), no fictional content.
-  const featuredProducer = selectFeaturedProducer(producers);
+  // MEH-3080: the server's pick while the grid holds its cut rows.
+  const featuredProducer = featuredSeed === undefined ? selectFeaturedProducer(producers) : featuredSeed;
 
   // MEH-1269: location-filter chip state — geo and city are mutually exclusive,
   // so at most one is truthy. cityActive carries the city name for the label.
@@ -1133,7 +1226,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     visibleCount,
     producersLoading,
     geoLoading,
-    recentlyViewed,
+    recentlyViewed, recentlyViewedSettled,
     showNewUserHint,
     locationModalOpen,
     setLocationModalOpen,
@@ -1142,7 +1235,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // derived
     visibleProducers,
     hasMore,
-    categoryCards,
+    producersTotal: totalCount, // MEH-3080
     statsProducersCount,
     statsCategoriesCount,
     statsLoaded,

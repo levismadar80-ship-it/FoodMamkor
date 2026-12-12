@@ -21,6 +21,7 @@ import { detailToMessage } from "@/lib/errors";
 import { OwnerVideoSchema } from "@/lib/api-responses";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /** @param {any} data */
@@ -129,7 +130,8 @@ export function VideoCard() {
           disabled={busy}
           data-testid="video-input"
         />
-        <div className="flex flex-wrap items-center gap-3">
+        {/* MEH-4606: one width for every action; the remove confirm is its own row under the line that asks. */}
+        <ActionRow>
           <Button type="submit" size="sm" loading={busy} disabled={!url.trim()} data-testid="video-submit">
             {t("submit")}
           </Button>
@@ -138,18 +140,20 @@ export function VideoCard() {
               {t("remove")}
             </Button>
           )}
-          {confirmRemove && (
-            <>
-              <span className="text-xs">{live ? t("remove_confirm_live") : t("remove_confirm")}</span>
+        </ActionRow>
+        {confirmRemove && (
+          <div className="space-y-2">
+            <p className="text-xs">{live ? t("remove_confirm_live") : t("remove_confirm")}</p>
+            <ActionRow>
               <Button variant="danger" size="sm" onClick={remove} loading={busy} data-testid="video-remove-confirm">
                 {t("remove_yes")}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(false)} disabled={busy}>
                 {t("remove_cancel")}
               </Button>
-            </>
-          )}
-        </div>
+            </ActionRow>
+          </div>
+        )}
       </form>
       <p className="text-xs text-fg-muted">{t("rights")}</p>
       {error && <InlineMessage size="xs">{error}</InlineMessage>}

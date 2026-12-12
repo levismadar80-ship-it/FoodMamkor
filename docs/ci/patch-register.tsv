@@ -112,3 +112,9 @@ meh-4422-expected-tables-78	dead	-	-	-	superseded: the CI thread replaces the ha
 meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: the table set is DERIVED	2026-12-08	two web-editor commits (Claude in Chrome), 0bc1fb985 + f58328638
 migration-timing	pending	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	new workflow; paste docs/ci/migration-timing.yml via the web editor (Claude in Chrome)
 deploy-pr-concurrency	applied	.github/workflows/deploy.yml	deploy-pr-{0}	2026-12-09	superseded PR runs cancel themselves; web-editor commit (Claude in Chrome), sha256 matched
+squawk	pending	.github/workflows/squawk.yml	name: squawk on new migrations	2026-12-08	new workflow; paste docs/ci/squawk.yml via the web editor (Claude in Chrome)
+meh-4467-token-guard-settings	pending	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-09	Sapir approved 09/12 (card 1+2+3); commit via web editor (Claude in Chrome) after the token_guard PR merges
+ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
+golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
+meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
+meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)

@@ -45,12 +45,14 @@ import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
 // experiences with coords. ssr:false — leaflet touches window at module eval.
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -156,7 +158,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       label: t("status_pending"),
     },
     changes_requested: {
-      className: "bg-orange-50 border-orange-300 text-orange-900",
+      className: "bg-warning-50 border-warning-300 text-warning-900",
       label: t("status_changes_requested"),
     },
     rejected: {
@@ -273,7 +275,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               { href: "/experiences", label: t("breadcrumb_experiences") },
               { label: ex.title },
             ]}
-            className="hidden lg:block mb-3"
+            className="mb-3"
+            // «→ חזרה» above shows on every width, so the component adds none.
+            phoneBack={false}
           />
 
           {justSubmitted && ex.status === "pending" && (
@@ -320,9 +324,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             </Link>
           )}
 
-          <h1 className="font-headline-display text-4xl md:text-5xl font-bold text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {ex.title}
-          </h1>
+          </PageTitle>
 
           {/* MEH-2549: the host right under the title, as on the event page. */}
           {hostName && (
@@ -504,7 +508,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     category={cat ? tCat(cat.labelKey) : undefined}
                   />
                   {canCalendar && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
                       data-testid="experience-add-to-calendar"
@@ -512,7 +516,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     >
                       <CalendarPlus size={18} aria-hidden="true" />
                       {tEv("add_to_calendar")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               </div>

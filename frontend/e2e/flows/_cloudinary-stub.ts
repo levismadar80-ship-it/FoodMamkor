@@ -70,7 +70,7 @@
  */
 import { appendFileSync } from "node:fs";
 import { test as base, expect, type Page, type Locator, type Route } from "@playwright/test";
-import { guardUnstubbedMe } from "./_unstubbed-me-guard";
+import { guardUnstubbedMe, stubEmailStatusForFakeToken, stubHolidayHoursForFakeToken } from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
 // REUSES: lib/cloudinary.js — host match, not substring (CodeQL alert #32).
 import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
@@ -118,6 +118,10 @@ export const test = base.extend<{ loadGuard: LoadGuardMode }>({
     // MEH-2957: registered first, so every page.route a spec adds wins over it —
     // it only sees a /producers/me call nobody stubbed. See _unstubbed-me-guard.ts.
     await guardUnstubbedMe(page, testInfo.file.replace(/^.*\/e2e\//, "e2e/"));
+    // The dashboard's email-status hint, answered for a fake token only.
+    await stubEmailStatusForFakeToken(page);
+    // The dashboard's pre-holiday row (MEH-4568), «nothing to ask» for a fake token.
+    await stubHolidayHoursForFakeToken(page);
     await page.route("**/res.cloudinary.com/**", async (route) => {
       record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
       if (STUB_ENABLED) await fulfillPlaceholder(route);

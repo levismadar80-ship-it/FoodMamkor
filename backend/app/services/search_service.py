@@ -15,7 +15,9 @@ Related:  app/routers/producers.py (GET /producers), app/routers/search.py
           (hero dropdown + /search), app/services/mcp_directory.py
           (search_businesses tool).
 History:  MEH-4366 (creation, Sapir 6/12/2026: build search so a future engine
-          swap touches one layer).
+          swap touches one layer). MEH-4562: the results page corrects a
+          misspelt word before the meaning-based fallback, as the hero
+          dropdown does, and says which word it searched for.
 
 Why a seam and not an engine
 ----------------------------
@@ -38,7 +40,7 @@ from __future__ import annotations
 import logging
 
 from dataclasses import asdict, dataclass
-from datetime import date
+from datetime import date, datetime
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
@@ -50,6 +52,7 @@ from app.models import Producer
 from app.services import semantic_search
 from app.services.natural_search import search_condition
 from app.services.producer_listing import build_producers_query, is_business
+from app.services.spelling import correct_query  # MEH-1665, MEH-4562
 
 logger = logging.getLogger(__name__)
 
@@ -109,11 +112,17 @@ class SearchFilters:
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
     cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
+    open_saturday: bool | None = None  # MEH-4475: «פתוח בשבת»
+    no_kashrut_certificate: bool | None = None  # MEH-4476: «בלי תעודת כשרות»
     # paging and order
     sort: str | None = None
     limit: int = 100
     offset: int = 0
     exclude: UUID | str | None = None
+    # MEH-2109: cursor paging — leave out businesses created after this moment.
+    created_before: datetime | None = None
+    # MEH-2109: only businesses changed or added at or after this moment.
+    updated_since: datetime | None = None
     # MEH-4369: internal — only these businesses. Set by the meaning-based
     # fallback, never read from a request.
     ids: list[UUID] | None = None
@@ -122,22 +131,81 @@ class SearchFilters:
         return asdict(self)
 
 
+@dataclass(frozen=True)
+class SearchResult:
+    """One page of the public business list.
+
+    `corrected_query` is the query the rows were found for when it is not the
+    one asked (a misspelt word corrected, MEH-4562); None otherwise. The
+    results page shows it with «מציגים תוצאות עבור …».
+    """
+
+    rows: list[Producer]
+    total: int
+    corrected_query: str | None = None
+
+
 def search(db: Session, filters: SearchFilters) -> tuple[list[Producer], int]:
     """The public business list for these filters: (page of rows, total).
+    The same as search_result(), for callers that do not show a correction."""
+    result = search_result(db, filters)
+    return result.rows, result.total
 
-    A text search that matches nothing falls back to meaning (MEH-4369).
-    The chain on a zero result: keyword (natural_search, layout swap) →
-    _semantic_fallback → the LLM fallback (MEH-4341, after this step).
+
+def search_result(
+    db: Session, filters: SearchFilters, *, as_typed: bool = False
+) -> SearchResult:
+    """The public business list for these filters, and the corrected query
+    when the rows are for one.
+
+    The chain on a zero result for a text search: keyword (natural_search,
+    with the keyboard-layout re-read inside build_producers_query) →
+    the misspelt word corrected to a catalog word (MEH-4562, the dropdown's
+    MEH-1665 step) → _semantic_fallback (MEH-4369) → the LLM fallback
+    (MEH-4341, after this step). `as_typed` («לחפש בכל זאת») skips the
+    spelling step, as `as_typed` does on GET /search.
+
+    # DO NOT move the spelling step after the meaning-based fallback: meaning
+    # returns at most semantic_search.TOP_K businesses, so a typo of a word
+    # with more businesses than that lost the rest («שמן זיית»: 4 of 9).
     """
     rows, total = build_producers_query(db, **filters.as_kwargs())
-    if total or not (filters.search_q or "").strip():
-        return rows, total
+    text = (filters.search_q or "").strip()
+    if total or not text:
+        return SearchResult(rows, total)
+    if not as_typed:
+        corrected = _spelling_fallback(db, filters, text)
+        if corrected is not None:
+            return corrected
     try:
-        return _semantic_fallback(db, filters) or (rows, total)
+        found = _semantic_fallback(db, filters)
     except Exception:  # noqa: BLE001 — fail-open: the 0 stands (MEH-4369)
         db.rollback()
         logger.warning("[SEMANTIC] fallback failed", exc_info=True)
-        return rows, total
+        found = None
+    return SearchResult(*found) if found else SearchResult(rows, total)
+
+
+def _spelling_fallback(
+    db: Session, filters: SearchFilters, text: str
+) -> SearchResult | None:
+    """The rows for `text` with its misspelt words corrected, every other
+    filter unchanged; None when no word was corrected or the corrected query
+    finds nothing either. Fail-open: an error leaves the next step to run."""
+    try:
+        corrected = correct_query(db, text)
+        if not corrected or corrected == text:
+            return None
+        kwargs = filters.as_kwargs()
+        kwargs["search_q"] = corrected
+        # The search is logged once, as typed, by the first query (MEH-99):
+        # the zero-result row is what shows which words people misspell.
+        rows, total = build_producers_query(db, **kwargs, log_search=False)
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        logger.warning("[SPELLING] results-page correction failed", exc_info=True)
+        return None
+    return SearchResult(rows, total, corrected) if total else None
 
 
 def _semantic_fallback(

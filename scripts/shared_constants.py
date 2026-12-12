@@ -36,16 +36,24 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 def build() -> dict[str, object]:
     from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
-    from app.models import product_order_notes, product_orders, rescue
+    from app.models import (
+        product_order_notes,
+        product_order_payments,
+        product_orders,
+        rescue,
+    )
     from app.routers import events, google_rating
     from app.schemas import (
         catalog,
         cities_match,
         delivery_time,
         experiences,
+        market_stands,
         partner_stores,
         payment_link,
         product_order_buy,
+        product_order_owner_add,
+        product_options,
         recipes_outreach,
         site,
     )
@@ -57,6 +65,7 @@ def build() -> dict[str, object]:
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        review_photos,
         share_links,
         submission_gate,
     )
@@ -72,6 +81,8 @@ def build() -> dict[str, object]:
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
+        # MEH-4478: the place features a location can declare, in display order.
+        "place_features": list(constants.PLACE_FEATURES),
         # Event / experience categories: [wire value, label key], in form order.
         "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
         "experience_categories": [
@@ -87,6 +98,8 @@ def build() -> dict[str, object]:
         # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
         "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
+        # Photos on one customer review (MEH-3034).
+        "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).
@@ -107,6 +120,7 @@ def build() -> dict[str, object]:
                 delivery_validation.EXCLUDED_REQUIRES_NATIONWIDE_DETAIL,
                 delivery_validation.NATIONWIDE_REQUIRES_DELIVERY_DETAIL,
                 delivery_validation.LOCATION_MODE_DETAIL,
+                delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
         # Contact-form topics, in picker order.
@@ -125,6 +139,9 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        # MEH-4518: a line the owner adds that is not on her menu.
+        "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
+        "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
         # MEH-4389: the custom request form's guests and day bounds.
         "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
         "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,
@@ -134,6 +151,7 @@ def build() -> dict[str, object]:
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
+        "order_payment_methods": list(product_order_payments.PAYMENT_METHODS),  # MEH-3962
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
         # MEH-4320: numbers the orders guide quotes to businesses.
@@ -147,7 +165,16 @@ def build() -> dict[str, object]:
         "max_staff": limits.MAX_STAFF,
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
+        # MEH-4572: a business's add-on groups.
+        "max_option_groups_per_business": limits.MAX_OPTION_GROUPS_PER_BUSINESS,
+        "max_option_groups_per_product": product_options.MAX_OPTION_GROUPS,
+        "max_options_per_group": product_options.MAX_OPTIONS_PER_GROUP,
+        "max_option_group_select": product_options.MAX_GROUP_SELECT,
+        "max_per_option": product_options.MAX_PER_OPTION,
+        "option_name_max": product_options.OPTION_NAME_MAX,
+        "option_price_max_agorot": product_options.OPTION_PRICE_MAX_AGOROT,
         "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
+        "max_testimonial_images": limits.MAX_TESTIMONIAL_IMAGES,  # MEH-4271
         # Form fields.
         "max_delivery_money": schemas.MAX_DELIVERY_MONEY,
         "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,
@@ -156,12 +183,14 @@ def build() -> dict[str, object]:
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
+        "max_market_stands": market_stands.MAX_MARKET_STANDS,  # MEH-4423
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,
         "zone_name_max": catalog.ZONE_NAME_MAX,
         "max_order_ranges_per_day": schemas.MAX_ORDER_RANGES_PER_DAY,
         "max_special_dates": schemas.MAX_SPECIAL_DATES,
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
+        "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,

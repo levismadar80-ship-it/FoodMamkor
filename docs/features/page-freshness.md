@@ -9,6 +9,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/services/page_freshness.py` — מי מקבלת מייל, הטוקן, השליחה והאישור.
+* `backend/app/services/customer_questions.py` — שורה אחת במייל: «שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: …», רק כשיש כזו, בלי שאלת הכשרות (עליה אפשר לענות «לא רלוונטי» רק בלוח הבקרה), ובלי שאלה שהבעלים סימנו «לא רלוונטי לעסק שלנו» (`producers.dismissed_hints`, MEH-4463).
 * `backend/app/services/freshness_month_numbers.py` — המספרים של החודש הקודם בראש המייל והנושא שלו (MEH-3194), וההשוואה לחודש שלפניו (MEH-4404).
 * `backend/app/services/page_freshness_digest.py` — הרשימה השבועית של עמודים שלא נבדקו (יום ראשון, לפי שעון ישראל): נשלחת ל-Sentry עם התגית `ops_alert` ובדיקת הבוקר של Claude קוראת אותה; מייל לאדמין רק כש-Sentry כבוי (MEH-3705).
 * `backend/app/startup.py` — רץ במתזמן היומי, אחרי התזכורות.

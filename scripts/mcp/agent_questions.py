@@ -108,6 +108,12 @@ QUESTIONS: list[Question] = [
         "takes_orders",
     ),
     Question(
+        "temporarily_closed",
+        "Is this Mehamakor business closed for now, with no date it reopens?",
+        "get_business",
+        "temporarily_closed",
+    ),
+    Question(
         "can_order_now",
         "Where on Mehamakor can I place an order right now, with a pickup or delivery time open?",
         "get_order_menu",
@@ -124,6 +130,12 @@ QUESTIONS: list[Question] = [
         "Which Mehamakor businesses have a store I can walk into?",
         "get_business",
         "walk_in_store",
+    ),
+    Question(
+        "open_saturday",
+        "Which Mehamakor businesses are open on Saturday?",
+        "get_business",
+        "open_saturday",
     ),
     Question(
         "delivers", "Which Mehamakor businesses deliver?", "get_business", "delivers"
