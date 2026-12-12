@@ -2325,6 +2325,10 @@ GET    /producers/{id}?from=search|map|...        public    — GET that also lo
                                                               (bot UAs filtered, IP SHA-256 hashed with rotating salt,
                                                               city copied from authed viewer.city when present, NULL
                                                               otherwise; referrer normalized to an allowlist)
+POST   /producers/{id}/item-click                 public    — MEH-4623: a product sheet or gallery photo opened on the
+                                                              business page, {kind: product|photo, item}; 20/min per IP.
+                                                              Only the business's own items; bots, the owner and admins
+                                                              count nothing. Adds to producer_item_clicks_daily.
 POST   /producers/{id}/whatsapp-click             public    — anonymous, rate-limited 10/min per IP
                                                               appends a producer_whatsapp_clicks row;
                                                               frontend fires via navigator.sendBeacon.

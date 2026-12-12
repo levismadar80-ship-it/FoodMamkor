@@ -542,7 +542,7 @@ def record_item_click_beacon(
     producer_id: UUID,
     data: ItemClickIn,
     db: Session = Depends(get_db),
-    current_user: User | None = Depends(get_current_user_lenient),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> None:
     """MEH-4623: a visitor opened a product's sheet or a gallery photo on the
     business page, for the owner's «מה מעניין אצלכם». Counts nothing for a
