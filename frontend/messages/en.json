@@ -7005,6 +7005,27 @@
             "missing": "Your description is very short."
           }
         },
+        "page_payoffs": {
+          "title": "What else you can add to your page",
+          "intro": "Things that help people who reach your page decide to contact you.",
+          "rate": "Across the site, pages with this get {with, number} WhatsApp taps per 100 views on average, and pages without it {without, number}.",
+          "footnote": "The numbers average the businesses on the site with 30 or more visits in the last 30 days, by how their pages look today.",
+          "gallery": {
+            "label": "A gallery of at least 3 photos",
+            "missing": "Your page has fewer than 3 photos.",
+            "action": "Add photos"
+          },
+          "product_photos": {
+            "label": "A photo for every product",
+            "missing": "Some products have no photo.",
+            "action": "Product photos"
+          },
+          "owner_photo": {
+            "label": "A photo of you",
+            "missing": "Your page has no photo of the person behind the business.",
+            "action": "Add a photo"
+          }
+        },
         "search_terms": {
           "title": "What people searched when they found you",
           "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",
