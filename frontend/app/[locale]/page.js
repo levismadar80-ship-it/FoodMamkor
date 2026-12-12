@@ -22,6 +22,7 @@ import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { fetchHolidayShelfSeed } from "@/lib/holiday-shelf-ssr";
 import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
+import { buildAlternates, urlForLocalePath } from "@/lib/i18n-seo";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
 import { HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
@@ -35,14 +36,29 @@ import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 export const instant = false;
 
 // MEH-4459: the home description names the categories with the most
-// businesses now, so it follows the catalog (Sapir 08/12). Everything else
-// (title, og, alternates) stays the layout's. No answer → the layout's line.
+// businesses now, so it follows the catalog (Sapir 08/12). No answer → the
+// layout's line. MEH-4605: the home page owns its canonical and og:url; the
+// layout sets neither, so they cannot leak to pages that forgot their own.
 export async function generateMetadata({ params }) {
   const { locale } = await params;
+  const own = await homeUrlMetadata(locale);
   const types = await siteTopCategoryList(locale);
-  if (!types) return {};
+  if (!types) return own;
   const t = await getTranslations({ locale, namespace: "seo.site" });
-  return { description: t("description_types", { types }) };
+  return { ...own, description: t("description_types", { types }) };
+}
+
+// The layout's openGraph object minus url is what a page inherits, and a page
+// that sets `openGraph` replaces it whole, so the home page rebuilds it from
+// the layout's own metadata and adds only the url.
+async function homeOpenGraph(locale) {
+  const { generateMetadata: layoutMetadata } = await import("@/app/[locale]/layout");
+  const base = await layoutMetadata({ params: Promise.resolve({ locale }) });
+  return { ...base.openGraph, url: urlForLocalePath("/", locale) };
+}
+
+async function homeUrlMetadata(locale) {
+  return { alternates: buildAlternates("/", locale), openGraph: await homeOpenGraph(locale) };
 }
 
 // MEH-2878: only he and en render here. Any other first segment (a scanner's
