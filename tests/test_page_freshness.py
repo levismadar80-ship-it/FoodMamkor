@@ -235,6 +235,9 @@ class TestConfirm:
         # send-day gates are opened for this one test.
         monkeypatch.setattr(pf, "NO_SEND_WEEKDAYS", ())
         monkeypatch.setattr(pf, "LAST_SEND_DAY", 31)
+        # The service also skips Shabbat/festivals; this test only exercises
+        # the confirmation link, so do not couple it to the CI calendar.
+        monkeypatch.setattr(pf.prefs, "rest_day_today", lambda day=None: False)
         producer, _ = _business(db)
         pf.send_freshness_emails(db)
         res = client.post(

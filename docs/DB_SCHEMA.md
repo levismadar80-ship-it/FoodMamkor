@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-90 tables, 1122 columns.
+90 tables, 1126 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -969,8 +969,8 @@
 | `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
 | `family` | `VARCHAR(20)` | NOT NULL |  | PK | not-personal |
 | `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | not-personal |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_analytics_daily`
 
@@ -1347,8 +1347,8 @@
 | `shown` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 | `clicked` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
 | `contacted` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | cookies |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
 
 ### `producer_staff`
 
