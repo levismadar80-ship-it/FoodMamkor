@@ -4,8 +4,8 @@
 /**
  * Module:   BusyTimesCard
  * Purpose:  MEH-4621 — «מתי מחפשים אתכם» on the insights page: page views (and
- *           contacts, when there are any) by day of the week over the last 30
- *           days, and one line naming the busiest day and 3-hour stretch, in
+ *           contacts, when there are any) by day of the week over the last 4
+ *           weeks, and one line naming the busiest day and 3-hour stretch, in
  *           Israel time. Hidden under 20 views (the backend sends null).
  * Does NOT: work out the numbers (backend services/busy_times.py) or compare
  *           with other businesses.

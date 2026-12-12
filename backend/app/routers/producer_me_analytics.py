@@ -82,7 +82,7 @@ def producer_analytics(
         site-wide WhatsApp taps per 100 views with and without it, numbers
         null unless the sample is large and the difference clear
       - busy_times (MEH-4621): {days: [{weekday, views, contacts}] Sunday
-        first, top_weekday, top_from_hour, top_to_hour} last 30 Israel days,
+        first, top_weekday, top_from_hour, top_to_hour} last 28 Israel days,
         Israel time; null under 20 views
       - item_interest (MEH-4623): {products: [{id, name, clicks}], photos:
         [{url, clicks}]} the most-opened products and gallery photos on the
