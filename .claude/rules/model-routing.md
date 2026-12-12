@@ -44,7 +44,9 @@ line below is house policy and not Anthropic's recommendation, it says so.
   (MEH-4467, 09/12). Both of those win over it, and without
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` it does not move Explore or Plan
   (code.claude.com/docs/en/sub-agents «Choose a model»). It is set since
-  PR #6336 (Sapir's word, 10/12/2026). The rule-5a reviewer
+  PR #6336 (Sapir's word, 10/12/2026), but it reaches a thread only where the
+  settings loaded: with no `/etc/claude-code/managed-settings.json`, name the
+  model on every Agent call by the table above. The rule-5a reviewer
   is started with an explicit `model`, as before this default, so the default
   never picks it; moving it is Sapir's decision (09/12, «אל תחליף עדיין»).
 - The built-in Explore and Plan agents run on the session's model. They are

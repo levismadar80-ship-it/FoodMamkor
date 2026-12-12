@@ -32,7 +32,8 @@ Hierarchy» (ADR-035), with her standing rules in this file.
   Mehamekor project still held a long text from before ADR-035, which is
   where most of the conflicts below came from. Change that file in a PR,
   then paste it into the project.
-- **Memories hold a pointer, not rules** (Mehamekor, Duet, any account).
+- **Memories hold tool access, account quirks and a pointer here, not rules
+  or preferences** (Mehamekor, Duet, any account; ADR-035 amended 11/12).
   A session that finds a memory line that disagrees with the repo deletes
   the line, or, if the line is newer and the repo lacks it, moves it here
   in a docs-only PR the same day.
@@ -44,14 +45,14 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 | Topic | Out of date | Current |
 |---|---|---|
 | Plan before code | a plan and «go» for every task | workflow rule 4: a queue card is the approved spec; other work, a plan and «go» |
-| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below). Mehamekor and Duet alike: green → staging without asking her; `main` only with her word |
-| A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022, amendments 21/11; Sapir 17/11, 24/11, 06/12) |
+| Who merges | one thread runs a merge train (30/11) | the merge queue (08/12, below), after workflow rule 38's self-check. An Alembic revision, a `do-not-merge` label or copy she has not approved still waits for her; `main` only with her word |
+| A business without a licence | «licensed businesses only», «home cooking without a licence stays out» | listed, approved, no «מאומת» badge (ADR-022 amendments 21/11 and 24/11; Sapir 17/11, 24/11, MEH-3743) |
 | Fees | «no fees, no commissions» | a commission on bookings and site orders is allowed (ADR-042, 14/11) |
 | «אוכל ביתי» | banned in all marketing | allowed since 27/11; «שכנות מבשלות מהבית» and «מהמטבח של השכן» still banned |
-| Brand source | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` |
-| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone and desktop itself; CHANGELOG/HANDOFF in a separate docs PR (testing.md DoD, rule 31) |
+| Brand rules | Drive «03-Brand-Hub», Project Knowledge | `docs/BRAND.md`, `docs/DESIGN.md` (Drive keeps drafts and the inspiration file, CONTEXT.md §17) |
+| Done | preview to her, she checks on her phone, CHANGELOG in the PR | the session checks phone and desktop itself; CHANGELOG/HANDOFF in a separate docs PR (workflow rules 23, 31, 38) |
 | The site | mehamakor.online | mehamakor.co.il |
-| The name on her messages | the account name | ספיר (30/11, «Messages» below) |
+| The name on messages sent for her | the account name | ספיר (30/11, «Messages» below) |
 
 ---
 
@@ -91,7 +92,7 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
 - **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
-  test pass only on retry (a PR run, staging, the nightly, the merge train)
+  test pass only on retry (a PR run, staging, the nightly, the merge queue)
   fixes it at the root the same day, in its own PR: find the cause, never add
   retries or longer timeouts. If it cannot, it opens the card (test, line, run
   link, error) and asks for a fix thread that day. She does not see flakes
@@ -131,8 +132,8 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   uploads, and flags anything that looks wrong; the session reads only the
   flagged ones. VRT covers the key pages.
 - **Token efficiency (18/11, 02/12):** don't poll CI; end the turn and come
-  back. Green PRs go into a merge train / release train run by one thread,
-  not merged one by one (no GitHub merge queue on her plan). Open PRs as
+  back. Green PRs go into the merge queue (below), not merged one by one
+  (until 08/12 a merge train run by one thread did this). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
   More (09/12): a light model (Haiku) reads CI logs and collects files, and
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
@@ -181,8 +182,7 @@ These are the cross-cutting rules:
 - **No emoji, ever (01/12)**, even where a skill allows one.
 - **No «!» either (29/11).** She says emoji and exclamation marks make a
   message read as written by AI.
-- **Sign as ספיר (30/11).** Her name is ספיר; older notes that call her
-  סמדר are wrong. Messages sent in her name are signed ספיר.
+- **Sign as ספיר (30/11).** Messages sent in her name are signed ספיר.
 - **Never state link validity** («בתוקף 14 יום» or any expiry) (30/11).
 - **WhatsApp outreach only from 09:00 Israel time (30/11).** Not from her
   personal number; use the business channels (WhatsApp Business, Instagram
@@ -192,7 +192,7 @@ These are the cross-cutting rules:
   the skill's limit. Ramp up gradually; stop at the first Meta warning.
 - **Open the preview before every offer (01/12):** business name (not a
   person's), food/product main photo (no selfies), a description, no emoji,
-  no home-cooking wording, no home street address, city + category set.
+  no «שכנות מבשלות מהבית» / «מהמטבח של השכן», no home street address, city + category set.
 - **Events go into the draft before outreach (02/12)**, so the business
   approves page and event together. Publishing only after written consent.
 - **A business that asks for more:** do it, then send the claim link (draft)
@@ -202,7 +202,6 @@ These are the cross-cutting rules:
   A privacy deletion demand goes to Sapir.
 - **Admin edits on a business's behalf** need the «אישר בכתב» box on every
   save; no stored standing consent (25/11).
-- **Business page gallery: up to 3 main photos (29/11).**
 - **Back up before removing a photo (30/11).** Removing a photo in the admin
   gallery deletes it from Cloudinary for good. Copy it first to
   `mehamakor/backup/<business>/`.

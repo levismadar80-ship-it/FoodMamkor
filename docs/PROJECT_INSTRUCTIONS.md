@@ -35,8 +35,8 @@ written for the old claude.ai project).
   HANDOFF.md (הסעיפים העליונים), docs/CONTEXT.md, .claude/rules/.
 - סדר עדיפויות: ADRs → .claude/rules → CONTEXT → BRAND/DESIGN → docs → HANDOFF → Drive.
 - מצב משימות = Linear live (צוות Mehamakor). לעולם לא מזיכרון.
-- זיכרון הפרויקט מחזיק רק גישות לכלים, העדפות שלי והפניות לשרשורים. כלל או
-  עובדה על המוצר הולכים לריפו, לא לזיכרון ולא לכאן.
+- זיכרון הפרויקט מחזיק רק גישות לכלים והפניות לשרשורים. ההעדפות שלי ב-
+  docs/STANDING_RULES.md; כלל או עובדה על המוצר הולכים לריפו, לא לזיכרון ולא לכאן.
 - ההוראות האלה נשמרות ב-docs/PROJECT_INSTRUCTIONS.md. שינוי — שם, ואז אני מדביקה.
 - תבניות: docs/templates/. לפני issue חדש — חיפוש כפילויות ב-Linear.
 - סושיאל: לוח אחד, https://claude.ai/artifact/JvjzeVxSGqE6zC2FRtuGb7. כל עדכון סושיאל
@@ -58,8 +58,8 @@ LOCK (שינוי רק ב-ADR חדש)
 
 עבודה עם קוד
 - ענף: feature/meh-<N>-slug מ-origin/staging. לא ענפי claude/* (חסומים).
-- Risk tiers (ADR-016): GREEN/YELLOW מקצה לקצה עד PR ירוק. RED (auth, schema,
-  security, רכיבים מרכזיים, prod) — תוכנית ממוספרת ו-go לכל chunk.
+- תוכנית ו-go: כלל 4 ו-«Risk-tiered review frequency» ב-.claude/rules/workflow.md
+  (כרטיס מהתור הוא המפרט המאושר; RED לפי ADR-032).
 - Schema רק דרך Alembic. משתנה סביבה חדש — לשאול קודם.
 - DoD: CI gate + Deploy gate ירוקים; ל-UI צילומי 375/1440 שקראת, בתיקיית הראיות ב-Drive עם קישור ב-PR (לא בריפו, MEH-3534)
   בעצמך (אין בדיקה ידנית שלי בנייד); CHANGELOG/HANDOFF ב-PR docs נפרד.
