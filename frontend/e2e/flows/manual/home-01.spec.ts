@@ -417,14 +417,24 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // this row, and its ✕ appears whenever days are set, so a role count would
     // depend on fixture state rather than on what this test is about.
     const promoted = row.locator('[data-testid^="home-promoted-chip-"]');
-    await expect(promoted).toHaveCount(PROMOTED.length);
-    // …and in SERVICE_CHIP_KEYS order, the one order all three surfaces share.
-    expect(
-      await promoted.evaluateAll((els) => els.map((el) => el.getAttribute("data-testid"))),
-    ).toEqual(PROMOTED.map((k) => `home-promoted-chip-${k}`));
+    // v1.5.47 (12/12): since MEH-3080 home gates its count-gated chips on the
+    // SERVER's counts (initialChipGate) and does not ask for the catalog until
+    // the sheet opens, so this route's fixture feed no longer decides them.
+    // `site_orders` (gateMin 1) then follows the CI backend: since MEH-4561 no
+    // seeded business there counts, and the row showed 2 of 3 on staging
+    // 9fee771. The always-on chips are asserted as before; a gated one, when
+    // the server's counts show it, must sit in its SERVICE_CHIP_KEYS place.
+    const GATED = new Set(["site_orders"]);
+    const always = PROMOTED.filter((k) => !GATED.has(k));
+    for (const key of always) await expect(promotedChip(page, key)).toBeVisible(FIRST_PAINT);
+    const shown = await promoted.evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
+    // …in SERVICE_CHIP_KEYS order, the one order all three surfaces share.
+    expect(shown).toEqual(
+      PROMOTED.filter((k) => !GATED.has(k) || shown.includes(`home-promoted-chip-${k}`)).map((k) => `home-promoted-chip-${k}`),
+    );
     await expect(row.getByTestId("home-filters-button")).toHaveCount(1);
     await expect(row.getByTestId("delivery-day-chip")).toHaveCount(1);
-    for (const key of PROMOTED) {
+    for (const key of PROMOTED.filter((k) => shown.includes(`home-promoted-chip-${k}`))) {
       const chip = promotedChip(page, key);
       await expect(chip).toBeVisible();
       await expect(chip).toHaveText(AXES[key].label);

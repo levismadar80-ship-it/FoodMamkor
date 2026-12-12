@@ -198,7 +198,7 @@ function RowList({ rows, cancelledLabel, ordered = false, onMarked = undefined, 
                   {r.phone}
                 </ExternalLink>
               )}
-              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className="underline underline-offset-2 break-all">
+              <ExternalLink href={`mailto:${r.email}`} dir="ltr" className="underline underline-offset-2 [overflow-wrap:anywhere]">
                 {r.email}
               </ExternalLink>
             </span>

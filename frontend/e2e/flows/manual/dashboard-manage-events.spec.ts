@@ -156,28 +156,41 @@ const row = (page: Page, title: string) =>
 
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
+// AdminRowMenu closes on ANY scroll (MEH-1251), so the ⋮ is brought into view
+// and left to stop moving BEFORE the click: a click that still has to scroll
+// opens the menu and the same scroll then closes it (v1.5.47, 12/12).
+async function readyToOpen(r: Locator, title: string) {
+  const trigger = menu(r, title);
+  await hydrated(trigger, `⋮ of ${title}`);
+  await trigger.scrollIntoViewIfNeeded();
+  await layoutSettled(trigger);
+  return trigger;
+}
 async function pick(page: Page, r: Locator, title: string, item: string) {
-  await hydrated(menu(r, title), `⋮ of ${title}`);
-  await menu(r, title).click();
+  const trigger = await readyToOpen(r, title);
+  await trigger.click();
   await page.getByRole("menuitem", { name: item }).click();
 }
 async function menuItems(page: Page, r: Locator, title: string) {
   // A click before React owns the ⋮ button does nothing: the first attempt of
   // the train-11 run (12/12, mobile) waited 20 s for a menu that never opened,
   // and the retry passed in 2.7 s. Wait for hydration first (MEH-4176 helper).
-  await hydrated(menu(r, title), `⋮ of ${title}`);
-  // v1.5.47 (12/12, dd34ad4, mobile): the menu opened and was gone before its
-  // items were read. AdminRowMenu closes on ANY scroll (MEH-1251), and the
-  // click's own scroll-into-view of a lower row was still settling when the
-  // panel mounted. Wait until the row stops moving (MEH-3449 helper), and if a
-  // late scroll still closes it, open it again rather than read an empty menu.
-  await layoutSettled(menu(r, title));
+  const trigger = await readyToOpen(r, title);
+  // v1.5.47 (12/12, mobile): twice the menu opened and was gone before its
+  // items were read. dd34ad4 waited 20 s for a panel; 32ca62e saw an item,
+  // then read [] (the panel closed between the two) and passed on retry, which
+  // the gate counts as a failure. So the read itself is inside the retry: an
+  // empty read means the panel closed, and it is opened and read again. Every
+  // row has «מחיקה», so a real menu is never empty. What closes it is not
+  // pinned down (a scroll event after the click is the only path in
+  // AdminRowMenu); a menu that never stays open still fails here after 20 s.
   const panel = page.getByRole("menu");
   let names: string[] = [];
   await expect(async () => {
-    if (!(await panel.isVisible())) await menu(r, title).click();
+    if (!(await panel.isVisible())) await trigger.click();
     await expect(panel.getByRole("menuitem").first()).toBeVisible({ timeout: 2_000 });
     names = await panel.getByRole("menuitem").allTextContents();
+    expect(names.length, "the menu closed before its items were read").toBeGreaterThan(0);
   }).toPass({ timeout: 20_000 });
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();

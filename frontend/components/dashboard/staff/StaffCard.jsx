@@ -35,7 +35,7 @@ function StaffRow({ row, onRemove, onResend, busy }) {
   return (
     <li data-testid="staff-row" className="flex flex-wrap items-center justify-between gap-2 py-3">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-text break-all" dir="ltr">{row.email}</p>
+        <p className="text-sm font-medium text-text [overflow-wrap:anywhere]" dir="ltr">{row.email}</p>
         <p data-testid="staff-row-status" className="text-xs text-fg-muted">{t(statusKey)}</p>
       </div>
       <div className="flex gap-2">

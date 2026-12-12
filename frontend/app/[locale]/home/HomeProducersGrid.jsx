@@ -372,14 +372,18 @@ export function HomeProducersGrid({
           and chips already show. Google / Yelp / Airbnb run no coach-mark tour
           on a listing page. */}
       {/* MEH-3080 (11/12): mb-8 → mb-3, with the location row under it; the
-          first card row has to start on a 390×844 phone's first screen. */}
-      <div className="flex items-center justify-between gap-3 mb-3">
+          first card row has to start on a 390×844 phone's first screen.
+          Sapir 12/12: «בתי עסק מקומיים» over the grid told her nothing the
+          page did not already say. The h2 stays for screen readers (heading
+          navigation, the section's name); on screen the row holds the map
+          link alone, at the end. */}
+      <div className="flex items-center justify-end mb-3">
         {/* Sapir 11/12: the heading no longer renames itself per category
             (MEH-1174's «בתי עסק · {name}»): on a 390 phone it broke onto two
             lines and pushed «הצגה במפה» onto two more. The lit tile right
             below is the mark of the category, as on Wolt and Airbnb, whose
             list headings stay put while a category chip is selected. */}
-        <SectionHeading className="min-w-0">
+        <SectionHeading className="sr-only">
           {t("home.producers.heading")}
         </SectionHeading>
         {/* MEH-2598: the active chips ride along (lib/filter-url), so the map

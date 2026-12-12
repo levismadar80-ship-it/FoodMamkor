@@ -105,6 +105,14 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
+    page: /^\/$/,
+    side: "desktop",
+    key: /^link \/[^/#?]+$/,
+    reason:
+      "From md the hero shows 3–4 real business photos under the welcome (HomeHero.jsx hero-photo-row, MEH-3080 11/12); on the phone the businesses start right under the hero instead. Each photo links to its business page. Read only on «/» and only single-segment business links, so a real one-width-only link elsewhere still fails.",
+    card: "MEH-3080",
+  },
+  {
     page: /^\/(events\/\[id\]|group-buys\/\[id\]|\[slug\]|producers)$/,
     side: "desktop",
     key: /^link \/(events|group-buys)?$/,

@@ -63,6 +63,7 @@ import Pressable from "@/components/ui/Pressable";
  * that pass `onFavorited` render the panel themselves at a sane position;
  * surfaces that don't keep the historical inline behaviour untouched.
  */
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void }} props */
 export default function FavoriteButton({
   producerId,
   producerName = "",
