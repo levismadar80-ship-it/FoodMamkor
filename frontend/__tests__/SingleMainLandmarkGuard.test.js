@@ -69,5 +69,7 @@ describe("MEH-4605: one main landmark per page", () => {
       }
     }
     expect(offenders, "render a <div> — app/[locale]/layout.js already renders <main id=\"main-content\">").toEqual([]);
-  });
+    // Parsing every file under app/ and components/ took 5.7s on a loaded CI
+    // shard, past vitest's 5s default.
+  }, 60_000);
 });
