@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
+import { hydrated } from "../_hydrated";
 
 /**
  * Spec:     manual/dashboard-manage-events
@@ -155,10 +156,15 @@ const row = (page: Page, title: string) =>
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
 async function pick(page: Page, r: Locator, title: string, item: string) {
+  await hydrated(menu(r, title), `⋮ of ${title}`);
   await menu(r, title).click();
   await page.getByRole("menuitem", { name: item }).click();
 }
 async function menuItems(page: Page, r: Locator, title: string) {
+  // A click before React owns the ⋮ button does nothing: the first attempt of
+  // the train-11 run (12/12, mobile) waited 20 s for a menu that never opened,
+  // and the retry passed in 2.7 s. Wait for hydration first (MEH-4176 helper).
+  await hydrated(menu(r, title), `⋮ of ${title}`);
   await menu(r, title).click();
   // The panel portals in after the click; reading before it shows returned []
   // on mobile (burn-in). Wait for it, and for it to close before the next row.
