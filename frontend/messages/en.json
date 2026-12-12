@@ -7026,6 +7026,15 @@
             "action": "Add a photo"
           }
         },
+        "busy_times": {
+          "title": "When people look for you",
+          "intro": "The last 4 weeks, Israel time.",
+          "top": "Most visits to your page came on {day}, between {from} and {to}. A good time to answer fast and to post.",
+          "chart_label": "Page visits by day of the week",
+          "contacts_short": "{count, plural, =0 {–} one {1 contact} other {# contacts}}",
+          "contacts_note": "Under each day: contacts on WhatsApp and other ways.",
+          "day_sr": "{day}: {views, plural, one {1 visit} other {# visits}}, {contacts, plural, =0 {no contacts} one {1 contact} other {# contacts}}"
+        },
         "search_terms": {
           "title": "What people searched when they found you",
           "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",
