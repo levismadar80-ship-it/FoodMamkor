@@ -27,6 +27,7 @@ import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import PageTitle from "@/components/ui/PageTitle";
 import ExternalLink from "@/components/ui/ExternalLink";
+import EmailAddress from "@/components/ui/EmailAddress";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -378,10 +379,10 @@ export default async function FaqForBusinessesPage({ params }) {
             {t("footer_or_email")}{" "}
             <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
-              className="underline text-primary break-all"
+              className="underline text-primary"
               dir="ltr"
             >
-              <bdi>{CONTACT_EMAIL}</bdi>
+              <EmailAddress email={CONTACT_EMAIL} />
             </ExternalLink>
           </p>
           {/* MEH-2824: the green «הוסיפו את העסק שלכם» button that sat here is
