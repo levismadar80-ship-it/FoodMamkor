@@ -362,6 +362,7 @@ EXEMPT_TABLES = {
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
     "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
+    "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
     "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",
     "favorites": f"consumer action — item 11; {_SEEDED_MAY_BE_EMPTY}",
