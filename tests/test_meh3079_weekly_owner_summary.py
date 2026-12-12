@@ -107,9 +107,10 @@ def _favorite(db, producer_id, *, days_ago=1):
 
 @pytest.fixture(autouse=True)
 def pauses(monkeypatch):
-    """Record the Resend throttle instead of sleeping through it."""
+    """Record the throttle and pin ordinary cases off Shabbat/festivals."""
     calls: list[float] = []
     monkeypatch.setattr(wos, "_sleep", calls.append, raising=False)
+    monkeypatch.setattr(wos.prefs, "rest_day_today", lambda day=None: False)
     return calls
 
 

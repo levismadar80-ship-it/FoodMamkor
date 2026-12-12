@@ -1101,7 +1101,9 @@ agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person
 agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data
 producer_agent_daily.producer_id	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_agent_daily.created_at	not-personal	row creation time for business-level AI usage counts, no person or request data
 producer_agent_daily.day	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_agent_daily.updated_at	not-personal	row update time for business-level AI usage counts, no person or request data
 producer_agent_daily.kind	not-personal	daily count of AI assistants showing or opening a business, no person or request data
 producer_agent_daily.family	not-personal	daily count of AI assistants showing or opening a business, no person or request data
 producer_agent_daily.calls	not-personal	daily count of AI assistants showing or opening a business, no person or request data
@@ -1128,3 +1130,5 @@ producer_search_terms_monthly.term	cookies	a search typed on the site, counted p
 producer_search_terms_monthly.shown	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.clicked	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.created_at	not-personal	row creation time for business-level monthly search aggregates, no individual visitor data
+producer_search_terms_monthly.updated_at	not-personal	row update time for business-level monthly search aggregates, no individual visitor data
