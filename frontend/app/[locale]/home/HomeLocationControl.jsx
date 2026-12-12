@@ -58,7 +58,12 @@ export default function HomeLocationControl({ geoLoading = false, geoActive = fa
       className="mb-3 flex flex-wrap items-center justify-center gap-2"
       data-testid="home-location-control"
     >
-      <span className="inline-flex items-center gap-1 text-sm text-fg-muted" aria-hidden="true">
+      {/* Below sm the label gets its own line, so the two buttons always share
+          one line whatever the city button says. Otherwise «משלוח לעיר שלי»
+          (the server's render) wraps «קרוב אליי» to a second line at 390px and
+          «משלוח לחיפה» (after hydration, ?city=) does not: the list under the
+          row jumped 52px on a filtered link (64-home-filtered-link-no-swap). */}
+      <span className="inline-flex basis-full justify-center items-center gap-1 text-sm text-fg-muted sm:basis-auto" aria-hidden="true">
         <MapPin size={16} weight="bold" />
         {t("label")}
       </span>

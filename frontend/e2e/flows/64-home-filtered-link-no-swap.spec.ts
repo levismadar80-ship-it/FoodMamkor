@@ -43,11 +43,29 @@ async function holdFilteredFeed(page: Page) {
 
 async function watchShifts(page: Page) {
   await page.addInitScript(() => {
-    const w = window as unknown as { __meh3887: { sum: number; observed: boolean } };
-    w.__meh3887 = { sum: 0, observed: false };
+    type Src = { node?: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly };
+    type Shift = PerformanceEntry & { value: number; hadRecentInput: boolean; sources?: Src[] };
+    const w = window as unknown as { __meh3887: { sum: number; observed: boolean; shifts: string[] } };
+    w.__meh3887 = { sum: 0, observed: false, shifts: [] };
+    // Names what moved, so a red says which element to fix (12/12: the train-11
+    // red read 0.041 on two attempts and nothing else).
+    const name = (n?: Node | null) => {
+      if (!n || !(n instanceof Element)) return n ? n.nodeName : "?";
+      const tid = n.getAttribute("data-testid");
+      const attrs = [...n.attributes].map((a) => a.name).filter((a) => a.startsWith("data-home")).join(",");
+      return `${n.tagName.toLowerCase()}${n.id ? `#${n.id}` : ""}${tid ? `[${tid}]` : ""}${attrs ? `{${attrs}}` : ""}.${String(n.className).slice(0, 60)}`;
+    };
+    const r = (x: DOMRectReadOnly) => `${Math.round(x.x)},${Math.round(x.y)} ${Math.round(x.width)}x${Math.round(x.height)}`;
     new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as Array<PerformanceEntry & { value: number; hadRecentInput: boolean }>) {
-        if (!e.hadRecentInput) w.__meh3887.sum += e.value;
+      for (const e of list.getEntries() as Shift[]) {
+        if (e.hadRecentInput) continue;
+        w.__meh3887.sum += e.value;
+        const html = document.documentElement;
+        const flags = [...html.attributes].map((a) => a.name).filter((a) => a.startsWith("data-home")).join(",");
+        w.__meh3887.shifts.push(
+          `${e.value.toFixed(4)} @${Math.round(e.startTime)}ms y=${Math.round(scrollY)} [${flags}] ` +
+            (e.sources || []).map((s) => `${name(s.node)} ${r(s.previousRect)} -> ${r(s.currentRect)}`).join(" | "),
+        );
       }
     }).observe({ type: "layout-shift", buffered: true });
     w.__meh3887.observed = true;
@@ -55,7 +73,7 @@ async function watchShifts(page: Page) {
 }
 
 const shiftSum = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __meh3887: { sum: number; observed: boolean } }).__meh3887);
+  page.evaluate(() => (window as unknown as { __meh3887: { sum: number; observed: boolean; shifts: string[] } }).__meh3887);
 
 /**
  * Scroll the way a reader does (wheel) until the businesses section is at the
@@ -99,7 +117,7 @@ test.describe("MEH-3887 a filtered home link does not swap its list", () => {
 
     const s = await shiftSum(page);
     expect(s.observed, "the layout-shift observer must have run").toBe(true);
-    expect(s.sum, `layout shift over the load: ${s.sum.toFixed(3)}`).toBeLessThanOrEqual(LIMIT);
+    expect(s.sum, `layout shift over the load: ${s.sum.toFixed(3)}\n${s.shifts.join("\n")}`).toBeLessThanOrEqual(LIMIT);
   });
 
   // Control: the gate is for a filtered URL only. A plain home load paints its

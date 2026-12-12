@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
+import { hydrated } from "../_hydrated";
+import { layoutSettled } from "../_layout-settled";
 
 /**
  * Spec:     manual/dashboard-manage-events
@@ -155,17 +157,28 @@ const row = (page: Page, title: string) =>
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
 async function pick(page: Page, r: Locator, title: string, item: string) {
+  await hydrated(menu(r, title), `⋮ of ${title}`);
   await menu(r, title).click();
   await page.getByRole("menuitem", { name: item }).click();
 }
 async function menuItems(page: Page, r: Locator, title: string) {
-  await menu(r, title).click();
-  // The panel portals in after the click; reading before it shows returned []
-  // on mobile (burn-in). Wait for it, and for it to close before the next row.
+  // A click before React owns the ⋮ button does nothing: the first attempt of
+  // the train-11 run (12/12, mobile) waited 20 s for a menu that never opened,
+  // and the retry passed in 2.7 s. Wait for hydration first (MEH-4176 helper).
+  await hydrated(menu(r, title), `⋮ of ${title}`);
+  // v1.5.47 (12/12, dd34ad4, mobile): the menu opened and was gone before its
+  // items were read. AdminRowMenu closes on ANY scroll (MEH-1251), and the
+  // click's own scroll-into-view of a lower row was still settling when the
+  // panel mounted. Wait until the row stops moving (MEH-3449 helper), and if a
+  // late scroll still closes it, open it again rather than read an empty menu.
+  await layoutSettled(menu(r, title));
   const panel = page.getByRole("menu");
-  await expect(panel).toBeVisible();
-  await expect(panel.getByRole("menuitem").first()).toBeVisible();
-  const names = await panel.getByRole("menuitem").allTextContents();
+  let names: string[] = [];
+  await expect(async () => {
+    if (!(await panel.isVisible())) await menu(r, title).click();
+    await expect(panel.getByRole("menuitem").first()).toBeVisible({ timeout: 2_000 });
+    names = await panel.getByRole("menuitem").allTextContents();
+  }).toPass({ timeout: 20_000 });
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   return names;

@@ -37,7 +37,7 @@ import { useRouter as useLocaleRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
-import { consumeHistoryReturn } from "@/lib/route-memory";
+import { consumeHistoryReturn, useShownAgain } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
 import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
@@ -245,6 +245,10 @@ export function useHomePage({
   const t = useTranslations();
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
   const historyReturnRef = useRef(null);
+  // MEH-2863: home is kept alive on Back (React Activity), so the mount effect
+  // below runs again when it is shown again. Train 11 (v1.5.47) caught one
+  // step of it that must not run then: see «recently viewed» in that effect.
+  const shownAgain = useShownAgain();
   const [producers, setProducers] = useState(initialProducers ?? []);
   // MEH-3080: how many businesses the current feed has — X-Total-Count, which
   // may be more than the rows held (the server's page budget; the API's
@@ -410,6 +414,13 @@ export function useHomePage({
         setStats(statsMemo);
       })
       .catch(() => setStats({}));
+    // MEH-2863 · v1.5.47: Back from a business page shows the strip she left.
+    // Since MEH-3080 «צפית לאחרונה» sits ABOVE the list, and the business she
+    // just opened is now in storage: re-reading it here added the strip (or a
+    // card) above the list on Back, and the list under her finger moved down
+    // (262px on WebKit 390, which has no scroll anchoring —
+    // 58-back-keeps-the-list, train 11 run 12/12). The next visit reads it.
+    if (shownAgain("mount")) return;
     // Task 13 + MEH-11: load recently viewed producer IDs from
     // localStorage. The helper applies a 7-day TTL and gracefully
     // ignores legacy storage shapes.
