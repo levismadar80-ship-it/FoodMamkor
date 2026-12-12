@@ -5,10 +5,15 @@
  * «שאלות ותקלות» section at the contact page, not a mailto.
  *
  * Same day: a «העתקה» button under each address copies exactly that address.
+ * MEH-3200 (Sapir 12/12, «the industry-standard copy button»): it is now the
+ * code-block copy icon in the box's corner, named «העתקה», that turns into
+ * ✓ «הועתק» for two seconds and announces it.
  *
  * DISCRIMINATION: the old box rendered the address as one text node with no
  * <wbr> and `break-all` (the render cases go red on it); the old twin listed
- * `mailto:` under the contact section (the twin case goes red on it).
+ * `mailto:` under the contact section (the twin case goes red on it). The
+ * MEH-3200 text button «העתקה» had visible words, no icon and sat under the
+ * box, outside it (the icon cases go red on it).
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
@@ -36,7 +41,10 @@ const renderBox = (url) =>
 
 /** @param {(text: string) => Promise<void>} writeText */
 const stubClipboard = (writeText) =>
-  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText },
+    configurable: true,
+  });
 
 describe("urlParts", () => {
   it.each([
@@ -77,22 +85,48 @@ describe("ServerUrl copy button", () => {
     document.execCommand = execCommand;
   });
 
-  it("copies exactly the address and says so", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    stubClipboard(writeText);
+  it("is an icon-only native button named «העתקה», in the address box's corner", () => {
     renderBox(OWNER);
-    const button = screen.getByTestId("u-copy");
-    expect(button).toHaveTextContent(he.admin.producers.claim.copy);
-    fireEvent.click(button);
-    await waitFor(() => expect(button).toHaveTextContent(he.admin.producers.claim.copied));
-    expect(writeText).toHaveBeenCalledWith(OWNER);
-    expect(screen.queryByTestId("u-copy-failed")).toBeNull();
+    const button = screen.getByRole("button", { name: LABELS.copy });
+    expect(button).toBe(screen.getByTestId("u-copy"));
+    // A native <button type="button">: Tab reaches it, Enter and Space press it.
+    expect(button.tagName).toBe("BUTTON");
+    expect(button).toHaveAttribute("type", "button");
+    // An icon, no words: the name is the label, not visible text.
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(button.textContent).toBe("");
+    // The corner of the box: a sibling of the address in one positioned
+    // wrapper, on the side the LTR box keeps free (start in RTL = its right).
+    const box = screen.getByTestId("u");
+    expect(button.parentElement).toBe(box.parentElement);
+    expect(box.parentElement?.className).toMatch(/\brelative\b/);
+    expect(button.className).toMatch(/\babsolute\b/);
+    expect(button.className).toMatch(/\bstart-1\b/);
+    expect(box).toHaveAttribute("dir", "ltr");
+    expect(box.className).toMatch(/\bpe-12\b/);
     // A screen reader hears which address this button copies.
     expect(button).toHaveAttribute("aria-describedby", "u");
     expect(document.getElementById("u")).toHaveTextContent(OWNER);
   });
 
-  it("goes back to «העתקה» after two seconds", async () => {
+  it("copies exactly the address, turns into ✓ «הועתק» and announces it", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubClipboard(writeText);
+    const { container } = renderBox(OWNER);
+    const button = screen.getByTestId("u-copy");
+    const live = container.querySelector('[aria-live="polite"]');
+    expect(live).toHaveTextContent("");
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toHaveAccessibleName(LABELS.copied));
+    expect(writeText).toHaveBeenCalledWith(OWNER);
+    expect(button).toHaveTextContent(LABELS.copied);
+    expect(button).toHaveAttribute("data-copied", "true");
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(live).toHaveTextContent(LABELS.copied);
+    expect(screen.queryByTestId("u-copy-failed")).toBeNull();
+  });
+
+  it("goes back to the copy icon after two seconds", async () => {
     vi.useFakeTimers();
     try {
       stubClipboard(vi.fn().mockResolvedValue(undefined));
@@ -101,15 +135,17 @@ describe("ServerUrl copy button", () => {
       await act(async () => {
         fireEvent.click(button);
       });
-      expect(button).toHaveTextContent(he.admin.producers.claim.copied);
+      expect(button).toHaveAccessibleName(LABELS.copied);
       await act(async () => {
         vi.advanceTimersByTime(COPIED_MS - 1);
       });
-      expect(button).toHaveTextContent(he.admin.producers.claim.copied);
+      expect(button).toHaveAccessibleName(LABELS.copied);
       await act(async () => {
         vi.advanceTimersByTime(1);
       });
-      expect(button).toHaveTextContent(he.admin.producers.claim.copy);
+      expect(button).toHaveAccessibleName(LABELS.copy);
+      expect(button.textContent).toBe("");
+      expect(button).not.toHaveAttribute("data-copied");
     } finally {
       vi.useRealTimers();
     }
@@ -121,8 +157,8 @@ describe("ServerUrl copy button", () => {
     document.execCommand = vi.fn().mockReturnValue(false);
     renderBox(OWNER);
     fireEvent.click(screen.getByTestId("u-copy"));
-    expect(await screen.findByTestId("u-copy-failed")).toHaveTextContent(he.admin.producers.claim.copy_failed);
-    expect(screen.getByTestId("u-copy")).toHaveTextContent(he.admin.producers.claim.copy);
+    expect(await screen.findByTestId("u-copy-failed")).toHaveTextContent(LABELS.copyFailed);
+    expect(screen.getByTestId("u-copy")).toHaveAccessibleName(LABELS.copy);
     // A later copy that works clears the failure line.
     stubClipboard(vi.fn().mockResolvedValue(undefined));
     fireEvent.click(screen.getByTestId("u-copy"));

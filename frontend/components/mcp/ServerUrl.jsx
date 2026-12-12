@@ -4,15 +4,17 @@
  * Purpose:  An MCP server's address on the /mcp docs page, in a box that
  *           selects whole on tap, and that wraps on a phone only before a
  *           "/" of the path, never inside a word.
- *           Under it, «העתקה» (ui/CopyButton), at the start of the line in
- *           the page's direction.
+ *           In the box's corner, the code-block copy icon (ui/CopyButton
+ *           `icon`): ✓ «הועתק» for two seconds after a tap.
  * Does NOT: hold the addresses (app/[locale]/mcp/page.js builds them) or the
  *           button's words (the page passes them).
  * Related:  app/[locale]/mcp/page.js (the one caller), components/ui/CopyButton.jsx;
  *           __tests__/McpServerUrl.test.jsx.
  * History:  MEH-2109 (11/12/2026: `break-all` split «owner» into «owne» / «r»
  *           at 390 px; the break opportunities are now explicit <wbr>. Same
- *           day, Sapir: a copy button, since the address is only ever pasted).
+ *           day, Sapir: a copy button, since the address is only ever pasted) ·
+ *           MEH-3200 (Sapir 12/12: «the industry-standard copy button» — the
+ *           text button under the box became the icon in its corner).
  */
 import { Fragment } from "react";
 import CopyButton from "@/components/ui/CopyButton";
@@ -40,11 +42,12 @@ export function urlParts(url) {
 export default function ServerUrl({ url, testId, copyLabels, className = "" }) {
   const parts = urlParts(url);
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
+    <div className={`relative ${className}`}>
       <p
         id={testId}
         dir="ltr"
-        className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-words select-all"
+        // pe-12: room for the copy icon, so the address never runs under it.
+        className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md ps-4 pe-12 py-3 break-words select-all"
         data-testid={testId}
       >
         {parts.map((part, i) => (
@@ -57,7 +60,18 @@ export default function ServerUrl({ url, testId, copyLabels, className = "" }) {
           </Fragment>
         ))}
       </p>
-      <CopyButton value={url} testId={testId} labels={copyLabels} describedBy={testId} className="self-start" />
+      {/* The icon sits where the LTR address ends: its right corner. On this
+          RTL page that is the inline-START (`start-1`), the side the box's
+          LTR `pe-12` keeps free. Its own background hides the end of the
+          address under «הועתק» for the two seconds it shows. */}
+      <CopyButton
+        value={url}
+        testId={testId}
+        labels={copyLabels}
+        describedBy={testId}
+        icon
+        className="absolute top-1 start-1 bg-background-alt"
+      />
     </div>
   );
 }
