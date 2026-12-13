@@ -12,7 +12,9 @@ import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/h
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
-export const GREETING_KEYS = ["morning", "afternoon", "evening", "shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];
+// Sapir 13/12: holidays only; the morning/afternoon/evening line was dropped
+// with the other duplicates above the businesses.
+export const GREETING_KEYS = ["shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];
 
 // MEH-4519: the URLs live in lib/home-hero-image.js (the server page preloads them).
 export { HERO_IMAGE, HERO_IMAGE_SET_PHONE };

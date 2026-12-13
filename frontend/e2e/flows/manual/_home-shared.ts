@@ -164,7 +164,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
- *           `geo-empty-notice` · `producers-counter` · `day-empty-suggestion` ·
+ *           `geo-empty-notice` · `day-empty-suggestion` ·
  *           `region-fallback` · `fallback-day-caption` · `empty-generic` ·
  *           `producer-card` · `location-line` · `chip-<key>` ·
  *           `chip-subtext-<key>` · `friday-delivery-strip` · `cookie-banner` ·
@@ -822,7 +822,6 @@ export async function settledBackgroundColor(l: Locator): Promise<string> {
 export const promotedChip = (page: Page, key: string) => scope(page).getByTestId(`home-promoted-chip-${key}`);
 export const filtersButton = (page: Page) => scope(page).getByTestId("home-filters-button");
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
-export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
 // MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's
 // search sheet, portalled to <body> — open it first with openSearch().
 export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
