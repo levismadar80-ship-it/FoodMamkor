@@ -112,7 +112,7 @@ export const BUSINESS_FEATURES = [
   // by Sapir 19/11. Live: she approved turning PRODUCT_ORDERS_ENABLED on in
   // production (19/11 11:37Z); the flag is set right after the release that
   // carries this entry. Each business still opts in from its dashboard.
-  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx"], guide: ORDERS_GUIDE_PATH },
+  { id: "product_orders", group: "contact", status: "live", tip: true, codeRef: ["frontend/components/public/OrderSheet.jsx", "frontend/components/dashboard/orders/OrderSettingsCard.jsx", "frontend/components/dashboard/orders/OrderCustomersCard.jsx", "backend/app/routers/product_order_buyer.py", "frontend/components/dashboard/staff/StaffCard.jsx", "frontend/components/dashboard/orders/LeadDaysField.jsx", "frontend/components/dashboard/orders/OrderDaySheet.jsx", "frontend/components/dashboard/orders/OrderWindowsCard.jsx", "frontend/components/dashboard/orders/OrderDestinationsCard.jsx"], guide: ORDERS_GUIDE_PATH },
   { id: "wa_group", group: "contact", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ContactCard.jsx"] },
   { id: "nav_buttons", group: "contact", status: "live", tile: { icon: "NavigationArrow" }, codeRef: ["frontend/components/NavAppGlyphs.jsx"] },
   { id: "save_share", group: "contact", status: "live", codeRef: ["frontend/components/ShareButton.jsx", "frontend/app/[locale]/favorites/FavoritesClient.jsx"] },
@@ -120,6 +120,9 @@ export const BUSINESS_FEATURES = [
   // ── return ──────────────────────────────────────────────────────────────
   // MEH-3785: the offer has its own page under «כלים» (it was a card in עריכה › מוצרים ומחירים).
   { id: "offer", group: "return", status: "live", tip: true, codeRef: ["frontend/components/OfferBadge.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx", "frontend/app/[locale]/producer/dashboard/offer/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
+  // MEH-4569: short updates a business writes on its page; the people who
+  // saved it hear through the bell. Same page as the offer («עדכונים והטבות»).
+  { id: "posts", group: "return", status: "live", tip: true, codeRef: ["frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx", "backend/app/routers/producer_posts.py"], dashboard: { home: "tools", href: "/producer/dashboard/offer" } },
   { id: "group_buys", group: "return", status: "live", highlight: true, tip: true, tile: { icon: "UsersThree" }, codeRef: ["frontend/app/[locale]/group-buys/GroupBuysClient.jsx", "frontend/app/[locale]/producer/dashboard/group-buys"], dashboard: { home: "tools", href: "/producer/dashboard/group-buys" }, guide: GROUP_BUYS_GUIDE_PATH },
   { id: "events", group: "return", status: "live", highlight: true, tile: { icon: "CalendarBlank" }, codeRef: ["frontend/app/[locale]/events/EventsClient.jsx", "frontend/app/[locale]/producer/dashboard/events"], dashboard: { home: "tools", href: "/producer/dashboard/events" } },
   // MEH-2885: experiences (hosted visits) — he copy approved word for word by Sapir 10/11.

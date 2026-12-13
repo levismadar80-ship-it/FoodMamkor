@@ -33,11 +33,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 
 // ---- child components: mocked to null so the band is what is under test ----
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/components/LocationModal", () => ({ default: () => null }));
-vi.mock("@/components/LocationBanner", () => ({ default: () => null }));
 vi.mock("@/app/[locale]/home/HomeHolidayShelf", () => ({ default: () => null }));
 vi.mock("@/components/FridayDeliveryStrip", () => ({ default: () => null }));
 vi.mock("@/components/BackToTop", () => ({ default: () => null }));
@@ -58,7 +58,10 @@ vi.mock("@/app/[locale]/home/HomeStaticBlocks", () => ({
 vi.mock("@/lib/use-favorite-producers", () => ({ useFavoriteProducers: () => ({ items: [], reserve: false }) }));
 vi.mock("@/app/[locale]/home/HomeCategoryGrid", () => ({ HomeCategoryGrid: () => null }));
 vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
-  HomeProducersGrid: () => <div data-testid="grid-stub" />,
+  // MEH-3080 (first screen): the band now renders inside the grid, after the
+  // first row of cards, through the grid's `afterFirstRow` slot. The stub
+  // renders that slot so the band under test is the real one HomeClient builds.
+  HomeProducersGrid: ({ afterFirstRow = null }) => <div data-testid="grid-stub">{afterFirstRow}</div>,
 }));
 // MEH-1287 chunk B added a child to HomeClient. It is stubbed for the same
 // reason as every sibling above and NOT because it is inconvenient: this suite
@@ -342,8 +345,12 @@ describe("MEH-1692 — positive guards (surfaces that must NOT change)", () => {
     unmount();
   });
 
-  it("the hero subtitle value itself is untouched in he.json", () => {
-    expect(he.home.hero.subtitle).toBe("ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.");
+  // MEH-3080 (first screen) reworded the subtitle on purpose: the old one
+  // claimed «בתי עסק שכבר בדקנו בשבילכם», the overclaim MEH-1692 flagged. The
+  // guard now pins that the claim does not come back, not the exact words.
+  it("the hero subtitle does not bring back the «כבר בדקנו» claim", () => {
+    expect(he.home.hero.subtitle).not.toContain("בדקנו");
+    expect(he.home.hero.subtitle).not.toContain(OLD_LEAD);
   });
 
   it("nav.trust_strip is gone from he.json (MEH-4321: the claim is no longer true)", () => {

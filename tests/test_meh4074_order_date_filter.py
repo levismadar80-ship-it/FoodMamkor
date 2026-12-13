@@ -27,7 +27,7 @@ from app.models.product_orders import (
     ProductOrder,
 )
 from app.services import order_date_filter
-from tests.conftest import make_producer
+from tests.conftest import add_main_address, make_producer
 
 # Tuesday 1/12/2026, 10:00 in Israel (UTC+2). Wednesday 2/12 is weekday 3,
 # Friday 4/12 is weekday 5, Saturday 5/12 is weekday 6.
@@ -66,6 +66,7 @@ def _business(db, weekday=WED, fulfilment="pickup", **order_settings):
         )
     )
     db.add(Product(producer_id=producer.id, name="חלה", price_min=20))
+    add_main_address(db, producer, commit=False)  # MEH-4561: where to pick up
     db.commit()
     return producer
 

@@ -12,7 +12,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-105 send sites · 102 on a single channel.
+107 send sites · 104 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -94,6 +94,8 @@
 | `services/image_mirror.py` | `check_bucket_size` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
+| `services/order_destination_verify.py` | `match_inbound` | וואטסאפ | בית עסק / מנהלת |
+| `services/order_destination_verify.py` | `start` | מייל | בית עסק / מנהלת |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |
 | `services/page_freshness.py` | `send_freshness_emails` | מייל | בעלת העסק |
 | `services/page_freshness_digest.py` | `send_stale_digest` | מייל | בלי שורת עסק |

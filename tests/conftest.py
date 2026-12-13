@@ -443,6 +443,28 @@ def make_producer(
     return producer
 
 
+def add_main_address(db, producer: Producer, *, commit: bool = True):
+    """MEH-4561: the primary location a pickup slot with no point is picked up
+    at, as registration writes it (producer_queries.create_primary_branch_location).
+    make_producer leaves it out on purpose (map and location counts); a test
+    whose business takes pickup orders without a pickup point adds it here."""
+    from app.models.catalog import ProducerLocation
+
+    loc = ProducerLocation(
+        producer_id=producer.id,
+        kind="branch",
+        is_primary=True,
+        city=producer.city,
+        lat=producer.lat,
+        lng=producer.lng,
+        location_precision="approximate",
+    )
+    db.add(loc)
+    if commit:
+        db.commit()
+    return loc
+
+
 def make_category(
     db,
     name: str = "ירקות אורגניים",

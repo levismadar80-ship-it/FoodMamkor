@@ -78,6 +78,8 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-2828: the new_group_buy toggle row's icon.
   ShoppingCart: (props) => <span data-testid="phosphor-icon" {...props} />,
   ChatCircle: (props) => <span data-testid="phosphor-icon" {...props} />,
+  // MEH-4569: business update subscription row.
+  Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
 describe("FavoriteButton", () => {

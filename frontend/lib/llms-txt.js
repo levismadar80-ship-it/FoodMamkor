@@ -11,7 +11,9 @@
  *           listing endpoint only returns approved, non-test businesses.
  * Related:  app/llms.txt/route.js, lib/all-producers.js, lib/constants.js
  *           (SITE_DESCRIPTION, the summary line, ADR-043).
- * History:  MEH-3953 (was a static public/llms.txt with no businesses).
+ * History:  MEH-3953 (was a static public/llms.txt with no businesses) ·
+ *           MEH-3080 (11/12: a «דף הבית» section, since /index.md, the home
+ *           page's Markdown twin, is this text).
  */
 import { SITE_DESCRIPTION } from "@/lib/constants";
 import { SITE_URL } from "@/lib/env";
@@ -38,7 +40,9 @@ export function buildLlmsTxt(producers) {
   const typesEn = topCategoryList(producers || [], "en").toLowerCase() || COPY.typesFallbackEn;
   const whenToUse = COPY.whenToUse.replace("{types}", typesHe);
   const agentInstructions = COPY.agentInstructions.replace("{types}", typesEn);
-  const parts = [COPY.title, "", SITE_DESCRIPTION, `\n${COPY.pages}`, `\n${whenToUse}`, `\n${agentInstructions}`];
+  // MEH-3080 (11/12): /index.md is this text, the home page's Markdown twin,
+  // so it says what the home page holds (COPY.home), after the page list.
+  const parts = [COPY.title, "", SITE_DESCRIPTION, `\n${COPY.pages}`, `\n${COPY.home}`, `\n${whenToUse}`, `\n${agentInstructions}`];
   const rows = (producers || [])
     .filter((p) => p && p.name && (p.slug || p.id))
     .map((p) => {

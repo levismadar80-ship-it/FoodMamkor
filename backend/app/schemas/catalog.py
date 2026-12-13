@@ -32,6 +32,7 @@ from app.limits import (  # MEH-3484
 )
 from app.models.product_orders import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
 from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
@@ -1199,6 +1200,14 @@ class ProductOut(BaseModel):
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
     variants: list[ProductVariantOut] = []
+    # MEH-4572: add-on and removal groups, in the owner's order. Empty = none.
+    option_groups: list[ProductOptionGroupOut] = []
+
+    @field_validator("option_groups", mode="before")
+    @classmethod
+    def _no_groups_is_empty(cls, value: Any) -> Any:
+        return value or []
+
     # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
     # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
@@ -1237,6 +1246,9 @@ class ProductGroupOut(BaseModel):
 
     id: str
     name: str
+    # MEH-4572 chunk D: {"start": "07:00", "end": "12:00"} on the Israel
+    # clock; None = served whenever the business takes orders.
+    hours: dict[str, str] | None = None
 
 
 # ---------------------------------------------------------------------------

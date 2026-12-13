@@ -10,6 +10,7 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
+import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
@@ -22,7 +23,8 @@ import Pressable from "@/components/ui/Pressable";
  *           catalogue the owner will receive with the claim link: list, add
  *           (name, description, price) and delete (MEH-2321 chunk D).
  *           MEH-4286: also on a LIVE page with no owner yet (`live`), and a
- *           rename per row (AdminProductRenameButton).
+ *           rename per row (AdminProductRenameButton). MEH-4554: sizes per
+ *           row (AdminProductSizesButton).
  * Touches:  POST /admin/producers/{id}/products ·
  *           PATCH + DELETE /admin/producers/{id}/products/{product_id}
  *           (producer_claim.py). All answer 409 once the page is claimed;
@@ -37,7 +39,7 @@ import Pressable from "@/components/ui/Pressable";
  *           app/[locale]/admin/producers/[id]/edit/page.js (gates: a draft, or
  *           a live page with has_owner === false).
  * History:  MEH-2326; MEH-3456 (photo per product); MEH-3973 (price optional);
- *           MEH-4286 (live ownerless page, rename).
+ *           MEH-4286 (live ownerless page, rename); MEH-4554 (sizes).
  */
 const EMPTY_FORM = { name: "", description: "", price_min: "", price_max: "" };
 
@@ -78,6 +80,8 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   const [deletingId, setDeletingId] = useState(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  /** @param {string} id @param {object} change */
+  const patchRow = (id, change) => setProducts((list) => list.map((x) => (x.id === id ? { ...x, ...change } : x)));
 
   const add = async (e) => {
     e.preventDefault();
@@ -157,17 +161,13 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 productId={p.id}
                 name={p.name}
                 imageUrl={p.image_url ?? null}
-                onUploaded={(url) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, image_url: url } : x)))
-                }
+                onUploaded={(url) => patchRow(p.id, { image_url: url })}
               />
               <AdminProductRenameButton
                 producerId={producerId}
                 productId={p.id}
                 name={p.name}
-                onRenamed={(name) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, name } : x)))
-                }
+                onRenamed={(name) => patchRow(p.id, { name })}
               />
               <AdminProductSourcePicker
                 producerId={producerId}
@@ -206,6 +206,9 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   {tConfirm("confirm")}
                 </Pressable>
               )}
+              {/* Last in the row, so its editor opens under every button
+                  without reordering with CSS (VisualOrderGuard, MEH-2747). */}
+              <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
             </li>
           ))}
         </ul>

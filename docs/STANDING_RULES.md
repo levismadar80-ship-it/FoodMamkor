@@ -114,7 +114,15 @@ of project memory (03/12/2026) and read by any session on any account.
   `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
   **Sapir does not have to remember this:** a session that starts and finds
   no `/etc/claude-code/managed-settings.json` proposes the line itself with
-  `update_environment` (she only taps approve), and says so in one line. The
+  `update_environment` (she only taps approve), and says so in one line.
+  **The script alone is not enough (11/12):** on 11/12 two fresh threads had
+  the file and no hooks, so before a guarded step a thread runs the probe in
+  `.claude/rules/security.md` «Probe at the start of a thread» (that section
+  defines a guarded step), and if the hooks are off it takes no guarded step
+  there. The documented fixes (server-managed settings, or a thread on
+  Sapir's PC) are listed in «Why it breaks, and what is supported». Sapir
+  chose 11/12 (personal account): a guarded step runs in a thread on her PC
+  (security.md «Guarded steps run on Sapir's PC»). The
   audit log and the weekly report are per account (each project's own
   files).
 
