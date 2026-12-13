@@ -379,6 +379,10 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_rescue_bags` | `business:read` | her bags for today and tomorrow at every pickup point (published, left, leftover), each with `bag_id`; no buyer is named |
 | `create_rescue_bag` | `business:write` | publish a surprise bag or one item for today or tomorrow at one pickup point, prices in shekels, through `create_offer_for` (the pilot and paid-tool gates, the AI check of an item's text, the new-bag alert). A photo stays in the dashboard |
 | `cancel_rescue_bag` | `business:write` | cancel a bag offer and its open reservations (buyers emailed, refund mail for paid ones) through `cancel_offer_for`. The token binds the status and how many were reserved |
+| `list_my_recipes` | `business:read` | her recipes with text, times, servings, linked products, check status, whether shown and the page link, each with `recipe_id` |
+| `create_recipe` | `business:write` | add a recipe (no photo) through `create_recipe_for`: the cap, her own published products only, the AI check (on the page at once if it passes, else the admin queue) |
+| `update_recipe` | `business:write` | change named fields through `update_recipe_for`; a changed text is checked again. The token binds the recipe as she saw it |
+| `delete_recipe` | `business:write` | delete a recipe for good through `delete_recipe_for` (IndexNow told) |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |

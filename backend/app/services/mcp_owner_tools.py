@@ -40,6 +40,7 @@ from app.services.mcp_owner_events import EVENT_HANDLERS, EVENT_TOOLS
 from app.services.mcp_owner_hours import HOURS_HANDLERS, HOURS_TOOLS
 from app.services.mcp_owner_group_buys import GROUP_BUY_HANDLERS, GROUP_BUY_TOOLS
 from app.services.mcp_owner_rescue import RESCUE_HANDLERS, RESCUE_TOOLS
+from app.services.mcp_owner_recipes import RECIPE_HANDLERS, RECIPE_TOOLS
 from app.services.mcp_owner_workshops import WORKSHOP_HANDLERS, WORKSHOP_TOOLS
 from app.services.mcp_owner_profile import PROFILE_HANDLERS, PROFILE_TOOLS
 from app.services.mcp_protocol import McpServer
@@ -124,6 +125,7 @@ TOOLS = [
     *WORKSHOP_TOOLS,
     *GROUP_BUY_TOOLS,
     *RESCUE_TOOLS,
+    *RECIPE_TOOLS,
     *ORDER_SETTINGS_TOOLS,
     *ORDER_TOOLS,
 ]
@@ -140,6 +142,7 @@ OWNER_SERVER = McpServer(
         **WORKSHOP_HANDLERS,
         **GROUP_BUY_HANDLERS,
         **RESCUE_HANDLERS,
+        **RECIPE_HANDLERS,
         **ORDER_SETTINGS_HANDLERS,
         **ORDER_HANDLERS,
     },
