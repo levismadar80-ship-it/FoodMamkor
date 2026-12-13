@@ -231,7 +231,8 @@ def _llm_fallback(
     ids = llm_query_fallback.rewrite_ids(db, filters.search_q or "")
     if not ids:
         return None
-    order = {pid: i for i, pid in enumerate(ids)}
+    # Keyed by the row's id, which mypy sees as a Column, not a UUID.
+    order: dict[Any, int] = {pid: i for i, pid in enumerate(ids)}
     kwargs = filters.as_kwargs()
     # REUSES: _semantic_fallback above — the ids go back through the same query.
     kwargs.update(search_q=None, ids=ids, limit=len(ids), offset=0)
