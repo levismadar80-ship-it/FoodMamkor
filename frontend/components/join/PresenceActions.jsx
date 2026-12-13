@@ -4,13 +4,14 @@
 /**
  * Module:   PresenceActions
  * Purpose:  The two ways out of the presence check result besides signup
- *           (MEH-4407 v2, Sapir 13/12): «נבנה לכם את העמוד» — a WhatsApp
- *           message to Mehamakor with the score and the missing items
- *           already written — and sharing the result as a link whose
- *           preview image shows the score (/join/check/s/<score>).
+ *           (MEH-4407 v2, Sapir 13/12): the /join draft card «אין זמן למלא
+ *           טפסים? נכין לכם טיוטה», the same copy and the same request form
+ *           (/recommend?mine=1, Sapir 13/12: one place, not a WhatsApp link
+ *           of its own) — and sharing the result as a link whose preview
+ *           image shows the score (/join/check/s/<score>).
  * Touches:  PostHog only (`presence_check_help`, score and band).
- * Does NOT: send anything itself (WhatsApp opens with the text; the owner
- *           presses send), store the answers, or score (lib/presence-check.js).
+ * Does NOT: send anything itself, store the answers, or score
+ *           (lib/presence-check.js).
  * Related:  components/join/PresenceResult.jsx (renders this) ·
  *           app/[locale]/join/check/s/[score]/page.js (the shared link) ·
  *           app/og/presence/[file]/route.js (its preview image).
@@ -18,17 +19,15 @@
  */
 
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowCounterClockwise, ChatCircleDots, WhatsappLogo } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, PencilSimple, WhatsappLogo } from "@phosphor-icons/react";
 import Button, { buttonLook } from "@/components/ui/Button";
-import ExternalLink from "@/components/ui/ExternalLink";
 import Heading from "@/components/ui/Heading";
-import { env } from "@/lib/env";
 import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
-import { getPathname } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 
-// REUSES: components/SupportContactSheet.jsx:49 — the support line and its fallback.
-const SUPPORT_PHONE = env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000";
+// REUSES: app/[locale]/join/page.js:211 — the draft card's request form.
+const DRAFT_REQUEST = { pathname: "/recommend", query: { mine: "1" } };
 
 /**
  * The path of the shared result for a score: its preview image carries the
@@ -40,16 +39,13 @@ function sharePath(locale, score) {
 }
 
 /**
- * @param {{ score: number, band: string, gaps: { question: string }[], onRestart: () => void }} props
+ * @param {{ score: number, band: string, onRestart: () => void }} props
  */
-export default function PresenceActions({ score, band, gaps, onRestart }) {
+export default function PresenceActions({ score, band, onRestart }) {
   const t = useTranslations("presence_check.result");
   const tc = useTranslations("presence_check");
+  const tj = useTranslations("join.draft");
   const locale = useLocale();
-  const missing = gaps.length
-    ? t("help.missing", { items: gaps.map((g) => t(`short.${g.question}`)).join(", ") })
-    : "";
-  const helpText = [t("help.text", { score }), missing, t("help.ask")].filter(Boolean).join(" ");
 
   // REUSES: components/ShareMessageActions.jsx:38 — wa.me in a new window, no prefilled number.
   const share = () => {
@@ -59,20 +55,19 @@ export default function PresenceActions({ score, band, gaps, onRestart }) {
 
   return (
     <>
+      {/* The /join draft card, word for word: one way to ask for a page, one form. */}
       <section className="mt-8 rounded-lg border border-border bg-surface-card px-5 py-6 text-center" data-testid="presence-help">
-        <ChatCircleDots size={32} className="mx-auto mb-2 text-primary" aria-hidden="true" />
-        <Heading level={2} className="mb-2">{t("help.heading")}</Heading>
-        <p className="mx-auto mb-5 max-w-md leading-relaxed text-fg-muted">{t("help.body")}</p>
-        <ExternalLink
-          href={getWhatsAppHref(SUPPORT_PHONE, helpText)}
-          newTab
+        <PencilSimple size={32} className="mx-auto mb-2 text-primary" aria-hidden="true" />
+        <Heading level={2} className="mb-2">{tj("title")}</Heading>
+        <p className="mx-auto mb-5 max-w-md leading-relaxed text-fg-muted">{tj("body")}</p>
+        <Link
+          href={DRAFT_REQUEST}
           className={`${buttonLook("outlined", "lg")} w-full sm:w-auto`}
           onClick={() => trackEvent("presence_check_help", { score, band })}
-          data-testid="presence-help-whatsapp"
+          data-testid="presence-help-request"
         >
-          <WhatsappLogo size={20} aria-hidden="true" />
-          {t("help.button")}
-        </ExternalLink>
+          {tj("cta_own")}
+        </Link>
       </section>
 
       <div className="mt-8 flex flex-col items-center gap-2">

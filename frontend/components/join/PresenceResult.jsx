@@ -177,7 +177,7 @@ export default function PresenceResult({ answers, onRestart }) {
         </p>
       </section>
 
-      <PresenceActions score={r.score} band={r.band} gaps={r.gaps} onRestart={onRestart} />
+      <PresenceActions score={r.score} band={r.band} onRestart={onRestart} />
     </div>
   );
 }

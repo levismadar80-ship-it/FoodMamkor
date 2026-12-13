@@ -11544,25 +11544,6 @@
       "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
       "cta": "Open a free page",
       "cta_orders": "How orders work",
-      "help": {
-        "heading": "No time? We'll build your page",
-        "body": "Send us a message and we'll prepare a draft of your page for you to approve. The draft and the page are free.",
-        "button": "Message us on WhatsApp",
-        "text": "Hi, I took the Mehamakor presence check and scored {score} out of 100.",
-        "missing": "I'm missing: {items}.",
-        "ask": "I'd like you to build me a page."
-      },
-      "short": {
-        "maps": "Showing on Google Maps",
-        "website": "a page of my own",
-        "details": "the same details everywhere",
-        "ai": "showing up in AI answers",
-        "products": "products and prices online",
-        "ordering": "ordering in advance",
-        "hours": "hours and delivery in one place",
-        "reviews": "enough reviews",
-        "replies": "replies to reviews"
-      },
       "share": "Send the result to myself on WhatsApp",
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "og": {

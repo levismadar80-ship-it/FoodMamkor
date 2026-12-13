@@ -13,7 +13,7 @@ import { hydrated } from "./_hydrated";
  *           does) or call any API: the quiz runs in the browser.
  * Related:  components/join/PresenceCheck.jsx · components/join/PresenceResult.jsx.
  * History:  MEH-4407 (creation); v2 13/12: ten questions, a verdict line per
- *           part, the «we'll build your page» WhatsApp link, the share page
+ *           part, the /join draft card's request link, the share page
  *           and its preview image.
  */
 
@@ -52,13 +52,8 @@ test.describe("presence check (/join/check)", () => {
     for (const part of PARTS) {
       await expect(page.getByTestId(`presence-verdict-${part}`)).not.toBeEmpty();
     }
-    // The help link writes the score and every missing item into the message.
-    const help = page.getByTestId("presence-help-whatsapp");
-    await expect(help).toHaveAttribute("target", "_blank");
-    const text = decodeURIComponent(new URL((await help.getAttribute("href")) ?? "").searchParams.get("text") ?? "");
-    expect(text).toContain("0 מתוך 100");
-    expect(text).toContain("הופעה במפות גוגל");
-    expect(text).toContain("תשובות לביקורות");
+    // «no time?» goes to the same request form as the /join draft card.
+    await expect(page.getByTestId("presence-help-request")).toHaveAttribute("href", /\/recommend\?mine=1$/);
     await expect(page.getByTestId("presence-strengths")).toHaveCount(0);
     await expect(page.getByTestId("presence-cta")).toHaveAttribute("href", /\/register\/producer$/);
     await expect(page.getByTestId("presence-cta-top")).toHaveAttribute("href", /\/register\/producer$/);
@@ -80,11 +75,7 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-gap")).toHaveCount(0);
     await expectSeen(page.getByTestId("presence-no-gaps"), "no-gaps line");
     await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL);
-    // Nothing is missing: the help message names no missing items.
-    const href = (await page.getByTestId("presence-help-whatsapp").getAttribute("href")) ?? "";
-    const text = decodeURIComponent(new URL(href).searchParams.get("text") ?? "");
-    expect(text).toContain("100 מתוך 100");
-    expect(text).not.toContain("חסר לי");
+
     // Share sends the score link, without the /he prefix (the final URL, no redirect).
     await page.evaluate(() => {
       (window as unknown as { __opened: string[] }).__opened = [];
