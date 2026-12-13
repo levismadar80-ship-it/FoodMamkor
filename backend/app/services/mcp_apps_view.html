@@ -59,13 +59,26 @@ html.fs body{padding:0;overflow:hidden}
 .fs-wrap{display:flex;flex-direction:column;height:100%}
 .fs-map{flex:1 1 auto;min-height:200px;background:var(--cream)}
 .fs-list{order:2;flex:0 0 auto;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:10px calc(10px + var(--safe-bottom,0px));padding-inline:calc(10px + var(--safe-start,0px)) calc(10px + var(--safe-end,0px))}
-.fs-list .card{cursor:pointer}
-.fs-list .card .media{aspect-ratio:16/9}
+/* Compact cards next to the map: photo on the start side, text beside it,
+   so the map keeps most of the frame (Airbnb / Google Maps list rows). */
+.fs-list .card{cursor:pointer;flex:0 0 272px;flex-direction:row;position:relative}
+.fs-list .card .media{aspect-ratio:auto;width:88px;flex:none;font-size:28px}
+.fs-list .card .body{padding:8px 10px;flex:1 1 auto}
+.fs-list .card .desc{-webkit-line-clamp:1}
+.fs-list .card .chips{display:none}
 .card.sel{outline:2px solid var(--green-ink,var(--green));outline-offset:-2px}
+/* The number on a card equals the number on its pin. */
+.pinno,.pin{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--green-ink,#2e6853);color:#fff;font:600 13px/1 var(--font,system-ui);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);box-sizing:border-box}
+.pinno{position:absolute;top:6px;inset-inline-start:6px;width:24px;height:24px;z-index:1}
+.fs-list .card.nomedia .body{padding-inline-start:38px}
+.leaflet-marker-icon.pin{display:flex;width:26px;height:26px;cursor:pointer}
+/* No transform here: Leaflet places a marker with its own transform. */
+.leaflet-marker-icon.pin.on{background:#1d4637;box-shadow:0 0 0 4px rgba(46,104,83,.45),0 1px 3px rgba(0,0,0,.35)}
 @media (min-width:720px){
   .fs-wrap{flex-direction:row}
   .fs-list{order:0;flex:0 0 340px;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding-block:calc(12px + var(--safe-top,0px)) calc(12px + var(--safe-bottom,0px));padding-inline:calc(12px + var(--safe-start,0px)) 12px}
   .fs-list .card{flex:none}
+  .fs-list .card .desc{-webkit-line-clamp:2}
 }
 </style>
 </head>
@@ -355,18 +368,23 @@ html.fs body{padding:0;overflow:hidden}
   var ALL = {events:L.all_events, experiences:L.all_experiences, "group-buys":L.all_group_buys, rescue:L.all_rescue};
   function renderActivities(kind, results){
     var list = clear();
-    results.slice(0, 8).forEach(function(r){
-      var card = el("div", results.length === 1 ? "card one act" : "card act");
+    results.slice(0, 8).forEach(function(r){ list.appendChild(actCard(kind, r, results.length === 1)); });
+  }
+  function actName(r){
+    var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
+    // A rescue bag has no title of its own; the business names it.
+    return r.title || who;
+  }
+  function actCard(kind, r, one){
+      var card = el("div", one ? "card one act" : "card act");
       var body = el("div", "body");
       var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
-      // A rescue bag has no title of its own; the business names it.
-      title(body, r.title || who, r.url);
+      title(body, actName(r), r.url);
       if (r.title && who) body.appendChild(el("p", "meta", fill(L.by, {name:who})));
       var cost = ACTIVITY[kind](r, body);
       if (cost) body.appendChild(costLine(cost));
       card.appendChild(body);
-      list.appendChild(card);
-    });
+      return card;
   }
   // get_order_menu: what can be ordered now, the next slot, the button.
   function renderMenu(m){
@@ -410,11 +428,17 @@ html.fs body{padding:0;overflow:hidden}
   function hasPin(b){
     return !!b && typeof b.lat === "number" && typeof b.lng === "number" && isFinite(b.lat) && isFinite(b.lng);
   }
-  // Only search_businesses answers get the map: its results carry lat/lng.
-  function mapResults(){
+  // Answers whose results carry lat/lng: businesses, events, rescue bags.
+  var MAPPED = {"":1, events:1, rescue:1};
+  function mapKind(){
     var d = state.data;
-    if (!d || typeof d !== "object" || !Array.isArray(d.results) || kindOf(d.more_results_url)) return [];
-    return d.results.some(hasPin) ? d.results : [];
+    return d && typeof d === "object" && Array.isArray(d.results) ? kindOf(d.more_results_url) : null;
+  }
+  function mapResults(){
+    var kind = mapKind();
+    if (kind === null || !MAPPED[kind]) return [];
+    var rs = state.data.results;
+    return rs.some(hasPin) ? rs : [];
   }
   // Ask the host for a display mode; its answer is the mode it gave, so a
   // host that sends no host-context-changed still moves the view.
@@ -484,8 +508,19 @@ html.fs body{padding:0;overflow:hidden}
     full = {wrap:wrap, map:null, ro:null, pins:[], cards:[]};
     var mine = full;
     var rs = mapResults();
+    var kind = mapKind();
+    // Number the results that have a pin, 1..n, so a card and its pin match.
+    var nos = [], n = 0;
+    rs.forEach(function(b){ nos.push(hasPin(b) ? ++n : 0); });
     rs.forEach(function(b, i){
-      var c = bizCard(b, false);
+      var c = kind ? actCard(kind, b, false) : bizCard(b, false);
+      if (nos[i]){
+        var no = el("span", "pinno", String(nos[i]));
+        no.setAttribute("aria-hidden", "true");
+        c.appendChild(no);
+        // A card with no photo (events) keeps the number off its title.
+        if (!c.querySelector(".media")) c.classList.add("nomedia");
+      }
       c.tabIndex = 0;
       c.addEventListener("click", function(e){ if (!e.target.closest("a")) select(i, "card"); });
       c.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target === c) select(i, "card"); });
@@ -511,10 +546,11 @@ html.fs body{padding:0;overflow:hidden}
       var pts = [];
       rs.forEach(function(b, i){
         if (!hasPin(b)){ full.pins.push(null); return; }
-        var m = Lf.circleMarker([b.lat, b.lng], pinStyle(false)).addTo(map);
+        // Digits only, so the divIcon html carries no text from the result.
+        var m = Lf.marker([b.lat, b.lng], {icon: Lf.divIcon({className:"pin", html:String(nos[i]), iconSize:[26, 26]})}).addTo(map);
         // A node, never a string: Leaflet would parse a string as HTML.
-        var tip = el("span", "", b.name || ""); tip.dir = "auto";
-        m.bindTooltip(tip);
+        var tip = el("span", "", (kind ? actName(b) : b.name) || ""); tip.dir = "auto";
+        m.bindTooltip(tip, {direction:"top", offset:[0, -14]});
         m.on("click", function(){ select(i, "pin"); });
         full.pins.push(m);
         pts.push([b.lat, b.lng]);
@@ -525,13 +561,15 @@ html.fs body{padding:0;overflow:hidden}
       full.ro.observe(mapEl);
     });
   }
-  function pinStyle(on){
-    return {radius: on ? 11 : 8, color:"#fff", weight:2, fillColor:"#2e6853", fillOpacity: on ? 1 : 0.85};
-  }
   function select(i, from){
     if (!full) return;
     full.cards.forEach(function(c, j){ c.classList.toggle("sel", j === i); });
-    full.pins.forEach(function(m, j){ if (m){ m.setStyle(pinStyle(j === i)); if (j === i) m.bringToFront(); } });
+    full.pins.forEach(function(m, j){
+      if (!m) return;
+      var on = j === i, node = m.getElement();
+      if (node) node.classList.toggle("on", on);
+      m.setZIndexOffset(on ? 1000 : 0);
+    });
     var m = full.pins[i];
     if (from === "pin"){
       full.cards[i].scrollIntoView({block:"nearest", inline:"nearest", behavior: reduced ? "auto" : "smooth"});
