@@ -29,6 +29,7 @@ from collections.abc import Iterator, Sequence
 from html import escape as html_escape
 
 from app.services.email_branding import email_logo_html, email_signoff_html
+from app.market import MARKET
 
 # The site palette (frontend/tailwind.tokens.json), same values the
 # hand-built templates use since the 17/11 frame audit.
@@ -132,7 +133,9 @@ def _preheader_html(text: str) -> str:
 # are drawn as a table, one fact per row, like the order emails of the big
 # shops. A single such line stays text. The plain-text part is unchanged.
 FIELD_LABEL_MAX = 20
-_FIELD = re.compile(r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX)
+_FIELD = re.compile(
+    r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
+)
 _ITEM = re.compile(r"^\d+\s*×\s*\S")
 _TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
 CARD_BG = "#faf7f2"
@@ -145,7 +148,11 @@ def _field(line: str) -> tuple[str, str] | None:
     return m.group("label").strip(), m.group("value").strip()
 
 
-_ITEM_PRICE = re.compile(r"^(?P<what>.+) · (?P<price>(?:כ-)?[\d.,]+ ₪)$")
+_ITEM_PRICE = re.compile(
+    r"^(?P<what>.+) · (?P<price>(?:כ-)?[\d.,]+ "
+    + re.escape(MARKET.currency_symbol)
+    + r")$"
+)
 ITEM_IMAGE_SIZE = 48
 
 
@@ -361,6 +368,57 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
     return paras[:-1] + ([last] if last else [])
 
 
+class _BodyRows:
+    """Collects the HTML rows of a plain-text body, one action at a time."""
+
+    def __init__(self, item_images: Sequence[str | None]) -> None:
+        self.rows: list[str] = []
+        self.text: list[str] = []
+        self.buttons: list[str] = []
+        self.card: list[tuple[str, str | None, str]] = []
+        self.first_text: list[str] = []
+        self.primary_used = False
+        self.images = iter(item_images)
+
+    def flush(self) -> None:
+        if self.card:
+            self.rows.append(_card_html(self.card, self.images))
+            self.card.clear()
+        if self.text:
+            self.rows.append(
+                '<p style="margin:0 0 14px;">' + "<br>".join(self.text) + "</p>"
+            )
+            self.text.clear()
+        if self.buttons:
+            self.rows.append(
+                '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
+                f'style="margin:0 0 14px;">{"".join(self.buttons)}</table>'
+            )
+            self.buttons.clear()
+
+    def add(self, kind: str, label: str | None, value: str) -> None:
+        if kind in _CARD_KINDS:
+            if self.text or self.buttons:
+                self.flush()
+            self.card.append((kind, label, value))
+            return
+        if self.card:
+            self.flush()
+        if kind == "text":
+            if self.buttons:
+                self.flush()
+            if not self.first_text:
+                self.first_text.append(value)
+            self.text.append(_inline(value))
+            return
+        label = label or BARE_URL_LABEL
+        primary = not self.primary_used and not _OPT_OUT.match(label)
+        self.primary_used = self.primary_used or primary
+        if self.text and not self.buttons:
+            self.flush()
+        self.buttons.append(button(value, label, primary=primary))
+
+
 def text_to_html(
     subject: str, body: str, item_images: Sequence[str | None] = ()
 ) -> str:
@@ -370,53 +428,13 @@ def text_to_html(
     so a button sits next to the sentence that introduced it. Item photos
     follow the order of item rows, with None for each item without a photo.
     """
-    rows: list[str] = []
-    text: list[str] = []
-    buttons: list[str] = []
-    card: list[tuple[str, str | None, str]] = []
-    first_text: list[str] = []
-    primary_used = False
-    images = iter(item_images)
-
-    def flush() -> None:
-        if card:
-            rows.append(_card_html(card, images))
-            card.clear()
-        if text:
-            rows.append('<p style="margin:0 0 14px;">' + "<br>".join(text) + "</p>")
-            text.clear()
-        if buttons:
-            rows.append(
-                '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
-                f'style="margin:0 0 14px;">{"".join(buttons)}</table>'
-            )
-            buttons.clear()
-
+    out = _BodyRows(item_images)
     for para in _drop_signoff(_paragraphs(body)):
         for kind, label, value in _actions(para):
-            if kind in _CARD_KINDS:
-                if text or buttons:
-                    flush()
-                card.append((kind, label, value))
-                continue
-            if card:
-                flush()
-            if kind == "text":
-                if buttons:
-                    flush()
-                if not first_text:
-                    first_text.append(value)
-                text.append(_inline(value))
-                continue
-            label = label or BARE_URL_LABEL
-            primary = not primary_used and not _OPT_OUT.match(label)
-            primary_used = primary_used or primary
-            if text and not buttons:
-                flush()
-            buttons.append(button(value, label, primary=primary))
-        flush()
+            out.add(kind, label, value)
+        out.flush()
     return frame(
         html_escape(heading_from_subject(subject)),
-        "".join(rows),
-        preheader=_URL.sub("", first_text[0]) if first_text else "",
+        "".join(out.rows),
+        preheader=_URL.sub("", out.first_text[0]) if out.first_text else "",
     )

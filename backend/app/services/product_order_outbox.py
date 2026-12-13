@@ -42,6 +42,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.market import MARKET
 from app.models.engagement import ProducerReview
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -102,7 +103,7 @@ NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
 BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
 # Email-structure doc 13/12: the inbox line says the sum and the day, and the
 # first line says what is needed (Postmark / Litmus order-email practice).
-NEW_ORDER_SUMMARY = "{total} ₪, {fulfilment} ב{day}"
+NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
 NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
 NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
 NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
@@ -161,7 +162,7 @@ ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
 # Email-structure doc 13/12: each line's price, last, as the big shops' order
 # emails show it; «כ-» when the business marked the price as an estimate.
-ITEM_PRICE = " · {approx}{price} ₪"
+ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
 ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
@@ -591,7 +592,7 @@ def _business_text(
             f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
             f"אופן קבלה: {_fulfilment_text(order, place)}\n"
             f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
-            f"לתשלום: {total} ₪\n"
+            f"לתשלום: {total} {MARKET.currency_symbol}\n"
             + (f"הערת הלקוח: {note}\n" if note else "")
             + f"\n{'לאישור ההזמנה' if pending else 'לפרטי ההזמנה'}: {link}"
         )
@@ -817,7 +818,11 @@ def _received_email(
     subject = RECEIVED_SUBJECT.format(business_name=name)
     return _Message(
         _mail(
-            address, subject, body, test, "order_received",
+            address,
+            subject,
+            body,
+            test,
+            "order_received",
             html=_order_html(subject, body, order),
         )
     )
@@ -928,7 +933,11 @@ def _confirmed_email(
     subject = CONFIRMED_SUBJECT.format(business_name=name)
     return _Message(
         _mail(
-            address, subject, body, test, "order_confirmed",
+            address,
+            subject,
+            body,
+            test,
+            "order_confirmed",
             html=_order_html(subject, body, order),
         )
     )
@@ -1019,11 +1028,17 @@ def _compose(
                 business_name=producer.name, subject=subject
             )
             # Email-structure doc 13/12: the item photos.
-            html = _order_html(subject, body, order) if row.kind == "new_order" else None
+            html = (
+                _order_html(subject, body, order) if row.kind == "new_order" else None
+            )
             return (
                 _Message(
                     _mail(
-                        str(address), subject, body, test, f"order_{row.kind}",
+                        str(address),
+                        subject,
+                        body,
+                        test,
+                        f"order_{row.kind}",
                         html=html,
                     )
                 )
