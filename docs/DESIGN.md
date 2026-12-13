@@ -486,10 +486,10 @@ stays for **inline Latin** only — never for a number (its thin old-style
 italic figures read as «ɜı» and, on a phone, as a rendering fault). Since
 MEH-4487 (Sapir 08/12) the time on the event row, the year on the `/events`
 month heading and the rescue row price are upright Frank Ruhl
-(`font-headline-display`) as well. The home trust band is
-the locked sentence at every count, plus «N בתי עסק שהצטרפו עד היום» from 25,
-the numeral in the line's own face, semibold, `text-primary`; a three-column
-fact row was tried and rejected (07/11). See [ADR-039](./decisions/ADR-039-display-numerals.md).
+(`font-headline-display`) as well. The home trust line is
+the locked sentence alone, in the hero under the value line, with no count
+(ADR-046, 12/12; the count line and a three-column fact row before it are
+retired). See [ADR-039](./decisions/ADR-039-display-numerals.md).
 
 **Section headings are `<SectionHeading>`, by role (MEH-3020, 13/11/2026).**
 `components/ui/SectionHeading.jsx` owns the size of a section's h2; the call
