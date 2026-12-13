@@ -214,7 +214,20 @@ function renderableImages(raw: unknown): string[] {
   return raw.filter((s): s is string => typeof s === "string" && s.trim().length > 0);
 }
 
-async function catalog(page: Page): Promise<Producer[]> {
+// MEH-2615: one catalog read per worker. Every test used to read it, and the
+// burn-in (10 repeats x 2 projects, one IP) ran into the 120/minute limit on
+// GET /producers: 48 red runs of 429, none from the page under test.
+let catalogOnce: Promise<Producer[]> | null = null;
+
+function catalog(page: Page): Promise<Producer[]> {
+  catalogOnce ??= readCatalog(page).catch((err: unknown) => {
+    catalogOnce = null; // a failed read is not kept for the next test
+    throw err;
+  });
+  return catalogOnce;
+}
+
+async function readCatalog(page: Page): Promise<Producer[]> {
   const res = await page.request.get("/api/producers");
   expect(res.ok(), `GET /producers must respond 2xx — got ${res.status()}`).toBeTruthy();
   const body = (await res.json()) as unknown;
