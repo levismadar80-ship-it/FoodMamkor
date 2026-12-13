@@ -31,11 +31,12 @@ from sqlalchemy.orm import Session
 from app.constants import CONTACT_METHODS
 from app.schemas.producer import ProducerUpdate
 from app.services.mcp_directory import ToolInputError, site_url
-from app.services.mcp_owner_page import _product_view, _require
+from app.services.mcp_owner_page import _READ, _product_view, _require
 from app.services.mcp_owner_page_writes import (
     _CONFIRM,
     _WRITE,
     _apply,
+    _confirm_producer_save,
     _clear_list,
     _confirm_flag,
     _known_page_args,
@@ -49,8 +50,6 @@ from app.services.mcp_owner_page_writes import (
 )
 from app.services.owner_page_writes import delete_owner_product
 from app.services.owner_products import own_product_or_404
-from app.services.producer_me_writes import _lock_producer_updates
-from app.services.producer_owner_update import update_owner_producer
 
 _EDIT_URL = "producer/dashboard/edit"
 _PRODUCTS_URL = "producer/dashboard/offer"
@@ -113,7 +112,6 @@ def tool_update_business_profile(ctx: Any, arguments: dict[str, Any]) -> dict[st
     clean = validated.model_dump(exclude_unset=True)
     args = {key: clean[key] for key in PROFILE_FIELDS if key in clean}
     keys = sorted(args)
-    db: Session = ctx.db
     producer = ctx.session.producer
     tool = "update_business_profile"
     action = "Change the page's " + ", ".join(keys)
@@ -129,19 +127,12 @@ def tool_update_business_profile(ctx: Any, arguments: dict[str, Any]) -> dict[st
                 "shows, as it does for a change made in the dashboard."
             )
         return preview
-    _lock_producer_updates(db, producer.id)
-    db.refresh(producer)
-    before = _profile(producer, keys)
-    if not _page_token_ok(
-        ctx, tool, bound, [before, _version(producer)], arguments.get("confirm_token")
-    ):
-        db.rollback()
-        raise _stale()
-    user = ctx.session.user
-    saved = _apply(
+    saved = _confirm_producer_save(
         ctx,
+        (tool, bound),
+        lambda p: _profile(p, keys),
+        validated,
         arguments.get("confirm_token"),
-        lambda tasks: update_owner_producer(db, user, validated, tasks),
     )
     return {
         "preview": False,
@@ -218,12 +209,7 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
             "properties": {},
             "additionalProperties": False,
         },
-        "annotations": {
-            "readOnlyHint": True,
-            "destructiveHint": False,
-            "openWorldHint": False,
-            "idempotentHint": True,
-        },
+        "annotations": _READ,
     },
     {
         "name": "update_business_profile",
