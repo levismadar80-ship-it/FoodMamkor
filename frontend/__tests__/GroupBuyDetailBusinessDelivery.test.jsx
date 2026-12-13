@@ -230,12 +230,14 @@ describe("«מגיעים אלייך?» on the group page", () => {
 });
 
 // MEH-2615: pickup and delivery are one titled section — the business's note
-// and «מגיעים אלייך?» under one heading — and the business row comes after it.
+// and «מגיעים אלייך?» under one heading. The business row is outside it, and
+// since Sapir's 12/12 review it comes BEFORE it, under the title
+// (GroupBuyFields.test.jsx holds the order against the title).
 // Cells: note × checker shown / hidden (pickup only) / no note.
 describe("the pickup and delivery section", () => {
   const TITLE = "group_buys.detail.fulfillment_title";
 
-  it("holds the heading, the note and the checker, with the business row after it", async () => {
+  it("holds the heading, the note and the checker; the business row is outside, before it", async () => {
     await renderPage();
     const section = screen.getByTestId("group-buy-fulfillment");
     const checker = await screen.findByTestId("delivery-checker");
@@ -244,8 +246,8 @@ describe("the pickup and delivery section", () => {
     expect(section.contains(checker)).toBe(true);
     const row = screen.getByTestId("group-buy-producer-link");
     expect(section.contains(row)).toBe(false);
-    // DOCUMENT_POSITION_FOLLOWING: the business row is later in reading order.
-    expect(section.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // DOCUMENT_POSITION_PRECEDING: the business row is earlier in reading order.
+    expect(section.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it("keeps the heading and note when the checker hides itself (pickup only)", async () => {
