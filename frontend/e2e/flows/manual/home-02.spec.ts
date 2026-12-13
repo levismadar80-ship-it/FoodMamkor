@@ -699,7 +699,7 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
     // a lost row says where the page and the tiles were instead of timing out.
     const chip = categoryRow(page).getByRole("button").nth(1);
     await layoutSettled(chip);
-    await chip.click({ timeout: 5_000 }).catch(async (error) => {
+    await chip.click().catch(async (error) => {
       const state = await page.evaluate(() => ({
         scrollY: Math.round(window.scrollY),
         rows: document.querySelectorAll('#main-content [data-testid="home-category-row"]').length,

@@ -441,7 +441,6 @@ export async function box(l: Locator): Promise<Box> {
 export const inside = (a: Box, b: Box, tol = 1) =>
   a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.width <= b.x + b.width + tol && a.y + a.height <= b.y + b.height + tol;
 
-/** Is the point at the centre of `l` painted by `l` (or a descendant)? — a hit-test, not a z-index read. */
 /** What is painted at the centre of `l`: "" when it is `l` itself, else the
  *  element that covers it (tag, test id, class), so a red names the culprit. */
 export function hitTestCulprit(l: Locator): Promise<string> {
@@ -455,6 +454,7 @@ export function hitTestCulprit(l: Locator): Promise<string> {
   });
 }
 
+/** Is the point at the centre of `l` painted by `l` (or a descendant)? — a hit-test, not a z-index read. */
 export function hitTestIsSelf(l: Locator): Promise<boolean> {
   return l.evaluate((el) => {
     const r = el.getBoundingClientRect();
