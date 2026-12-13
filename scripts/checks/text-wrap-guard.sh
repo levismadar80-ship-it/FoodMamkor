@@ -56,9 +56,18 @@ is_allowed() {
   return 1
 }
 
+# A comment line is excused only when nothing follows the comment on it:
+# `{/* x */} <p className="break-all">` is code, and is reported.
+is_comment_line() { # text
+  grep -qE '^[[:space:]]*(//|\*([^/]|$))' <<<"$1" && return 0
+  grep -qE '^[[:space:]]*/\*' <<<"$1" && { ! grep -q '\*/' <<<"$1" || grep -qE '\*/[[:space:]]*$' <<<"$1"; } && return 0
+  grep -qE '^[[:space:]]*\{/\*.*\*/\}[[:space:]]*$' <<<"$1" && return 0
+  return 1
+}
+
 excused() { # file line
   local file="$1" line="$2"
-  sed -n "${line}p" "$file" | grep -qE '^[[:space:]]*(//|\*|/\*|\{/\*)' && return 0
+  is_comment_line "$(sed -n "${line}p" "$file")" && return 0
   sed -n "$(( line > 1 ? line - 1 : 1 )),$(( line + 1 ))p" "$file" | grep -qE 'guard-ok: *[^ ]' && return 0
   return 1
 }
@@ -86,9 +95,13 @@ scan() {
     [ -n "$file" ] || continue
     rel="${file#"$root"/}"
     is_allowed "$rel" && continue
-    line=$(grep -n 'CONTACT_EMAIL' "$file" | head -1 | cut -d: -f1)
-    excused "$file" "$line" && continue
-    echo "  FAIL mailbox    $rel:$line names CONTACT_EMAIL; link to /contact instead, or add it to ALLOW with a reason"
+    # Every line that names it, so a comment on the first one excuses nothing.
+    local hit=""
+    for line in $(grep -n 'CONTACT_EMAIL' "$file" | cut -d: -f1); do
+      excused "$file" "$line" || { hit="$line"; break; }
+    done
+    [ -n "$hit" ] || continue
+    echo "  FAIL mailbox    $rel:$hit names CONTACT_EMAIL; link to /contact instead, or add it to ALLOW with a reason"
     findings=$(( findings + 1 ))
   done < <(grep -rlE 'CONTACT_EMAIL' "${mdirs[@]}" \
             --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' \
@@ -117,6 +130,18 @@ self_test() {
   rm "$tmp/app/x/bad.jsx" "$tmp/app/x/mcp-real.jsx"
   printf '%s\n' '// not break-all: it split the address' '  {/* whitespace-nowrap, not break-all */}' ' * break-all in a doc comment' > "$tmp/app/x/comments.jsx"
   expect "comment lines are skipped" 0
+  printf '%s\n' '{/* a note */} <p className="break-all">x</p>' > "$tmp/app/x/after-comment.jsx"
+  expect "code after a comment on the same line is reported" 1
+  rm "$tmp/app/x/after-comment.jsx"
+  # Anchored to a real repo file: the comment ConsentSubmit.jsx carries about
+  # break-all must stay a skipped comment (read live, not pasted).
+  local real="${REPO_ROOT:-.}/frontend/app/[locale]/register/producer/steps/ConsentSubmit.jsx"
+  if [ -f "$real" ]; then
+    grep -m1 'break-all' "$real" > "$tmp/app/x/consent-real.jsx"
+    [ -s "$tmp/app/x/consent-real.jsx" ] || { echo "  SELF-TEST FAIL real ConsentSubmit.jsx comment line not found"; fails=$(( fails + 1 )); }
+    expect "the real ConsentSubmit.jsx comment is skipped" 0
+    rm "$tmp/app/x/consent-real.jsx"
+  fi
   printf '%s\n' '<p className="break-all">x</p> {/* guard-ok: hash, no word to keep */}' > "$tmp/app/x/ok.jsx"
   expect "guard-ok excuses" 0
   echo 'it("x", () => { const c = "break-all"; });' > "$tmp/components/__tests__/a.test.jsx"
@@ -127,6 +152,9 @@ self_test() {
   echo 'import { CONTACT_EMAIL } from "@/lib/env.client"; <a href={`mailto:${CONTACT_EMAIL}`} />' > "$tmp/app/x/new-page.jsx"
   expect "a new page naming CONTACT_EMAIL is reported" 1
   rm "$tmp/app/x/new-page.jsx"
+  printf '%s\n' '// Shows CONTACT_EMAIL to the user' 'import { CONTACT_EMAIL } from "@/lib/env.client";' '<a href={`mailto:${CONTACT_EMAIL}`} />' > "$tmp/app/x/commented-page.jsx"
+  expect "a comment on the first CONTACT_EMAIL line excuses nothing" 1
+  rm "$tmp/app/x/commented-page.jsx"
   echo 'const e = CONTACT_EMAIL;' > "$tmp/app/[locale]/contact/ContactClient.jsx"
   expect "an allowed file is not reported" 0
   echo 'export const CONTACT_EMAIL = "x";' > "$tmp/lib/env.client.js"
