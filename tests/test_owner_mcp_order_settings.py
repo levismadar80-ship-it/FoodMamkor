@@ -184,3 +184,23 @@ def test_the_read_of_an_open_business_has_no_reasons(client, db, flag_on):  # no
 def test_without_the_ordering_feature_the_tools_say_so(client, db):
     _, token = _token(client, db)
     assert "not switched on" in _error(_call(client, token, "get_order_settings", {}))
+
+
+def test_clear_empties_the_minimum_order(client, db, flag_on):  # noqa: F811
+    shop, token = _token(client, db, min_order_agorot=5000)
+    _ok(_confirm(client, token, {"clear": ["min_order_ils"]}))
+    assert _row(db, shop).min_order_agorot is None
+
+
+def test_a_value_and_its_clear_together_are_refused(client, db, flag_on):  # noqa: F811
+    shop, token = _token(client, db, min_order_agorot=5000)
+    message = _error(
+        _call(
+            client,
+            token,
+            "update_order_settings",
+            {"min_order_ils": 40, "clear": ["min_order_ils"]},
+        )
+    )
+    assert "not both" in message
+    assert _row(db, shop).min_order_agorot == 5000
