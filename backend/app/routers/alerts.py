@@ -216,7 +216,8 @@ def _pref_on(value: bool | None) -> bool:
 
 # MEH-1338: frequency cap — at most one message per (user, producer, channel)
 # in a rolling 24h window (a producer adding 5 products in a row sends ONE
-# message per channel, not 5). alert_type is not part of the cap key. Blocked
+# message per channel, not 5). alert_type is not part of this 24h key (but see
+# _TYPE_CAP_WINDOWS below for new_rescue's own week). Blocked
 # alerts are dropped in v1 — a digest is a follow-up.
 _CAP_WINDOW = timedelta(hours=24)
 # «טוב שנשאר» (Sapir 13/12): a follower hears about a business's rescue bags

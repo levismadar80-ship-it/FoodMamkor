@@ -7,7 +7,7 @@ Drives the real fire_alerts with the channels mocked, like test_alert_cap.py.
 
 from datetime import timedelta
 
-from conftest import make_producer, make_user
+from conftest import make_producer, make_user, verify_phone
 
 from app.models import AlertLog, FavoriteAlert
 from app.routers.alerts import fire_alerts
@@ -119,4 +119,42 @@ def test_the_week_is_per_business(db, monkeypatch):
 
     fire_alerts(db, second.id, "new_rescue", _content())
 
+    assert sent == [1]
+
+
+def test_the_week_holds_on_whatsapp_too(db, monkeypatch):
+    sent = []
+    monkeypatch.setattr(
+        "app.routers.alerts.send_template", lambda *a, **k: sent.append(1)
+    )
+    producer = make_producer(db, name="weekG")
+    user = make_user(db, email="wk-wa@example.com")
+    user.phone = "0501234567"
+    verify_phone(user)
+    db.add(
+        FavoriteAlert(
+            user_id=user.id,
+            producer_id=producer.id,
+            notify_new_rescue=True,
+            whatsapp_opt_in=True,
+        )
+    )
+    db.add(
+        AlertLog(
+            user_id=user.id,
+            producer_id=producer.id,
+            channel="whatsapp",
+            alert_type="new_rescue",
+            sent_at=utc_now() - timedelta(days=3),
+        )
+    )
+    db.commit()
+
+    fire_alerts(db, producer.id, "new_rescue", _content())
+    assert sent == []
+
+    # Control: the same follower is reachable once the week is over.
+    db.query(AlertLog).update({AlertLog.sent_at: utc_now() - timedelta(days=8)})
+    db.commit()
+    fire_alerts(db, producer.id, "new_rescue", _content())
     assert sent == [1]
