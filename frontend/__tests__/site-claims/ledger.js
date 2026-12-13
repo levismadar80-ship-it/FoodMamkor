@@ -1,15 +1,15 @@
 /**
- * Module:   faq-claims ledger
- * Purpose:  Every FAQ answer that tells a visitor what the site does is backed
+ * Module:   site-claims ledger
+ * Purpose:  Every string that tells a visitor what the site does is backed
  *           here, claim by claim, by code that runs: an inline check against a
  *           real module, or a named vitest / pytest that CI runs. Sapir 14/12:
  *           «תוודא שכל התשובות נאכפות בקוד … בלי שאני אצטרך להגיד לך».
- * Touches:  nothing; read by __tests__/FaqClaimsEnforced.test.js.
+ * Touches:  nothing; read by __tests__/SiteClaimsEnforced.test.js.
  * Does NOT: judge whether a sentence is well written (the cold read does, rule
  *           5a); cover answers still listed in unbacked.txt (a ratchet that
  *           only shrinks).
- * Related:  frontend/__tests__/FaqClaimsEnforced.test.js ·
- *           frontend/__tests__/faq-claims/unbacked.txt · .claude/rules/testing.md
+ * Related:  frontend/__tests__/SiteClaimsEnforced.test.js ·
+ *           frontend/__tests__/site-claims/unbacked.txt · .claude/rules/testing.md
  *           «An answer that says what the site does is backed by code».
  * History:  MEH-4406 (creation, the shopper FAQ on /about).
  *
@@ -17,6 +17,8 @@
  *   sha    — first 12 hex of sha256 of the Hebrew answer. When the answer
  *            changes, the test fails until its claims are read again and the
  *            sha is updated, so a new sentence cannot slip in unbacked.
+ *   noClaim — instead of claims, for a heading or a question: why there is
+ *            nothing to check.
  *   claims — [{ says, check }]. `check` is a function (throws or returns
  *            false when the code no longer does it) or a string
  *            "vitest:<path from frontend/>::<it name>" /
@@ -37,7 +39,7 @@ const SAMPLE = {
 };
 const slot = (fulfilment) => ({ fulfilment, start: "2026-12-20T09:00:00+02:00", alcohol_ok: true });
 
-export const FAQ_CLAIMS = {
+export const SITE_CLAIMS = {
   "shopper_faq.items.how.a": {
     sha: "12db6ab18a07",
     claims: [
@@ -102,4 +104,10 @@ export const FAQ_CLAIMS = {
       { says: "«המליצו על בית עסק» is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },
     ],
   },
+  "shopper_faq.items.how.q": { sha: "c1b265dd9443", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.my_area.q": { sha: "7fb4bad1cdf0", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.pay.q": { sha: "3d3dc5b057e9", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.pickup.q": { sha: "5bb0024ff734", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.sold_out.q": { sha: "e8b76911c4f8", noClaim: "a question; its answer carries the claims" },
+  "shopper_faq.items.who.q": { sha: "5bce8173e8fa", noClaim: "a question; its answer carries the claims" },
 };

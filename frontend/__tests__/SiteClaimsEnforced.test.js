@@ -3,14 +3,16 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import he from "@/messages/he.json";
-import { FAQ_CLAIMS } from "./faq-claims/ledger";
+import { SITE_CLAIMS } from "./site-claims/ledger";
 
 /**
- * MEH-4406 (Sapir 14/12): every FAQ answer that says what the site does is
- * backed by code, without her having to ask. Each answer in he.json is either
- * in the ledger (its claims run, its text is pinned by sha) or in
- * faq-claims/unbacked.txt (a ratchet of older answers that only shrinks).
- * A new answer, or a changed one, cannot land without its claims.
+ * MEH-4406 (Sapir 14/12): text on the site that says what the site does is
+ * backed by code, without her having to ask («בכללי באתר, לא רק בשאלות
+ * הנפוצות»). Every string in scope (CLAIM_NAMESPACES, plus every FAQ answer
+ * anywhere) is either in the ledger (its claims run, its text is pinned by
+ * sha; a heading with nothing to check says why in `noClaim`) or in
+ * site-claims/unbacked.txt, a ratchet of older strings that only shrinks.
+ * A new string, or a changed one, cannot land without its claims.
  *
  * Reads source text in one place only: a "vitest:" / "pytest:" reference is
  * checked to name a test that exists, because CI runs that test itself.
@@ -19,13 +21,24 @@ import { FAQ_CLAIMS } from "./faq-claims/ledger";
 const FRONTEND = path.resolve(__dirname, "..");
 const REPO = path.resolve(FRONTEND, "..");
 
-/** An FAQ answer: a key under a path segment containing «faq», named `a` or `a_…`. */
-function faqAnswerKeys(messages) {
+// The pages that explain the site to a visitor or an owner. Labels of a
+// working screen (dashboard, admin, forms, errors) are not here: they name a
+// control, they do not describe the site. The privacy policy and the terms
+// are held from the other side, by text-map-guard.sh.
+export const CLAIM_NAMESPACES = [
+  "about", "about_badges", "about_business", "about_why_local", "badges",
+  "business_features", "group_buys_guide", "guides", "home", "join", "kashrut",
+  "orders_guide", "presence_check", "pricing", "process", "rescue_guide",
+  "shopper_faq", "whats_this",
+];
+
+/** Every string in a claim namespace, and every FAQ answer (`a` / `a_…` under a «faq» segment) anywhere. */
+function claimKeys(messages) {
   const out = [];
   const walk = (node, trail) => {
     if (typeof node === "string") {
-      const leaf = trail.at(-1);
-      if (trail.some((t) => t.includes("faq")) && /^a(_|$)/.test(leaf)) out.push(trail.join("."));
+      const faqAnswer = trail.some((t) => t.includes("faq")) && /^a(_|$)/.test(trail.at(-1));
+      if (CLAIM_NAMESPACES.includes(trail[0]) || faqAnswer) out.push(trail.join("."));
       return;
     }
     if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) walk(v, [...trail, k]);
@@ -38,7 +51,7 @@ const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
 function readUnbacked() {
-  const file = path.join(__dirname, "faq-claims", "unbacked.txt");
+  const file = path.join(__dirname, "site-claims", "unbacked.txt");
   return new Map(
     readFileSync(file, "utf8")
       .split("\n")
@@ -60,41 +73,48 @@ function refExists(ref) {
   return found ? null : `${ref}: no test with that name`;
 }
 
-describe("MEH-4406 · FAQ answers are backed by code", () => {
-  const keys = faqAnswerKeys(he);
+describe("MEH-4406 · text that says what the site does is backed by code", () => {
+  const keys = claimKeys(he);
   const unbacked = readUnbacked();
 
-  it("finds the FAQ answers (control: the shopper FAQ is among them)", () => {
-    expect(keys).toContain("shopper_faq.items.pay.a");
-    expect(keys.length).toBeGreaterThan(30);
+  it("finds the strings in scope (control: a FAQ answer outside the namespaces, and a /join line)", () => {
+    expect(keys).toContain("rescue.faq.items.allergens.a");
+    expect(keys).toContain("join.benefits.found_text");
+    expect(keys).not.toContain("dashboard.nav.orders");
   });
 
-  it("every FAQ answer is in the ledger or in unbacked.txt, never both, never neither", () => {
+  it("every string in scope is in the ledger or in unbacked.txt, never both, never neither", () => {
     const problems = keys.flatMap((k) => {
-      const inLedger = k in FAQ_CLAIMS;
+      const inLedger = k in SITE_CLAIMS;
       const inBaseline = unbacked.has(k);
       if (inLedger && inBaseline) return [`${k}: in both — delete its unbacked.txt line`];
-      if (!inLedger && !inBaseline) return [`${k}: new answer with no claims — add it to faq-claims/ledger.js`];
+      if (!inLedger && !inBaseline) return [`${k}: new text with no claims — add it to site-claims/ledger.js`];
       return [];
     });
-    const gone = [...unbacked.keys(), ...Object.keys(FAQ_CLAIMS)].filter((k) => !keys.includes(k));
+    const gone = [...unbacked.keys(), ...Object.keys(SITE_CLAIMS)].filter((k) => !keys.includes(k));
     expect([...problems, ...gone.map((k) => `${k}: no such answer — delete its entry`)]).toEqual([]);
   });
 
-  it("an unbacked answer that changes must move to the ledger", () => {
+  it("an unbacked string that changes must move to the ledger", () => {
     const changed = [...unbacked].filter(([k, sha]) => valueAt(k) !== undefined && sha12(valueAt(k)) !== sha);
-    expect(changed.map(([k]) => `${k}: text changed — back its claims in faq-claims/ledger.js`)).toEqual([]);
+    expect(changed.map(([k]) => `${k}: text changed — back its claims in site-claims/ledger.js`)).toEqual([]);
   });
 
-  it("a backed answer's text is the one its claims were checked against", () => {
-    const stale = Object.entries(FAQ_CLAIMS)
+  it("a backed string's text is the one its claims were checked against", () => {
+    const stale = Object.entries(SITE_CLAIMS)
       .filter(([k, { sha }]) => valueAt(k) !== undefined && sha12(valueAt(k)) !== sha)
       .map(([k]) => `${k}: text changed to sha ${sha12(valueAt(k))} — re-check its claims, then update sha`);
     expect(stale).toEqual([]);
   });
 
-  for (const [key, { claims }] of Object.entries(FAQ_CLAIMS)) {
+  for (const [key, { claims = [], noClaim }] of Object.entries(SITE_CLAIMS)) {
     it(`${key}: every claim holds in code`, async () => {
+      // A heading or a question states nothing to check; it says so instead.
+      if (noClaim) {
+        expect(noClaim.trim().length, `${key}: noClaim needs a reason`).toBeGreaterThan(3);
+        expect(claims, `${key}: noClaim and claims together`).toEqual([]);
+        return;
+      }
       expect(claims.length).toBeGreaterThan(0);
       for (const { says, check } of claims) {
         if (typeof check === "function") {

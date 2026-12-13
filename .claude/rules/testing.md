@@ -206,18 +206,22 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 
 ---
 
-## An answer that says what the site does is backed by code (MEH-4406)
+## Text that says what the site does is backed by code (MEH-4406)
 
-Every FAQ answer in `frontend/messages/he.json` (a key named `a` / `a_…`
-under a path with «faq») is in `frontend/__tests__/faq-claims/ledger.js`,
-split into claims, each held by an inline check on a real module or by a
-named vitest / pytest that CI runs; or it is still in `faq-claims/unbacked.txt`,
-a ratchet that only shrinks. `FaqClaimsEnforced.test.js` fails on a new answer
-with no claims, a backed answer whose text changed (its sha), an unbacked
-answer whose text changed, and a claim whose check fails or names a test that
-is gone. Sapir 14/12: «תוודא שכל התשובות נאכפות בקוד … בלי שאני אצטרך להגיד
-לך». A claim with no code to hold it («האתר עוד גדל») is left out of the
-answer or said as an opinion, never written as a fact. Whether the claims
+Every string in the namespaces that explain the site (`CLAIM_NAMESPACES` in
+`frontend/__tests__/SiteClaimsEnforced.test.js`: /join, /about, the pricing
+page, the guides, the business-features list, the home page, …) and every FAQ
+answer anywhere is in `frontend/__tests__/site-claims/ledger.js`, split into
+claims, each held by an inline check on a real module or by a named vitest /
+pytest that CI runs (a heading or question says why it has none, `noClaim`);
+or it is still in `site-claims/unbacked.txt`, a ratchet that only shrinks.
+The test fails on new text with no claims, a backed string whose text changed
+(its sha), an unbacked string whose text changed, and a claim whose check
+fails or names a test that is gone. Sapir 14/12: «תוודא שכל התשובות נאכפות
+בקוד … בלי שאני אצטרך להגיד לך», «בכללי באתר, לא רק בשאלות הנפוצות». A
+claim with no code to hold it («האתר עוד גדל») is left out or said as an
+opinion, never written as a fact. The other direction (code changes, text
+does not) is `text-map-guard.sh` plus the claims that run. Whether the claims
 cover every sentence, the rule-5a reviewer reads.
 
 ---
