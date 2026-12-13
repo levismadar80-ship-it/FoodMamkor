@@ -413,6 +413,16 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // ⚠️ block) — staging has < 5 on-site businesses, so CI saw 2 chips. The
     // fixture feed is what beforeAll censuses, so it must be what loaded.
     await gotoFixtureFeed(page, "/", PRODUCERS);
+    // MEH-3080 (train 11, #6406): until the filter sheet first opens, the
+    // count gates read the SERVER's census of the real catalog
+    // (`initialChipGate`, HomeProducersGrid.jsx `defer`), which page.route
+    // cannot reach; the census in beforeAll is of the fixture. Opening the
+    // sheet once makes the browser read the fixture catalog, so the row is
+    // gated on the feed this spec controls (staging run 49052013199: 2 of 3).
+    await filtersButton(page).click();
+    await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
+    await page.keyboard.press("Escape");
+    await expect(sheetPanel(page)).toBeHidden(FIRST_PAINT);
     const row = scope(page).getByTestId("home-filter-row");
     // Counted by testid, not by role: MEH-2537 moved the delivery-day chip into
     // this row, and its ✕ appears whenever days are set, so a role count would
