@@ -831,6 +831,31 @@ _PLACE: Docs = {
     "is_primary": "True for the business's main place.",
     "opening_hours": "Regular opening hours, as she writes them; null if none.",
 }
+_EVENT: Docs = {
+    "event_id": "The event's id, for update_event.",
+    "title": "The event's name.",
+    "description": "What happens there; null if none.",
+    "event_date": "The day, YYYY-MM-DD.",
+    "event_time": "Start time, HH:MM:SS, Israel time; null if not set.",
+    "end_time": "End time; null if not set.",
+    "location": "Where exactly (an address or a place name); null if none.",
+    "city": "The town.",
+    "category": "שוק (market), קטיף (harvest), טעימות (tasting) or אחר (other).",
+    "price": "Price in whole shekels; 0 is free unless price_on_request.",
+    "price_on_request": "True when the page says the price is given on request.",
+    "max_participants": "How many can sign up; null for no limit.",
+    "registration_method": "How people sign up: site_form, whatsapp, phone, external_url or none.",
+    "registration_url": "The outside sign-up link; null if none.",
+    "registered_count": "How many signed up on the site.",
+    "spots_left": "Places left; null for no limit.",
+    "is_active": "False when the event was cancelled.",
+    "url": "The event's page on the site.",
+}
+_EVENT_ARGS: Docs = {
+    k: v
+    for k, v in _EVENT.items()
+    if k not in ("event_id", "registered_count", "spots_left", "url")
+}
 _ORDERABLE: Docs = {
     "customers_can_order": "True when a customer can order on her page right now.",
     "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
@@ -893,6 +918,36 @@ OUTPUT_DOCS.update(
             "location": "The place as saved.",
             **_under("location.", _PLACE),
             "dashboard_url": "Where she edits her places herself.",
+        },
+        "list_my_events": {
+            "events": "Her events, newest date first, cancelled ones included.",
+            **_under("events[].", _EVENT),
+            "dashboard_url": "Where she manages her events herself.",
+        },
+        "create_event": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "after"),
+                {
+                    **_EVENT_ARGS,
+                    "repeat_weekly_until": "The last week the event repeats; null for once.",
+                },
+            ),
+            "before": "How many events she has now.",
+            "before.events": "The count.",
+            "event": "The new event as saved (the first one when it repeats).",
+            **_under("event.", _EVENT),
+            "created_count": "How many events were added (more than 1 when it repeats weekly).",
+            "photo_hint": "A reminder to add a photo in the dashboard.",
+            "dashboard_url": "Where she manages her events herself.",
+        },
+        "update_event": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _EVENT_ARGS),
+            "will_apply.event_id": "The event it will change.",
+            "event": "The event as saved.",
+            **_under("event.", _EVENT),
+            "dashboard_url": "Where she manages her events herself.",
         },
         "update_order_settings": {
             **_PAGE_WRITE_ENVELOPE,
