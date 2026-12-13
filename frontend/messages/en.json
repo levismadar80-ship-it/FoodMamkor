@@ -71,7 +71,8 @@
       "newsletter_placeholder": "Your email, please",
       "newsletter_submit": "Join",
       "newsletter_success": "We sent you a confirmation email. Your signup is complete once you click the link in it.",
-      "cookie_settings": "Cookie settings"
+      "cookie_settings": "Cookie settings",
+      "faq_shoppers": "FAQ"
     },
     "opportunities": "Finds"
   },
@@ -11614,6 +11615,34 @@
       "accessible_entrance": "Accessible entrance",
       "accessible_parking": "Accessible parking",
       "accessible_restroom": "Accessible restroom"
+    }
+  },
+  "shopper_faq": {
+    "items": {
+      "how": {
+        "q": "How does Mehamakor work?",
+        "a": "Search by city, by category or «near me», and open a business page. It shows who is behind the business, what they make or grow, and how to get it. Some businesses take orders right on their page; with others you message them on WhatsApp or call."
+      },
+      "pay": {
+        "q": "Do I pay through the site?",
+        "a": "No. You pay the business directly, the way its page says, for example Bit, cash or a payment link. Nothing is paid through Mehamakor."
+      },
+      "pickup": {
+        "q": "Can I get delivery, or only pick up?",
+        "a": "Each business decides. Its page says whether there is pickup, where and when, and whether there is delivery, to which towns and for how much. When you order on the site, you choose pickup or delivery and a time before you send."
+      },
+      "who": {
+        "q": "Who am I buying from?",
+        "a": "Directly from the business. We do not buy or sell anything. A person checks every business before it goes on the site, and the «Verified» badge shows on businesses that showed us a licence or exemption that we checked."
+      },
+      "sold_out": {
+        "q": "What if a product has sold out?",
+        "a": "When the business keeps its stock up to date, the page shows how many are left. Next to a sold-out product you can tap «Notify me» and get an email when it is back. The business approves every order before it is final, so you are never left with an order for something that is gone."
+      },
+      "my_area": {
+        "q": "There are no businesses near me. What now?",
+        "a": "The site is still growing. The map shows the businesses closest to you, and some of them deliver. Know a good business nearby? Tell us about it under «Recommend a business» at the bottom of every page."
+      }
     }
   }
 }

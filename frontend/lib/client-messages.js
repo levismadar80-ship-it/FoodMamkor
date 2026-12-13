@@ -47,6 +47,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "holiday_pages",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
+  // MEH-4406: the shopper FAQ on /about, rendered by the server HubFaq.
+  "shopper_faq",
 ];
 
 /**
