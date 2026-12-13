@@ -189,10 +189,8 @@ export default function BottomNav() {
   // the sheet instead of navigating). Identity from the registry, sequence
   // from BOTTOM_NAV_ORDER, icons from BOTTOM_NAV_ICONS.
   //
-  // `nav.discover` (not the Header's `nav.explore`) still labels home here —
-  // the registry keeps a separate record per surface precisely so this stays
-  // true. Both render "גלו" in he.json, so a fused key would have been
-  // invisible in Hebrew and wrong on /en (nav-registry.js:107-109).
+  // `nav.discover` labels home here. The desktop header's own home link and
+  // its `nav.explore` key left with MEH-3080 (11/12); the logo goes home there.
   const destinations = BOTTOM_NAV_ORDER.map((id) => byId.get(id))
     .filter(Boolean)
     // The data gate stays here, as in the Header: the registry records THAT an

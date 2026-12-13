@@ -236,8 +236,8 @@ describe("cart sums and lines with variants (MEH-3617)", () => {
   });
 
   it("splitKey reverses lineKey", () => {
-    expect(splitKey(lineKey(A, S))).toEqual({ productId: A, variantId: S });
-    expect(splitKey(A)).toEqual({ productId: A, variantId: null });
+    expect(splitKey(lineKey(A, S))).toEqual({ productId: A, variantId: S, optionIds: [] });
+    expect(splitKey(A)).toEqual({ productId: A, variantId: null, optionIds: [] });
   });
 
   it("the row estimate: none for many variants, the variant's for one", () => {

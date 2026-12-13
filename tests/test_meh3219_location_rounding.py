@@ -30,9 +30,9 @@ def test_producer_list_queries_with_the_rounded_point(client, monkeypatch):
     real = producers_router.search_businesses
 
     # MEH-4366: the route searches through search_service.
-    def spy(db, filters):
+    def spy(db, filters, **kwargs):
         seen.update(lat=filters.lat, lng=filters.lng)
-        return real(db, filters)
+        return real(db, filters, **kwargs)
 
     monkeypatch.setattr(producers_router, "search_businesses", spy)
     r = client.get("/producers", params={"lat": 32.085312, "lng": 34.781799})

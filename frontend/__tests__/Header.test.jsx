@@ -24,12 +24,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 // MEH-471: Header reads useTranslations() from next-intl directly.
-// MEH-1176 F3: DICT refreshed to the SHIPPED he.json values (nav.explore
-// "גלו" per ADR-014 plural voice, nav.login "כניסה", account.menu.* for the
+// MEH-1176 F3: DICT refreshed to the SHIPPED he.json values (nav.login
+// "כניסה", account.menu.* for the
 // avatar dropdown) and the mock is now vars-aware for account.menu.aria.
 vi.mock("next-intl", () => {
   const DICT = {
-    "nav.explore": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",
@@ -37,6 +36,7 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
+    "home.search.sr_label": "חיפוש בתי עסק וערים",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
@@ -74,6 +74,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+// MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
+vi.mock("@/components/HeaderSearchSheet", () => ({
+  default: () => <div data-testid="mock-search-sheet" />,
+}));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ src, alt, ...props }) => <img src={src} alt={alt} {...props} />,
@@ -158,39 +162,108 @@ describe("Header", () => {
     });
   });
 
-  describe("search entry → /producers (MEH-819)", () => {
-    // /search was a second, thinner results page. Every header entry now lands
-    // on the one results page with the box focused. Against the old code all
-    // three go red (push("/search?focus=1")).
-    it("desktop + mobile search buttons push /producers?focus=1", () => {
+  describe("search entry (MEH-819 · MEH-3080)", () => {
+    // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
+    // Off /producers a tap opens the search sheet; on /producers, which has its
+    // own field, it focuses that field (MEH-819's ?focus=1). Against the old
+    // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
+    it("off /producers, desktop and mobile search open the search sheet", async () => {
+      pathnameRef.current = "/about";
       render(<Header />);
-      const buttons = screen.getAllByRole("button", { name: "חיפוש" });
+      const buttons = screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" });
       expect(buttons).toHaveLength(2);
-      for (const b of buttons) fireEvent.click(b);
-      expect(mockPush).toHaveBeenCalledTimes(2);
-      for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
+      for (const b of buttons) expect(b.getAttribute("aria-haspopup")).toBe("dialog");
+      fireEvent.click(buttons[1]);
+      expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
+      expect(mockPush).not.toHaveBeenCalled();
+      // focused before opening, so the sheet hands focus back to it on close
+      expect(document.activeElement).toBe(buttons[1]);
     });
 
-    it('the "/" shortcut pushes /producers?focus=1', () => {
+    it('the "/" shortcut opens the search sheet', async () => {
       render(<Header />);
       fireEvent.keyDown(document, { key: "/" });
-      expect(mockPush).toHaveBeenCalledWith("/producers?focus=1");
+      expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
+    });
+
+    it("on /producers, search focuses the page's own field (/producers?focus=1)", () => {
+      pathnameRef.current = "/producers";
+      render(<Header />);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) fireEvent.click(b);
+      expect(mockPush).toHaveBeenCalledTimes(2);
+      for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
+    it("a navigation closes the sheet, and coming back does not reopen it", async () => {
+      pathnameRef.current = "/";
+      const { rerender } = render(<Header />);
+      fireEvent.click(screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })[1]);
+      expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
+      pathnameRef.current = "/producers";
+      rerender(<Header />);
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      pathnameRef.current = "/"; // Back, or the logo
+      rerender(<Header />);
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
+    it('"/" with a modifier, or over another open modal, does nothing', () => {
+      render(<Header />);
+      fireEvent.keyDown(document, { key: "/", ctrlKey: true });
+      fireEvent.keyDown(document, { key: "/", metaKey: true });
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      const other = document.createElement("div");
+      other.setAttribute("aria-modal", "true");
+      document.body.appendChild(other);
+      try {
+        fireEvent.keyDown(document, { key: "/" });
+        expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      } finally {
+        other.remove();
+      }
+    });
+
+    it("on /producers the buttons do not announce a dialog", () => {
+      pathnameRef.current = "/producers";
+      render(<Header />);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) expect(b.getAttribute("aria-haspopup")).toBeNull();
     });
 
     it("never pushes the retired /search route", () => {
+      pathnameRef.current = "/producers";
       render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש" })) fireEvent.click(b);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) fireEvent.click(b);
       fireEvent.keyDown(document, { key: "/" });
       expect(mockPush.mock.calls.flat().some((h) => String(h).startsWith("/search"))).toBe(false);
     });
   });
 
   describe("navigation (MEH-789/MEH-907 chrome)", () => {
-    it("shows exactly the 3 desktop nav links: גלו / מפה / אודות", () => {
+    // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): the desktop header is
+    // logo, search in the middle, and the account — no page links. «גלו»,
+    // «מפה» and «אודות» are on BottomNav (phone) and the Footer (desktop).
+    it("renders no page links, only the logo, the search and the account (MEH-3080)", () => {
       render(<Header />);
-      expect(screen.getAllByRole("link", { name: "גלו" }).length).toBeGreaterThan(0);
-      expect(screen.getAllByRole("link", { name: "מפה" }).length).toBeGreaterThan(0);
-      expect(screen.getAllByRole("link", { name: "אודות" }).length).toBeGreaterThan(0);
+      for (const name of ["גלו", "מפה", "אודות"]) {
+        expect(screen.queryAllByRole("link", { name })).toHaveLength(0);
+      }
+      const hrefs = screen.queryAllByRole("link").map((a) => a.getAttribute("href"));
+      expect(hrefs).toContain("/");
+      expect(hrefs).not.toContain("/map");
+      expect(hrefs).not.toContain("/about");
+      expect(screen.getByTestId("header-search")).toBeInTheDocument();
+    });
+
+    it("on desktop the bar is a three-column grid with the search in the centre column (MEH-3080)", () => {
+      const { container } = render(<Header />);
+      const nav = container.querySelector("nav");
+      expect(nav.className).toContain("md:grid");
+      expect(nav.className).toContain("md:grid-cols-[1fr_minmax(0,34rem)_1fr]");
+      // Order in the DOM = order on the grid: logo cell, search, account.
+      const cells = [...nav.children];
+      expect(cells).toHaveLength(3);
+      expect(cells[1]).toBe(screen.getByTestId("header-search"));
     });
 
     it("does NOT render a מהשכן link (route removed pre-launch, MEH-598)", () => {
@@ -414,29 +487,15 @@ describe("Header", () => {
   // MEH-29 active-link tracking, through the locale-stripped pathname
   // (@/i18n/navigation) — this doubles as the MEH-731 regression guard:
   // with a locale-prefixed pathname ("/he"), the "/" item would never match.
-  describe("active nav link (MEH-29 / MEH-731)", () => {
-    it("marks גלו aria-current=page when pathname=/", () => {
-      pathnameRef.current = "/";
-      render(<Header />);
-      const explore = screen.getAllByRole("link", { name: "גלו" });
-      expect(explore.some((a) => a.getAttribute("aria-current") === "page")).toBe(true);
-      const map = screen.getAllByRole("link", { name: "מפה" });
-      expect(map.some((a) => a.getAttribute("aria-current") === "page")).toBe(false);
-    });
-
-    it("uses prefix matching — /map/anything still highlights מפה", () => {
-      pathnameRef.current = "/map/123";
-      render(<Header />);
-      const map = screen.getAllByRole("link", { name: "מפה" });
-      expect(map.some((a) => a.getAttribute("aria-current") === "page")).toBe(true);
-    });
-
-    it("uses EXACT match for / — does not light up גלו on every page", () => {
-      pathnameRef.current = "/about";
-      render(<Header />);
-      const explore = screen.getAllByRole("link", { name: "גלו" });
-      expect(explore.some((a) => a.getAttribute("aria-current") === "page")).toBe(false);
-    });
+  // MEH-29 / MEH-731's active-link checks went with the link row (MEH-3080):
+  // the header has no page link to mark as current.
+  it("marks no header link as the current page (MEH-3080)", () => {
+    for (const path of ["/", "/map/123", "/about"]) {
+      pathnameRef.current = path;
+      const { container, unmount } = render(<Header />);
+      expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+      unmount();
+    }
   });
 
   // MEH-947 three-way pill surface. The surface classes live on the <nav>
@@ -548,14 +607,13 @@ describe("Header fixed pill geometry (MEH-1072)", () => {
     expect(nav.className).not.toMatch(/px-11/);
   });
 
-  it("uses the fixed lead-group gap-9 (never the rest-wide gap-11) at rest and scrolled", () => {
+  // MEH-1072's lead-group gap-9 (logo ↔ links) went with the links (MEH-3080).
+  it("never uses the retired rest-wide gap-11, at rest or scrolled", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.innerHTML).toMatch(/gap-9/);
     expect(nav.innerHTML).not.toMatch(/gap-11/);
     setScrollY(120);
     fireEvent.scroll(window);
-    expect(nav.innerHTML).toMatch(/gap-9/);
     expect(nav.innerHTML).not.toMatch(/gap-11/);
   });
 });

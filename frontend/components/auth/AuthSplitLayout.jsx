@@ -20,7 +20,7 @@ import PageTitle from "@/components/ui/PageTitle";
  * Does NOT: own any form logic or copy beyond the shared overlay key.
  */
 const DEFAULT_HERO =
-  "https://res.cloudinary.com/dfzpscjks/image/upload/login/hero-produce-crate.jpg";
+  "https://res.cloudinary.com/dfzpscjks/image/upload/v1781201314/login/hero-produce-crate.jpg";
 
 /** @param {{ title?: import("react").ReactNode, subtitle?: import("react").ReactNode, children?: import("react").ReactNode, heroSrc?: string, testId?: string }} props */
 export default function AuthSplitLayout({

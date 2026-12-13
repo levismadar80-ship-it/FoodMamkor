@@ -4,10 +4,12 @@
 1 backend/app/models/billing.py|backend/app/models/engagement.py
 5 backend/app/models/catalog.py|backend/app/models/events.py
 2 backend/app/models/catalog.py|backend/app/models/models.py
+1 backend/app/models/catalog.py|backend/app/models/producer_posts.py
 1 backend/app/models/catalog.py|backend/app/models/recipes.py
 2 backend/app/models/engagement.py|backend/app/models/recipes.py
 1 backend/app/models/engagement.py|backend/app/models/rescue.py
 2 backend/app/models/events.py|backend/app/models/models.py
+1 backend/app/models/producer_posts.py|backend/app/models/recipes.py
 2 backend/app/models/product_orders.py|backend/app/routers/product_order_business.py
 2 backend/app/routers/admin_experiences.py|backend/app/routers/experiences.py
 1 backend/app/routers/admin_passkey.py|backend/app/routers/auth.py
@@ -71,8 +73,10 @@
 1 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx
+1 frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx|frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx
 2 frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 2 frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
+1 frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx|frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx
 1 frontend/app/[locale]/producer/dashboard/events/page.js|frontend/app/[locale]/producer/dashboard/experiences/page.js
 2 frontend/app/[locale]/producer/dashboard/group-buys/page.js|frontend/app/[locale]/producer/dashboard/recipes/page.js
 4 frontend/app/[locale]/producer/dashboard/qr-card/page.js|frontend/components/producer/BusinessQrCard.jsx

@@ -220,12 +220,13 @@ class _SdkResponse(Response):
         # In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
         query = scope.get("query_string", b"").decode("latin-1")
+        family = agent_family(user_agent, query)
         agent_usage.record_mcp_post(
-            self._server.name,
-            agent_family(user_agent, query),
-            self._body,
-            self._tool_names,
+            self._server.name, family, self._body, self._tool_names
         )
+        # MEH-4610: the directory tools count the businesses they show for
+        # this family; the tasks the SDK starts below inherit it.
+        agent_usage.current_family.set(family)
         # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
         # When anything upstream already consumed it — on production that is
         # sentry-sdk's FastAPI integration, which reads the JSON body for its

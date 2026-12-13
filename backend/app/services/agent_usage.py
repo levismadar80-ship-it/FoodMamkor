@@ -1,44 +1,51 @@
 """
 Module:   agent_usage (service)
 Purpose:  Count how often AI assistants call the site's MCP servers: one row
-          per Israel day × server × kind × name, in `agent_usage_daily`. Kinds:
-          "client" (every POST, by assistant family), "tool" (every tool
-          call), "connect" (every initialize, by family) and "call" (every
-          tools/call, as "family:tool"). Read back for the admin analytics
-          card «סוכני AI באתר», which shows only "call" rows from AI
-          assistants: a question a person's assistant asked, not the protocol
-          traffic around it and not our own checks.
-Touches:  agent_usage_daily (upsert from an in-memory buffer, at most once
-          a minute, on its own one-connection pool).
+          per Israel day × server × client family (every POST) or tool (every
+          tool call), in `agent_usage_daily`. Read back for the admin
+          analytics card «סוכני AI באתר». MEH-4610: also, per business, how
+          often an assistant showed it in search results or opened its card,
+          in `producer_agent_daily`, for the owner's card «עוזרי AI הציגו
+          אתכם».
+Touches:  agent_usage_daily, producer_agent_daily (upserts from in-memory
+          buffers, at most once a minute, on its own one-connection pool).
 Does NOT: store anything per request or per person (no IP, no arguments,
           no raw user-agent: the user-agent is folded into a fixed family),
           or ever fail the MCP call it counts (fail-open, like analytics.py).
-Related:  services/mcp_sdk.py (_SdkResponse counts the client),
+Related:  services/mcp_sdk.py (_SdkResponse counts the client and sets
+          current_family), services/mcp_directory.py (records businesses
+          shown and opened),
           services/mcp_protocol.py (call_tool counts the tool),
           services/admin_dashboard.py (build_analytics reads the summary).
 History:  07/12/2026, refs MEH-2109 (ora agent-readiness, measure first).
+          11/12/2026, MEH-4610: per-business counts.
           12/12/2026, refs MEH-2109: Sapir saw 14,392 «פניות» in 5 days. Every
           POST was counted (initialize, tools/list, notifications: 4-10 per
           question) and our own uptime journey (scripts/checks/mcp_journey.py,
-          every 30 minutes) fell into Other. The card now counts tool calls by
-          AI assistants only, and says what it left out.
+          every 30 minutes) fell into Other. Now each initialize ("connect")
+          and each tools/call ("call", as "family:tool") is counted too; the
+          admin card shows tool calls by AI assistants only, and says what it
+          left out. Our own checks are the family "Mehamakor", which is never
+          in an owner's numbers either.
 """
 
 import json
 import time
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
+from contextvars import ContextVar
 from datetime import date, timedelta
 from threading import Lock
 from typing import Any
+from uuid import UUID
 
 import structlog
-from sqlalchemy import Engine, create_engine, func
+from sqlalchemy import Engine, create_engine, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.database import engine
-from app.models import AgentUsageDaily
+from app.models import AgentUsageDaily, Producer, ProducerAgentDaily
 from app.utils.clock import israel_today
 
 logger = structlog.get_logger(__name__)
@@ -82,7 +89,22 @@ SUMMARY_DAYS = 30
 # The families whose calls are a person asking through an AI assistant. The
 # rest (scripts, MCP Inspector, the ora.ai readiness scanner, unknown
 # user-agents, our own checks) are counted apart and not shown as questions.
-ASSISTANTS = frozenset({"Claude", "ChatGPT", "Perplexity", "Gemini", "Cursor", "Copilot"})
+ASSISTANTS = frozenset(
+    {"Claude", "ChatGPT", "Perplexity", "Gemini", "Cursor", "Copilot"}
+)
+
+# MEH-4610: the families that are not an assistant showing a business to a
+# person (our own scripts and checks, protocol inspectors, readiness
+# scanners). Still counted site-wide; never in an owner's numbers.
+NOT_A_PERSON = frozenset({"Script", "MCP Inspector", "ora.ai", OURS})
+SHOWN = "shown"
+OPENED = "opened"
+
+# MEH-4610: the family of the assistant behind the MCP request being served.
+# mcp_sdk sets it once per POST; anyio copies the context into the worker
+# thread that runs the tool, so the directory tools read it there. None
+# outside an MCP request (a direct call in a test, a script): not counted.
+current_family: ContextVar[str | None] = ContextVar("agent_family", default=None)
 
 
 def agent_family(user_agent: str | None, query_string: str = "") -> str:
@@ -138,6 +160,8 @@ def record_mcp_post(
 # not yet flushed are lost on a restart: at most FLUSH_SECONDS of them.
 FLUSH_SECONDS = 60.0
 _pending: Counter[tuple[str, str, str]] = Counter()
+# (producer id, kind, family) -> calls; MEH-4610.
+_pending_producers: Counter[tuple[UUID, str, str]] = Counter()
 _pending_lock = Lock()
 _flush_lock = Lock()
 _last_flush = time.monotonic()
@@ -159,6 +183,39 @@ def record(server: str, kind: str, name: str) -> None:
         _pending[(server[:40], kind, name[:60])] += 1
 
 
+def record_producers(kind: str, producer_ids: Iterable[UUID]) -> None:
+    """MEH-4610: add one to today's `kind` count of each business, for the
+    assistant behind the current MCP request. In memory, no I/O; never
+    raises. Nothing outside an MCP request, nothing for NOT_A_PERSON."""
+    family = current_family.get()
+    if family is None or family in NOT_A_PERSON:
+        return
+    with _pending_lock:
+        for producer_id in producer_ids:
+            _pending_producers[(producer_id, kind, family)] += 1
+
+
+def _write_producers(
+    conn: Any, day: date, batch: dict[tuple[UUID, str, str], int]
+) -> None:
+    # A business deleted since its count was taken is dropped, not retried:
+    # one missing row would fail the whole batch, every minute, for ever.
+    ids = list({producer_id for producer_id, _, _ in batch})
+    alive = set(conn.execute(select(Producer.id).where(Producer.id.in_(ids))).scalars())
+    for (producer_id, kind, family), calls in batch.items():
+        if producer_id not in alive:
+            continue
+        stmt = insert(ProducerAgentDaily).values(
+            producer_id=producer_id, day=day, kind=kind, family=family, calls=calls
+        )
+        conn.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["producer_id", "day", "kind", "family"],
+                set_={"calls": ProducerAgentDaily.calls + calls},
+            )
+        )
+
+
 def flush_if_due(force: bool = False) -> None:
     """Write the waiting counts to `agent_usage_daily` if FLUSH_SECONDS have
     passed (or `force`). Only one thread writes at a time; the others return
@@ -172,8 +229,10 @@ def flush_if_due(force: bool = False) -> None:
         with _pending_lock:
             batch = dict(_pending)
             _pending.clear()
+            producers = dict(_pending_producers)
+            _pending_producers.clear()
         _last_flush = time.monotonic()
-        if not batch:
+        if not batch and not producers:
             return
         day = israel_today()
         try:
@@ -188,10 +247,17 @@ def flush_if_due(force: bool = False) -> None:
                             set_={"calls": AgentUsageDaily.calls + calls},
                         )
                     )
+                if producers:
+                    _write_producers(conn, day, producers)
         except Exception:  # noqa: BLE001 — telemetry is fail-open by design
             with _pending_lock:
                 _pending.update(batch)
-            logger.warning("agent_usage_flush_failed", rows=len(batch))
+                _pending_producers.update(producers)
+            logger.warning(
+                "agent_usage_flush_failed",
+                rows=len(batch),
+                producer_rows=len(producers),
+            )
     finally:
         _flush_lock.release()
 
@@ -235,9 +301,15 @@ def summary(db: Session, today: date | None = None) -> dict[str, Any]:
         else:
             left_out["ours" if family == OURS else "other"] += n
     connections = sum(
-        n for _, server, name, n in rows("connect") if name in ASSISTANTS and server != ADMIN_SERVER
+        n
+        for _, server, name, n in rows("connect")
+        if name in ASSISTANTS and server != ADMIN_SERVER
     )
-    first = db.query(func.min(AgentUsageDaily.day)).filter(AgentUsageDaily.kind == "call").scalar()
+    first = (
+        db.query(func.min(AgentUsageDaily.day))
+        .filter(AgentUsageDaily.kind == "call")
+        .scalar()
+    )
 
     def ranked(counts: Counter[str]) -> list[dict[str, Any]]:
         return [

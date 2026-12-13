@@ -90,10 +90,14 @@ test.describe("Calendar view on /events", () => {
 // MEH-2668: #3973 (MEH-2653) removed the breadcrumb from the /events LIST on
 // purpose, so the guard moved to /favorites — a page that still renders the
 // shared <Breadcrumb> and needs no fixture data, only a signed-in consumer.
+// 11/12: the trail is desktop only inside <Breadcrumb> itself (a phone gets
+// «→ חזרה»), so only the desktop project has a crumb to measure.
 test.describe("Breadcrumb target size (MEH-2400) — on /favorites", () => {
   test.use({ storageState: "e2e/.auth/consumer.json" });
 
-  test("the first crumb renders at least 24×24", async ({ page }) => {
+  test("the first crumb renders at least 24×24", async ({ page }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move: the trail is lg-only (Breadcrumb.jsx)
+    test.skip(testInfo.project.name !== "desktop", "the breadcrumb is desktop only; the phone shows «→ חזרה»");
     await page.goto("/favorites");
     // A missing/expired consumer session redirects to /login; name that, not the crumb size.
     await expect(page, "still on /favorites — the consumer session is live").toHaveURL(/\/favorites(?:[/?#]|$)/);

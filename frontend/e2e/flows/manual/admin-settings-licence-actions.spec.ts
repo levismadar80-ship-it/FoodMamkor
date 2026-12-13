@@ -206,6 +206,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // MEH-3876: …and its experiences panel reads the business's experiences. Unstubbed,
   // that read 401s with the fake token and signs the app out (the order-settings note below).
   await page.route((u) => /\/api\/admin\/producers\/[^/]+\/experiences\/?$/.test(u.pathname), (r) => json(r, []));
+  // MEH-4569: the edit page now mounts the live-updates panel. Stub it too;
+  // otherwise an unstubbed read 401s fake-auth and detaches the whole form
+  // before the licence fields can render.
+  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/posts\/?$/.test(u.pathname), (r) => json(r, []));
   // MEH-3524: the edit page mounts the alcohol panel, which reads order-settings.
   // Unstubbed, that read reaches the backend with the fake token, 401s, the refresh
   // fails and the app signs out mid-test: «שמרו שינויים» detaches before the click

@@ -228,7 +228,7 @@ function RegisterPageBody() {
   // asset serves the tall desktop pane and the mobile top band undistorted.
   // REUSES: app/[locale]/login/LoginClient.jsx:104 (optimizeCloudinary + next/image fill)
   const heroSrc = optimizeCloudinary(
-    "https://res.cloudinary.com/dfzpscjks/image/upload/register/hero-box-produce.jpg"
+    "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214835/register/hero-box-produce.jpg"
   );
 
   // MEH-1489 chunk C: gate the form while auth resolves / redirect is in flight

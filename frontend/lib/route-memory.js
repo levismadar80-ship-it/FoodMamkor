@@ -11,6 +11,9 @@
  *           2. consumeHistoryReturn() — is this mount a return through the
  *              browser history (back / forward / reload), as opposed to a fresh
  *              arrival through a link (e.g. the logo)?
+ *           3. useShownAgain() — is this run of a data effect only the page
+ *              being shown again (Back to a page Next kept alive), with the
+ *              same inputs it already loaded? Then refresh quietly.
  * History:  MEH-2714 — on the homepage, back from a business card replayed the
  *           card entrance (cards at opacity 0 for ~0.5s), which read as "the
  *           whole page rendered again"; and a scroll position stashed by an
@@ -117,4 +120,29 @@ export function consumeHistoryReturn() {
   }
   documentEntryConsumed = true;
   return false;
+}
+
+/**
+ * MEH-2863: a page Next keeps alive (`cacheComponents`, React Activity) keeps
+ * its state while hidden, but React cleans up its effects then and runs them
+ * again when the page is shown. A data effect that sets its loading flag on
+ * every run therefore swaps the list for a skeleton on Back, although the
+ * list on screen is the one the reader left (measured on /events with a city
+ * filter, 11/12). React has no API that says "this run is a re-show"; the
+ * test here is the one that holds: an effect runs again with the inputs it
+ * already ran with only when its component was hidden and shown (or, in
+ * development, by StrictMode's double run, where a quiet load is harmless).
+ *
+ * Returns `shownAgain(key)`: true when `key` equals the key of the previous
+ * call from this component. Call it once per effect run, with the effect's
+ * inputs joined into a string.
+ * @returns {(key: string) => boolean}
+ */
+export function useShownAgain() {
+  const lastKey = useRef(/** @type {string | null} */ (null));
+  return (key) => {
+    const again = lastKey.current === key;
+    lastKey.current = key;
+    return again;
+  };
 }

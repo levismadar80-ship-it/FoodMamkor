@@ -275,8 +275,14 @@ class Wire:
                 outcome=wa_outcome, ok=wa_outcome == "accepted", http_status=http_status
             )
 
-        def fake_mail(to, subject, body, html=None, reply_to=None, test_cause=False, kind=None):
+        self.headers = []
+
+        def fake_mail(  # noqa: PLR0913 — the signature of send_email_result
+            to, subject, body, html=None, reply_to=None, test_cause=False,
+            kind=None, headers=None,
+        ):
             self.mail.append((to, subject, body, test_cause))
+            self.headers.append(headers)
             return "skipped_test" if test_cause else mail
 
         monkeypatch.setattr(outbox.whatsapp, "send_template_result", fake_wa)

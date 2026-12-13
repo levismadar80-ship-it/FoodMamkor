@@ -276,6 +276,9 @@ describe("MEH-2461 organizer page", () => {
     expect(screen.getByTestId("organizer-cover").getAttribute("src")).toContain("org.jpg");
     // Decorative next to the h1 — a repeated name would be read twice.
     expect(screen.getByTestId("organizer-cover").getAttribute("alt")).toBe("");
+    // MEH-4605: the cover carries its size (16:9 at the delivered 1100).
+    expect(screen.getByTestId("organizer-cover").getAttribute("width")).toBe("1100");
+    expect(screen.getByTestId("organizer-cover").getAttribute("height")).toBe("619");
     expect(screen.queryByTestId("organizer-cover-band")).toBeNull();
     expect(screen.getByTestId("organizer-avatar").textContent).toBe("ש");
   });

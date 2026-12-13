@@ -197,6 +197,18 @@ describe("ChipScrollRow — public API unchanged (MEH-1340)", () => {
   });
 });
 
+describe("ChipScrollRow — the toolbar's name (MEH-4605)", () => {
+  it("default: the variant's own name", () => {
+    renderRow();
+    expect(screen.getByRole("toolbar")).toHaveAttribute("aria-label", "category_aria");
+  });
+
+  it("ariaLabel: a row that holds more than categories names itself", () => {
+    renderRow({ ariaLabel: "סינון לפי מועד וקטגוריה" });
+    expect(screen.getByRole("toolbar")).toHaveAttribute("aria-label", "סינון לפי מועד וקטגוריה");
+  });
+});
+
 describe("ChipScrollRow — category glyph tint (MEH-1465 Direction A)", () => {
   // Chips carry a leading glyph (icon) + an iconColor. An INACTIVE category chip
   // tints its glyph with iconColor. Under MEH-1181-A "Direction A", a SELECTED
