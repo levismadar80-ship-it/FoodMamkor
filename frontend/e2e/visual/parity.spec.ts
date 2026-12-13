@@ -9,6 +9,7 @@ import { judgeFonts } from "./font-gate";
 // (frontend/__tests__/CopyGate.test.js), so the tested logic and the live logic
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
+import { expectElementShot } from "./element-shot";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -722,7 +723,7 @@ test.describe("Visual parity — MEH-991", () => {
       }
     });
     await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(band).toHaveScreenshot("home-trust-band.png", SHOT);
+    await expectElementShot(band, "home-trust-band.png", SHOT);
   });
 
   // MEH-2859 — the «מה קורה אצל בתי העסק» strip as an ELEMENT shot, desktop +
@@ -875,20 +876,7 @@ test.describe("Visual parity — MEH-991", () => {
       }).observe(document.body, { childList: true, subtree: true });
     });
     await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    // v1.5.47 (12/12): an element shot is clipped from floor(top) to
-    // ceil(bottom). The section's top is a fraction of a pixel that depends on
-    // the live rows above it (the server's grid, the md+ hero photo row), so
-    // the baseline runner shot 1229px and the E2E runner 1230px, on dd34ad4 and
-    // again on 32ca62e. For this frame the section is moved onto a whole
-    // pixel; `relative` leaves the layout around it alone. Desktop only (DPR
-    // 1): the phone frame has no such rows above it and passes as it is.
-    await section.evaluate((el) => {
-      if (window.devicePixelRatio !== 1) return;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const off = Math.ceil(top - 0.001) - top;
-      if (off > 0.001) Object.assign((el as HTMLElement).style, { position: "relative", top: `${off}px` });
-    });
-    await expect(section).toHaveScreenshot("home-whats-on.png", SHOT);
+    await expectElementShot(section, "home-whats-on.png", SHOT);
   });
 
   // MEH-1440 (2026-07-22): the /map chrome changed when the toggle-chip
@@ -1302,9 +1290,7 @@ test.describe("Visual parity — MEH-991", () => {
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);
-    await expect(page.locator("#section-faq")).toHaveScreenshot("producer-detail-disclosure-open.png", {
-      ...SHOT,
-    });
+    await expectElementShot(page.locator("#section-faq"), "producer-detail-disclosure-open.png", { ...SHOT });
   });
 
   // MEH-2803 — ELEMENT shots of the «שעות» section, desktop + mobile, both
@@ -1346,7 +1332,7 @@ test.describe("Visual parity — MEH-991", () => {
         }
       });
       await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-      await expect(hours).toHaveScreenshot(`${name}.png`, SHOT);
+      await expectElementShot(hours, `${name}.png`, SHOT);
     });
   }
 
