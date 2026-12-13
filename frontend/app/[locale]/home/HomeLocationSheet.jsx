@@ -35,7 +35,7 @@ import Pressable from "@/components/ui/Pressable";
 const ROW = "w-full flex items-center gap-3 min-h-14 px-4 rounded-xl border text-start text-base font-medium transition focus-ring";
 const ROW_IDLE = "bg-surface border-border text-text hover:border-primary";
 const ROW_ON = "bg-green-50 border-primary text-primary";
-const CITY_CHIP = "inline-flex items-center justify-center min-h-11 px-4 rounded-full border border-border bg-surface text-sm font-medium text-text hover:border-primary hover:text-primary transition focus-ring";
+const CITY_CHIP = "w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-full border border-border bg-surface text-sm font-medium text-text hover:border-primary hover:text-primary transition focus-ring";
 
 /** The page behind a modal does not scroll (same as ui/Dialog.jsx). @param {boolean} open */
 function useLockScroll(open) {
@@ -142,7 +142,7 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
             placeholder={t("modals.location.search_placeholder")}
           />
         </div>
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label={t("modals.location.aria_label")}>
+        <ul className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label={t("modals.location.aria_label")}>
           {POPULAR_CITIES.map(({ key, canonical }) => (
             <li key={key}>
               <Pressable onClick={() => pick(canonical)} className={CITY_CHIP} data-testid={`home-location-popular-${key}`}>

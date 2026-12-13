@@ -312,7 +312,7 @@ export function HomeHero({ location = null } = {}) {
           <div
             role="search"
             aria-label={t("home.hero.search_area_label")}
-            className="mx-auto bg-surface border border-border shadow-lg rounded-full px-1.5 py-1.5"
+            className="mx-auto bg-surface border border-border shadow-lg rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary"
             style={{ width: "min(580px, 100%)" }}
           >
             <HeroSearch

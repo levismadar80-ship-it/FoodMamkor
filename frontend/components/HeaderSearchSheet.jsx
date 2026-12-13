@@ -77,7 +77,7 @@ export default function HeaderSearchSheet({ open, onClose }) {
         className="h-dvh overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl"
       >
         <div role="search" className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5">
+          <div className="relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary">
             <HeroSearch
               placeholder={t("home.search.placeholder")}
               placeholders={placeholders}

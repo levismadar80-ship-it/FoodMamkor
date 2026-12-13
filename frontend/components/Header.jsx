@@ -455,7 +455,7 @@ export default function Header() {
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex items-center md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center justify-center min-h-touch min-w-11" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -938,7 +938,7 @@ const DESKTOP_SEARCH_CLASS =
 const PILL_FRAME = "min-w-0 w-full items-center rounded-full border border-border bg-surface shadow-sm";
 // The phone header's search with the location: a soft field inside the
 // header pill (no border or shadow of its own, so no pill inside a pill).
-const PHONE_FIELD = "min-w-0 w-full items-center rounded-full bg-background";
+const PHONE_FIELD = "min-w-0 w-full items-center rounded-full bg-background-alt";
 /** @param {string} cls */
 const bare = (cls) => cls.replace("border border-border bg-surface shadow-sm ", "");
 
