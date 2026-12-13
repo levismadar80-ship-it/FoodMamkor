@@ -355,18 +355,23 @@ html.fs body{padding:0;overflow:hidden}
   var ALL = {events:L.all_events, experiences:L.all_experiences, "group-buys":L.all_group_buys, rescue:L.all_rescue};
   function renderActivities(kind, results){
     var list = clear();
-    results.slice(0, 8).forEach(function(r){
-      var card = el("div", results.length === 1 ? "card one act" : "card act");
+    results.slice(0, 8).forEach(function(r){ list.appendChild(actCard(kind, r, results.length === 1)); });
+  }
+  function actName(r){
+    var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
+    // A rescue bag has no title of its own; the business names it.
+    return r.title || who;
+  }
+  function actCard(kind, r, one){
+      var card = el("div", one ? "card one act" : "card act");
       var body = el("div", "body");
       var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
-      // A rescue bag has no title of its own; the business names it.
-      title(body, r.title || who, r.url);
+      title(body, actName(r), r.url);
       if (r.title && who) body.appendChild(el("p", "meta", fill(L.by, {name:who})));
       var cost = ACTIVITY[kind](r, body);
       if (cost) body.appendChild(costLine(cost));
       card.appendChild(body);
-      list.appendChild(card);
-    });
+      return card;
   }
   // get_order_menu: what can be ordered now, the next slot, the button.
   function renderMenu(m){
@@ -410,11 +415,17 @@ html.fs body{padding:0;overflow:hidden}
   function hasPin(b){
     return !!b && typeof b.lat === "number" && typeof b.lng === "number" && isFinite(b.lat) && isFinite(b.lng);
   }
-  // Only search_businesses answers get the map: its results carry lat/lng.
-  function mapResults(){
+  // Answers whose results carry lat/lng: businesses, events, rescue bags.
+  var MAPPED = {"":1, events:1, rescue:1};
+  function mapKind(){
     var d = state.data;
-    if (!d || typeof d !== "object" || !Array.isArray(d.results) || kindOf(d.more_results_url)) return [];
-    return d.results.some(hasPin) ? d.results : [];
+    return d && typeof d === "object" && Array.isArray(d.results) ? kindOf(d.more_results_url) : null;
+  }
+  function mapResults(){
+    var kind = mapKind();
+    if (kind === null || !MAPPED[kind]) return [];
+    var rs = state.data.results;
+    return rs.some(hasPin) ? rs : [];
   }
   // Ask the host for a display mode; its answer is the mode it gave, so a
   // host that sends no host-context-changed still moves the view.
@@ -484,8 +495,9 @@ html.fs body{padding:0;overflow:hidden}
     full = {wrap:wrap, map:null, ro:null, pins:[], cards:[]};
     var mine = full;
     var rs = mapResults();
+    var kind = mapKind();
     rs.forEach(function(b, i){
-      var c = bizCard(b, false);
+      var c = kind ? actCard(kind, b, false) : bizCard(b, false);
       c.tabIndex = 0;
       c.addEventListener("click", function(e){ if (!e.target.closest("a")) select(i, "card"); });
       c.addEventListener("keydown", function(e){ if (e.key === "Enter" && e.target === c) select(i, "card"); });
@@ -513,7 +525,7 @@ html.fs body{padding:0;overflow:hidden}
         if (!hasPin(b)){ full.pins.push(null); return; }
         var m = Lf.circleMarker([b.lat, b.lng], pinStyle(false)).addTo(map);
         // A node, never a string: Leaflet would parse a string as HTML.
-        var tip = el("span", "", b.name || ""); tip.dir = "auto";
+        var tip = el("span", "", (kind ? actName(b) : b.name) || ""); tip.dir = "auto";
         m.bindTooltip(tip);
         m.on("click", function(){ select(i, "pin"); });
         full.pins.push(m);

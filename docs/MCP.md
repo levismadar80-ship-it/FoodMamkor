@@ -112,7 +112,10 @@ from unpkg (pinned, SRI) and OpenStreetMap tiles instead of Mapbox, so no
 token and no paid tiles. A pin selects its card, a card moves the map to its
 pin, Escape asks the host for inline again. Pins come from each result's
 `lat` / `lng`, the point the site's public map shows (the primary
-`producer_locations` row); a result without one stays in the list only. If
+`producer_locations` row); a result without one stays in the list only.
+`search_events` (the event's own point) and `search_rescue_bags` (the pickup
+point, only when the business marked it exact, the bag page's rule) get the
+same map; group buys, experiences and recipes do not. If
 Leaflet fails to load or its bytes do not match the hash, the list still
 works. The CSP `_meta` lists `res.cloudinary.com`, `unpkg.com` and
 `tile.openstreetmap.org`.
