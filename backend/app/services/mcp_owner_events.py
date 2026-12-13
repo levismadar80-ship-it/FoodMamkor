@@ -27,13 +27,13 @@ from sqlalchemy.orm import Session
 
 from app.models import Event
 from app.routers.events import (
-    EVENT_CATEGORIES,
     _check_owner_text,
     _serialize_many,
     create_event_for,
     update_event_row,
 )
 from app.schemas.events import EventCreate, EventUpdate
+from app.services.mcp_admin_draft_sections import _EVENT_PROPS
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _READ, _require
 from app.services.mcp_owner_page_writes import (
@@ -53,21 +53,7 @@ from app.services.mcp_owner_page_writes import (
 _EVENTS_URL = "producer/dashboard/events"
 # The fields an assistant may write. No image_url: photos stay in the
 # dashboard (Sapir 13/12).
-_FIELDS = (
-    "title",
-    "description",
-    "event_date",
-    "event_time",
-    "end_time",
-    "location",
-    "city",
-    "category",
-    "price",
-    "price_on_request",
-    "max_participants",
-    "registration_method",
-    "registration_url",
-)
+_FIELDS = tuple(_EVENT_PROPS)  # the same fields as the admin's draft events
 _CLEARABLE = (
     "description",
     "event_time",
@@ -85,7 +71,7 @@ _VIEW = (
 )
 
 
-def _views(db: Session, events: list[Event]) -> list[dict[str, Any]]:
+def _event_views(db: Session, events: list[Event]) -> list[dict[str, Any]]:
     out = []
     for item in _serialize_many(db, events):
         dumped = item.model_dump(mode="json")
@@ -107,7 +93,10 @@ def tool_list_my_events(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         .limit(100)
         .all()
     )
-    return {"events": _views(ctx.db, events), "dashboard_url": site_url(_EVENTS_URL)}
+    return {
+        "events": _event_views(ctx.db, events),
+        "dashboard_url": site_url(_EVENTS_URL),
+    }
 
 
 def _own_event(ctx: Any, raw: Any, lock: bool = False) -> Event:
@@ -124,7 +113,7 @@ def _own_event(ctx: Any, raw: Any, lock: bool = False) -> Event:
     return event  # type: ignore[no-any-return]
 
 
-def _event_data(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
+def _event_fields(arguments: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     data = {key: arguments[key] for key in keys if key in arguments}
     for key in _clear_list(arguments, _CLEARABLE):
         data[key] = None
@@ -139,7 +128,7 @@ def _bound(view: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _done(action: str, view: dict[str, Any]) -> dict[str, Any]:
+def _event_saved(action: str, view: dict[str, Any]) -> dict[str, Any]:
     return {
         "preview": False,
         "applied": True,
@@ -154,7 +143,7 @@ def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_write(ctx)
     db: Session = ctx.db
     event = _own_event(ctx, arguments.get("event_id"))
-    data = _event_data(arguments, (*_FIELDS, "is_active"))
+    data = _event_fields(arguments, (*_FIELDS, "is_active"))
     if not data:
         raise ToolInputError("Nothing to change: give at least one field.")
     validated: EventUpdate = _page_validated(EventUpdate, data)
@@ -164,7 +153,7 @@ def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     action = f"Change the event «{event.title}»"
     if changes.get("is_active") is False:
         action = f"Cancel the event «{event.title}» (people signed up are told)"
-    current = _views(db, [event])[0]
+    current = _event_views(db, [event])[0]
     if not _confirm_flag(arguments):
         before = {key: current.get(key) for key in changes}
         return _page_preview(
@@ -174,7 +163,7 @@ def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # the preview is not overwritten on an old yes.
     event = _own_event(ctx, event.id, lock=True)
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, _bound(_views(db, [event])[0]), token):
+    if not _page_token_ok(ctx, tool, args, _bound(_event_views(db, [event])[0]), token):
         db.rollback()
         raise _stale()
     user = ctx.session.user
@@ -186,7 +175,7 @@ def tool_update_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         )
 
     _apply(ctx, token, save)
-    return _done(action, _views(db, [event])[0])
+    return _event_saved(action, _event_views(db, [event])[0])
 
 
 def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -199,7 +188,7 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "dashboard, then events can be added."
         )
     validated: EventCreate = _page_validated(
-        EventCreate, _event_data(arguments, (*_FIELDS, "repeat_weekly_until"))
+        EventCreate, _event_fields(arguments, (*_FIELDS, "repeat_weekly_until"))
     )
     args = validated.model_dump(mode="json", exclude_unset=True)
     db: Session = ctx.db
@@ -227,8 +216,8 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
     created = _apply(ctx, token, save)
     saved = cast(Event, db.get(Event, created.id))
-    view = _views(db, [saved])[0]
-    result = _done(action, view)
+    view = _event_views(db, [saved])[0]
+    result = _event_saved(action, view)
     result["created_count"] = created.repeat_count
     result["photo_hint"] = (
         "Add a photo in the dashboard: events without one look empty."
@@ -238,29 +227,14 @@ def tool_create_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 # ------------------------------------------------------ tool list
 
-_TIME = {
-    "type": "string",
-    "maxLength": 8,
-    "pattern": "^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$",
-}
-_DATE = {"type": "string", "format": "date", "maxLength": 10}
+# REUSES: services/mcp_admin_draft_sections.py _EVENT_PROPS (the admin's
+# draft-page event fields); only the sign-up method reads differently here.
 _PROPERTIES: dict[str, Any] = {
-    "title": {"type": "string", "maxLength": 300},
-    "description": {"type": "string", "maxLength": 5000},
-    "event_date": _DATE,
-    "event_time": _TIME,
-    "end_time": _TIME,
-    "location": {"type": "string", "maxLength": 300},
-    "city": {"type": "string", "maxLength": 100},
-    "category": {"type": "string", "enum": [key for key, _ in EVENT_CATEGORIES]},
-    "price": {"type": "integer", "minimum": 0, "maximum": 100000},
-    "price_on_request": {"type": "boolean"},
-    "max_participants": {"type": "integer", "minimum": 1, "maximum": 10000},
+    **_EVENT_PROPS,
     "registration_method": {
         "type": "string",
         "enum": ["site_form", "whatsapp", "phone", "external_url", "none"],
     },
-    "registration_url": {"type": "string", "maxLength": 500},
 }
 _HOW = (
     " Dates are YYYY-MM-DD, times HH:MM (Israel). price is whole shekels, "
@@ -298,7 +272,7 @@ EVENT_TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 **_PROPERTIES,
-                "repeat_weekly_until": _DATE,
+                "repeat_weekly_until": _EVENT_PROPS["event_date"],
                 **_CONFIRM,
             },
             "required": ["title", "event_date", "city", "category"],
