@@ -44,7 +44,9 @@ export default function ProductGroupChips({ groups, withUngrouped, withPopular =
       role="group"
       aria-label={t("groups_aria")}
       data-testid="product-group-chips"
-      className="flex gap-2 overflow-x-auto pb-1 mb-3 -mx-1 px-1"
+      // MEH-3080 (12/12): pt-1/-mt-1 keep a chip's focus ring inside the
+      // scrollport (`overflow-x: auto` clips the top too); nothing moves.
+      className="flex gap-2 overflow-x-auto pt-1 -mt-1 pb-1 mb-3 -mx-1 px-1"
     >
       {chips.map((chip) => {
         const on = active === chip.id;

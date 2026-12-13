@@ -27,6 +27,8 @@
 // July 2026 (Sapir picks): drinks / fruit / bread bridge photo IDs
 // swapped for 3 new Unsplash stills. Still TEMPORARY bridge assets —
 // same replace-after-MEH-1184 plan applies (real business photos).
+import { categoryHref } from "@/lib/region-pages";
+
 const unsplash = (id) =>
   `https://images.unsplash.com/${id}?q=80&w=1200&auto=format&fit=crop`;
 
@@ -54,9 +56,11 @@ export const CATEGORY_CARDS = [
 // MEH-3080 follow-up (Sapir 11/12, «כמו wolt»): the home page has ONE category
 // row. Its tiles are the department groups of the chip row
 // (lib/use-category-chips.js → lib/map-chips.js categoryGroupRow), drawn with
-// the photos above, and a tap filters the grid in place. Each group borrows
-// the photo of its lead category; `pantry` (oil, honey, spices…) shows the oil
-// still. A category no group claims keeps its own photo, or its glyph.
+// the photos above. Since Sapir 12/12 a tap opens the category's page again
+// (categoryTileHref); the sticky chips below still filter the grid in place.
+// Each group borrows the photo of its lead category; `pantry` (oil, honey,
+// spices…) shows the oil still. A category no group claims keeps its own
+// photo, or its glyph.
 const PHOTO_BY_SLUG = Object.fromEntries(CATEGORY_CARDS.map((c) => [c.slug, c.image]));
 export const GROUP_PHOTO = Object.freeze({
   meat: PHOTO_BY_SLUG.meat,
@@ -68,13 +72,96 @@ export const GROUP_PHOTO = Object.freeze({
 });
 
 /**
+ * MEH-3080 (Sapir 12/12, «לא אישרתי להוריד»): how many businesses each
+ * category has, counted over the home page's own unfiltered GET /producers
+ * (the server reads it already; page.js hands the counts down with the chip
+ * gate). A business in two categories counts toward both, once each — the
+ * category page's own `?category=` filter is `categories.any(...)`.
+ * Ported from #6405's categoryPageSlugs. A list cut short by paging gives a
+ * LOWER bound, so a category it lets past REGION_PAGE_MIN does have its page.
+ *
+ * @param {unknown} producers
+ * @returns {Record<string, number> | null} null when there is no list.
+ */
+export function categoryCounts(producers) {
+  if (!Array.isArray(producers)) return null;
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const row of producers) {
+    const ids = new Set(
+      (row?.categories ?? [])
+        .map((/** @type {any} */ cat) => cat?.id)
+        .filter((/** @type {any} */ id) => id != null)
+        .map(String),
+    );
+    for (const id of ids) counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * MEH-3080 (Sapir 12/12): a tile OPENS its category page again; it does not
+ * filter the home grid in place. The link of one group tile:
+ *
+ *  - The group has one category with businesses → that category's link,
+ *    lib/region-pages.js categoryHref: the clean /producers/<slug> page when
+ *    its count reaches REGION_PAGE_MIN, else /producers?category=<id>, which
+ *    always answers 200. A tile never links to a 404.
+ *  - Several → /producers with each of the group's ids, the department chip
+ *    /producers lights for them (its row is built by the same
+ *    useCategoryChips). There is no page per department.
+ *
+ * "Has businesses" is read from `counts` only when they cover the whole
+ * catalog (`complete`); otherwise every id of the group is kept, since a
+ * category missing from a partial list may sit past it.
+ *
+ * @param {{ ids?: string[] }} group  one categoryGroupRow entry.
+ * @param {TileLinks} [links]
+ * @returns {string | null} null for a group with no ids (never in practice).
+ */
+export function categoryTileHref(group, links = {}) {
+  const ids = (group?.ids ?? []).map(String);
+  if (ids.length === 0) return null;
+  const counts = links.tally?.counts ?? null;
+  const target = liveIds(ids, links.tally);
+  if (target.length > 1) {
+    const query = target.map((id) => "category=" + encodeURIComponent(id)).join("&");
+    return `/producers?${query}`;
+  }
+  const [id] = target;
+  const category = (links.categories ?? []).find((cat) => String(cat.id) === id) ?? { id };
+  return categoryHref(category, counts ? counts[id] : null);
+}
+
+/**
+ * The ids of a group that have businesses, when the counts cover the whole
+ * catalog; every id otherwise (and when none is counted, so a tile still links).
+ * @param {string[]} ids
+ * @param {TileLinks["tally"]} tally
+ */
+function liveIds(ids, tally) {
+  const counts = tally?.complete ? tally.counts : null;
+  if (!counts) return ids;
+  const live = ids.filter((id) => (counts[id] ?? 0) > 0);
+  return live.length > 0 ? live : ids;
+}
+
+/**
+ * @typedef {{
+ *   categories?: Array<{ id: number | string, slug?: string | null }>,
+ *   tally?: { counts?: Record<string, number> | null, complete?: boolean } | null,
+ * }} TileLinks  MEH-3080: the DB categories and the server's counts per id.
+ */
+
+/**
  * The home category tiles: one per group the chip row offers, in its order.
- * @param {Array<{key: string, dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
+ * @param {Array<{key: string, ids?: string[], dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
  *   categoryGroupRow's output (via useCategoryChips().row).
  * @param {Array<{key: string, label: string}>} chips  useCategoryChips().chips (for the names).
- * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any}>}
+ * @param {TileLinks} [links]  MEH-3080: for each tile's `href`.
+ * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any, ids: string[], href: string|null}>}
  */
-export function categoryTiles(row, chips) {
+export function categoryTiles(row, chips, links = {}) {
   const labels = new Map(chips.map((c) => [c.key, c.label]));
   return row.map((g) => {
     const slug = g.dbCategory?.slug;
@@ -86,6 +173,8 @@ export function categoryTiles(row, chips) {
       label: labels.get(g.key) ?? g.key,
       image,
       glyphSource: g.dbCategory ?? g.glyphSlug ?? g.iconSlug ?? "",
+      ids: (g.ids ?? []).map(String),
+      href: categoryTileHref(g, links),
     };
   });
 }

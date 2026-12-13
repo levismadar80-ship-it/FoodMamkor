@@ -13,7 +13,7 @@ import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
-import { categoryTiles } from "@/lib/home-categories";
+import { categoryCounts, categoryTiles } from "@/lib/home-categories";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
@@ -291,12 +291,32 @@ export function HomeProducersGrid({
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
   // Sapir 11/12 («כמו wolt»): ONE category row. The photo tiles at the top of
-  // this section are the category filter; the same groups show as chips in
+  // this section show the chip row's groups; the same groups show as chips in
   // the sticky bar only once the tiles have scrolled away (below lg; lg+ has
   // no sticky bar, so only the tiles). Until then a chip would repeat a tile.
-  const tiles = categoryTiles(categoryRow.row, categoryChips);
+  // MEH-3080 (Sapir 12/12, «לא אישרתי להוריד»): a tile OPENS its category page
+  // again (lib/home-categories.js categoryTileHref). The counts that decide
+  // between the clean /producers/<slug> page and the always-200
+  // /producers?category= list are the server's (page.js, over the same
+  // unfiltered GET /producers as the chip gate); with no server counts, the
+  // browser's whole catalog; with neither, every tile takes the list form.
+  const tileTally = useMemo(() => {
+    if (initialChipGate?.categoryCounts) {
+      return { counts: initialChipGate.categoryCounts, complete: initialChipGate.complete === true };
+    }
+    if (catalogSnapshot.complete && catalogSnapshot.catalog) {
+      return { counts: categoryCounts(catalogSnapshot.catalog), complete: true };
+    }
+    return null;
+  }, [initialChipGate, catalogSnapshot]);
+  const tiles = categoryTiles(categoryRow.row, categoryChips, { categories, tally: tileTally });
   const [tilesRef, tilesPassed] = useScrolledPast();
-  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed);
+  // MEH-3080 (12/12): the tiles no longer show or clear the in-place filter,
+  // so an active category keeps its chips in the bar even while the tiles are
+  // on screen — lit, and one tap from off (a `?category=` link, or a chip
+  // picked deep in the grid and then scrolled back up).
+  const categoryActive = filters.category.length > 0;
+  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed || categoryActive);
   // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
   // below a list that just got shorter (measured at 390: the map and the stories
   // under the grid filled the screen). Bring the section's top back under the
@@ -394,12 +414,7 @@ export function HomeProducersGrid({
         </Link>
       </div>
 
-      <HomeCategoryGrid
-        ref={tilesRef}
-        tiles={tiles}
-        activeKeys={categoryRow.activeKeys}
-        onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
-      />
+      <HomeCategoryGrid ref={tilesRef} tiles={tiles} />
 
       {locationControl}
 
@@ -518,8 +533,15 @@ export function HomeProducersGrid({
         {/* MEH-3080: the categories ride the same rail, after «סינון» and
             before a hairline and the service chips — /producers' order
             (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
+        {/* MEH-3080 (12/12): lg+ shows the row only while a category is
+            active (a `?category=` link): the tiles open pages now, so this is
+            the one place that filter shows and comes off. Without one, lg+
+            keeps the tiles alone, as before. */}
         {showCategoryChips && (
-          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
+          <div
+            className={`relative shrink-0 ${categoryActive ? "lg:shrink lg:min-w-0" : "lg:hidden"}`}
+            data-testid="home-category-row"
+          >
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow
               variant="category"

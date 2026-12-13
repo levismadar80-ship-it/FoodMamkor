@@ -20,6 +20,7 @@ import { serverFetch } from "@/lib/server-fetch";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
 import { catalogChipGate } from "@/lib/catalog-chip-gate";
+import { categoryCounts } from "@/lib/home-categories";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { fetchHolidayShelfSeed } from "@/lib/holiday-shelf-ssr";
@@ -145,8 +146,23 @@ async function fetchFirstPaint() {
     // MEH-4063: which count-gated filter chips exist, from the same unfiltered
     // GET /producers the browser's catalog snapshot reads.
     // MEH-4400: over the rows the browser's schema keeps, as the snapshot counts.
-    chipGate: catalogChipGate(producers, totals["/producers"]),
+    chipGate: withCategoryCounts(catalogChipGate(producers, totals["/producers"]), producers),
   };
+}
+
+/**
+ * MEH-3080 (Sapir 12/12): the category tiles open their category page again,
+ * and the clean /producers/<slug> page exists only at REGION_PAGE_MIN
+ * businesses. The count per category rides with the chip gate (HomeClient
+ * already hands that to the grid), read off the same unfiltered GET /producers
+ * — the whole list, not the budgeted rows the browser gets. No gate → no
+ * counts → every tile links the always-200 /producers?category= form.
+ * @param {ReturnType<typeof catalogChipGate>} gate
+ * @param {unknown} producers
+ */
+function withCategoryCounts(gate, producers) {
+  if (!gate) return gate;
+  return { ...gate, categoryCounts: categoryCounts(producers) };
 }
 
 export default async function HomePage({ params }) {
