@@ -849,6 +849,54 @@ _EVENT_ARGS: Docs = {
     for k, v in _EVENT.items()
     if k not in ("event_id", "registered_count", "spots_left", "url")
 }
+_WORKSHOP: Docs = {
+    "workshop_id": "The workshop's id, for update_workshop.",
+    "title": "The workshop's name.",
+    "status": "pending (waiting for Mehamakor), approved (on the site), changes_requested or rejected.",
+    "description": "What happens in the workshop.",
+    "category": "Its kind, in Hebrew (e.g. בישול, אפייה).",
+    "event_date": "The day, YYYY-MM-DD; null when it has several dates or is by arrangement.",
+    "event_time": "Start time, Israel time; null if not set.",
+    "by_arrangement": "True when a date is set with each customer.",
+    "duration_minutes": "How long it lasts; null if not set.",
+    "city": "The town.",
+    "max_participants": "Most people per date; null for no limit.",
+    "min_participants": "Fewest people for it to take place; null if none.",
+    "participants_count": "Her own count of people who signed up off the site.",
+    "registered_count": "How many signed up on the site.",
+    "spots_left": "Places left; null for no limit or when it has several dates.",
+    "sessions": "Its dates, when it has several.",
+    "sessions[]": "One date.",
+    "sessions[].date": "The day, YYYY-MM-DD.",
+    "sessions[].time": "Start time.",
+    "sessions[].participants_count": "Her own count for that date.",
+    "sessions[].registered_count": "Signed up on the site for that date.",
+    "sessions[].spots_left": "Places left on that date; null for no limit.",
+    "price_per_person": "Price per person in shekels; null or 0 is free unless price_on_request.",
+    "price_on_request": "True when the page says the price is given on request.",
+    "requirements": "What to bring or know; null if none.",
+    "is_recurring": "True for a workshop that repeats.",
+    "recurring_schedule": "When it repeats, in her words; null if none.",
+    "registration_method": "How people sign up: site_form, whatsapp, phone or external_url.",
+    "registration_url": "The outside sign-up link; null if none.",
+    "is_active": "False when it was cancelled.",
+    "admin_feedback": "What Mehamakor asked her to change; null if nothing.",
+    "url": "The workshop's page on the site.",
+}
+_WORKSHOP_ARGS: Docs = {
+    k: v
+    for k, v in _WORKSHOP.items()
+    if k
+    not in (
+        "workshop_id",
+        "status",
+        "registered_count",
+        "spots_left",
+        "url",
+        "admin_feedback",
+    )
+    and not k.endswith((".registered_count", ".spots_left"))
+}
 _ORDERABLE: Docs = {
     "customers_can_order": "True when a customer can order on her page right now.",
     "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
@@ -919,7 +967,13 @@ OUTPUT_DOCS.update(
         },
         "create_event": {
             **_PAGE_WRITE_ENVELOPE,
-            **_states(("will_apply", "after"), {**_EVENT_ARGS, "repeat_weekly_until": "The last week the event repeats; null for once."}),
+            **_states(
+                ("will_apply", "after"),
+                {
+                    **_EVENT_ARGS,
+                    "repeat_weekly_until": "The last week the event repeats; null for once.",
+                },
+            ),
             "before": "How many events she has now.",
             "before.events": "The count.",
             "event": "The new event as saved (the first one when it repeats).",
@@ -935,6 +989,37 @@ OUTPUT_DOCS.update(
             "event": "The event as saved.",
             **_under("event.", _EVENT),
             "dashboard_url": "Where she manages her events herself.",
+        },
+        "list_my_workshops": {
+            "workshops": "Her workshops, newest first.",
+            **_under("workshops[].", _WORKSHOP),
+            "dashboard_url": "Where she manages her workshops herself.",
+        },
+        "create_workshop": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "after"),
+                {
+                    **_WORKSHOP_ARGS,
+                    "location_type": "home (her address stays private) or public.",
+                },
+            ),
+            "before": "How many workshops she has now.",
+            "before.workshops": "The count.",
+            "note": "Something she should know before she says yes.",
+            "workshop": "The new workshop as saved.",
+            **_under("workshop.", _WORKSHOP),
+            "photo_hint": "A reminder to add a photo in the dashboard.",
+            "dashboard_url": "Where she manages her workshops herself.",
+        },
+        "update_workshop": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _WORKSHOP_ARGS),
+            "will_apply.workshop_id": "The workshop it will change.",
+            "note": "Something she should know before she says yes.",
+            "workshop": "The workshop as saved.",
+            **_under("workshop.", _WORKSHOP),
+            "dashboard_url": "Where she manages her workshops herself.",
         },
         "update_order_settings": {
             **_PAGE_WRITE_ENVELOPE,

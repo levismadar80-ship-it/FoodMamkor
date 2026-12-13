@@ -370,6 +370,9 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |
 | `create_event` | `business:write` | add an event (market, harvest, tasting, other), once or weekly until a date, through the dashboard's create path (caps, AI check, follower alerts). No photo: that stays in the dashboard |
 | `update_event` | `business:write` | change one event, or cancel it (`is_active=false`, people who signed up are told) or bring it back. No photo, no delete |
+| `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
+| `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
+| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
