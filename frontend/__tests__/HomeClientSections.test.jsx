@@ -98,9 +98,8 @@ function hookState(producersCount) {
     statsProducersCount: producersCount,
     statsCategoriesCount: CATEGORIES,
     statsLoaded: true,
-    // Mirrors use-home-page.js: STATS_DISPLAY_THRESHOLD 5, TRUST_COUNT_THRESHOLD 25.
+    // Mirrors use-home-page.js: STATS_DISPLAY_THRESHOLD 5.
     showStatsCounter: producersCount >= 5,
-    showTrustCount: producersCount >= 25,
     featuredProducer: null,
     geoActive: false, cityActive: false, dayActive: false, geoEmptyNotice: false,
     handleNearMe: vi.fn(), handleSurprise: vi.fn(), handleDeliveryCta: vi.fn(),
