@@ -413,16 +413,6 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // fixture feed is what beforeAll censuses, so it must be what loaded.
     await gotoFixtureFeed(page, "/", PRODUCERS);
     const row = scope(page).getByTestId("home-filter-row");
-    // MEH-3080 (train 11): while the server's chip counts stand in for the
-    // catalog, the grid does not ask for the catalog until the sheet opens
-    // (useCatalogSnapshot `defer`). Those counts are the live backend's, not
-    // this fixture's: staging has too few site_orders businesses, so the row
-    // showed 2 chips (staging runs 48992663012, 49052013199). Opening the sheet
-    // is the visitor's own path to the catalog the fixture answers.
-    await filtersButton(page).click();
-    await expect(sheetPanel(page)).toBeVisible(FIRST_PAINT);
-    await page.keyboard.press("Escape");
-    await expect(sheetPanel(page)).toBeHidden();
     // Counted by testid, not by role: MEH-2537 moved the delivery-day chip into
     // this row, and its ✕ appears whenever days are set, so a role count would
     // depend on fixture state rather than on what this test is about.

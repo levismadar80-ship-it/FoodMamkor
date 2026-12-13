@@ -22,8 +22,6 @@ import { stableCatalog } from "./_stable-catalog";
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
  * its first three items on desktop, with a «see all» link both widths share.
- * An element inside a ZONES selector gets ` @<name>` on its key: a part one
- * width draws by design, which a KNOWN row can excuse by name.
  *
  * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
  * outside PAGES and the three per-record pages below.
@@ -49,12 +47,6 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
 
 /** Differences that are the design, not a gap. A new difference gets a fix,
  *  or a row here that says why the other width does not need it. */
-// A part one width draws by design, named so a KNOWN row can excuse that part
-// alone and never the same link elsewhere on the page.
-const ZONES: Readonly<Record<string, string>> = {
-  "hero-photos": '[data-testid="hero-photo-row"]',
-};
-
 const KNOWN: readonly Known[] = [
   {
     page: /^\/map$/,
@@ -113,13 +105,6 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
-    page: /^\/$/,
-    side: "desktop",
-    key: /^link \/[a-z0-9-]+ @hero-photos$/,
-    reason: "From md the hero shows 3-4 business photos (Sapir 11/12, HomeHero.jsx). They are businesses after the grid's first page, which the phone reaches through «show more» in the same list.",
-    card: "MEH-3080",
-  },
-  {
     page: /^\/(events\/\[id\]|group-buys\/\[id\]|\[slug\]|producers)$/,
     side: "desktop",
     key: /^link \/(events|group-buys)?$/,
@@ -169,7 +154,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    return await page.evaluate((zones) => {
+    return await page.evaluate(() => {
       const norm = (s: string | null) => (s || "").replace(/\s+/g, " ").trim().slice(0, 60);
       const keys = new Set<string>();
       for (const main of document.querySelectorAll("main")) {
@@ -184,22 +169,20 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
           const box = el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           const tag = el.tagName.toLowerCase();
-          const zoneName = Object.keys(zones).find((name) => el.closest(zones[name]));
-          const zone = zoneName ? ` @${zoneName}` : "";
           if (tag === "a") {
             const url = new URL((el as HTMLAnchorElement).href, location.href);
-            keys.add(`link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}${zone}`);
+            keys.add(`link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`);
           } else if (/^h[1-3]$/.test(tag)) {
-            keys.add(`${tag} ${norm(el.innerText)}${zone}`);
+            keys.add(`${tag} ${norm(el.innerText)}`);
           } else if (tag === "select") {
-            keys.add(`select ${norm(el.getAttribute("aria-label"))}${zone}`);
+            keys.add(`select ${norm(el.getAttribute("aria-label"))}`);
           } else {
-            keys.add(`button ${norm(el.getAttribute("aria-label") || el.innerText)}${zone}`);
+            keys.add(`button ${norm(el.getAttribute("aria-label") || el.innerText)}`);
           }
         }
       }
       return [...keys].sort();
-    }, ZONES);
+    });
   } finally {
     await ctx.close();
   }
