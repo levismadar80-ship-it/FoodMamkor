@@ -337,7 +337,7 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
     ["terms-page", "/terms"],
     ["privacy-page", "/privacy"],
   ] as const) {
-    test(`${path}: every mailto address starts its lines only at its first letter or at «@»`, async ({ page }) => {
+    test(`${path}: every mailto address starts its lines only at its first letter or at «@», and stays on screen`, async ({ page }) => {
       await gotoLegal(page, testId, path);
       const links = scope(page).getByTestId(testId).locator("a[href^='mailto:']");
       expect(await links.count(), `${path} shows at least one mailto`).toBeGreaterThan(0);
@@ -346,6 +346,11 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
           const text = el.textContent ?? "";
           const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
           const starts: string[] = [];
+          // A whole address kept on one line can still be wider than the
+          // phone: record the widest edge so that overflow fails too.
+          const vw = document.documentElement.clientWidth;
+          let maxRight = 0;
+          let minLeft = vw;
           let lastTop: number | null = null;
           for (let n = walker.nextNode(); n; n = walker.nextNode()) {
             const t = n.textContent ?? "";
@@ -355,15 +360,19 @@ test.describe("manual › email wrap on a narrow phone (MEH-2109)", () => {
               r.setEnd(n, i + 1);
               const rect = r.getBoundingClientRect();
               if (rect.width === 0 && rect.height === 0) continue;
+              maxRight = Math.max(maxRight, rect.right);
+              minLeft = Math.min(minLeft, rect.left);
               if (lastTop === null || rect.top > lastTop + 2) starts.push(t[i]);
               lastTop = rect.top;
             }
           }
-          return { text, starts };
+          return { text, starts, vw, maxRight, minLeft };
         }),
       );
-      for (const { text, starts } of results) {
+      for (const { text, starts, vw, maxRight, minLeft } of results) {
         expect(starts[0], text).toBe(text[0]);
+        expect(maxRight, `${text} runs past the right edge of a ${vw}px screen`).toBeLessThanOrEqual(vw + 1);
+        expect(minLeft, `${text} runs past the left edge of the screen`).toBeGreaterThanOrEqual(-1);
         for (const c of starts.slice(1)) expect(c, `${text} broke inside a word: ${starts.join(" | ")}`).toBe("@");
       }
     });

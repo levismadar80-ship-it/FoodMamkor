@@ -47,7 +47,6 @@ import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 import PageHeader from "@/components/ui/PageHeader";
 import ExternalLink from "@/components/ui/ExternalLink";
-import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
 import { numberFormat } from "@/lib/intl-cache";
@@ -435,9 +434,9 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
             >
-              <EmailAddress email={row.email} />
+              {row.email}
             </ExternalLink>
             <span className="text-fg-muted">·</span>
             <span>{row.city}</span>
