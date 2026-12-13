@@ -659,8 +659,7 @@
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
       "surprise_me": "Surprise me",
-      "geo_failure": "We couldn't detect your location — you can pick a city manually",
-      "photos_label": "Some of the businesses on the site"
+      "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
       "placeholder": "Search fresh veggies, grass-fed beef…",

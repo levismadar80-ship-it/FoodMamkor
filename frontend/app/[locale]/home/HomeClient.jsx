@@ -103,12 +103,14 @@ export default function HomeClient({
   // The order of the sections below is ADR-046 (docs/decisions/ADR-046-home-section-order.md):
   // each one answers one visitor question, in the order the visitor asks it.
   // Moving a section means changing the ADR first; HomeSectionOrderAdr.test.js
-  // fails when this file and the ADR's table disagree.
+  // fails when this file and the ADR's table disagree. The order is the DOM
+  // order at every width: no CSS reorder (`order-last`, MEH-2635), held by
+  // VisualOrderGuard.test.js.
   return (
     <div>
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
-      <HomeHero producers={initialProducers} />
+      <HomeHero />
 
       {/* ADR-046 #3 location: the filter that changes everything under it,
           so it comes before any list, at the top of the screen (Sapir 12/12).

@@ -50,7 +50,7 @@ import { restoreScrollTo } from "@/lib/restore-scroll";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
 // Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
-export const PAGE_SIZE = HOME_FIRST_PAGE;
+const PAGE_SIZE = HOME_FIRST_PAGE;
 
 // MEH-2714: the last /stats answer, kept for the life of the JS document. On a
 // back-navigation the trust band used to start from its skeleton again (90px)

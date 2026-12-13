@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
-import { PAGE_SIZE } from "@/lib/use-home-page";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 import he from "../messages/he.json";
 
@@ -342,54 +341,12 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
   });
 });
 
-// MEH-3080 (11/12): on wide screens, real business photos under the centred
-// welcome. Built from the producers the server already read, so it is in the
-// first HTML and nothing moves after load; hidden under md (the phone's first
-// screen stays short).
-describe("MEH-3080 — the hero photo row (md and up)", () => {
-  const mk = (id, img = `https://res.cloudinary.com/x/image/upload/v1/p${id}.jpg`) => ({
-    id,
-    slug: `biz-${id}`,
-    name: `עסק ${id}`,
-    images: img ? [img] : [],
-  });
-  // The grid's first page (8 cards, all with photos), just below the hero:
-  // the row never repeats them (review of PR #6408).
-  const firstPage = Array.from({ length: PAGE_SIZE }, (_, i) => mk(100 + i));
-
-  it("shows nothing when fewer than 3 businesses after the grid's first page have a photo", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, mk(1), mk(2), mk(3, null), mk(4, null)]} />);
+// 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
+// hero renders no business link at any width.
+describe("ADR-046 row 2 — the hero links to no business", () => {
+  it("renders no photo row and no business link", () => {
+    const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-  });
-
-  it("shows nothing when only the grid's first page has photos", () => {
-    render(<HomeHero {...baseProps} producers={firstPage} />);
-    expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-  });
-
-  it("shows nothing with no producers at all", () => {
-    render(<HomeHero {...baseProps} />);
-    expect(screen.queryByTestId("hero-photo-row")).toBeNull();
-  });
-
-  it("shows 3 when exactly 3 have photos, skipping the ones without and the grid's first page", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, mk(1), mk(2, null), mk(3), mk(4)]} />);
-    const links = screen.getAllByTestId("hero-photo");
-    expect(links.map((a) => a.textContent)).toEqual(["עסק 1", "עסק 3", "עסק 4"]);
-  });
-
-  it("caps at 4, each one a link to its business page", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, ...[1, 2, 3, 4, 5, 6].map((i) => mk(i))]} />);
-    const links = screen.getAllByTestId("hero-photo");
-    expect(links).toHaveLength(4);
-    for (const a of links) expect(a.getAttribute("href")).toMatch(/biz-\d$/);
-  });
-
-  it("is hidden on phones and a grid from md", () => {
-    render(<HomeHero {...baseProps} producers={[...firstPage, ...[1, 2, 3, 4].map((i) => mk(i))]} />);
-    const cls = screen.getByTestId("hero-photo-row").className.split(/\s+/);
-    expect(cls).toContain("hidden");
-    expect(cls).toContain("md:grid");
-    expect(screen.getByTestId("hero-photo-row")).toHaveAttribute("aria-label", he.home.hero.photos_label);
+    expect(container.querySelectorAll("a[href]")).toHaveLength(0);
   });
 });
