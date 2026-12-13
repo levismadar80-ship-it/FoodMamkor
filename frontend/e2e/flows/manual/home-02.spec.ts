@@ -476,10 +476,15 @@ test.describe("manual › category tiles — photo, caption, filter in place (ME
     const tile = catCards(page).filter({ hasText: CAT_A.name }).first();
     const href = new URL((await tile.getAttribute("href")) ?? "", page.url());
     expect(href.pathname, "the tile links to the businesses page").toMatch(/\/producers$/);
-    expect(href.searchParams.getAll("category"), "with its category id").toContain(String(CAT_A.id));
+    // The ids are the group's, resolved from the categories the server page
+    // holds (not this spec's stubbed ids); categoryTiles' unit test pins
+    // which ids a group carries.
+    const ids = href.searchParams.getAll("category");
+    expect(ids.length, "with the tile's category ids").toBeGreaterThan(0);
+    for (const id of ids) expect(id).toMatch(/^\d+$/);
     await tile.click();
     await expect.poll(() => new URL(page.url()).pathname, { message: "the tap leaves home" }).toMatch(/\/producers$/);
-    expect(new URL(page.url()).searchParams.getAll("category")).toContain(String(CAT_A.id));
+    expect(new URL(page.url()).searchParams.getAll("category").sort()).toEqual([...ids].sort());
   });
 });
 

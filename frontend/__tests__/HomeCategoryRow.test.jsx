@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles, GROUP_PHOTO } from "@/lib/home-categories";
 import { categoryGroupRow } from "@/lib/map-chips";
@@ -79,11 +79,17 @@ describe("HomeCategoryGrid — a tile opens its category page (ADR-046 row 5)", 
     }
   });
 
-  it("the lit group (a home ?category= URL) is ringed; the rest are not", () => {
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} />);
+  it("the lit group (a home ?category= URL) is ringed and is a pressed button that clears it; the rest stay links", () => {
+    const onClear = vi.fn();
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} onClear={onClear} />);
     const [first, second] = screen.getAllByTestId("home-category-card");
     expect(first.getAttribute("data-active")).toBe("true");
     expect(second.getAttribute("data-active")).toBe("false");
+    expect(first.tagName).toBe("BUTTON");
+    expect(first.getAttribute("aria-pressed")).toBe("true");
+    expect(second.tagName).toBe("A");
+    fireEvent.click(first);
+    expect(onClear).toHaveBeenCalledWith(tiles[0].key);
     const [f1, f2] = screen.getAllByTestId("home-category-image-frame");
     expect(f1.className).toMatch(/ring-primary/);
     expect(f2.className).not.toMatch(/ring-primary/);

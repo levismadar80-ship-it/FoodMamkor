@@ -48,7 +48,7 @@ import {
   gotoFixtureFeed,
   activeCategoryFixture,
   litTiles,
-  allCategoriesChip,
+  litTileButton,
   settledBackgroundColor,
   promotedChip,
   filtersButton,
@@ -660,9 +660,9 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       litTiles(page),
       `the page resolved category ${cat.id} («${cat.name}») from its own list`,
     ).toHaveCount(1);
-    // 13/12: a tile opens the category page, so a home ?category= URL is
-    // cleared by the category row's «כל הקטגוריות» chip.
-    await allCategoriesChip(page).click();
+    // 13/12: a tile opens the category page; on a home ?category= URL the
+    // lit tile is a pressed button, and a tap clears it.
+    await litTileButton(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
@@ -697,10 +697,9 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
 
   // MT:1174:3 + MT:1174:4 — `/?category=<id>` ⇒ the category heading and a
   //   mark you can clear. Sapir 11/12: the mark is the lit photo tile (no
-  //   tag). 13/12: a tile opens the category page (ADR-046 row 5), so the
-  //   clear is the category row's «כל הקטגוריות» chip, shown at every width
-  //   while a category is active.
-  test("a category deep-link lights its tile and shows the category chips; «כל הקטגוריות» clears it", async ({ page }) => {
+  //   tag). 13/12: a tile opens the category page (ADR-046 row 5); the lit
+  //   tile of an old ?category= link is a pressed button that clears it.
+  test("a category deep-link lights its tile; a tap on the lit tile clears it", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     // Sapir 11/12: the heading stays put; the lit tile names the category.
@@ -713,8 +712,8 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
       scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
       "no second mark for the category in the applied-filters row",
     ).toHaveCount(0);
-    await expect(allCategoriesChip(page)).toBeVisible();
-    await allCategoriesChip(page).click();
+    await expect(litTileButton(page)).toHaveCount(1);
+    await litTileButton(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(lit).toHaveCount(0);
     // The clear drops `category` from the URL. Asserted as the PARAM's absence, not

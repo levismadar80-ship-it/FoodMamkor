@@ -649,9 +649,8 @@ export const categoryRow = (page: Page) => scope(page).getByTestId("home-categor
  */
 const categoryTiles = (page: Page) => scope(page).getByTestId("home-category-card");
 export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[data-active="true"]'));
-/** The category row's «כל הקטגוריות» chip: how a home ?category= URL is cleared. */
-export const allCategoriesChip = (page: Page) =>
-  categoryRow(page).getByRole("button", { name: he.producers.filters.category_all });
+/** 13/12: a lit tile is a pressed button, and a tap clears its category. */
+export const litTileButton = (page: Page) => litTiles(page).and(page.locator('button[aria-pressed="true"]'));
 
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.

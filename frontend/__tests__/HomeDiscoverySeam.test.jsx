@@ -114,14 +114,21 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
 
   const tiles2 = () => screen.getAllByTestId("home-category-card");
 
-  it("C — a home ?category= URL shows the category chips, and «all» clears it", () => {
+  it("C — a home ?category= URL lights its tiles; a lit tile is a pressed button that clears its group, and no chip row is added", () => {
     const onCategorySelect = vi.fn();
     render(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
-    expect(screen.getByTestId("home-category-row")).toBeInTheDocument();
-    expect(screen.getByTestId("home-category-row").className).not.toMatch(/lg:hidden/);
-    expect(tiles2().filter((t) => t.dataset.active === "true")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: /category_all/ }));
-    expect(onCategorySelect).toHaveBeenLastCalledWith([]);
+    // 13/12: a chip row shown for an old ?category= link moved the desktop
+    // page 56px after hydration (CLS 0.134); the lit tile clears it instead.
+    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    const lit = tiles2().filter((t) => t.dataset.active === "true");
+    expect(lit).toHaveLength(2);
+    for (const t of lit) {
+      expect(t.tagName).toBe("BUTTON");
+      expect(t.getAttribute("aria-pressed")).toBe("true");
+    }
+    const bread = lit.find((t) => t.dataset.key === "bread");
+    fireEvent.click(bread);
+    expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
   });
 
   it("C — an active category has no second mark in the applied-filters row", () => {
