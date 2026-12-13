@@ -121,9 +121,10 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * Ken Burns = the kenburns-right layer (globals.css), opposite direction to the
  * kenburns-left dividers below; honors prefers-reduced-motion (animation:none).
  *
- * Does NOT: own search routing (HeroSearch routes to /producers?q=), ask for a location (the
- * one location control sits above the businesses list since MEH-3080:
- * HomeLocationControl.jsx), or restyle the navbar (parallel track).
+ * Does NOT: own search routing (HeroSearch routes to /producers?q=), own the
+ * location state (the `location` prop is drawn by HomeLocationChip at the
+ * start of the search, Sapir 13/12; the state lives in lib/use-home-page.js),
+ * or restyle the navbar (parallel track).
  *
  * MEH-3080 (11/12, first screen): on a 390×844 phone the hero used to fill
  * the screen down to the trust band, so no business showed before scrolling.

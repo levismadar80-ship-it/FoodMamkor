@@ -176,12 +176,13 @@ describe("Header", () => {
     const loc = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
     afterEach(() => act(() => publishHomeLocation(null)));
 
-    it("on home, with the page's location published, both header searches hold it", () => {
+    it("on home, with the page's location published, both header searches hold it", async () => {
       pathnameRef.current = "/";
       render(<Header />);
       expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
       act(() => publishHomeLocation(loc));
-      const chips = screen.getAllByTestId("mock-location-chip");
+      // The chip is a lazy chunk (next/dynamic): it arrives a tick later.
+      const chips = await screen.findAllByTestId("mock-location-chip");
       expect(chips).toHaveLength(2);
       for (const [chip, id] of [[chips[0], "header-search"], [chips[1], "header-search-mobile"]]) {
         expect(chip.parentElement.contains(screen.getByTestId(id)), id).toBe(true);

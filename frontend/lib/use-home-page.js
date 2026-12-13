@@ -396,7 +396,7 @@ export function useHomePage({
     const nearMe = Object.keys(initParams).length === 0 ? rememberedNearMe() : null;
     if (nearMe) {
       setGeoFilter(nearMe);
-      loadProducersGeo(nearMe.lat, nearMe.lng, initChips, { allowExpansion: true, filtersState: initFilters });
+      loadProducersGeo(nearMe.lat, nearMe.lng, initChips, { allowExpansion: true, filtersState: initFilters, quiet: true });
     } else if (!serverCoversThisLoad) {
       loadProducers(initParams);
     }
@@ -773,7 +773,7 @@ export function useHomePage({
   //     Sapir's decision, 26/08.
   // MEH-3080: `filtersState` is an option for the same stale-closure reason as
   // `chipsState`: a category tap calls this before setFilters has landed.
-  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters } = {}) => {
+  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters, quiet = false } = {}) => {
     setGeoLoading(true);
     setProducersLoading(true);
     const chipParams = buildChipParams(chipsState);
@@ -814,7 +814,9 @@ export function useHomePage({
         // the nearest first (sort=distance has no radius, MEH-1829), so the
         // top of the list is still the best answer to «קרוב אליי».
         loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
-        showToast.info(t("home.producers.geo_empty"));
+        // On a remembered «קרוב אליי» (mount, quiet) no toast pops on load:
+        // the inline notice below says the same thing without a tap to cause it.
+        if (!quiet) showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
         setGeoEmptyNotice(true);

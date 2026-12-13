@@ -45,7 +45,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 
-import { NEAR_ME_KEY } from "@/lib/home-near-me";
+import { NEAR_ME_KEY, NEAR_ME_MAX_AGE_MS } from "@/lib/home-near-me";
 import { STORAGE_KEY } from "@/lib/user-location";
 
 const FIX = { lat: 32.79, lng: 35.01 };
@@ -62,7 +62,7 @@ beforeEach(() => {
 
 describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
   it("a return visit with the flag and a stored fix opens near her, with no prompt", async () => {
-    localStorage.setItem(NEAR_ME_KEY, "1");
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(FIX));
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.geoActive).toBe(true));
@@ -71,7 +71,7 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
   });
 
   it("the flag without a stored fix: the default list, nothing asked", async () => {
-    localStorage.setItem(NEAR_ME_KEY, "1");
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.producersLoading).toBe(false));
     expect(result.current.geoActive).toBe(false);
@@ -92,13 +92,23 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.producersLoading).toBe(false));
     act(() => result.current.handleNearMe());
-    expect(localStorage.getItem(NEAR_ME_KEY)).toBe("1");
+    expect(Number(localStorage.getItem(NEAR_ME_KEY))).toBeGreaterThan(0);
     act(() => result.current.handleClearLocation());
     expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull();
   });
 
+  it("a mark older than a week is ignored and dropped: the default list", async () => {
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now() - NEAR_ME_MAX_AGE_MS - 60_000));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(FIX));
+    const { result } = renderHook(() => useHomePage());
+    await waitFor(() => expect(result.current.producersLoading).toBe(false));
+    expect(result.current.geoActive).toBe(false);
+    expect(geoCalls()).toHaveLength(0);
+    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull();
+  });
+
   it("picking a city forgets it", async () => {
-    localStorage.setItem(NEAR_ME_KEY, "1");
+    localStorage.setItem(NEAR_ME_KEY, String(Date.now()));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(FIX));
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.geoActive).toBe(true));

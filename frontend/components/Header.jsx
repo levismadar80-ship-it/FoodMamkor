@@ -6,6 +6,7 @@
  * account menu (with the appearance picker). Its band does not change with
  * scroll (MEH-4059).
  */
+import dynamic from "next/dynamic";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePicker";
@@ -27,7 +28,6 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
 import { useHomeLocation } from "@/lib/home-location-store";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
@@ -37,8 +37,11 @@ import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
-import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
+// Loaded only when the home page publishes a location (null on every other
+// route and on the server), so the chip and its panel stay out of the header
+// bundle of every page.
+const HomeLocationChip = dynamic(() => import("@/app/[locale]/home/HomeLocationChip"), { ssr: false });
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
