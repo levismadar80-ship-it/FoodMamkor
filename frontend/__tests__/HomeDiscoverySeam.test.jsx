@@ -80,6 +80,14 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.queryByText(/heading_category/)).not.toBeInTheDocument();
   });
 
+  // Sapir 13/12: «אפשר להוריד את הכותרת של בתי עסק מקומיים זה מיותר». Not
+  // drawn, still named for screen readers; the map link keeps its place.
+  it("the section heading is for screen readers only, and the map link stays", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    expect(screen.getByRole("heading", { level: 2 }).className.split(/\s+/)).toContain("sr-only");
+    expect(screen.getByTestId("home-map-link")).toBeInTheDocument();
+  });
+
   // Sapir 11/12: the heading no longer names the category (it broke onto two
   // lines on a phone); the lit tile is the mark. One id, a multi-id group and
   // two groups all keep the default heading, with the right tiles lit.

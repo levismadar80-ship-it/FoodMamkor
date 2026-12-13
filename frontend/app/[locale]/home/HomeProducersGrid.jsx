@@ -373,13 +373,13 @@ export function HomeProducersGrid({
           on a listing page. */}
       {/* MEH-3080 (11/12): mb-8 → mb-3, with the location row under it; the
           first card row has to start on a 390×844 phone's first screen. */}
-      <div className="flex items-center justify-between gap-3 mb-3">
-        {/* Sapir 11/12: the heading no longer renames itself per category
-            (MEH-1174's «בתי עסק · {name}»): on a 390 phone it broke onto two
-            lines and pushed «הצגה במפה» onto two more. The lit tile right
-            below is the mark of the category, as on Wolt and Airbnb, whose
-            list headings stay put while a category chip is selected. */}
-        <SectionHeading className="min-w-0">
+      <div className="flex items-center justify-end gap-3 mb-3">
+        {/* Sapir 13/12: «אפשר להוריד את הכותרת של בתי עסק מקומיים זה מיותר».
+            The tiles and the cards say what this section is, so the heading
+            is not drawn. It stays for screen readers and the page outline
+            (sr-only), so the section still has a name. Before (11/12) it
+            also stopped renaming itself per category (MEH-1174). */}
+        <SectionHeading className="sr-only">
           {t("home.producers.heading")}
         </SectionHeading>
         {/* MEH-2598: the active chips ride along (lib/filter-url), so the map
