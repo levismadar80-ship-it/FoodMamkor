@@ -89,6 +89,9 @@ _BUSINESS_CARD: Docs = {
         "null: neither."
     ),
     "image": "A photo or logo URL.",
+    # 13/12: the fullscreen map's pin (services/mcp_apps_view.html).
+    "lat": "Latitude of the point the site's map shows for it; null without one.",
+    "lng": "Longitude of that point; null without one.",
     # 08/12: the marks the search page filters by (services/mcp_business_out).
     "diet": (
         "Diet marks at least one of its products carries: gluten_free, "
