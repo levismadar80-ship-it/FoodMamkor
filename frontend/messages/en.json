@@ -11625,7 +11625,7 @@
       },
       "pay": {
         "q": "Do I pay through the site?",
-        "a": "No. You pay the business directly, the way its page says, for example Bit, cash or a payment link. Nothing is paid through Mehamakor."
+        "a": "No. You pay the business directly, the way its page says, for example Bit, cash or a payment link. The money does not go through Mehamakor."
       },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",
@@ -11633,11 +11633,11 @@
       },
       "who": {
         "q": "Who am I buying from?",
-        "a": "Directly from the business. We do not buy or sell anything. A person checks every business before it goes on the site, and the «Verified» badge shows on businesses that showed us a licence or exemption that we checked."
+        "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means the business showed a licence or exemption, and it was checked."
       },
       "sold_out": {
         "q": "What if a product has sold out?",
-        "a": "When the business keeps its stock up to date, the page shows how many are left. Next to a sold-out product you can tap «Notify me» and get an email when it is back. The business approves every order before it is final, so you are never left with an order for something that is gone."
+        "a": "Where a business keeps its stock up to date, the page shows how many are left. Next to a sold-out product you can tap «Notify me» and get an email when it is back. The business approves every order before it is confirmed, so you will not get an order for something that is gone."
       },
       "my_area": {
         "q": "There are no businesses near me. What now?",
