@@ -11338,6 +11338,7 @@
         "title": "For businesses: manage your page from Claude or ChatGPT",
         "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
         "item_orders": "see new orders, and confirm or decline them",
+        "item_ordering": "switch ordering on the site on or off, and change the ordering settings",
         "item_products": "update a product's price, description, ingredients, allergens or stock",
         "item_new_product": "add a new product (you add its photo later in the dashboard)",
         "item_order_times": "change your ordering times, and add a closed day or special holiday hours",

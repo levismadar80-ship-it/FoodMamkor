@@ -382,6 +382,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
         "set_availability",
         "update_product",
         "create_product",
+        "get_order_settings",
+        "update_order_settings",
         "list_orders",
         "get_order",
         "confirm_order",

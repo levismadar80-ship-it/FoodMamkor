@@ -51,7 +51,7 @@ const TOOL_NAMES = [
 const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
 
 // What a business can ask its connected assistant (services/mcp_owner_tools.py).
-const BUSINESS_ITEMS = ["orders", "products", "new_product", "order_times", "payment", "vacation"];
+const BUSINESS_ITEMS = ["orders", "ordering", "products", "new_product", "order_times", "payment", "vacation"];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
