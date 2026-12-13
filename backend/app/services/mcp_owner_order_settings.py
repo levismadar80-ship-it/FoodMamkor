@@ -30,7 +30,18 @@ from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
-from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT, ProducerOrderSettingsIn
+from app.models.product_orders import (
+    CUSTOM_REQUEST_MAX_LEAD_DAYS,
+    PRODUCT_ORDER_HORIZON_MAX_DAYS,
+    PRODUCT_ORDER_HORIZON_MIN_DAYS,
+    PRODUCT_ORDER_MAX_CUTOFF_HOURS,
+    PRODUCT_ORDER_MAX_LEAD_HOURS,
+)
+from app.schemas.product_orders import (
+    MAX_AUTO_CONFIRM_SLOT_CAP,
+    MAX_MIN_ORDER_AGOROT,
+    ProducerOrderSettingsIn,
+)
 from app.services import product_restock
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
@@ -39,6 +50,7 @@ from app.services.mcp_owner_page_writes import (
     _CONFIRM,
     _WRITE,
     _apply,
+    _clear_list,
     _confirm_flag,
     _known_page_args,
     _page_preview,
@@ -192,7 +204,7 @@ def _merged(stored: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]
                 isinstance(value, bool) or not isinstance(value, (int, float))
             ):
                 raise ToolInputError(
-                    "min_order_ils must be a number of shekels, or null"
+                    "min_order_ils must be a number of shekels; to have none, name it in clear"
                 )
             agorot = None if value is None else round(value * 100)
             if agorot is not None and not 0 <= agorot <= MAX_MIN_ORDER_AGOROT:
@@ -227,9 +239,19 @@ def _lock_row(db: Session, producer_id: Any) -> None:
     ).with_for_update().first()
 
 
+# The three settings that may be empty; an app empties one by naming it in
+# `clear` (every input schema carries one plain type, MEH-2109 contract test).
+_CLEARABLE = ("business_id_number", "auto_confirm_slot_cap", "min_order_ils")
+
+
 def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known_page_args(arguments, set(SETTING_ARGS))
+    _known_page_args(arguments, set(SETTING_ARGS) | {"clear"})
     _require_write(ctx)
+    cleared = _clear_list(arguments, _CLEARABLE)
+    arguments = {
+        **{k: v for k, v in arguments.items() if k != "clear"},
+        **{k: None for k in cleared},
+    }
     _ensure_orders()
     changed = sorted(a for a in SETTING_ARGS if a in arguments)
     if not changed:
@@ -308,7 +330,7 @@ _SETTING_PROPS: dict[str, Any] = {
         "description": "Customers can order on the site. Needs business_id_number.",
     },
     "business_id_number": {
-        "type": ["string", "null"],
+        "type": "string",
         "maxLength": 20,
         "description": (
             "Her business number (מספר עוסק / ח״פ) or ID number, 9 digits. "
@@ -319,26 +341,35 @@ _SETTING_PROPS: dict[str, Any] = {
         "type": "boolean",
         "description": "Approve orders by themselves, up to auto_confirm_slot_cap per time slot.",
     },
-    "auto_confirm_slot_cap": {"type": ["integer", "null"], "minimum": 1},
+    "auto_confirm_slot_cap": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": MAX_AUTO_CONFIRM_SLOT_CAP,
+    },
     "cancel_cutoff_hours": {
         "type": "integer",
         "minimum": 0,
+        "maximum": PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "description": "Until how many hours before hand-over a customer may cancel.",
     },
     "shabbat_observant": {"type": "boolean", "description": "No orders on Shabbat."},
     "min_order_ils": {
-        "type": ["number", "null"],
+        "type": "number",
         "minimum": 0,
-        "description": "Smallest order, in shekels; null for none.",
+        "maximum": MAX_MIN_ORDER_AGOROT / 100,
+        "description": "Smallest order, in shekels. To have none, name it in clear.",
     },
     "slot_minutes": {
         "type": "integer",
+        "minimum": 30,
+        "maximum": 120,
         "enum": [30, 60, 120],
         "description": "How long one hand-over slot is.",
     },
     "lead_time_hours": {
         "type": "integer",
         "minimum": 0,
+        "maximum": PRODUCT_ORDER_MAX_LEAD_HOURS,
         "description": "How many hours ahead an order must be sent.",
     },
     "time_mode": {
@@ -348,13 +379,25 @@ _SETTING_PROPS: dict[str, Any] = {
     },
     "horizon_days": {
         "type": "integer",
+        "minimum": PRODUCT_ORDER_HORIZON_MIN_DAYS,
+        "maximum": PRODUCT_ORDER_HORIZON_MAX_DAYS,
         "description": "How many days ahead customers can order.",
     },
     "custom_requests": {
         "type": "boolean",
         "description": "Customers may send a personal request (something not on the menu).",
     },
-    "custom_lead_days": {"type": "integer", "minimum": 1},
+    "custom_lead_days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": CUSTOM_REQUEST_MAX_LEAD_DAYS,
+    },
+    "clear": {
+        "type": "array",
+        "maxItems": len(_CLEARABLE),
+        "items": {"type": "string", "enum": list(_CLEARABLE)},
+        "description": "Settings to empty: no business number, no cap, no minimum.",
+    },
 }
 
 ORDER_SETTINGS_TOOLS: list[dict[str, Any]] = [
