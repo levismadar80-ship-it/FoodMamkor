@@ -87,6 +87,26 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     expect(await findCoveredControls(page, band)).toEqual(["button[over] covers button[under]"]);
   });
 
+  // 13/12, staging 9fee771: on /ruach-hasadeh at 200% text the section nav's
+  // last pill («ביקורות») was scrolled out of its row (overflow-x), so its
+  // centre lay outside the row's box and the hit test found the card under
+  // the row. A control clipped by its own scroller is not covered by another.
+  test("self-test: a control scrolled out of its row is clipped, not covered", async ({ page }, info) => {
+    await onlyMobile(info);
+    await page.setContent(`
+      <meta name="viewport" content="width=device-width">
+      <body style="margin:0">
+      <div style="position:relative;height:400px;padding-top:150px">
+        <div style="display:flex;overflow-x:auto;width:200px">
+          <a href="#a" style="flex:none;display:block;width:150px;height:44px">first</a>
+          <a href="#b" style="flex:none;display:block;width:150px;height:44px">clipped</a>
+        </div>
+        <button style="position:absolute;top:150px;left:200px;width:150px;height:44px">under</button>
+      </div>`);
+    const band = await chromeBands(page);
+    expect(await findCoveredControls(page, band)).toEqual([]);
+  });
+
   test("self-test: at the page end a floating button over a link, and a link under the bottom bar, are found", async ({ page }, info) => {
     await onlyMobile(info);
     // The meta viewport matters: without it a phone lays the page out 980 px wide.

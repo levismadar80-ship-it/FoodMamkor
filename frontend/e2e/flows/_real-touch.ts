@@ -222,7 +222,8 @@ export function chromeBands(page: Page): Promise<ChromeBands> {
  * control (a button drawn over a button: the 200% text and landscape cases).
  * The page is walked one band at a time to `maxScroll`. A control covered by
  * fixed chrome only because it is scrolling under it is not reported: only
- * centres inside the measured band are checked.
+ * centres inside the measured band are checked. Nor is a control whose centre
+ * its own scroller clips (a pill scrolled out of a chip row).
  */
 export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 15_000): Promise<string[]> {
   return page.evaluate(
@@ -236,6 +237,19 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
         for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
           const pos = getComputedStyle(a).position;
           if (pos === "fixed" || pos === "sticky") return true;
+        }
+        return false;
+      };
+      // A control scrolled out of its own scroller (a chip row with
+      // overflow-x) is clipped there, not covered: its centre lies outside
+      // the scroller's box, and the hit test finds what is under the row
+      // (13/12, the section nav's last pill on a long business page).
+      const clipped = (el: Element, x: number, y: number) => {
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const r = a.getBoundingClientRect();
+          if (x < r.left || x > r.right || y < r.top || y > r.bottom) return true;
         }
         return false;
       };
@@ -265,6 +279,7 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
           }
           if (y < band.top + 2 || y > band.bottom - 2 || x < 0 || x > innerWidth) continue;
           if (c.closest(".leaflet-container")) continue; // map pins and attribution overlap by design
+          if (clipped(c, x, y)) continue;
           const hit = document.elementFromPoint(x, y);
           const d = hit?.closest(CTL);
           if (!d || d === c || c.contains(d) || d.contains(c)) continue;
