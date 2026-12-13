@@ -443,7 +443,7 @@ describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
   const season = (n) => Array.from({ length: n }, (_, i) => producer(80 + i, { name: `עונה ${i}` }));
   const section = () => screen.queryByTestId("home-season");
 
-  it("holiday shelf + story + season items: one section, one h2, in that order", async () => {
+  it("holiday shelf + story + season items: one section, one h2, in that order (story after the businesses, Sapir 13/12)", async () => {
     storyHoliday.mockReturnValue({ key: "chanuka" });
     await mount({ rows: many(3), props: { inSeason: season(3), stories: [STORY] } });
     expect(screen.getAllByTestId("home-season")).toHaveLength(1);
@@ -454,12 +454,12 @@ describe("HomeHolidayShelf — the one seasonal section (MEH-3080)", () => {
     const rows = screen.getByTestId("home-holiday-shelf");
     const items = screen.getByTestId("home-seasonal-now");
     for (const el of [story, rows, items]) expect(section().contains(el)).toBe(true);
-    expect(story.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(rows.compareDocumentPosition(items) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The story is one line with a link, not a card with a cover.
-    expect(story.querySelector("a").getAttribute("href")).toBe("/stories/oil-press");
+    expect(rows.compareDocumentPosition(story) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(story.compareDocumentPosition(items) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The story is one link with a small cover, not a heading card.
+    expect(story.getAttribute("href")).toBe("/stories/oil-press");
     expect(story.textContent).toContain("השמן של השנה כבר בבקבוקים");
-    expect(story.querySelector("img")).toBeNull();
+    expect(story.querySelector("h2, h3")).toBeNull();
     // The season's items sit under the holiday's h2 with an h3 of their own.
     expect(items.querySelector("h3").textContent).toBe("עכשיו בעונה");
   });

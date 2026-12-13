@@ -5911,6 +5911,7 @@
     }
   },
   "stories": {
+    "read_more": "Read the story",
     "items": {
       "gindi_farm": {
         "eyebrow": "Olive harvest season",
