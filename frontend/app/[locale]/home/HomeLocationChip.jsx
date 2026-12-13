@@ -28,10 +28,10 @@ import HomeLocationControl from "./HomeLocationControl";
 // its own, a divider toward the field, lit text while a location is in use.
 // 44px tall (a tap target on its own); a long city name truncates.
 const SEGMENT = "inline-flex w-full min-w-0 items-center gap-1 whitespace-nowrap ps-3 pe-2.5 min-h-11 rounded-s-full border-e border-border text-sm transition hover:bg-green-50 focus-ring";
-// The Popover wrapper is the flex item in the search row: it takes the 45%
+// The Popover wrapper is the flex item in the search row: it takes the 60%
 // cap and may shrink (min-w-0) so a long city truncates instead of pushing
 // the page wider than the screen (preview 13/12: 24px of overflow at 390).
-const WRAP = "relative inline-flex min-w-0 max-w-[45%]";
+const WRAP = "relative inline-flex min-w-0 max-w-[60%]";
 const IDLE = "text-text font-medium";
 const ACTIVE = "text-primary font-semibold";
 
