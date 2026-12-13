@@ -48,6 +48,7 @@ run "staging, no previous sha → build" 1 staging "x" ""
 run "staging, nothing changed since previous build → skip" 0 staging "x" "$head_sha"
 run "feature with [preview] → build" 1 feature/x "x [preview]" ""
 run "feature without [preview] → skip" 0 feature/x "x" ""
+run "merge-queue batch (MEH-4440) → build" 1 mergify/merge-queue/abc "Merge queue: embarking #1 and #2" ""
 
 out="$(bash scripts/vercel-ignore-build.sh --self-test 2>&1)"; code=$?
 pass="$(printf '%s\n' "$out" | grep -c '^PASS' || true)"

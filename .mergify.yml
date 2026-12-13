@@ -1,14 +1,23 @@
-# Merge queue for staging (MEH-4440, Sapir 08/12/2026).
+# Merge queue for staging (MEH-4440, Sapir 08/12/2026; batches 13/12/2026).
 #
 # A thread that finished a PR (gates green, rule-5a reviewer done, evidence
 # lines in the body) adds the label `merge-queue`. Mergify then merges it into
-# staging on its own, one PR at a time, in the order they were queued. This
-# replaces the manual merge train.
+# staging on its own. This replaces the manual merge train.
 #
-# Checks run IN PLACE: batch_size 1 + max_parallel_checks 1, so Mergify never
-# opens draft PRs or mergify/* branches. Both would be red here by design:
-# pr-checks.yml skips every leg on a draft (MEH-4226, MEH-4178), and the
-# Branch name gate allows feature/*, levismadar80/* and dependabot/* only.
+# BATCHES (13/12): up to 5 queued PRs are tested together, once, on one draft
+# PR from a mergify/merge-queue/* branch, and all merge when it is green. A red
+# batch is split until the PR that broke it is found; it leaves the queue and
+# the rest merge. Before this, batch_size 1 ran the full E2E once per PR, one
+# at a time, against a 20-job account cap, and the queue backed up (39 runs
+# queued behind 4 on 13/12). Needs docs/ci/merge-queue-batches.patch.md
+# applied: pr-checks.yml / e2e.yml / deploy.yml run their legs on that draft
+# PR, the Branch name gate allows mergify/merge-queue/*, and frontend/vercel.json
+# builds a preview for it.
+#
+# Rule 41 holds at the door: a PR enters the queue only while its own
+# «Staging health» status is green (green staging, or the PR carries
+# fixes-staging-red). The batch PR carries no labels, so the status is read on
+# the queued PR, not on the batch.
 #
 # What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
 # the queue; its own thread merges staging into it and pushes once.
@@ -21,14 +30,19 @@ queue_rules:
       - -draft
       - label=merge-queue
       - label!=do-not-merge
+      - check-success=Staging health
     merge_conditions:
-      # The three checks the protect-staging ruleset requires. «Staging health»
-      # is a commit status; Mergify's check-success matches statuses too.
+      # Read on the batch's draft PR. CI gate and Deploy gate are two of the
+      # three checks the protect-staging ruleset requires (the third, «Staging
+      # health», is a queue condition above). E2E gate is the full Playwright
+      # suite plus the blocking WebKit core: it runs here once for the whole
+      # batch (rule 40, MEH-4440), so nothing reaches staging without it.
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
-      - check-success=Staging health
+      - check-success=E2E gate
     merge_method: squash
-    batch_size: 1
+    batch_size: 5
+    batch_max_wait_time: 5 min
 
 pull_request_rules:
   - name: queue PRs labeled merge-queue
@@ -40,6 +54,6 @@ pull_request_rules:
         name: staging
 
 merge_queue:
-  # One PR at a time: one push to staging = one full E2E run, and the account
-  # has a 20-job cap (one self-hosted runner once the repo is private).
+  # One batch at a time: one batch = one full E2E run, and the account has a
+  # 20-job cap (one self-hosted runner once the repo is private).
   max_parallel_checks: 1

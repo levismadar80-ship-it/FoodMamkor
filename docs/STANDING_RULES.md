@@ -91,7 +91,10 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
   reviewer run, evidence lines in the body) gets the label `merge-queue`, set
   with the others before it is marked ready. Mergify (`.mergify.yml`) merges
-  it into staging when its required checks are green, one PR at a time. It
+  it into staging when its required checks are green. Since 13/12 (Sapir,
+  «מאשרת. הכל») it tests up to 5 queued PRs together on one draft PR, runs
+  the full E2E once for that batch, and merges them all when it is green; a
+  red batch is split until the PR that broke it leaves. It
   does not fix conflicts: a PR that conflicts leaves the queue, and its own
   thread merges staging in and pushes once. Releases to main stay manual.
 - **Token rules held in code (09/12, MEH-4467, Sapir's card «1+2+3»).**
