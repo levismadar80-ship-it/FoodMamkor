@@ -810,6 +810,19 @@ _ORDER_SETTINGS: Docs = {
     "custom_requests": "Customers may send a personal request (something not on the menu).",
     "custom_lead_days": "How many days ahead a personal request must be sent.",
 }
+_PROFILE: Docs = {
+    "description": "The page's main text about the business.",
+    "short_description": "The short line under the business name; null if none.",
+    "owner_bio": "A few words about the owner; null if none.",
+    "phone": "The main phone number on her page.",
+    "secondary_phone": "A second phone number; null if none.",
+    "secondary_phone_label": "What the second number is for (e.g. the shop); null if none.",
+    "primary_contact_method": "Which button customers press to reach her: whatsapp, phone, website, email, instagram, facebook, external_order or reservation.",
+    "contact_email": "The email shown to customers; null if none.",
+    "instagram": "Her Instagram handle; null if none.",
+    "website": "Her website; null if none.",
+    "facebook": "Her Facebook page; null if none.",
+}
 _ORDERABLE: Docs = {
     "customers_can_order": "True when a customer can order on her page right now.",
     "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
@@ -827,6 +840,33 @@ OUTPUT_DOCS.update(
             "hand_over_times[].end": "End, HH:MM, Israel time.",
             "hand_over_times[].fulfilment": "pickup or delivery.",
             **_ORDERABLE,
+        },
+        "get_my_profile": {
+            **_under("", _PROFILE),
+            "dashboard_url": "Where she edits the page herself.",
+        },
+        "update_business_profile": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PROFILE),
+            "will_apply.clear": "Fields it will remove from the page.",
+            "note": "Something she should know before she says yes.",
+            "page": "The changed texts as saved.",
+            **_under("page.", _PROFILE),
+            "dashboard_url": "Where she edits the page herself.",
+        },
+        "delete_product": {
+            **_PAGE_WRITE_ENVELOPE,
+            "will_apply": "Exactly what confirm=true will do.",
+            "will_apply.product_id": "The product it will remove.",
+            "before": "The product on the page now.",
+            "after": "What is left once confirmed.",
+            "before.product": "The product as it is now.",
+            **_under("before.product.", _PRODUCT_FIELDS),
+            "after.product": "null: the product will be gone.",
+            "note": "Something she should know before she says yes.",
+            "removed": "True: the product is off her page.",
+            "hidden_only": "True when a connected shop still sends this product, so it was hidden, not deleted.",
+            "dashboard_url": "Where she manages her products herself.",
         },
         "update_order_settings": {
             **_PAGE_WRITE_ENVELOPE,

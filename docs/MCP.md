@@ -379,6 +379,9 @@ asks. The public server above is untouched and stays anonymous.
 | `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
+| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook) |
+| `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
+| `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
