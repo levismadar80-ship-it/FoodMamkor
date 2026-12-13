@@ -938,6 +938,27 @@ _RECIPE_ARGS: Docs = {
     for k, v in _RECIPE.items()
     if k not in ("recipe_id", "status", "published", "has_photo", "url")
 }
+_REVIEW: Docs = {
+    "review_id": "The review's id, for reply_to_review.",
+    "stars": "1 to 5.",
+    "text": "What the customer wrote; null for stars only.",
+    "created_at": "When it was written (UTC).",
+    "hidden": "True when Mehamakor took it down; it is not on her page.",
+    "reply": "Her public reply; null if none.",
+    "reply_at": "When she replied (UTC); null if none.",
+}
+_WINDOW: Docs = {
+    "last_7d": "The last 7 days.",
+    "last_30d": "The last 30 days.",
+    "total": "All time.",
+}
+_STAT_WINDOWS: Docs = {
+    "profile_views": "Visits to her page.",
+    "search_appearances": "Times she showed in a search on the site.",
+    "whatsapp_clicks": "Taps on her WhatsApp button.",
+    "contact_clicks": "Taps on her other contact buttons.",
+    "share_visits": "Visits through a link she shared.",
+}
 _WORKSHOP: Docs = {
     "workshop_id": "The workshop's id, for update_workshop.",
     "title": "The workshop's name.",
@@ -1169,6 +1190,46 @@ OUTPUT_DOCS.update(
             "after": "After the confirm.",
             "after.deleted": "True: it will be gone.",
             "dashboard_url": "Where she manages her recipes herself.",
+        },
+        "list_my_reviews": {
+            "reviews": "Reviews of her business, newest first.",
+            **_under("reviews[].", _REVIEW),
+            "dashboard_url": "Where she reads and answers reviews herself.",
+        },
+        "reply_to_review": {
+            **_PAGE_WRITE_ENVELOPE,
+            "will_apply": "What the confirm will apply.",
+            "will_apply.review_id": "The review it answers.",
+            "will_apply.reply": "Her reply; empty removes it.",
+            "before": "The reply now.",
+            "before.reply": "Her reply now; null if none.",
+            "after": "The reply after.",
+            "after.reply": "Her reply after; null when removed.",
+            "review": "The review as saved.",
+            **_under("review.", _REVIEW),
+            "dashboard_url": "Where she reads and answers reviews herself.",
+        },
+        "get_my_stats": {
+            **{
+                **_STAT_WINDOWS,
+                **{
+                    f"{metric}.{key}": text
+                    for metric in _STAT_WINDOWS
+                    for key, text in _WINDOW.items()
+                },
+            },
+            "follower_count": "People who saved her business.",
+            "new_followers_this_week": "Of them, new in the last 7 days.",
+            "average_rating": "Average stars; 0 with no reviews.",
+            "total_reviews": "How many reviews count toward it.",
+            "conversion_rate": "Contact taps per 100 page visits, last 30 days.",
+            "group_buy_joins_30d": "Joins to her group buys, last 30 days.",
+            "group_buy_joins_30d.people": "How many people joined.",
+            "group_buy_joins_30d.units": "How many units they took.",
+            "top_cities": "Up to 5 cities her visits come from, most first.",
+            "top_cities[].city": "The city.",
+            "top_cities[].count": "Visits from it.",
+            "dashboard_url": "Where she sees the full numbers.",
         },
         "list_my_workshops": {
             "workshops": "Her workshops, newest first.",
