@@ -8,13 +8,11 @@ Does NOT: clean or store the file (routers/upload.py upload_request_photo, the
           same cleaning as a review photo), or write the lead
           (routers/business_suggestions.py).
 Related:  backend/app/services/review_photos.py strip_metadata ·
-          backend/app/services/image_ownership.py _CANONICAL.
+          backend/app/services/image_ownership.py strict_upload_pid.
 History:  MEH-4399 (creation, Sapir 13/12: up to 3 photos, optional).
 """
 
-from app.cloudinary_utils import extract_public_id
-from app.config import settings
-from app.services.image_ownership import _CANONICAL
+from app.services.image_ownership import strict_upload_pid
 
 # One folder for every request, apart from any account's folder: the sender
 # has no account, and nothing here is shown on the site. Only the admin sees
@@ -27,18 +25,8 @@ NOT_OURS_DETAIL = "אפשר לצרף רק תמונות שהועלו בטופס �
 def is_request_photo(url: object) -> bool:
     """`url` is exactly an upload to our cloud, in the requests folder.
 
-    Same strictness as image_ownership.is_own_upload: the canonical URL shape,
-    the asset id the destroy path would parse, our cloud name when it is set.
+    Same strictness as image_ownership.is_own_upload (strict_upload_pid);
+    only the folder differs.
     """
-    if not isinstance(url, str):
-        return False
-    match = _CANONICAL.match(url)
-    if match is None:
-        return False
-    pid = match.group("pid")
-    if extract_public_id(url, bypass_reserved=True) != pid:
-        return False
-    cloud = settings.cloudinary_cloud_name
-    if cloud and not url.startswith(f"https://res.cloudinary.com/{cloud}/"):
-        return False
-    return pid.startswith(REQUEST_FOLDER + "/")
+    pid = strict_upload_pid(url)
+    return pid is not None and pid.startswith(REQUEST_FOLDER + "/")

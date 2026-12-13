@@ -157,10 +157,10 @@ def test_a_photo_outside_the_requests_folder_is_422(client, db, monkeypatch):
 
 
 def test_another_cloud_is_422_when_ours_is_set(client, db, monkeypatch):
-    from app.services import request_photos as mod
+    from app.config import settings
 
     _stub_notify(monkeypatch)
-    monkeypatch.setattr(mod.settings, "cloudinary_cloud_name", "ours")
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", "ours")
     r = client.post(ENDPOINT, json=_own(photo_urls=[_photo()]))  # cloud "demo"
     assert r.status_code == 422
     assert db.query(OutreachLead).count() == 0
