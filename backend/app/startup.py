@@ -1397,6 +1397,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             settings.frontend_url,
         )
 
+    # MEH-4637: refresh cached business pages after a public change.
+    from app.services import page_revalidate
+
+    page_revalidate.install()
+
     # MEH-1319: single-replica invariant guard. Log-only (never crashes) —
     # Railway's worker/replica count is Sapir-domain. Logged among the boot
     # diagnostics, before the email fail-loud below.

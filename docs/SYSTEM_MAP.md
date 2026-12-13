@@ -60,6 +60,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Resend | every email, including the monthly page-freshness email (`services/page_freshness.py`) and its Sunday admin digest (`services/page_freshness_digest.py`, sent to Sentry as `ops_alert` instead when Sentry is active, MEH-3705), off until `PAGE_FRESHNESS_ENABLED`) | verification and reset emails stop |
 | Backend | WhatsApp Cloud API | codes, alerts, digests; reads our own display number for the destination wa.me link (cached 1 h, MEH-4432) | message not delivered, logged; no number → the screen shows the code without a link |
 | Backend | Cloudinary | upload signature, deletes; daily usage read (MEH-4189) | upload fails with a message; no usage alert that day |
+| Backend, after a commit that changes a public business row (MEH-4637) | Vercel, `POST {FRONTEND_URL}/revalidate.json` with header `x-revalidate-secret` = `REVALIDATE_SECRET` | drops the `producers` cache tag, so business pages, the listing and the category pages show the change on the next visit; a global SQLAlchemy listener (`services/page_revalidate.py`) watches the public tables only, one call per 5 s burst | the change shows up when the hourly cache expires; no secret = no call |
 | Backend | Cloudflare R2 (bucket `mehamakor-images`) | after each upload, and nightly at 03:30 Israel (production only), WebP copies of the stored image: uncropped and centred 4:3, 16:10, 1:1, 16:9 crops, each at widths 320/640/1200, plus 1920 for the wide shapes of a wider source (`services/image_mirror.py`, MEH-4190). A copy is deleted with its original (`cloudinary_utils.destroy_image`) and by the nightly run when the original is gone, but one night deletes at most 100 keys or a tenth of the bucket (more is refused whole and reported to Sentry; `sweep_missing(max_delete=N)` is the way out after a person checks); the nightly run copies at most 400 missing images and emails the admin past 8GB (free tier is 10GB). Needs the four `R2_*` variables | no copy: the image keeps loading from Cloudinary |
 | Backend | Google OAuth token endpoint | swaps the one-time code from our own Google button for an ID token (`POST /auth/google/code`, MEH-3690); needs `GOOGLE_CLIENT_SECRET` | Google sign-in fails with a message (502, or 503 without the secret); email and Apple sign-in are unaffected |
 | Backend | Google Places | a business's Google rating | the rating line disappears |
@@ -229,6 +230,9 @@ inventory.
    by `?q=`, `frontend/lib/holiday-shelf-ssr.js`, 05/12), once a minute, with
    one 2.5 s budget for the three. The shelf then does not read them again;
    when the server read fails, the browser reads them as before.
+   Since MEH-4637 business pages (`/[slug]`), their listing reads and the
+   category links cache for an hour under the `producers` tag and are dropped
+   on a public change (see «What talks to what»), not every 60 s.
    Since MEH-3987 the frontend builds with Next `cacheComponents`. A
    prerendered page still takes its lifetime from the shortest `revalidate`
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
