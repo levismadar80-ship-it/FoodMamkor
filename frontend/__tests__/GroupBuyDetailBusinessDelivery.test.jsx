@@ -333,21 +333,13 @@ describe("pickup and delivery as two rows", () => {
 });
 
 // MEH-2857 (Sapir 09/11): the fixed «→ חזרה לקבוצות הרכישה» top link led to a
-// list the visitor may never have seen. The page now says where it lives —
-// בית › קבוצות רכישה › {title}, existing keys — and «→ חזרה» (HistoryBackLink,
-// its own test file) appears only after an arrival from inside the site.
-describe("group buy page: location breadcrumb instead of the fixed list link (MEH-2857)", () => {
-  it("breadcrumb has 3 items: home, the group-buys list, the title (unlinked)", async () => {
+// list the visitor may never have seen. «→ חזרה» (HistoryBackLink, its own test
+// file) appears only after an arrival from inside the site. 13/12 (Sapir's
+// staging review): no «בית › קבוצות רכישה › …» trail either, on any width.
+describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", () => {
+  it("no breadcrumb trail", async () => {
     await renderPage();
-    const nav = screen.getByTestId("breadcrumb-nav");
-    const items = nav.querySelectorAll("li");
-    expect(items).toHaveLength(3);
-    expect(items[0].querySelector("a")).toHaveAttribute("href", "/");
-    expect(items[0]).toHaveTextContent("events.detail.breadcrumb_home");
-    expect(items[1].querySelector("a")).toHaveAttribute("href", "/group-buys");
-    expect(items[1]).toHaveTextContent("group_buys.list.hero_title");
-    expect(items[2].querySelector("a")).toBeNull();
-    expect(items[2]).toHaveTextContent(GB.title);
+    expect(screen.queryByTestId("breadcrumb-nav")).toBeNull();
   });
 
   it("the fixed «→ חזרה לקבוצות הרכישה» link is gone; direct landing shows no «→ חזרה»", async () => {
