@@ -11,6 +11,7 @@ import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewe
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
+import { rememberNearMe, rememberedNearMe } from "@/lib/home-near-me";
 import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
@@ -388,7 +389,15 @@ export function useHomePage({
     // fetch that the server never made, so the skip is conditional on there
     // being no params — not merely on initialProducers being present.
     const serverCoversThisLoad = Boolean(initialProducers) && Object.keys(initParams).length === 0;
-    if (!serverCoversThisLoad) {
+    // Sapir 13/12: a visitor who left the page on «קרוב אליי» comes back to
+    // the businesses near her, from the fix she already gave (no prompt). Only
+    // with no filter in the URL. The server cannot know where she is, so the
+    // near list replaces the default one after load, in the same slot.
+    const nearMe = Object.keys(initParams).length === 0 ? rememberedNearMe() : null;
+    if (nearMe) {
+      setGeoFilter(nearMe);
+      loadProducersGeo(nearMe.lat, nearMe.lng, initChips, { allowExpansion: true, filtersState: initFilters });
+    } else if (!serverCoversThisLoad) {
       loadProducers(initParams);
     }
     // MEH-607: on error, set `{}` (not leave `null`) so statsLoaded flips
@@ -799,6 +808,7 @@ export function useHomePage({
           return;
         }
         // Empty even at the widened radius → abandon geo, show everything.
+        rememberNearMe(false);
         setGeoFilter(null);
         loadProducers({ ...catParam, ...chipParams });
         showToast.info(t("home.producers.geo_empty"));
@@ -818,6 +828,7 @@ export function useHomePage({
   // (lat/lng are intentionally NOT persisted — over-engineering guard), and
   // scroll to the grid.
   const applyGeoFilter = ({ lat, lng }) => {
+    rememberNearMe(true);
     // MEH-1645: the day rides the city filter — geo mode clears both.
     const newFilters = { ...filters, delivery_city: "", delivery_days: [] };
     setFilters(newFilters);
@@ -876,6 +887,7 @@ export function useHomePage({
   const handleCitySelected = (city) => {
     setUserCity(city);
     // MEH-1269: an explicit city choice exits geo mode (chip swaps geo → city).
+    rememberNearMe(false);
     setGeoFilter(null);
     // MEH-1282: a city choice supersedes the empty-near-me notice.
     setGeoEmptyNotice(false);
@@ -975,6 +987,7 @@ export function useHomePage({
   // ✕. Clears both modes (mutually exclusive, so at most one is set) and
   // reloads keeping any category + chip filters intact.
   const handleClearLocation = () => {
+    rememberNearMe(false);
     setGeoFilter(null);
     // MEH-1282: clearing the location filter also clears the empty-near-me notice.
     setGeoEmptyNotice(false);
