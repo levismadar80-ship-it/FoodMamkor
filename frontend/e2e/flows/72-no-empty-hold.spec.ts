@@ -57,7 +57,8 @@ async function holdsOn(browser: Browser, path: string, phone: boolean) {
     // Lazy parts mount when scrolled to; walk down once, then read.
     await page.evaluate(async () => {
       const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
-      for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) {
+      // At most 40 screens: a list that loads more on scroll never ends.
+      for (let y = 0, step = 0; y < document.documentElement.scrollHeight && step < 40; y += innerHeight, step++) {
         scrollTo({ top: y, behavior: "instant" });
         for (let f = 0; f < 8; f++) await frame();
       }
@@ -86,7 +87,7 @@ test.describe("no page holds space for content that never came", () => {
 
   // Control: the probe on a page whose answer is known, so a dead probe
   // (it reads nothing) cannot pass the sweep below.
-  test("self-test: an empty hold is found, a filled one and a centred one are not", async ({ page }) => {
+  test("self-test: an empty hold is found, a filled, centred or painted one is not", async ({ page }) => {
     await page.setContent(`
       <div id="empty" style="min-height:216px;display:flex;flex-direction:column;gap:8px">
         <a>1</a><a>2</a><a>3</a><a>4</a>
@@ -97,13 +98,24 @@ test.describe("no page holds space for content that never came", () => {
       <div id="centred" style="min-height:200px;display:flex;justify-content:center;align-items:center">
         <p>empty state</p>
       </div>
+      <div id="nothing" style="min-height:120px"></div>
+      <div id="skeleton" style="min-height:120px;background:#eee"></div>
+      <div id="centred-items" style="min-height:64px;display:flex;align-items:center">
+        <span style="height:16px;width:16px;display:block"></span>
+      </div>
+      <div id="contents" style="min-height:64px">
+        <div style="display:contents"><div style="height:60px"></div></div>
+      </div>
+      <div id="faded" style="min-height:120px">
+        <div style="height:24px"></div><div style="height:96px;opacity:0"></div>
+      </div>
       <div style="min-height:300px;width:200px" id="footer-like">
         <ul style="margin:0;display:flex;flex-direction:column;gap:8px">
           <li style="height:24px">a</li><li style="height:24px">b</li>
         </ul>
       </div>`);
     const found = (await findEmptyHolds(page)).map((h) => h.where).sort();
-    expect(found).toEqual(["#empty", "#footer-like"]);
+    expect(found).toEqual(["#empty", "#faded", "#footer-like", "#nothing"]);
     expect(EMPTY_HOLD_PX).toBe(24);
   });
 

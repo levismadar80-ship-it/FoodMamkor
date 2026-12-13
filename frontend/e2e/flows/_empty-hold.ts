@@ -9,7 +9,8 @@ import type { Page } from "@playwright/test";
  *           empty band sat on every page. A layout-shift guard cannot see it
  *           (nothing moves) and a link-set guard cannot either (the links are
  *           right); only the empty space is wrong.
- * Does NOT: judge a box that is centred on purpose (a hero, an empty state),
+ * Does NOT: judge a box that is centred on purpose (a hero, an empty state,
+ *           centred by justify/align-content, align-items or auto margins),
  *           a page shell (min-height of half the screen or more), a form
  *           control, or anything hidden; and does NOT wait for the page: the
  *           caller does (quietPage below).
@@ -34,6 +35,7 @@ export async function findEmptyHolds(page: Page): Promise<EmptyHold[]> {
     for (const el of document.querySelectorAll("body *")) {
       if (/^(INPUT|TEXTAREA|SELECT|BUTTON|IMG|SVG|CANVAS|IFRAME|VIDEO)$/i.test(el.tagName)) continue;
       const cs = getComputedStyle(el);
+      if (cs.minHeight.endsWith("%")) continue; // relative to a parent, not a reserve
       const minHeight = Number.parseFloat(cs.minHeight);
       if (!(minHeight >= limit)) continue;
       if (minHeight >= innerHeight / 2) continue; // a page shell, e.g. min-h-svh
@@ -43,19 +45,46 @@ export async function findEmptyHolds(page: Page): Promise<EmptyHold[]> {
       if (el.closest("[data-route-loader], [aria-busy='true'], .leaflet-container")) continue;
       const box = el.getBoundingClientRect();
       if (box.height < minHeight - 1) continue; // not actually held by min-height
-      let bottom = Number.NEGATIVE_INFINITY;
-      for (const child of el.children) {
-        const s = getComputedStyle(child);
-        if (s.position === "absolute" || s.position === "fixed" || s.display === "none") continue;
-        const r = child.getBoundingClientRect();
-        if (r.height === 0 && r.width === 0) continue;
-        bottom = Math.max(bottom, r.bottom + Number.parseFloat(s.marginBottom || "0"));
-      }
-      // A box with nothing drawn in it but text or a background is a
-      // placeholder (a skeleton bar): its own content decides, not children.
-      if (bottom === Number.NEGATIVE_INFINITY) continue;
+      const innerTop = box.top + Number.parseFloat(cs.paddingTop) + Number.parseFloat(cs.borderTopWidth);
       const inner = box.bottom - Number.parseFloat(cs.paddingBottom) - Number.parseFloat(cs.borderBottomWidth);
-      const gap = Math.round(inner - bottom);
+      // What is drawn in it: in-flow children that are seen (a framer child
+      // still at opacity 0 is not), looking through display:contents wrappers.
+      let top = Number.POSITIVE_INFINITY;
+      let bottom = Number.NEGATIVE_INFINITY;
+      const walk = (parent: Element) => {
+        for (const child of parent.children) {
+          const s = getComputedStyle(child);
+          if (s.display === "contents") {
+            walk(child);
+            continue;
+          }
+          if (s.position === "absolute" || s.position === "fixed" || s.display === "none") continue;
+          if (!(child as HTMLElement).checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          const r = child.getBoundingClientRect();
+          if (r.height === 0 && r.width === 0) continue;
+          top = Math.min(top, r.top - Number.parseFloat(s.marginTop || "0"));
+          bottom = Math.max(bottom, r.bottom + Number.parseFloat(s.marginBottom || "0"));
+        }
+      };
+      walk(el);
+      let gap: number;
+      if (bottom === Number.NEGATIVE_INFINITY) {
+        // Nothing drawn in it. Text, a background or a border is its own
+        // content (a skeleton bar, a coloured block); a bare box is a list
+        // that never came, and all of its height is the gap.
+        const painted =
+          (el.textContent ?? "").trim() !== "" ||
+          cs.backgroundImage !== "none" ||
+          !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) ||
+          Number.parseFloat(cs.borderTopWidth) > 0;
+        if (painted) continue;
+        gap = Math.round(inner - innerTop);
+      } else {
+        gap = Math.round(inner - bottom);
+        // Centred by align-items, place-items or auto margins: the free space
+        // is split above and below the content, so it is the design too.
+        if (top - innerTop >= gap / 2 - 1) continue;
+      }
       // Only the space min-height added: a box stretched by its grid or flex
       // row (it would be as tall without min-height) is the row's business.
       if (gap >= limit && box.height <= minHeight + 1) out.push({ where: name(el), gap, minHeight: Math.round(minHeight) });

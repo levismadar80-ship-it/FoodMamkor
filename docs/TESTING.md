@@ -118,6 +118,19 @@ pattern, so it covers one state of a page (for example home with `?city=`) and n
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
+### Empty held space — `flows/72-no-empty-hold.spec.ts` (MEH-3847)
+
+A `min-height` reserve (the usual cure for layout shift) must end where its
+content ends. The spec reads every page of spec 57 plus a business, event and
+group-buy page at 390 and 1280, once the page is quiet (frames counted), and
+fails on a box whose min-height leaves 24px or more below the last thing
+drawn in it, or a bare box with nothing drawn at all. Centred boxes, page
+shells (half the screen or more), painted placeholders and loaders are not
+judged. The rule for code: hold space for what the server said will come, not
+for the most there could be; the CI seed has every hub, so a hold sized for
+the seed passes here and is empty in production (13/12: the footer's «גלו»).
+Helper and self-test: `flows/_empty-hold.ts`, the first test in the spec.
+
 ### Slow-phone navigation — `flows/manual/nav-throttled.spec.ts` (MEH-3810)
 
 CI's network is fast, so the step from a list to a detail page is over in a
