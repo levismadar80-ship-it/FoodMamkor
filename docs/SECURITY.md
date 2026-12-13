@@ -1244,7 +1244,7 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **Size, type, metadata**: the review photo's pipeline (17b-4): `read_validated_image`, then `review_photos.strip_metadata` (no EXIF/GPS; HEIC → Cloudinary `format="jpg"`). 10/hour per IP (`REQUEST_PHOTO_LIMIT`).
 - **Not shown on the site, so no AI check**: the URL is written only into the lead's notes, which only the admin reads, and `is_allowed_new_url` refuses a `mehamakor/` asset outside the caller's own folders, so it cannot be put on a product or a gallery. The asset itself is a plain Cloudinary delivery URL: whoever holds the URL can open it, and nothing moderates it. The name is a fresh UUID in `mehamakor/requests/`, never the file name.
 - **Only this route's output attaches**: `request_photos.is_request_photo` (the strict `_CANONICAL` shape, the asset id the destroy path parses, our cloud name when set, the `mehamakor/requests/` prefix); any other URL is a 422 and nothing is stored. Ignored on a community suggestion.
-- **Known gap**: nothing frees these photos (not the lead's deletion, and the orphan sweep's depth filter skips the folder). Bounded by the IP limit; the folder can be emptied by hand.
+- **Freed after 60 days** (Sapir 13/12): `services/request_photo_purge.py` deletes, every Sunday in production, each photo in the folder older than 60 days, unless a row of the image registry stores it (a business page uses it); a failed listing or reference check deletes nothing. Until then the IP limit bounds the folder.
 
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
