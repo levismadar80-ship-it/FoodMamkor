@@ -11325,7 +11325,7 @@
         "item_order_times": "change your ordering times, and add a closed day or special holiday hours",
         "item_payment": "update payment methods and delivery fees",
         "item_vacation": "go on vacation and come back",
-        "safety": "Before every change the assistant shows what will change, and saves only after you approve. It cannot change your business name, phone, address or photos, and deletes nothing. You can disconnect it any time in your account settings.",
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when a product is deleted. It cannot change your business name, address or photos. You can disconnect it any time in your account settings.",
         "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
       },
       "contact": {
