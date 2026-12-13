@@ -52,6 +52,7 @@ from app.models.product_orders import (
 )
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import email as email_service
+from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
@@ -158,6 +159,9 @@ CUSTOM_RECEIVED_BODY = (
 )
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
+# Email-structure doc 13/12: each line's price, last, as the big shops' order
+# emails show it; «כ-» when the business marked the price as an estimate.
+ITEM_PRICE = " · {approx}{price} ₪"
 ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
@@ -499,10 +503,19 @@ def _mail(  # noqa: PLR0913 — headers is the destination lane's (MEH-4429)
     test: bool,
     kind: str,
     headers: dict[str, str] | None = None,
+    html: str | None = None,
+    reply_to: str | None = None,
 ) -> Callable[[], str]:
     def send() -> str:
         return email_service.send_email_result(
-            to, subject, body, test_cause=test, kind=kind, headers=headers
+            to,
+            subject,
+            body,
+            html=html,
+            reply_to=reply_to,
+            test_cause=test,
+            kind=kind,
+            headers=headers,
         )
 
     return send
@@ -746,8 +759,34 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
         if item.options:  # MEH-4572
             names = ", ".join(_option_label(o) for o in item.options)
             line += ITEM_OPTIONS.format(options=names)
+        line += ITEM_PRICE.format(
+            approx="כ-" if item.price_is_estimate else "",
+            price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
+        )
         lines.append(line)
     return "\n".join([heading, *lines]) + "\n" if lines else ""
+
+
+def _item_images(order: ProductOrder) -> dict[str, str]:
+    """Each items_block line → its product photo (https only), for the email
+    frame's details card (email-structure doc 13/12)."""
+    from app.services.product_order_views import _line_image  # import cycle
+
+    lines = items_block(order).splitlines()[1:]
+    return {
+        line: url
+        for line, item in zip(lines, order.items, strict=False)
+        if (url := _line_image(item))
+    }
+
+
+def _order_html(subject: str, body: str, order: ProductOrder) -> str | None:
+    """The branded HTML part with item photos; None (send_email builds it
+    from the text) if anything here fails, so a photo never costs the email."""
+    try:
+        return email_layout.text_to_html(subject, body, _item_images(order))
+    except Exception:  # noqa: BLE001 — fail open, as email._branded_html does
+        return None
 
 
 def _received_email(
@@ -778,7 +817,12 @@ def _received_email(
         link=link,
     )
     subject = RECEIVED_SUBJECT.format(business_name=name)
-    return _Message(_mail(address, subject, body, test, "order_received"))
+    return _Message(
+        _mail(
+            address, subject, body, test, "order_received",
+            html=_order_html(subject, body, order),
+        )
+    )
 
 
 def _ready_email(
@@ -884,7 +928,12 @@ def _confirmed_email(
         seller=seller,
     )
     subject = CONFIRMED_SUBJECT.format(business_name=name)
-    return _Message(_mail(address, subject, body, test, "order_confirmed"))
+    return _Message(
+        _mail(
+            address, subject, body, test, "order_confirmed",
+            html=_order_html(subject, body, order),
+        )
+    )
 
 
 def _owner_mobile(owner: User | None) -> str | None:
@@ -971,8 +1020,15 @@ def _compose(
             subject = BUSINESS_SUBJECT.format(
                 business_name=producer.name, subject=subject
             )
+            # Email-structure doc 13/12: the item photos.
+            html = _order_html(subject, body, order) if row.kind == "new_order" else None
             return (
-                _Message(_mail(str(address), subject, body, test, f"order_{row.kind}"))
+                _Message(
+                    _mail(
+                        str(address), subject, body, test, f"order_{row.kind}",
+                        html=html,
+                    )
+                )
                 if address
                 else "no_address"
             )

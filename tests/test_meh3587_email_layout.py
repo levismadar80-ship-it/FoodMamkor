@@ -221,3 +221,17 @@ def test_the_preheader_is_the_first_sentence_without_links():
     html = text_to_html("s", _ORDER_BODY)
     assert 'display:none' in html
     assert "הזמנה חדשה ממהמקור מחכה לאישור שלכם." in html.split("<table", 1)[0]
+
+
+def test_an_item_shows_its_photo_and_its_price_apart():
+    body = "פתיחה.\nלקוח: דנה\n2 × חלה · 24 ₪\n1 × עוגה · כ-30 ₪"
+    html = text_to_html("s", body, {"2 × חלה · 24 ₪": "https://img.example/h.jpg"})
+    assert html.count('src="https://img.example/h.jpg"') == 1
+    assert 'alt=""' in html  # decorative: the name is beside it
+    assert ">חלה</td>" not in html and ">2 × חלה</td>" in html
+    assert ">24 ₪</td>" in html and ">כ-30 ₪</td>" in html
+
+
+def test_a_photo_that_is_not_https_is_dropped():
+    html = text_to_html("s", "לקוח: דנה\n2 × חלה · 24 ₪", {"2 × חלה · 24 ₪": "http://x/h.jpg"})
+    assert "http://x/h.jpg" not in html

@@ -144,7 +144,40 @@ def _field(line: str) -> tuple[str, str] | None:
     return m.group("label").strip(), m.group("value").strip()
 
 
-def _card_html(entries: list[tuple[str, str | None, str]]) -> str:
+_ITEM_PRICE = re.compile(r"^(?P<what>.+) · (?P<price>(?:כ-)?[\d.,]+ ₪)$")
+ITEM_IMAGE_SIZE = 48
+
+
+def _item_row(line: str, image: str | None) -> str:
+    """One item: its photo when the sender gave one (https only, decorative:
+    the name is right beside it, so alt=""), the name, and the line's price on
+    the far side. The words stay text, so a mail app that blocks images still
+    shows the whole list (email-structure doc 13/12)."""
+    m = _ITEM_PRICE.match(line)
+    what, price = (m.group("what"), m.group("price")) if m else (line, "")
+    pic = (
+        f'<td style="padding:6px 14px 6px 0;width:{ITEM_IMAGE_SIZE}px;vertical-align:middle;">'
+        f'<img src="{html_escape(image)}" width="{ITEM_IMAGE_SIZE}" height="{ITEM_IMAGE_SIZE}" alt="" '
+        f'style="display:block;border:0;border-radius:8px;object-fit:cover;"></td>'
+        if image and image.startswith("https://")
+        else ""
+    )
+    pad = "6px 10px" if pic else "6px 14px"
+    return (
+        '<tr><td colspan="2" style="padding:0;"><table width="100%" cellpadding="0" '
+        f'cellspacing="0" role="presentation"><tr>{pic}'
+        f'<td style="padding:{pad};font-size:15px;color:{TEXT};text-align:right;vertical-align:middle;">'
+        f"{html_escape(what)}</td>"
+        f'<td style="padding:6px 14px;font-size:15px;color:{TEXT};text-align:left;'
+        f'vertical-align:middle;white-space:nowrap;">{html_escape(price)}</td>'
+        "</tr></table></td></tr>"
+    )
+
+
+def _card_html(
+    entries: list[tuple[str, str | None, str]],
+    images: dict[str, str] | None = None,
+) -> str:
     rows = []
     for kind, label, value in entries:
         if kind == "section":
@@ -153,10 +186,7 @@ def _card_html(entries: list[tuple[str, str | None, str]]) -> str:
                 f'color:{MUTED};text-align:right;">{html_escape(value)}</td></tr>'
             )
         elif kind == "item":
-            rows.append(
-                f'<tr><td colspan="2" style="padding:4px 14px;font-size:15px;'
-                f'color:{TEXT};text-align:right;">{html_escape(value)}</td></tr>'
-            )
+            rows.append(_item_row(value, (images or {}).get(value)))
         else:
             total = (label or "").startswith(_TOTAL_LABELS)
             top = f"border-top:1px solid {CARD_BORDER};" if total else ""
@@ -330,7 +360,9 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
     return paras[:-1] + ([last] if last else [])
 
 
-def text_to_html(subject: str, body: str) -> str:
+def text_to_html(
+    subject: str, body: str, images: dict[str, str] | None = None
+) -> str:
     """The branded HTML part for an email written as plain text.
 
     Paragraphs keep their order; a link line becomes a button where it stood,
@@ -345,7 +377,7 @@ def text_to_html(subject: str, body: str) -> str:
 
     def flush() -> None:
         if card:
-            rows.append(_card_html(card))
+            rows.append(_card_html(card, images))
             card.clear()
         if text:
             rows.append('<p style="margin:0 0 14px;">' + "<br>".join(text) + "</p>")
