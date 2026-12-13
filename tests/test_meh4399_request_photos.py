@@ -169,7 +169,12 @@ def test_another_cloud_is_422_when_ours_is_set(client, db, monkeypatch):
 def test_a_community_suggestion_does_not_keep_photos(client, db, monkeypatch):
     _stub_notify(monkeypatch)
     url = _photo()
-    body = {"name": "גבינות הגליל", "city": "צפת", "instagram": "galil", "photo_urls": [url]}
+    body = {
+        "name": "גבינות הגליל",
+        "city": "צפת",
+        "instagram": "galil",
+        "photo_urls": [url],
+    }
     assert client.post(ENDPOINT, json=body).status_code == 201
     assert url not in (db.query(OutreachLead).one().notes or "")
 
@@ -186,7 +191,11 @@ def test_honeypot_with_photos_stores_nothing(client, db, monkeypatch):
 
 def test_own_business_without_a_city_is_kept(client, db, monkeypatch):
     _stub_notify(monkeypatch)
-    for body in (_own(city=None), {k: v for k, v in _own().items() if k != "city"}, _own(city="  ")):
+    for body in (
+        _own(city=None),
+        {k: v for k, v in _own().items() if k != "city"},
+        _own(city="  "),
+    ):
         db.query(OutreachLead).delete()
         db.commit()
         r = client.post(ENDPOINT, json=body)
@@ -194,6 +203,20 @@ def test_own_business_without_a_city_is_kept(client, db, monkeypatch):
         lead = db.query(OutreachLead).one()
         assert lead.city is None
         assert lead.source == "self_request"
+
+
+def test_no_city_never_matches_a_city_less_lead(client, db, monkeypatch):
+    """A guessed name alone must not fill the phone of an admin-typed lead that
+    has no city (security review): a request without a city is a new lead."""
+    _stub_notify(monkeypatch)
+    db.add(
+        OutreachLead(name="המאפייה של רותי", city=None, source="admin", status="new")
+    )
+    db.commit()
+    assert client.post(ENDPOINT, json=_own(city=None)).status_code == 201
+    admin_lead = db.query(OutreachLead).filter_by(source="admin").one()
+    assert admin_lead.phone is None
+    assert db.query(OutreachLead).count() == 2
 
 
 def test_a_community_suggestion_still_needs_a_city(client, db, monkeypatch):

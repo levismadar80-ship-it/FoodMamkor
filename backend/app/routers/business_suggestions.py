@@ -296,8 +296,16 @@ def _submit_own_business(
     are ignored: the person is the business, not a recommender, and nothing
     is owed to them but the page itself.
     """
-    existing = _find_existing_lead(db, _norm(body.name), _norm(body.city))
-    city: str | None  # MEH-4399: an own-business request may leave it out
+    # MEH-4399 (security review): with no city, never match a lead. Name alone
+    # would reach admin-typed leads that have no city, and the existing-lead
+    # path fills a phone the lead lacks: a guessed name must not set where its
+    # /v/ link goes. A request without a city is always a new lead.
+    existing = (
+        _find_existing_lead(db, _norm(body.name), _norm(body.city))
+        if body.city
+        else None
+    )
+    city: str | None
     if existing is not None:
         _update_existing_for_own_request(existing, body)
         name = str(existing.name)
