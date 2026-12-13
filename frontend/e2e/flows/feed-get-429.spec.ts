@@ -25,8 +25,11 @@ test.describe("MEH-4634 getFeed waits out a 429 and nothing else", () => {
   test("429, 429, 200 returns the 200 after two waits of Retry-After", async () => {
     const { request, calls } = fake([429, 429, 200], { "retry-after": "7" });
     const waits: number[] = [];
+    const before = test.info().timeout;
     const res = await getFeed(request, "/api/producers", async (ms) => void waits.push(ms));
     expect(res.status()).toBe(200);
+    // Each wait is added to the running test's budget, so it cannot time out mid-wait.
+    expect(test.info().timeout - before).toBe(2 * (7 + 10) * 1000);
     expect(calls).toHaveLength(3);
     expect(waits).toEqual([7000, 7000]);
   });
@@ -48,7 +51,7 @@ test.describe("MEH-4634 getFeed waits out a 429 and nothing else", () => {
   });
 
   test("Retry-After: missing means one window, a huge value is capped", () => {
-    const h = (v?: string) => ({ headers: () => (v === undefined ? {} : { "retry-after": v }) });
+    const h = (v?: string) => ({ headers: (): Record<string, string> => (v === undefined ? {} : { "retry-after": v }) });
     expect(retryAfterSeconds(h())).toBe(60);
     expect(retryAfterSeconds(h("3"))).toBe(3);
     expect(retryAfterSeconds(h("3600"))).toBe(MAX_WAIT_S);
