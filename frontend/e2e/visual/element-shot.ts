@@ -17,7 +17,7 @@ import { expect, type Locator } from "@playwright/test";
  * pixel at every DPR, so this holds on the phone projects too.
  * __tests__/VisualElementShotGuard.test.js fails on any direct element shot.
  */
-export async function snapToWholePixel(el: Locator): Promise<void> {
+async function snapToWholePixel(el: Locator): Promise<void> {
   await el.evaluate((node) => {
     const h = node as HTMLElement;
     const top = h.getBoundingClientRect().top + window.scrollY;
