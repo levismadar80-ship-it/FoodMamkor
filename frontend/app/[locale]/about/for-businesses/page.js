@@ -75,6 +75,9 @@ export async function generateMetadata({ params }) {
 // question. `categories.difference` ("ההבדל והאנשים") was approved for exactly
 // this slot; the 4 pre-existing headings are unchanged (MEH-579: an unauthorized
 // heading change cost a revert PR).
+// Sapir 13/12: price, home, branches, license and updates join the categories
+// they belong to by subject; the Q1..Q10 order above still holds among the ten,
+// and organizers stays last.
 const CATEGORIES = [
   {
     key: "money_value",

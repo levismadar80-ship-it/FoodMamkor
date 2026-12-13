@@ -223,11 +223,10 @@ test.describe("manual › /join (MEH-995)", () => {
     const items = faq.getByTestId("join-faq-item");
     const first = items.nth(0);
     await expect(first.getByText(COST_ANSWER)).toBeHidden();
-    // MEH-2841 reordered FAQ_KEYS to [cost, price, google, updates, revenue,
-    // customers] (MEH-3869 inserted new_site third), so index 1 is the price answer.
     // The ticket named only the count; this positional assertion is the
-    // other half, and it would have gone red on the wrong text.
-    // Sapir 13/12: index 1 is now the licence answer (read from the full FAQ).
+    // other half, and it would have gone red on the wrong text. Sapir 13/12:
+    // FAQ_KEYS starts [cost, license, …], so index 1 is the licence answer
+    // (read from the full FAQ).
     await expect(items.nth(1).getByText(he.about_business.faq.license.a)).toBeHidden();
     await first.locator("summary").click();
     await expect(first.getByText(COST_ANSWER)).toBeVisible();
