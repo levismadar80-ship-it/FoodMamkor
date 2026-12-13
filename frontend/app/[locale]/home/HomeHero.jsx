@@ -72,7 +72,7 @@ const HEADLINE_SCRIM =
 export const HERO_END_ID = "home-hero-end";
 
 /** Set on <html> while the hero search is scrolled up out of view (Header reads it). */
-export const HERO_SEARCH_PAST_ATTR = "data-hero-search-past";
+const HERO_SEARCH_PAST_ATTR = "data-hero-search-past";
 
 // MEH-3080 (11/12): the greeting is a small tag after the value line now, not
 // words in front of it: a small line in light green over the photo's scrim.
