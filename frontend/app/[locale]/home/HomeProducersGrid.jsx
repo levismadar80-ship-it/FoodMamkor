@@ -331,8 +331,8 @@ export function HomeProducersGrid({
           on a listing page. */}
       {/* Sapir 12/12: «בתי עסק מקומיים» over the grid told her nothing the
           page did not already say, and the category name is on its lit chip.
-          The h2 stays for screen readers (heading navigation, the section's
-          name); on screen the row holds the map link alone, at the end. */}
+          The h2 stays for screen readers (heading navigation); on screen
+          the row holds the map link alone, at the end. */}
       <div className="flex items-center justify-end mb-3">
         <SectionHeading className="sr-only">
           {/* MEH-1174: default vs "בתי עסק · {name}" when a category is active. */}

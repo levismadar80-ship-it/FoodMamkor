@@ -123,7 +123,7 @@ test.describe("manual › cause-aware empty state (MEH-1085)", () => {
     await empty.getByRole("button", { name: PROD.clear_category_cta }).click();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(page).toHaveURL(/\/(he\/?)?(\?|$)/);
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
   });
 });
 
