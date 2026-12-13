@@ -28,8 +28,8 @@ import re
 from collections.abc import Iterator, Sequence
 from html import escape as html_escape
 
-from app.services.email_branding import email_logo_html, email_signoff_html
 from app.market import MARKET
+from app.services.email_branding import email_logo_html, email_signoff_html
 
 # The site palette (frontend/tailwind.tokens.json), same values the
 # hand-built templates use since the 17/11 frame audit.
