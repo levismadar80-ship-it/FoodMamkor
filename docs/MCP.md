@@ -27,7 +27,7 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
@@ -94,14 +94,28 @@ and times follow `backend/app/market.py` (locale, zone, currency sign),
 passed to the page as `__MARKET__`. The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
-constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
+constant in `backend/app/services/mcp_apps.py`: no `fetch` of its own,
 DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
-`_meta`). Its labels are existing `he.json` values, held equal by
+`_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
 `tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
 the 2026-07-28 era advertises the extension in `server/discover`, the 2025
 handshake schema has no field for it (the SDK drops it), and hosts of that
 era go by the tool's `_meta` alone. Each result also carries `image` (first
 photo or logo) for the thumbnail.
+
+**Fullscreen map.** When the host lists `fullscreen` in
+`hostContext.availableDisplayModes` and a result has a pin, the carousel shows
+a «הצגה במפה» button (`ui/request-display-mode`). Fullscreen is a list beside a
+map (narrow: map on top, a card row under it; from 720px: a column on the
+right), the layout of OpenAI's Pizzaz map example (MIT), with Leaflet 1.9.4
+from unpkg (pinned, SRI) and OpenStreetMap tiles instead of Mapbox, so no
+token and no paid tiles. A pin selects its card, a card moves the map to its
+pin, Escape asks the host for inline again. Pins come from each result's
+`lat` / `lng`, the point the site's public map shows (the primary
+`producer_locations` row); a result without one stays in the list only. If
+Leaflet fails to load or its bytes do not match the hash, the list still
+works. The CSP `_meta` lists `res.cloudinary.com`, `unpkg.com` and
+`tile.openstreetmap.org`.
 
 ## Example
 

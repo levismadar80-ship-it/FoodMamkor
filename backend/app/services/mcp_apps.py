@@ -15,6 +15,8 @@ Related:  https://github.com/modelcontextprotocol/ext-apps (spec 2026-01-26) ·
           mcp/server/apps.py in the installed SDK (the constants below).
 History:  MEH-2109 phase 2 (07/12/2026) · MEH-4607 prices with their unit,
           the short description, product lines, white button text (11/12/2026).
+          Fullscreen map view (13/12/2026), layout after OpenAI's Pizzaz map
+          example (MIT), Leaflet in place of Mapbox so no token or paid tiles.
 """
 
 import json
@@ -67,6 +69,7 @@ LABEL_KEYS = {
     "open_line": "producer.detail.order_cart.open_line",
     "sold_out": "restock.sold_out",
     "min_order": "group_buys.delivery.min_order",
+    "map": "producers.title.map_link",
 }
 LABELS: dict[str, Any] = {
     "delivery": "משלוח",
@@ -105,12 +108,25 @@ LABELS: dict[str, Any] = {
     "open_line": "אפשר להזמין באתר",
     "sold_out": "אזל כרגע",
     "min_order": "מינימום",
+    "map": "הצגה במפה",
 }
 
-# Images are Cloudinary URLs; the host's sandbox blocks every other origin.
+# The host's sandbox blocks every origin not listed here. Images are
+# Cloudinary URLs. The fullscreen map loads Leaflet 1.9.4 from unpkg (pinned,
+# with SRI in the page) and OpenStreetMap tiles, as the site's own map does
+# (frontend/components/MapComponent.jsx) and as the spec's map example does
+# (ext-apps examples/map-server).
+LEAFLET_ORIGIN = "https://unpkg.com"
+TILE_ORIGIN = "https://tile.openstreetmap.org"
 RESOURCE_META: dict[str, Any] = {
     "ui": {
-        "csp": {"resourceDomains": ["https://res.cloudinary.com"]},
+        "csp": {
+            "resourceDomains": [
+                "https://res.cloudinary.com",
+                LEAFLET_ORIGIN,
+                TILE_ORIGIN,
+            ]
+        },
         "prefersBorder": False,
     }
 }
