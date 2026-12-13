@@ -303,18 +303,23 @@ def test_prices_and_units_from_the_review(client, db):
         {"name": "שזיפים", "price": "12,5"},  # decimal comma
         {"name": "שמן זית", "price": "1,200"},  # thousands comma
         {"name": "ענבים", "price": True},  # JSON true is not a price
-        {"name": "חלב עיזים", "price": 30, "unit": "לליטר"},  # unknown unit
+        {"name": "חלב עיזים", "price": 30, "unit": "לדלי"},  # unknown unit
+        {"name": "שמן קנולה", "price": 40, "unit": "לליטר"},  # MEH-4423: known now
     ]
     body = _import(client, db, producer, rows=rows).json()
-    assert body["created"] == 3
+    assert body["created"] == 4
     assert [r["index"] for r in body["invalid"]] == [2]
-    assert body["unknown_units"] == ["לליטר"]
+    assert body["unknown_units"] == ["לדלי"]
     prices = {
         p.name: float(p.price_min)
         for p in db.query(Product).filter(Product.producer_id == producer.id)
     }
     assert prices["שזיפים"] == 12.5
     assert prices["שמן זית"] == 1200.0
+    canola = db.query(Product).filter(
+        Product.producer_id == producer.id, Product.name == "שמן קנולה"
+    ).one()
+    assert canola.price_unit == "liter"
 
 
 # --- MEH-3472: a row's group ------------------------------------------------

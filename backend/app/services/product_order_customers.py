@@ -2,7 +2,9 @@
 Module:   product_order_customers
 Purpose:  «הלקוחות שלכם» — who ordered from a business through the site, one
           row per customer: the name on their latest order, the phone, how many
-          orders and when the last one was. The business downloads it as CSV.
+          orders, what they came to, and when the last one was. The business
+          downloads it as CSV. Also how many orders one phone has placed, for
+          the «לקוח חוזר» tag on each order card (customer_order_counts).
 Touches:  DB read only (product_orders, producer_customer_notes).
 Does NOT: count an order the business never took — declined, expired, or
           cancelled (CUSTOMER_EXCLUDED_STATUSES). Does NOT join users: a guest
@@ -11,14 +13,17 @@ Does NOT: count an order the business never took — declined, expired, or
           who deleted her account: her orders keep no phone.
 Related:  app/routers/product_order_business.py (GET …/customers);
           frontend/components/dashboard/orders/OrderCustomersCard.jsx
-History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note)
+History:  MEH-3561 (creation); MEH-4038 (each row carries the business's note);
+          Refs MEH-3962 (9/12/2026, Cake it: the sum per customer, and the
+          count per phone on the order card)
 """
 
+from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import TypedDict
+from typing import Any, TypedDict
 from uuid import UUID
 
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
@@ -36,6 +41,7 @@ class CustomerRow(TypedDict):
     name: str
     phone: str
     order_count: int
+    total_agorot: int
     last_order_at: datetime
     note: str | None
 
@@ -50,20 +56,25 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
     latest_name = func.array_agg(
         aggregate_order_by(ProductOrder.customer_name, ProductOrder.created_at.desc())
     )[1]
+    # What she pays: the final price once set, else the estimate, plus
+    # delivery (frontend lib/product-orders.js toPayAgorot). A no-show
+    # counts as an order but paid nothing.
+    paid_for = case(
+        (ProductOrder.status == "no_show", 0),
+        else_=func.coalesce(
+            ProductOrder.final_total_agorot, ProductOrder.estimated_total_agorot
+        )
+        + ProductOrder.delivery_fee_agorot,
+    )
     rows = (
         db.query(
             ProductOrder.customer_phone,
             latest_name,
             func.count(ProductOrder.id),
             last,
+            func.sum(paid_for),
         )
-        .filter(
-            ProductOrder.producer_id == producer_id,
-            ProductOrder.status.notin_(CUSTOMER_EXCLUDED_STATUSES),
-            # A buyer who deleted her account left orders with no phone
-            # (services/product_order_privacy.py); she is no one's customer.
-            ProductOrder.customer_phone != "",
-        )
+        .filter(*_customer_orders_filter(producer_id))
         .group_by(ProductOrder.customer_phone)
         .order_by(last.desc())
         .limit(MAX_CUSTOMERS)
@@ -85,8 +96,41 @@ def list_customers(db: Session, producer_id: UUID) -> list[CustomerRow]:
             "name": str(name),
             "phone": str(phone),
             "order_count": int(count),
+            "total_agorot": int(total or 0),
             "last_order_at": when.replace(tzinfo=UTC),
             "note": notes.get(phone),
         }
-        for phone, name, count, when in rows
+        for phone, name, count, when, total in rows
     ]
+
+
+def _customer_orders_filter(producer_id: UUID) -> tuple[Any, ...]:
+    """The orders that make someone a customer of this business."""
+    return (
+        ProductOrder.producer_id == producer_id,
+        ProductOrder.status.notin_(CUSTOMER_EXCLUDED_STATUSES),
+        # A buyer who deleted her account left orders with no phone
+        # (services/product_order_privacy.py); she is no one's customer.
+        ProductOrder.customer_phone != "",
+    )
+
+
+def customer_order_counts(
+    db: Session, producer_id: UUID, phones: Iterable[str]
+) -> dict[str, int]:
+    """How many orders each phone placed with the business, counted as the
+    customers list counts them, so the card and the list agree. One query for
+    a whole page of orders."""
+    wanted = {phone for phone in phones if phone}
+    if not wanted:
+        return {}
+    rows = (
+        db.query(ProductOrder.customer_phone, func.count(ProductOrder.id))
+        .filter(
+            *_customer_orders_filter(producer_id),
+            ProductOrder.customer_phone.in_(wanted),
+        )
+        .group_by(ProductOrder.customer_phone)
+        .all()
+    )
+    return {str(phone): int(count) for phone, count in rows}

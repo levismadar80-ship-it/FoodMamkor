@@ -13,7 +13,11 @@
 import { formatPriceRange } from "@/lib/utils";
 
 /** The order is the order the owner sees them in the form. */
-export const PRICE_UNITS = ["unit", "kg", "100g", "bottle", "box", "pack"];
+export const PRICE_UNITS = [
+  "unit", "kg", "100g", "bottle", "box", "pack",
+  // MEH-4423: what eggs, honey, cooked food, oil, bread and catering are sold by.
+  "jar", "liter", "tray", "pan", "loaf", "person",
+];
 
 /** Units that print nothing next to the price. */
 const SILENT_UNITS = new Set(["unit"]);

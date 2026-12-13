@@ -20,6 +20,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import DialogFooter from "@/components/ui/DialogFooter";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
@@ -36,12 +37,16 @@ import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
-import { CUSTOM_MAX_GUESTS, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, sendCustomRequest } from "@/lib/custom-request";
+import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
+import { setPendingAction } from "@/lib/pending-action";
+import { loginLinkBackHere } from "@/lib/safe-redirect";
 
 const UNPROCESSABLE = 422;
 
-/** @param {any} me @param {string[]} ways */
-function blankForm(me, ways) {
+/** @param {any} me @param {string[]} ways @param {any} [draft] */
+function blankForm(me, ways, draft = null) {
+  const kept = customRequestDraft(draft ?? {});
+  if (kept.fulfilment && !ways.includes(kept.fulfilment)) delete kept.fulfilment;
   return {
     day: "", guests: "", text: "", imageUrl: "",
     fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
@@ -49,12 +54,10 @@ function blankForm(me, ways) {
     name: me?.name ?? "",
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",
+    ...kept,
   };
 }
 
-/**
- * @param {{ producer: any, leadDays: number, ways: string[], onClose: () => void }} props
- */
 /**
  * One numbered part of the form (MEH-4389). A real fieldset, so a screen
  * reader names the group before its fields.
@@ -74,13 +77,18 @@ function FormPart({ n, title, testId, children }) {
   );
 }
 
-export default function CustomRequestSheet({ producer, leadDays, ways, onClose }) {
+/**
+ * @param {{ producer: any, leadDays: number, ways: string[], draft?: any, onClose: () => void }} props
+ *   draft: what a guest had written before she left to sign in for a photo.
+ */
+export default function CustomRequestSheet({ producer, leadDays, ways, draft = null, onClose }) {
   const t = useTranslations("producer.detail.custom_request");
   const ts = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const locale = useLocale();
-  const me = /** @type {any} */ (useOptionalAuth())?.user ?? null;
-  const [form, setForm] = useState(() => blankForm(me, ways));
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const me = auth?.user ?? null;
+  const [form, setForm] = useState(() => blankForm(me, ways, draft));
   const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -91,13 +99,23 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   const verified = !codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone);
   const delivery = form.fulfilment === "delivery";
 
+  // A guest taps «צירוף תמונה»: keep what she wrote, sign in, come back to
+  // the form open (CustomRequestRow consumes the intent).
+  const signInForPhoto = () => {
+    setPendingAction(CUSTOM_REQUEST_INTENT, producer.id, customRequestDraft(form));
+    window.location.assign(loginLinkBackHere());
+  };
+
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
       const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code, key });
-      router.push(await sendCustomRequest(body));
+      const href = await sendCustomRequest(body);
+      // The code proved her phone and her account kept it (as in OrderSheet).
+      if (me && !verified) void auth?.refreshUser?.();
+      router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(detailToMessage(res?.data?.detail) || ts("failed"));
@@ -120,7 +138,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <FormPart n={1} title={t("section_what")} testId="custom-request-section-what">
           <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
           <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
-          <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
+          <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
         </FormPart>
         <FormPart n={2} title={t("section_when")} testId="custom-request-section-when">
           <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}
@@ -139,7 +157,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         </FormPart>
       </div>
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
-      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle">
+      <DialogFooter>
         <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
         <div className="flex gap-3">
           <Button type="submit" disabled={busy} data-testid="custom-request-send" className="flex-1">
@@ -148,7 +166,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{ts("close")}</Button>
         </div>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

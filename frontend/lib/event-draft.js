@@ -23,7 +23,7 @@ const KEYS = {
   text: ["title", "description", "location", "city", "event_date", "event_time", "end_time"],
   number: ["price", "max_participants"],
 };
-const SPEC = { keys: KEYS, categories: new Set(EVENT_CATEGORIES.map((c) => c.key)), place: ["location", "city"] };
+const SPEC = { keys: KEYS, categories: new Set(EVENT_CATEGORIES.map((c) => c.key)), place: ["location", "city"], price: "price" };
 
 /**
  * The form keys a draft fills.

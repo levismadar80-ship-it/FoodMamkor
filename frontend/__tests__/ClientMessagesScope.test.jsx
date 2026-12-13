@@ -27,6 +27,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import {
   CORE_NAMESPACES,
+  CORE_SUBTREES,
   ROUTE_SCOPED_NAMESPACES,
   SERVER_ONLY_NAMESPACES,
   rootClientMessages,
@@ -92,8 +93,27 @@ describe("root client messages (MEH-2233)", () => {
   });
 
   it("the route extras never shadow a root namespace (the merge is shallow)", () => {
-    const root = Object.keys(rootClientMessages(he));
+    // MEH-4519: except a partly-shipped core namespace, which the full
+    // catalog replaces whole on purpose.
+    const root = Object.keys(rootClientMessages(he)).filter((ns) => !(ns in CORE_SUBTREES));
     expect(Object.keys(routeScopedMessages(he)).filter((ns) => root.includes(ns))).toEqual([]);
+  });
+
+  it("a partly-shipped core namespace carries exactly its listed subtrees (MEH-4519)", () => {
+    for (const catalog of [he, en]) {
+      const root = rootClientMessages(catalog);
+      for (const [ns, paths] of Object.entries(CORE_SUBTREES)) {
+        const leaves = (tree, at = []) =>
+          Object.entries(tree).flatMap(([k, v]) =>
+            v && typeof v === "object" && !paths.includes([...at, k].join(".")) ? leaves(v, [...at, k]) : [[...at, k].join(".")],
+          );
+        expect(leaves(root[ns]).sort(), ns).toEqual([...paths].sort());
+        for (const p of paths) {
+          const get = (t) => p.split(".").reduce((o, k) => o?.[k], t);
+          expect(get(root[ns]), `${ns}.${p}`).toEqual(get(catalog[ns]));
+        }
+      }
+    }
   });
 
   // MEH-4088: the root set is CORE_NAMESPACES and nothing else; each route

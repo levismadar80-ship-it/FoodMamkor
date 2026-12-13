@@ -102,6 +102,21 @@ describe("the gate baseline is genuinely complete (self-test first)", () => {
   });
 });
 
+// MEH-4423 (T8): a workshop host with no product is not asked for one once
+// she has a workshop that is not rejected (server: owner_experiences_count).
+describe("a workshop counts as the offering", () => {
+  const noProducts = { ...READY, products: [] };
+  it("control: no product and no workshop is missing the product", () => {
+    expect(submissionMissingItems(noProducts)).toEqual(["product"]);
+  });
+  it("one workshop and no product is ready", () => {
+    expect(submissionMissingItems({ ...noProducts, owner_experiences_count: 1 })).toEqual([]);
+  });
+  it("a zero count is still missing the product", () => {
+    expect(submissionMissingItems({ ...noProducts, owner_experiences_count: 0 })).toEqual(["product"]);
+  });
+});
+
 describe("DraftSubmitBanner — CTA enablement", () => {
   it("CTA is enabled when nothing is missing", () => {
     render(<DraftSubmitBanner producer={READY} />);

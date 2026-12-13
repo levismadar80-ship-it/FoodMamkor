@@ -28,6 +28,7 @@ from typing import Any
 import httpx
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from app.market import MARKET  # MEH-4444
 from app.config import settings
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 
@@ -340,7 +341,7 @@ def drop_copies(url: str | None) -> None:
 # downloaded.
 SWEEP_JOB_ID = "meh_4190_image_mirror_sweep"
 SWEEP_CRON = "30 3 * * *"
-SWEEP_TZ = "Asia/Jerusalem"
+SWEEP_TZ = MARKET.time_zone
 _LIST_PAGE = 500
 # A copy takes about 1-2 s; 400 a night stays inside the heartbeat's 30
 # minutes (job_heartbeat._MAX_RUNTIME_MIN), so the backfill spreads over a

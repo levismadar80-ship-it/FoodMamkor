@@ -23,6 +23,8 @@ vi.mock("@phosphor-icons/react", () => ({
   LinkBreak: () => null,
   PlugsConnected: () => null,
 }));
+const assertion = vi.fn();
+vi.mock("@/lib/webauthn", () => ({ getPasskeyAssertion: (...a) => assertion(...a) }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
@@ -39,6 +41,7 @@ function answer(byPath) {
 beforeEach(() => {
   apiPost.mockReset();
   assign.mockReset();
+  assertion.mockReset();
   authRef.current = { user: OWNER, loading: false, logout: vi.fn() };
   realLocation = window.location;
   Object.defineProperty(window, "location", {
@@ -128,5 +131,114 @@ describe("OAuth consent page", () => {
     fireEvent.click(await screen.findByTestId("oauth-approve"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(assign).not.toHaveBeenCalled();
+  });
+  // MEH-2109 step 4: a customer connects an app to her own orders.
+  const CUSTOMER_OK = { ...OK, scopes: ["orders:read", "orders:write"], audience: "customer" };
+
+  it("a customer with no business sees the orders consent and can approve", async () => {
+    authRef.current = { user: { email: "c@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({
+      "/oauth/authorize/check": CUSTOMER_OK,
+      "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=c2&state=s1" },
+    });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByText('customer_title:{"app":"Claude"}')).toBeTruthy();
+    expect(screen.getByText("customer_scope_read")).toBeTruthy();
+    expect(screen.getByText("customer_scope_write")).toBeTruthy();
+    expect(screen.getByText("customer_business_note")).toBeTruthy();
+    expect(screen.queryByTestId("oauth-not-owner")).toBeNull();
+    expect(screen.queryByText("scope_write")).toBeNull();
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=c2&state=s1"));
+  });
+
+  it("a business owner connecting as a customer sees the orders wording, not the business one", async () => {
+    answer({ "/oauth/authorize/check": CUSTOMER_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByText('customer_title:{"app":"Claude"}')).toBeTruthy();
+    expect(screen.queryByText('title:{"app":"Claude"}')).toBeNull();
+    expect(screen.queryByText("scope_read")).toBeNull();
+  });
+
+  it("a signed-out customer is asked to sign in to her own account", async () => {
+    authRef.current = { user: null, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": CUSTOMER_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByTestId("oauth-login")).toBeTruthy();
+    expect(screen.getByText("customer_login_body")).toBeTruthy();
+    expect(screen.getByText("login_link")).toBeTruthy();
+    expect(screen.queryByText("login_body")).toBeNull();
+  });
+
+  it("a permission the page has no words for is shown with the broadest wording", async () => {
+    answer({ "/oauth/authorize/check": { ...CUSTOMER_OK, scopes: ["orders:read", "orders:other"] } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    expect(screen.getByText("customer_scope_write")).toBeTruthy();
+  });
+
+  // Admin MCP (10/12/2026): the admin connects an app to the admin account.
+  const ADMIN_OK = { ...OK, scopes: ["admin:read"], audience: "admin" };
+
+  it("an admin with no business sees the admin consent, not the not-owner screen", async () => {
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": ADMIN_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByText('admin_title:{"app":"Claude"}')).toBeTruthy();
+    expect(screen.getByText("admin_scope_read")).toBeTruthy();
+    expect(screen.queryByText("admin_scope_write")).toBeNull();
+    expect(screen.queryByTestId("oauth-not-owner")).toBeNull();
+    expect(screen.queryByText("scope_write")).toBeNull();
+  });
+
+  it("an admin asked for admin:write sees the write wording too", async () => {
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": { ...ADMIN_OK, scopes: ["admin:read", "admin:write"] } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByText('admin_title:{"app":"Claude"}');
+    expect(screen.getByText("admin_scope_read")).toBeTruthy();
+    expect(screen.getByText("admin_scope_write")).toBeTruthy();
+  });
+
+  it("an admin approves with a fresh passkey assertion sent with the approval", async () => {
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({
+      "/oauth/authorize/check": ADMIN_OK,
+      "/oauth/authorize/passkey-options": { ticket: "tk1", options: { challenge: "c1" } },
+      "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=a1&state=s1" },
+    });
+    assertion.mockResolvedValue({ id: "cred1" });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=a1&state=s1"));
+    expect(assertion).toHaveBeenCalledWith({ challenge: "c1" });
+    const approve = apiPost.mock.calls.find(([path]) => path === "/oauth/authorize/approve");
+    expect(approve[1].passkey).toEqual({ ticket: "tk1", credential: { id: "cred1" } });
+    expect(approve[1].client_id).toBe("mhk.abc.def");
+  });
+
+  it("an owner approves without a passkey step", async () => {
+    answer({
+      "/oauth/authorize/check": OK,
+      "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=o1&state=s1" },
+    });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    expect(assertion).not.toHaveBeenCalled();
+    const approve = apiPost.mock.calls.find(([path]) => path === "/oauth/authorize/approve");
+    expect(approve[1].passkey).toBeUndefined();
+  });
+
+  it("a signed-out admin is asked to sign in, not to the business account", async () => {
+    authRef.current = { user: null, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": ADMIN_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByTestId("oauth-login")).toBeTruthy();
+    expect(screen.getByText("admin_login_body")).toBeTruthy();
+    expect(screen.getByText("login_link")).toBeTruthy();
+    expect(screen.queryByText("login_cta")).toBeNull();
   });
 });

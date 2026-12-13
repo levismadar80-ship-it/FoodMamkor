@@ -18,6 +18,11 @@ if (dsn) {
     // MEH-2324: the owner-claim link is a bearer credential in its path
     // (/claim/<token>). Redact it from anything reported.
     beforeSend: (event) => scrubClaimTokens(event),
+    // MEH-2324: @sentry/nextjs 11 streams spans by default
+    // (traceLifecycle "stream"), and then ignores beforeSendTransaction: a
+    // claim-token URL would reach Sentry unredacted (the SDK warns so in the
+    // console). "static" keeps the transaction path the scrub runs on.
+    traceLifecycle: "static",
     beforeSendTransaction: (event) => scrubClaimTokens(event),
   });
 }

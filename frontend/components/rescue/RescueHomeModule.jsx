@@ -12,7 +12,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 
 /**
  * Module:   RescueHomeModule
- * Purpose:  The home page's «מה נשאר היום ב{עיר}» block — at most three rows
+ * Purpose:  The home page's «התפנה היום ב{עיר}» block — at most three rows
  *           and a link into the full list, ONLY when the visitor's town has
  *           bags today.
  * Does NOT: show an empty state, a loading line or a town field. No town, no

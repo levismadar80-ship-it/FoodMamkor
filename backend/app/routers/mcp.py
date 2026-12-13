@@ -3,7 +3,9 @@ Module:   mcp (router)
 Purpose:  POST /mcp — the public, read-only MCP endpoint AI assistants connect
           to (https://mehamakor.co.il/api/mcp through the Next.js /api rewrite).
 Touches:  reads producers and categories through services/mcp_directory.py.
-Does NOT: authenticate (nothing here is private), stream, or write. The
+Does NOT: authenticate (nothing here is private), stream, or write any
+          business data (the only write is a usage count, agent_usage_daily,
+          through services/agent_usage.py, refs MEH-2109). The
           protocol is the official SDK's (services/mcp_sdk.py); the tools are
           services/mcp_protocol.py.
 Related:  services/mcp_protocol.py · docs/MCP.md · producers.py:117 (the

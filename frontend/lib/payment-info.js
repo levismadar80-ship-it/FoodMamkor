@@ -84,13 +84,16 @@ export function groupBuyAwaitsPayment(status) {
 /**
  * MEH-3895: what the group-buy member card gets as its `prepay` prop — the
  * business's link and timing once the group is funded, else null (no button,
- * «לא משלמים עכשיו» stays).
- * @param {{ status?: string } | null | undefined} gb
+ * «לא משלמים עכשיו» stays). MEH-4416: a group with price tiers opens payment
+ * only once its price is final; the server says so in `payment_open`
+ * (absent on an older payload = the status rule alone).
+ * @param {{ status?: string, payment_open?: boolean } | null | undefined} gb
  * @param {any} paymentInfo the business's payment_info
  * @returns {{ link: string, timing: string | null } | null}
  */
 export function groupBuyPrepay(gb, paymentInfo) {
   if (!groupBuyAwaitsPayment(gb?.status)) return null;
+  if (gb?.payment_open === false) return null;
   const link = prepayLink(paymentInfo);
   return link ? { link, timing: paymentInfo?.timing ?? null } : null;
 }

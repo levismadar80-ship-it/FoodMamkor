@@ -4,9 +4,6 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 // next-intl's Link keeps the /en prefix (next/link drops it).
 import { Link } from "@/i18n/navigation";
 import {
@@ -48,10 +45,14 @@ import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
 // experiences with coords. ssr:false — leaflet touches window at module eval.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
+// map's late arrival moves nothing below it.
+import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -92,6 +93,7 @@ const FEW_SPOTS = 3;
  */
 export default function ExperienceDetailClient({ initialExperience = null } = {}) {
   const t = useTranslations("experiences.detail");
+  const tPrice = useTranslations("product_price"); // MEH-4423
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
   // MEH-2549: the event page's shared strings (time chip, calendar).
@@ -123,7 +125,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   }, [id, initialExperience]);
 
   // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
-  const priceDisplay = (p) => {
+  // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
+  const priceDisplay = (p, onRequest) => {
+    if (onRequest) return tPrice("varies");
     if (p == null || Number(p) === 0) return t("free");
     return formatPrice(p);
   };
@@ -154,7 +158,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       label: t("status_pending"),
     },
     changes_requested: {
-      className: "bg-orange-50 border-orange-300 text-orange-900",
+      className: "bg-warning-50 border-warning-300 text-warning-900",
       label: t("status_changes_requested"),
     },
     rejected: {
@@ -271,7 +275,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               { href: "/experiences", label: t("breadcrumb_experiences") },
               { label: ex.title },
             ]}
-            className="hidden lg:block mb-3"
+            className="mb-3"
+            // «→ חזרה» above shows on every width, so the component adds none.
+            phoneBack={false}
           />
 
           {justSubmitted && ex.status === "pending" && (
@@ -318,9 +324,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             </Link>
           )}
 
-          <h1 className="font-headline-display text-4xl md:text-5xl font-bold text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {ex.title}
-          </h1>
+          </PageTitle>
 
           {/* MEH-2549: the host right under the title, as on the event page. */}
           {hostName && (
@@ -429,7 +435,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             )}
             <div className={`${infoRow} border-t border-border`}>
               <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-accent">{priceDisplay(ex.price_per_person)}</p>
+              <p className="font-semibold text-accent">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
               <div className={`${infoRow} border-t border-border`}>
@@ -502,7 +508,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     category={cat ? tCat(cat.labelKey) : undefined}
                   />
                   {canCalendar && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
                       data-testid="experience-add-to-calendar"
@@ -510,7 +516,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     >
                       <CalendarPlus size={18} aria-hidden="true" />
                       {tEv("add_to_calendar")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               </div>

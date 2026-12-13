@@ -30,6 +30,8 @@
  */
 
 import { israelToday } from "@/lib/israel-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 // Index-aligned with lib/hours.js DAY_KEYS (sun…sat) and with the backend's
 // _ORDER_WINDOW_DAYS, so index 0 means Sunday on every axis.
@@ -64,8 +66,8 @@ export function toMinutes(hhmm) {
  * REUSES: components/OpeningHours.jsx:25 (deleted in MEH-2810) (same Asia/Jerusalem idiom).
  */
 export function israelNowParts(now = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jerusalem",
+  const parts = dateTimeFormat("en-US", {
+    timeZone: MARKET_TIME_ZONE,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -128,7 +130,8 @@ function dayRanges(orderWindow, dayIndex) {
 
 // ── MEH-2264: per-date overrides (special_hours) ─────────────────────────────
 
-function hasAnyOverride(specialHours) {
+/** Any per-date override stored, past or future — clock-free, so safe on the server pass. */
+export function hasAnyOverride(specialHours) {
   return (
     !!specialHours &&
     typeof specialHours === "object" &&
@@ -140,9 +143,9 @@ function hasAnyOverride(specialHours) {
  * MEH-4052: does this business have an order window at all (a weekly window
  * or a per-date override)? Clock-free, so it is safe during SSR — it is the
  * exact condition under which getOrderWindowStatus returns a non-null status.
- * The producer header uses it to reserve the status line before mount.
+ * Module-private since MEH-4452: the header no longer reserves a slot.
  */
-export function hasOrderWindow(orderWindow, specialHours = null) {
+function hasOrderWindow(orderWindow, specialHours = null) {
   return !isEmptyWindow(orderWindow) || hasAnyOverride(specialHours);
 }
 
@@ -220,6 +223,7 @@ export function getUpcomingSpecialDates(specialHours, now = new Date()) {
       const ranges = normalizeDayEntries(entry.ranges).map((r) => ({ open: r.open, close: r.close }));
       const out = { date, ranges, closed: ranges.length === 0 };
       if (typeof entry.note === "string" && entry.note.trim()) out.note = entry.note.trim();
+      if (entry.as_usual === true) out.asUsual = true; // MEH-4568 «שעות רגילות בחג»
       return out;
     });
 }

@@ -184,6 +184,17 @@ RULES=(
   # (an admin moderation reason, moderation_common.py) names a step, not a
   # badge, and is exempt.
   $'redundant-check\tנבדק(ה|ו)?[[:space:]]+ידנית|בדקנו[[:space:]]+(אותו|אותה|אותם)[[:space:]]+ידנית|באופן[[:space:]]+ידני|בדיקה[[:space:]]+ידנית\tנדרשת[[:space:]]+בדיקה[[:space:]]+ידנית\t'
+  # WhatsApp as THE contact channel (Sapir 08/12/2026, MEH-4459: «זה לא בהכרח
+  # כפתור הווצאפ… תתקן את זה מהשורש»). A business picks its primary channel
+  # (WhatsApp, phone, email, site, Instagram), so copy that promises «כפתור
+  # הוואטסאפ» or «לשאול בוואטסאפ» is false for every business on another
+  # channel. Write «כפתור יצירת הקשר» or «בוואטסאפ, בטלפון או בערוץ שבחרתם».
+  # Copy shown only behind a WhatsApp gate (isWhatsAppPrimary, a wa.me link)
+  # or naming a WhatsApp-only metric is baselined with that reason.
+  # Both spellings count: וואטסאפ / ווטסאפ and ווצאפ / וואצאפ.
+  # No `{m,n}` intervals: mawk 1.3.4 has none, so the in-between words are
+  # spelled out.
+  $'whatsapp-only-channel\tכפתור[[:space:]]+(ה)?וו(א)?(טס|צ)אפ|שיחה[[:space:]]+בוו(א)?(טס|צ)אפ|לחצו[[:space:]]+על[[:space:]]+(ה)?וו(א)?(טס|צ)אפ|(לשאול|לפנות|פונים|פונות)[[:space:]]+(את[[:space:]]+)?(אל[[:space:]]+)?(בית[[:space:]]+העסק[[:space:]]+|אליכם[[:space:]]+|ישירות[[:space:]]+)?בוו(א)?(טס|צ)אפ\t-\t'
   $'forward-arrow\t(א|ב|ג|ד|ה|ו|ז|ח|ט|י|כ|ך|ל|מ|ם|נ|ן|ס|ע|פ|ף|צ|ץ|ק|ר|ש|ת)[^אבגדהוזחטיכךלמםנןסעפףצץקרשת׳״[:space:]]?[^אבגדהוזחטיכךלמםנןסעפףצץקרשת׳״[:space:]]?[[:space:]]*→\t-\t'
 )
 
@@ -453,13 +464,26 @@ write_baseline() {
 #     backend/app/routers/chat.py SYSTEM_PROMPT lines («המשימה שלך: …») speak
 #     to the model, not the reader — same as the producer_risk.py note above;
 #     a reword batch leaves them alone.
+#
+# ADDED BY MEH-4459 (08/12/2026) — the whatsapp-only-channel rule.
+#
+#   whatsapp-only-channel · כפתור הוואטסאפ   (he.json dashboard.*)
+#     The owner's insights count WhatsApp clicks on their own
+#     (whatsapp_clicks); every other channel is the separate «קליקים על טלפון,
+#     אתר ועוד» tile. These strings name that WhatsApp-only number, so they
+#     are true for every business.
+#   whatsapp-only-channel · לשאול בוואטסאפ   (he.json group_buys.delivery
+#     .coverage_cta.known_city, dashboard insights scope)
+#     The button opens a wa.me link to the business's number
+#     (components/CoverageRequestCta.jsx), so it IS a WhatsApp action, and the
+#     insights line counts presses of that button.
 HEAD
     scan "$1" | keys_of
   } > "$2"
 }
 
 self_test() {
-  local tmp pass=0 total=30 got
+  local tmp pass=0 total=31 got
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   mkdir -p "$tmp/frontend/messages" "$tmp/frontend/components" \
@@ -510,6 +534,16 @@ export const D = () => <p>שלחו לנו אימייל</p>;
 export const E = () => <p>בית העסק הציג מסמך שנבדק ידנית. אישרנו באופן ידני.</p>;
 export const F = () => <p>אחרי בדיקת קבלה ידנית של התקנון</p>;
 AR
+  # Case 31 (MEH-4459): lines 1-3 are the he.json strings Sapir caught before
+  # 08/12 (about_business.faq.new_site, order_sheet.no_slots,
+  # faq.analytics); lines 4-5 are their channel-neutral replacements.
+  cat > "$tmp/frontend/components/WaOnly.jsx" <<'WA'
+export const A = () => <p>וכפתור שפותח שיחה בוואטסאפ.</p>;
+export const B = () => <p>אפשר לשאול את בית העסק בוואטסאפ.</p>;
+export const C = () => <p>כמה לחצו על הווצאפ, מאילו ערים</p>;
+export const D = () => <p>וכפתור שפותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם.</p>;
+export const E = () => <p>כמה לחצו על כפתור יצירת הקשר. אפשר לפנות לבית העסק ולשאול.</p>;
+WA
   cat > "$tmp/frontend/components/EnArrow.jsx" <<'EN'
 export const C = () => <a>Next →</a>;
 EN
@@ -653,6 +687,10 @@ PY2
     && [ "$(printf '%s\n' "$rec" | awk -F'\t' '$1 ~ /Arrow\.jsx$/ && $2 == 5 && $3 == "redundant-check"' | grep -c .)" -eq 0 ] \
     && { pass=$((pass+1)); echo "  ok 30  «נבדק ידנית» / «באופן ידני» are caught, «בדיקת קבלה ידנית» is not"; } \
     || echo "  FAIL 30  redundant «ידנית» was not caught, or the legal term was flagged"
+  [ "$(printf '%s\n' "$rec" | awk -F'\t' '$1 ~ /WaOnly\.jsx$/ && $2 <= 3 && $3 == "whatsapp-only-channel"' | cut -f2 | sort -u | grep -c .)" -eq 3 ] \
+    && [ "$(printf '%s\n' "$rec" | awk -F'\t' '$1 ~ /WaOnly\.jsx$/ && $2 >= 4 && $3 == "whatsapp-only-channel"' | grep -c .)" -eq 0 ] \
+    && { pass=$((pass+1)); echo "  ok 31  WhatsApp as the only channel is caught, the neutral wording is not"; } \
+    || echo "  FAIL 31  a WhatsApp-only line was missed, or the neutral wording was flagged"
   # The parsed-0 control must itself FAIL, not pass quietly.
   if run "$tmp/frontend" /dev/null "control" >/dev/null 2>&1; then
     echo "  FAIL 7  parsed-0 control PASSED — a wrong cwd would read as green"

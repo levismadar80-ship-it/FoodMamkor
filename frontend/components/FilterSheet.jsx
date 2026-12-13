@@ -13,6 +13,7 @@ import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SwitchTrack } from "@/components/ui/Switch";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   FilterSheet
@@ -334,7 +335,7 @@ export default function FilterSheet({
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
           desktop (the anchored panel needs outside-click close, not dimming). */}
-      <button
+      <Pressable
         type="button"
         aria-label={t("filters.sheet.close_aria")}
         onClick={onClose}
@@ -374,7 +375,7 @@ export default function FilterSheet({
             drag handle and the scrim are not discoverable, and WCAG 2.2 2.5.7
             wants a non-drag way out. end-3 mirrors the X to the reading end
             (rtl.md MEH-2038); the title reserves 12 + 44 − 16 = 40px → pe-11. */}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           aria-label={t("filters.sheet.close_aria")}
@@ -383,7 +384,7 @@ export default function FilterSheet({
           className="absolute top-3 end-3 w-11 h-11 rounded-full flex items-center justify-center text-text hover:bg-green-50 transition-colors lg:hidden"
         >
           <X size={18} weight="regular" aria-hidden="true" />
-        </button>
+        </Pressable>
 
         <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
           {t("filters.sheet.title")}
@@ -529,7 +530,7 @@ export default function FilterSheet({
                   // accessible name to the label; aria-describedby reads the
                   // explanation after it.
                   <div key={chip.key}>
-                    <button
+                    <Pressable
                       type="button"
                       role="switch"
                       aria-checked={active}
@@ -563,7 +564,7 @@ export default function FilterSheet({
                         )}
                       </span>
                       <SwitchTrack on={active} focusRing={false} />
-                    </button>
+                    </Pressable>
                     {/* MEH-4379: the refinements of this row («מהדרין ומעלה»,
                         «חלבי · בשרי · פרווה» under «כשרות מאומתת»), shown only
                         while the row is on. Closed: nothing renders, so the
@@ -639,13 +640,13 @@ export default function FilterSheet({
               {t("filters.sheet.apply", { count: resultCount })}
             </span>
           </button>
-          <button
+          <Pressable
             type="button"
             onClick={onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
             {t("filters.sheet.clear")}
-          </button>
+          </Pressable>
         </div>
       </div>
     </div>

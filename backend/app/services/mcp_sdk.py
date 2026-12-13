@@ -5,7 +5,8 @@ Purpose:  Runs our MCP servers on the official Python MCP SDK (`mcp` 2.x): the
           both the 2025 handshake era and the 2026-07-28 per-request era, JSON
           errors), our code supplies the tools and the caller's context.
 Touches:  nothing itself; a tool call runs the server's handlers through
-          services/mcp_protocol.call_tool.
+          services/mcp_protocol.call_tool. Counts each POST by assistant family
+          and flushes the counts (services/agent_usage.py, refs MEH-2109).
 Does NOT: authenticate, rate-limit or check Origin (each router does that
           before it hands the request here, so slowapi and our OAuth checks
           keep applying), or hold sessions: every POST gets a fresh stateless
@@ -24,6 +25,7 @@ import weakref
 from typing import Any
 
 import anyio
+import anyio.to_thread
 import mcp_types as types
 from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 from fastapi import Request
@@ -31,17 +33,23 @@ from starlette.requests import ClientDisconnect
 from mcp.server.lowlevel.server import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.shared.exceptions import MCPError
+from starlette.datastructures import Headers
 from starlette.responses import Response
 from starlette.types import Message, Receive, Scope, Send
 
+from app.services import agent_usage
+from app.services.agent_usage import agent_family
 from app.services.mcp_apps import APP_MIME_TYPE, EXTENSION_ID
 from app.services.mcp_protocol import (
+    SERVER_ICONS,
+    SERVER_WEBSITE,
     INTERNAL_ERROR,
     INVALID_PARAMS,
     McpServer,
     ToolCrash,
     call_tool,
 )
+from app.services.mcp_output_docs import output_schema
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +78,13 @@ def _with_annotation_title(tool: dict[str, Any]) -> dict[str, Any]:
     only its `title` cannot miss it."""
     annotations = {**(tool.get("annotations") or {})}
     annotations.setdefault("title", tool.get("title"))
-    return {**tool, "annotations": annotations}
+    # 08/12 (MEH-2109): every field the tool returns, described
+    # (services/mcp_output_docs.py), so an app never guesses from a name.
+    return {
+        **tool,
+        "annotations": annotations,
+        "outputSchema": output_schema(tool["name"]),
+    }
 
 
 def listed_tools(server: McpServer) -> list[types.Tool]:
@@ -122,6 +136,9 @@ def _server_for(server: McpServer) -> Server[Any]:
         info["name"],
         version=info["version"],
         title=info.get("title"),
+        # MEH-2109: the logo, so a client shows it instead of a letter.
+        website_url=SERVER_WEBSITE,
+        icons=[types.Icon.model_validate(icon) for icon in SERVER_ICONS],
         instructions=server.instructions,
         on_list_tools=list_tools,
         on_call_tool=call,
@@ -194,6 +211,14 @@ class _SdkResponse(Response):
         self._body = body
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Refs MEH-2109 (07/12): one count per POST by assistant family, for
+        # the admin card «סוכני AI באתר». In memory only; never raises.
+        user_agent = Headers(scope=scope).get("user-agent")
+        family = agent_family(user_agent)
+        agent_usage.record(self._server.name, "client", family)
+        # MEH-4610: the directory tools count the businesses they show for
+        # this family; the tasks the SDK starts below inherit it.
+        agent_usage.current_family.set(family)
         # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
         # When anything upstream already consumed it — on production that is
         # sentry-sdk's FastAPI integration, which reads the JSON body for its
@@ -220,6 +245,8 @@ class _SdkResponse(Response):
         )
         async with manager.run():
             await manager.handle_request(scope, replay, send)
+        # The answer is sent; write the buffered counts if a minute has passed.
+        await anyio.to_thread.run_sync(agent_usage.flush_if_due)
         # Starlette's Response.__call__ runs the attached background tasks
         # (FastAPI puts its dependency cleanup there); this override must too.
         if self.background is not None:

@@ -4,9 +4,6 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 // next-intl's Link keeps the /en prefix (next/link drops it under
 // localePrefix: as-needed — MEH-2403 review).
 import { Link } from "@/i18n/navigation";
@@ -43,10 +40,13 @@ import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonEventDetail } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on events
 // that carry coords. ssr:false — leaflet touches window at module eval.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
+// map's late arrival moves nothing below it.
+import MiniMap from "@/components/MiniMapLazy";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -70,6 +70,7 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  */
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
+  const tPrice = useTranslations("product_price"); // MEH-4423
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -79,7 +80,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const [loading, setLoading] = useState(!initialEvent);
   // MEH-2548: the owner's upcoming events — «עוד אירועים של…» and, on a
   // past event, «the next one». Best effort: a failure just hides them.
-  const [moreEvents, setMoreEvents] = useState([]);
+  // Which owner the list answers: a new owner (client-side navigation) never
+  // shows the previous owner's list.
+  const [moreFor, setMoreFor] = useState(/** @type {{ ownerId: any, list: any[] }} */ ({ ownerId: null, list: [] }));
 
   useEffect(() => {
     api
@@ -93,16 +96,15 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   }, [id, initialEvent]);
 
   const ownerId = event?.producer_id;
+  const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
   useEffect(() => {
-    // A new owner (client-side navigation) never shows the previous owner's list.
-    setMoreEvents([]);
     if (!ownerId) return;
     let live = true;
     api
       // Upcoming only, date-ascending (list_events) — so others[0] is the next one.
       .get("/events", { params: { producer_id: ownerId } })
-      .then((r) => live && setMoreEvents(Array.isArray(r.data) ? r.data : []))
-      .catch(() => live && setMoreEvents([]));
+      .then((r) => live && setMoreFor({ ownerId, list: Array.isArray(r.data) ? r.data : [] }))
+      .catch(() => live && setMoreFor({ ownerId, list: [] }));
     return () => {
       live = false;
     };
@@ -222,7 +224,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               { href: "/events", label: t("breadcrumb_events") },
               { label: event.title },
             ]}
-            className="hidden lg:block mb-3"
+            className="mb-3"
+            // «→ חזרה» above shows on every width, so the component adds none.
+            phoneBack={false}
           />
           {/* MEH-2675: a known category opens the events list filtered to it
               (?category= deep link, EventsClient.jsx); a legacy value outside
@@ -243,9 +247,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               {event.category}
             </span>
           ))}
-          <h1 className="font-headline-display text-4xl md:text-5xl font-black text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {event.title}
-          </h1>
+          </PageTitle>
           {/* MEH-2548: who runs it, right under the title (Eventbrite / Luma
               byline) — since MEH-2989 the only owner link on the page. */}
           {event.producer_name && (
@@ -329,7 +333,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   row (Frank Ruhl bold, primary) for free and paid alike — minus
                   ms-auto, since here it sits beside its icon, not at the row end. */}
               <p className={`${PRICE_BASE} text-primary`} data-testid="event-detail-price">
-                {event.price > 0 ? <span dir="ltr">{formatPrice(event.price)}</span> : t("free")}
+                {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
+                {event.price_on_request
+                  ? tPrice("varies")
+                  : event.price > 0
+                    ? <span dir="ltr">{formatPrice(event.price)}</span>
+                    : t("free")}
               </p>
             </div>
             {event.max_participants && (

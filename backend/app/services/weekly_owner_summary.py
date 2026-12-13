@@ -62,9 +62,12 @@ from joserfc.jwk import OctKey
 from sqlalchemy import or_, update
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444
 from app.config import settings
 from app.models import Producer, User
+from app.services.send_stamp import send_stamp
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
 from app.services.email_layout import frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
 
@@ -78,7 +81,7 @@ JOB_ID = "meh_3079_weekly_owner_summary"
 CATCHUP_JOB_ID = "meh_3079_weekly_owner_summary_catchup"
 
 # The weekly fire time, on the Israel clock (the CronTrigger in startup.py).
-FIRE_TZ = ZoneInfo("Asia/Jerusalem")
+FIRE_TZ = ZoneInfo(MARKET.time_zone)
 FIRE_WEEKDAY = 6  # Sunday (Monday = 0)
 FIRE_TIME = dtime(8, 0)
 # How late a run may still go out: the cron's misfire grace, and the window in
@@ -329,6 +332,10 @@ class _Candidate:
 
 
 def _candidates(db: Session, now: datetime) -> list[_Candidate]:
+    # Notifications audit 10/12: a Sunday that is a festival (Pesach, Shavuot,
+    # Sukkot) skips the week; the numbers are in the dashboard meanwhile.
+    if prefs.rest_day_today(now.astimezone(FIRE_TZ).date()):
+        return []
     cutoff = now - RESEND_AFTER
     rows: list[Any] = (
         db.query(
@@ -373,7 +380,7 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
                 Producer.weekly_summary_sent_at < cutoff,
             ),
         )
-        .values(weekly_summary_sent_at=now)
+        .values(**send_stamp(weekly_summary_sent_at=now))  # MEH-4455: holds updated_at
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -390,7 +397,8 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
             Producer.id == producer_id,
             Producer.weekly_summary_sent_at == now,
         )
-        .values(weekly_summary_sent_at=previous)
+        # MEH-4455: send_stamp holds updated_at.
+        .values(**send_stamp(weekly_summary_sent_at=previous))
         .execution_options(synchronize_session=False)
     )
     db.commit()

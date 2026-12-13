@@ -73,7 +73,7 @@ export default function AdminAlcoholPanel({ producerId }) {
   };
 
   return (
-    <section data-testid="alcohol-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
+    <section data-testid="alcohol-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
         <Wine size={20} aria-hidden="true" /> {t("title")}
       </h2>

@@ -61,6 +61,13 @@ const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
 // existing client callers.
 export { toEventEntry } from "@/lib/event-entry";
 
+/** MEH-4423: «מחיר בפנייה» (the product wording) — its own component so rows
+ * with a price or free entry never ask for the translations. */
+function PriceOnRequestLabel() {
+  const t = useTranslations("product_price");
+  return t("varies");
+}
+
 /** MEH-4020: the rail of a by-arrangement workshop — its own component so
  * rows without one never ask for the translations. */
 function ByArrangementRail({ className }) {
@@ -78,8 +85,9 @@ function ByArrangementRail({ className }) {
 }
 
 // The date-rail row — the page's signature gesture. Date leads (Frank
-// Ruhl day numeral on a colored tick down the start edge); Latin
-// numerals (time, price) are Cormorant italic, Hebrew stays upright.
+// Ruhl day numeral on a colored tick down the start edge); the time and
+// the price are upright Frank Ruhl too (MEH-4487, ADR-039): Cormorant's
+// thin italic old-style figures read as a rendering fault on a phone.
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const locale = useLocale();
   const isExp = entry.accent === "gold";
@@ -171,6 +179,24 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
         href={entry.href}
         className={`relative grid ${cols}${fill.link} border-b border-border transition${entry.href ? " hover:bg-surface-card" : ""}`}
       >
+        {/* MEH-4417: the desktop photo band is the grid's first child in the
+            DOM, so it takes the top row by source order. With `order-first`
+            it was parsed last and, on a frame painted mid-parse, pushed the
+            row's text down when it arrived. */}
+        {compact && (
+          <div
+            aria-hidden="true"
+            data-testid="event-row-band"
+            className={`hidden lg:grid col-span-full h-28 bg-cover bg-center place-items-center relative ${picture ? "bg-border" : tileTone}`}
+            style={
+              picture
+                ? { backgroundImage: cssUrl(optimizeCloudinary(picture, { aspectRatio: "16:9", width: 640 })) }
+                : undefined
+            }
+          >
+            {pictureFace}
+          </div>
+        )}
         {/* species tick — start edge, full height */}
         <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
         {/* date rail */}
@@ -186,7 +212,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
           <span className="text-2xs text-fg-muted">{month}</span>
           {time && (
-            <span dir="ltr" className={`font-english italic text-sm mt-1 numeric ${accentText}`}>
+            <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
             </span>
           )}
@@ -219,8 +245,12 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
-                The date-rail TIME above stays Cormorant italic (it is metadata). */}
-            {isFree ? (
+                The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
+            {entry.priceOnRequest ? (
+              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+                <PriceOnRequestLabel />
+              </span>
+            ) : isFree ? (
               <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
             ) : (
               <span dir="ltr" className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
@@ -239,20 +269,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
         >
           {pictureFace}
         </div>
-        {compact && (
-          <div
-            aria-hidden="true"
-            data-testid="event-row-band"
-            className={`hidden lg:grid order-first col-span-full h-28 bg-cover bg-center place-items-center relative ${picture ? "bg-border" : tileTone}`}
-            style={
-              picture
-                ? { backgroundImage: cssUrl(optimizeCloudinary(picture, { aspectRatio: "16:9", width: 640 })) }
-                : undefined
-            }
-          >
-            {pictureFace}
-          </div>
-        )}
       </RowShell>
       <div className="absolute top-2 end-2 z-10">
         <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} variant="row" />

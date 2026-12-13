@@ -305,7 +305,7 @@ def owner_chat(
     ctx.topics = owner_assistant.topics(rescue_on)
     prompt = owner_assistant.system_prompt(
         rescue_on=rescue_on,
-        site_knowledge=site_chat._base_system_prompt(),
+        site_knowledge=site_chat._base_system_prompt(db),
         locale=body.locale,
     )
     tools = [

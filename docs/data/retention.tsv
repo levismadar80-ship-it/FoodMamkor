@@ -1,0 +1,29 @@
+# How long each table's rows are kept (MEH-4460). One row per table.
+# tests/test_table_rules.py fails a NEW table with no row here; tables that
+# predate the ledger are listed under `retention` in tests/table_rules_exempt.txt
+# until someone writes their row. policy: purge:<window> | anonymize:<window> | keep:<why>
+# where: the file that enforces it (the test checks the path exists).
+table	policy	where
+alert_log	purge:30d after sent_at	backend/app/services/retention_purge.py
+email_events	purge:30d after created_at	backend/app/services/retention_purge.py
+email_outbox	purge:30d after created_at	backend/app/services/retention_purge.py
+holiday_hours_reminders	keep:one row per business (its season claim and off switch); deleted with the business (ON DELETE CASCADE)	backend/app/models/holiday_hours.py
+oauth_grants	purge:once it can never act again (refresh token expired, or code expired unexchanged)	backend/app/services/retention_purge.py
+phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
+producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py
+producer_page_views	purge:90d after created_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
+producer_posts	purge:90d after expires_at	backend/app/services/retention_purge.py
+producer_agent_daily	keep:business-level daily counts only; no request or person identifiers	backend/app/services/agent_usage.py
+producer_search_terms_monthly	keep:business-level monthly counts of normalized safe terms only	backend/app/services/search_terms.py
+producer_whatsapp_clicks	purge:90d after clicked_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
+product_order_payments	keep:the business's own record of money for its order; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_order_payments.py
+registrations	purge:30d after the event or session date (created_at when undated); «interested» rows 180d after created_at	backend/app/services/retention_purge.py
+rescue_no_show_tombstones	purge:30d after the bag's pickup_end	backend/app/services/retention_purge.py
+review_photos	keep:part of the customer's public review; deleted with the review (ON DELETE CASCADE), on her edit, and with her account (files destroyed after the commit)	backend/app/services/review_photos.py
+share_links	purge:90d after expires_at	backend/app/services/retention_purge.py
+user_phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
+social_posts	keep:the record of what Mehamakor posted about a business on its own Instagram and Facebook, kept for a takedown request after the business leaves (producer_id SET NULL)	backend/app/models/social_posts.py
+producer_order_destinations	keep:where the business's orders also go, while it keeps them; removed: hard-deleted if it never received an order, else soft-deleted (removed_at) for the cancel fan-out and support; deleted with the business (ON DELETE CASCADE)	backend/app/services/order_destinations.py
+product_order_destination_deliveries	keep:the record of which order copies went to which destination; deleted with the order or the destination (ON DELETE CASCADE)	backend/app/models/order_destinations.py
+product_option_groups	keep:the business's own add-on groups (menu text); deleted with the business (ON DELETE CASCADE)	backend/app/models/catalog.py
+product_option_links	keep:which dishes use which add-on group; deleted with the dish or the group (ON DELETE CASCADE)	backend/app/models/catalog.py

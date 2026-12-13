@@ -48,6 +48,7 @@ from app.services import (
     product_order_menu,  # MEH-4000: the one takes_site_orders
 )
 from app.services.chat_intent_router import cached_text_block, log_cache_usage
+from app.services.top_categories import top_category_names
 from app.site_pages import pages_prompt_section
 
 logger = logging.getLogger(__name__)
@@ -254,7 +255,32 @@ def _system_blocks(base_prompt: str, live: str | None) -> list[dict[str, Any]]:
     return blocks
 
 
-def _base_system_prompt() -> str:
+# MEH-4459: the food types in «מה זה מהמקור» follow the catalog. This is the
+# hand list SYSTEM_PROMPT carries; with a db it is swapped for the live top
+# categories (services/top_categories.py), and stays when nothing is live.
+TYPES_FALLBACK = "בשר במרעה, לחם מחמצת, גבינות, ירקות אורגניים"
+
+
+def _with_live_types(prompt: str, db: Session | None) -> str:
+    if db is None:
+        return prompt
+    try:
+        # A savepoint, so a failed count leaves the request's transaction usable.
+        with db.begin_nested():
+            live = top_category_names(db)
+    except Exception:  # noqa: BLE001 — a count must never break the chat
+        logger.warning(
+            "chat: live category count failed, using the hand list", exc_info=True
+        )
+        return prompt
+    anchor = f"— {TYPES_FALLBACK} ועוד."
+    if anchor not in prompt:
+        logger.warning("chat: the types anchor is gone from SYSTEM_PROMPT")
+        return prompt
+    return prompt.replace(anchor, f"— {live} ועוד.", 1) if live else prompt
+
+
+def _base_system_prompt(db: Session | None = None) -> str:
     # 20/11: the page list is appended to every prompt, so the model writes a
     # page as its path and the widget turns that path into a link
     # (app/site_pages.py; frontend/lib/site-pages.js).
@@ -264,11 +290,8 @@ def _base_system_prompt() -> str:
     tools = chat_site_knowledge.business_tools_section(
         lambda flag: flag == "rescue_bags" and rescue is not None
     )
-    parts = (
-        [SYSTEM_PROMPT, rescue, tools, pages]
-        if rescue
-        else [SYSTEM_PROMPT, tools, pages]
-    )
+    intro = _with_live_types(SYSTEM_PROMPT, db)
+    parts = [intro, rescue, tools, pages] if rescue else [intro, tools, pages]
     return "\n\n".join(parts)
 
 
@@ -463,7 +486,7 @@ def chat(
 
     # MEH-586: hybrid — a db_query turn gets the live JSON appended to the
     # fixed knowledge; everything else is the unchanged freeform flow.
-    base_prompt = _base_system_prompt()  # MEH-3004
+    base_prompt = _base_system_prompt(db)  # MEH-3004; MEH-4459 live types
     # MEH-3481: a question that names one business gets that business's public
     # facts beside the live block. Read first, so the DB connection is back in
     # the pool before any model call. Never 500s the widget.

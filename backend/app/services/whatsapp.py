@@ -148,6 +148,40 @@ def is_configured() -> bool:
     return _is_configured()
 
 
+# MEH-4432: the number people send a code TO (a wa.me link). Read from the
+# Graph API once an hour, so no env var holds a second copy of it.
+_DISPLAY_TTL = timedelta(hours=1)
+_display_cache: dict[str, Any] = {}
+
+
+def display_number() -> str | None:
+    """Our WhatsApp number in digits ("9725…"), or None when not configured  # guard-ok: an example of an Israeli number
+    or Meta did not answer. Never raises."""
+    if not _is_configured():
+        return None
+    now = datetime.now()
+    cached = _display_cache.get("at")
+    if cached is not None and now - cached < _DISPLAY_TTL:
+        return _display_cache.get("number")
+    url = f"{_graph_api_base()}/{settings.whatsapp_phone_number_id}"
+    headers = {"Authorization": f"Bearer {settings.whatsapp_access_token}"}
+    try:
+        r = httpx.get(
+            url,
+            params={"fields": "display_phone_number"},
+            headers=headers,
+            timeout=_TIMEOUT_SECONDS,
+        )
+        r.raise_for_status()
+        raw = str((_safe_json(r) or {}).get("display_phone_number") or "")
+    except httpx.HTTPError as e:
+        logger.warning("[WHATSAPP] display number not read: %s", e)
+        return None
+    digits = "".join(ch for ch in raw if ch.isdigit()) or None
+    _display_cache.update(at=now, number=digits)
+    return digits
+
+
 def _safe_json(response: Any) -> dict[str, Any] | None:
     """Best-effort parse of a Graph response body to a dict, else None.
 

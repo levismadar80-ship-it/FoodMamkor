@@ -305,6 +305,28 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(nav[0]).toHaveAttribute("href", expect.stringContaining("waze.com/ul?ll="));
   });
 
+  it("MEH-4423: an «משוער» pickup point gets no Waze / Google link — its pin is an area, not a door", () => {
+    render(
+      <DeliveryBlock
+        nationwide={false}
+        areas={[]}
+        pickup={true}
+        producer={{
+          ...producer,
+          locations: [
+            { kind: "pickup", label: "איסוף מהבית", city: "טבעון", lat: 32.72, lng: 35.13, precision: "approximate" },
+            { kind: "pickup", label: "דוכן השוק", city: "חיפה", lat: 32.8, lng: 35.0 },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("איסוף מהבית")).toBeInTheDocument();
+    // Exactly one Waze link: the exact stall's. The approximate home has none.
+    const nav = screen.getAllByRole("link", { name: "פתיחה ב-Waze" });
+    expect(nav).toHaveLength(1);
+    expect(nav[0]).toHaveAttribute("href", expect.stringContaining("32.8,35"));
+  });
+
   // MEH-2477: the per-location phone the owner types in LocationsEditor is
   // served publicly since MEH-1509 and was rendered nowhere. One location with
   // a phone and one without, so the count proves the link follows the field.

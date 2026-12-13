@@ -1,6 +1,7 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
 import RecommendClient from "./RecommendClient";
+import OwnBusinessRequestClient from "./OwnBusinessRequestClient";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
@@ -54,6 +55,10 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default function RecommendPage() {
-  return <RecommendClient />;
+// ?mine=1 (the /join draft card): the business asks for a sample page of its
+// own instead of recommending someone else's. Read on the server so the
+// right form is in the first frame (no swap after load).
+export default async function RecommendPage({ searchParams }) {
+  const { mine } = await searchParams;
+  return mine === "1" ? <OwnBusinessRequestClient /> : <RecommendClient />;
 }

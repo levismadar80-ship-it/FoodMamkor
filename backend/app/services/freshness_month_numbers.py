@@ -132,7 +132,7 @@ def rows(
     email never says «שווי 0 ₪» (card acceptance: 0 / 1 / many). `before` is
     the month before `month`; views and WhatsApp clicks carry it (MEH-4404)."""
     candidates = [
-        ("הזמנות דרך האתר", "bookings", str(n["bookings"])),
+        ("הזמנות והרשמות דרך האתר", "bookings", str(n["bookings"])),
         ("שווי ההזמנות", "value_agorot", f"{shekels_text(n['value_agorot'])} ₪"),
         ("צפיות בעמוד", "profile_views", str(n["profile_views"])),
         ("קליקים בוואטסאפ", "whatsapp_clicks", str(n["whatsapp_clicks"])),

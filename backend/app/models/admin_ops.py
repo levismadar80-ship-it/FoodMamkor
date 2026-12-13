@@ -87,6 +87,14 @@ class OutreachLead(Base):
     # Stamped by POST /admin/outreach/{id}/thank-suggester; it IS that
     # endpoint's idempotency key, so nothing else may write it.
     suggester_thanked_at = Column(DateTime, nullable=True)
+    # MEH-2638: when `status` last changed (naive UTC). Written only where
+    # the status really moves (routers/admin_outreach.update_lead,
+    # services/outreach_lead_registration), never by an edit of another
+    # field, so it is the 180-day clock for erasing the suggester
+    # details (services/retention_purge._erase_old_suggesters). NOT
+    # updated_at: that moves on every edit. NULL = no move since the column
+    # existed (revision 5c7e9a1b3d24 stamped the terminal leads it found).
+    status_changed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 

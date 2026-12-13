@@ -74,7 +74,11 @@ def _build_prompt(payload: dict[str, Any]) -> tuple[str, str]:
     category = payload.get("category") or ""
     city = payload.get("city") or ""
     price = payload.get("price_per_person")
-    price_str = "חינם" if not price else f"₪{price}"
+    # MEH-4423: «מחיר בפנייה» is not free — the model must not read it so.
+    if payload.get("price_on_request"):
+        price_str = "מחיר בפנייה"
+    else:
+        price_str = "חינם" if not price else f"₪{price}"
     location_type = payload.get("location_type") or ""
     max_participants = payload.get("max_participants") or ""
     fields = {
@@ -162,6 +166,7 @@ def validate_experience(payload: dict[str, Any]) -> dict[str, Any]:
         "city": payload.get("city"),
         "location_type": payload.get("location_type"),
         "price_per_person": _safe_decimal(payload.get("price_per_person")),
+        "price_on_request": bool(payload.get("price_on_request")),  # MEH-4423
         "max_participants": payload.get("max_participants"),
         "registration_url": payload.get("registration_url"),
         # MEH-4150: shown on the page, and a real APPROVED now publishes.

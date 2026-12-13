@@ -145,7 +145,7 @@ export default function AdminVerifiedPanel({ producerId, kind = "producer", veri
 /** @param {{ t: (k: string) => string, children: import("react").ReactNode }} props */
 function Shell({ t, children }) {
   return (
-    <section data-testid="verified-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
+    <section data-testid="verified-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <h2 className="font-semibold text-lg mb-2 text-primary flex items-center gap-2">
         <SealCheck size={20} aria-hidden="true" /> {t("title")}
       </h2>

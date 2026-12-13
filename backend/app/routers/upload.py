@@ -19,6 +19,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.config import settings
 from app.database import get_db
@@ -473,3 +474,103 @@ async def admin_upload_product_image(
         user.id,
     )
     return {"url": url}
+
+
+# MEH-3034: a customer's review photos. 3 per review; 15/hour leaves room
+# for a retry or a changed mind without letting one IP fill the cloud.
+REVIEW_PHOTO_LIMIT = "15/hour"
+# MEH-1943 shape, the same words as this file's two older raw details.
+_REVIEW_FORMAT_DETAIL = api_error_detail(
+    "upload_image_format", "רק תמונות JPG/PNG/WebP/GIF/HEIC מותרות"
+)
+_REVIEW_UPLOAD_FAILED_DETAIL = api_error_detail(
+    "upload_failed", "שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+)
+
+
+@router.post("/review-photo", response_model=None)
+@limiter.limit(REVIEW_PHOTO_LIMIT)
+async def upload_review_photo(
+    request: Request,
+    file: UploadFile,
+    user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """MEH-3034: one photo for the author's review, before the review is sent.
+
+    1. The shared size cap and magic-byte sniff (read_validated_image).
+    2. Metadata out: re-encoded as a JPEG with no EXIF / GPS
+       (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is
+       transcoded to JPEG by Cloudinary instead (format="jpg"), and Cloudinary
+       strips metadata on any transformation.
+    3. The AI check, before the photo is kept: REJECTED is a 422 and nothing
+       is stored (a HEIC, checked by its URL, is destroyed). No verdict
+       (no key, an outage) lets it through, like the review text.
+    4. Stored in the author's reviews sub-folder; a review accepts only URLs
+       from there (review_photos.sync_photos), so this route is the only door.
+    """
+    from app.routers.reviews import _get_ai_client
+    from app.services import review_photos
+
+    contents = await read_validated_image(file)
+    kind = _sniff_image_type(contents[:32]) or ""
+    try:
+        jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents, kind)
+    except review_photos.Unreadable:
+        raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
+    client = _get_ai_client()
+    if jpeg is not None:
+        verdict = await asyncio.to_thread(
+            review_photos.moderate_photo, client, jpeg, None
+        )
+        if verdict == "REJECTED":
+            raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
+        url = await _store_review_photo(jpeg, user)
+        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
+        return {"url": url}
+    # A HEIC: Cloudinary transcodes it, and the AI reads the JPEG it serves.
+    # It is mirrored to R2 only once accepted.
+    url = await _store_review_photo(contents, user)
+    verdict = await asyncio.to_thread(review_photos.moderate_photo, client, None, url)
+    if verdict == "REJECTED":
+        from app.cloudinary_utils import destroy_image
+
+        gone = await asyncio.to_thread(
+            destroy_image, url, context="upload.review_photo rejected"
+        )
+        if not gone:
+            log.error("review photo REJECTED but not destroyed: %s", url)
+        raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
+    schedule_mirror(url)
+    return {"url": url}
+
+
+async def _store_review_photo(contents: bytes, user: User) -> str:
+    # REUSES: _upload_to_own_folder above — same config, UUID public_id,
+    # resource_type="image"; the folder and format="jpg" differ, and the R2
+    # mirror is the caller's (a HEIC is mirrored only once the AI accepts it).
+    from app.services import review_photos
+
+    if not settings.cloudinary_cloud_name:
+        return f"/placeholder-image.png?name={uuid.uuid4().hex[:8]}"
+    try:
+        import cloudinary
+        import cloudinary.uploader
+
+        cloudinary.config(
+            cloud_name=settings.cloudinary_cloud_name,
+            api_key=settings.cloudinary_api_key,
+            api_secret=settings.cloudinary_api_secret,
+        )
+        result = await asyncio.to_thread(
+            cloudinary.uploader.upload,
+            contents,
+            folder=review_photos.folder_for(user),
+            public_id=uuid.uuid4().hex,
+            resource_type="image",
+            format="jpg",
+            transformation=[{"width": review_photos.MAX_SIDE, "crop": "limit"}],
+        )
+        return str(result["secure_url"])
+    except Exception as e:
+        log.error("Cloudinary review-photo upload failed: %s", e)
+        raise HTTPException(status_code=500, detail=_REVIEW_UPLOAD_FAILED_DETAIL)

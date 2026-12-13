@@ -117,4 +117,14 @@ describe("og:url has one owner", () => {
     expect(directProps).toContain("siteName");
     expect(directProps).not.toContain("url");
   });
+
+  // bulit-ai.com ownership check (09/12): the meta must reach every locale's
+  // head. Red if the `other` entry is dropped or a locale override replaces it.
+  it("bulit-verification meta is in both locales", async () => {
+    const { generateMetadata } = await import("@/app/[locale]/layout");
+    for (const locale of ["he", "en"]) {
+      const m = await generateMetadata({ params: Promise.resolve({ locale }) });
+      expect(m.other?.["bulit-verification"]).toBe("47846360b9a54440");
+    }
+  });
 });

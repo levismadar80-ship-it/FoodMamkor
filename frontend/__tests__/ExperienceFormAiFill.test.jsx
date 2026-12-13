@@ -195,4 +195,13 @@ describe("applyExperienceDraft", () => {
     expect([next.title, next.max_participants]).toEqual(["סדנה", "6"]);
     expect([next.lat, next.lng]).toEqual([32.8, 35]);
   });
+
+  it("unticks «מחיר בפנייה» when the draft states a price, and only then (MEH-4423)", () => {
+    const ticked = { ...form, price_on_request: true, price_per_person: "" };
+    expect(applyExperienceDraft(ticked, { price_per_person: 120 })).toMatchObject({
+      price_per_person: "120",
+      price_on_request: false,
+    });
+    expect(applyExperienceDraft(ticked, { title: "סדנה" }).price_on_request).toBe(true);
+  });
 });

@@ -14,28 +14,14 @@
  * History:  MEH-3438 (creation).
  */
 
-import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import api from "@/lib/api";
+import useMyProducts from "@/hooks/useMyProducts"; // MEH-4421: shared with the rescue item form
 import Select from "@/components/ui/Select";
 
 /** @param {{ onPick: (product: { name: string, regularPrice: string }) => void }} props */
 export default function GroupBuyProductPicker({ onPick }) {
   const t = useTranslations("group_buys.dashboard.form");
-  const [products, setProducts] = useState(/** @type {any[]} */ ([]));
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .get("/producers/me/products")
-      .then((r) => {
-        if (alive && Array.isArray(r.data)) setProducts(r.data);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const products = useMyProducts();
 
   if (products.length === 0) return null;
 

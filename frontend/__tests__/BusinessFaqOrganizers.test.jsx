@@ -47,14 +47,15 @@ describe("business FAQ: organizers question (MEH-3000)", () => {
     expect(en.about_business.faq.organizers.a).toBeTruthy();
   });
 
-  // MEH-3869 inserted «new_site» after «visibility» (Q6), so 11 → 12 and the
+  // MEH-3869 inserted «new_site» after «visibility» (Q6), so 11 → 12; MEH-4459
+  // removed the license question (no license is required), so 11. The
   // organizers question is still last.
-  it("renders 12 questions, the organizers one last, after «difference»", async () => {
+  it("renders 11 questions, the organizers one last, after «difference»", async () => {
     const { container } = render(await ForBusinessesPage(params));
     const qs = [...container.querySelectorAll("details summary span")].map((s) => s.textContent);
-    expect(qs).toHaveLength(12);
-    expect(qs[11]).toBe(Q);
-    expect(qs[10]).toBe(he.about_business.faq.difference.q);
+    expect(qs).toHaveLength(11);
+    expect(qs[10]).toBe(Q);
+    expect(qs[9]).toBe(he.about_business.faq.difference.q);
     expect(qs[0]).toBe(he.about_business.faq.cost.q);
   });
 

@@ -1,0 +1,106 @@
+# Opening the site in another country — checklist
+
+Everything that is Israel-specific today, and what has to happen to each before
+the site runs in another country. Written 08/12/2026 for MEH-4443, after
+Sapir asked for one file «so we don't forget anything». Keep it current: a PR
+that adds something Israel-only adds a line here.
+
+**How a new country runs** (MEH-4443, the Shopify Markets / Airbnb pattern): a
+separate deployment with its own database and domain, on the same code. The
+code reads the country's settings from one table, so most items below become
+«fill in a row», not «change the code».
+
+Counts are from the 08/12 audit; re-measure before relying on them.
+
+---
+
+## 1. Settings table — moved, or moving, behind `MARKET`
+
+One row per country in `backend/app/market.py` (`MARKETS`) and
+`frontend/lib/site-region.js` (`REGIONS`); `scripts/checks/market-hardcode-guard.sh`
+stops a new literal. For a new country: add its row, set `MARKET_CODE` /
+`SITE_REGION`, run the test suite.
+
+| Setting | Status |
+|---|---|
+| Time zone (jobs, SQL day buckets, every date shown) | In the table (MEH-4444, PR #6078); ~250 backend and ~160 frontend uses still to move behind it |
+| Currency code and symbol (₪) | In the table; ~110 code spots + 78 in `he.json` move with part B2 (`formatPrice` via `Intl`) |
+| Phone country code and parsing | Server: libphonenumber (MEH-4449, PR #6086). Browser: part B2 (`normalizePhone`, form validators) |
+| Place-search country (Nominatim, Google Places) | In the table |
+| Locale (`he-IL`) | In the table; the UI language itself is item 3.1 |
+
+### To add to the table (cheap, same pattern)
+
+- [ ] **Work week and weekend.** «Business days» assume Sunday–Thursday with
+      Friday–Saturday closed (~20 files, e.g. `frontend/lib/friday-mode.js`,
+      `backend/app/utils/clock.py`). In the US the weekend is Saturday–Sunday.
+- [ ] **Date format.** Day/month is written into format strings (~12 files);
+      the US writes month/day. Format from the locale (`Intl.DateTimeFormat`)
+      instead.
+- [ ] **Map centre and bounds.** Fixed on Israel
+      (`frontend/components/MapComponent.jsx`,
+      `frontend/components/HomepageMiniMap.jsx`).
+- [ ] **Site domain.** `mehamakor.co.il` is written in ~45 files (links,
+      emails, SEO). Read it from settings.
+
+## 2. Data — per country, filled in, not coded
+
+- [ ] **Cities and regions.** 364 Israeli cities + regions
+      (`backend/app/data/cities.py`, `backend/app/data/regions.py`). A new
+      country needs its own list.
+- [ ] **Addresses and postal codes.** The address form is Israeli (~18 files);
+      the US needs ZIP and state.
+- [ ] **Holidays and calendar.** Hebrew calendar, Shabbat and holiday
+      campaigns (`backend/app/services/holiday_campaigns.py`,
+      `backend/app/routers/holiday_mode.py`). Replace with the country's
+      holidays, or switch off.
+- [ ] **Categories and seed content** that are Israeli by nature (kashrut
+      levels, local produce names).
+
+## 3. Product decisions — before opening, not in code first
+
+- [ ] **3.1 Language.** The UI is Hebrew, RTL; `en.json` exists but is not a
+      full English site.
+- [ ] **3.2 Kashrut.** Badges, certificate reading
+      (`backend/app/services/kashrut_cert_reader.py`) and the dairy/meat
+      fields. Keep, change or hide per country.
+- [ ] **3.3 The «מאומת» (verified) badge.** It rests on an Israeli licence
+      (Ministry of Health). Decide what is checked elsewhere.
+- [ ] **3.4 AI instructions.** Moderation, the site assistant and the
+      certificate reader are written in Hebrew and assume Israeli law and
+      terms (~14 files).
+- [ ] **3.5 Who joins.** ADR-040 and `docs/business-types.md` describe Israeli
+      business shapes; check they fit.
+
+## 4. Law and money — outside the code
+
+- [ ] **Legal pages.** Privacy, terms and accessibility
+      (`frontend/app/[locale]/privacy/page.js`,
+      `frontend/app/[locale]/terms/page.js`,
+      `frontend/app/[locale]/accessibility/page.js`) follow Israeli law
+      (Privacy Protection Law + Amendment 13, IS 5568, Consumer Protection
+      Law). A new country needs its own (e.g. US: CCPA / state laws, ADA).
+- [ ] **Tax.** VAT and «עוסק פטור» logic (`backend/app/pricing.py`). Sales tax
+      in the US works per state.
+- [ ] **Legal entity, bank account, payment provider** for fees on baskets,
+      group buys, events and workshops.
+- [ ] **WhatsApp templates.** Approved by Meta in Hebrew
+      (`backend/app/services/whatsapp_templates.py`); each language needs new
+      approval.
+- [ ] **Email sender domain, support hours, outreach send hours** (outreach
+      starts at 09:00 Israel time).
+- [ ] **Accounts:** Google Business Profile, Meta / Instagram, analytics, ads
+      accounts per country.
+
+## 5. Database
+
+- [ ] **Naive timestamps.** 127 `DateTime` columns are naive (read as Israel
+      time in places); 51 are `timestamptz`. Part C of MEH-4443 converts them
+      (Alembic, table by table, Fable review before merge). Do this before a
+      second time zone exists.
+- [ ] Money is integer agorot (minor units), already portable.
+
+---
+
+Later extension (not needed for one country per deployment): a time zone per
+city and a currency per business, as Wolt does.

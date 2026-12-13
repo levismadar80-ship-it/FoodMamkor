@@ -1,13 +1,15 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /**
  * Module:   Tooltip
  * Purpose:  Hover/focus/tap explainer bubble — the string-content sibling of
- *           ui/Popover (which owns rich click-opened content).
+ *           ui/Popover (which owns rich click-opened content). The wrapper is
+ *           the keyboard stop (role=button, Enter/Space): pass a NON-focusable
+ *           child, such as a pill.
  * Does NOT: portal or float BY DEFAULT — without `overlay` it positions
  *           absolutely inside its own wrapper. Consumers that don't pass
  *           `overlay` are byte-identical to pre-MEH-1593.
@@ -63,6 +65,7 @@ const POSITION_CLASSES = {
  */
 export default function Tooltip({ content, children, position = "top", overlay = false, avoidRef = null }) {
   const [visible, setVisible] = useState(false);
+  const bubbleId = useId();
   const triggerRef = useRef(null);
   const bubbleRef = useRef(null);
   const [pos, setPos] = useState(null);
@@ -144,6 +147,7 @@ export default function Tooltip({ content, children, position = "top", overlay =
   const bubble = visible && (
     <span
       ref={bubbleRef}
+      id={bubbleId}
       role="tooltip"
       // MEH-1593: measured viewport coordinates are applied inline;
       // `insetInlineStart` keeps the horizontal axis logical (RTL-correct).
@@ -170,13 +174,30 @@ export default function Tooltip({ content, children, position = "top", overlay =
 
   return (
     <span className="relative inline-block">
+      {/* Keyboard reach (WCAG 2.1.1): every consumer's trigger is a plain
+          pill (TrustBadge, Badge), so the wrapper itself takes the tab stop —
+          without it the bubble opened on hover and tap only. Focus shows the
+          bubble and links it as the trigger's description; Enter/Space toggle
+          it like the tap does; Escape (above) closes it. A consumer that passes
+          its own focusable child would get two tab stops: none does today.
+          The pill names the button by its visible text; keep the explanation
+          out of the child's aria-label (it is the description). */}
       <span
         ref={triggerRef}
+        role="button"
+        tabIndex={0}
+        aria-describedby={visible ? bubbleId : undefined}
+        className="inline-flex rounded-full focus-ring"
         onMouseEnter={() => setVisible(true)}
         onMouseLeave={() => setVisible(false)}
         onFocus={() => setVisible(true)}
         onBlur={() => setVisible(false)}
         onClick={() => setVisible((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          setVisible((v) => !v);
+        }}
       >
         {children}
       </span>

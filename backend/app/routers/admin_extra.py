@@ -56,6 +56,7 @@ from app.services.rescue_no_show import (
     active_no_show_counts,
 )  # MEH-3226
 from app.services.admin_dashboard import build_analytics, build_dashboard  # MEH-3538
+from app.services.admin_liquidity import build_liquidity  # MEH-4553
 from app.services.admin_settings import (  # MEH-3538
     read_settings,
     read_vacation_mode,
@@ -73,6 +74,7 @@ from app.services.admin_user_writes import (  # MEH-3537
     read_block_impact,
     toggle_user_block,
 )
+from app.services.email_failure_digest import undeliverable_addresses
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -113,6 +115,7 @@ def list_users(
     # MEH-3226: one grouped query, the same count the reserve gate reads.
     no_shows = active_no_show_counts(db, [u.id for u in users])  # type: ignore[misc]
     gb_no_shows = group_buy_no_show_counts(db, [u.id for u in users])  # MEH-3735
+    bounced = undeliverable_addresses(db)  # Refs MEH-4259: one grouped read
     out = []
     for u in users:
         out.append(
@@ -133,6 +136,7 @@ def list_users(
                 rescue_blocked=no_shows.get(u.id, 0) >= NO_SHOW_BLOCK_AT,
                 group_buy_active_no_shows=gb_no_shows.get(u.id, 0),
                 group_buy_blocked=gb_no_shows.get(u.id, 0) >= NO_SHOW_BLOCK_AT,
+                email_undeliverable=(u.email or "").lower() in bounced,
                 created_at=u.created_at or utc_now(),
             )
         )
@@ -399,6 +403,15 @@ def get_analytics(
 ) -> dict[str, Any]:
     """Compact analytics for the admin dashboard."""
     return build_analytics(db)
+
+
+@router.get("/analytics/liquidity", response_model=None)
+def get_liquidity(
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-4553: views and contacts per live business, this week vs last."""
+    return build_liquidity(db)
 
 
 # ============================================================

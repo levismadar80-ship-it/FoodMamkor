@@ -12,6 +12,8 @@
  */
 
 import { useState, useEffect } from "react";
+import SourceLink from "@/components/ui/SourceLink";
+import { FOOD_LICENSE_SERVICE_URL } from "@/lib/outside-sources";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -86,7 +88,12 @@ export function LicenseCard({ profile, onSave, reportDirty = () => {} }) {
     <div>
       {/* Chrome + heading live in the EditAccordionCard header (MEH-1116). */}
       {required && (
-        <p className="text-xs text-fg-muted mb-3">{t("required_hint")}</p>
+        <p className="text-xs text-fg-muted mb-3">
+          {t("required_hint")}{" "}
+          <SourceLink href={FOOD_LICENSE_SERVICE_URL} className="text-xs" testId="license-how-to-get">
+            {t("how_to_get")}
+          </SourceLink>
+        </p>
       )}
       {/* MEH-1597: the "where it appears" line the MEH-1539 standard requires.
           Unconditional — `required_hint` above renders only for a category that

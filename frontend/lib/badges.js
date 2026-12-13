@@ -12,7 +12,7 @@
  *   new          (auto)    — producer.days_since_created <= 30
  *   grass_fed    (manual)  — producer.grass_fed
  *   vegan_all    (manual)  — producer.vegan_scope === "all"       (owner declaration, MEH-1508 chunk 3ב-2)
- *   vegetarian_all (manual) — producer.vegetarian_scope === "all" (owner declaration, MEH-1508 chunk 3ב-2)
+ *   vegetarian_all (manual) — producer.vegetarian_scope === "all" (owner declaration, MEH-1508 chunk 3ב-2); a vegan_scope "all" business matches ?vegetarian_all too (MEH-4459) but wears only vegan_all
  *   (organic REMOVED — MEH-1259: self-declared organic_certified presented an
  *    unverified claim as a certificate; hidden until an admin-verified flow.)
  *   gluten_free  (manual)  — has_gluten_free_products  (any product is_gluten_free,  MEH-479)

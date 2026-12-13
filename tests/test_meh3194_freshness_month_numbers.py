@@ -180,7 +180,7 @@ class TestCopy:
     def test_one_free_booking_has_no_value_row(self):
         n = ZERO | {"bookings": 1}
         out = fmn.block("גבינות", self.OCT, n)
-        assert "הזמנות דרך האתר: 1" in out
+        assert "הזמנות והרשמות דרך האתר: 1" in out
         assert "שווי" not in out
         assert (
             fmn.subject("גבינות", self.OCT, n)
@@ -191,7 +191,7 @@ class TestCopy:
         n = ZERO | {"bookings": 12, "value_agorot": 120050, "profile_views": 3}
         lines = fmn.block("גבינות", self.OCT, n).splitlines()
         assert lines[1:4] == [
-            "הזמנות דרך האתר: 12",
+            "הזמנות והרשמות דרך האתר: 12",
             "שווי ההזמנות: 1200.50 ₪",
             "צפיות בעמוד: 3",
         ]
@@ -211,8 +211,11 @@ class TestEmail:
         assert sent[0]["body"].startswith(
             "היי גבינות הגליל,\n\n"
             f"כך נראה {name} בעמוד של גבינות הגליל במהמקור:\n"
-            "הזמנות דרך האתר: 1\nשווי ההזמנות: 86 ₪\n\n"
-            "פעם בחודש אנחנו מוודאים"
+            "הזמנות והרשמות דרך האתר: 1\nשווי ההזמנות: 86 ₪\n\n"
+            # MEH-4463: the page has no payment method yet, so the customer
+            # question line comes after the block, before the question.
+            + pf.QUESTION_LINE.replace("{question}", "איך משלמים?")
+            + "פעם בחודש אנחנו מוודאים"
         )
 
     def test_quiet_month_is_the_approved_email(self, db, sent):
@@ -220,7 +223,9 @@ class TestEmail:
         pf.send_freshness_emails(db, now=NOW)
         assert sent[0]["subject"] == "העמוד של גבינות הגליל במהמקור: הכול עדיין נכון?"
         assert sent[0]["body"].startswith(
-            "היי גבינות הגליל,\n\nפעם בחודש אנחנו מוודאים"
+            "היי גבינות הגליל,\n\n"
+            + pf.QUESTION_LINE.replace("{question}", "איך משלמים?")  # MEH-4463
+            + "פעם בחודש אנחנו מוודאים"
         )
 
     def test_name_with_placeholders_is_text(self):

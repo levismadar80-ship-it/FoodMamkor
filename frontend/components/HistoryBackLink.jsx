@@ -23,6 +23,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 // Before paint on the client, so an in-app arrival never shows the page
 // without the link first; plain effect on the server (no layout there).
@@ -78,7 +79,7 @@ export default function HistoryBackLink({ className = "" }) {
 
   if (show === false) return null;
   return (
-    <button
+    <Pressable
       type="button"
       // Next's app-router `router.back()` is exactly this call; using it
       // directly keeps the link free of the router context, so every page
@@ -93,6 +94,6 @@ export default function HistoryBackLink({ className = "" }) {
       className={`flex w-fit items-center min-h-touch text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded ${className}`}
     >
       {t("back_label")}
-    </button>
+    </Pressable>
   );
 }

@@ -1,0 +1,24 @@
+# Who outside Mehamakor receives personal data (MEH-4435). One row per recipient:
+# <id>\t<status>\t<names on the privacy page>\t<what they get and why>
+# status = named   → every name (| separated) must appear in the «privacy» texts of
+#                    frontend/messages/he.json (tests/test_privacy_recipients.py).
+#          pending:<card> → a known gap, waiting for approved copy. The number of
+#                    pending rows only shrinks (PENDING_CEILING in the test).
+# A code marker (env var, dependency) that sends data out points at one of these ids
+# in docs/privacy/code-markers.tsv. A new service = a new row here and a line on /privacy.
+cloudinary	named	Cloudinary	uploaded photos: storage and resizing
+cloudflare	named	Cloudflare	copies of uploaded photos (R2) served to the site
+google	named	Google|Gemini	sign-in (OAuth), address search (Places, Maps), the leads sheet, search-by-meaning queries (Gemini API)
+osm	named	OpenStreetMap	map tiles: the browser asks for the area on screen
+anthropic	named	Anthropic	support chat messages and content moderation (Claude)
+ai_clients	named	Anthropic|OpenAI|Perplexity|Google	AI assistants a user connects to the account (MCP): what the user approved on the consent screen; and, when the admin connects one to the admin account (admin MCP), the business, owner and lead details its tools return (names, phones, emails, cities, admin notes; never a suggester's name), the details it sends to add or edit a lead or a draft page, and a lead's sign-up prefill link when it makes one
+meta	named	WhatsApp	operational WhatsApp messages (Cloud API)
+resend	named	Resend	operational emails
+sentry	named	Sentry	error reports
+clarity	named	Clarity	usage analytics, only after cookie consent
+posthog	named	PostHog	product analytics, only after cookie consent
+infra	named	Vercel|Railway	hosting and the database
+apple	off:MEH-4214	Apple	Sign in with Apple: Apple learns the user signed in to Mehamakor. Not offered in production (Sapir 08/12/2026); name it on /privacy before switching it on
+push	named	Web Push	browser push notifications pass through the browser maker's push service (Google, Apple, Mozilla) with the device's subscription
+youtube	named	YouTube	a business video, loaded only after a tap (youtube-nocookie): YouTube sees the visitor's IP
+hibp	named	Have I Been Pwned	a new password's first 5 SHA-1 characters (k-anonymity), to refuse leaked passwords

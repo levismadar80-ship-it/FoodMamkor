@@ -88,7 +88,10 @@ def measure(db: Session, now: datetime) -> FillRates:
         with_location=sum(
             1
             for p in rows
-            if MISSING_LOCATION not in submission_missing_items(p, email_verified=True)
+            # MEH-4423: only the location code is read here; experiences=0
+            # skips the per-row workshop count the gate would otherwise run.
+            if MISSING_LOCATION
+            not in submission_missing_items(p, email_verified=True, experiences=0)
         ),
     )
 

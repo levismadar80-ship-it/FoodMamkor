@@ -10,15 +10,20 @@
  *           the form (CustomRequestSheet.jsx, loaded when opened).
  * Related:  app/[locale]/producer/[id]/components/ProducerSections.jsx (where
  *           it sits: Sapir picked «שורה אחרי המוצרים», 07/12/2026).
- * History:  MEH-4389 step 2ד (creation; Etsy «Request a custom order» pattern).
+ * History:  MEH-4389 step 2ד (creation; Etsy «Request a custom order» pattern);
+ *           guest photo: a guest who went to sign in to attach a photo comes
+ *           back to the form open, with what she wrote.
  */
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
+import { useOptionalAuth } from "@/lib/auth-context";
+import { consumePendingAction } from "@/lib/pending-action";
+import { CUSTOM_REQUEST_INTENT } from "@/lib/custom-request";
 
 // guard-ok: as the order sheet (optional-chunk-guard REQUIRED), a buyer who tapped must see a failed load, not nothing.
 const CustomRequestSheet = dynamic(() => import("@/components/public/CustomRequestSheet"), { ssr: false });
@@ -31,8 +36,27 @@ const CustomRequestSheet = dynamic(() => import("@/components/public/CustomReque
 export default function CustomRequestRow({ producer, menu = null, hidden = false }) {
   const t = useTranslations("producer.detail.custom_request");
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(/** @type {any} */ (null));
+  const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
+  const producerId = producer?.id;
   const leadDays = producer?.custom_request_lead_days;
-  if (hidden || leadDays === null || leadDays === undefined) return null;
+  const shown = !hidden && leadDays !== null && leadDays !== undefined;
+  // Back from the login a guest left for to attach a photo: reopen the form
+  // with her draft. One-shot (lib/pending-action.js), so a re-mount can't.
+  useEffect(() => {
+    // Only where the row shows: a business that stopped taking requests keeps
+    // the intent unread rather than dropping her draft unseen.
+    if (!user || !producerId || !shown) return;
+    const intent = consumePendingAction(CUSTOM_REQUEST_INTENT, producerId);
+    if (!intent) return;
+    // sessionStorage is outside React and is read only after sign-in is known,
+    // so the form opens from here, once (the read is one-shot).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
+    setDraft(intent.data);
+    setOpen(true);
+    window.scrollTo({ top: intent.scrollY });
+  }, [user, producerId, shown]);
+  if (!shown) return null;
   const offered = menu ? fulfilmentsOffered(menu, false) : [];
   const ways = offered.length ? offered : ["pickup"];
   return (
@@ -44,7 +68,7 @@ export default function CustomRequestRow({ producer, menu = null, hidden = false
       <Button type="button" variant="outlined" onClick={() => setOpen(true)} data-testid="custom-request-open" className="shrink-0">
         {t("row_cta")}
       </Button>
-      {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} onClose={() => setOpen(false)} />}
+      {open && <CustomRequestSheet producer={producer} leadDays={leadDays} ways={ways} draft={draft} onClose={() => { setOpen(false); setDraft(null); }} />}
     </div>
   );
 }

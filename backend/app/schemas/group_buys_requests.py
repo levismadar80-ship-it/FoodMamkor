@@ -8,7 +8,7 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
@@ -52,6 +52,41 @@ class GroupBuyPickupLocationOut(BaseModel):
     lng: float | None = None
 
 
+class PriceTierOut(BaseModel):
+    min_units: int
+    price: Decimal
+
+
+class NextTierOut(BaseModel):
+    units_needed: int
+    price: Decimal
+
+
+# slk item 2 (MEH-4416): at most 3 tiers, like the plan and Shopiz / MobShop.
+PRICE_TIERS_MAX = 3
+TIERS_UNITS_ORDER = "בכל מדרגה הכמות צריכה להיות גדולה מזו שלפניה"
+TIERS_PRICE_ORDER = "בכל מדרגה המחיר צריך להיות נמוך מהמחיר הקבוצתי ומהמדרגה שלפניה"
+TIERS_OVER_MAX_UNITS = "הכמות במדרגה לא יכולה להיות גדולה מהכמות המרבית בקבוצה"
+TIERS_TOO_MANY = "אפשר להגדיר עד 3 מדרגות מחיר"
+# MEH-4439: the big-buyer price (one quantity + one price, or neither).
+BULK_MAX_UNITS = 100  # = the per-order cap of GroupBuyCommitCreate.quantity
+BULK_PAIR = "להנחת כמות צריך גם כמות וגם מחיר"
+BULK_UNITS_RANGE = (
+    "הכמות שמקבלת הנחה צריכה להיות בין 2 ל-100 יחידות, ולא יותר מהכמות המרבית בקבוצה"
+)
+BULK_PRICE_ORDER = "המחיר בהנחת כמות צריך להיות נמוך מהמחיר הקבוצתי"
+# A tier at or below the minimum is always reached once the group is funded,
+# so the group price would never apply (plan item 4).
+TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה להיות גדולה ממספר המשתתפים המינימלי"
+
+
+class PriceTierIn(BaseModel):
+    # The floor is checked in GroupBuyCreate (above min_participants, which is
+    # at least 2), so the message is Hebrew; 1 is only a sanity floor here.
+    min_units: int = Field(..., ge=1, le=100000)
+    price: Decimal = Field(..., gt=0, max_digits=10, decimal_places=2)
+
+
 class GroupBuyOut(BaseModel):
     id: UUID
     producer_id: UUID
@@ -91,6 +126,21 @@ class GroupBuyOut(BaseModel):
     allergens: list[str] | None = None
     pickup_location: GroupBuyPickupLocationOut | None = None
     created_at: datetime
+    # slk item 2 (MEH-4416): price tiers by units. `current_unit_price` is what
+    # a unit costs now (the frozen price once set), `next_tier` how many more
+    # units unlock the next price, and `payment_open` whether the page may
+    # show the business's payment link (with tiers: only after the freeze).
+    # current_unit_price is the tier price by units already committed, also
+    # on a group that has not reached its minimum yet.
+    price_tiers: list[PriceTierOut] | None = None
+    final_price_per_unit: Decimal | None = None
+    # MEH-4439: the big-buyer price; hidden (None) when the group's unit cap
+    # was lowered below its minimum, since no order can reach it then.
+    bulk_min_units: int | None = None
+    bulk_price_per_unit: Decimal | None = None
+    current_unit_price: Decimal | None = None
+    next_tier: NextTierOut | None = None
+    payment_open: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -140,6 +190,17 @@ class GroupBuyCreate(BaseModel):
     # checks the branch is this business's own.
     allergens: list[str] | None = Field(None, max_length=MAX_TAG_LIST)
     pickup_location_id: UUID | None = None
+    # slk item 2 (MEH-4416): optional lower prices by committed units. Set on
+    # create only (no route edits them), so they can never move after a join.
+    # The count is checked in _price_tiers_in_order (Hebrew 422); the bound
+    # here only stops a huge list before validation.
+    price_tiers: list[PriceTierIn] | None = Field(None, max_length=20)
+    # MEH-4439: a lower price for one order of at least bulk_min_units. Set on
+    # create only, like the tiers. Checked in _bulk_price_whole (Hebrew 422).
+    bulk_min_units: int | None = None
+    bulk_price_per_unit: Decimal | None = Field(
+        None, gt=0, max_digits=10, decimal_places=2
+    )
 
     @field_validator("allergens")
     @classmethod
@@ -150,6 +211,49 @@ class GroupBuyCreate(BaseModel):
     @classmethod
     def _pickup_to_naive_utc(cls, v: datetime | None) -> datetime | None:
         return _naive_utc(v)
+
+    @model_validator(mode="after")
+    def _price_tiers_in_order(self) -> Self:
+        tiers = self.price_tiers or []
+        if not tiers:
+            self.price_tiers = None
+            return self
+        if len(tiers) > PRICE_TIERS_MAX:
+            raise ValueError(TIERS_TOO_MANY)
+        if tiers[0].min_units <= self.min_participants:
+            raise ValueError(TIERS_FIRST_ABOVE_MIN)
+        prev_units, prev_price = 0, self.price_per_unit_group
+        for t in tiers:
+            if t.min_units <= prev_units:
+                raise ValueError(TIERS_UNITS_ORDER)
+            if t.price >= prev_price:
+                raise ValueError(TIERS_PRICE_ORDER)
+            if self.max_units is not None and t.min_units > self.max_units:
+                raise ValueError(TIERS_OVER_MAX_UNITS)
+            prev_units, prev_price = t.min_units, t.price
+        return self
+
+    @model_validator(mode="after")
+    def _bulk_price_whole(self) -> Self:
+        units, price = self.bulk_min_units, self.bulk_price_per_unit
+        if units is None and price is None:
+            return self
+        if units is None or price is None:
+            raise ValueError(BULK_PAIR)
+        cap = (
+            BULK_MAX_UNITS
+            if self.max_units is None
+            else min(BULK_MAX_UNITS, self.max_units)
+        )
+        if units < 2 or units > cap:
+            raise ValueError(BULK_UNITS_RANGE)
+        # Compare at the stored precision (NUMERIC(10,2)): 90.004 is stored
+        # as 90.00, and the DB CHECK would then refuse a bulk price of 90.00
+        # with a 500 instead of this 422 (rule-5a review).
+        group = self.price_per_unit_group.quantize(Decimal("0.01"), ROUND_HALF_UP)
+        if price >= group:
+            raise ValueError(BULK_PRICE_ORDER)
+        return self
 
     @model_validator(mode="after")
     def _pickup_window_whole(self) -> Self:

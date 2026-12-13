@@ -193,6 +193,11 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "holder of the invite token; not a public read",
     ),
     "backend/app/routers/saved_items.py": (1, "saved events; adds not_test_producer()"),
+    "backend/app/routers/producer_posts.py": (
+        1,
+        "MEH-4569: whether the owner's new post alerts followers; fire_alerts "
+        "re-checks is_business(), so a test row sends nothing; not a public read",
+    ),
     "backend/app/services/rescue_writes.py": (
         1,
         "the owner's publish gate (moved from routers/rescue.py, MEH-3554)",
@@ -205,6 +210,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
     "backend/app/services/rescue_reads.py": (
         1,
         "public list adds not_test_producer() (moved from routers/rescue.py, MEH-3541)",
+    ),
+    "backend/app/services/social_post_queue.py": (
+        1,
+        "MEH-3327: skip_reason, whether a brand post may be queued; it also "
+        "skips a test business or one whose owner is a test account; not a "
+        "public read",
     ),
     "backend/app/routers/admin.py": (1, "admin screens and state transitions"),
     "backend/app/services/admin_producer_reads.py": (

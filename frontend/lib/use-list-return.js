@@ -21,6 +21,7 @@
  */
 import { useEffect, useRef } from "react";
 import { consumeHistoryReturn } from "@/lib/route-memory";
+import { restoreScrollTo } from "@/lib/restore-scroll";
 
 const PREFIX = "list-return:";
 /** Above this many loaded rows nothing is saved: the list starts over. */
@@ -59,7 +60,7 @@ export function useListReturn({ key, enabled, pages, restore }) {
     const saved = readSaved(key);
     if (!saved) return;
     latest.current.restore(saved.pages);
-    return scrollWhenReachable(saved.y);
+    return scrollWhenReachable(key, saved.y);
   }, [key]);
 
   useEffect(() => {
@@ -121,7 +122,7 @@ function readSaved(key) {
  *  native restore alone (overriding it moved the card, MEH-2714). Gives up
  *  when the reader scrolls or taps herself, or the list unmounts.
  *  @returns {() => void} cancel */
-function scrollWhenReachable(/** @type {number} */ y) {
+function scrollWhenReachable(/** @type {string} */ key, /** @type {number} */ y) {
   let frames = 0;
   let raf = 0;
   const INPUT = ["wheel", "touchstart", "keydown", "pointerdown"];
@@ -133,7 +134,7 @@ function scrollWhenReachable(/** @type {number} */ y) {
     const reachable = document.documentElement.scrollHeight - window.innerHeight >= y;
     if (reachable || frames++ >= REACH_WAIT_FRAMES) {
       cancel();
-      if (Math.abs(window.scrollY - y) > RESTORE_TOLERANCE_PX) window.scrollTo(0, y);
+      if (Math.abs(window.scrollY - y) > RESTORE_TOLERANCE_PX) restoreScrollTo(key, y);
       return;
     }
     raf = requestAnimationFrame(tick);

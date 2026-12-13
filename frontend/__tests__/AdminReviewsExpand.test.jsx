@@ -62,6 +62,12 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 /**
  * Give row 1 a body that overflows its clamp and row 2 one that does not.
@@ -90,7 +96,7 @@ beforeEach(() => {
 
 describe("MEH-1902 — admin review body expands", () => {
   it("a body that overflows gets a toggle; a short one does NOT", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByTestId("review-body").length).toBe(2));
 
     // MEH-1923: wait on the TOGGLE, not on the bodies. The toggle is rendered a
@@ -114,7 +120,7 @@ describe("MEH-1902 — admin review body expands", () => {
   });
 
   it("clicking expands (clamp removed) and clicking again collapses", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByTestId("review-body-toggle").length).toBe(1));
 
     const toggle = screen.getAllByTestId("review-body-toggle")[0];
@@ -137,7 +143,7 @@ describe("MEH-1902 — admin review body expands", () => {
     // Regression guard for the measurement trap: expanded, scrollHeight ===
     // clientHeight, so a naive re-measure would decide there is no overflow and
     // remove the only control that can collapse it again.
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByTestId("review-body-toggle").length).toBe(1));
 
     fireEvent.click(screen.getAllByTestId("review-body-toggle")[0]);
@@ -145,7 +151,7 @@ describe("MEH-1902 — admin review body expands", () => {
   });
 
   it("the toggle points at the body it controls", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByTestId("review-body-toggle").length).toBe(1));
 
     const toggle = screen.getAllByTestId("review-body-toggle")[0];
@@ -155,7 +161,7 @@ describe("MEH-1902 — admin review body expands", () => {
   });
 
   it("is a real button, so Enter and Space work without a key handler", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getAllByTestId("review-body-toggle").length).toBe(1));
     expect(screen.getAllByTestId("review-body-toggle")[0].tagName).toBe("BUTTON");
   });

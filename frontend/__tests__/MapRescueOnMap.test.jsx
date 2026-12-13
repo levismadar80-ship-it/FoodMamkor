@@ -15,7 +15,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const { default: MapRescueRow } = await import("@/app/[locale]/map/components/MapRescueRow");
-const { ProducerSchema } = await import("@/lib/schemas");
+const { ProducerDetailSchema } = await import("@/lib/schemas");
 
 
 // 17:00–19:00 UTC on 25/11 is 19:00–21:00 in Israel (UTC+2).
@@ -65,15 +65,15 @@ describe("bags on the map — pilot on", () => {
   });
 
   it("a malformed bag drops the row, never the business (the feed parses all-or-nothing)", () => {
-    const parsed = ProducerSchema.safeParse({ ...producer({ offer_id: 7 }), id: "p1" });
+    const parsed = ProducerDetailSchema.safeParse({ ...producer({ offer_id: 7 }), id: "p1" });
     expect(parsed.success).toBe(true);
     expect(parsed.data.rescue_today).toBeNull();
-    const good = ProducerSchema.safeParse({ ...producer(bag()), id: "p1" });
+    const good = ProducerDetailSchema.safeParse({ ...producer(bag()), id: "p1" });
     expect(good.data.rescue_today.offer_id).toBe(bag().offer_id);
   });
 
   it("an empty bag id renders no row instead of a link with no target", () => {
-    const parsed = ProducerSchema.safeParse({ ...producer(bag({ offer_id: "" })), id: "p1" });
+    const parsed = ProducerDetailSchema.safeParse({ ...producer(bag({ offer_id: "" })), id: "p1" });
     expect(parsed.data.rescue_today).toBeNull();
     const { container } = showRow(producer(bag({ offer_id: "" })));
     expect(container.innerHTML).toBe("");

@@ -207,6 +207,12 @@ JOBS = [
         job_heartbeat.GROUP_BUY_PICKUP_REMINDER_CRON,
     ),
     (
+        "_run_owner_tomorrow_job",
+        "owner-orders-tomorrow",
+        "crontab",
+        job_heartbeat.OWNER_TOMORROW_CRON,
+    ),
+    (
         "_run_product_order_jobs",
         "product-orders-tick",
         "interval",

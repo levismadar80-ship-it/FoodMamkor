@@ -40,6 +40,7 @@ export default async function JoinToolsPage({ params }) {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-center">
         <BusinessCtaLink
           href="/register/producer"
+          trackPlacement="join-tools"
           data-testid="join-tools-cta"
           className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
         >

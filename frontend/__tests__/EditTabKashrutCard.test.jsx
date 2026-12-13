@@ -109,6 +109,48 @@ describe("Edit-tab KashrutCard (isolation)", () => {
     expect(within(list).queryByText("התעודה בוטלה")).toBeNull();
   });
 
+  // MEH-4476: «בלי תעודת כשרות» shows only when there is no certificate and
+  // no request waiting, and only after the requests have loaded.
+  describe("the «בלי תעודת כשרות» switch", () => {
+    const sw = () => screen.queryByTestId("kashrut-none-row");
+
+    it("is not shown before the requests load", () => {
+      api.get.mockReturnValue(new Promise(() => {}));
+      renderCard();
+      expect(sw()).toBeNull();
+    });
+
+    it("is shown with no certificate and no request", async () => {
+      renderCard();
+      await waitFor(() => expect(sw()).not.toBeNull());
+    });
+
+    it("is not shown with an approved badge", async () => {
+      renderCard({ kashrut_badges: ["rabanut"] });
+      await screen.findByText(K.approved_heading);
+      await waitFor(() => expect(api.get).toHaveBeenCalled());
+      expect(sw()).toBeNull();
+    });
+
+    it("is not shown while a request waits", async () => {
+      api.get.mockResolvedValue({
+        data: [{ id: "r1", badge_code: "badatz", status: "pending", notes: null }],
+      });
+      renderCard();
+      await screen.findByTestId("kashrut-requests");
+      expect(sw()).toBeNull();
+    });
+
+    it("a sent request turns the page's copy of the statement off", async () => {
+      const onSave = vi.fn();
+      renderCard({ no_kashrut_certificate: true }, { onSave });
+      await waitFor(() => expect(api.get).toHaveBeenCalled());
+      fireEvent.change(screen.getByTestId("kashrut-badge-select"), { target: { value: "mehadrin" } });
+      fireEvent.click(screen.getByRole("button", { name: K.submit_cta }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith({ no_kashrut_certificate: false }));
+    });
+  });
+
   it("submits a request via POST /producers/me/kashrut-request and shows success", async () => {
     renderCard();
     await waitFor(() => expect(api.get).toHaveBeenCalled());

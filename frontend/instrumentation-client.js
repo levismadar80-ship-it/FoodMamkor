@@ -6,7 +6,7 @@
 // so the file was never loaded and the browser sent Sentry nothing.
 // Runs only when NEXT_PUBLIC_SENTRY_DSN is set so local dev and CI stay quiet.
 //
-// MEH-4277: the SDK (about 100KB compressed) is NOT imported here any more.
+// MEH-4277: the SDK (about 72KB gzip since MEH-4088) is NOT imported here any more.
 // A static import put it in the first load of every page, ahead of the page's
 // own code; PageSpeed charges the home page's LCP for every byte asked for
 // before it. Same shape as Sentry's own Loader Script (docs.sentry.io →
@@ -15,8 +15,8 @@
 // moment, or at once when the first error arrives. The init itself lives in
 // lib/sentry-browser.js.
 // App code reports through lib/sentry-capture.js, never `@sentry/nextjs`
-// directly: a call made before the SDK has loaded is queued there and loads it
-// now. Unhandled errors and rejections are queued here.
+// directly: a report made before the SDK has loaded is queued there and loads
+// it now; a tag is queued and waits (MEH-4088). Unhandled errors and rejections are queued here.
 // MEH-3733: first, before anything that could parse — turns off Zod's eval probe.
 import "./lib/zod-csp";
 import { onFirstCapture } from "./lib/sentry-capture";

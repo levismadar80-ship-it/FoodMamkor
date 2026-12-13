@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminOutreachPage from "@/app/[locale]/admin/outreach/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 
@@ -80,6 +85,8 @@ vi.mock("next-intl", () => {
     // MEH-2633
     "admin.outreach.badge_community": "המלצת קהילה",
     "admin.outreach.thank_suggester": "שליחת תודה",
+    "admin.outreach.demo.badge": "ביקשו עמוד",
+    "admin.outreach.demo.no_draft": "אין עדיין טיוטה",
     // MEH-2633 Sapir 04/11 — the four disabled reasons.
     "admin.outreach.thank_disabled.no_email": "לא השאירו מייל",
     "admin.outreach.thank_disabled.no_update_request": "לא ביקשו עדכון",
@@ -149,7 +156,7 @@ describe("AdminOutreachPage", () => {
   });
 
   it("renders the aggregate counters", async () => {
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText(/סה״כ/));
     // "פניתי" + "ענו" appear in both the metric cards AND the status
     // dropdown options — getAllByText asserts presence without caring
@@ -161,7 +168,7 @@ describe("AdminOutreachPage", () => {
   });
 
   it("renders a lead row with name + status dropdown", async () => {
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מאפיית אביב"));
     expect(screen.getByText("תל אביב")).toBeInTheDocument();
     expect(screen.getByTestId("status-select-lead-1")).toBeInTheDocument();
@@ -169,7 +176,7 @@ describe("AdminOutreachPage", () => {
 
   it("status dropdown PATCH-es the backend", async () => {
     const api = (await import("@/lib/api")).default;
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByTestId("status-select-lead-1"));
     fireEvent.change(screen.getByTestId("status-select-lead-1"), {
       target: { value: "contacted" },
@@ -183,14 +190,14 @@ describe("AdminOutreachPage", () => {
 
   it("empty state when no leads", async () => {
     listRef.current = { data: [] };
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() =>
       expect(screen.getByText(/אין לידים להצגה/)).toBeInTheDocument(),
     );
   });
 
   it('"+ ליד חדש" opens the add-lead modal', async () => {
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("+ ליד חדש"));
     fireEvent.click(screen.getByText("+ ליד חדש"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -200,7 +207,7 @@ describe("AdminOutreachPage", () => {
   // MEH-3351: every field in the add-lead modal has an accessible name, not
   // only a placeholder (which a screen reader may skip and which vanishes on typing).
   it("every field in the add-lead modal has an accessible name", async () => {
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("+ ליד חדש"));
     fireEvent.click(screen.getByText("+ ליד חדש"));
     const fields = screen.getByRole("dialog").querySelectorAll("input:not([type=hidden]), textarea");
@@ -211,7 +218,7 @@ describe("AdminOutreachPage", () => {
   });
 
   it('"תסריט שיחה" opens the script modal', async () => {
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     // Phone icon replaces the 📞 emoji — probe on the text label only.
     // "תסריט שיחה" appears twice (trigger button + modal heading) once
     // open, so target the trigger explicitly.
@@ -227,7 +234,7 @@ describe("AdminOutreachPage", () => {
     api.post.mockResolvedValueOnce({
       data: { ...sampleLead, prefill_token: "tok-abc", prefill_token_expires_at: "2026-05-15" },
     });
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("וואטסאפ"));
     fireEvent.click(screen.getByText("וואטסאפ"));
     // All three templates appear in the modal
@@ -246,7 +253,7 @@ describe("AdminOutreachPage", () => {
     const mint = async () => {
       const api = (await import("@/lib/api")).default;
       api.post.mockResolvedValueOnce({ data: { ...sampleLead, prefill_token: "tok-1" } });
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await waitFor(() => screen.getByText("הכן פרופיל"));
       fireEvent.click(screen.getByText("הכן פרופיל"));
     };
@@ -276,7 +283,7 @@ describe("AdminOutreachPage", () => {
     const api = (await import("@/lib/api")).default;
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
     api.delete.mockClear();
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מחקי"));
     fireEvent.click(screen.getByText("מחקי"));
     await waitFor(() =>
@@ -289,7 +296,7 @@ describe("AdminOutreachPage", () => {
     const api = (await import("@/lib/api")).default;
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     api.delete.mockClear();
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await waitFor(() => screen.getByText("מחקי"));
     fireEvent.click(screen.getByText("מחקי"));
     expect(api.delete).not.toHaveBeenCalled();
@@ -309,7 +316,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
 
   it("one chip per status plus «סה״כ», each with its count; «סה״כ» starts pressed", async () => {
     listRef.current = { data: [sampleLead] };
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     const total = await screen.findByTestId("outreach-chip-all");
     await waitFor(() => expect(total).toHaveTextContent("30"));
     expect(total).toHaveAttribute("aria-pressed", "true");
@@ -323,7 +330,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
   it("clicking a chip filters by that status through the API", async () => {
     const api = (await import("@/lib/api")).default;
     listRef.current = { data: [sampleLead] };
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית אביב");
     api.get.mockClear();
     fireEvent.click(screen.getByTestId("outreach-chip-replied"));
@@ -336,7 +343,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
 
   it("30 leads → 25 on page 1, the other 5 on page 2", async () => {
     listRef.current = { data: many(30) };
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await screen.findByText("ליד 1");
     expect(screen.getByText("ליד 25")).toBeInTheDocument();
     expect(screen.queryByText("ליד 26")).toBeNull();
@@ -350,7 +357,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
 
   it("25 leads or fewer → no pager", async () => {
     listRef.current = { data: many(25) };
-    render(<AdminOutreachPage />);
+    render(<AdminOutreachPage />, { wrapper: FreshSwr });
     await screen.findByText("ליד 25");
     expect(screen.queryByTestId("pagination")).toBeNull();
   });
@@ -360,7 +367,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
   describe("community suggestions", () => {
     it("badge, reason and suggester render for a community lead", async () => {
       listRef.current = { data: [communityLead] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       expect(screen.getByTestId("community-badge-lead-2")).toHaveTextContent("המלצת קהילה");
       expect(screen.getByText("הזיתים הכי טובים שאכלתי")).toBeInTheDocument();
@@ -372,45 +379,67 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       // Discriminates: without this, a badge rendered unconditionally would
       // pass every other test in this describe.
       listRef.current = { data: [sampleLead] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מאפיית אביב");
       expect(screen.queryByTestId("community-badge-lead-1")).toBeNull();
       expect(screen.queryByTestId("thank-suggester-lead-1")).toBeNull();
     });
 
     it("the source chip sends ?source=community, and toggles back off", async () => {
-      listRef.current = { data: [communityLead] };
+      // Unfiltered: both leads. Filtered: the community lead only.
+      listRef.current = { data: [sampleLead, communityLead] };
       metricsRef.current = {
-        data: { total: 1, new: 0, contacted: 0, replied: 0, registered: 1, declined: 0, community: 1 },
+        data: { total: 2, new: 1, contacted: 0, replied: 0, registered: 1, declined: 0, community: 1 },
       };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
+      expect(screen.getByText(sampleLead.name)).toBeInTheDocument();
 
-      // Only the leads calls, in order. `toHaveBeenLastCalledWith` is wrong
-      // here: Promise.all fires the metrics request after the leads one, so
-      // the last call on this mock is always /metrics/summary.
+      // Only the leads calls, in order (the metrics request is a separate read).
       const leadParams = () =>
         api.get.mock.calls.filter((c) => c[0] === "/admin/outreach").map((c) => c[1]);
 
+      listRef.current = { data: [communityLead] };
       const chip = screen.getByTestId("outreach-source-chips").querySelector("button");
       fireEvent.click(chip);
       await waitFor(() =>
         expect(leadParams()).toContainEqual({ params: { source: "community" } })
       );
+      await waitFor(() => expect(screen.queryByText(sampleLead.name)).not.toBeInTheDocument());
       const afterOn = leadParams().length;
 
       // Off again — the param must DISAPPEAR, not become "manual" or "".
-      // Asserting a NEW call is what makes this discriminate: the mount's own
-      // `{params: {}}` call is already in the list, so a bare "contains empty
-      // params" check would pass even if the second click did nothing.
+      // The unfiltered list (cached since the mount, MEH-4467) comes back,
+      // which is what makes this discriminate: if the second click did
+      // nothing, the list would stay filtered. Any request it sends carries
+      // no source.
+      listRef.current = { data: [sampleLead, communityLead] };
       fireEvent.click(chip);
-      await waitFor(() => expect(leadParams().length).toBeGreaterThan(afterOn));
-      expect(leadParams().at(-1)).toEqual({ params: {} });
+      expect(await screen.findByText(sampleLead.name)).toBeInTheDocument();
+      for (const call of leadParams().slice(afterOn)) expect(call).toEqual({ params: {} });
+    });
+
+    it("the «ביקשו עמוד» chip shows its count and sends ?source=self_request", async () => {
+      listRef.current = { data: [{ ...sampleLead, source: "self_request", matching_draft: null }] };
+      metricsRef.current = {
+        data: { total: 1, new: 1, contacted: 0, replied: 0, registered: 0, declined: 0, community: 0, self_request: 1 },
+      };
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
+      await screen.findByTestId("self-request-badge-lead-1");
+      expect(screen.getByTestId("no-draft-lead-1")).toHaveTextContent("אין עדיין טיוטה");
+      const chip = screen.getByTestId("outreach-chip-self_request");
+      expect(chip).toHaveTextContent("ביקשו עמוד1");
+      fireEvent.click(chip);
+      await waitFor(() =>
+        expect(
+          api.get.mock.calls.filter((c) => c[0] === "/admin/outreach").map((c) => c[1])
+        ).toContainEqual({ params: { source: "self_request" } })
+      );
     });
 
     it("thank button posts, then the row shows the thanked date", async () => {
       listRef.current = { data: [communityLead] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
 
       const btn = screen.getByTestId("thank-suggester-lead-2");
@@ -434,14 +463,14 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
 
     it("thank button is DISABLED when the suggester asked for no update", async () => {
       listRef.current = { data: [{ ...communityLead, suggester_wants_update: false }] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
     });
 
     it("thank button is DISABLED until the business is registered", async () => {
       listRef.current = { data: [{ ...communityLead, status: "contacted" }] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
     });
@@ -462,7 +491,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
     for (const [label, override, tip] of REASONS) {
       it(`disabled with its own reason — ${label}`, async () => {
         listRef.current = { data: [{ ...communityLead, ...override }] };
-        render(<AdminOutreachPage />);
+        render(<AdminOutreachPage />, { wrapper: FreshSwr });
         await screen.findByText("מעדניית הזיתים");
         expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
         expect(screen.getByTestId("thank-reason-lead-2")).toHaveTextContent(tip);
@@ -473,7 +502,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       listRef.current = {
         data: [{ ...communityLead, suggester_thanked_at: "2026-11-03T10:00:00" }],
       };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       expect(screen.getByTestId("thank-suggester-lead-2")).toBeDisabled();
       // The date is interpolated, not a bare "{date}" left on screen.
@@ -489,7 +518,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       listRef.current = {
         data: [{ ...communityLead, suggested_by_email: null, suggester_wants_update: false }],
       };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       const reason = screen.getByTestId("thank-reason-lead-2");
       expect(reason).toHaveTextContent("לא השאירו מייל");
@@ -500,7 +529,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       // A bare title= attribute reaches neither keyboard nor screen-reader
       // users, which is why the button points at an sr-only span.
       listRef.current = { data: [{ ...communityLead, suggester_wants_update: false }] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       const btn = screen.getByTestId("thank-suggester-lead-2");
       const describedBy = btn.getAttribute("aria-describedby");
@@ -512,7 +541,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       // Keeps the disabled-button change from putting a dead control on every
       // manual lead in the queue.
       listRef.current = { data: [sampleLead] };
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מאפיית אביב");
       expect(screen.queryByTestId("thank-suggester-lead-1")).toBeNull();
     });
@@ -522,7 +551,7 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       api.post.mockRejectedValueOnce({
         response: { status: 409, data: { detail: "תודה כבר נשלחה" } },
       });
-      render(<AdminOutreachPage />);
+      render(<AdminOutreachPage />, { wrapper: FreshSwr });
       await screen.findByText("מעדניית הזיתים");
       fireEvent.click(screen.getByTestId("thank-suggester-lead-2"));
       await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("תודה כבר נשלחה"));

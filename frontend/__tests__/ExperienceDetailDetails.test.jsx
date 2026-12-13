@@ -182,3 +182,17 @@ describe("MEH-2476 — experience details", () => {
     expect(screen.queryByTestId("experience-capacity")).not.toBeInTheDocument();
   });
 });
+
+describe("MEH-4423 — «מחיר בפנייה» on the workshop page", () => {
+  it("on request: the price line says «מחיר בפנייה», never the free label", async () => {
+    await renderWith({ price_per_person: null, price_on_request: true });
+    expect(screen.getByText(he.product_price.varies)).toBeInTheDocument();
+    expect(screen.queryByText(t.free)).not.toBeInTheDocument();
+  });
+
+  it("control: no price and no flag still reads free", async () => {
+    await renderWith({ price_per_person: null });
+    expect(screen.getByText(t.free)).toBeInTheDocument();
+    expect(screen.queryByText(he.product_price.varies)).not.toBeInTheDocument();
+  });
+});

@@ -298,7 +298,7 @@ describe("the home module — only when the town has bags", () => {
 
   it("1 bag: heading names the town, link says «לכל הסלים», no town field, no count line", async () => {
     render(<RescueHomeModule city="חיפה" />);
-    expect((await screen.findByTestId("rescue-home-module")).textContent).toContain("מה נשאר היום בחיפה");
+    expect((await screen.findByTestId("rescue-home-module")).textContent).toContain("התפנה היום בחיפה");
     expect(screen.getByTestId("rescue-home-all").textContent).toBe(lookup("rescue.home.all"));
     expect(screen.getAllByTestId("rescue-bag-row")).toHaveLength(1);
     expect(screen.queryByTestId("city-input")).toBeNull();

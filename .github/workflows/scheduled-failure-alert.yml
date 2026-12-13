@@ -1,0 +1,60 @@
+name: Scheduled failure alert
+
+# A failed scheduled or production run opens a GitHub issue assigned to Sapir
+# (push to her phone through GitHub Mobile, plus email); the next green run of
+# the same workflow closes it. Logic and self-test:
+# scripts/ci/scheduled-failure-alert.sh. Patch doc:
+# docs/ci/scheduled-failure-alert.patch.md.
+#
+# This file must be on the default branch (staging) to be triggered, and it
+# always runs from there, never from a PR head. The watched runs themselves
+# can be on any branch, which is why the job checks event and head_branch.
+"on":
+  workflow_run:
+    workflows:
+      - "Backup restore drill"
+      - "Dependency Audit"
+      - "Deploy"
+      - "Post-deploy checks"
+      - "iOS Safari check (simulator)"
+      - "Placeholder search rot"
+      - "E2E Tests"
+      - "Golden path"
+    types: [completed]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: scheduled-failure-alert-${{ github.event.workflow_run.workflow_id }}
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    # Runs nobody is watching: a schedule, or a push to main (a production
+    # deploy). A PR's own red is already on the PR. A manual run is passed
+    # on too, but the script only lets it close an issue (a green re-run
+    # after a fix), never open one.
+    if: >-
+      github.event.workflow_run.event == 'schedule' ||
+      github.event.workflow_run.event == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - name: Self-test (control)
+        run: bash scripts/ci/scheduled-failure-alert.sh --self-test
+      - name: Open, update or close the alert issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WF_NAME: ${{ github.event.workflow_run.name }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: bash scripts/ci/scheduled-failure-alert.sh

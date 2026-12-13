@@ -41,6 +41,11 @@ export interface RescueOffer {
   price_agorot?: number;
   pickup_start?: string;
   pickup_end?: string;
+  /** MEH-4421: set only on a single item (null on a bag). */
+  item_name?: string | null;
+  item_description?: string | null;
+  item_image_url?: string | null;
+  reason?: "cancelled_order" | "leftover" | "made_extra" | null;
   [key: string]: unknown;
 }
 

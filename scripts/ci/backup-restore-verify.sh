@@ -26,8 +26,8 @@
 #           connection and compares, and the two share no code.
 # Related:  docs/BACKUPS.md:61-109 (the drill this implements, incl. the three
 #           verification queries at :84-98) ·
-#           $WORKFLOW_FILE:360 (EXPECTED_TABLES, the live source of truth for
-#           the table count) ·
+#           scripts/ci/schema_tables.py (Base.metadata, the source of truth
+#           for the table count; EXPECTED_TABLES in pr-checks.yml is retired) ·
 #           backend/app/models/*.py (`__tablename__` + module-level
 #           `Table(` — the table list is DERIVED from here at run time, never
 #           typed; 38 → 40 → 42 in five weeks is why, MEH-1517 Phase 0 §2).
@@ -52,8 +52,8 @@
 #   --expect-table-count N|auto
 #                              BACKUPS.md אימות א': the target's base-table
 #                              count (excluding alembic_version) must equal N.
-#                              `auto` reads EXPECTED_TABLES out of the CI gate
-#                              workflow ($WORKFLOW_FILE) at run time.
+#                              `auto` counts the models' tables at run time
+#                              (scripts/ci/schema_tables.py --count).
 #   --expect-nonempty t1,t2    BACKUPS.md אימות ב': each named table in the
 #                              target must have COUNT(*) > 0
 #   --dump PATH                where to write the dump (default: mktemp);
@@ -76,7 +76,7 @@
 #   would then PASS a restore that silently lost the newest table — the exact
 #   false green a drill exists to catch. Reading the model modules at run time means a
 #   new table is covered the day it lands. The self-test anchors this: it
-#   asserts the derived count equals the live EXPECTED_TABLES, so the two
+#   asserts the derived count equals Base.metadata's count, so the two
 #   sources of truth cannot drift apart unnoticed either (MEH-1909: a probe
 #   must be validated against the repo's REAL shape, not only fixtures).
 #
@@ -171,11 +171,21 @@ derive_tables() {
   } | tr -d '" \t' | grep . | LC_ALL=C sort -u || true   # strip quotes + indent, keep the newlines
 }
 
-# EXPECTED_TABLES as the CI gate workflow states it today. Read, never typed.
+# How many tables the models define, as Base.metadata counts them
+# (scripts/ci/schema_tables.py, the same source the CI gate compares against
+# since the hand-kept EXPECTED_TABLES in pr-checks.yml was retired). A job with
+# no backend venv (staging-drill) falls back to the grep derivation above;
+# there the self-test anchor «derived == Base.metadata» compares the grep with
+# itself and cannot fail, so it only has teeth where backend/.venv exists (the
+# `mechanics` job, which runs the self-test, has one).
 live_expected_tables() {
-  local v
-  v="$(sed -n 's/^[[:space:]]*EXPECTED_TABLES=\([0-9]\+\)[[:space:]]*$/\1/p' "$WORKFLOW_FILE" | head -1)"
-  [ -n "$v" ] || die "could not read EXPECTED_TABLES from $WORKFLOW_FILE"
+  local v py="${SCHEMA_PYTHON:-backend/.venv/bin/python}"
+  if [ -x "$py" ]; then
+    v="$("$py" scripts/ci/schema_tables.py --count 2>/dev/null | tail -1)"
+    [[ "$v" =~ ^[0-9]+$ ]] || die "could not count the models' tables with $py scripts/ci/schema_tables.py"
+  else
+    v="$(derive_tables "$MODELS_FILE" | grep -c .)"
+  fi
   printf '%s' "$v"
 }
 
@@ -406,10 +416,10 @@ run_drill() {
     local want="$EXPECT_TABLE_COUNT"
     [ "$want" = "auto" ] && want="$(live_expected_tables)"
     if [ "$tgt_n" != "$want" ]; then
-      echo "  FAIL  restored table count=$tgt_n, expected $want (BACKUPS.md אימות א' — EXPECTED_TABLES in $WORKFLOW_FILE)"
+      echo "  FAIL  restored table count=$tgt_n, expected $want (BACKUPS.md אימות א' — tables the models define)"
       fail=1
     else
-      note "ok    restored table count = $want (EXPECTED_TABLES)"
+      note "ok    restored table count = $want (tables the models define)"
     fi
   fi
 
@@ -489,18 +499,18 @@ self_test() {
 
   # (a) REAL-REPO ANCHOR — the derivation must recognise this repo's model modules,
   #     not just a fixture (MEH-1909). It must also agree with the live
-  #     EXPECTED_TABLES; if those two ever disagree, one of them is stale and
+  #     table count of Base.metadata; if those two ever disagree, one of them is stale and
   #     a drill built on the stale one would pass a lossy restore.
   local derived n_derived live
   derived="$(derive_tables "$MODELS_FILE")"
   n_derived="$(printf '%s\n' "$derived" | grep -c .)"
   live="$(live_expected_tables)"
-  out="derived=$n_derived live EXPECTED_TABLES=$live"
+  out="derived=$n_derived Base.metadata=$live"
   if [ "$n_derived" -ge 30 ] && printf '%s\n' "$derived" | grep -qx producers && printf '%s\n' "$derived" | grep -qx users \
      && printf '%s\n' "$derived" | grep -qx producer_recipe_products; then rc=0; else rc=1; fi
   check "real models dir: >=30 tables derived, incl. producers/users and the Table() form ($out)" 0 "$rc"
   [ "$n_derived" = "$live" ] && rc=0 || rc=1
-  check "real anchor: derived table count ($n_derived) == live EXPECTED_TABLES ($live)" 0 "$rc"
+  check "real anchor: derived table count ($n_derived) == Base.metadata count ($live)" 0 "$rc"
 
   # Build a synthetic SOURCE carrying every derived table, seeded so that row
   # counts are distinguishable (table i gets 1..5 rows), plus alembic_version.

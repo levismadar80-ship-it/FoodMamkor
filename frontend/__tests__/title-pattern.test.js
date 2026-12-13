@@ -174,13 +174,16 @@ const ROUTES = [
   ["/join/rescue", () => import("@/app/[locale]/join/rescue/page"), p()],
   ["/join/group-buys", () => import("@/app/[locale]/join/group-buys/page"), p()],
   ["/join/tools", () => import("@/app/[locale]/join/tools/page"), p()],
+  ["/join/check", () => import("@/app/[locale]/join/check/page"), p()],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],
   ["/messages", () => import("@/app/[locale]/messages/page"), p()],
   ["/rescue", () => import("@/app/[locale]/rescue/page"), p()],
   ["/newsletter/unsubscribe", () => import("@/app/[locale]/newsletter/unsubscribe/page"), p()],
   ["/delivery-waitlist/unsubscribe", () => import("@/app/[locale]/delivery-waitlist/unsubscribe/page"), p()],
+  ["/unsubscribe/order-copies", () => import("@/app/[locale]/unsubscribe/order-copies/page"), p()],
   ["/unsubscribe/weekly", () => import("@/app/[locale]/unsubscribe/weekly/page"), p()],
+  ["/order-destinations/verify", () => import("@/app/[locale]/order-destinations/verify/page"), p()],
   ["/delivery-waitlist/host-confirm", () => import("@/app/[locale]/delivery-waitlist/host-confirm/page"), p()],
   ["/registration/[token]", () => import("@/app/[locale]/registration/[token]/page"), p({ token: "t" })],
   ["/about/for-businesses/guides", () => import("@/app/[locale]/about/for-businesses/guides/page"), p()],
@@ -192,6 +195,10 @@ const ROUTES = [
   ["/about/for-businesses/guides/getting-found", () => import("@/app/[locale]/about/for-businesses/guides/getting-found/page"), p()],
   ["/about/for-businesses/guides/seasonal-calendar", () => import("@/app/[locale]/about/for-businesses/guides/seasonal-calendar/page"), p()],
   ["/about/for-businesses/guides/delivery-days", () => import("@/app/[locale]/about/for-businesses/guides/delivery-days/page"), p()],
+  ["/about/for-businesses/guides/whatsapp-replies", () => import("@/app/[locale]/about/for-businesses/guides/whatsapp-replies/page"), p()],
+  ["/about/for-businesses/guides/events-workshops", () => import("@/app/[locale]/about/for-businesses/guides/events-workshops/page"), p()],
+  ["/about/for-businesses/guides/getting-paid", () => import("@/app/[locale]/about/for-businesses/guides/getting-paid/page"), p()],
+  ["/about/for-businesses/guides/self-check", () => import("@/app/[locale]/about/for-businesses/guides/self-check/page"), p()],
 ];
 
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs

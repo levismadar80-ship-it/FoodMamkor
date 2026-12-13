@@ -4,6 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
+import { trackEvent } from "@/lib/analytics";
 
 /**
  * Module:   BusinessCtaLink
@@ -26,7 +27,20 @@ import { useAuth } from "@/lib/auth-context";
  * hydration swaps it for the dashboard link. Accepted trade-off: the pages
  * stay server components and the backend guard is the real stop.
  */
-export default function BusinessCtaLink({ href, className, children, ...rest }) {
+// MEH-4406 item 4: `trackPlacement` (a short fixed slug such as "join-hero")
+// sends `join_cta_clicked` on the guest variant only, so the /join funnel can
+// tell which button started the wizard. A string, not a callback, because the
+// /join call sites are server components.
+/**
+ * @param {object} props
+ * @param {string} props.href
+ * @param {string} [props.className]
+ * @param {import("react").ReactNode} props.children
+ * @param {string} [props.trackPlacement]
+ * @param {(e: import("react").MouseEvent) => void} [props.onClick]
+ * @param {any} [props.rest]
+ */
+export default function BusinessCtaLink({ href, className, children, trackPlacement, onClick, ...rest }) {
   const { user, loading } = useAuth();
   const t = useTranslations("account.menu");
 
@@ -47,7 +61,15 @@ export default function BusinessCtaLink({ href, className, children, ...rest }) 
   // carries call-site attributes (e.g. data-testid="join-cta" on the guest
   // variant only) so producer/admin variants don't inherit them.
   return (
-    <Link href={href} className={className} {...rest}>
+    <Link
+      href={href}
+      className={className}
+      onClick={(e) => {
+        if (trackPlacement) trackEvent("join_cta_clicked", { placement: trackPlacement });
+        onClick?.(e);
+      }}
+      {...rest}
+    >
       {children}
     </Link>
   );

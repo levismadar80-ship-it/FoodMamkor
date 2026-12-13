@@ -11,7 +11,8 @@ Does NOT: touch funded groups (they reached the goal; the business closes them
 Related:  startup._run_group_buy_expiry_job (the daily trigger, 06:00 UTC) ·
           group_buys._public_group_buys (MEH-2540 already hides these) ·
           group_buy_delist.cancel_live_group_buys (same lock + recipients shape).
-History:  MEH-3287 (creation) · MEH-3897 (refund note to the business).
+History:  MEH-3287 (creation) · MEH-3897 (refund note to the business) ·
+          MEH-4416 (freeze_tier_prices: a funded tiered group's final price).
 """
 
 from __future__ import annotations
@@ -19,10 +20,19 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
-from app.services.group_buy_notifications import notify_participant_expired
+from app.services.group_buy_notifications import (
+    notify_participant_expired,
+    notify_participant_final_price,
+)
+from app.services.group_buy_pricing import (
+    committed_units,
+    freeze_final_price,
+    participant_unit_price,
+)
 from app.services.prepay_refunds import Mail, group_buy_cancel_mails, send_mails
 from app.utils.clock import utc_now
 
@@ -51,7 +61,7 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         # MEH-3897: a group that was funded and fell back may hold payments.
         refunds += group_buy_cancel_mails(db, gb, "expired")
         producer = db.get(Producer, gb.producer_id)
-        name = producer.name if producer else ""
+        name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
         for (email,) in (
             db.query(User.email)
@@ -72,3 +82,69 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
     if due:
         logger.info("[group-buy] expired %d unfunded group buy(s)", len(due))
     return len(due)
+
+
+def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
+    """slk item 2 (MEH-4416): stamp the final price of every funded group with
+    tiers (or a big-buyer price, MEH-4439) whose deadline passed, and mail
+    each participant her own price.
+
+    The stamp is the only marker (`final_price_per_unit IS NULL` selects), so a
+    second run selects nothing; a run that crashes before its commit is redone
+    next time (one that crashes after it loses only the emails). A group
+    marked fulfilled first was frozen then (billing_ledger). Rows are
+    locked with SKIP LOCKED, like expire_unfunded_group_buys. Joins and leaves
+    are closed after the deadline (group_buys.commit / cancel_commit), so the
+    units read here are final. Emails go out after the commit.
+    """
+    from app.routers.group_buys import format_price
+
+    cutoff = now or utc_now()
+    due = (
+        db.query(GroupBuy)
+        .filter(
+            GroupBuy.status == "funded",
+            GroupBuy.deadline < cutoff,
+            GroupBuy.final_price_per_unit.is_(None),
+            # MEH-4439: a big-buyer price is priced at close like tiers.
+            or_(GroupBuy.price_tiers.isnot(None), GroupBuy.bulk_min_units.isnot(None)),
+        )
+        .with_for_update(skip_locked=True)
+        .all()
+    )
+    outbox: list[tuple[str, str, str, str, str, str, bool]] = []
+    stamped = 0
+    for gb in due:
+        units = committed_units(gb.commits)
+        price = freeze_final_price(gb, units)
+        if price is None:  # a JSON null / empty / all-malformed tiers list
+            continue
+        stamped += 1
+        producer = db.get(Producer, gb.producer_id)
+        name = str(producer.name) if producer else ""
+        test_cause = bool(producer and producer.is_test)
+        group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
+        # MEH-4439: each participant is told her own price (a big buyer pays
+        # the bulk price), so the mail never states more than she owes.
+        rows = (
+            db.query(User.email, GroupBuyCommit.quantity)
+            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+            .filter(GroupBuyCommit.group_buy_id == gb.id)
+            .all()
+        )
+        for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):
+            own = format_price(participant_unit_price(gb, units, quantity))
+            outbox.append(
+                (email, str(gb.title), name, str(gb.id), own, group, test_cause)
+            )
+    db.commit()
+    for email, title, name, gb_id, final, group, test_cause in outbox:
+        try:
+            notify_participant_final_price(
+                email, title, name, gb_id, final, group, test_cause=test_cause
+            )
+        except Exception:  # noqa: BLE001 — one failure must not stop the rest
+            logger.exception("[group-buy] final-price email to a participant failed")
+    if stamped:
+        logger.info("[group-buy] froze the final price of %d group buy(s)", stamped)
+    return stamped

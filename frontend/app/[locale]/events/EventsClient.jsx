@@ -22,6 +22,7 @@ import { formatEventDate } from "@/lib/format-date";
 import CitySearch from "@/components/CitySearch";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
+import { useShownAgain } from "@/lib/route-memory"; // MEH-2863
 import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import CalendarView from "@/components/CalendarView";
@@ -42,6 +43,7 @@ import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -144,6 +146,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // pending must not let that earlier request's late result overwrite the
   // newer one. Each load() takes a ticket; only the latest ticket may commit.
   const loadTicket = useRef(0);
+  const shownAgain = useShownAgain(); // MEH-2863
   // MEH-3124: the categories that have at least one result for {tab, city},
   // read from a category-less list. cats === null = unknown → all chips show.
   // MEH-4109: the server's rows are a category-less list for this tab with no
@@ -247,6 +250,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   useEffect(() => {
     if (!urlReady) return; // MEH-2984: one request, with the URL's filters
+    // MEH-2863: the same tab and filters again = this page was kept alive and
+    // shown again (Back). The list on screen is the one she left: refresh it
+    // quietly instead of swapping it for the skeleton.
+    if (shownAgain(`${tab}|${city}|${categories.join(",")}`) && rowsTab === tab) {
+      load({ quiet: true });
+      return;
+    }
     const first = seed.current;
     seed.current = null; // one use only, whatever happens below
     if (first && first.tab === tab && !city && !categories.length) {
@@ -372,7 +382,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   // Group rows into consecutive month buckets (same logic as before —
   // restyled into the month-divider). Stores month + year labels split so
-  // the year can render in Cormorant italic per the FINAL.
+  // the year renders as an upright Frank Ruhl numeral (MEH-4487).
   const groupedByMonth = useMemo(() => {
     const groups = [];
     const index = {};
@@ -485,23 +495,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
-        action={
-          // MEH-3969: owner → the dashboard form; anyone else → a short
-          // dialog to business sign-up (was a straight link that sent a
-          // visitor to /login, then «אין גישה»).
-          <HostAddCta
-            href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
-            kind={isExp ? "experiences" : "events"}
-            variant="text"
-            size="sm"
-            testId="events-add-cta"
-            className="min-w-0 hover:underline"
-            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
-            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
-          >
-            {isExp ? t("submit_experience") : t("add_event")}
-          </HostAddCta>
-        }
       />
 
       {/* Toolbar + category chips — the tab's filter controls. MEH-1865: on an
@@ -521,13 +514,14 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 placeholder={t("filter_city_placeholder")}
                 className="flex-1 md:max-w-xs"
               />
+              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
                 className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
                 onKeyDown={onViewTabsKeyDown}
               >
-                <button
+                <Pressable
                   role="tab"
                   data-tab-value="list"
                   aria-selected={view === "list"}
@@ -542,8 +536,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_list")}</span>
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   role="tab"
                   data-tab-value="calendar"
                   aria-selected={view === "calendar"}
@@ -556,7 +550,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_calendar")}</span>
-                </button>
+                </Pressable>
               </div>
             </div>
           </div>
@@ -566,6 +560,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             <div className="max-w-5xl mx-auto px-4 pt-3">
               <ChipScrollRow
                 variant="category"
+                // MEH-4605: the row holds the date chips too (MEH-3118), so
+                // «סינון לפי קטגוריה» named only half of it.
+                ariaLabel={t("chips_aria")}
                 chips={gatedChips}
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}
@@ -603,7 +600,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <SectionHeading size="content" className="leading-none">
                     {group.monthLabel}
                   </SectionHeading>
-                  <span dir="ltr" className="font-english italic text-base font-medium text-accent numeric">
+                  <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
                     {group.yearLabel}
                   </span>
                   <span className="flex-1 h-px bg-border" />
@@ -618,6 +615,36 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           </div>
         )}
       </section>
+
+      {/* Design pass 09/12 (Sapir chose it): «הוסיפו אירוע / חוויה» is for
+          business owners, so it left the tab row at the top, where every
+          visitor read it before the first date, for the end of the list. The
+          empty experiences shelf already carries its own add button
+          (EmptyState), so the end line is left out there. An admin gets no
+          button (HostAddCta returns null), and empty:hidden drops the strip.
+          Not drawn while the list loads: under a skeleton taller than the
+          result it would sit below the fold and then jump up into view when
+          the rows land, a layout shift the load guard (MEH-3809) measured at
+          0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
+          not moved. */}
+      {!busy && !(datasetEmpty && isExp) && (
+        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
+          {/* MEH-3969: owner → the dashboard form; anyone else → a short
+              dialog to business sign-up. */}
+          <HostAddCta
+            href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
+            kind={isExp ? "experiences" : "events"}
+            variant="text"
+            size="sm"
+            testId="events-add-cta"
+            className="min-w-0 hover:underline"
+            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
+            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
+          >
+            {isExp ? t("submit_experience") : t("add_event")}
+          </HostAddCta>
+        </div>
+      )}
     </div>
   );
 }

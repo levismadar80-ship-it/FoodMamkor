@@ -35,6 +35,11 @@ from app.pricing import (
     rescue_bag_fee_agorot,
 )
 from app.sentry import capture_background_exception
+from app.services.group_buy_pricing import (
+    committed_units,
+    freeze_final_price,
+    participant_unit_price,
+)
 from app.models.models import Registration
 from app.utils.clock import israel_today
 
@@ -148,8 +153,18 @@ def record_experience_registration(
 
 def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> None:
     """One row per participant's order, when the business marks the group fulfilled."""
-    unit = shekels_to_agorot(group_buy.price_per_unit_group)
+    # slk item 2: the frozen price, else tiers; no tiers = price_per_unit_group.
+    units = committed_units(commits)
+    # MEH-4416 review: a business may mark a tiered group fulfilled before the
+    # daily job froze its price. Freeze it here, so the ledger, the refunds and
+    # the page all read the same price from now on (a no-op when frozen or
+    # without tiers).
+    freeze_final_price(group_buy, units)
     for commit in commits:
+        # MEH-4439: each order at its own price (big-buyer price when reached).
+        unit = shekels_to_agorot(
+            participant_unit_price(group_buy, units, int(commit.quantity or 1))
+        )
         base = unit * max(commit.quantity or 1, 1)
         _record(
             db,

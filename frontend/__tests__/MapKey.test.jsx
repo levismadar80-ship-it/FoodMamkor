@@ -83,7 +83,7 @@ describe("map key (MEH-2424)", () => {
     fireEvent.click(toggle());
     const row = screen.getAllByTestId("map-key-row").find((r) => r.textContent === K.pickup);
     const ring = row.closest("li").querySelector("[style]");
-    const bakery = styleForProducer({ categories: [{ name: "לחמים ואפייה" }] });
+    const bakery = styleForProducer({ categories: [{ name: "לחמים ואפייה", slug: "bread" }] });
     expect(ring).not.toBeNull();
     expect(ring.style.borderColor).toBe(hexToRgb(bakery.color));
   });

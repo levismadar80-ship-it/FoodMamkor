@@ -16,7 +16,8 @@ from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.routers import product_orders as orders_module
 from app.services import mcp_orders
-from tests.conftest import make_producer
+from app.services.mcp_directory import site_url
+from tests.conftest import add_main_address, make_producer
 
 MON = 1  # 0 = Sunday, as in producers.order_window
 # Sunday 15/11/2026 10:00 Israel (UTC+2): Monday's 10:00–12:00 window is ahead.
@@ -70,6 +71,7 @@ def _shop(db, *, enabled=True, business_id_number="512345678", min_order=None):
             ),
         ]
     )
+    add_main_address(db, producer, commit=False)  # MEH-4561: where pickup happens
     db.commit()
     db.refresh(challah)
     return producer, challah
@@ -209,3 +211,68 @@ def test_quote_refusal_from_the_schema_is_bare_hebrew(client, db, flag_on):
     assert result["isError"] is True
     reason = json.loads(result["content"][0]["text"])["error"]
     assert reason == "למשלוח צריך לבחור עיר", reason
+
+
+@pytest.fixture
+def site_orders_on(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+
+
+def _found(client, producer):
+    results = _ok(client, "search_businesses", {"limit": 20})["results"]
+    return next(r for r in results if r["slug"] == producer.slug)
+
+
+def test_search_and_business_say_which_business_takes_orders(
+    client, db, site_orders_on
+):
+    """08/12: an assistant read sells_on_site (a walk-in store) as «takes
+    orders» and told the user no business takes orders. The search result and
+    the business card now carry the order sheet's own answer."""
+    taker, _ = _shop(db)
+    closed, _ = _shop(db, enabled=False)
+    assert _found(client, taker)["takes_orders"] is True
+    assert _found(client, closed)["takes_orders"] is False
+    one = _ok(client, "get_business", {"slug": taker.slug})
+    assert one["takes_orders"] is True
+    assert _ok(client, "get_business", {"slug": closed.slug})["takes_orders"] is False
+
+
+def test_takes_orders_is_false_while_the_site_flag_is_off(client, db, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
+    taker, _ = _shop(db)
+    assert _found(client, taker)["takes_orders"] is False
+    assert _ok(client, "get_business", {"slug": taker.slug})["takes_orders"] is False
+
+
+def test_quote_hands_out_the_cart_link_of_the_business_page(client, db, flag_on):
+    """The quote carries the link that opens the business page with this cart
+    filled (frontend/lib/order-link.js reads `?cart=<product>[~<variant>]:<qty>`),
+    so the buyer can send it on the site with the time she picks."""
+    producer, challah = _shop(db)
+    quote = _ok(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": str(challah.id).upper(), "qty": 3}],
+            "fulfilment": "pickup",
+        },
+    )
+    assert quote["cart_url"] == site_url(f"{producer.slug}?cart={challah.id}:3")
+
+
+def test_cart_link_names_a_variant_after_a_tilde():
+    product, variant = uuid.uuid4(), uuid.uuid4()
+    url = mcp_orders.cart_link(
+        "https://mehamakor.co.il/x",
+        [
+            {"product_id": product, "variant_id": variant, "qty": 2},
+            {"product_id": product, "qty": 1},
+        ],
+    )
+    assert url == f"https://mehamakor.co.il/x?cart={product}~{variant}:2,{product}:1"

@@ -33,8 +33,10 @@ from app.models.product_orders import (
 )
 from app.services import image_ownership
 from app.services import product_order_actions as actions
+from app.services import product_order_create as order_create
 from app.services import product_order_custom as custom
 from app.services import product_order_outbox as outbox
+from app.services import whatsapp_templates as wt
 from app.services.product_order_privacy import release_buyer_orders
 from app.utils.clock import ISRAEL_TZ, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
@@ -306,7 +308,7 @@ def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
 # --- the messages ---------------------------------------------------------------
 
 
-def test_the_business_hears_of_a_request_by_email_only_in_request_words(
+def test_the_business_hears_of_a_request_by_email_and_whatsapp_in_request_words(
     client, db, flag_on, sent
 ):
     shop = _shop(db)
@@ -316,8 +318,10 @@ def test_the_business_hears_of_a_request_by_email_only_in_request_words(
         for row in db.query(ProductOrderNotification).filter_by(order_id=created["id"])
     }
     assert ("new_order", "email") in owed
-    assert ("new_order", "whatsapp") not in owed
-    assert ("business_reminder", "whatsapp") not in owed
+    # 8/12/2026: product_order_custom_v1 approved, so WhatsApp is owed too.
+    assert ("new_order", "whatsapp") in owed
+    # 8/12/2026: the reminder goes by WhatsApp too, on the approved template.
+    assert ("business_reminder", "whatsapp") in owed
 
     order = _row(db, created["id"])
     _template, subject, body = outbox._business_text("new_order", order, datetime.now(UTC))
@@ -457,11 +461,19 @@ def test_a_delivery_request_needs_a_city_the_business_delivers_to(
     assert order.delivery_fee_agorot == 0  # part of the price she proposes
 
 
-def test_an_observant_business_takes_no_request_for_shabbat(client, db, flag_on, sent):
+def test_an_observant_business_takes_no_request_for_shabbat(
+    client, db, flag_on, sent, monkeypatch
+):
+    # Both clocks frozen on a Tuesday. Left on the real clock, the order path's
+    # own rest check (MEH-3296) answered first whenever the suite ran on Friday
+    # afternoon or Shabbat, and this test went red for that reason only.
+    now = datetime(2027, 3, 2, 8, 0)
+    monkeypatch.setattr(custom, "utc_now", lambda: now)
+    monkeypatch.setattr(custom, "israel_today", lambda: date(2027, 3, 2))
+    monkeypatch.setattr(order_create, "utc_now", lambda: now)
     shop = _shop(db, shabbat_observant=True)
-    day = israel_today() + timedelta(days=4)
-    while day.weekday() != 5:  # Saturday
-        day += timedelta(days=1)
+    day = date(2027, 3, 6)  # the Saturday after
+    assert day.weekday() == 5
     refused = _send(client, shop, sent, day=day.isoformat())
     assert refused.status_code == 409, refused.text
     assert refused.json()["detail"] == custom.CLOSED_DAY_DETAIL
@@ -483,3 +495,29 @@ def test_the_request_is_stored_over_the_israel_day_span(day):
     local = start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
     assert (local.date(), local.hour, local.minute) == (day, 8, 0)
     assert end - start == timedelta(hours=12)
+
+
+# --- WhatsApp for a request (8/12/2026, Refs MEH-4423) -------------------------
+
+
+def test_a_request_reminder_uses_the_approved_waiting_template(client, db, flag_on, sent):
+    shop = _shop(db)
+    created = _send(client, shop, sent).json()
+    order = _row(db, created["id"])
+    template, subject, _body = outbox._business_text(
+        "business_reminder", order, datetime.now(UTC)
+    )
+    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert isinstance(template, wt.ProductOrderWaitingV1)
+    assert template.hours == str(outbox.REMIND_BUSINESS_AFTER_HOURS)
+
+
+def test_a_request_first_message_has_its_own_template(client, db, flag_on, sent):
+    shop = _shop(db)
+    created = _send(client, shop, sent).json()
+    order = _row(db, created["id"])
+    template, _subject, _body = outbox._business_text("new_order", order, datetime.now(UTC))
+    assert isinstance(template, wt.ProductOrderCustomV1)
+    assert template.guests == "30"
+    assert template.fulfilment in ("איסוף", "משלוח")
+    assert template.link

@@ -153,7 +153,12 @@ describe("edit page", () => {
     wrap(<EditProducerPage />);
     expect(screen.queryByTestId("admin-product-images-panel")).toBeNull();
     const label = he.admin.producers.product_import.approve_all_cta.split("(")[0].trim();
-    const approve = await screen.findByRole("button", { name: new RegExp(`^${label}`) });
+    // MEH-4431: scope the role query to the import section. On the whole edit
+    // page one ByRole pass costs ~170 ms (447 elements, accessible names for
+    // all of them), so a loaded runner fit one or two polls into findBy's 1 s
+    // and timed out (#6003). Inside the section it costs ~5 ms.
+    const importPanel = await screen.findByTestId("admin-product-import");
+    const approve = await within(importPanel).findByRole("button", { name: new RegExp(`^${label}`) });
     fireEvent.click(approve);
     expect(await screen.findByTestId("admin-product-images-panel")).toBeTruthy();
     expect(screen.getAllByTestId("admin-product-images-row")).toHaveLength(1);

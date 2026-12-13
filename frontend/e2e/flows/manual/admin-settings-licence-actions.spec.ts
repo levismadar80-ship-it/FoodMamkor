@@ -206,6 +206,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // MEH-3876: …and its experiences panel reads the business's experiences. Unstubbed,
   // that read 401s with the fake token and signs the app out (the order-settings note below).
   await page.route((u) => /\/api\/admin\/producers\/[^/]+\/experiences\/?$/.test(u.pathname), (r) => json(r, []));
+  // MEH-4569: the edit page now mounts the live-updates panel. Stub it too;
+  // otherwise an unstubbed read 401s fake-auth and detaches the whole form
+  // before the licence fields can render.
+  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/posts\/?$/.test(u.pathname), (r) => json(r, []));
   // MEH-3524: the edit page mounts the alcohol panel, which reads order-settings.
   // Unstubbed, that read reaches the backend with the fake token, 401s, the refresh
   // fails and the app signs out mid-test: «שמרו שינויים» detaches before the click
@@ -244,6 +248,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // load. Unstubbed, it reached the real backend with the fake token, drew a
   // 401, and api.js ended the session mid-test — the form detached.
   await page.route((u) => /\/api\/admin\/producers\/[^/]+\/product-groups\/?$/.test(u.pathname), (r) => json(r, []));
+  // MEH-4415: the platform line above the import reads this on load. Same
+  // failure as MEH-3472 when unstubbed (401 → session ended, form detached).
+  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/catalog-platform\/?$/.test(u.pathname), (r) =>
+    json(r, { platform: "none", import_path: "manual" }));
   // /admin/reports + its two actions; /admin/users + block.
   await page.route((u) => /\/api\/admin\/reports\/?$/.test(u.pathname), (r) => json(r, reports));
   await page.route("**/admin/reports/*/dismiss", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { detail: "Report closed", status: "dismissed" }); });

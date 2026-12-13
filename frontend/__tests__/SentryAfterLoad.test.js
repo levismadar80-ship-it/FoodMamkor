@@ -136,6 +136,9 @@ describe("browser Sentry after load (MEH-4277)", () => {
     expect(o.tracesSampleRate).toBe(clientTracesSampleRate(window.location.hostname));
     expect(o.replaysOnErrorSampleRate).toBe(0.25); // MEH-3382
     expect(o.replaysSessionSampleRate).toBe(0);
+    // MEH-2324: under the v11 default ("stream") beforeSendTransaction never
+    // runs, so the claim-token scrub and the test-traffic guard below would be dead.
+    expect(o.traceLifecycle).toBe("static");
     // Our own E2E runs (navigator.webdriver) are dropped, errors and transactions.
     expect(o.beforeSend({ message: "x" }), "control: a real visitor's event is sent").not.toBeNull();
     Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
@@ -163,6 +166,21 @@ describe("browser Sentry after load (MEH-4277)", () => {
     // After the hand-off a call goes straight through.
     capture.captureMessage("later");
     expect(captureMessage).toHaveBeenLastCalledWith("later");
+  });
+
+  // MEH-4088: useLaunchCohortTag sets a tag on every page mount; that alone
+  // loaded the SDK during hydration, before the load event (measured on
+  // production 08/12). A tag waits for the SDK; it does not start it.
+  it("a tag set before load does not start Sentry, and is applied once it starts", async () => {
+    setReadyState("loading");
+    await import("../instrumentation-client.js");
+    const capture = await import("../lib/sentry-capture.js");
+    capture.setTag("launch_cohort", null);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(init).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("load"));
+    await vi.waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(setTag).toHaveBeenCalledWith("launch_cohort", null));
   });
 
   it("with no DSN a report through sentry-capture loads nothing and throws nothing", async () => {

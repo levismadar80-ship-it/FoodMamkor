@@ -31,3 +31,14 @@ describe("traces sample rate (MEH-2887)", () => {
 
 // MEH-3382 (replays on 25% of errors) is checked by running the browser init,
 // in SentryAfterLoad.test.js (MEH-4277).
+
+// MEH-2324: @sentry/nextjs 11 streams spans by default and then skips
+// beforeSendTransaction, so the claim-token scrub never ran on transactions.
+// Source text, because these configs only run inside Next's server runtime.
+it("both server Sentry inits keep the transaction path the scrub runs on", () => {
+  for (const f of ["sentry.server.config.js", "sentry.edge.config.js"]) {
+    const src = readFileSync(path.resolve(__dirname, "..", f), "utf8");
+    expect(src, f).toMatch(/beforeSendTransaction:/);
+    expect(src, f).toMatch(/traceLifecycle:\s*"static"/);
+  }
+});

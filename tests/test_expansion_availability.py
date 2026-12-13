@@ -128,15 +128,24 @@ def test_set_availability_state_rejects_invalid_state(client, db):
     assert resp.status_code == 400
 
 
-def test_on_vacation_without_return_date_rejected(client, db):
-    """on_vacation with no vacation_until → 422 (AV-6)."""
-    user, _ = _producer_user(db)
+def test_on_vacation_without_return_date_is_temporarily_closed(client, db):
+    """MEH-4571 (was AV-6's 422): on_vacation with no vacation_until is
+    «סגור זמנית». It saves, and the default listing hides it like any pause."""
+    user, producer = _producer_user(db)
+
+    def listed_ids():
+        body = client.get("/producers").json()
+        return [p["id"] for p in (body["items"] if isinstance(body, dict) else body)]
+
+    assert str(producer.id) in listed_ids()  # control: listed before the pause
     resp = client.post(
         "/producers/me/availability-state",
         json={"state": "on_vacation"},
         headers=auth_header(user),
     )
-    assert resp.status_code == 422
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["vacation_until"] is None
+    assert str(producer.id) not in listed_ids()
 
 
 def test_leaving_vacation_clears_return_date(client, db):

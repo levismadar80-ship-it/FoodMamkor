@@ -74,6 +74,10 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/about/for-businesses/guides/getting-found": _ABOUT,
     "/about/for-businesses/guides/seasonal-calendar": _ABOUT,
     "/about/for-businesses/guides/delivery-days": _ABOUT,
+    "/about/for-businesses/guides/whatsapp-replies": _ABOUT,
+    "/about/for-businesses/guides/events-workshops": _ABOUT,
+    "/about/for-businesses/guides/getting-paid": _ABOUT,
+    "/about/for-businesses/guides/self-check": _ABOUT,
     "/about/process": _ABOUT,
     "/about/why-local": _ABOUT,
     "/account-deleted": _FLOW,
@@ -85,10 +89,12 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/delivery-waitlist/unsubscribe": _FLOW,
     "/forgot-password": "reached from /login",
     "/freshness/confirm": _FLOW,
+    "/holiday-hours/confirm": _FLOW,  # MEH-4568
     "/join/orders": "a guide page for businesses, linked from /join; the assistant points to /join",
     "/join/tools": "the full tool list for businesses, linked from /join (MEH-4024); the assistant points to /join",
     "/join/rescue": "a guide page for businesses on surprise bags, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/join/group-buys": "a guide page for businesses on group buys, linked from the dashboard (MEH-4316); the assistant points to /join",
+    "/join/check": "the free presence check for business owners, linked from /join (MEH-4407); the assistant points to /join",
     "/messages": "the signed-in visitor's own inbox, reached from the header",
     "/my-group-buys": "the signed-in visitor's own group buys, reached from the header menu",
     "/my-orders": "the signed-in buyer's own orders, reached from the header menu",
@@ -101,7 +107,10 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/settings": "the signed-in visitor's own settings, reached from the header",
     "/staff-invite": _FLOW,
     "/oauth/authorize": _FLOW,  # owner MCP consent, opened by Claude/ChatGPT
+    "/order-destinations/verify": _FLOW,  # MEH-4432: the e-mailed confirm link
+    "/unsubscribe/order-copies": _FLOW,  # MEH-4424: stop order copies
     "/unsubscribe/weekly": _FLOW,
+    "/unsubscribe/owner": _FLOW,
     "/verify-email": _FLOW,
 }
 

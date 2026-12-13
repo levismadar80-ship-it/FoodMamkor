@@ -51,9 +51,10 @@ export function applyDraftFields(form, draft, keys) {
 }
 
 /**
- * @typedef {{ keys: DraftKeys, categories: Set<string>, place: string[] }} PlaceForm
+ * @typedef {{ keys: DraftKeys, categories: Set<string>, place: string[], price?: string }} PlaceForm
  *   keys: the plain fields · categories: the closed category set ·
- *   place: the fields that move the map pin (an address, a city)
+ *   place: the fields that move the map pin (an address, a city) ·
+ *   price: the price field; a draft that fills it unticks «מחיר בפנייה» (MEH-4423)
  */
 
 /**
@@ -83,6 +84,8 @@ export function applyPlaceDraft(form, draft, spec) {
   /** @type {Record<string, any>} */
   const next = applyDraftFields(form, draft, spec.keys);
   if (placeDraftKeys(draft, spec).includes("category")) next.category = draft.category;
+  // MEH-4423: a drafted price and a ticked «מחיר בפנייה» would say two things.
+  if (spec.price && filledKeys(draft, spec.keys).includes(spec.price)) next.price_on_request = false;
   if (spec.place.some((key) => next[key] !== form[key])) {
     next.lat = null;
     next.lng = null;

@@ -11,9 +11,9 @@ import re
 
 import pytest
 
-from app.models.product_orders import ProductOrder, ProductOrderEvent
+from app.models.product_orders import ProductOrder, ProductOrderEvent, ProductOrderItem
 from app.routers import product_orders as orders_module
-from app.services import mcp_owner_orders
+from app.services import mcp_confirm_token, mcp_owner_orders
 from _test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
 from test_owner_mcp_oauth import _call, _code, _connect, _exchange, _pkce, _register
 
@@ -156,8 +156,8 @@ def test_a_token_expires(client, db, flag_on, monkeypatch):
     order = stored_order(db, shop)
     args = {"order_id": str(order.id)}
     t = _ok(_call(client, token, "confirm_order", args))["confirm_token"]
-    later = mcp_owner_orders.time.time() + mcp_owner_orders.CONFIRM_TTL + 1
-    monkeypatch.setattr(mcp_owner_orders.time, "time", lambda: later)
+    later = mcp_confirm_token.time.time() + mcp_confirm_token.CONFIRM_TTL + 1
+    monkeypatch.setattr(mcp_confirm_token.time, "time", lambda: later)
     _error(
         _call(
             client,
@@ -275,7 +275,7 @@ def test_a_malformed_token_is_refused_not_a_crash(client, db, flag_on, bad):
     shop, token = _shop_and_token(client, db)
     order = stored_order(db, shop)
     if isinstance(bad, str):
-        bad = bad.replace("{now}", str(int(mcp_owner_orders.time.time())))
+        bad = bad.replace("{now}", str(int(mcp_confirm_token.time.time())))
     args = {"order_id": str(order.id), "confirm": True, "confirm_token": bad}
     # The input schema (maxLength, type) refuses some before the handler does;
     # either way it is a refusal the AI app can act on, never a crash.
@@ -354,3 +354,26 @@ def test_read_tools_refuse_unknown_arguments(client, db, flag_on):
             {"order_id": str(uuid.uuid4()), "producer_id": "x"},
         )
     )
+
+
+def test_get_order_shows_the_add_ons_of_each_line(client, db, flag_on):
+    # MEH-4572: the kitchen reads the add-ons from the order the AI summarises.
+    shop, token = _shop_and_token(client, db)
+    order = stored_order(db, shop)
+    db.add(ProductOrderItem(
+        order_id=order.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=4100, qty=1,
+        options=[
+            {"group": "לחם", "name": "מלא", "price_agorot": 300},
+            {"group": "תוספות", "name": "ביצה", "price_agorot": 400, "qty": 2},
+        ],
+    ))
+    db.commit()
+    body = _ok(_call(client, token, "get_order", {"order_id": str(order.id)}))
+    assert body["items"][0]["options"] == [
+        {"group": "לחם", "name": "מלא", "qty": 1},
+        {"group": "תוספות", "name": "ביצה", "qty": 2},
+    ]
+    plain = stored_order(db, shop)
+    db.add(ProductOrderItem(order_id=plain.id, product_id=shop.bread.id, name="כריך", unit_price_agorot=3000, qty=1))
+    db.commit()
+    assert _ok(_call(client, token, "get_order", {"order_id": str(plain.id)}))["items"][0]["options"] == []

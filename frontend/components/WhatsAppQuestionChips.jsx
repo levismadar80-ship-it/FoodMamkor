@@ -12,10 +12,14 @@ import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-trac
 import { useUserCity } from "@/lib/use-user-city";
 import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 /**
- * «שאלות נפוצות» — the business page's FAQ section (under «משלוחים» since
- * 20/11; before that, a block under the primary CTA in the contact card).
+ * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
+ * it sits right after «מוצרים», with the AI assistant's box right under it
+ * (BusinessQuestions); 20/11–07/12 under «משלוחים»; before that, a block
+ * under the primary CTA in the contact card.
  *
  * MEH-1302 reworked this from WhatsApp-only chips into an answer-first
  * disclosure: the two canonical ready-made questions that CAN be answered
@@ -95,9 +99,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
  *     full answer; the disclosure gave a cut copy («+ עוד 44»).
  *   - The whole block is closed by default; the caption is the toggle.
  *   - (20/11) The block left the contact card: it is its own page section
- *     («שאלות נפוצות», #section-faq) mounted by ProducerSections right under
- *     «משלוחים». The delivery question is not asked when that section exists
- *     — it sits directly above. No outer toggle; each question opens alone.
+ *     («שאלות נפוצות», #section-faq), under «משלוחים» until 07/12; since
+ *     MEH-4410 right after «מוצרים», above the assistant's box
+ *     (BusinessQuestions). The delivery question is still not asked when the
+ *     delivery section exists — it is on the page and is the answer. No outer
+ *     toggle; each question opens alone.
  *   - (20/11) The escalation row «שאלה אחרת? צרו איתנו קשר» → gone. It
  *     opened the primary CTA's own channel, so it repeated the button too;
  *     the button and the channel icons below already are "contact us". This
@@ -116,7 +122,7 @@ function Disclosure({ question, children, defaultOpen = false }) {
   return (
     // MEH-2592 C: an open question takes the whole row so its answer has room.
     <li className={open ? "basis-full" : ""}>
-      <button
+      <Pressable
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -130,7 +136,7 @@ function Disclosure({ question, children, defaultOpen = false }) {
           className={`flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
         {question}
-      </button>
+      </Pressable>
       {open && (
         <div
           data-testid="quick-answer-content"
@@ -185,10 +191,9 @@ function WaItem({ href, question, onTrack }) {
   const t = useTranslations("whatsapp.question_chips");
   return (
     <li>
-      <a
+      <ExternalLink
         href={href}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         onClick={onTrack}
         data-testid="question-link"
         className={`${QUESTION_PILL} border-primary/15 bg-green-50 text-primary-dark hover:bg-primary/10`}
@@ -196,7 +201,7 @@ function WaItem({ href, question, onTrack }) {
         <ChatCircle size={16} weight="regular" className="flex-shrink-0" aria-hidden="true" />
         {question}
         {t("wa_suffix")}
-      </a>
+      </ExternalLink>
     </li>
   );
 }
@@ -313,8 +318,9 @@ export default function WhatsAppQuestionChips({ producer }) {
   const items = [];
 
   // Q1 — delivery. When the page has its «משלוח» section the question is not
-  // asked: this section sits right under it and the section IS the answer
-  // (Sapir 19–20/11). Otherwise answer-first, else WhatsApp fallback.
+  // asked: that section IS the answer, on the same page (Sapir 19–20/11; this
+  // section moved up to «מוצרים» on 07/12, MEH-4410, and the rule stayed).
+  // Otherwise answer-first, else WhatsApp fallback.
   const deliveryOnPage = hasDeliverySection(producer);
   if (!deliveryOnPage && delivery) {
     items.push(
@@ -378,7 +384,8 @@ function QuestionList({ items, t }) {
   const visible = expanded ? items : items.slice(0, VISIBLE_MAX);
 
   // MEH-3460 (Sapir 20/11, decision card): the questions are their own page
-  // section under «משלוחים», not a block inside the contact card. The card
+  // section, not a block inside the contact card (since MEH-4410, right after
+  // «מוצרים», above the assistant's box). The card
   // keeps one job (the button + the channel icons); FAQs are an extension of
   // the page's details (Airbnb «Things to know», Etsy shop FAQ, Baymard).
   // Each question is still closed until tapped, so no outer toggle.
@@ -386,7 +393,7 @@ function QuestionList({ items, t }) {
     <section
       id="section-faq"
       data-testid="question-chips"
-      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
     >
       <SectionHeading size="content" className="mb-4">
         {t("common_questions")}
@@ -396,7 +403,7 @@ function QuestionList({ items, t }) {
       {/* "עוד שאלות" — reveals the remaining ready-made questions in place.
           ≥44px hit-area via min-h + transparent padding (revision-2 #5). */}
       {hasMore && !expanded && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setExpanded(true)}
           data-testid="more-questions"
@@ -405,7 +412,7 @@ function QuestionList({ items, t }) {
         >
           <CaretDown size={16} weight="bold" className="flex-shrink-0" aria-hidden="true" />
           {t("more_questions")}
-        </button>
+        </Pressable>
       )}
     </section>
   );

@@ -31,6 +31,7 @@ vi.mock("@phosphor-icons/react", () => ({
   InstagramLogo: (props) => <span data-testid="icon-instagram" {...props} />,
   FacebookLogo: (props) => <span data-testid="icon-facebook" {...props} />,
   Receipt: (props) => <span data-testid="icon-receipt" {...props} />,
+  CalendarCheck: (props) => <span data-testid="icon-calendar-check" {...props} />,
 }));
 
 const base = {
@@ -74,7 +75,7 @@ describe("PrimaryContactButton", () => {
     const btn = screen.getByTestId("primary-contact-button");
     expect(btn).toHaveAttribute("target", "_blank");
     expect(btn.getAttribute("rel")).toContain("noopener");
-    expect(screen.getByText("להזמנה באתר של העסק")).toBeInTheDocument();
+    expect(screen.getByText("לאתר של העסק")).toBeInTheDocument();
   });
 
   it("email variant — mailto: href", () => {

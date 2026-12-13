@@ -3,17 +3,21 @@
 
 /**
  * Module:   OAuthAuthorizeClient
- * Purpose:  The consent page of the owner MCP server: Claude or ChatGPT sends
- *           a business owner here to connect to her page; she signs in and
- *           approves or cancels, and goes back to the app.
+ * Purpose:  The consent page of the MCP servers: Claude or ChatGPT sends a
+ *           business owner here to connect to her page, or a customer to
+ *           connect to her own orders (audience from the server's check);
+ *           she signs in and approves or cancels, and goes back to the app.
  * Touches:  POST /oauth/authorize/check · /approve · /deny
  *           (backend/app/routers/oauth.py).
  * Does NOT: validate the request (the server does, on check AND again on
  *           approve), build any redirect itself (every redirect URL comes from
  *           the server, which checked the client's redirect_uri first), or
  *           sign in (the /login page does, and returns here).
- * Related:  backend/app/services/oauth_server.py · docs/MCP.md «The owner server».
- * History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+ * Related:  backend/app/services/oauth_server.py · docs/MCP.md «The owner server»
+ *           and «The customer server».
+ * History:  owner MCP chunk A (03/12/2026, refs MEH-2109) · customer
+ *           variant, MEH-2109 step 4 (08/12/2026) · admin variant (admin MCP,
+ *           10/12/2026: the server also demands the admin role and a passkey).
  */
 
 import { Suspense, useEffect, useState } from "react";
@@ -24,6 +28,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { errorMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { getPasskeyAssertion } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -38,6 +43,45 @@ const OAUTH_KEYS = [
   "scope",
   "resource",
 ];
+
+// Words per permission. A scope with no words here is shown with the broadest
+// wording of its audience: a consent never undersells what it grants.
+const SCOPE_KEYS = new Map([
+  ["business:read", "scope_read"],
+  ["business:write", "scope_write"],
+  ["orders:read", "customer_scope_read"],
+  ["orders:write", "customer_scope_write"],
+  ["admin:read", "admin_scope_read"],
+  ["admin:write", "admin_scope_write"],
+]);
+
+// Per audience: the title, the sign-in line, and the broadest scope wording.
+const AUDIENCE_KEYS = {
+  owner: { title: "title", login: "login_body", broadest: "scope_write" },
+  customer: { title: "customer_title", login: "customer_login_body", broadest: "customer_scope_write" },
+  // MEH-2109 chunk 3a: the write tools exist (leads and drafts, preview first).
+  admin: { title: "admin_title", login: "admin_login_body", broadest: "admin_scope_write" },
+};
+
+/** @param {any} check */
+function audienceKeys(check) {
+  return AUDIENCE_KEYS[check.audience] || AUDIENCE_KEYS.owner;
+}
+
+/** An owner connection (her business page); a check with no audience is one. */
+function isOwner(check) {
+  return (check.audience || "owner") === "owner";
+}
+
+/** @param {string} scope @param {any} check */
+function scopeKey(scope, check) {
+  return SCOPE_KEYS.get(scope) || audienceKeys(check).broadest;
+}
+
+/** The check's audience: "customer" (her orders) or the owner's page. */
+function isCustomer(check) {
+  return check.audience === "customer";
+}
 
 function readParams(search) {
   /** @type {Record<string, string>} */
@@ -70,7 +114,18 @@ function useCheck(params) {
   return check;
 }
 
-function useDecision(params) {
+/**
+ * An admin approves with a fresh passkey assertion: the server refuses the
+ * session alone (admin MCP, 10/12/2026). Its own ceremony route, which also
+ * answers oauth_not_admin / oauth_admin_needs_passkey before any prompt.
+ */
+async function adminPasskeyProof() {
+  const { data } = await api.post("/oauth/authorize/passkey-options");
+  return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
+}
+
+/** @param {Record<string, string>} params @param {boolean} admin */
+function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
   const [busy, setBusy] = useState(false);
@@ -79,7 +134,9 @@ function useDecision(params) {
     setBusy(true);
     setError("");
     try {
-      const res = await api.post(path, params);
+      const approving = path === "/oauth/authorize/approve";
+      const body = admin && approving ? { ...params, passkey: await adminPasskeyProof() } : params;
+      const res = await api.post(path, body);
       const parsed = OAuthDecisionSchema.safeParse(res.data);
       if (!parsed.success) throw new Error("bad answer");
       window.location.assign(parsed.data.redirect_to);
@@ -95,11 +152,12 @@ function useDecision(params) {
 function Consent({ check, params }) {
   const t = useTranslations("oauth_authorize");
   const { user } = useAuth();
-  const { busy, error, decide } = useDecision(params);
+  const { busy, error, decide } = useDecision(params, check.audience === "admin");
+  const customer = isCustomer(check);
   return (
     <StatusPage
       icon={PlugsConnected}
-      title={t("title", { app: check.client_name })}
+      title={t(audienceKeys(check).title, { app: check.client_name })}
       testid="oauth-consent"
       primary={{
         label: t("approve"),
@@ -114,10 +172,11 @@ function Consent({ check, params }) {
           {check.scopes.map((scope) => (
             <li key={scope} className="flex gap-2 text-fg-muted">
               <CheckCircle size={20} className="shrink-0 text-primary mt-0.5" aria-hidden="true" />
-              <span>{scope === "business:read" ? t("scope_read") : t("scope_write")}</span>
+              <span>{t(scopeKey(scope, check))}</span>
             </li>
           ))}
         </ul>
+        {customer && <p className="mt-4 text-sm text-fg-muted">{t("customer_business_note")}</p>}
         <p className="mt-4 text-sm text-fg-muted">{t("ends_note")}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
@@ -133,13 +192,20 @@ function Consent({ check, params }) {
 
 function SignInFirst({ check }) {
   const t = useTranslations("oauth_authorize");
+  // Only the owner's sign-in names the business account; the others use
+  // the site's shared «כניסה לחשבון».
+  const tSignIn = useTranslations("auth.register.consumer");
+  const owner = isOwner(check);
   return (
     <StatusPage
       icon={PlugsConnected}
-      title={t("title", { app: check.client_name })}
-      body={t("login_body")}
+      title={t(audienceKeys(check).title, { app: check.client_name })}
+      body={t(audienceKeys(check).login)}
       testid="oauth-login"
-      primary={{ label: t("login_cta"), onClick: () => window.location.assign(loginHrefBackHere()) }}
+      primary={{
+        label: owner ? t("login_cta") : tSignIn("login_link"),
+        onClick: () => window.location.assign(loginHrefBackHere()),
+      }}
     />
   );
 }
@@ -173,7 +239,9 @@ function AuthorizeBody() {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }
   if (!user) return <SignInFirst check={check} />;
-  if (!user.producer_id) return <NotOwner />;
+  // Only an owner connection needs a business; the server checks every
+  // audience again (an admin connection: the role and a passkey).
+  if (!user.producer_id && isOwner(check)) return <NotOwner />;
   return <Consent check={check} params={params} />;
 }
 

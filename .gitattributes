@@ -19,3 +19,9 @@ docs/CHANGELOG.md merge=union
 # never edit old entries in-place expecting a clean 3-way merge.
 HANDOFF.md merge=union
 docs/MANUAL_TESTING.md merge=union
+
+# MEH-4440: merge drivers for scripts/merge-staging.sh, which registers them in
+# the clone's .git/config. Without that config (GitHub's merge button, Mergify,
+# a clone that never ran the script) git ignores these and merges as text.
+frontend/messages/*.json merge=json3
+backend/openapi.json merge=regen

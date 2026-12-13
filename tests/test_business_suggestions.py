@@ -530,8 +530,9 @@ class TestSourceFilter:
         NULL-source row through OutreachLeadOut raises
         ResponseValidationError, because `source: str = "manual"` is a field
         DEFAULT and a Pydantic default does not apply to an explicit None read
-        off an ORM attribute. So `GET /admin/outreach` 500s on such a row
-        before any filter is reached. That is pre-existing (MEH-22 shipped the
+        off an ORM attribute. So `GET /admin/outreach` 500'd on such a row
+        before any filter was reached (fixed by a before-validator on
+        OutreachLeadOut; tests/test_self_request_demo.py covers the route). That is pre-existing (MEH-22 shipped the
         model; nothing here changed it) and currently unreachable — no raw-SQL
         writer to outreach_leads exists, so every row goes through the ORM and
         gets 'manual'. It is reported for its own card rather than fixed here:

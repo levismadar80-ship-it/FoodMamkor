@@ -295,7 +295,7 @@ export function useMapSync({
     // with stored coords would appear as pins (reopening MEH-213).
     const params = { ...chipParams, ...geoValidation.data, require_physical: true };
     if (process.env.NODE_ENV !== "production") {
-      console.log("[חפשי באזור זה] GET /producers", params);
+      console.log("[search-this-area] GET /producers", params);
     }
     // MEH-3198: through the feed — latest-wins ticket, schema check, and a
     // failure shows the error + «נסו שוב» (which repeats this query).

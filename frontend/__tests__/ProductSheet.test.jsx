@@ -60,6 +60,7 @@ vi.mock("@phosphor-icons/react", () => ({
   InstagramLogo: () => <span data-testid="icon-instagram" />,
   FacebookLogo: () => <span data-testid="icon-facebook" />,
   Receipt: () => <span data-testid="icon-receipt" />,
+  CalendarCheck: () => <span data-testid="icon-calendar-check" />,
   // MEH-2045: paging chevrons. Never rendered by the specs in this file (they
   // all pass a single product), but the module-level import must resolve.
   CaretLeft: () => <span data-testid="icon-caret-left" />,
@@ -295,12 +296,12 @@ describe("ProductSheet — CTA follows primary_contact_method (MEH-1916)", () =>
     website: "tevapur.co.il",
   };
 
-  it("website primary → 'להזמנה באתר' + UTM-tagged href in a new tab, rel keeps noopener and DROPS noreferrer", () => {
+  it("website primary → 'לאתר של העסק' + UTM-tagged href in a new tab, rel keeps noopener and DROPS noreferrer", () => {
     renderSheet(baseProduct, websiteProducer);
     const cta = screen.getByTestId("product-sheet-cta");
 
     expect(cta).toHaveAttribute("data-method", "website");
-    expect(cta).toHaveTextContent("להזמנה באתר");
+    expect(cta).toHaveTextContent("לאתר של העסק");
     expect(cta).toHaveAttribute("target", "_blank");
     // MEH-1525: noreferrer would strip the Referer header the owner's
     // analytics needs — website only.
@@ -399,7 +400,7 @@ describe("ProductSheet — CTA follows primary_contact_method (MEH-1916)", () =>
 
 // MEH-4147: the sheet reads the ONE CTA map (ContactCtaVariants), not a copy.
 // The copy kept the receipt on an order form that lives on the business's own
-// website («להזמנה באתר של העסק» with a receipt), and a filled button for
+// website («לאתר של העסק» with a receipt), and a filled button for
 // instagram / facebook / external_order after MEH-2813 outlined them elsewhere.
 describe("ProductSheet — CTA icon and surface come from the shared map (MEH-4147)", () => {
   const orderOnSite = {

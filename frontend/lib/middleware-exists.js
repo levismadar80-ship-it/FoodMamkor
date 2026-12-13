@@ -19,11 +19,11 @@
  *           /<slug>/recipes/<missing>, /producers/<cat>/<region> missing → 200.
  *           MEH-3342: a recipe under a renamed business's old slug → 301.
  */
-import { REGION_PAGE_MIN, getRegion, regionCities } from "./region-pages";
+import { REGION_PAGE_MIN, RESERVED_CATEGORY_SLUGS, getRegion, regionCitiesQuery } from "./region-pages";
 import { isSlugShaped } from "./slug";
 import { isOwnerPreview } from "./owner-preview";
+import { cachedLookup, existenceFetch } from "./existence-lookup";
 
-const TIMEOUT_MS = 3000;
 /**
  * MEH-3336: the only slug a `slug_moved` 404 may send us to — plain Latin, so
  * a hostile body can never turn the 301 into an off-site or path-escape jump.
@@ -65,7 +65,8 @@ export function _resetCategoriesMemo() {
  */
 async function get(url, report) {
   try {
-    return await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    // MEH-4605: the 3 s bound plus the timeout breaker (lib/existence-lookup.js).
+    return await existenceFetch(url);
   } catch (err) {
     report(`fetch threw for ${url} — failing open`, err);
     return null;
@@ -102,24 +103,62 @@ export async function recipeExists(apiUrl, slug, recipeId, report) {
  */
 export async function regionCellExists(apiUrl, categorySlug, regionKey, report) {
   if (!getRegion(regionKey)) return false;
+  const category = await categoryBySlug(apiUrl, categorySlug, report);
+  if (category === UNKNOWN) return true;
+  if (!category) return false;
+  return listingReachesMin(apiUrl, `category=${encodeURIComponent(String(category.id))}&${regionCitiesQuery(regionKey)}`, report);
+}
+
+/**
+ * MEH-4406: /producers/<categorySlug> — the national category page. Absent
+ * for a reserved slug (diet, holiday, region: no fetch), an unknown slug, or
+ * a READ count under REGION_PAGE_MIN. Everything unanswered fails open.
+ * @param {string} apiUrl @param {string} categorySlug
+ * @param {(msg: string, err?: unknown) => void} report
+ */
+export async function categoryPageExists(apiUrl, categorySlug, report) {
+  if (RESERVED_CATEGORY_SLUGS.includes(categorySlug)) return false;
+  const category = await categoryBySlug(apiUrl, categorySlug, report);
+  if (category === UNKNOWN) return true;
+  if (!category) return false;
+  return listingReachesMin(apiUrl, `category=${encodeURIComponent(String(category.id))}`, report);
+}
+
+/**
+ * MEH-4406: /producers/region/<regionKey> — every business in a region.
+ * Absent for an unknown region (no fetch) or a READ count under the minimum.
+ * @param {string} apiUrl @param {string} regionKey
+ * @param {(msg: string, err?: unknown) => void} report
+ */
+export async function regionOnlyPageExists(apiUrl, regionKey, report) {
+  if (!getRegion(regionKey)) return false;
+  return listingReachesMin(apiUrl, regionCitiesQuery(regionKey), report);
+}
+
+const UNKNOWN = Symbol("unknown");
+
+/** The category row for a slug, null for an answered absence, UNKNOWN on any fault. */
+async function categoryBySlug(apiUrl, categorySlug, report) {
   let categories = categoriesMemo && Date.now() - categoriesMemo.at < CATEGORIES_TTL_MS
     ? categoriesMemo.rows
     : null;
   if (!categories) {
     const catRes = await get(`${apiUrl}/categories`, report);
-    if (!catRes || !catRes.ok) return true;
+    if (!catRes || !catRes.ok) return UNKNOWN;
     try {
       categories = await catRes.json();
     } catch {
-      return true;
+      return UNKNOWN;
     }
-    if (!Array.isArray(categories)) return true;
+    if (!Array.isArray(categories)) return UNKNOWN;
     categoriesMemo = { at: Date.now(), rows: categories };
   }
-  const category = categories.find((c) => c && c.slug === categorySlug);
-  if (!category) return false;
-  const cities = regionCities(regionKey).map((c) => `cities=${encodeURIComponent(c)}`).join("&");
-  const url = `${apiUrl}/producers?category=${encodeURIComponent(String(category.id))}&${cities}&limit=1&offset=0`;
+  return categories.find((c) => c && c.slug === categorySlug) ?? null;
+}
+
+/** true when the filtered listing has >= REGION_PAGE_MIN, or when unknown. */
+async function listingReachesMin(apiUrl, query, report) {
+  const url = `${apiUrl}/producers?${query}&limit=1&offset=0`;
   const res = await get(url, report);
   if (!res || !res.ok) return true;
   const raw = res.headers?.get?.("x-total-count") ?? null;
@@ -146,23 +185,27 @@ export async function regionCellExists(apiUrl, categorySlug, regionKey, report) 
  */
 export async function producerIdTarget(apiUrl, id, report) {
   const url = `${apiUrl}/producers/${encodeURIComponent(id)}`;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (res.status === 404 || res.status === 422) return false;
-    if (!res.ok) {
-      report(`backend answered ${res.status} for ${url} — failing open`);
-      return true;
-    }
+  // MEH-4605: an answered lookup is reused for 60 s (lib/existence-lookup.js);
+  // a fault is never kept.
+  return cachedLookup(url, async () => {
     try {
-      const slug = (await res.json())?.slug;
-      return typeof slug === "string" && slug ? { slug } : true;
-    } catch {
-      return true;
+      const res = await existenceFetch(url);
+      if (res.status === 404 || res.status === 422) return { value: false, keep: true };
+      if (!res.ok) {
+        report(`backend answered ${res.status} for ${url} — failing open`);
+        return { value: true, keep: false };
+      }
+      try {
+        const slug = (await res.json())?.slug;
+        return { value: typeof slug === "string" && slug ? { slug } : true, keep: true };
+      } catch {
+        return { value: true, keep: false };
+      }
+    } catch (err) {
+      report(`fetch threw for ${url} — failing open`, err);
+      return { value: true, keep: false };
     }
-  } catch (err) {
-    report(`fetch threw for ${url} — failing open`, err);
-    return true;
-  }
+  });
 }
 
 /** MEH-3708: a permanent redirect that keeps the method (308, not 301). */

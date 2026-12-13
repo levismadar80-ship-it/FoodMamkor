@@ -1,0 +1,45 @@
+# Merge queue for staging (MEH-4440, Sapir 08/12/2026).
+#
+# A thread that finished a PR (gates green, rule-5a reviewer done, evidence
+# lines in the body) adds the label `merge-queue`. Mergify then merges it into
+# staging on its own, one PR at a time, in the order they were queued. This
+# replaces the manual merge train.
+#
+# Checks run IN PLACE: batch_size 1 + max_parallel_checks 1, so Mergify never
+# opens draft PRs or mergify/* branches. Both would be red here by design:
+# pr-checks.yml skips every leg on a draft (MEH-4226, MEH-4178), and the
+# Branch name gate allows feature/*, levismadar80/* and dependabot/* only.
+#
+# What the queue does NOT do: resolve a text conflict. A conflicting PR leaves
+# the queue; its own thread merges staging into it and pushes once.
+# Release PRs (staging -> main) are out of scope: base=staging only.
+
+queue_rules:
+  - name: staging
+    queue_conditions:
+      - base=staging
+      - -draft
+      - label=merge-queue
+      - label!=do-not-merge
+    merge_conditions:
+      # The three checks the protect-staging ruleset requires. «Staging health»
+      # is a commit status; Mergify's check-success matches statuses too.
+      - check-success=CI gate (required)
+      - check-success=Deploy gate (required)
+      - check-success=Staging health
+    merge_method: squash
+    batch_size: 1
+
+pull_request_rules:
+  - name: queue PRs labeled merge-queue
+    conditions:
+      - base=staging
+      - label=merge-queue
+    actions:
+      queue:
+        name: staging
+
+merge_queue:
+  # One PR at a time: one push to staging = one full E2E run, and the account
+  # has a 20-job cap (one self-hosted runner once the repo is private).
+  max_parallel_checks: 1

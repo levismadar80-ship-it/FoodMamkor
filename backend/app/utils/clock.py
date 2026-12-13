@@ -21,6 +21,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from app.config import BUSINESS_HOURS_TIMEZONE
+from app.market import MARKET
 
 # Reuse the same tz constant the watchdog uses so the two never drift.
 ISRAEL_TZ = ZoneInfo(BUSINESS_HOURS_TIMEZONE)
@@ -66,7 +67,8 @@ def utc_now() -> datetime:
 # sooner, never later.
 
 # Indexes into the Sunday-first week produced by `_week_index`.
-_WEEKEND_INDEXES = frozenset({5, 6})  # Friday, Saturday
+# MEH-4443: the market's weekend (Friday, Saturday in Israel), same numbering.
+_WEEKEND_INDEXES = MARKET.weekend_days
 
 
 def _week_index(ordinal: int) -> int:
@@ -100,7 +102,7 @@ def _business_days_since_epoch(ordinal: int) -> int:
 
 
 def business_days_between(start: date, end: date) -> int:
-    """Business days in the HALF-OPEN range (start, end] — Sun–Thu only.
+    """Business days in the HALF-OPEN range (start, end] — the market's work week (Sun–Thu in Israel).
 
     Half-open is the whole reason the ticket's edge cases come out right: a
     business that submitted today has waited 0, and one that submitted on
