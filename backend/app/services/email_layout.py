@@ -25,6 +25,7 @@ History:  MEH-3587 (creation; moved the frame here from
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator, Sequence
 from html import escape as html_escape
 
 from app.services.email_branding import email_logo_html, email_signoff_html
@@ -176,7 +177,7 @@ def _item_row(line: str, image: str | None) -> str:
 
 def _card_html(
     entries: list[tuple[str, str | None, str]],
-    images: dict[str, str] | None = None,
+    images: Iterator[str | None],
 ) -> str:
     rows = []
     for kind, label, value in entries:
@@ -186,7 +187,7 @@ def _card_html(
                 f'color:{MUTED};text-align:right;">{html_escape(value)}</td></tr>'
             )
         elif kind == "item":
-            rows.append(_item_row(value, (images or {}).get(value)))
+            rows.append(_item_row(value, next(images, None)))
         else:
             total = (label or "").startswith(_TOTAL_LABELS)
             top = f"border-top:1px solid {CARD_BORDER};" if total else ""
@@ -325,14 +326,14 @@ _CARD_KINDS = ("field", "item", "section")
 def _lone_facts_as_text(
     entries: list[tuple[str, str | None, str]],
 ) -> list[tuple[str, str | None, str]]:
-    """A run of card lines with fewer than two facts is ordinary text again
-    («המוכר: …» alone under the order stays a sentence)."""
+    """Lone descriptive fields stay prose. Order items keep their row
+    formatting even in a one-item order."""
     out: list[tuple[str, str | None, str]] = []
     run: list[tuple[str, str | None, str]] = []
 
     def close() -> None:
         facts = sum(1 for k, _, _ in run if k in ("field", "item"))
-        if facts >= 2:
+        if facts >= 2 or any(kind == "item" for kind, _, _ in run):
             out.extend(run)
         else:
             for k, label, value in run:
@@ -361,12 +362,13 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
 
 
 def text_to_html(
-    subject: str, body: str, images: dict[str, str] | None = None
+    subject: str, body: str, item_images: Sequence[str | None] = ()
 ) -> str:
     """The branded HTML part for an email written as plain text.
 
     Paragraphs keep their order; a link line becomes a button where it stood,
-    so a button sits next to the sentence that introduced it.
+    so a button sits next to the sentence that introduced it. Item photos
+    follow the order of item rows, with None for each item without a photo.
     """
     rows: list[str] = []
     text: list[str] = []
@@ -374,6 +376,7 @@ def text_to_html(
     card: list[tuple[str, str | None, str]] = []
     first_text: list[str] = []
     primary_used = False
+    images = iter(item_images)
 
     def flush() -> None:
         if card:

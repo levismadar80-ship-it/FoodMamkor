@@ -771,17 +771,11 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     return "\n".join([heading, *lines]) + "\n" if lines else ""
 
 
-def _item_images(order: ProductOrder) -> dict[str, str]:
-    """Each items_block line → its product photo (https only), for the email
-    frame's details card (email-structure doc 13/12)."""
+def _item_images(order: ProductOrder) -> list[str | None]:
+    """Photos in items_block order, preserving a slot for each missing photo."""
     from app.services.product_order_views import _line_image  # import cycle
 
-    lines = items_block(order).splitlines()[1:]
-    return {
-        line: url
-        for line, item in zip(lines, order.items, strict=False)
-        if (url := _line_image(item))
-    }
+    return [_line_image(item) for item in order.items]
 
 
 def _order_html(subject: str, body: str, order: ProductOrder) -> str | None:
