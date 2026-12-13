@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { getFeed } from "./_feed-get";
 
 /**
  * MEH-1432 (MEH-1388 chunk 6 — closes the producer_locations epic): end-to-end
@@ -30,7 +31,7 @@ type Loc = {
 type Producer = { id: string | number; name?: string; locations?: Loc[] };
 
 async function fetchProducers(page: import("@playwright/test").Page): Promise<Producer[]> {
-  const res = await page.request.get("/api/producers");
+  const res = await getFeed(page.request, "/api/producers");
   expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
   const body = await res.json();
   expect(Array.isArray(body), "GET /producers must return an array").toBe(true);

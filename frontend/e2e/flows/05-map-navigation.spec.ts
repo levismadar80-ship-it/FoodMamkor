@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Page } from "@playwright/test";
+import { getFeed } from "./_feed-get";
 
 // MEH-2408: wait for the page's final state, not its first one. The hidden
 // streamed copy is outside the accessibility tree, so the role query finds
@@ -245,7 +246,7 @@ test.describe("Map", () => {
     // api.get("/producers", { params: {} })): no explicit limit, so both sides
     // land on the backend default (producers.py: `limit: int = Query(100, …)`)
     // and the counts below are computed over exactly the snapshot's rows.
-    const res = await page.request.get("/api/producers");
+    const res = await getFeed(page.request, "/api/producers");
     expect(res.ok(), "control: the mount catalog request the app makes must answer").toBe(true);
     const feed = (await res.json()) as Array<Record<string, unknown>>;
     expect(feed.length, "control: an empty catalog would make every 'absent' below vacuous").toBeGreaterThan(0);

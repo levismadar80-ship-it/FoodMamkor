@@ -3,6 +3,7 @@ import { stableCatalog } from "./_stable-catalog";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
+import { getFeed } from "./_feed-get";
 
 /**
  * MEH-230 (4/7) — axe regression net: ZERO critical/serious on 6 routes
@@ -101,7 +102,7 @@ test.describe("axe a11y net (critical/serious = 0)", () => {
     // audited page stable across runs; the trade-off is that the audited
     // business is arbitrary rather than newest — stability is the point, and
     // the other gated routes already cover the shared page chrome.
-    const res = await page.request.get("/api/producers");
+    const res = await getFeed(page.request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
     const producers = stableCatalog((await res.json()) as Array<{ id: string; name?: string }>);

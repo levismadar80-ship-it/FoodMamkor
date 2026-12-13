@@ -1,6 +1,7 @@
 import type { Locator, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { stableCatalog } from "../_stable-catalog";
+import { getFeed } from "../_feed-get";
 import { expectSeen } from "../_seen";
 import he from "../../../messages/he.json";
 
@@ -215,7 +216,7 @@ function renderableImages(raw: unknown): string[] {
 }
 
 async function catalog(page: Page): Promise<Producer[]> {
-  const res = await page.request.get("/api/producers");
+  const res = await getFeed(page.request, "/api/producers");
   expect(res.ok(), `GET /producers must respond 2xx — got ${res.status()}`).toBeTruthy();
   const body = (await res.json()) as unknown;
   expect(Array.isArray(body), "GET /producers must return an array").toBe(true);

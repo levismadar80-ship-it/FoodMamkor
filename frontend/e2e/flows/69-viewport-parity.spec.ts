@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import type { Browser } from "@playwright/test";
 import { stableCatalog } from "./_stable-catalog";
+import { getFeed } from "./_feed-get";
 
 /**
  * MEH-4547 — the phone and the desktop show the same page.
@@ -221,7 +222,7 @@ test.describe("MEH-4547 the phone and the desktop show the same page", () => {
 
   test("a business page: nothing is on one width only", async ({ browser, request }) => {
     test.setTimeout(120_000);
-    const res = await request.get("/api/producers");
+    const res = await getFeed(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slug = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)

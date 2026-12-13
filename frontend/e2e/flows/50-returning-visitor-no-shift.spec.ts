@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { getFeed } from "./_feed-get";
 
 /**
  * MEH-3858 — what a returning visitor has stored in this browser never moves
@@ -137,7 +138,7 @@ test.describe("MEH-3858 a returning visitor's stored state does not move the pag
 
   let ids: string[] = [];
   test.beforeAll(async ({ request }) => {
-    const res = await request.get("/api/producers");
+    const res = await getFeed(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
     const rows = stableCatalog((await res.json()) as Array<{ id: string; name?: string }>);

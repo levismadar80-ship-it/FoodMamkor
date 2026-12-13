@@ -36,6 +36,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
+import { getFeed } from "./_feed-get";
 
 type BackFrame = {
   y: number;
@@ -113,7 +114,7 @@ function framesAround(frames: BackFrame[], flashAt: number[]): string {
 test.describe("MEH-3987 Back to a list shows the list she left", () => {
   let slugs: string[] = [];
   test.beforeAll(async ({ request }) => {
-    const res = await request.get("/api/producers");
+    const res = await getFeed(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     slugs = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
       .map((p) => p.slug)

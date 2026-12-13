@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import { settledField } from "./_settled-field";
 import { stableCatalog } from "./_stable-catalog";
+import { getFeed } from "./_feed-get";
 
 /**
  * MEH-3857 — a city the visitor saved on the site (localStorage `user_city`)
@@ -73,7 +74,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
   });
 
   test("business page: the delivery checker stays empty, with no verdict, after the load", async ({ page }) => {
-    const list = await page.request.get("/api/producers");
+    const list = await getFeed(page.request, "/api/producers");
     expect(list.ok(), "GET /producers must respond 2xx").toBeTruthy();
     // MEH-3845: never another run's temporary business (_stable-catalog.ts).
     const producers = stableCatalog((await list.json()) as Array<{

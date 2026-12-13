@@ -14,6 +14,7 @@
  * History:  MEH-2824 (creation).
  */
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { getFeed } from "../_feed-get";
 
 const PHONE = { width: 390, height: 844 };
 const PAGES = ["/he/join", "/he", "/he/about"];
@@ -341,7 +342,7 @@ test.describe("MEH-2824 · desktop unchanged", () => {
   // the same 72px, so leaving it with Back does not change the next page's
   // height. With the reserve tied to the launcher this read 0px.
   test("a business page: on desktop the footer keeps the same 72px with no launcher", async ({ page, request }) => {
-    const res = await request.get("/api/producers");
+    const res = await getFeed(request, "/api/producers");
     expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
     const slug = ((await res.json()) as Array<{ slug?: string }>).map((p) => p.slug).find(Boolean);
     expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
