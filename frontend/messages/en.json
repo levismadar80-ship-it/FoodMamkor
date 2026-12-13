@@ -9460,7 +9460,6 @@
   },
   "rescue": {
     "page": {
-      "title": "Rescue bags",
       "lead": "Today's surplus from local businesses, at a reduced price. You pay the business directly.",
       "description": "Mehamakor rescue bags — today's surplus from local businesses at a reduced price."
     },
@@ -9658,7 +9657,10 @@
         "reason": "Why it's available",
         "reason_none": "No reason",
         "price_from_product": "Your page's regular price appears struck through next to the price.",
-        "price_free_typed": "An item that isn't on your list shows no struck price.",
+        "price_free_typed": "The regular price you type below shows struck through beside the price, if it is higher.",
+        "personal_text_note": "A cake with a name or a personal message: remove or cover the writing before you photograph and hand it over.",
+        "regular_price": "Regular price (₪, optional)",
+        "regular_price_helper": "The price the item usually sells at, or the price on the cancelled order. It shows struck through beside the price.",
         "qty": "How many",
         "price": "Price per item (₪)",
         "publish_today": "{n, plural, one {Publish for today · one item · {price} ₪} other {Publish for today · # items · {price} ₪ each}}",
@@ -10758,7 +10760,7 @@
     "customer_2": "Taps «Reserve the bag» and gets a 4-digit pickup code",
     "customer_2_body": "A free account on the site is needed. Each customer can reserve up to 2 bags.",
     "customer_3": "Comes during pickup hours, says the code and pays on the spot",
-    "customer_after": "Posted a bag for today? People who saved your business get an alert. A bag posted by the weekly schedule sends no alert.",
+    "customer_after": "Posted a bag or an item for today? People who saved your business get an alert, at most one a week. A bag posted by the weekly schedule sends no alert.",
     "owner_email_title": "An email for every reservation",
     "owner_email_body": "How many bags, the pickup code and the pickup hours.",
     "owner_list_title": "Today's reservations in the dashboard",

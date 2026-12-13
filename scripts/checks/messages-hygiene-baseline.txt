@@ -537,11 +537,11 @@ duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סגירה
 duplicate	7	סיסמה
+duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	מחיקה
-duplicate	8	סלי הפתעה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
