@@ -762,7 +762,7 @@ describe("HomeWhatsOn — what one row says", () => {
 describe("HomeWhatsOn — it is what the home page renders, in the old strip's place", () => {
   // MEH-4110: «HomeClient renders it after the businesses grid» was a read of
   // the source text; it now renders HomeClient, in
-  // HomeTrustBandCountGate.test.jsx («sits after the businesses grid»).
+  // HomeClientSections.test.jsx («sits after the businesses grid»).
   it("the replaced component no longer exists in the tree", () => {
     expect(fs.existsSync(path.resolve(__dirname, "../app/[locale]/home/UpcomingEventsPreview.jsx"))).toBe(false);
   });
