@@ -4,7 +4,8 @@ Purpose:  The tools of the owner MCP server (/api/mcp/owner): what an AI app
           the business owner connected may read or do on HER page. Chunk A
           ships one read tool, get_my_business, so a connection can be checked
           end to end; the order tools are in services/mcp_owner_orders.py
-          (04/12); the page tools are in services/mcp_owner_page.py (08/12).
+          (04/12); the page tools are in services/mcp_owner_page.py (08/12);
+          the ordering settings in services/mcp_owner_order_settings.py (13/12).
 Touches:  reads the connected producer row.
 Does NOT: check the token or the owner (services/oauth_server.owner_session_for_token,
           on every request before any tool runs), or speak JSON-RPC
@@ -26,6 +27,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_owner_order_settings import (
+    ORDER_SETTINGS_HANDLERS,
+    ORDER_SETTINGS_TOOLS,
+)
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
 from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
@@ -101,7 +106,7 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 # The order tools (services/mcp_owner_orders.py) come after the page tools.
-TOOLS = [*TOOLS, *PAGE_TOOLS, *PAGE_WRITE_TOOLS, *ORDER_TOOLS]
+TOOLS = [*TOOLS, *PAGE_TOOLS, *PAGE_WRITE_TOOLS, *ORDER_SETTINGS_TOOLS, *ORDER_TOOLS]
 
 OWNER_SERVER = McpServer(
     tools=TOOLS,
@@ -109,6 +114,7 @@ OWNER_SERVER = McpServer(
         "get_my_business": get_my_business,
         **PAGE_HANDLERS,
         **PAGE_WRITE_HANDLERS,
+        **ORDER_SETTINGS_HANDLERS,
         **ORDER_HANDLERS,
     },
     instructions=INSTRUCTIONS,

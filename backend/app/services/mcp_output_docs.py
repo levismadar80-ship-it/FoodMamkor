@@ -787,6 +787,51 @@ OWNER_PAGE_DOCS.update(
 )
 OUTPUT_DOCS.update(OWNER_PAGE_DOCS)
 
+# 13/12/2026: the ordering settings (services/mcp_owner_order_settings.py).
+_ORDER_SETTINGS: Docs = {
+    "enabled": "Customers can order on the site when the rest allows it.",
+    "business_id_number": "Her business or ID number (9 digits), shown on the order form; null if none.",
+    "auto_confirm": "Orders are approved by themselves, up to auto_confirm_slot_cap per slot.",
+    "auto_confirm_slot_cap": "How many orders per slot are approved by themselves; null when auto_confirm is off.",
+    "cancel_cutoff_hours": "Until how many hours before hand-over a customer may cancel.",
+    "shabbat_observant": "No orders on Shabbat.",
+    "min_order_ils": f"Smallest order, in {_CUR}; null for none.",
+    "slot_minutes": "How long one hand-over slot is, in minutes.",
+    "lead_time_hours": "How many hours ahead an order must be sent.",
+    "time_mode": "slots: the customer picks an hour; day: she picks only the day.",
+    "horizon_days": "How many days ahead customers can order.",
+    "custom_requests": "Customers may send a personal request (something not on the menu).",
+    "custom_lead_days": "How many days ahead a personal request must be sent.",
+}
+_ORDERABLE: Docs = {
+    "customers_can_order": "True when a customer can order on her page right now.",
+    "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
+    "why_not[]": "One reason.",
+    "dashboard_url": "Where she manages ordering herself, including the hand-over times.",
+}
+OUTPUT_DOCS.update(
+    {
+        "get_order_settings": {
+            "settings": "Her ordering settings as saved (the defaults, ordering off, if never saved).",
+            **_under("settings.", _ORDER_SETTINGS),
+            "hand_over_times": "The weekly times she hands orders over (set in the dashboard).",
+            "hand_over_times[].day": "Day of the week, in English.",
+            "hand_over_times[].start": "Start, HH:MM, Israel time.",
+            "hand_over_times[].end": "End, HH:MM, Israel time.",
+            "hand_over_times[].fulfilment": "pickup or delivery.",
+            **_ORDERABLE,
+        },
+        "update_order_settings": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _ORDER_SETTINGS),
+            "warning": "Something she should know before she says yes.",
+            "settings": "Her ordering settings as saved.",
+            **_under("settings.", _ORDER_SETTINGS),
+            **_ORDERABLE,
+        },
+    }
+)
+
 
 def _node(tree: dict[str, Any], parts: list[str]) -> dict[str, Any]:
     node = tree
