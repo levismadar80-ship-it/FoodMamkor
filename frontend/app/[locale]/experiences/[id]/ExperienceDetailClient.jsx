@@ -275,7 +275,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               { href: "/experiences", label: t("breadcrumb_experiences") },
               { label: ex.title },
             ]}
-            className="hidden lg:block mb-3"
+            className="mb-3"
+            // «→ חזרה» above shows on every width, so the component adds none.
+            phoneBack={false}
           />
 
           {justSubmitted && ex.status === "pending" && (

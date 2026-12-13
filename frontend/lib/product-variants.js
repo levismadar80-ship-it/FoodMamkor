@@ -11,30 +11,40 @@
  * Related:  lib/order-cart.js (picks keyed by lineKey), components/public/
  *           RowOrderControl.jsx (the choice), components/dashboard/
  *           ProductVariantsField.jsx (the owner's list)
- * History:  MEH-3617 (creation)
+ * History:  MEH-3617 (creation); MEH-4572 (add-on ids in the line key)
  */
 
 import { agorotToShekels } from "@/lib/money";
 
 const SEP = "~";
+const OPTION_SEP = "."; // MEH-4572: between option ids (UUIDs) in a key
 
 /**
- * The cart key of one line: the product id alone, or `{product}~{variant}`.
+ * The cart key of one line: the product id alone, `{product}~{variant}`, and
+ * with add-ons (MEH-4572) `{product}~{variant or empty}~{id.id.id}`, the ids
+ * sorted and one per unit picked, so the same choices make the same line.
  * @param {string} productId
  * @param {string | null | undefined} [variantId]
+ * @param {string[]} [optionIds]
  */
-export function lineKey(productId, variantId) {
-  return variantId ? `${productId}${SEP}${variantId}` : productId;
+export function lineKey(productId, variantId, optionIds = []) {
+  const base = variantId ? `${productId}${SEP}${variantId}` : productId;
+  if (optionIds.length === 0) return base;
+  const ids = [...optionIds].sort().join(OPTION_SEP);
+  return `${productId}${SEP}${variantId ?? ""}${SEP}${ids}`;
 }
 
 /**
  * @param {string} key
- * @returns {{ productId: string, variantId: string | null }}
+ * @returns {{ productId: string, variantId: string | null, optionIds: string[] }}
  */
 export function splitKey(key) {
-  const at = key.indexOf(SEP);
-  if (at < 0) return { productId: key, variantId: null };
-  return { productId: key.slice(0, at), variantId: key.slice(at + 1) };
+  const [productId, variantId = "", options = ""] = key.split(SEP);
+  return {
+    productId,
+    variantId: variantId || null,
+    optionIds: options ? options.split(OPTION_SEP) : [],
+  };
 }
 
 /**
@@ -112,10 +122,44 @@ export function variantNamesLine(product) {
 }
 
 /**
- * An order line as people read it: «{product} · {variant}», or the product.
- * The variant name is the copy stored with the order (MEH-3617).
- * @param {{ name: string, variant_name?: string | null }} line
+ * How many units the cart holds of a product, or of one of its sizes, over
+ * every line (MEH-4572: one size can sit on several lines with different
+ * add-ons, and daily stock counts them together).
+ * @param {Record<string, number>} picks
+ * @param {string} productId
+ * @param {string | null} [variantId] undefined = every size
+ * @param {string} [exceptKey] a line to leave out (the one being edited)
+ */
+export function pickedOf(picks, productId, variantId, exceptKey) {
+  let sum = 0;
+  for (const [key, qty] of Object.entries(picks)) {
+    if (key === exceptKey) continue;
+    const k = splitKey(key);
+    if (k.productId !== productId) continue;
+    if (variantId !== undefined && k.variantId !== variantId) continue;
+    sum += qty;
+  }
+  return sum;
+}
+
+/**
+ * An order line as people read it: «{product} · {variant}», or the product,
+ * and the add-ons she picked after it in brackets (MEH-4572):
+ * «שקשוקה · זוגית (אבוקדו ×2, בלי בצל)». Names are the copies stored with the
+ * order (MEH-3617), so a later menu edit does not rewrite it.
+ * @param {{ name: string, variant_name?: string | null, options?: { name: string, qty?: number }[] | null }} line
  */
 export function orderLineName(line) {
-  return line.variant_name ? `${line.name} · ${line.variant_name}` : line.name;
+  const base = line.variant_name ? `${line.name} · ${line.variant_name}` : line.name;
+  const picked = optionsText(line.options ?? []);
+  return picked ? `${base} (${picked})` : base;
+}
+
+/**
+ * «אבוקדו ×2, בלי בצל»: each add-on once, with its count when over one.
+ * @param {{ name: string, qty?: number }[]} options
+ */
+export function optionsText(options) {
+  // A no-break space keeps «×2» with its name when the line wraps.
+  return options.map((o) => ((o.qty ?? 1) > 1 ? `${o.name}\u00a0×${o.qty}` : o.name)).join(", ");
 }

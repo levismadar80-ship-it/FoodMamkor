@@ -134,6 +134,17 @@
             "command": "command -v python3 >/dev/null 2>&1 || { echo 'agent guardrails: python3 missing, outbound action blocked (fail-closed)' >&2; exit 2; }; python3 \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\" gate"
           }
         ]
+      },
+      {
+        "matcher": "Bash|mcp__.*__create_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "_comment": "Rule 43 skills gate (Sapir 11/12/2026): creating a PR is blocked when its Skills: line names a repo skill this session never ran (agent_guardrails.py mark-skill records what ran). Exit 2 = block. Fail-open without a session id or a readable body.",
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/pr_skills_gate.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\""
+          }
+        ]
       }
     ],
     "PostToolUse": [

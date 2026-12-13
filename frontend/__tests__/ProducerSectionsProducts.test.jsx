@@ -1142,3 +1142,74 @@ describe("MEH-3055 — owner order and group chips", () => {
     expect(chips()).toHaveLength(3);
   });
 });
+
+describe("MEH-4572 — «הכי מוזמנים» and the product search", () => {
+  const rows = () => screen.queryAllByTestId("product-row").map((r) => r.textContent.match(/פריט \d+/)[0]);
+  const chips = () => screen.queryAllByTestId("product-group-chip");
+  const prod = (i, extra = {}) => ({ id: 400 + i, name: `פריט ${i}`, image_url: null, ...extra });
+  const many = (n) => Array.from({ length: n }, (_, i) => prod(i));
+  const search = () => screen.getByTestId("product-search").querySelector("input") ?? screen.getByTestId("product-search");
+
+  it("0 popular: no chip row, as before", () => {
+    render(<ProducerSections {...baseProps} producer={{ ...producerWith(many(3)), popular_product_ids: [] }} />);
+    expect(screen.queryByTestId("product-group-chips")).not.toBeInTheDocument();
+  });
+
+  it("1 popular is no choice: no chip row", () => {
+    render(<ProducerSections {...baseProps} producer={{ ...producerWith(many(3)), popular_product_ids: ["401"] }} />);
+    expect(screen.queryByTestId("product-group-chips")).not.toBeInTheDocument();
+  });
+
+  it("2+ popular, no groups: «all» + «most ordered», which lists them most ordered first", () => {
+    const producer = { ...producerWith(many(4)), popular_product_ids: ["403", "401", "999"] };
+    render(<ProducerSections {...baseProps} producer={producer} />);
+    expect(chips().map((c) => c.textContent)).toEqual(["groups_all", "groups_popular"]);
+    fireEvent.click(chips()[1]);
+    expect(chips()[1]).toHaveAttribute("aria-pressed", "true");
+    expect(rows()).toEqual(["פריט 3", "פריט 1"]); // 999 is not on the page: dropped
+    fireEvent.click(chips()[0]);
+    expect(rows()).toHaveLength(4);
+  });
+
+  it("with groups, «most ordered» sits second, before the groups", () => {
+    const groups = [{ id: "g1", name: "לחמים" }, { id: "g2", name: "עוגות" }];
+    const products = [prod(0, { group_id: "g1" }), prod(1, { group_id: "g2" }), prod(2, { group_id: "g2" })];
+    const producer = { ...producerWith(products), product_groups: groups, popular_product_ids: ["402", "400"] };
+    render(<ProducerSections {...baseProps} producer={producer} />);
+    expect(chips().map((c) => c.textContent)).toEqual(["groups_all", "groups_popular", "לחמים", "עוגות"]);
+  });
+
+  it("under 12 products: no search field", () => {
+    render(<ProducerSections {...baseProps} producer={producerWith(many(11))} />);
+    expect(screen.queryByTestId("product-search")).not.toBeInTheDocument();
+  });
+
+  it("12+ products: the search finds by name and by description, and an empty search shows all", () => {
+    const products = [...many(11), prod(11, { name: "פריט 11", description: "עם שמן זית" })];
+    render(<ProducerSections {...baseProps} producer={producerWith(products)} />);
+    fireEvent.change(search(), { target: { value: "פריט 1" } });
+    expect(rows()).toEqual(["פריט 1", "פריט 10", "פריט 11"]);
+    fireEvent.change(search(), { target: { value: "זית" } });
+    expect(rows()).toEqual(["פריט 11"]);
+    fireEvent.change(search(), { target: { value: "  " } });
+    expect(screen.queryByTestId("product-search-empty")).not.toBeInTheDocument();
+  });
+
+  it("nothing found: says so, and the clear button brings the list back", () => {
+    render(<ProducerSections {...baseProps} producer={producerWith(many(12))} />);
+    fireEvent.change(search(), { target: { value: "פיצה" } });
+    expect(rows()).toEqual([]);
+    const empty = screen.getByTestId("product-search-empty");
+    fireEvent.click(empty.querySelector("button"));
+    expect(screen.queryByTestId("product-search-empty")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("product-row").length).toBeGreaterThan(0);
+  });
+
+  it("search and «most ordered» narrow together", () => {
+    const producer = { ...producerWith(many(12)), popular_product_ids: ["410", "402"] };
+    render(<ProducerSections {...baseProps} producer={producer} />);
+    fireEvent.click(chips()[1]);
+    fireEvent.change(search(), { target: { value: "10" } });
+    expect(rows()).toEqual(["פריט 10"]);
+  });
+});

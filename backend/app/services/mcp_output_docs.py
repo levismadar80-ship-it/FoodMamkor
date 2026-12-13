@@ -131,7 +131,7 @@ _BUSINESS_CARD: Docs = {
     ),
     "grass_fed": "True when the business declares grass-fed animals (its declaration).",
     "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
-    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",  # guard-ok: an example of the stored text, read by AI clients
+    "price_range": "Its starting price as text (Hebrew, e.g. «מ-₪65/ק״ג», or «28₪» / «35₪–60₪» when it gave only numbers); null when not set.",  # guard-ok: an example of the stored text, read by AI clients
 }
 
 _PRODUCT: Docs = {
@@ -188,6 +188,10 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items": "What she ordered.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
+    "items[].options": "The add-ons picked for each unit (bread, sauces, «בלי בצל»); empty when none.",
+    "items[].options[].group": "The add-on group, as it was named when the order was sent.",
+    "items[].options[].name": "The add-on.",
+    "items[].options[].qty": "How many of it on each unit.",
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": (
@@ -223,6 +227,10 @@ _OWNER_ORDER_FIELDS: Docs = {
     "items[]": "One line: quantity × product.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
+    "items[].options": "The add-ons picked for each unit (bread, sauces, «בלי בצל»); empty when none.",
+    "items[].options[].group": "The add-on group, as it was named when the order was sent.",
+    "items[].options[].name": "The add-on.",
+    "items[].options[].qty": "How many of it on each unit.",
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": "True when the price depends on weight.",
@@ -278,6 +286,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
     },
     "get_business": {
         **_BUSINESS_CARD,
+        "description": "What it says about itself, in Hebrew (the long text, shortened).",
+        "short_description": "Its one-line description, in Hebrew; null when it wrote none.",
         "opening_hours": "Opening hours as the business wrote them (Hebrew).",
         "delivery": "Where it delivers, as the business declared.",
         "delivery.delivers": "Same as delivers.",
@@ -370,6 +380,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "video": "A video link about it; null when none.",
         "delivery.nationwide": "True when it says it delivers anywhere in Israel.",
         "delivery.areas": "Towns it says it delivers to (Hebrew, at most 50).",
+        "delivery.areas_total": "How many towns it delivers to in all (areas lists at most 50).",
         "delivery.offers_pickup": "Same as offers_pickup.",
         "delivery.walk_in_store": "Same as walk_in_store.",
         "delivery.sells_on_site": "Same as walk_in_store (older name).",
@@ -422,12 +433,34 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
         "products[].lead_days": "Days of notice it needs; null for none.",
+        "products[].serve_hours": (
+            "Served only between these hours ({start, end}, HH:MM Israel time): "
+            "pick a slot that starts inside them; null: any hour."
+        ),
         "products[].variants": "Sizes or flavours; pass the chosen id as variant_id.",
         "products[].variants[].id": "Pass as variant_id.",
         "products[].variants[].name": "The size or flavour.",
         "products[].variants[].price_ils": "Its price in shekels.",
         "products[].variants[].price_is_estimate": "True when it depends on weight.",
         "products[].variants[].in_stock": "False: cannot be ordered now.",
+        "products[].option_groups": (
+            "Add-on groups of a dish (bread, sauces, extras). Each needs at "
+            "least min_select and at most max_select picks; send them as "
+            "option_ids on the quote_order line."
+        ),
+        "products[].option_groups[].id": "The group's id.",
+        "products[].option_groups[].name": "The group (Hebrew).",
+        "products[].option_groups[].min_select": "Fewest picks; 0 = optional.",
+        "products[].option_groups[].max_select": "Most picks, repeats counted.",
+        "products[].option_groups[].max_per_option": "Most of one option on one dish.",
+        "products[].option_groups[].options": "The choices.",
+        "products[].option_groups[].options[].id": "Pass in option_ids (repeat it for two).",
+        "products[].option_groups[].options[].name": "The choice (Hebrew).",
+        "products[].option_groups[].options[].price_ils": "Added to one dish, in shekels.",
+        "products[].option_groups[].options[].size_prices_ils": (
+            "When present: its price on a size, by the size's name, instead of price_ils."
+        ),
+        "products[].option_groups[].options[].in_stock": "False: cannot be picked now.",
         "slots": "The next open times (Israel time). Empty: nothing can be ordered now.",
         "slots[].start": "Pass as slot_start to send_order, as is.",
         "slots[].end": "When the window ends.",
@@ -447,6 +480,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "delivery_fee_ils": "Delivery fee in shekels; 0 for pickup.",
         "total_ils": "What she pays the business, in shekels.",
         "total_is_estimate": "True when the final total depends on weight.",
+        "cart_url": (
+            "The business page with this cart already filled. Give it to her: "
+            "she picks the time there and sends the order on the site."
+        ),
     },
     "search_events": {
         **_ENVELOPE,
@@ -992,5 +1029,121 @@ OUTPUT_DOCS.update(
         },
         "admin_create_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
         "admin_update_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
+    }
+)
+
+# Admin MCP chunk 3b-1 (11/12/2026): the draft page's sections,
+# services/mcp_admin_draft_sections.py.
+_ADMIN_ORDER_STATE: Docs = {
+    **_PAGE_STATE,
+    "opening_hours": "Opening hours text as shown on the page.",
+    "delivery_cities": "The cities it delivers to (the whole list).",
+}
+_DRAFT_PRODUCT_STATE: Docs = {
+    k: _PRODUCT_FIELDS[k]
+    for k in ("name", "description", "price_min_ils", "price_max_ils", "price_unit")
+}
+_DRAFT_EVENT_STATE: Docs = {
+    "title": "The event's title (Hebrew).",
+    "description": "What happens there (Hebrew).",
+    "event_date": "The date, YYYY-MM-DD.",
+    "event_time": "Starts, HH:MM 24h.",
+    "end_time": "Ends, HH:MM 24h.",
+    "location": "Where (place or address).",
+    "city": "City.",
+    "category": "The kind of event.",
+    "price": "Price in shekels; 0 = free.",
+    "price_on_request": "True = the price is given on request.",
+    "max_participants": "Places, when limited.",
+    "registration_url": "Outside sign-up link.",
+    "registration_method": "How people sign up: external_url, whatsapp, phone or none.",
+}
+_BUSINESS_ID: Docs = {"business_id": "The draft."}
+OUTPUT_DOCS.update(
+    {
+        "admin_update_draft_order_settings": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(_ADMIN_ORDER_STATE, _BUSINESS_ID),
+            **_BUSINESS_ID,
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_add_draft_product": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _DRAFT_PRODUCT_STATE,
+                {**_BUSINESS_ID, "products": "How many products the draft has."},
+            ),
+            "product": "The new product: its id and the values applied.",
+            **_under("product.", {"id": "Its id.", **_DRAFT_PRODUCT_STATE}),
+            "admin_edit_url": "Its admin edit page (add the photo there).",
+        },
+        "admin_add_draft_event": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _DRAFT_EVENT_STATE,
+                {**_BUSINESS_ID, "events": "How many events the draft has."},
+            ),
+            "event": "The new event: its id and the values applied.",
+            **_under("event.", {"id": "Its id.", **_DRAFT_EVENT_STATE}),
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_create_draft_preview_link": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                {"preview_link": "A preview link will be made."}, _BUSINESS_ID
+            ),
+            **_BUSINESS_ID,
+            "preview_url": (
+                "The read-only link to the whole draft, for the admin to send "
+                "the business herself."
+            ),
+            "expires_at": "When the link stops working.",
+        },
+    }
+)
+
+
+# Admin MCP chunk 3b-2 (11/12/2026, refs MEH-2109): the checks before an
+# outward step (services/mcp_admin_outward.py). They change nothing.
+_ADMIN_PREPARE: Docs = {
+    "ready": (
+        "True when pressing the button on the admin site would go through now. "
+        "Nothing has been sent or published: the admin presses it herself."
+    ),
+    "problems": "What would stop the step now, one sentence each. Empty when ready.",
+    "press_on_site": "What the admin does on the site, and what pressing it does.",
+    "open_url": "The admin page where the button is.",
+}
+_PREPARE_BUSINESS: Docs = {
+    **_ADMIN_PREPARE,
+    "business_id": "The business.",
+    "name": "The business's name.",
+    "status": "Its status: draft, pending, approved, rejected or inactive (hidden).",
+    "notes": "What else the admin should know before pressing, one sentence each.",
+}
+OUTPUT_DOCS.update(
+    {
+        "admin_prepare_owner_invite": {
+            **_PREPARE_BUSINESS,
+            "email_given": "Whether an email was checked; with one, the invite is mailed.",
+        },
+        "admin_prepare_claim_link": _PREPARE_BUSINESS,
+        "admin_prepare_publish_with_consent": {
+            **_PREPARE_BUSINESS,
+            "slug": (
+                "The English web address the page would get. Null when the site "
+                "makes it at publish from the Instagram handle or the Latin name."
+            ),
+            "suggested_slug": (
+                "An address the site suggests when the one given or the page's "
+                "own is not settled; the admin confirms it or types another."
+            ),
+        },
+        "admin_prepare_thank_suggester": {
+            **_ADMIN_PREPARE,
+            "lead_id": "The lead.",
+            "name": "The suggested business's name.",
+            "status": "The lead's status; a thank-you needs 'registered'.",
+        },
     }
 )

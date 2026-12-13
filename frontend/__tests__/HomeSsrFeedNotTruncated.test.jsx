@@ -67,10 +67,21 @@ describe("MEH-1832 — the SSR feed must not be truncated to the first viewport"
     const { result } = renderHook(() =>
       useHomePage({ initialProducers: rows(PAGE_SIZE), initialCategories: [] }),
     );
-    // Correct behaviour for a genuinely 8-row catalog, and the exact state a
-    // truncating server fetch forced on every catalog. That is why the server
-    // must send the full feed: this assertion cannot tell the two apart, so
-    // the guard has to live on the payload size, not here.
+    // Correct behaviour for a genuinely one-page catalog, and the exact state a
+    // truncating server fetch forced on every catalog. This assertion cannot
+    // tell the two apart, which is why a cut list travels with its total
+    // (MEH-3080, the next case and HomeFeedBudget.test.jsx).
     expect(result.current.hasMore).toBe(false);
+  });
+
+  // MEH-3080: the server now DOES cut the rows (to the page budget, the grid's
+  // cap), and sends the feed's total beside them. The total is what keeps the
+  // case above from coming back: a cut list with its total still offers more.
+  it("a list cut to the budget, with its total, still offers more", () => {
+    const { result } = renderHook(() =>
+      useHomePage({ initialProducers: rows(PAGE_SIZE), initialCategories: [], initialProducersTotal: PAGE_SIZE + 5 }),
+    );
+    expect(result.current.hasMore).toBe(true);
+    expect(result.current.producersTotal).toBe(PAGE_SIZE + 5);
   });
 });

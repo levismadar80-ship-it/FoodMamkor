@@ -17,6 +17,8 @@
  *           MEH-4200 `manual`: the same page at /orders/new, where the owner
  *           adds an order she took by phone or WhatsApp (the sheet sends it).
  *           MEH-4518 there, lines that are not on the menu (FreeLines).
+ *           MEH-4561 "no_place": pickup hours with no pickup point and no
+ *           main address, so the server offers no pickup slot.
  */
 
 import { useEffect, useState } from "react";
@@ -41,10 +43,13 @@ import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
  * cart does not report an empty or failed menu, and one cheap GET per visit
  * keeps this page from reaching into it. Waits for the owner's business id.
  * @param {string | undefined} producerId
- * @returns {"loading" | "failed" | "no_products" | "no_slots" | null}
+ * MEH-4561: pickup hours with nowhere to pick up from come before an empty
+ * week, and show even beside delivery times: they are hours she set that
+ * buyers cannot use.
+ * @returns {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null}
  */
 function useMissingStep(producerId) {
-  const [step, setStep] = useState(/** @type {"loading" | "failed" | "no_products" | "no_slots" | null} */ ("loading"));
+  const [step, setStep] = useState(/** @type {"loading" | "failed" | "no_products" | "no_place" | "no_slots" | null} */ ("loading"));
   useEffect(() => {
     if (!producerId) return undefined;
     let live = true;
@@ -52,6 +57,7 @@ function useMissingStep(producerId) {
       if (!live) return;
       if (!menu) setStep("failed");
       else if (menu.products.length === 0) setStep("no_products");
+      else if (menu.pickup_needs_place) setStep("no_place");
       else if (menu.slots.length === 0) setStep("no_slots");
       else setStep(null);
     });
@@ -62,13 +68,15 @@ function useMissingStep(producerId) {
   return step;
 }
 
-/** @param {"failed" | "no_products" | "no_slots"} step */
-function stepKey(step) {
-  if (step === "failed") return "preview_load_failed";
-  return step === "no_products" ? "preview_no_products" : "preview_no_slots";
-}
+/** @type {Record<"failed" | "no_products" | "no_place" | "no_slots", string>} */
+const STEP_KEYS = {
+  failed: "preview_load_failed",
+  no_products: "preview_no_products",
+  no_place: "preview_no_place",
+  no_slots: "preview_no_slots",
+};
 
-/** @param {{ step: "failed" | "no_products" | "no_slots" }} props */
+/** @param {{ step: "failed" | "no_products" | "no_place" | "no_slots" }} props */
 function MissingStepLine({ step }) {
   const tr = useTranslations("dashboard.producer.orders");
   const failed = step === "failed";
@@ -84,10 +92,11 @@ function MissingStepLine({ step }) {
     >
       <Icon size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
       <span>
-        {tr(stepKey(step))}{" "}
+        {tr(STEP_KEYS[step])}{" "}
         {!failed && (
-          <Link href="/producer/dashboard/orders" className="text-primary font-medium underline">
-            {tr("preview_fix_link")}
+          // MEH-4561: the address is set with her places, not on the orders tab.
+          <Link href={step === "no_place" ? "/producer/dashboard/edit#locations" : "/producer/dashboard/orders"} className="text-primary font-medium underline">
+            {tr(step === "no_place" ? "preview_place_link" : "preview_fix_link")}
           </Link>
         )}
       </span>

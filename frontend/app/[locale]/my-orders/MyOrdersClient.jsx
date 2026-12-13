@@ -119,7 +119,7 @@ export default function MyOrdersClient() {
   const empty = merged && merged.active.length === 0 && merged.past.length === 0;
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-8" data-testid="my-orders">
+    <div className="max-w-2xl mx-auto px-4 py-8" data-testid="my-orders">
       {/* MEH-3691: a business account reads «הקניות שלי». Held invisible (same
           height) until the account is known, so the title never flips. */}
       <PageTitle kind="tool" className={`mb-6${authLoading ? " invisible" : ""}`}>
@@ -149,6 +149,6 @@ export default function MyOrdersClient() {
         </>
       )}
       {merged && <GuestOrdersByPhone onVerified={retry} />}
-    </main>
+    </div>
   );
 }
