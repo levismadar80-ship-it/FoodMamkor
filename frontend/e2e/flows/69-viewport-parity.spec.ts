@@ -22,8 +22,8 @@ import { stableCatalog } from "./_stable-catalog";
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
  * its first three items on desktop, with a «see all» link both widths share.
- * An element inside [data-parity-zone="<name>"] gets ` @<name>` on its key: a
- * part one width draws by design, which a KNOWN row can excuse by name.
+ * An element inside a ZONES selector gets ` @<name>` on its key: a part one
+ * width draws by design, which a KNOWN row can excuse by name.
  *
  * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
  * outside PAGES and the three per-record pages below.
@@ -49,6 +49,12 @@ type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: str
 
 /** Differences that are the design, not a gap. A new difference gets a fix,
  *  or a row here that says why the other width does not need it. */
+// A part one width draws by design, named so a KNOWN row can excuse that part
+// alone and never the same link elsewhere on the page.
+const ZONES: Readonly<Record<string, string>> = {
+  "hero-photos": '[data-testid="hero-photo-row"]',
+};
+
 const KNOWN: readonly Known[] = [
   {
     page: /^\/map$/,
@@ -163,7 +169,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
       await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
     }
     expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
-    return await page.evaluate(() => {
+    return await page.evaluate((zones) => {
       const norm = (s: string | null) => (s || "").replace(/\s+/g, " ").trim().slice(0, 60);
       const keys = new Set<string>();
       for (const main of document.querySelectorAll("main")) {
@@ -178,10 +184,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
           const box = el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           const tag = el.tagName.toLowerCase();
-          // A part that one width draws by design names itself with
-          // data-parity-zone, and its keys carry that name, so a KNOWN row can
-          // excuse that part alone and never the same link elsewhere on the page.
-          const zoneName = el.closest("[data-parity-zone]")?.getAttribute("data-parity-zone");
+          const zoneName = Object.keys(zones).find((name) => el.closest(zones[name]));
           const zone = zoneName ? ` @${zoneName}` : "";
           if (tag === "a") {
             const url = new URL((el as HTMLAnchorElement).href, location.href);
@@ -196,7 +199,7 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
         }
       }
       return [...keys].sort();
-    });
+    }, ZONES);
   } finally {
     await ctx.close();
   }

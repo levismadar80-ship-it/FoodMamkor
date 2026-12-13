@@ -296,7 +296,6 @@ export function HomeHero({ producers = null }) {
             className={`hidden md:grid ${photos.length === 3 ? "md:grid-cols-3 max-w-2xl" : "md:grid-cols-4 max-w-3xl"} gap-4 w-full mx-auto mt-8 px-12`}
             aria-label={t("home.hero.photos_label")}
             data-testid="hero-photo-row"
-            data-parity-zone="hero-photos"
           >
             {photos.map((p) => (
               <li key={p.id ?? p.slug} className="min-w-0">
