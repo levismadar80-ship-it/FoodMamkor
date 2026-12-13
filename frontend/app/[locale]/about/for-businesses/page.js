@@ -82,6 +82,8 @@ const CATEGORIES = [
       // MEH-3003 (Sapir, 12/11): every question starts closed — this one
       // used to open on load. Same as /join (MEH-2799).
       { key: "cost" },
+      // Sapir 13/12: moved here from /join.
+      { key: "price" },
       { key: "revenue_model" },
     ],
   },
@@ -94,17 +96,22 @@ const CATEGORIES = [
       { key: "visibility" },
       // MEH-3869: where customers come from while the site is new.
       { key: "new_site" },
+      // Sapir 13/12: moved here from /join.
+      { key: "home" },
+      { key: "branches" },
     ],
   },
   {
     key: "trust",
     items: [
       { key: "reviews" },
+      // Sapir 06/12 + 13/12: without a licence the page goes up without «מאומת».
+      { key: "license" },
     ],
   },
   {
     key: "time_effort",
-    items: [{ key: "time" }],
+    items: [{ key: "time" }, { key: "updates" }],
   },
   {
     key: "difference",

@@ -931,7 +931,7 @@
     },
     "experiences": {
       "title": "Food experiences and workshops at local businesses",
-      "description": "Cooking workshops, food tours and tastings hosted by licensed local businesses in Israel. Find one by city and category.",
+      "description": "Cooking workshops, food tours and tastings hosted by local businesses in Israel. Find one by city and category.",
       "og_title": "Food experiences and workshops at local businesses",
       "og_description": "Learn, taste, discover — food experiences at local businesses."
     },
@@ -4496,7 +4496,7 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. Some categories require a producer license in Israel, and we'll ask for it. A business that showed us a licence, which we checked, gets the \"verified\" badge."
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge."
         }
       },
       "verification": {
@@ -5436,25 +5436,21 @@
     "faq": {
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
-      "q_price": "Who sets the price?",
       "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
-      "a_price": "You do. The price on your page is yours.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
-      "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every business also appears on the page for its town and the page for its type of food<tip></tip>. You can put the link to your page in your Instagram bio.",
-      "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
       "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page by itself.",
-      "q_revenue": "If everything is free, how do you make money?",
-      "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
-      "q_home": "Working from home. Will my address show on the site?",
-      "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
-      "q_branches": "We have several branches. Do we need a page for each?",
-      "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      "q_no_time": "I don't have time, and I'm not good with technology",
+      "a_no_time": "You don't need to be. Send us a link to your Instagram or website, and we'll build a draft of your page. You just check it and approve.",
+      "q_orders": "How do I get orders?",
+      "a_orders": "Two ways. Customers contact you directly, on WhatsApp, by phone or on the channel you chose, or send an order request through the site. You approve, and the customer pays you directly.",
+      "q_leave": "What if I want to leave?",
+      "a_leave": "You remove your business with one message, no questions asked. Your customers and your contact with them stay yours."
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -5546,7 +5542,7 @@
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT, Claude and Gemini. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
+        "a": "Your page works for you from day one, before the site is big: you send one link instead of answering the same questions, and in the dashboard you see how many came in and how many got in touch. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT, Claude and Gemini. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
@@ -5568,7 +5564,27 @@
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
-      "google_how_source": "How Google explains it"
+      "google_how_source": "How Google explains it",
+      "license": {
+        "q": "Do I need a licence to join?",
+        "a": "No. A business without a licence appears on the site as usual. If you have a licence or an exemption certificate, we'll check it and add the «Verified» badge to your page."
+      },
+      "price": {
+        "q": "Who sets the price?",
+        "a": "You do. The price on your page is yours."
+      },
+      "updates": {
+        "q": "Is this one more place I need to keep updated?",
+        "a": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back."
+      },
+      "home": {
+        "q": "Working from home. Will my address show on the site?",
+        "a": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location."
+      },
+      "branches": {
+        "q": "We have several branches. Do we need a page for each?",
+        "a": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      }
     },
     "showcase": {
       "label": "Example",
