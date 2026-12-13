@@ -919,7 +919,13 @@ OUTPUT_DOCS.update(
         },
         "create_event": {
             **_PAGE_WRITE_ENVELOPE,
-            **_states(("will_apply", "after"), {**_EVENT_ARGS, "repeat_weekly_until": "The last week the event repeats; null for once."}),
+            **_states(
+                ("will_apply", "after"),
+                {
+                    **_EVENT_ARGS,
+                    "repeat_weekly_until": "The last week the event repeats; null for once.",
+                },
+            ),
             "before": "How many events she has now.",
             "before.events": "The count.",
             "event": "The new event as saved (the first one when it repeats).",
