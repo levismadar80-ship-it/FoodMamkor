@@ -390,16 +390,19 @@ def test_a_catalog_that_all_clears_the_floor_keeps_only_the_standouts(db, key, c
     assert [pid for pid, _ in ranked] == [ids[0]]
 
 
-def test_cutoff_is_the_floor_when_too_few_scores_to_spread():
-    assert semantic_search._score_cutoff([0.9, 0.6]) == semantic_search.MIN_SCORE
-    assert semantic_search._score_cutoff([]) == semantic_search.MIN_SCORE
+def test_too_few_scores_leave_only_the_raw_floor(db, key, calls):
+    # Under five businesses the spread means nothing: the cut is open and only
+    # MIN_SCORE decides (0.6 kept, 0.5 not).
+    assert semantic_search._score_cutoff([0.9, 0.6]) == -math.inf
+    assert semantic_search._score_cutoff([]) == -math.inf
+    ids = _seed_scores(db, [0.9, 0.6, 0.5])
+    assert [pid for pid, _ in semantic_search.rank(db, "מתוק")] == ids[:2]
 
 
-def test_cutoff_never_drops_below_the_floor():
-    # Five weak scores close together: mean + σ is under the floor.
-    assert semantic_search._score_cutoff([0.3, 0.31, 0.3, 0.29, 0.3]) == (
-        semantic_search.MIN_SCORE
-    )
+def test_a_standout_below_the_raw_floor_is_not_kept(db, key, calls):
+    # One clearly closer business, but its raw score is under MIN_SCORE.
+    _seed_scores(db, [0.5] + [0.2] * 9)
+    assert semantic_search.rank(db, "מתוק") == []
 
 
 def _seed_scores(db, scores, cities=None):
@@ -421,13 +424,53 @@ def test_several_standouts_are_all_kept_best_first(db, key, calls):
 
 
 def test_cutoff_is_mean_plus_one_sigma():
-    scores = [0.9, 0.7, 0.65, 0.6, 0.6, 0.6]
+    scores = [0.3, 0.1, 0.05, 0.0, 0.0, 0.0]
     mean = sum(scores) / len(scores)
     sigma = math.sqrt(sum((s - mean) ** 2 for s in scores) / len(scores))
     cut = semantic_search._score_cutoff(scores)
     assert cut == pytest.approx(mean + sigma)
-    # 0.7 sits just under the cut (≈0.778), 0.9 above it.
-    assert 0.7 < cut < 0.9
+    # Centred scores sit near 0, so no fixed floor applies to them.
+    assert 0.1 < cut < 0.3
+
+
+def _unit(parts: dict[int, float]) -> list[float]:
+    vec = [0.0] * DIM
+    for axis, value in parts.items():
+        vec[axis] = value
+    norm = math.sqrt(sum(v * v for v in vec))
+    return [v / norm for v in vec]
+
+
+def test_a_business_close_to_everything_does_not_top_every_query(
+    db, key, calls, monkeypatch
+):
+    # The staging shape of 13/12: every vector shares one common direction
+    # (axis 200), and one business («hub») leans on it far more than on any
+    # topic. Its raw score beats the true match for «מתוק»; centring removes it.
+    common = 200
+    sweet = [make_producer(db, name=f"מתוק {n}", city="חיפה") for n in range(2)]
+    for n, p in enumerate(sweet):
+        p.search_embedding = _unit({0: 1.0, 10 + n: 0.5, common: 0.8})
+    for topic in range(1, 5):
+        for n in range(2):
+            p = make_producer(db, name=f"נושא {topic}-{n}", city="חיפה")
+            p.search_embedding = _unit(
+                {topic: 1.0, 20 + 2 * topic + n: 0.5, common: 0.8}
+            )
+    hub = make_producer(db, name="קרוב לכולם", city="חיפה")
+    hub.search_embedding = _unit({0: 0.3, 1: 0.3, 2: 0.3, 3: 0.3, 4: 0.3, common: 2.0})
+    db.commit()
+    query = tuple(_unit({0: 1.0, common: 2.0}))
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: query)
+
+    raw = {
+        p.id: sum(q * v for q, v in zip(query, p.search_embedding))
+        for p in [hub, *sweet]
+    }
+    assert raw[hub.id] > max(raw[p.id] for p in sweet)  # the hub wins on raw score
+
+    ranked = [pid for pid, _ in semantic_search.rank(db, "מתוק")]
+    assert set(ranked) == {p.id for p in sweet}
 
 
 def test_equal_scores_keep_nothing(db, key, calls):

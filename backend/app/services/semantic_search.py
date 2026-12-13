@@ -41,11 +41,22 @@ Which businesses count as close
 Gemini publishes no score scale, and on staging (07/12) every business scored
 above a fixed 0.55 for every query. So the cut is relative to each query: a
 business is kept when it stands out from the catalog for that text (at least
-one standard deviation above the mean score, and above MIN_SCORE). The spread
+one standard deviation above the mean score, and a raw score above
+MIN_SCORE). The spread
 is measured over the whole catalog, before the SQL filters run, so a city or
 diet filter can still leave 0 when the best matches are elsewhere; rank()
 returns every business past the cut (up to RANK_CAP) so the filters see more
 than the TOP_K that is shown.
+
+Businesses that are close to everything
+---------------------------------------
+On staging (13/12) the same two businesses topped most queries, whatever the
+query (a meat farm for «ארוחת בוקר»). That is hubness: in high-dimensional
+embedding spaces a few vectors sit near the centre of the catalog and come out
+near every query. The fix is centring (Suzuki et al., EMNLP 2013, «Centering
+Similarity Measures to Reduce Hubs»): a business is ranked by its score minus
+its similarity to the catalog's mean vector, so a business that is close to
+everyone gains nothing from it. The raw score still has to clear MIN_SCORE.
 
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
 returns [] and the search answers exactly as it did before this module.
@@ -303,16 +314,21 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
             is_business(), Producer.search_embedding.is_not(None)
         )
     ).all()
-    scored = [
-        (pid, _dot(query, vec))
+    vectors = [
+        (pid, vec)
         for pid, vec in stored
         if isinstance(vec, list) and len(vec) == DIMENSIONS
     ]
-    cut = _score_cutoff([score for _, score in scored])
-    kept = sorted((s for s in scored if s[1] >= cut), key=lambda s: s[1], reverse=True)
+    scored = _centred_scores(query, vectors)
+    cut = _score_cutoff([centred for _, _, centred in scored])
+    kept = [
+        (pid, centred)
+        for pid, raw, centred in sorted(scored, key=lambda s: s[2], reverse=True)
+        if centred >= cut and raw >= MIN_SCORE
+    ]
     if scored:
         # Scores only, never the text: what tuning the cut needs (MEH-4369).
-        best = max(score for _, score in scored)
+        best = max(raw for _, raw, _ in scored)
         logger.info(
             "[SEMANTIC] scored=%d best=%.3f cut=%.3f kept=%d",
             len(scored),
@@ -323,18 +339,35 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
     return kept[:top_k]
 
 
+def _centred_scores(
+    query: tuple[float, ...], vectors: list[tuple[Any, list[float]]]
+) -> list[tuple[Any, float, float]]:
+    """(id, raw score, centred score) per business. The centred score is the
+    raw score minus the business's similarity to the catalog mean, which takes
+    away the head start of a business that is close to every query."""
+    if not vectors:
+        return []
+    count = len(vectors)
+    mean = tuple(sum(column) / count for column in zip(*(vec for _, vec in vectors)))
+    scores = []
+    for pid, vec in vectors:
+        raw = _dot(query, vec)
+        scores.append((pid, raw, raw - _dot(mean, vec)))
+    return scores
+
+
 def _score_cutoff(scores: list[float]) -> float:
-    """The weakest score kept for one query: MIN_SCORE, raised to
-    mean + OUTLIER_SIGMAS × standard deviation once there are enough scores
-    for the spread to mean something."""
+    """The weakest centred score kept for one query: mean + OUTLIER_SIGMAS ×
+    standard deviation, once there are enough scores for the spread to mean
+    something. Below that only the raw MIN_SCORE floor applies (in rank())."""
     if len(scores) < _MIN_FOR_SPREAD:
-        return MIN_SCORE
+        return -math.inf
     mean = sum(scores) / len(scores)
     spread = math.sqrt(sum((s - mean) ** 2 for s in scores) / len(scores))
     if spread < 1e-9:
         # Every business equally close: nothing stands out, the 0 stays.
         return math.inf
-    return max(MIN_SCORE, mean + OUTLIER_SIGMAS * spread)
+    return mean + OUTLIER_SIGMAS * spread
 
 
 def _reset_for_tests() -> None:
