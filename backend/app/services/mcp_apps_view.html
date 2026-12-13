@@ -58,13 +58,13 @@ html.fs,html.fs body{height:100%}
 html.fs body{padding:0;overflow:hidden}
 .fs-wrap{display:flex;flex-direction:column;height:100%}
 .fs-map{flex:1 1 auto;min-height:200px;background:var(--cream)}
-.fs-list{order:2;flex:0 0 auto;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(10px + var(--safe-start,0px)) calc(10px + var(--safe-bottom,0px)) calc(10px + var(--safe-end,0px))}
+.fs-list{order:2;flex:0 0 auto;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-block:10px calc(10px + var(--safe-bottom,0px));padding-inline:calc(10px + var(--safe-start,0px)) calc(10px + var(--safe-end,0px))}
 .fs-list .card{cursor:pointer}
 .fs-list .card .media{aspect-ratio:16/9}
 .card.sel{outline:2px solid var(--green-ink,var(--green));outline-offset:-2px}
 @media (min-width:720px){
   .fs-wrap{flex-direction:row}
-  .fs-list{order:0;flex:0 0 340px;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding:calc(12px + var(--safe-top,0px)) calc(12px + var(--safe-right,0px)) calc(12px + var(--safe-bottom,0px)) 12px}
+  .fs-list{order:0;flex:0 0 340px;flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding-block:calc(12px + var(--safe-top,0px)) calc(12px + var(--safe-bottom,0px));padding-inline:calc(12px + var(--safe-start,0px)) 12px}
   .fs-list .card{flex:none}
 }
 </style>
@@ -416,8 +416,17 @@ html.fs body{padding:0;overflow:hidden}
     if (!d || typeof d !== "object" || !Array.isArray(d.results) || kindOf(d.more_results_url)) return [];
     return d.results.some(hasPin) ? d.results : [];
   }
+  // Ask the host for a display mode; its answer is the mode it gave, so a
+  // host that sends no host-context-changed still moves the view.
+  function setMode(mode){
+    request("ui/request-display-mode", {mode:mode}).then(function(r){
+      if (r && typeof r.mode === "string" && r.mode !== state.mode){ state.mode = r.mode; draw(); }
+    });
+  }
   function draw(){
     if (state.mode === "fullscreen" && mapResults().length) return renderFull();
+    // A new answer with nothing to map while fullscreen: back to the cards.
+    if (state.mode === "fullscreen") setMode("inline");
     leaveFull();
     render(state.data);
     var old = document.getElementById("mapbtn");
@@ -425,7 +434,7 @@ html.fs body{padding:0;overflow:hidden}
     // Offered only where the host can go fullscreen and a result has a pin.
     if (state.modes.indexOf("fullscreen") >= 0 && mapResults().length){
       var b = el("button", "mapbtn", L.map); b.type = "button"; b.id = "mapbtn";
-      b.addEventListener("click", function(){ request("ui/request-display-mode", {mode:"fullscreen"}); });
+      b.addEventListener("click", function(){ setMode("fullscreen"); });
       document.getElementById("actions").appendChild(b);
     }
   }
@@ -487,6 +496,13 @@ html.fs body{padding:0;overflow:hidden}
       if (!Lf || full !== mine) return;
       var map = Lf.map(mapEl, {zoomControl:true});
       full.map = map;
+      // The OSM credit stays (tile policy); its link opens through the host,
+      // like every other link here, not inside the sandboxed frame.
+      map.attributionControl.setPrefix(false);
+      mapEl.addEventListener("click", function(e){
+        var a = e.target.closest && e.target.closest(".leaflet-control-attribution a");
+        if (a){ e.preventDefault(); openLink(a.href); }
+      });
       Lf.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -497,7 +513,8 @@ html.fs body{padding:0;overflow:hidden}
         if (!hasPin(b)){ full.pins.push(null); return; }
         var m = Lf.circleMarker([b.lat, b.lng], pinStyle(false)).addTo(map);
         // A node, never a string: Leaflet would parse a string as HTML.
-        m.bindTooltip(el("span", "", b.name || ""));
+        var tip = el("span", "", b.name || ""); tip.dir = "auto";
+        m.bindTooltip(tip);
         m.on("click", function(){ select(i, "pin"); });
         full.pins.push(m);
         pts.push([b.lat, b.lng]);
@@ -598,7 +615,7 @@ html.fs body{padding:0;overflow:hidden}
   });
   // Escape leaves the map, as in the spec's map example.
   document.addEventListener("keydown", function(e){
-    if (e.key === "Escape" && state.mode === "fullscreen") request("ui/request-display-mode", {mode:"inline"});
+    if (e.key === "Escape" && state.mode === "fullscreen") setMode("inline");
   });
   new ResizeObserver(function(){
     notify("ui/notifications/size-changed", {height: document.documentElement.scrollHeight});

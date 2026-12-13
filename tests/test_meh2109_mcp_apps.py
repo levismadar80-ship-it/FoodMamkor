@@ -138,6 +138,21 @@ def test_search_results_carry_the_map_pin_or_null(client, db):
     )
     unpinned = make_producer(db, name="מחלבת העמק")
     unpinned.slug = "emek-dairy"
+    # A home kitchen's point is approximate: the site shows it on a ~1 km
+    # grid (ProducerLocationOut), and the AI map must not be sharper.
+    home = make_producer(db, name="מחלבת הבית")
+    home.slug = "home-dairy"
+    db.add(
+        ProducerLocation(
+            producer_id=home.id,
+            kind="branch",
+            is_primary=True,
+            city="חיפה",
+            lat=32.7940812,
+            lng=34.989571,
+            location_precision="approximate",
+        )
+    )
     db.commit()
     reply = _rpc(
         client,
@@ -150,6 +165,7 @@ def test_search_results_carry_the_map_pin_or_null(client, db):
         34.98957,
     )
     assert (found["emek-dairy"]["lat"], found["emek-dairy"]["lng"]) == (None, None)
+    assert (found["home-dairy"]["lat"], found["home-dairy"]["lng"]) == (32.79, 34.99)
 
 
 def test_the_view_offers_fullscreen_and_pins_leaflet():
