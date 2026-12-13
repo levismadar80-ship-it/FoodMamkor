@@ -13,6 +13,8 @@
  *           docs/MCP.md, components/legal/LegalPage.jsx (the shell).
  * History:  MEH-2109 (creation, 03/12/2026; 11/12: contact → /contact,
  *           addresses wrap only before a "/", components/mcp/ServerUrl).
+ *           MEH-3200 (12/12: the copy icon in the address box's corner, and
+ *           one-click «הוספה ל-Cursor / VS Code», components/mcp/InstallLinks).
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MARKET } from "@/lib/site-region"; // MEH-4443
@@ -20,6 +22,7 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
 import ServerUrl from "@/components/mcp/ServerUrl";
+import InstallLinks from "@/components/mcp/InstallLinks";
 
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
@@ -31,7 +34,10 @@ const MCP_CUSTOMER_URL = `https://${MARKET.siteDomain}/api/mcp/customer`;
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  return buildLegalPageMetadata(locale, { namespace: "mcp_docs", path: "/mcp" });
+  return buildLegalPageMetadata(locale, {
+    namespace: "mcp_docs",
+    path: "/mcp",
+  });
 }
 
 // One entry per tool in backend/app/services/mcp_protocol.py TOOLS.
@@ -74,13 +80,20 @@ const ltrLabel = (chunks) => (
  * copy-button strings, read from the key that already holds them
  * (messages-hygiene-guard: one string, one key). @param {T} tc
  */
-const copyLabels = (tc) => ({ copy: tc("copy"), copied: tc("copied"), copyFailed: tc("copy_failed") });
-/** @type {{ id: string, renderBody: (tr: T, labels: ReturnType<typeof copyLabels>) => import("react").ReactNode }[]} */
+const copyLabels = (tc) => ({
+  copy: tc("copy"),
+  copied: tc("copied"),
+  copyFailed: tc("copy_failed"),
+});
+/** @type {{ id: string, renderBody: (tr: T, ctx: { labels: ReturnType<typeof copyLabels>, newWindow: string }) => import("react").ReactNode }[]} */
 const SECTIONS = [
-  { id: "about", renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }) },
+  {
+    id: "about",
+    renderBody: (tr) => tr.rich("sections.about.body", { ui: ltrLabel }),
+  },
   {
     id: "address",
-    renderBody: (tr, labels) => (
+    renderBody: (tr, { labels }) => (
       <>
         <ServerUrl url={MCP_URL} testId="mcp-url" copyLabels={labels} className="mb-3" />
         <p>{tr.rich("sections.address.body", { ui: ltrLabel })}</p>
@@ -89,12 +102,32 @@ const SECTIONS = [
   },
   {
     id: "connect",
-    renderBody: (tr) => (
-      <ul className="list-disc ps-6 space-y-2">
-        {CLIENT_KEYS.map((key) => (
-          <li key={key}>{tr.rich(`sections.connect.item_${key}`, { code: ltrCode, ui: ltrLabel })}</li>
-        ))}
-      </ul>
+    renderBody: (tr, { newWindow }) => (
+      <>
+        {/* MEH-3200: the editors that publish an install link get one tap;
+            the rest paste the address (the list under it). */}
+        <InstallLinks
+          url={MCP_URL}
+          className="mb-4"
+          labels={{
+            title: tr("install.title"),
+            cursor: tr.rich("install.cursor", { ui: ltrLabel }),
+            vscode: tr.rich("install.vscode", { ui: ltrLabel }),
+            note: tr("install.note"),
+            newWindow,
+          }}
+        />
+        <ul className="list-disc ps-6 space-y-2">
+          {CLIENT_KEYS.map((key) => (
+            <li key={key}>
+              {tr.rich(`sections.connect.item_${key}`, {
+                code: ltrCode,
+                ui: ltrLabel,
+              })}
+            </li>
+          ))}
+        </ul>
+      </>
     ),
   },
   {
@@ -139,7 +172,7 @@ const SECTIONS = [
   {
     // MEH-2109: customers order through their own assistant (customer MCP).
     id: "customers",
-    renderBody: (tr, labels) => (
+    renderBody: (tr, { labels }) => (
       <div data-testid="mcp-customers">
         <p className="mb-2">{tr("sections.customers.body")}</p>
         <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" copyLabels={labels} />
@@ -148,7 +181,7 @@ const SECTIONS = [
   },
   {
     id: "business",
-    renderBody: (tr, labels) => (
+    renderBody: (tr, { labels }) => (
       <div data-testid="mcp-business">
         <p className="mb-3">{tr.rich("sections.business.intro", { ui: ltrLabel })}</p>
         <ul className="list-disc ps-6 space-y-2 mb-3">
@@ -182,6 +215,7 @@ export default async function McpDocsPage({ params }) {
   setRequestLocale(locale);
   const tr = await getTranslations({ locale, namespace: "mcp_docs" });
   const labels = copyLabels(await getTranslations({ locale, namespace: "admin.producers.claim" }));
+  const newWindow = (await getTranslations({ locale, namespace: "a11y" }))("new_window");
   return (
     <LegalPage
       testId="mcp-docs-page"
@@ -190,7 +224,7 @@ export default async function McpDocsPage({ params }) {
       sections={SECTIONS.map((section) => ({
         id: section.id,
         title: tr(`sections.${section.id}.title`),
-        body: section.renderBody(tr, labels),
+        body: section.renderBody(tr, { labels, newWindow }),
       }))}
     />
   );

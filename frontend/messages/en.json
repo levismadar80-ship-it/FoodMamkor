@@ -11273,6 +11273,12 @@
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor for AI assistants",
     "date_label": "Public MCP server, read-only",
+    "install": {
+      "title": "One-click install",
+      "cursor": "Add to <ui>Cursor</ui>",
+      "vscode": "Add to <ui>VS Code</ui>",
+      "note": "The editor opens with the server's URL and asks you to confirm before adding it."
+    },
     "sections": {
       "about": {
         "title": "What it is",
