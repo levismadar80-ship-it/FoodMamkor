@@ -72,23 +72,33 @@ const PLAIN_UPLOAD = new RegExp(
   "i"
 );
 
+// The backend also writes w1920 for these two shapes when the source is wider
+// than 1200 (WIDE_WIDTH / WIDE_RATIOS in image_mirror.py). Uploads are capped
+// at 1200, so only the site's own photos (the home hero) have one.
+const R2_WIDE_WIDTH = 1920;
+const R2_WIDE_CROPS = new Set(["16x9", "o"]);
+
 // Smallest stored width that covers the request; null above 1200. Uploads
 // are stored at most 1200 wide, so a wider request has no copy: it stays on
 // Cloudinary exactly as before (a w1920 key would 302 to an upscaling
-// c_fill, MEH-2001's bandwidth shape).
-function r2Width(width) {
+// c_fill, MEH-2001's bandwidth shape). `wide` is the caller's word that the
+// source is wider than 1920 (a site photo, never an upload): then a request
+// above 1200 gets the w1920 copy.
+function r2Width(width, crop, wide) {
   const want = width ?? DEFAULT_MAX_WIDTH;
-  return R2_WIDTHS.find((w) => w >= want) ?? null;
+  const stored = R2_WIDTHS.find((w) => w >= want);
+  if (stored) return stored;
+  return wide && R2_WIDE_CROPS.has(crop) && want <= R2_WIDE_WIDTH ? R2_WIDE_WIDTH : null;
 }
 
-/** @param {string} url @param {{aspectRatio?: string, width?: number}} opts */
+/** @param {string} url @param {{aspectRatio?: string, width?: number, wide?: boolean}} opts */
 function r2Url(url, opts = {}) {
   const m = PLAIN_UPLOAD.exec(url);
   if (!m || /\.\.|\/\/|\/kashrut\//.test(m[1])) return null;
   const ar = opts.aspectRatio;
   const crop = ar ? R2_CROPS[ar] : "o";
   if (!crop) return null;
-  const width = r2Width(usableWidth(opts.width));
+  const width = r2Width(usableWidth(opts.width), crop, opts.wide === true);
   return width ? `${R2_IMAGE_HOST}/${crop}/w${width}/${m[1]}` : null;
 }
 
@@ -114,9 +124,9 @@ export function optimizeCloudinary(url, opts = {}) {
     parts.push("c_limit", `w_${width ?? DEFAULT_MAX_WIDTH}`);
   } else if (width) {
     // Intentional: with aspectRatio, w_ rides c_fill — which MAY upscale a
-    // smaller original (fill semantics). HomeHero combines both (ar_16:9 +
-    // w_1920) — safe there because the 4032px hero original only ever
-    // downscales to 1920. DEFAULT_MAX_WIDTH is deliberately NOT applied
+    // smaller original (fill semantics). HomeHero used to combine both
+    // (ar_16:9 + w_1920; it is served from R2 since MEH-4190, and this path
+    // is its fallback only). DEFAULT_MAX_WIDTH is deliberately NOT applied
     // here for that reason: c_fill + w_1200 would upscale every original
     // narrower than 1200px and spend more bandwidth, not less. Capping the
     // c_fill call sites means giving each one an explicit width.

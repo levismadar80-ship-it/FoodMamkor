@@ -7,13 +7,19 @@ Behaviour only (testing.md MEH-3531): each case calls a route and asserts
 what came back or what is in the database.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+
+from joserfc import jwt as jose_jwt
+from sqlalchemy.orm import object_session
 
 from conftest import SUBMIT_READY_IMAGE, auth_header, make_producer, make_user
 
-from _draft_preview_tokens import mint_old_draft_preview_token
+from app.auth import _jwt_key
+from app.config import settings
 from app.models.admin_ops import AdminAuditLog
 from app.models.models import Event
+from app.services.draft_preview import DRAFT_PREVIEW_TTL_DAYS
+from app.services.share_links import mint_share_code
 from app.utils.clock import israel_today
 
 
@@ -69,7 +75,15 @@ def _audit_details(db, action_prefix):
 
 
 def _preview_events(client, producer):
-    token = mint_old_draft_preview_token(producer.id)[0]
+    db = object_session(producer)
+    token = mint_share_code(
+        db,
+        producer_id=producer.id,
+        scope="draft_preview",
+        ttl_days=DRAFT_PREVIEW_TTL_DAYS,
+        created_by=None,
+    )[0]
+    db.commit()
     return client.get(f"/producer-preview/{token}/events")
 
 
@@ -257,6 +271,28 @@ class TestPreviewShowsDraftEvents:
 
     def test_dead_link_is_404(self, client, db):
         assert client.get("/producer-preview/not-a-code/events").status_code == 404
+
+    def test_old_preview_jwt_that_has_not_expired_is_404(self, client, db):
+        """MEH-4072: a correctly signed pre-MEH-3896 preview JWT with a future
+        `exp` no longer lists the draft's events; a live code still does."""
+        draft = _draft(db)
+        _event(db, draft.id)
+        now = datetime.now(timezone.utc)
+        old_jwt = jose_jwt.encode(
+            {"alg": settings.algorithm},
+            {
+                "producer_id": str(draft.id),
+                "iat": int(now.timestamp()),
+                "exp": now + timedelta(days=1),
+                "scope": "producer_draft_preview",
+            },
+            _jwt_key(),
+        )
+        assert client.get(f"/producer-preview/{old_jwt}/events").status_code == 404
+        # Control: the same draft's events through a live code.
+        resp = _preview_events(client, draft)
+        assert resp.status_code == 200
+        assert len(resp.json()) == 1
 
     def test_link_of_a_published_page_is_404(self, client, db):
         live = make_producer(db, status="approved")

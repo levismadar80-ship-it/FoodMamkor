@@ -12,7 +12,7 @@
  * Touches:  browser localStorage (`mehamakor.link-everywhere.<producer id>`):
  *           which rows she ticked. A per-device reminder, not a record — a
  *           cleared or blocked storage just shows every row unticked.
- * Does NOT: count the visits (backend share_visits, ShareVisitsLine.jsx), or
+ * Does NOT: count the visits (backend share_visits; the «קישורים ששיתפתם» row of TrafficSourcesCard.jsx), or
  *           build the link (lib/share-post.js trackedLink).
  * Related:  components/producer/ShareKitSection.jsx (the only mount point).
  * History:  MEH-3331 (creation); MEH-2854 (website row + badge).

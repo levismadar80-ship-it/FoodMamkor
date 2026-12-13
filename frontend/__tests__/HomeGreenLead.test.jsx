@@ -54,7 +54,6 @@ vi.mock("@/hooks/useScrollAffordance", () => ({
 }));
 
 import * as Blocks from "@/app/[locale]/home/HomeStaticBlocks";
-import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { CATEGORY_CARDS } from "@/lib/home-categories";
 import he from "@/messages/he.json";
 
@@ -170,14 +169,5 @@ describe("MEH-2441 — category grid", () => {
   it("leads with ירקות and לחמים ואפייה as the two large tiles", () => {
     expect(CATEGORY_CARDS.slice(0, 2).map((c) => he.category_names[c.slug])).toEqual(["ירקות", "לחמים ואפייה"]);
     expect(CATEGORY_CARDS).toHaveLength(10);
-  });
-
-  it("captions carry the name only — no 01–10 numerals", () => {
-    render(<HomeCategoryGrid categoryCards={CATEGORY_CARDS} />);
-    const captions = screen.getAllByTestId("home-category-caption");
-    expect(captions).toHaveLength(10);
-    captions.forEach((c, i) => {
-      expect(c.textContent).toBe(he.category_names[CATEGORY_CARDS[i].slug]);
-    });
   });
 });

@@ -376,7 +376,6 @@ duplicate	22	בשמירה…
 duplicate	25	ביטול
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
-duplicate	3	אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.
 duplicate	3	אזורי משלוח
 duplicate	3	בטלו
 duplicate	3	ביצים
@@ -463,6 +462,7 @@ duplicate	3	תוכן
 duplicate	3	תיאור קצר
 duplicate	3	תמונה
 duplicate	4	7 הימים האחרונים
+duplicate	4	אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.
 duplicate	4	איך זה עובד
 duplicate	4	אלרגנים
 duplicate	4	בהעלאה…
@@ -537,6 +537,7 @@ duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סגירה
 duplicate	7	סיסמה
+duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	מחיקה
@@ -544,7 +545,6 @@ duplicate	8	סלי הפתעה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
-duplicate	8	קטגוריות
 duplicate	9	בתי עסק
 duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
@@ -578,7 +578,6 @@ unused	dashboard.producer.completeness.yellow_low_sub
 unused	dashboard.producer.edit_accordion.hours_empty
 unused	dashboard.producer.edit_accordion.location_missing
 unused	dashboard.producer.edit_accordion.more_group
-unused	dashboard.producer.pulse.window_7d
 unused	dashboard.producer.pulse.zero_state
 unused	dashboard.producer.strength.label_ok
 unused	dashboard.producer.strength.label_perfect

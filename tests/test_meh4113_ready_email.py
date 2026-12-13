@@ -66,7 +66,7 @@ def test_marking_ready_owes_a_guest_the_whatsapp_and_no_email(db):
 
 def test_the_ready_whatsapp_goes_to_her_phone_filled_in(db, monkeypatch):
     wire = Wire(monkeypatch)
-    shop = Shop(db)
+    shop = Shop(db, home=False)
     order = due_order(db, shop, "ready", fulfilment="pickup")
     row = owe_now(db, order, "ready", "whatsapp")
     outbox.dispatch_due(db)

@@ -560,6 +560,8 @@ export default function GroupBuyDetailClient({ id }) {
             { label: gb.title },
           ]}
           className="mb-4"
+          // «→ חזרה» above shows on every width, so the component adds none.
+          phoneBack={false}
         />
 
         {funded && (

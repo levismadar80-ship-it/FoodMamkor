@@ -55,6 +55,8 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
+import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
+import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -62,6 +64,7 @@ import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useMountMoment } from "@/lib/use-client-store";
+import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
 import Pressable from "@/components/ui/Pressable";
@@ -208,6 +211,12 @@ export default function ProducersClient({
   const sentinelRef = useRef(null);
 
   const [searchQ, setSearchQ] = useState(() => searchParams.get("q") || "");
+  // MEH-4562: the query the backend searched instead of searchQ, when it
+  // corrected a misspelt word (X-Corrected-Query); null otherwise.
+  const [correctedQ, setCorrectedQ] = useState(null);
+  // MEH-4562: «לחפש בכל זאת» was pressed for this exact query — ask for it as
+  // typed. A new query differs from it, so the next search corrects again.
+  const asTypedRef = useRef("");
 
   // MEH-1081 (MEH-1077 DISC-04): canonical category axis — chip row backed by
   // ?category=<id>. MEH-1465: multi-select — categoryFilter is now an ARRAY of
@@ -256,6 +265,11 @@ export default function ProducersClient({
   const matchOn = personalMatchOn(initialTotal);
   const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), enabled: matchOn });
   const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
+  // MEH-4613: which businesses this search showed, for their owners' insights.
+  // Not while a fetch is in flight: the list on screen still answers the last search.
+  useEffect(() => {
+    if (searchQ && !loading) reportSearchImpressions(searchQ, shownItems);
+  }, [searchQ, loading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
@@ -334,11 +348,13 @@ export default function ProducersClient({
     if (city && dayFilterRef.current.length) params.delivery_days = dayFilterRef.current;
     if (orderDateRef.current) params.order_date = orderDateRef.current; // MEH-4074
     if (q) params.q = q;
+    if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
     // MEH-1465: pass the whole array — api serializes it as repeated ?category=.
     if (category?.length) params.category = category;
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
+      setCorrectedQ(null);
       setLoading(false);
       return;
     }
@@ -353,12 +369,14 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true);
+    setCorrectedQ(null); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
         if (!isLatest()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setFilteredItems(items);
+        setCorrectedQ(readCorrectedQuery(r.headers));
         trackEvent("producers_filter_results", { count: items.length });
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
@@ -391,6 +409,7 @@ export default function ProducersClient({
       setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
       setSearchQ(nextQ);
       setSearchInput(nextQ);
+      asTypedRef.current = ""; // MEH-4562: as_typed is not in the URL
       setCategoryFilter(nextCategory);
       // fetchFiltered clears to the unfiltered list itself when nothing is set.
       fetchFiltered(nextChips, nextCity, nextQ, nextCategory);
@@ -749,6 +768,13 @@ export default function ProducersClient({
     trackEvent("order_date_filter", { set: Boolean(date) });
   };
 
+  // MEH-4562: «לחפש בכל זאת» — the same filters, the query exactly as typed.
+  const searchAsTyped = () => {
+    asTypedRef.current = searchQ;
+    trackEvent("search_as_typed", { surface: "producers" });
+    fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
+  };
+
   // MEH-820: submit/Enter → reuse the existing q machinery (no new fetch logic).
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
@@ -757,6 +783,7 @@ export default function ProducersClient({
     // can sit in the DOM before React's state hears it (PrehydrationInputReplay
     // catches up later), and what the visitor sees in the box is what she means.
     const term = (searchInputRef.current?.value ?? searchInput).trim();
+    asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
     setSearchInput(term);
     setSearchQ(term);
     syncUrl(chips, cityFilter, term, categoryFilter);
@@ -771,6 +798,8 @@ export default function ProducersClient({
     setDayFilters([]);
     setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
+    asTypedRef.current = ""; // MEH-4562
+    setCorrectedQ(null);
     setCategoryFilter([]);
     setFilteredItems(null);
     syncUrl(CHIPS_DEFAULT, null, "", []);
@@ -989,6 +1018,19 @@ export default function ProducersClient({
           {t("search_input.submit")}
         </Button>
       </form>
+      {/* MEH-4562: a misspelt word was corrected («שמן זיית» → «שמן זית»).
+          Right under the box and above the filters and the list, where Google,
+          Amazon and Etsy put «Showing results for / Search instead for»: the
+          first thing read after pressing Enter, before any card. */}
+      {searchQ && correctedQ && (
+        <SearchCorrectionNote
+          corrected={correctedQ}
+          original={searchQ}
+          onSearchAsTyped={searchAsTyped}
+          testId="producers-search-correction"
+          className="mb-3 text-sm"
+        />
+      )}
       {/* MEH-1812 notice, moved here from /search when MEH-819 made this the
           one results page. Renders null outside /en. */}
       <EnSearchNotice className="mb-3 text-muted" />
@@ -1278,7 +1320,7 @@ export default function ProducersClient({
             {shownItems.map((p, i) => (
               <div key={p.id} className="relative">
                 <ProducerCard
-                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
+                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined} searchTerm={searchQ || undefined}
                   imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
                 />
                 {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}

@@ -47,6 +47,7 @@ from app.models import FavoriteAlert, InboundMessage, User
 from app.models.models import OutboundMessage
 from app.rate_limit import limiter
 from app.services.whatsapp import send_text
+from app.services import order_destination_verify
 from app.utils.phone import canonical_il_msisdn
 from app.utils.clock import utc_now
 
@@ -380,6 +381,7 @@ def _process_messages(
             # MEH-1339: opt-out only on the FIRST persist — Meta redelivers
             # at-least-once, and "duplicate" means we already handled this id.
             _maybe_process_optout(db, message)
+            _maybe_verify_order_destination(db, message)
         elif result == "duplicate":
             counters["duplicates"] += 1
         else:
@@ -461,6 +463,24 @@ def _maybe_process_optout(db: Session, message: dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] opt-out processing failed: %s", exc)
+
+
+def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> None:
+    """MEH-4432: a staff member sends back the code that confirms their
+    number as an order destination (ADR-045). Fail-open like the opt-out:
+    the inbound row is already saved, and the webhook never 5xx's Meta."""
+    try:
+        if (message.get("type") or "") != "text":
+            return
+        body = (message.get("text") or {}).get("body") or ""
+        # Same canonical form the destination address was stored in.
+        canonical = canonical_il_msisdn(message.get("from"))
+        if canonical is None:
+            return
+        order_destination_verify.match_inbound(db, canonical, str(body))
+    except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
+        db.rollback()
+        logger.warning("[WEBHOOK] order destination verify failed: %s", exc)
 
 
 def _persist_message(db: Session, message: dict[str, Any]) -> str:
