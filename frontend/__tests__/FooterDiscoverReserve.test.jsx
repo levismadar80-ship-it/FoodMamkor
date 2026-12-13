@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-// MEH-3847: the «גלו» list reserves its full height from the first paint.
+// MEH-3847: the «גלו» list reserves its height from the first paint, for the
+// gates the server did not answer «no» (all seven rows when it had no answer).
 // "גלו" (readers) and "לבתי עסק" (producers) — each with a real <h3> heading.
 // Return each translation key verbatim so we can assert on the group-heading
 // keys and locate links by href.

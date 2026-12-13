@@ -73,9 +73,9 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» holds the height of all seven links on desktop from the
- *     first paint (DISCOVER_RESERVE), so the gated links no longer push the
- *     footer down when they arrive.
+ *   - MEH-3847: «גלו» held the height of all seven links on desktop from the
+ *     first paint, so the gated links no longer pushed the footer down when
+ *     they arrived.
  *   - MEH-3847 follow-up (13/12): the hold covers only the gates the server did not answer
  *     «no» (discoverReserve), so a hub with nothing no longer leaves an
  *     empty band under «גלו».
