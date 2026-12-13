@@ -107,6 +107,30 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     expect(await findCoveredControls(page, band)).toEqual([]);
   });
 
+  // The skip above must not swallow a real cover: a control inside a
+  // scroller, in view, with a button drawn over it, and a fixed button
+  // inside a short clipping wrapper drawn over a link, are both still found.
+  test("self-test: inside a scroller a control drawn over another is still found", async ({ page }, info) => {
+    await onlyMobile(info);
+    await page.setContent(`
+      <meta name="viewport" content="width=device-width">
+      <body style="margin:0">
+      <div style="position:relative;height:400px;padding-top:150px">
+        <div style="position:relative;display:flex;overflow-x:auto;width:300px">
+          <a href="#a" style="flex:none;display:block;width:150px;height:44px">inrow</a>
+          <button style="position:absolute;top:0;left:0;width:150px;height:44px">overrow</button>
+        </div>
+        <a href="#c" style="display:block;margin-top:60px;width:150px;height:44px">plain</a>
+        <div style="overflow:hidden;height:0">
+          <button style="position:fixed;top:254px;left:0;width:150px;height:44px">fixedover</button>
+        </div>
+      </div>`);
+    const band = await chromeBands(page);
+    const found = await findCoveredControls(page, band);
+    expect(found).toContain("button[overrow] covers a[inrow]");
+    expect(found.some((f) => f.startsWith("button[fixedover] covers a[plain]"))).toBe(true);
+  });
+
   test("self-test: at the page end a floating button over a link, and a link under the bottom bar, are found", async ({ page }, info) => {
     await onlyMobile(info);
     // The meta viewport matters: without it a phone lays the page out 980 px wide.

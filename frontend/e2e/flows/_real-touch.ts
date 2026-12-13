@@ -245,8 +245,16 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
       // the scroller's box, and the hit test finds what is under the row
       // (13/12, the section nav's last pill on a long business page).
       const clipped = (el: Element, x: number, y: number) => {
-        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        // An ancestor clips a control only if it is, or contains, the
+        // control's containing block: never a fixed control, and for an
+        // absolute one only from its offsetParent up.
+        if (getComputedStyle(el).position === "fixed") return false;
+        let from: Element | null = el.parentElement;
+        if (getComputedStyle(el).position === "absolute") from = (el as HTMLElement).offsetParent;
+        for (let a = from; a && a !== document.body; a = a.parentElement) {
           const cs = getComputedStyle(a);
+          if (cs.position === "fixed") return false;
+          if (cs.display === "contents") continue;
           if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
           const r = a.getBoundingClientRect();
           if (x < r.left || x > r.right || y < r.top || y > r.bottom) return true;
@@ -279,10 +287,10 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
           }
           if (y < band.top + 2 || y > band.bottom - 2 || x < 0 || x > innerWidth) continue;
           if (c.closest(".leaflet-container")) continue; // map pins and attribution overlap by design
-          if (clipped(c, x, y)) continue;
           const hit = document.elementFromPoint(x, y);
           const d = hit?.closest(CTL);
           if (!d || d === c || c.contains(d) || d.contains(c)) continue;
+          if (clipped(c, x, y)) continue;
           // A floating or stuck control (chat launcher, back-to-top, a sticky
           // chip row) over content that scrolls is the pattern: one more
           // scroll moves the content out. At the end of the page nothing can.
