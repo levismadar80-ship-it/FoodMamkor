@@ -1,0 +1,77 @@
+/**
+ * MEH-4605: a client page under a [param] segment renders per request.
+ *
+ * A "use client" page that reads its id with useParams() can't be
+ * prerendered: at build time the id is unknown, and next build stops with
+ * «client rendering was requested outside a Suspense boundary». Those pages
+ * used to pass only by accident, because the root layout's canonical made
+ * every page's metadata wait for the request path. That canonical is gone, so
+ * each such page needs a layout at or below its [param] segment that awaits
+ * connection(). Without one, the next page like this breaks the build on
+ * Vercel, not in review.
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const APP = path.resolve(__dirname, "..", "app");
+
+export function isClientModule(src) {
+  return /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*["']use client["']/.test(src);
+}
+
+export function awaitsConnection(src) {
+  return /\bimport\s*\{[^}]*\bconnection\b[^}]*\}\s*from\s*["']next\/server["']/.test(src) && /\bawait\s+connection\s*\(\s*\)/.test(src);
+}
+
+function pages(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) pages(full, out);
+    else if (/^page\.(js|jsx|ts|tsx)$/.test(e.name)) out.push(full);
+  }
+  return out;
+}
+
+// Segments between app/[locale] and the page, e.g. ["producer", "dashboard", "recipes", "[id]", "edit"].
+function segmentsBelowLocale(pageFile) {
+  const rel = path.relative(path.join(APP, "[locale]"), path.dirname(pageFile));
+  return rel.startsWith("..") ? null : rel.split(path.sep).filter(Boolean);
+}
+
+function hasPerRequestLayout(pageFile) {
+  const segs = segmentsBelowLocale(pageFile);
+  const firstParam = segs.findIndex((s) => s.startsWith("["));
+  for (let i = segs.length; i > firstParam; i -= 1) {
+    const dir = path.join(APP, "[locale]", ...segs.slice(0, i));
+    for (const name of ["layout.js", "layout.jsx", "layout.tsx", "layout.ts"]) {
+      const f = path.join(dir, name);
+      if (fs.existsSync(f) && awaitsConnection(fs.readFileSync(f, "utf8"))) return true;
+    }
+  }
+  return false;
+}
+
+describe("MEH-4605: client [param] pages render per request", () => {
+  it("the detectors read what they should", () => {
+    expect(isClientModule('"use client";\nexport default 1;')).toBe(true);
+    expect(isClientModule("// @ts-check\n'use client';")).toBe(true);
+    expect(isClientModule("export default 1;")).toBe(false);
+    expect(awaitsConnection('import { connection } from "next/server";\nexport default async function L({children}){ await connection(); return children; }')).toBe(true);
+    expect(awaitsConnection("// await connection() some day\nexport default 1;")).toBe(false);
+  });
+
+  it("every client page under a [param] segment has a layout that awaits connection()", () => {
+    const offenders = [];
+    let checked = 0;
+    for (const p of pages(path.join(APP, "[locale]"))) {
+      const segs = segmentsBelowLocale(p);
+      if (!segs || !segs.some((s) => s.startsWith("["))) continue;
+      if (!isClientModule(fs.readFileSync(p, "utf8"))) continue;
+      checked += 1;
+      if (!hasPerRequestLayout(p)) offenders.push(path.relative(APP, p));
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(offenders).toEqual([]);
+  });
+});
