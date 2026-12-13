@@ -217,13 +217,15 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     const path = chunkPath(r.url());
     if (path) state.chunkRequests?.push({ path, status: null });
   });
-  page.on("requestfinished", async (r) => {
+  // Pushed to `pending` like requestfailed, so teardown waits for it.
+  const recordFinished = async (r: Request) => {
     const path = chunkPath(r.url());
     if (!path) return;
     const status = (await r.response().catch(() => null))?.status() ?? null;
     const open = state.chunkRequests?.find((c) => c.path === path && c.status === null);
     if (open) open.status = status;
-  });
+  };
+  page.on("requestfinished", (r) => state.pending?.push(recordFinished(r)));
   page.on("response", (r) => {
     if (r.status() < 500) return;
     let path = r.url();
@@ -363,7 +365,7 @@ function chunkHistory(text: string, state: LoadGuardState): string {
   const parts = [
     asked.length === 0
       ? "the page made no request for it that Playwright saw"
-      : `requested ${asked.length}×, answered ${asked.map((c) => c.status ?? "never").join(", ")}`,
+      : `requested ${asked.length}×, answered ${asked.map((c) => c.status ?? "no response recorded").join(", ")}`,
     ...failed.map((f) => `failed: ${f.errorText || "(no reason)"}, status ${f.status ?? "none"}`),
   ];
   return ` (that chunk: ${parts.join("; ")})`;

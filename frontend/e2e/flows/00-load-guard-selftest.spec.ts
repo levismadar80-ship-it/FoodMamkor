@@ -224,7 +224,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
       loadGuardFailures({ errors: [err], shifts: [], ready: [], failedRequests, chunkRequests }, { browserName: "webkit", navigated: true }).join("\n");
     expect(say([])).toContain("the page made no request for it that Playwright saw");
     expect(say([{ path: chunk, status: 502 }])).toContain("requested 1×, answered 502");
-    expect(say([{ path: chunk, status: null }])).toContain("answered never");
+    expect(say([{ path: chunk, status: null }])).toContain("answered no response recorded");
     expect(say([{ path: chunk, status: 404 }], [{ path: chunk, errorText: "net::ERR_ABORTED", status: 404 }])).toContain("failed: net::ERR_ABORTED, status 404");
   });
 
