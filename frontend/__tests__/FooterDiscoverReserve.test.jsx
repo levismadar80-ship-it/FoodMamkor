@@ -80,10 +80,12 @@ describe("Footer «גלו» height reserve (MEH-3847)", () => {
 
   it("reserves nothing on the other groups, whose links never arrive late", () => {
     const { container } = render(<Footer />);
-    const others = [...container.querySelectorAll("ul[id^='footer-group-']")].filter(
-      (ul) => ul.id !== "footer-group-discover",
+    // MEH-3080: the id sits on the element each heading button controls (the
+    // group's links, plus the business group's intro line).
+    const others = [...container.querySelectorAll("[id^='footer-group-']")].filter(
+      (el) => el.id !== "footer-group-discover",
     );
     expect(others.length).toBeGreaterThan(0);
-    for (const ul of others) expect(ul.className).not.toContain("min-h-");
+    for (const el of others) expect(el.className).not.toContain("min-h-");
   });
 });

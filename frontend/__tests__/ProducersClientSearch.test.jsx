@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
+import { readCorrectedQuery } from "@/lib/corrected-query";
+import api from "@/lib/api";
 
 // MEH-830: characterization for the /producers free-text search (MEH-820 #1164),
 // shipped without coverage. Pins: (1) submitting the box commits the term to the
@@ -100,6 +102,16 @@ vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => null }));
 // is pinned both ways in EnSearchNotice.test.jsx; this file pins only that
 // /producers mounts it at all, since a dropped mount is invisible to that test.
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => <div data-testid="en-search-notice-mount" /> }));
+// MEH-4562: the note's own copy and button are pinned in
+// SearchCorrectionNote.test.jsx; here only what /producers hands it.
+vi.mock("@/components/SearchCorrectionNote", () => ({
+  default: ({ corrected, original, onSearchAsTyped, testId }) => (
+    <div data-testid={testId}>
+      {corrected}|{original}
+      <button type="button" onClick={onSearchAsTyped}>as-typed</button>
+    </div>
+  ),
+}));
 
 // Filter lib — neutralize chips so syncUrl only handles q.
 vi.mock("@/lib/producer-filters", () => ({
@@ -148,6 +160,8 @@ vi.mock("@/lib/api", () => ({
 const PROPS = { initialItems: [], initialTotal: 0, initialPage: 1, totalPages: 1, perPage: 12 };
 
 beforeEach(() => {
+  api.get.mockReset();
+  api.get.mockImplementation(() => Promise.resolve({ data: [], headers: { "x-total-count": "0" } }));
   // MEH-1294: syncUrl now writes via window.history.replaceState — reset the
   // jsdom URL each test so assertions read a clean starting search string.
   window.history.replaceState(null, "", "/");
@@ -217,5 +231,86 @@ describe("ProducersClient free-text search (MEH-830)", () => {
     params = { q: "לחם" };
     render(<ProducersClient {...PROPS} />);
     expect(screen.getByRole("searchbox")).toHaveValue("לחם");
+  });
+});
+
+// MEH-4562: the backend corrected a misspelt word («שמן זיית» → «שמן זית») and
+// said so in X-Corrected-Query; the page shows the note above the list, and
+// «לחפש בכל זאת» asks again with as_typed.
+describe("ProducersClient spelling correction note (MEH-4562)", () => {
+  const corrected = (q) =>
+    Promise.resolve({
+      data: [{ id: "1", name: "בית הבד" }],
+      headers: { "x-total-count": "1", "x-corrected-query": encodeURIComponent(q) },
+    });
+
+  it("shows the corrected query next to what was typed", async () => {
+    api.get.mockImplementation(() => corrected("שמן זית"));
+    params = { q: "שמן זיית" };
+    render(<ProducersClient {...PROPS} />);
+    const note = await screen.findByTestId("producers-search-correction");
+    expect(note).toHaveTextContent("שמן זית|שמן זיית");
+  });
+
+  it("no header, no note", async () => {
+    params = { q: "שמן זית" };
+    render(<ProducersClient {...PROPS} />);
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(screen.queryByTestId("producers-search-correction")).toBeNull();
+  });
+
+  it("«search as typed» asks again with as_typed and drops the note", async () => {
+    api.get.mockImplementation(() => corrected("שמן זית"));
+    params = { q: "שמן זיית" };
+    render(<ProducersClient {...PROPS} />);
+    await screen.findByTestId("producers-search-correction");
+    api.get.mockImplementation(() => Promise.resolve({ data: [], headers: { "x-total-count": "0" } }));
+    fireEvent.click(screen.getByText("as-typed"));
+    await waitFor(() =>
+      expect(screen.queryByTestId("producers-search-correction")).toBeNull(),
+    );
+    const last = api.get.mock.calls.at(-1);
+    expect(last[1].params).toMatchObject({ q: "שמן זיית", as_typed: true });
+  });
+
+  it("a new query is corrected again (as_typed is for one query only)", async () => {
+    api.get.mockImplementation(() => corrected("שמן זית"));
+    params = { q: "שמן זיית" };
+    render(<ProducersClient {...PROPS} />);
+    await screen.findByTestId("producers-search-correction");
+    fireEvent.click(screen.getByText("as-typed"));
+    const box = screen.getByRole("searchbox");
+    fireEvent.change(box, { target: { value: "גבינע" } });
+    fireEvent.submit(box.closest("form"));
+    const last = api.get.mock.calls.at(-1);
+    expect(last[1].params.q).toBe("גבינע");
+    expect(last[1].params.as_typed).toBeUndefined();
+  });
+
+  it("the same typo searched again later is corrected again (A, B, then A)", async () => {
+    api.get.mockImplementation(() => corrected("שמן זית"));
+    params = { q: "שמן זיית" };
+    render(<ProducersClient {...PROPS} />);
+    await screen.findByTestId("producers-search-correction");
+    fireEvent.click(screen.getByText("as-typed"));
+    const box = screen.getByRole("searchbox");
+    for (const term of ["גבינע", "שמן זיית"]) {
+      fireEvent.change(box, { target: { value: term } });
+      fireEvent.submit(box.closest("form"));
+    }
+    const last = api.get.mock.calls.at(-1);
+    expect(last[1].params.q).toBe("שמן זיית");
+    expect(last[1].params.as_typed).toBeUndefined();
+  });
+});
+
+describe("readCorrectedQuery (MEH-4562)", () => {
+  it("decodes the percent-encoded Hebrew header", () => {
+    expect(readCorrectedQuery({ "x-corrected-query": encodeURIComponent("שמן זית") })).toBe("שמן זית");
+  });
+  it("absent or broken is null", () => {
+    expect(readCorrectedQuery({})).toBeNull();
+    expect(readCorrectedQuery(undefined)).toBeNull();
+    expect(readCorrectedQuery({ "x-corrected-query": "%E0%A4%A" })).toBeNull();
   });
 });

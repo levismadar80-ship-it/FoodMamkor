@@ -57,6 +57,9 @@ const DETAIL_ONLY = [
   // MEH-4390: detail-only — the business page's «משהו שלא ברשימה?» row reads
   // it; the snapshot lists it on ProducerDetailOut and not on ProducerListOut.
   "custom_request_lead_days",
+  // MEH-4572: detail-only — «הכי מוזמנים» on the business page route; the
+  // snapshot lists it on ProducerDetailOut and not on ProducerListOut.
+  "popular_product_ids",
   // MEH-3611's logo_url left this list in MEH-3894: a list card with no
   // photo shows it, so it is on ProducerListOut / ProducerListSchema now.
   // MEH-3339: detail-only — the second phone + its label, shown as one text
@@ -73,6 +76,8 @@ const DETAIL_ONLY = [
   "video",
   // MEH-4271: detail-only — approved praise screenshots under «עליי».
   "testimonial_images",
+  // MEH-4569: detail-only — the business's live updates, «עדכונים מבית העסק».
+  "posts",
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);

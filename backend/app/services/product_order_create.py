@@ -56,6 +56,7 @@ from app.schemas.product_order_buy import (
 )
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import product_options  # MEH-4572
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
 from app.services import own_business  # MEH-3691
@@ -65,6 +66,7 @@ from app.services import product_variants  # MEH-3617
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
+from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_free_lines import free_lines  # MEH-4518
@@ -242,7 +244,7 @@ def order_lines(
         raise _conflict(PRODUCT_GONE_DETAIL)
     by_id: dict[Any, Product] = {p.id: p for p in products}
     lines = []
-    seen: set[tuple[Any, Any]] = set()
+    seen: set[tuple[Any, Any, Any]] = set()
     for line in body.items:  # the buyer's own order of lines
         product = by_id[line.product_id]
         # MEH-3617: which size or flavour, and its price — never the client's.
@@ -252,10 +254,25 @@ def order_lines(
             raise HTTPException(
                 status_code=refused.status_code, detail=refused.detail
             ) from refused
+        # MEH-4572: the picked add-ons / removals and what they add.
+        try:
+            options = product_options.choose_options(
+                product,
+                str(variant.name) if variant is not None else None,
+                line.option_ids,
+            )
+        except product_options.OptionRefused as refused:
+            raise HTTPException(
+                status_code=refused.status_code, detail=refused.detail
+            ) from refused
         # The schema compares the ids as sent; a product's single variant can
         # be sent bare and by id, so twins are compared on what was resolved
         # (else one line slips past the per-line qty cap).
-        resolved = (product.id, variant.id if variant is not None else None)
+        resolved = (
+            product.id,
+            variant.id if variant is not None else None,
+            product_options.line_key(line.option_ids),
+        )
         if resolved in seen:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -265,12 +282,14 @@ def order_lines(
         low = _agorot(product.price_min)  # type: ignore[arg-type]
         high = _agorot(product.price_max) if product.price_max is not None else low  # type: ignore[arg-type]
         price, is_range = product_variants.unit_price(low, high, variant)
+        price += options.extra_agorot  # MEH-4572
         lines.append(
             ProductOrderItem(
                 product_id=product.id,
                 name=product.name,
                 variant_id=variant.id if variant is not None else None,
                 variant_name=variant.name if variant is not None else None,
+                options=options.picked or None,  # MEH-4572
                 unit_price_agorot=price,
                 price_is_estimate=is_range
                 or product.price_unit in WEIGHED_PRICE_UNITS,  # MEH-2936
@@ -610,6 +629,14 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     product_lead_days.refuse_too_soon(
         db, [ln.product_id for ln in lines], slot.start, now
     )
+    # MEH-4572 chunk D: a dish of a group served only at some hours.
+    product_group_hours.refuse_outside_hours(
+        db,
+        producer,
+        [ln.product_id for ln in lines],
+        slot.start,
+        day_mode=bool(row.time_mode == "day"),
+    )
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.
     product_daily_stock.refuse_over_limit(db, producer.id, lines, slot.start)
@@ -655,6 +682,8 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         repeat_id=repeat_id,
         source="owner" if owner else "site",
         via_app=via_app,
+        # MEH-4575: the buyer's way in; an order the business typed has none.
+        channel=None if owner else body.channel,
     )
     db.add(order)
     try:

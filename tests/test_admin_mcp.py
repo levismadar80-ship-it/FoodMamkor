@@ -46,6 +46,16 @@ ADMIN_TOOLS = {
     "admin_create_prefill_link",
     "admin_create_draft_business",
     "admin_update_draft_business",
+    # chunk 3b-1 (tests/test_admin_mcp_draft_sections.py)
+    "admin_update_draft_order_settings",
+    "admin_add_draft_product",
+    "admin_add_draft_event",
+    "admin_create_draft_preview_link",
+    # chunk 3b-2 (tests/test_admin_mcp_outward.py)
+    "admin_prepare_owner_invite",
+    "admin_prepare_claim_link",
+    "admin_prepare_publish_with_consent",
+    "admin_prepare_thank_suggester",
 }
 
 
@@ -628,7 +638,9 @@ def test_the_read_tools_write_nothing(client, db, admin_on):
     read_names = {t["name"] for t in READ_TOOLS}
     assert read_names and read_names < {t["name"] for t in tools}
     assert all(
-        t["annotations"]["readOnlyHint"] is True for t in tools if t["name"] in read_names
+        t["annotations"]["readOnlyHint"] is True
+        for t in tools
+        if t["name"] in read_names
     )
     before = db.query(Producer).count()
     _call(client, tokens["access_token"], "get_admin_stats")

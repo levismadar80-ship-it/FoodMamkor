@@ -98,6 +98,13 @@ const KNOWN: readonly Known[] = [
     card: "MEH-4547",
   },
   {
+    page: /^\/$/,
+    side: "phone",
+    key: /^button כל הקטגוריות$/,
+    reason: "Once the photo category row scrolls away, the phone pins a compact category chip row under the header (HomeProducersGrid.jsx, useScrolledPast); desktop keeps the photo row, which holds the same choices.",
+    card: "MEH-3080",
+  },
+  {
     page: /^\/(events\/\[id\]|group-buys\/\[id\]|\[slug\]|producers)$/,
     side: "desktop",
     key: /^link \/(events|group-buys)?$/,

@@ -2,23 +2,61 @@ import { test, expect } from "./_cloudinary-stub";
 import { expectSeen } from "./_seen";
 
 test.describe("Homepage", () => {
-  test("renders h1 and hero search input", async ({ page }) => {
+  test("renders h1 and the header search", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 15_000 });
-    // MEH-1078: exactly one hero-search a visitor can see — a real double mount
-    // still fails here.
-    // MEH-3834: count the VISIBLE ones only. The CI log of 25/11 (WebKit) shows
-    // two inputs: a hidden server-rendered one (`_R_…` id, "unexpected value
-    // hidden") and a client-rendered one (`_r_0_` id). The server HTML holds
-    // the page in the streamed `<div hidden id="S:0">`, most likely where the
-    // hidden copy sat. A visitor sees one; the old count-then-toBeVisible pair
-    // hit strict mode in the gap. Why WebKit renders it again: open, MEH-3834.
-    const visibleHeroSearch = page.locator('[data-testid="hero-search"]').filter({ visible: true });
-    await expect(visibleHeroSearch).toHaveCount(1, { timeout: 15_000 });
+    // MEH-3080 (Sapir 11/12, Airbnb): the search is the header's, one visible
+    // control per viewport (a labelled pill below md, a magnifier from md), and
+    // the hero holds no field of its own. Visible ones only (MEH-3834: a hidden
+    // server copy can sit in the streamed segment).
+    const visibleSearch = page
+      .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+      .filter({ visible: true });
+    await expect(visibleSearch).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator('[data-testid="hero-search"]').filter({ visible: true })).toHaveCount(0);
     // MEH-4131: present is not seen (MEH-4129). The heading, the search and the
     // first business card must be in view, opaque and on top.
     await expectSeen(page.locator("h1, h2").filter({ visible: true }).first(), "home heading");
-    await expectSeen(visibleHeroSearch, "hero search");
+    await expectSeen(visibleSearch, "header search");
     await expectSeen(page.getByTestId("producer-card").first(), "first business card", 20_000);
+  });
+
+  // MEH-3080 (11/12, first screen): on a 390×844 phone the first screen used
+  // to show no business at all (hero ~312px, then the categories, the trust
+  // band and the filters). The hero is shorter now and the trust band comes
+  // after the first row of cards, so the first card starts on the first
+  // screen. Measured at the size the research used, not at the mobile
+  // project's own (Pixel 5, 393×727). Wednesday noon: no Friday strip and no
+  // holiday above the list.
+  test("on a 390×844 phone the first business card starts on the first screen", async ({ page }, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gates on the Playwright project (phone vs desktop), which the product cannot move
+    test.skip(!info.project.use.isMobile, "the phone's first screen is the mobile project's");
+    await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z")); // Wed 12:00 IDT
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const card = page.getByTestId("producer-card").first();
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    const at = await card.evaluate((el) => ({
+      top: el.getBoundingClientRect().top + window.scrollY,
+      vh: window.innerHeight,
+    }));
+    expect(at.vh, "control: the viewport is the phone size under test").toBe(844);
+    expect(at.top, "the first business card starts inside the first screen").toBeLessThan(at.vh);
+    // The card's photo, not only its first pixel row: its top edge is inside
+    // the 390×844 screen as the page first draws it (review of PR #6408).
+    const photo = card.locator('[class*="aspect-square"]').first();
+    await expect(photo).toHaveCount(1);
+    const box = await photo.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top + window.scrollY, height: r.height };
+    });
+    expect(box.height, "control: the photo frame has its size").toBeGreaterThan(0);
+    expect(box.top, "the photo starts below the top of the screen").toBeGreaterThanOrEqual(0);
+    expect(box.top, "the photo's top edge is inside the first screen").toBeLessThan(at.vh);
+    // The trust band comes after the first row of cards, not above them.
+    const band = page.getByTestId("home-trust-band");
+    await expect(band).toHaveCount(1);
+    const bandTop = await band.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(bandTop, "the trust band sits below the first card").toBeGreaterThan(at.top);
   });
 });
