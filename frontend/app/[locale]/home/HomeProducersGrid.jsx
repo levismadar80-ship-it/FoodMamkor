@@ -296,7 +296,11 @@ export function HomeProducersGrid({
   // no sticky bar, so only the tiles). Until then a chip would repeat a tile.
   const tiles = categoryTiles(categoryRow.row, categoryChips);
   const [tilesRef, tilesPassed] = useScrolledPast();
-  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed);
+  // 13/12: a tile opens the category page now, so a home URL that still
+  // carries ?category= (an old link) keeps the chips in view at every width:
+  // «כל הקטגוריות» is how it is cleared.
+  const categoryActive = filters.category.length > 0;
+  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed || categoryActive);
   // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
   // below a list that just got shorter (measured at 390: the map and the stories
   // under the grid filled the screen). Bring the section's top back under the
@@ -398,7 +402,6 @@ export function HomeProducersGrid({
         ref={tilesRef}
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
-        onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
       />
 
       {locationControl}
@@ -519,7 +522,7 @@ export function HomeProducersGrid({
             before a hairline and the service chips — /producers' order
             (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
         {showCategoryChips && (
-          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
+          <div className={`relative shrink-0${categoryActive ? "" : " lg:hidden"}`} data-testid="home-category-row">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
@@ -534,7 +537,7 @@ export function HomeProducersGrid({
           </div>
         )}
         {showCategoryChips && (
-          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
+          <span aria-hidden="true" className={`shrink-0 self-stretch my-1.5 w-px bg-border${categoryActive ? "" : " lg:hidden"}`} />
         )}
         {/* MEH-2598: the shared promoted trio. `gatedChips`, not CHIPS_CONFIG:
             on_site is data-gated (a new axis), and a promoted chip that

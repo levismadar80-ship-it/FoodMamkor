@@ -471,18 +471,15 @@ test.describe("manual › category tiles — photo, caption, filter in place (ME
     for (const r of ratios) expect(r, "every image frame declares an aspect-ratio").not.toBe("auto");
   });
 
-  test("a tile filters the grid in place, lights up, and a second tap clears it", async ({ page }) => {
+  test("a tile opens its category page, /producers with the tile's categories (ADR-046 row 5)", async ({ page }) => {
     await open(page);
     const tile = catCards(page).filter({ hasText: CAT_A.name }).first();
-    const path = new URL(page.url()).pathname;
-    await expect(tile).toHaveAttribute("aria-pressed", "false");
+    const href = new URL((await tile.getAttribute("href")) ?? "", page.url());
+    expect(href.pathname, "the tile links to the businesses page").toMatch(/\/producers$/);
+    expect(href.searchParams.getAll("category"), "with its category id").toContain(String(CAT_A.id));
     await tile.click();
-    await expect(tile).toHaveAttribute("aria-pressed", "true");
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
-    expect(new URL(page.url()).pathname, "no navigation away from home").toBe(path);
-    await tile.click();
-    await expect(tile).toHaveAttribute("aria-pressed", "false");
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect.poll(() => new URL(page.url()).pathname, { message: "the tap leaves home" }).toMatch(/\/producers$/);
+    expect(new URL(page.url()).searchParams.getAll("category")).toContain(String(CAT_A.id));
   });
 });
 

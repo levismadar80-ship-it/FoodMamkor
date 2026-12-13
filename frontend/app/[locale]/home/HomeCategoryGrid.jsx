@@ -6,46 +6,48 @@ import { forwardRef } from "react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
-import Pressable from "@/components/ui/Pressable";
+import { Link } from "@/i18n/navigation";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 
 /**
- * The home page's ONE category row (Sapir 11/12, «כמו wolt»: the photo row
- * «גלו לפי קטגוריה» and the chip row above the businesses repeated each other,
- * with two category sets — «בשר» beside «בשר ודגים» — and two behaviours, a
- * link away and a filter in place).
+ * The home page's ONE category row (Sapir 11/12, «כמו wolt»: one row of photo
+ * tiles instead of the photo row «גלו לפי קטגוריה» plus a chip row with
+ * other names).
  *
- * Now: the photo tiles sit at the top of «בתי עסק מקומיים» and ARE the
- * category filter. Their set is the chip row's department groups
- * (useCategoryChips → categoryTiles in lib/home-categories.js), and a tap
- * filters the grid in place through the same handler the chips use; a second
- * tap clears it. Once this row scrolls away, the same groups appear as chips in
- * the sticky bar below (HomeProducersGrid.jsx), as Wolt's category row
- * collapses into its sticky bar.
+ * A tile opens its category page, /producers with the group's ids (ADR-046
+ * row 5; Sapir 12/12: «מה קרה לדף שנפתח כשלוחצים על הקטגוריה לא אישרתי
+ * להסיר אותו»). That is how the tiles worked up to v1.5.46 (MEH-1080), and a
+ * page can be shared and returned to. From 11/12 to 13/12 a tap filtered the
+ * grid in place instead. A home URL that still carries ?category= lights its
+ * tile; the category chips above the grid (HomeProducersGrid.jsx) clear it.
  *
  * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of 76px rounded
  * tiles, bled to the screen edges, four in view and the next peeking; from md
  * an equal grid row (6 columns md, 10-column track lg so tiles stay small).
  * A photo with its name under it, no frame (MEH-3061), flat, no scrim
- * (MEH-1183), alt="" since the button already says the name (MEH-3191).
+ * (MEH-1183), alt="" since the link's name is the caption (MEH-3191).
+ * The phone row is a scroll container, which clips what passes its edge, so
+ * it carries pt-1: the lit tile's ring (2px + 2px offset) was cut off at the
+ * top (Sapir 12/12: «זה קצת נחתך כשאני בוחרת בקטגוריה»).
  *
- * States: 0 tiles → renders nothing · 1 / many → one button each, the lit one
- * aria-pressed with a primary ring and a primary name.
+ * States: 0 tiles → renders nothing · 1 / many → one link each; the lit one
+ * (data-active) has a primary ring and a primary name.
  *
- * Does NOT: own the selection or the group set (use-home-page /
- * use-category-chips), or scroll the page.
+ * Does NOT: own the group set (use-category-chips), filter the grid, or
+ * scroll the page.
  *
  * Props:
- *   tiles: {key, label, image, glyphSource}[] — categoryTiles().
- *   activeKeys: Set<string> — the lit groups.
- *   onSelect(key): the tap.
+ *   tiles: {key, label, image, glyphSource, href}[] — categoryTiles().
+ *   activeKeys: Set<string> — the groups a home ?category= URL lights.
  */
 export const HomeCategoryGrid = forwardRef(
   /**
-   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, onSelect: (key: string) => void }} props
+   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, href: string}>, activeKeys: Set<string> }} props
    * @param {import("react").ForwardedRef<HTMLDivElement>} ref
    */
-  function HomeCategoryGrid({ tiles, activeKeys, onSelect }, ref) {
+  function HomeCategoryGrid({ tiles, activeKeys }, ref) {
     const t = useTranslations();
+    const intent = useIntentPrefetch();
     if (tiles.length === 0) return null;
     return (
       // MEH-3080 (11/12): data-chat-hide steps the phone chat button aside
@@ -56,7 +58,7 @@ export const HomeCategoryGrid = forwardRef(
         data-chat-hide=""
         role="group"
         aria-label={t("producers.filters.category_label")}
-        className="-mx-4 px-4 mb-4 flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity scroll-px-4 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 lg:grid-cols-10 md:gap-4"
+        className="-mx-4 px-4 mb-4 flex gap-2.5 overflow-x-auto pt-1 pb-2 scrollbar-hide snap-x snap-proximity scroll-px-4 md:mx-0 md:px-0 md:pt-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 lg:grid-cols-10 md:gap-4"
         data-testid="home-category-grid"
       >
         {tiles.map((tile, idx) => {
@@ -67,11 +69,13 @@ export const HomeCategoryGrid = forwardRef(
             active ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "",
           ].join(" ");
           return (
-            <Pressable
+            // MEH-4088: no prefetch on sight; loaded on intent (MEH-2850).
+            <Link
               key={tile.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onSelect(tile.key)}
+              prefetch={false}
+              {...intent(tile.href)}
+              href={tile.href}
+              data-active={active ? "true" : "false"}
               className="group shrink-0 w-[76px] snap-start md:w-auto flex flex-col rounded-md focus-ring text-center md:text-start"
               data-testid="home-category-card"
               data-key={tile.key}
@@ -106,7 +110,7 @@ export const HomeCategoryGrid = forwardRef(
               >
                 {tile.label}
               </span>
-            </Pressable>
+            </Link>
           );
         })}
       </div>

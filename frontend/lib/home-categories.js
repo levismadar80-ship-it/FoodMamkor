@@ -69,10 +69,13 @@ export const GROUP_PHOTO = Object.freeze({
 
 /**
  * The home category tiles: one per group the chip row offers, in its order.
- * @param {Array<{key: string, dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
+ * @param {Array<{key: string, ids?: Array<string|number>, dbCategory?: {slug?: string}, glyphSlug?: string, iconSlug?: string}>} row
  *   categoryGroupRow's output (via useCategoryChips().row).
  * @param {Array<{key: string, label: string}>} chips  useCategoryChips().chips (for the names).
- * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any}>}
+ * @returns {Array<{key: string, label: string, image: string|null, glyphSource: any, href: string}>}
+ *   href — the category page (ADR-046 row 5, Sapir 12/12: a tile opens it, as
+ *   it did up to v1.5.46): /producers with the group's category ids, the
+ *   query /producers' own chips read (ProducersClient.jsx getAll("category")).
  */
 export function categoryTiles(row, chips) {
   const labels = new Map(chips.map((c) => [c.key, c.label]));
@@ -86,6 +89,7 @@ export function categoryTiles(row, chips) {
       label: labels.get(g.key) ?? g.key,
       image,
       glyphSource: g.dbCategory ?? g.glyphSlug ?? g.iconSlug ?? "",
+      href: `/producers?${(g.ids ?? []).map((id) => `category=${encodeURIComponent(String(id))}`).join("&")}`,
     };
   });
 }

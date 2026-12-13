@@ -96,24 +96,32 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     });
   }
 
-  it("C — a tile tap hands the whole group; a lit tile drops its group (Sapir 11/12)", () => {
+  it("C — a tile opens its category page with the whole group (ADR-046 row 5, 13/12)", () => {
     const onCategorySelect = vi.fn();
-    const { rerender } = render(
-      <HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />,
-    );
-    // The photo tiles are the filter; the chip row waits until they scroll
-    // away (no IntersectionObserver here, so it never shows).
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />);
+    // No category active: the chip row waits until the tiles scroll away (no
+    // IntersectionObserver here, so it never shows).
     expect(screen.queryByRole("button", { name: /^chip:/ })).not.toBeInTheDocument();
     const tiles = () => screen.getAllByTestId("home-category-card");
     expect(tiles().map((t) => t.dataset.key)).toEqual(["dairy", "bread"]);
-    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
-    // The bread tile carries both of its categories.
+    // The bread tile carries both of its categories, as a link, not a filter.
+    const href = new URL(tiles()[1].getAttribute("href"), "https://x");
+    expect(href.pathname).toMatch(/\/producers$/);
+    expect(href.searchParams.getAll("category")).toEqual(["4", "5"]);
     fireEvent.click(tiles()[1]);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["4", "5"]);
-    // Many selected: tapping the lit bread tile drops only its ids.
-    rerender(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
-    fireEvent.click(tiles()[1]);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
+    expect(onCategorySelect).not.toHaveBeenCalled();
+  });
+
+  const tiles2 = () => screen.getAllByTestId("home-category-card");
+
+  it("C — a home ?category= URL shows the category chips, and «all» clears it", () => {
+    const onCategorySelect = vi.fn();
+    render(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
+    expect(screen.getByTestId("home-category-row")).toBeInTheDocument();
+    expect(screen.getByTestId("home-category-row").className).not.toMatch(/lg:hidden/);
+    expect(tiles2().filter((t) => t.dataset.active === "true")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: /category_all/ }));
+    expect(onCategorySelect).toHaveBeenLastCalledWith([]);
   });
 
   it("C — an active category has no second mark in the applied-filters row", () => {
