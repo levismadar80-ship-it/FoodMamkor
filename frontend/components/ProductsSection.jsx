@@ -42,6 +42,8 @@ import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import MenuImport from "@/components/MenuImport";
 import ProductOrganizer from "@/components/ProductOrganizer";
+import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
+import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
 import { orderProducts } from "@/lib/product-display-order";
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
@@ -132,6 +134,7 @@ function clearFieldError(setErrors, field) {
  *   topProductName?: string | null,
  *   topProductId?: string | number | null,
  *   onTopProductChange?: ((change: { top_product_id: string | number | null, top_product_name: string | null }) => void) | null,
+ *   takesOrders?: boolean,
  * }} [props]
  */
 export default function ProductsSection({
@@ -144,6 +147,8 @@ export default function ProductsSection({
   // behaviour she has today rather than having one of her rows picked for her.
   topProductId = null,
   onTopProductChange = null,
+  // MEH-4572: add-ons are picked only in a site order, so they show only then.
+  takesOrders = false,
 } = {}) {
   const t = useTranslations("settings.products");
   const tForm = useTranslations("settings.products.form");
@@ -594,13 +599,12 @@ export default function ProductsSection({
             while empty — show it only once products exist (or restores after the
             first add). Empty state → the EmptyState CTA is the single button. */}
         {!adding && products?.length > 0 && (
-          <Pressable type="submit"
+          // MEH-4606: the shared outlined pill, like every other action on this tab.
+          <Button type="submit" variant="outlined" size="sm" leadingIcon={<Plus size={14} />}
             onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
-            className="inline-flex items-center gap-1.5 text-sm text-primary border border-primary/30 rounded-sm px-3 py-1.5 hover:bg-primary/5 transition"
           >
-            <Plus size={14} aria-hidden="true" />
             {t("add_cta")}
-          </Pressable>
+          </Button>
         )}
       </div>
 
@@ -765,6 +769,10 @@ export default function ProductsSection({
                 {/* MEH-3617: sizes or flavours, saved on their own button. */}
                 <ProductVariantsField productId={product.id} variants={product.variants}
                   onSaved={(v) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, variants: v } : x)))} />
+                {takesOrders && (
+                  <ProductOptionGroupsField productId={product.id} linked={product.option_groups}
+                    onSaved={(g) => setProducts((p) => p.map((x) => (x.id === product.id ? { ...x, option_groups: g } : x)))} />
+                )}
               </ProductMoreFields>
               <div className="flex gap-2">
                 <Button
@@ -893,6 +901,7 @@ export default function ProductsSection({
       {products && !adding && editingId == null && (
         <ProductOrganizer products={products} onProductsChange={setProducts} />
       )}
+      {products && takesOrders && !adding && editingId == null && <OptionGroupsPanel products={products} onProductsChange={setProducts} />}
 
       {adding && (
         <form onSubmit={handleAdd} noValidate className="border border-border rounded-md p-4 space-y-5 bg-green-50">

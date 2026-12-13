@@ -1,7 +1,15 @@
 // @ts-check
 /**
  * Module:   HomeHolidayShelf
- * Purpose:  The homepage holiday shelf (MEH-3993): around a holiday, an
+ * Purpose:  The home page's ONE seasonal section (MEH-3080, 11/12): the
+ *           holiday's heading, its story as one line (HomeHolidayStory.jsx),
+ *           the holiday shelf below and «עכשיו בעונה» (HomeSeasonalNow.jsx),
+ *           under one heading, in one place. Each part keeps its own rule and
+ *           hides alone; with no holiday the heading is «עכשיו בעונה»; with
+ *           nothing at all the section is not drawn. Until MEH-3080 these were
+ *           three sections with three headings, one after another.
+ *
+ *           The shelf part (MEH-3993): around a holiday, an
  *           editorial row of 3–5 businesses that match the holiday's search
  *           (chanuka → «שמן זית»), with an eyebrow, a serif heading, a subline
  *           and a link to all the results. Renders nothing below 3 businesses.
@@ -23,7 +31,8 @@
  * History:  MEH-55 (banner) · MEH-879 (single-slot) · MEH-3986 (dismissal) ·
  *           MEH-3993 (shelf) · MEH-4051 (category, not free text) ·
  *           MEH-4285 (link to the holiday page) · 05/12 (the rows come
- *           with the page: `seed`, from lib/holiday-shelf-ssr.js).
+ *           with the page: `seed`, from lib/holiday-shelf-ssr.js) ·
+ *           MEH-3080 (11/12: the story and «עכשיו בעונה» joined it).
  */
 "use client";
 
@@ -34,13 +43,17 @@ import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
 import { useMountMoment } from "@/lib/use-client-store";
+import { useNow } from "@/lib/use-israel-today";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import api from "@/lib/api";
 import useNearViewport from "@/hooks/useNearViewport";
-import { SEASONAL_MIN_PRODUCERS } from "./HomeSeasonalNow";
+import useActiveHoliday from "@/lib/use-active-holiday";
+import { storyForHoliday, STORIES } from "@/lib/stories";
+import HomeSeasonalNow, { SEASONAL_MIN_PRODUCERS } from "./HomeSeasonalNow";
+import HomeHolidayStory from "./HomeHolidayStory";
 
 export { HOLIDAY_SHELF_MAX };
 /** Same preload distance as the «מה קורה» rows (HomeWhatsOn.jsx:70). */
@@ -52,15 +65,36 @@ function queryOf(holiday) {
 }
 
 /**
- * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null }} props
+ * The shelf's rows, minus businesses the grid above already shows: with 34
+ * businesses on the site, משק פנחס sat in the grid and again on the shelf
+ * (MEH-3080, 11/12). A shown business stays only while the shelf needs it to
+ * reach its minimum, so a small category keeps its shelf.
+ * @param {any[]} rows @param {Array<string | number>} shownIds
+ */
+export function withoutShown(rows, shownIds) {
+  if (!shownIds?.length) return rows;
+  const shown = new Set(shownIds.map(String));
+  const fresh = rows.filter((p) => !shown.has(String(p.id)));
+  if (fresh.length >= SEASONAL_MIN_PRODUCERS) return fresh;
+  const repeats = rows.filter((p) => shown.has(String(p.id)));
+  return [...fresh, ...repeats.slice(0, SEASONAL_MIN_PRODUCERS - fresh.length)];
+}
+
+/**
+ * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null, shownIds?: Array<string | number>, inSeason?: any[] | null, stories?: import("@/lib/stories").Story[] }} props
  *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
  *   drawn in the first HTML instead of being inserted above «מה קורה» after
  *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
+ * shownIds — the businesses the grid above already shows (MEH-3080, 11/12):
+ *   the shelf leaves them out while it still has its minimum without them.
+ * inSeason — the «עכשיו בעונה» rows the server read (GET /producers?in_season=true).
+ * stories — for tests; the page passes nothing and reads the registry.
  */
-export default function HomeHolidayShelf({ seed = null }) {
+export default function HomeHolidayShelf({ seed = null, shownIds = [], inSeason = null, stories = STORIES }) {
   const t = useTranslations("group_buys.holiday_banner");
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
+  const tSeason = useTranslations("home.seasonal");
   const intent = useIntentPrefetch();
   // The seeded holiday keeps the server's «upcoming» (a key alone reads as an
   // admin override, which is never upcoming), so the eyebrow is right in the
@@ -75,12 +109,21 @@ export default function HomeHolidayShelf({ seed = null }) {
   // mount moment, so the prerender never reads the clock); the admin override
   // (/holiday-mode) only replaces it.
   const mountMoment = useMountMoment();
+  // Without a seed (the server's read failed or ran out of time), the first
+  // render still knows the date's holiday from the layout's render time, the
+  // same moment the server drew with, so the heading is the holiday's from
+  // the first HTML and is not swapped in when the rows arrive (MEH-3080 review).
+  const renderNow = useNow();
   const dateHoliday = useMemo(
-    () => (mountMoment ? getActiveHoliday(null, mountMoment) : seeded),
-    [mountMoment, seeded]
+    () => (mountMoment ? getActiveHoliday(null, mountMoment) : seeded ?? getActiveHoliday(null, renderNow)),
+    [mountMoment, seeded, renderNow]
   );
   const [forcedHoliday, setForcedHoliday] = useState(/** @type {any} */ (null));
   const holiday = forcedHoliday ?? dateHoliday;
+  // MEH-3994 / MEH-4300: the story follows the holiday of the day the layout
+  // rendered with, so the server HTML and the hydration render agree.
+  const storyHoliday = useActiveHoliday();
+  const story = storyForHoliday(storyHoliday?.key, stories);
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
@@ -124,20 +167,72 @@ export default function HomeHolidayShelf({ seed = null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [near, query]);
 
-  if (!holiday) return null;
-  const rows = result.query === query ? result.rows : [];
-  // Nothing on screen until there are enough businesses; the 1px sentinel is
-  // what lets the shelf know the reader is getting close.
-  if (rows.length < SEASONAL_MIN_PRODUCERS || !result.href) {
-    return <div ref={sentinelRef} aria-hidden="true" className="h-px" data-testid="home-holiday-shelf-sentinel" />;
+  // The first list holds: the grid grows as people scroll, and the shelf
+  // should not reshuffle under them.
+  const [firstShown] = useState(() => shownIds);
+  const rows = holiday ? withoutShown(result.query === query ? result.rows : [], firstShown) : [];
+  const shelfShown = rows.length >= SEASONAL_MIN_PRODUCERS && !!result.href;
+  // The holiday's rows are not read yet (no seed): its heading and subline
+  // hold their place, so nothing is swapped or added above when they arrive.
+  const shelfPending = !!holiday && result.query !== query;
+  const seasonRows = Array.isArray(inSeason) && inSeason.length >= SEASONAL_MIN_PRODUCERS ? inSeason : [];
+  // The holiday part leads when the shelf (or its pending read) or the story is there.
+  const headHoliday = shelfShown || shelfPending ? holiday : story ? storyHoliday : null;
+  // The story line only under the holiday it belongs to: the shelf's holiday
+  // and the story's holiday come from two reads and can disagree for a moment.
+  const headStory = headHoliday && story && headHoliday.key === storyHoliday?.key ? story : null;
+  // The 1px sentinel is what lets the shelf know the reader is getting close,
+  // so it stays in the page while the shelf still waits for its businesses.
+  const sentinel = holiday && !shelfShown
+    ? <div ref={sentinelRef} aria-hidden="true" className="h-px" data-testid="home-holiday-shelf-sentinel" />
+    : null;
+  if (!headHoliday && seasonRows.length === 0) return sentinel;
+
+  let eyebrow = null;
+  let heading = tSeason("heading");
+  if (headHoliday) {
+    const key = headHoliday.key;
+    const name = tHoliday(`${key}.name`);
+    // A holiday without shelf words of its own falls back to the words it
+    // already has: heading → name, subline → tagline, link → cta.
+    heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
+    const label = headHoliday.upcoming ? t("eyebrow", { name }) : name;
+    // Hidden when it would repeat the heading.
+    if (label !== heading) eyebrow = label;
   }
 
+  return (
+    <section
+      className="max-w-7xl mx-auto px-4 pb-10"
+      // MEH-991: VRT hides the date-dependent part (e2e/visual/parity.css).
+      data-testid="home-season"
+      aria-labelledby="home-season-heading"
+    >
+      {/* The eyebrow + 32×1px gold rule of HomeCategoryGrid.jsx:65 — the
+          home's one eyebrow pattern. */}
+      {eyebrow && (
+        <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
+          {eyebrow}
+          <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
+        </span>
+      )}
+      <SectionHeading id="home-season-heading">{heading}</SectionHeading>
+      {(shelfShown || shelfPending) && <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${holiday.key}.tagline`)}</p>}
+      <HomeHolidayStory story={headStory} />
+      {shelfShown && <HolidayShelfRows holiday={holiday} rows={rows} result={result} intent={intent} />}
+      {sentinel}
+      <HomeSeasonalNow producers={seasonRows} withHeading={!!headHoliday} />
+    </section>
+  );
+}
+
+/**
+ * The holiday's businesses and the link to all of them (MEH-3993 · MEH-4285).
+ * @param {{ holiday: any, rows: any[], result: { href: string | null, categoryCount?: number }, intent: ReturnType<typeof useIntentPrefetch> }} props
+ */
+function HolidayShelfRows({ holiday, rows, result, intent }) {
+  const tHoliday = useTranslations("holidays");
   const key = holiday.key;
-  const name = tHoliday(`${key}.name`);
-  // A holiday without shelf words of its own falls back to the words it
-  // already has: heading → name, subline → tagline, link → cta.
-  const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
-  const eyebrow = holiday.upcoming ? t("eyebrow", { name }) : name;
   // MEH-4285: when the holiday's category alone holds enough businesses for
   // its page to be indexed, the link goes to the holiday's own page (the one
   // URL per holiday that Google ranks; it lists that category). When the
@@ -145,24 +240,8 @@ export default function HomeHolidayShelf({ seed = null }) {
   // so the link keeps the category list or the search.
   const pageHref = (result.categoryCount ?? 0) >= HOLIDAY_PAGE_MIN ? holidayPageHref(key) : null;
   const href = pageHref ?? result.href;
-
   return (
-    <section
-      className="max-w-7xl mx-auto px-4 pb-10"
-      // MEH-991: VRT hides this date-dependent section (e2e/visual/parity.css).
-      data-testid="home-holiday-shelf"
-      aria-labelledby="home-holiday-shelf-heading"
-    >
-      {/* The eyebrow + 32×1px gold rule of HomeCategoryGrid.jsx:65 — the
-          home's one eyebrow pattern. Hidden when it would repeat the heading. */}
-      {eyebrow !== heading && (
-        <span className="flex items-center gap-3 font-medium text-2xs text-accent mb-1">
-          {eyebrow}
-          <span className="inline-block w-8 h-px bg-accent" aria-hidden="true" />
-        </span>
-      )}
-      <SectionHeading id="home-holiday-shelf-heading">{heading}</SectionHeading>
-      <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${key}.tagline`)}</p>
+    <div data-testid="home-holiday-shelf">
       {/* A phone scrolls the row sideways (HomeWhatsOn.jsx:575); from lg it is
           a 3-up grid like «עכשיו בעונה», and cards 4–5 stay for the phone. */}
       {/* MEH-4547: that trim is the design, so 69-viewport-parity.spec.ts skips it. */}
@@ -186,6 +265,6 @@ export default function HomeHolidayShelf({ seed = null }) {
           <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
         </Link>
       </div>
-    </section>
+    </div>
   );
 }

@@ -64,7 +64,12 @@ describe("MEH-4605: one main landmark per page", () => {
       for (const file of walk(path.join(ROOT, dir))) {
         const rel = path.relative(ROOT, file).split(path.sep).join("/");
         if (OWNERS.has(rel)) continue;
-        const lines = mainElementLines(fs.readFileSync(file, "utf8"));
+        const src = fs.readFileSync(file, "utf8");
+        // Most modules cannot contain the JSX landmark. Avoid parsing their
+        // full AST; the train grew this tree enough for the old scan to time
+        // out on a loaded CI worker.
+        if (!src.includes("<main")) continue;
+        const lines = mainElementLines(src);
         if (lines.length) offenders.push(`${rel}:${lines.join(",")}`);
       }
     }

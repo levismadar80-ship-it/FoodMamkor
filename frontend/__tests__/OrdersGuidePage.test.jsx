@@ -74,8 +74,22 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     const g = MESSAGES[locale].orders_guide;
     expect(text).toContain(g.late_body.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours));
     expect(text).toContain(g.faq_staff_a.replace("{maxStaff}", maxStaff));
+    // MEH-4574: the missed-order answer states the same two numbers.
+    expect(text).toContain(g.faq_missed_a.replace("{remindHours}", remindHours).replace("{answerHours}", answerHours));
     expect(text).toContain(String(pricingCopyValues().noticeDays));
     expect(text).not.toMatch(/[{}]/);
+  });
+
+  // MEH-4432: who else can get the orders — three ways, the staff cap stated,
+  // and the anchor the owner card links to.
+  it("names three ways to share the orders, at #more", async () => {
+    const { text, doc } = await page(locale);
+    const g = MESSAGES[locale].orders_guide;
+    const more = doc.querySelector("#more");
+    expect(more).not.toBeNull();
+    expect(more.querySelectorAll('[data-testid="orders-guide-more-way"]')).toHaveLength(3);
+    expect(text).toContain(g.more_staff_body.replace("{maxStaff}", ORDERS_GUIDE_NUMBERS.maxStaff));
+    expect(more.textContent).toContain(g.more_courier_title);
   });
 
   it("links to the price list, signup, the orders tab and contact", async () => {
@@ -115,7 +129,7 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
   it("starts with every question closed", async () => {
     const { doc } = await page(locale);
     const items = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"]')];
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(11);
     expect(items.filter((d) => d.hasAttribute("open"))).toHaveLength(0);
   });
 
@@ -184,5 +198,14 @@ describe("the /join entry point", () => {
     const withGuide = BUSINESS_FEATURES.filter((/** @type {any} */ f) => f.guide);
     expect(withGuide.find((/** @type {any} */ f) => f.id === "product_orders")?.guide).toBe(ORDERS_GUIDE_PATH);
     expect(withGuide.filter((/** @type {any} */ f) => f.guide === ORDERS_GUIDE_PATH)).toHaveLength(1);
+  });
+});
+
+describe.each(["he", "en"])("/join/orders objections first in %s (MEH-4574)", (locale) => {
+  it("opens the questions with WhatsApp, Wolt, effort and a missed order", async () => {
+    const { doc } = await page(locale);
+    const g = MESSAGES[locale].orders_guide;
+    const summaries = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"] summary')].map((s) => s.textContent);
+    expect(summaries.slice(0, 4)).toEqual([g.faq_whatsapp_q, g.faq_wolt_q, g.faq_hard_q, g.faq_missed_q]);
   });
 });

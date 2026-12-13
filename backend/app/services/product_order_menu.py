@@ -14,7 +14,10 @@ History:  MEH-3263 (creation: lifted out of routers/product_order_offer.py so
           MEH-3970 (no delivery slot when no city can be priced); MEH-4000
           (attach_takes_site_orders_list: the listing's per-card answer);
           MEH-4000 follow-up 29/11 (menu_product_clause: takes_site_orders
-          also needs one product the menu lists)
+          also needs one product the menu lists); MEH-4561/MEH-4261
+          (handover_clause: and a way to hand an order over, so «להזמנה»
+          never leads to a form with no time to pick; a pickup slot with no
+          point needs the main address, else it is not offered)
 """
 
 from datetime import date, datetime
@@ -25,7 +28,7 @@ from sqlalchemy import ColumnElement, and_, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.catalog import Product
+from app.models.catalog import Product, ProducerLocation
 from app.models.models import Producer
 from app.models.product_orders import (
     PRODUCT_ORDER_OPEN_STATUSES,
@@ -36,6 +39,7 @@ from app.services import indexnow, order_places
 from app.services import product_order_delivery as delivery
 from app.services.delivery_zones import zone_names  # MEH-4197
 from app.services.product_order_slots import (
+    TIME_MODE_DAY,
     ClosedDays,
     Slot,
     rules_of,
@@ -172,11 +176,119 @@ def _with_menu_products(db: Session, rows: list[ProducerOrderSettings]) -> set[A
     return set(found)
 
 
+def _has_text_sql(column: Any) -> ColumnElement[bool]:
+    return func.coalesce(func.trim(column), "") != ""
+
+
+def home_place_clause(producer_id: Any) -> ColumnElement[bool]:
+    """MEH-4561: the business has a main address a buyer can be sent to.
+
+    A pickup slot with no point is picked up at the business's primary
+    location: the order sheet names it (lib/order-sheet.js onlyPickupPlace)
+    and a confirmed order gives it (product_order_views.pickup_address), as
+    public as she made it: its city, or its street on an `exact` location
+    (product_order_views._location_text). With neither there is nowhere to
+    send the buyer, so the slot is not offered. `producer_id` is a value for
+    one business or a column for a correlated query.
+    """
+    return (
+        select(ProducerLocation.id)
+        .where(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.is_primary.is_(True),
+            or_(
+                _has_text_sql(ProducerLocation.city),
+                and_(
+                    ProducerLocation.location_precision == "exact",
+                    _has_text_sql(ProducerLocation.address),
+                ),
+            ),
+        )
+        .exists()
+    )
+
+
+def has_home_place(db: Session, producer_id: Any) -> bool:
+    """home_place_clause for one business."""
+    return bool(db.scalar(select(home_place_clause(producer_id))))
+
+
+def pickup_needs_place(
+    db: Session, producer: Producer, row: ProducerOrderSettings
+) -> bool:
+    """MEH-4561: pickup is set (a pickup window, or day mode) but there is no
+    pickup point and no main address, so offered_slots offers no pickup.
+    For the owner's preview, which names the missing address; a buyer's
+    menu carries it too, unused."""
+    if order_places.pickup_points(db, producer.id):
+        return False
+    pickup_set = row.time_mode == TIME_MODE_DAY or any(
+        w.fulfilment == "pickup" for w in windows(db, producer.id)
+    )
+    return pickup_set and not has_home_place(db, producer.id)
+
+
+def handover_clause() -> ColumnElement[bool]:
+    """MEH-4561 / MEH-4261: the business has a way to hand an order over.
+
+    Correlated on ProducerOrderSettings. True for a personal request
+    («בקשה להזמנה אישית», which needs no open time), a delivery window with
+    a fee to charge (can_price_some_city, MEH-3970), or a pickup window (or day mode, which picks up on any day) with a place to
+    pick up from: a pickup point, or the main address (home_place_clause).
+    The same rules offered_slots cuts slots by, read as "is anything set at
+    all". A business whose slots are all taken still passes: full is a
+    passing state, while no hours at all is a setting she has not made (her
+    own preview says so, preview_no_slots). One definition for the business
+    page, the listing's cards and the «הזמנה במהמקור» filter.
+    """
+    owner = ProducerOrderSettings.producer_id
+
+    def window(fulfilment: str) -> ColumnElement[bool]:
+        return (
+            select(ProducerOrderWindow.id)
+            .where(
+                ProducerOrderWindow.producer_id == owner,
+                ProducerOrderWindow.fulfilment == fulfilment,
+            )
+            .exists()
+        )
+
+    pickup_point = (
+        select(ProducerLocation.id)
+        .where(
+            ProducerLocation.producer_id == owner,
+            ProducerLocation.kind.in_(order_places.ORDER_POINT_KINDS),
+        )
+        .exists()
+    )
+    return or_(
+        ProducerOrderSettings.custom_requests.is_(True),
+        and_(window("delivery"), delivery.can_price_some_city_clause(owner)),
+        and_(
+            or_(window("pickup"), ProducerOrderSettings.time_mode == TIME_MODE_DAY),
+            or_(pickup_point, home_place_clause(owner)),
+        ),
+    )
+
+
+def _handing_over(db: Session, producer_ids: list[Any]) -> set[Any]:
+    """The ids among `producer_ids` that pass handover_clause. One query."""
+    if not producer_ids:
+        return set()
+    found = db.execute(
+        select(ProducerOrderSettings.producer_id).where(
+            ProducerOrderSettings.producer_id.in_(producer_ids), handover_clause()
+        )
+    ).scalars()
+    return set(found)
+
+
 def takes_site_orders(db: Session, producer: Any) -> bool:
     """Does this business lead with «להזמנה» and appear in «הזמנה במהמקור»?
 
     takes_orders, plus one product on the menu (follow-up 29/11), so the page
-    never points at a menu with nothing to add. The one answer for a single
+    never points at a menu with nothing to add, and a way to hand it over
+    (handover_clause, MEH-4561), so it never points at a form with no time. The one answer for a single
     business: the page (attach_takes_site_orders) and the chat
     (chat_business_context) call it; the listing's batch twin is
     attach_takes_site_orders_list and its SQL twin producer_listing.
@@ -192,7 +304,9 @@ def takes_site_orders(db: Session, producer: Any) -> bool:
     )
     if row is None or not takes_orders(producer, row):
         return False
-    return row.producer_id in _with_menu_products(db, [row])
+    return row.producer_id in _with_menu_products(
+        db, [row]
+    ) and row.producer_id in _handing_over(db, [row.producer_id])
 
 
 def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> None:
@@ -206,8 +320,8 @@ def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> No
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
     """MEH-4000: batch-set `takes_site_orders` on one page of the listing.
 
-    The same answer as the business page (takes_orders and one product on the
-    menu), two queries for the page, so a card and the «הזמנה במהמקור» filter
+    The same answer as the business page (takes_orders, one product on the
+    menu and a way to hand over), three queries for the page, so a card and the «הזמנה במהמקור» filter
     (producer_listing.site_orders_condition) agree about every business.
     None while the site flag is off.
     """
@@ -226,8 +340,9 @@ def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any
         by_producer[p.id] for p in producers if takes_orders(p, by_producer.get(p.id))
     ]
     with_menu = _with_menu_products(db, takers)
+    ready = with_menu & _handing_over(db, list(with_menu))  # MEH-4561
     for p in producers:
-        p.takes_site_orders = p.id in with_menu
+        p.takes_site_orders = p.id in ready
     return producers
 
 
@@ -268,6 +383,16 @@ def offered_slots(
             int(row.horizon_days),
         ),
     )
+    if (
+        not as_business
+        and not point_ids
+        and any(slot.fulfilment == "pickup" for slot in slots)
+        and not has_home_place(db, producer.id)
+    ):
+        # MEH-4561: a pickup slot with no point is picked up at the main
+        # address; with none there is nowhere to send the buyer. The business
+        # proposing a time keeps them, as with MEH-3970 below.
+        slots = [slot for slot in slots if slot.fulfilment != "pickup"]
     has_delivery = any(slot.fulfilment == "delivery" for slot in slots)
     if (
         has_delivery

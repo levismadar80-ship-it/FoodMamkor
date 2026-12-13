@@ -1,5 +1,6 @@
 // @ts-check
 import { useEffect, useRef, useState } from "react";
+import { useShownAgain } from "@/lib/route-memory"; // MEH-2863
 import { useTranslations } from "next-intl";
 
 import api from "@/lib/api";
@@ -65,6 +66,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   // `pageshow` and by the next request, so a cancelled navigation (a
   // download link, a declined prompt) leaves real failures reported.
   const leavingPage = useRef(false);
+  const shownAgain = useShownAgain(); // MEH-2863
   // MEH-3908: after an in-app route change the hook is gone but its request
   // still answers; a failure then must not toast on the next page.
   const unmounted = useRef(false);
@@ -197,6 +199,10 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   }, []);
 
   useEffect(() => {
+    // MEH-2863: /map kept alive and shown again (Back from a business page):
+    // the list and the snapshot are still here, so no new load and no
+    // skeleton over the list she left.
+    if (shownAgain("mount")) return;
     // MEH-2598: /map?has_delivery=1… (from the list's «הצגה במפה») — the
     // snapshot stays unfiltered; the filtered list follows it. Read from
     // window.location on mount (client only), not from the server page's

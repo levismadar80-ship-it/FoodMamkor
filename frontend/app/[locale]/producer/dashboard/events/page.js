@@ -12,7 +12,7 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { CalendarPlus, PencilSimple, Copy, Prohibit, ArrowCounterClockwise, Trash } from "@phosphor-icons/react";
+import { CalendarPlus } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -28,7 +28,7 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
-import Pressable from "@/components/ui/Pressable";
+import ManageRowActions from "@/components/dashboard/ManageRowActions";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -167,56 +167,16 @@ export default function ManageEventsPage() {
                     {ev.city ? ` · ${ev.city}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Link
-                    href={`/producer/dashboard/events/${ev.id}/edit`}
-                    aria-label={t("action_edit")}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition"
-                  >
-                    <PencilSimple size={16} aria-hidden="true" />
-                    {t("action_edit")}
-                  </Link>
-                  {/* MEH-3438: a repeat starts from this one, date cleared. */}
-                  <Link
-                    href={`/producer/dashboard/events/new?from=${ev.id}`}
-                    aria-label={`${t("action_duplicate")} — ${ev.title}`}
-                    data-testid={`duplicate-${ev.id}`}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition"
-                  >
-                    <Copy size={16} aria-hidden="true" />
-                    {t("action_duplicate")}
-                  </Link>
-                  {!past && (
-                  <Pressable
-                    type="button"
-                    onClick={() => toggleActive(ev)}
-                    disabled={busyId === ev.id}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition disabled:opacity-50"
-                  >
-                    {ev.is_active ? (
-                      <>
-                        <Prohibit size={16} aria-hidden="true" />
-                        {t("action_cancel")}
-                      </>
-                    ) : (
-                      <>
-                        <ArrowCounterClockwise size={16} aria-hidden="true" />
-                        {t("action_activate")}
-                      </>
-                    )}
-                  </Pressable>
-                  )}
-                  <Pressable
-                    type="button"
-                    onClick={() => remove(ev)}
-                    disabled={busyId === ev.id}
-                    aria-label={t("action_delete")}
-                    className="inline-flex items-center gap-1 border border-danger-300 text-danger-600 rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-danger-50 transition disabled:opacity-50"
-                  >
-                    <Trash size={16} aria-hidden="true" />
-                    {t("action_delete")}
-                  </Pressable>
-                </div>
+                <ManageRowActions
+                  t={t}
+                  title={ev.title}
+                  editHref={`/producer/dashboard/events/${ev.id}/edit`}
+                  duplicateHref={`/producer/dashboard/events/new?from=${ev.id}`}
+                  duplicateTestId={`duplicate-${ev.id}`}
+                  toggle={!past ? { active: ev.is_active, onSelect: () => toggleActive(ev) } : null}
+                  onDelete={() => remove(ev)}
+                  busy={busyId === ev.id}
+                />
               </div>
               {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}
               {(ev.registration_method === "site_form" || (ev.registered_count ?? 0) > 0) && (

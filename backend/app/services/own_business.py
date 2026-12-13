@@ -72,6 +72,7 @@ BUYER_ROUTES: dict[tuple[str, str], str] = {
     ): "the owner runs her group",
     ("POST", "/rescue/offers/{offer_id}/cancel"): "the owner cancels her bag",
     ("PUT", "/products/{product_id}/variants"): "the owner edits her product",
+    ("PUT", "/products/{product_id}/option-groups"): "the owner edits her product",
     ("POST", "/producers/me/product-orders/manual"): "the owner adds an order she took",
     (
         "POST",

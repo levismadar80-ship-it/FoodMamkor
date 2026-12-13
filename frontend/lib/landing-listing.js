@@ -66,6 +66,8 @@ export async function fetchListing(query, limit, revalidate = 60) {
 // backend's per-IP limit: cache them for an hour (a chip appearing an hour
 // late is harmless; a 429 silently dropping chips between renders is not).
 const SIBLING_REVALIDATE_S = 3600;
+/** MEH-4605: the category page's own count cache (see categoryTotals). */
+const CATEGORY_LINK_REVALIDATE_S = 60;
 
 export function siblingTotal(query, label) {
   return fetchListing(query, 1, SIBLING_REVALIDATE_S)
@@ -74,6 +76,34 @@ export function siblingTotal(query, label) {
       console.warn(`[landing] sibling count failed for ${label} — chip omitted (fail-open):`, err);
       return 0;
     });
+}
+
+/**
+ * MEH-4605: the national total of each category, keyed by id, for
+ * lib/region-pages.js categoryHref(). The SAME read (and cache entry) as the
+ * category page's own chips above, so the business page and the category
+ * page agree on which category pages exist. Fails open to 0 per category,
+ * which keeps that link on the always-200 /producers?category=<id>.
+ *
+ * @param {Array<{ id?: number | string | null, slug?: string | null } | null | undefined>} categories
+ * @returns {Promise<Record<string, number>>}
+ */
+export async function categoryTotals(categories) {
+  const rows = (categories || []).filter((c) => c?.id != null && c.slug);
+  // The link must not outlive the page: the category page itself reads its
+  // count with a 60 s cache, so this reads with the same 60 s, not the
+  // sibling chips' hour (a 5 → 4 drop would otherwise 404 for up to an hour).
+  const totals = await Promise.all(
+    rows.map((c) =>
+      fetchListing(`category=${encodeURIComponent(String(c?.id))}`, 1, CATEGORY_LINK_REVALIDATE_S)
+        .then((r) => r.total)
+        .catch((error) => {
+          console.warn(`[landing] category count failed for ${c?.slug} — link falls back to the list:`, error);
+          return 0;
+        }),
+    ),
+  );
+  return Object.fromEntries(rows.map((c, i) => [String(c?.id), totals[i]]));
 }
 
 /** The category list. Throws on failure: no page can resolve without it. */

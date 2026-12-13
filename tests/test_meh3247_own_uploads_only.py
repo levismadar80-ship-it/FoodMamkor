@@ -263,14 +263,20 @@ def _image_routes():
 
 
 def _checked_fields(source: str) -> set[str]:
-    """Image field names that appear inside an assert_own_new_images(...) call.
+    """Image field names that appear inside an assert_own_new_images(...) call,
+    or its strict twin assert_own_upload(...) (MEH-4254; MEH-4569 posts).
 
     Reviewer (rule 5a): a bare substring search passed a comment, or a call on
     the wrong field. The call's own text (up to its closing paren) must name
     each image field the route's body carries.
     """
     checked: set[str] = set()
-    for chunk in source.split("assert_own_new_images(")[1:]:
+    chunks = [
+        c
+        for call in ("assert_own_new_images(", "assert_own_upload(")
+        for c in source.split(call)[1:]
+    ]
+    for chunk in chunks:
         depth, end = 1, 0
         for i, ch in enumerate(chunk):
             depth += ch == "("

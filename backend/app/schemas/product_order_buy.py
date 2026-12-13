@@ -21,10 +21,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.limits import cap_list
 from app.models.product_orders import (
+    PRODUCT_ORDER_CHANNELS,
     PRODUCT_ORDER_MAX_LINES,
     LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
+from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 
@@ -62,6 +64,10 @@ def _clean(value: str | None) -> str | None:
 ORDER_NOTE_MAX = 500
 
 
+# MEH-4572: one dish cannot carry more picks than its groups could hold.
+MAX_LINE_OPTIONS = 40
+
+
 class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -76,6 +82,8 @@ class OrderLineIn(BaseModel):
     # MEH-3617: the chosen size or flavour. None for a product with no
     # variants, or with one (the server applies it). Never a price.
     variant_id: UUID | None = None
+    # MEH-4572: the picked add-ons / removals, by id. Never a price.
+    option_ids: list[UUID] = Field(default_factory=list, max_length=MAX_LINE_OPTIONS)
     qty: int = Field(..., ge=1, le=PRODUCT_ORDER_MAX_QTY_PER_ITEM)
     # MEH-4073: «בלי כוסברה». Optional; blank → None.
     note: str | None = Field(default=None, max_length=LINE_NOTE_MAX)
@@ -89,7 +97,12 @@ class OrderLineIn(BaseModel):
 def _no_twin_lines(items: list[OrderLineIn]) -> None:
     """One line per product and variant: two sizes of one cake are two lines
     (MEH-3617), the same size twice is a mistake."""
-    keys = [(line.product_id, line.variant_id) for line in items]
+    # MEH-4572: the same dish with other options (or other counts of one,
+    # «פעמיים גבינה») is another line.
+    keys = [
+        (line.product_id, line.variant_id, tuple(sorted(map(str, line.option_ids))))
+        for line in items
+    ]
     if len(set(keys)) != len(keys):
         raise ValueError(DUPLICATE_PRODUCT_DETAIL)
 
@@ -122,6 +135,18 @@ class OrderCreateIn(BaseModel):
     # form from before it: the slot is then matched by time and kind.
     pickup_location_id: UUID | None = None
     delivery_zone_name: str | None = Field(default=None, max_length=40)
+    # MEH-4575: where the buyer came from (`?src=` on the link, or the page
+    # that sent her). A value the site does not know is dropped, never
+    # refused: a stale or hand-typed link must not cost the business an order.
+    channel: str | None = Field(default=None, max_length=20)
+
+    @field_validator("channel", mode="before")
+    @classmethod
+    def _known_channel(cls, value: Any) -> str | None:
+        if not isinstance(value, str):
+            return None
+        cleaned = value.strip().lower()
+        return cleaned if cleaned in PRODUCT_ORDER_CHANNELS else None
 
     @field_validator("items", mode="before")
     @classmethod
@@ -218,6 +243,8 @@ class OrderLineOut(BaseModel):
     variant_id: UUID | None = None
     name: str
     variant_name: str | None = None  # MEH-3617: «{name} · {variant_name}»
+    # MEH-4572: the options picked, as copied when the order was sent.
+    options: list[OrderLineOptionOut] = []
     note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int
@@ -335,6 +362,9 @@ class BusinessOrderOut(_OrderOut):
     # business (services/product_order_margin.py). None when a line has no
     # cost, is a size or weighed, or the final price is not set yet.
     margin: OrderMarginOut | None = None
+    # MEH-4572 chunk E: true for the owner, whose decline can mark what ran
+    # out «אזל» (DeclineIn); false for staff.
+    can_mark_sold_out: bool = False
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):
@@ -430,6 +460,18 @@ class NoteIn(BaseModel):
     @classmethod
     def _collapse(cls, value: str | None) -> str | None:
         return _clean(value)
+
+
+class DeclineIn(NoteIn):
+    """MEH-4572 chunk E: a decline may name what ran out, to be marked «אזל»
+    on the site with it (the order's own dishes and add-ons only)."""
+
+    sold_out_product_ids: list[UUID] = Field(
+        default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES
+    )
+    sold_out_option_ids: list[UUID] = Field(
+        default_factory=list, max_length=PRODUCT_ORDER_MAX_LINES * MAX_LINE_OPTIONS
+    )
 
 
 class ProposeChangeIn(BaseModel):

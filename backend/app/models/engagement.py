@@ -134,6 +134,12 @@ class FavoriteAlert(Base):
     # MEH-3117: 6th alert type — fires when a favorited producer publishes
     # rescue bags for TODAY. Same shape as notify_new_group_buy (NULL = ON).
     notify_new_rescue = Column(Boolean, default=True)
+    # MEH-4569: 7th alert type — fires when a favorited business posts an
+    # update on its page. NOT NULL with server_default true (the MEH-4460
+    # table rules forbid a new nullable Boolean), so there is no NULL to read.
+    notify_new_post = Column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     push_subscription = Column(JSON, nullable=True)
     whatsapp_opt_in = Column(Boolean, default=False)
     created_at = Column(DateTime, default=utc_now)

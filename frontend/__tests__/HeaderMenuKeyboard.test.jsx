@@ -37,7 +37,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-intl", () => {
   const DICT = {
-    "nav.explore": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",

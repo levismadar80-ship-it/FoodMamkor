@@ -155,6 +155,7 @@ const ROUTES = {
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },
+  "/order-destinations/verify": { kind: "noindex" }, // MEH-4432
   "/owner-invite": { kind: "noindex" },
   "/owner-invite/[token]": { kind: "noindex" },
   "/staff-invite": { kind: "noindex" }, // MEH-3526
@@ -166,6 +167,7 @@ const ROUTES = {
   "/registration/[token]": { kind: "noindex" },
   "/reset-password": { kind: "noindex" },
   "/settings": { kind: "noindex" },
+  "/unsubscribe/order-copies": { kind: "noindex" },
   "/unsubscribe/weekly": { kind: "noindex" },
   "/unsubscribe/owner": { kind: "noindex" },
   "/verify-email": { kind: "noindex" },

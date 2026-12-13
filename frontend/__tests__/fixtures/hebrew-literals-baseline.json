@@ -11,7 +11,6 @@
   "lib/errors.js": 1,
   "lib/holiday-shelf-rows.js": 10,
   "lib/holidays.js": 7,
-  "lib/nav-registry.js": 1,
   "lib/rescue.js": 1,
   "lib/resolved-questions.js": 2
 }

@@ -105,6 +105,28 @@ export function isWeighedUnit(unit) {
 }
 
 /**
+ * MEH-4572 chunk E: what a decline for «אזל המלאי» can mark sold out on the
+ * site — the order's dishes and the add-ons picked on it, each once. A line
+ * whose dish was deleted, and an add-on copied before ids were kept, have no
+ * id and are left out.
+ * @param {{ items?: { product_id?: string | null, name: string, options?: { id?: string | null, group: string, name: string }[] }[] }} order
+ * @returns {{ dishes: { id: string, name: string }[], addOns: { id: string, name: string, group: string }[] }}
+ */
+export function soldOutChoices(order) {
+  /** @type {Map<string, { id: string, name: string }>} */
+  const dishes = new Map();
+  /** @type {Map<string, { id: string, name: string, group: string }>} */
+  const addOns = new Map();
+  for (const line of order.items ?? []) {
+    if (line.product_id && !dishes.has(line.product_id)) dishes.set(line.product_id, { id: line.product_id, name: line.name });
+    for (const o of line.options ?? []) {
+      if (o.id && !addOns.has(o.id)) addOns.set(o.id, { id: o.id, name: o.name, group: o.group });
+    }
+  }
+  return { dishes: [...dishes.values()], addOns: [...addOns.values()] };
+}
+
+/**
  * Why an order's price is not final yet (MEH-3974): "weighed" when an
  * estimated line is sold by weight, "range" when every estimate is a price
  * range on a unit product, null when the price is exact.
