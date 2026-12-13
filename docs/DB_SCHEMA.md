@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-90 tables, 1126 columns.
+91 tables, 1133 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -63,6 +63,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
+| `producer_item_clicks_daily` | 7 | producers |
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
@@ -1031,6 +1032,18 @@
 **UNIQUE**
 
 - `uq_producer_customer_notes_producer_phone`: (producer_id, phone)
+
+### `producer_item_clicks_daily`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
+| `day` | `DATE` | NOT NULL |  | PK | cookies |
+| `kind` | `VARCHAR(8)` | NOT NULL |  | PK | cookies |
+| `item` | `VARCHAR(36)` | NOT NULL |  | PK | cookies |
+| `clicks` | `INTEGER` | NOT NULL | server: `0` |  | cookies |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `CURRENT_DATE` |  | not-personal |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `CURRENT_DATE` |  | not-personal |
 
 ### `producer_locations`
 

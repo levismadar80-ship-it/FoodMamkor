@@ -217,6 +217,7 @@ OWNED_TABLE_EXEMPT = {
     "producer_analytics_daily": "one row per business per day, system-written",
     "producer_agent_daily": "one system-written row per business, day, fixed event kind and allow-listed assistant family; no request text or person identifier is stored",
     "producer_search_terms_monthly": "one system-written row per business, month and normalized safe query; public listing is limited to 30 requests/minute, query is capped at 60 characters and unsafe personal patterns are discarded",
+    "producer_item_clicks_daily": "one daily aggregate per business and current product or photo; validated item keys and 20 requests per minute per client",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",

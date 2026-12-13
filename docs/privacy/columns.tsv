@@ -1132,3 +1132,10 @@ producer_search_terms_monthly.clicked	cookies	a search typed on the site, counte
 producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.created_at	not-personal	row creation time for business-level monthly search aggregates, no individual visitor data
 producer_search_terms_monthly.updated_at	not-personal	row update time for business-level monthly search aggregates, no individual visitor data
+producer_item_clicks_daily.producer_id	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.day	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.kind	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.item	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.clicks	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.created_at	not-personal	start of the business-level aggregate day, no visit timestamp
+producer_item_clicks_daily.updated_at	not-personal	start of the business-level aggregate day, no visit timestamp
