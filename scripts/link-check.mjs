@@ -510,6 +510,9 @@ if (args.includes("--self-test")) {
     { name: "seo: a page's own canonical is clean", got: () => seoFindings('<link href="/producers" rel="canonical"><main></main>', "https://x.test/producers?category=3").length, want: 0 },
     { name: "seo: two <main> are flagged", got: () => seoFindings('<link rel="canonical" href="/a"><main id="m"><main class="x"></main></main>', "https://x.test/a").map((f) => f.kind).join(), want: "nested-main" },
     { name: "seo: a <main> inside a script is not counted", got: () => seoFindings('<link rel="canonical" href="/a"><main></main><script>self.x("<main>")</script>', "https://x.test/a").length, want: 0 },
+    { name: "seo: a script closed as </script > is still dropped", got: () => seoFindings('<link rel="canonical" href="/a"><main></main><SCRIPT type="x">"<main>"</script\n >', "https://x.test/a").length, want: 0 },
+    { name: "seo: <scripts> is not a script tag", got: () => withoutScripts("<scripts>a</scripts>"), want: "<scripts>a</scripts>" },
+    { name: "seo: an unclosed script drops the rest", got: () => withoutScripts("a<script>b<main>"), want: "a" },
     { name: "seo: a noindex page is not asked for a canonical", got: () => seoFindings('<meta name="robots" content="noindex, follow"><link rel="canonical" href="/">', "https://x.test/rescue").length, want: 0 },
     { name: "seo: an indexable page with no canonical is listed", got: () => seoFindings("<main></main>", "https://x.test/a").map((f) => f.kind).join(), want: "no-canonical" },
     { name: "seo: no-canonical does not fail the run", got: () => SEO_FAILING.has("no-canonical"), want: false },
@@ -619,9 +622,38 @@ function extractAnchors(html) {
  * @param {string} pageUrl  absolute URL the HTML was served at (after redirects)
  * @returns {{kind: "canonical-to-home" | "nested-main" | "no-canonical", detail: string}[]}
  */
+/**
+ * Drop every <script>…</script> block, the way a browser ends one: at the
+ * first "</script" whatever follows it ("</script >", "</SCRIPT\n>").
+ * A scanner, not a regex replace: one pass can't leave a "<script" behind,
+ * and an unclosed script drops the rest of the page, as the parser would.
+ * The result is only counted, never rendered.
+ * @param {string} html
+ * @returns {string}
+ */
+function withoutScripts(html) {
+  const lower = html.toLowerCase();
+  const isTagEnd = (ch) => ch === undefined || ch === ">" || ch === "/" || /\s/.test(ch);
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    let open = lower.indexOf("<script", i);
+    while (open !== -1 && !isTagEnd(lower[open + 7])) open = lower.indexOf("<script", open + 7);
+    if (open === -1) return out + html.slice(i);
+    out += html.slice(i, open);
+    let close = lower.indexOf("</script", open + 7);
+    while (close !== -1 && !isTagEnd(lower[close + 8])) close = lower.indexOf("</script", close + 8);
+    if (close === -1) return out;
+    const end = lower.indexOf(">", close + 8);
+    if (end === -1) return out;
+    i = end + 1;
+  }
+  return out;
+}
+
 function seoFindings(html, pageUrl) {
   const out = [];
-  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  const markup = withoutScripts(html);
   const mains = (markup.match(/<main\b/gi) || []).length;
   if (mains > 1) out.push({ kind: "nested-main", detail: `${mains} <main> elements` });
   const robots = /<meta\b[^>]*\bname\s*=\s*["']robots["'][^>]*>/i.exec(markup)?.[0] || "";
