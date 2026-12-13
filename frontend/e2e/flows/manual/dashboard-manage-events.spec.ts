@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
-import type { Route } from "@playwright/test";
+import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
+import { hydrated } from "../_hydrated";
+import { layoutSettled } from "../_layout-settled";
 
 /**
  * Spec:     manual/dashboard-manage-events
@@ -152,6 +154,36 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
 const row = (page: Page, title: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
 
+// MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
+const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
+async function pick(page: Page, r: Locator, title: string, item: string) {
+  await hydrated(menu(r, title), `⋮ of ${title}`);
+  await menu(r, title).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+async function menuItems(page: Page, r: Locator, title: string) {
+  // A click before React owns the ⋮ button does nothing: the first attempt of
+  // the train-11 run (12/12, mobile) waited 20 s for a menu that never opened,
+  // and the retry passed in 2.7 s. Wait for hydration first (MEH-4176 helper).
+  await hydrated(menu(r, title), `⋮ of ${title}`);
+  // v1.5.47 (12/12, dd34ad4, mobile): the menu opened and was gone before its
+  // items were read. AdminRowMenu closes on ANY scroll (MEH-1251), and the
+  // click's own scroll-into-view of a lower row was still settling when the
+  // panel mounted. Wait until the row stops moving (MEH-3449 helper), and if a
+  // late scroll still closes it, open it again rather than read an empty menu.
+  await layoutSettled(menu(r, title));
+  const panel = page.getByRole("menu");
+  let names: string[] = [];
+  await expect(async () => {
+    if (!(await panel.isVisible())) await menu(r, title).click();
+    await expect(panel.getByRole("menuitem").first()).toBeVisible({ timeout: 2_000 });
+    names = await panel.getByRole("menuitem").allTextContents();
+  }).toPass({ timeout: 20_000 });
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  return names;
+}
+
 // ── MT:MEH-1405:1-4 — my events ─────────────────────────────────────────────
 
 test.describe("my events", () => {
@@ -207,13 +239,12 @@ test.describe("my events", () => {
     await stubManage(page, [A()], [], writes);
     await page.goto("/producer/dashboard/events");
     const r = row(page, "יום פתוח במאפייה");
-    await r.getByRole("button", { name: "ביטול" }).click();
+    await pick(page, r, "יום פתוח במאפייה", "ביטול");
     await expect(r.getByText("מבוטל", { exact: true })).toBeVisible();
-    await expect(r.getByRole("button", { name: "הפעלה" })).toBeVisible();
-    await expect(r.getByRole("button", { name: "ביטול" })).toHaveCount(0);
-    await r.getByRole("button", { name: "הפעלה" }).click();
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["הפעלה", "מחיקה"]);
+    await pick(page, r, "יום פתוח במאפייה", "הפעלה");
     await expect(r.getByText("פעיל", { exact: true })).toBeVisible();
-    await expect(r.getByRole("button", { name: "ביטול" })).toBeVisible();
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["ביטול", "מחיקה"]);
     // MEH-2323: the page flips the tag OPTIMISTICALLY (events/page.js:55-59),
     // before the PUT is sent, so the tag above can be visible while the second
     // PUT is still in flight. Poll the recorded writes instead of reading them
@@ -232,13 +263,13 @@ test.describe("my events", () => {
     await expect(r).toBeVisible();
 
     const dismissed = page.waitForEvent("dialog").then((d) => { const msg = d.message(); d.dismiss(); return msg; });
-    await r.getByRole("button", { name: "מחיקה" }).click();
+    await pick(page, r, "סדנת מחמצת", "מחיקה");
     expect(await dismissed).toContain("סדנת מחמצת");
     await expect(r).toBeVisible();
     expect(writes, "dismissing the confirm must send nothing").toHaveLength(0);
 
     const accepted = page.waitForEvent("dialog").then((d) => d.accept());
-    await r.getByRole("button", { name: "מחיקה" }).click();
+    await pick(page, r, "סדנת מחמצת", "מחיקה");
     await accepted;
     await expect(r).toHaveCount(0);
     await expect(row(page, "יום פתוח במאפייה")).toBeVisible();
@@ -265,11 +296,11 @@ test.describe("my experiences", () => {
       const r = row(page, title);
       await expect(r.getByText(tag, { exact: true })).toBeVisible();
       await expect(r.getByRole("link", { name: "עריכה" })).toBeVisible();
-      await expect(r.getByRole("button", { name: "מחיקה" })).toBeVisible();
+      expect(await menuItems(page, r, title), title).toEqual(
+        // The doc says "no cancel toggle"; the code offers it on APPROVED rows only (experiences/page.js).
+        title === "סדנת מחמצת ביתית" ? ["ביטול", "מחיקה"] : ["מחיקה"],
+      );
     }
-    // The doc says "no cancel toggle"; the code offers it on APPROVED rows only (experiences/page.js:167).
-    await expect(page.getByRole("button", { name: "ביטול" })).toHaveCount(1);
-    await expect(row(page, "סדנת מחמצת ביתית").getByRole("button", { name: "ביטול" })).toBeVisible();
   });
 
   // MT:MEH-1405:6 — edit: prefilled incl. the address; the live moderation check fires; save returns to the list.

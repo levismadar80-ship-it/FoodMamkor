@@ -39,6 +39,9 @@ POST /oauth/authorize/deny	OAuth flow: the user declines consent
 POST /oauth/register	OAuth dynamic client registration (RFC 7591), required by MCP clients
 POST /oauth/revoke	OAuth token revocation (RFC 7009); the token is the credential
 POST /oauth/token	OAuth token endpoint; the code or refresh token is the credential
+POST /order-destinations/unsubscribe	the person an order copy was sent to stops them; the e-mailed token is the credential; 20/hour per IP
+POST /order-destinations/unsubscribe/one-click	RFC 8058 one-click stop of order copies from the mail client; the token is the credential
+POST /order-destinations/verify	the person on an address a business added confirms it (MEH-4432); the e-mailed one-time token is the credential; 20/hour per IP
 POST /page-freshness/confirm	the signed token in the monthly e-mail is the credential
 POST /holiday-hours/confirm	the signed token in the pre-holiday e-mail is the credential (scope holiday_hours, 30 days, one business)
 POST /pricing/ai-fill	public pricing calculator reads a price message; stores nothing; per-visitor and site-wide caps
@@ -47,6 +50,7 @@ POST /producer-access-request	a visitor asks the owner of an existing page for a
 POST /producer-claim/new-link-request	a lapsed claim token is the credential; only notifies the admin, never mints or returns a link; same answer for any token; 5/hour per IP + per-business cooldown
 POST /producer-claim/preview	the claim token is the credential
 POST /producer-identity-check	signup duplicate check before an account exists; ACCEPTED DISCLOSURE: answers any phone with whether a business exists and a masked owner e-mail; 10/minute + 60/hour per IP
+POST /producers/search-impressions	anonymous count of which approved businesses a /producers search showed, and the term (MEH-4613); bots and unsafe terms count nothing, 30/minute per IP
 POST /producers/{producer_id}/contact-click	click count (anonymous for visitors, attributed when signed in)
 POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a business delivers to them
 POST /producers/{producer_id}/view	anonymous page-view count, no personal data

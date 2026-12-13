@@ -533,6 +533,17 @@ came in eight sizes (20–48px) and only some dashboard pages had a back link.
 Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
 `<Heading level={1}>`; the allowance list only shrinks).
 
+**Breadcrumb on a computer, «→ חזרה» on a phone (MEH-4603, 11/12/2026).**
+`components/Breadcrumb.jsx` owns the rule for every page that uses it: the
+trail shows from `lg` up, and below `lg` it renders `HistoryBackLink`, which
+shows only when a page of the site is behind this one. A page that draws its
+own back link (business, event, experience, group buy) passes
+`phoneBack={false}`. Before this the rule lived in each caller's className, and
+the listing pages (`/producers`, favorites, the category, region, diet and
+holiday pages) and the group-buy page showed «בית › …» on a phone. NN/g and
+eBay's playbook keep the last level or two on a small screen; Baymard prefers a
+full trail, so this is a choice, not an industry consensus.
+
 **Section headings are text only; icons lead fact lines (MEH-3028, 13/11/2026).**
 No icon inside a `<SectionHeading>`, anywhere on the site. An icon marks one
 *kind* of fact on the line that states it, and goes through
@@ -730,6 +741,19 @@ next to a primary one (copy link, email) are outlined pills, not cards.
 `ActionShapeGuard.test.js` reds a new off-shape action written as a class string on `<button>`, `<Link>`
 or `<a>` (classes kept in a const or `cn()` are not seen) and ratchets the existing ones (shrink only).
 
+**Actions in a row are one width (MEH-4606, 11/12/2026).** Two or more actions
+under a panel or form sit in `components/ui/ActionRow.jsx`: on a phone each takes
+the full width, one under the other; from `sm` they sit side by side and every
+button is as wide as the widest label. A list of on/off items with a switch
+(the add-ons «במלאי» switches) is an even grid of tiles (`grid-cols-2`, three
+from `sm`), each tile `rounded-md` with its switch at the inline end, not a wrap
+of chips as wide as their names. Sapir's 11/12 screenshot of «תוספות ושינויים
+במנות» showed both problems on one screen. Every save/cancel and confirm pair in
+the owner dashboard uses it (`__tests__/ActionRow.test.jsx` lists them). Not in
+it on purpose: Dialog footers (`ui/DialogFooter`, end-aligned), back/next
+navigation around a label, and the small tools on one row of a list (a staff
+member, an order destination), which stay beside their row's text.
+
 _As-of 03/11: the front-matter `button-primary` binding still reads
 `{rounded.sm}`, because the token scale has no `full` step. Adding one changes
 `frontend/tailwind.tokens.json` (the design-token drift gate re-exports it), so
@@ -855,7 +879,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   עיר · מאז 1998» — the rating anchor opens it **only when reviews exist**
   (at zero reviews the slot is empty — the MEH-1411/1746 «אין ביקורות עדיין»
   pill is retired, Sapir 30/10: Wolt / Booking / Airbnb show nothing there
-  until a review exists), the primary category is a `<Link>` to `/producers?category=<id>`
+  until a review exists), the primary category is a `<Link>` to its category page `/producers/<slug>` when that page exists, else `/producers?category=<id>` (MEH-4605, `categoryHref`)
   in `text-text` with the category's own **registry glyph + colour** before it
   (`lib/category-registry`, the same pair as its map pin; an unknown category
   gets no glyph), city, then «מאז»; the **status** stays alone on the next line

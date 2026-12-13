@@ -99,4 +99,7 @@ NOT_FOR_CHAT: dict[str, str] = {
     "drop_point_hosts": _OWNER_INSIGHT,
     "email_alerts": "automatic emails to the owner",
     "completeness": _DASHBOARD,
+    # MEH-4569: the updates show on the business page and reach followers by
+    # the bell; the registry line (chat_site_knowledge) names the tool.
+    "posts": _ON_THE_PAGE,
 }

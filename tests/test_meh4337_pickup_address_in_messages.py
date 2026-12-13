@@ -46,7 +46,7 @@ def _whatsapp(db, monkeypatch, kind, status, **over):
     fulfilment = over.get("fulfilment", "pickup")
     precision = over.get("precision", "exact")
     wire = Wire(monkeypatch)
-    shop = Shop(db)
+    shop = Shop(db, home=False)
     if precision:
         _primary(db, shop, precision)
     order = due_order(db, shop, status, fulfilment=fulfilment)

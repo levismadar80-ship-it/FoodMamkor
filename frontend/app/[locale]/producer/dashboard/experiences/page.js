@@ -16,7 +16,7 @@
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Sparkle, PencilSimple, Copy, Prohibit, ArrowCounterClockwise, Trash, Check } from "@phosphor-icons/react";
+import { Sparkle, Check } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { showToast } from "@/lib/toast";
@@ -33,7 +33,7 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import Input from "@/components/ui/Input";
-import Pressable from "@/components/ui/Pressable";
+import ManageRowActions from "@/components/dashboard/ManageRowActions";
 
 const STATUS_STYLE = {
   approved: STATUS_CLASSES.success,
@@ -273,56 +273,16 @@ export default function ManageExperiencesPage() {
                     {ex.city ? ` · ${ex.city}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Link
-                    href={`/producer/dashboard/experiences/${ex.id}/edit`}
-                    aria-label={t("action_edit")}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition"
-                  >
-                    <PencilSimple size={16} aria-hidden="true" />
-                    {t("action_edit")}
-                  </Link>
-                  {/* MEH-3438: a repeat starts from this one, date cleared. */}
-                  <Link
-                    href={`/producer/dashboard/experiences/new?from=${ex.id}`}
-                    aria-label={`${t("action_duplicate")} — ${ex.title}`}
-                    data-testid={`duplicate-${ex.id}`}
-                    className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition"
-                  >
-                    <Copy size={16} aria-hidden="true" />
-                    {t("action_duplicate")}
-                  </Link>
-                  {ex.status === "approved" && !past && (
-                    <Pressable
-                      type="button"
-                      onClick={() => toggleActive(ex)}
-                      disabled={busyId === ex.id}
-                      className="inline-flex items-center gap-1 border border-border rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-green-50 transition disabled:opacity-50"
-                    >
-                      {ex.is_active ? (
-                        <>
-                          <Prohibit size={16} aria-hidden="true" />
-                          {t("action_cancel")}
-                        </>
-                      ) : (
-                        <>
-                          <ArrowCounterClockwise size={16} aria-hidden="true" />
-                          {t("action_activate")}
-                        </>
-                      )}
-                    </Pressable>
-                  )}
-                  <Pressable
-                    type="button"
-                    onClick={() => remove(ex)}
-                    disabled={busyId === ex.id}
-                    aria-label={t("action_delete")}
-                    className="inline-flex items-center gap-1 border border-danger-300 text-danger-600 rounded-sm px-3 py-1.5 min-h-touch text-xs hover:bg-danger-50 transition disabled:opacity-50"
-                  >
-                    <Trash size={16} aria-hidden="true" />
-                    {t("action_delete")}
-                  </Pressable>
-                </div>
+                <ManageRowActions
+                  t={t}
+                  title={ex.title}
+                  editHref={`/producer/dashboard/experiences/${ex.id}/edit`}
+                  duplicateHref={`/producer/dashboard/experiences/new?from=${ex.id}`}
+                  duplicateTestId={`duplicate-${ex.id}`}
+                  toggle={ex.status === "approved" && !past ? { active: ex.is_active, onSelect: () => toggleActive(ex) } : null}
+                  onDelete={() => remove(ex)}
+                  busy={busyId === ex.id}
+                />
               </div>
               {showsSignupField(ex, today) && (
                 <SignupCountField

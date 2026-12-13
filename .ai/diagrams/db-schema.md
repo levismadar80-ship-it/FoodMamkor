@@ -96,7 +96,7 @@ erDiagram
         json special_hours "nullable JSONB — MEH-1889 chunk A, migration c4e81b7a2f96; per-DATE overrides keyed YYYY-MM-DD, ranges:[] = closed. ORDER-AXIS ONLY: overrides order_window (itself absent from this diagram — pre-existing drift since MEH-1543), never the free-text opening_hours; note is display-only"
         json extra_hours "nullable JSONB — MEH-4563, migration b3e7d1a9c524; [{kind, always_open, hours}] services with their own hours (a 24/7 fridge, kitchen, takeout); hours = order_window day shape; not read by the open-now filters"
         json payment_info "nullable JSONB — MEH-3035, migration e3a5c1d7f904; {methods ⊆ bit/paybox/bank_transfer/cash/credit_card, timing ∈ advance/on_pickup/deposit, note ≤80, link = optional https prepay link (MEH-3895, shown only on advance/deposit)}; all-empty stored as NULL; owner-writable via PUT /producers/me"
-        json product_groups "nullable JSONB — MEH-3055, migration b7d4e2a9c615; ordered [{id, name}] ≤20"
+        json product_groups "nullable JSONB — MEH-3055, migration b7d4e2a9c615; ordered [{id, name, hours?{start,end}}] ≤20; hours = serving hours, MEH-4572"
         json testimonial_images "nullable JSONB — MEH-4271, migration f1a3c5e7b9d2; [{id, url, status pending/approved/rejected, created_at}] ≤10; only approved is public, never in the rating"
         json delivery_zones "nullable JSONB — MEH-3484, migration f2c6a8e4b0d7; [{name, delivery_days, min_order, delivery_fee, free_delivery_above, + MEH-3511 delivery_days_min/max, order_cutoff_day/time}] ≤20; nationwide may hold zones since MEH-3511"
         string plan "free|premium"
@@ -363,6 +363,29 @@ erDiagram
         timestamp created_at
     }
 
+    producer_order_destinations {
+        uuid id PK
+        uuid producer_id FK "CASCADE (MEH-4424, ADR-045)"
+        string channel "whatsapp email"
+        string address "unique per business+channel while not removed"
+        int step "1 now, 2 backup at the 4h reminder"
+        uuid pickup_location_id FK "CASCADE; only that point's orders"
+        uuid staff_id FK "CASCADE; a staff member's own"
+        timestamp verified_at
+        int failures
+        timestamp paused_at
+        timestamp removed_at "soft delete"
+    }
+
+    product_order_destination_deliveries {
+        uuid id PK
+        uuid order_id FK "CASCADE"
+        uuid destination_id FK "CASCADE"
+        string kind "new_order buyer_cancelled"
+        string outcome "pending sent failed skipped"
+        timestamp send_after
+    }
+
     product_order_notifications {
         uuid id PK
         uuid order_id FK "CASCADE (MEH-3296)"
@@ -441,6 +464,7 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
         int unit_materials_agorot "nullable, cost copied at order time (MEH-3962)"
         int unit_labour_agorot "nullable, cost copied at order time (MEH-3962)"
+        jsonb options "nullable; picked add-ons copied at order time [{group, name, price_agorot, qty}] (MEH-4572)"
     }
 
     catalog_connections {
@@ -489,6 +513,21 @@ erDiagram
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
         string external_id "MEH-4422: id in the source; unique per product"
+    }
+    product_option_groups {
+        uuid id PK "MEH-4572"
+        uuid producer_id FK "CASCADE; max 60 per business"
+        string name "40"
+        smallint min_select "0..20"
+        smallint max_select "1..20, repeats counted"
+        smallint max_per_option "how many of one option"
+        jsonb options "[{id, name, price_agorot, in_stock, is_default, size_prices}]"
+        int position
+    }
+    product_option_links {
+        uuid product_id PK "FK CASCADE"
+        uuid group_id PK "FK CASCADE"
+        int position "order on the dish; max 8 groups per dish"
     }
 
     product_order_events {
@@ -1019,8 +1058,14 @@ erDiagram
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
+    producers ||--o{ producer_order_destinations : "extra order destinations (MEH-4424)"
+    product_orders ||--o{ product_order_destination_deliveries : "messages owed to a destination, once per kind (MEH-4424)"
+    producer_order_destinations ||--o{ product_order_destination_deliveries : "delivers"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
+    producers ||--o{ product_option_groups : "add-on groups, shared by dishes (MEH-4572)"
+    products ||--o{ product_option_links : "groups a dish uses"
+    product_option_groups ||--o{ product_option_links : "dishes that use it"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
     producers ||--o{ catalog_connections : "catalog sources (MEH-4422)"
     producers ||--o{ social_posts : "brand posts about the business (MEH-3325)"

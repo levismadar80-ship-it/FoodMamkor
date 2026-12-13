@@ -22,6 +22,7 @@ import { formatEventDate } from "@/lib/format-date";
 import CitySearch from "@/components/CitySearch";
 import { WHEN_CHIP_PREFIX, WHEN_KEYS, matchesWhen } from "@/lib/event-date-filter";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
+import { useShownAgain } from "@/lib/route-memory"; // MEH-2863
 import useIsraelToday from "@/lib/use-israel-today";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import CalendarView from "@/components/CalendarView";
@@ -145,6 +146,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // pending must not let that earlier request's late result overwrite the
   // newer one. Each load() takes a ticket; only the latest ticket may commit.
   const loadTicket = useRef(0);
+  const shownAgain = useShownAgain(); // MEH-2863
   // MEH-3124: the categories that have at least one result for {tab, city},
   // read from a category-less list. cats === null = unknown → all chips show.
   // MEH-4109: the server's rows are a category-less list for this tab with no
@@ -248,6 +250,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   useEffect(() => {
     if (!urlReady) return; // MEH-2984: one request, with the URL's filters
+    // MEH-2863: the same tab and filters again = this page was kept alive and
+    // shown again (Back). The list on screen is the one she left: refresh it
+    // quietly instead of swapping it for the skeleton.
+    if (shownAgain(`${tab}|${city}|${categories.join(",")}`) && rowsTab === tab) {
+      load({ quiet: true });
+      return;
+    }
     const first = seed.current;
     seed.current = null; // one use only, whatever happens below
     if (first && first.tab === tab && !city && !categories.length) {
@@ -551,6 +560,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             <div className="max-w-5xl mx-auto px-4 pt-3">
               <ChipScrollRow
                 variant="category"
+                // MEH-4605: the row holds the date chips too (MEH-3118), so
+                // «סינון לפי קטגוריה» named only half of it.
+                ariaLabel={t("chips_aria")}
                 chips={gatedChips}
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}

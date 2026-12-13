@@ -559,11 +559,22 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // none. Declared because z.object strips undeclared keys: without it the
   // «לבקשת הזמנה אישית» row never shows.
   custom_request_lead_days: z.number().int().nullable().optional(),
+  // MEH-4572: «הכי מוזמנים» — product ids, most ordered first (business page
+  // route only). Declared because z.object strips.
+  popular_product_ids: z.array(z.string()).optional(),
   // MEH-3055: the owner's product groups, in her order — the public page turns
   // them into filter chips. Declared because z.object strips undeclared keys:
   // without it, any strict parse of this payload drops every chip.
   product_groups: z
-    .array(z.object({ id: z.string(), name: z.string() }))
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        // MEH-4572 chunk D: {start, end} HH:MM on the Israel clock; null =
+        // served whenever the business takes orders.
+        hours: z.object({ start: z.string(), end: z.string() }).nullable().optional(),
+      }),
+    )
     .nullable()
     .optional(),
   // MEH-4271: admin-approved praise screenshots (URLs only). Declared for the
@@ -580,6 +591,20 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
       plays_in_page: z.boolean(),
     })
     .nullable()
+    .optional(),
+  // MEH-4569: the live updates the business wrote (ProducerDetailOut.posts,
+  // newest first). Declared because z.object strips undeclared keys: without
+  // it the «עדכונים מבית העסק» card never reaches the page.
+  posts: z
+    .array(
+      z.object({
+        id: z.string(),
+        body: z.string(),
+        image_url: z.string().nullable().optional(),
+        created_at: z.string(),
+        expires_at: z.string(),
+      }),
+    )
     .optional(),
 });
 
