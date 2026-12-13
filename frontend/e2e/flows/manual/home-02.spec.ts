@@ -668,6 +668,18 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
   test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
     mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
     await gotoWithFeed(page);
+    // 13/12 (#6472 burn-in, run 49140403650, 2 of 10): the scroll to the last
+    // card brings the mini-map near the screen, and it asks for the unfiltered
+    // catalog (lib/use-catalog-snapshot.js). The fixture answered it with
+    // categories 101/102, while the category list came from the server render
+    // (the real backend's ids), so no tile matched the catalog: the tiles went
+    // away and the chip row kept only «הכל» (`tilesBottom: null`, nth(1)
+    // detached). The catalog has to come from the backend the categories came
+    // from, as on the real site. Registered after the mocks, so it wins.
+    await page.route(
+      (u) => u.pathname.endsWith("/api/producers") && u.search === "",
+      (route) => route.continue(),
+    );
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const bar = scope(page).getByTestId("home-filter-bar");
     await scope(page).getByTestId("home-category-grid").scrollIntoViewIfNeeded();
