@@ -584,6 +584,10 @@ def _business_text(
         body = (
             f"{opening}\n"
             f"לקוח: {customer}\n"
+            # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
+            # order screen shows it, so the business can call or WhatsApp
+            # her; a reply to the email reaches no one (noreply sender).
+            f"טלפון: {_no_links(str(order.customer_phone))}\n"
             f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
             f"אופן קבלה: {_fulfilment_text(order, place)}\n"
             f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
