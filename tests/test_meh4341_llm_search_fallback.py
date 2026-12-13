@@ -41,10 +41,10 @@ def asked(monkeypatch):
     monkeypatch.setattr(ai_budget, "allow", lambda tier: True)
     # The meaning step off, so only this module can rescue a zero.
     monkeypatch.setattr(semantic_search, "rank", lambda db, text: [])
-    llm_query_fallback._reset_for_tests()
+    llm_query_fallback._clear_phrase_cache()
     seen_answer = (seen, answer)
     yield seen_answer
-    llm_query_fallback._reset_for_tests()
+    llm_query_fallback._clear_phrase_cache()
 
 
 @pytest.fixture

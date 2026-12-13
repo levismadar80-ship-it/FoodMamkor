@@ -83,7 +83,7 @@ _PROMPT = """אתה עוזר חיפוש באתר מהמקור, מדריך לעס
 {query}"""
 
 
-def _normalise(text: str) -> str:
+def _query_key(text: str) -> str:
     """The cache key and the text the model sees: spaces collapsed, lower
     case (so «Vegan» and «vegan» are one call), cut to MAX_QUERY_CHARS."""
     return " ".join(text.split())[:MAX_QUERY_CHARS].lower()
@@ -122,7 +122,7 @@ def _cached(key: str) -> tuple[str, ...] | None:
     return None
 
 
-def _remember(key: str, phrases: tuple[str, ...]) -> None:
+def _cache_phrases(key: str, phrases: tuple[str, ...]) -> None:
     with _lock:
         _cache[key] = phrases
         _cache.move_to_end(key)
@@ -134,7 +134,7 @@ def phrases_for(query: str) -> tuple[str, ...]:
     """The model's search phrases for `query`, from the cache when this
     process already asked; () when the model is off, the ceiling is spent or
     the answer has nothing usable."""
-    key = _normalise(query)
+    key = _query_key(query)
     if len(_LETTERS.findall(key)) < MIN_LETTERS:
         return ()
     hit = _cached(key)
@@ -156,7 +156,7 @@ def phrases_for(query: str) -> tuple[str, ...]:
     phrases = parse_phrases(answer, key)
     if answer is not None:
         # Only a real answer is cached: a failed call may work next time.
-        _remember(key, phrases)
+        _cache_phrases(key, phrases)
     return phrases
 
 
@@ -185,6 +185,6 @@ def rewrite_ids(db: Session, query: str) -> list[UUID]:
     return ids[:TOP_K]
 
 
-def _reset_for_tests() -> None:
+def _clear_phrase_cache() -> None:
     with _lock:
         _cache.clear()
