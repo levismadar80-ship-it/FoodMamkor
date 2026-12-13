@@ -50,6 +50,10 @@ const DEAL_TAG =
  * @returns {"whatsapp" | "phone" | null}
  */
 export function pickedCardContact(producer) {
+  const selectedMethod = producer?.primary_contact_method;
+  // List responses can omit the link for a non-phone channel. A public
+  // phone number is not permission to offer WhatsApp in its place.
+  if (selectedMethod && selectedMethod !== "whatsapp" && selectedMethod !== "phone") return null;
   const method = getResolvedMethod(producer);
   if (method !== "whatsapp" && method !== "phone") return null;
   return contactHref(method, producer) ? method : null;
