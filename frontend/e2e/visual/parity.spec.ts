@@ -875,6 +875,19 @@ test.describe("Visual parity — MEH-991", () => {
       }).observe(document.body, { childList: true, subtree: true });
     });
     await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
+    // v1.5.47 (12/12): an element shot is clipped from floor(top) to
+    // ceil(bottom). The section's top is a fraction of a pixel that depends on
+    // the live rows above it (the server's grid, the md+ hero photo row), so
+    // the baseline runner shot 1229px and the E2E runner 1230px, on dd34ad4 and
+    // again on 32ca62e. For this frame the section is moved onto a whole
+    // pixel; `relative` leaves the layout around it alone. Desktop only (DPR
+    // 1): the phone frame has no such rows above it and passes as it is.
+    await section.evaluate((el) => {
+      if (window.devicePixelRatio !== 1) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const off = Math.ceil(top - 0.001) - top;
+      if (off > 0.001) Object.assign((el as HTMLElement).style, { position: "relative", top: `${off}px` });
+    });
     await expect(section).toHaveScreenshot("home-whats-on.png", SHOT);
   });
 
