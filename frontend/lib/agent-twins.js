@@ -62,7 +62,7 @@ function plain(text) {
  * @type {Record<string, (locale: "he" | "en") => string[]>}
  */
 const SECTION_URLS = {
-  address: () => [`${SITE_URL}/api/mcp`],
+  connect: () => [`${SITE_URL}/api/mcp`],
   customers: () => [`${SITE_URL}/api/mcp/customer`],
   business: () => [`${SITE_URL}/api/mcp/owner`],
   contact: (locale) => [pageUrl(locale, "contact")],
