@@ -770,9 +770,6 @@
       "page_aria": "עמוד {page}",
       "next": "הבא ←"
     },
-    "breadcrumb": {
-      "aria": "נתיב ניווט"
-    },
     "info_tooltip": {
       "trigger_aria": "מידע נוסף"
     },
@@ -1556,7 +1553,6 @@
       "eyebrow": "מתכון"
     },
     "detail": {
-      "breadcrumb_recipes": "מתכונים",
       "eyebrow": "מתכון",
       "by_label": "מאת",
       "prep_time_label": "זמן הכנה:",

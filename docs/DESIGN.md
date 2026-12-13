@@ -533,16 +533,17 @@ came in eight sizes (20–48px) and only some dashboard pages had a back link.
 Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
 `<Heading level={1}>`; the allowance list only shrinks).
 
-**Breadcrumb on a computer, «→ חזרה» on a phone (MEH-4603, 11/12/2026).**
-`components/Breadcrumb.jsx` owns the rule for every page that uses it: the
-trail shows from `lg` up, and below `lg` it renders `HistoryBackLink`, which
-shows only when a page of the site is behind this one. A page that draws its
-own back link (business, event, experience, group buy) passes
-`phoneBack={false}`. Before this the rule lived in each caller's className, and
-the listing pages (`/producers`, favorites, the category, region, diet and
-holiday pages) and the group-buy page showed «בית › …» on a phone. NN/g and
-eBay's playbook keep the last level or two on a small screen; Baymard prefers a
-full trail, so this is a choice, not an industry consensus.
+**No breadcrumb trail; «→ חזרה» on every width (13/12/2026).**
+Sapir's staging review: the «בית › … › page» trail on desktop repeated the
+header, the nav and the h1, so it is gone from every page (her decision
+«להוריד מכל הדפים»). `components/Breadcrumb.jsx` now renders only
+`HistoryBackLink`, the same on phone and desktop, shown only when a page of the
+site is behind this one. A page that draws its own back link (business, event,
+experience, group buy) passes `phoneBack={false}` and gets nothing from it. The
+recipe page's own «בית עסק › מתכונים» line went too; its OwnerRow links to the
+business. Search engines still get the path from the BreadcrumbList JSON-LD in
+`lib/seo.js`, which is unchanged. Before 13/12 the trail showed from `lg` up
+(MEH-4603, 11/12).
 
 **Section headings are text only; icons lead fact lines (MEH-3028, 13/11/2026).**
 No icon inside a `<SectionHeading>`, anywhere on the site. An icon marks one
@@ -1339,7 +1340,7 @@ crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
 bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162),
-`Breadcrumb`, and since MEH-4472 the map links on home and `/producers`, the
+and since MEH-4472 the map links on home and `/producers`, the
 mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
@@ -1357,8 +1358,8 @@ When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
-`Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip` and `BadgeRow` (business page only; not on cards, MEH-4162).
+It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 

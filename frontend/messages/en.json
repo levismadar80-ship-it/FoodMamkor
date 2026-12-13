@@ -770,9 +770,6 @@
       "page_aria": "Page {page}",
       "next": "Next →"
     },
-    "breadcrumb": {
-      "aria": "Breadcrumb navigation"
-    },
     "info_tooltip": {
       "trigger_aria": "More info"
     },
@@ -1556,7 +1553,6 @@
       "eyebrow": "Recipe"
     },
     "detail": {
-      "breadcrumb_recipes": "Recipes",
       "eyebrow": "Recipe",
       "by_label": "By",
       "prep_time_label": "Prep time:",
