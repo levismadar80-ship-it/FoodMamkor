@@ -27,7 +27,11 @@ import HomeLocationControl from "./HomeLocationControl";
 // A segment at the START of a search pill (Airbnb's «Where»): no border of
 // its own, a divider toward the field, lit text while a location is in use.
 // 44px tall (a tap target on its own); a long city name truncates.
-const SEGMENT = "inline-flex shrink-0 min-w-0 max-w-[45%] items-center gap-1 whitespace-nowrap ps-3 pe-2.5 min-h-11 rounded-s-full border-e border-border text-sm transition hover:bg-green-50 focus-ring";
+const SEGMENT = "inline-flex w-full min-w-0 items-center gap-1 whitespace-nowrap ps-3 pe-2.5 min-h-11 rounded-s-full border-e border-border text-sm transition hover:bg-green-50 focus-ring";
+// The Popover wrapper is the flex item in the search row: it takes the 45%
+// cap and may shrink (min-w-0) so a long city truncates instead of pushing
+// the page wider than the screen (preview 13/12: 24px of overflow at 390).
+const WRAP = "relative inline-flex min-w-0 max-w-[45%]";
 const IDLE = "text-text font-medium";
 const ACTIVE = "text-primary font-semibold";
 
@@ -55,7 +59,8 @@ function chipLabel({ geoLoading, geoActive, cityActive }) {
  */
 export default function HomeLocationChip(props) {
   const t = useTranslations("home.location");
-  const tc = useTranslations("common.aria");
+  // The whole key, so the scope test sees only the subtree the root ships.
+  const tc = useTranslations();
   const { key, values, Icon } = chipLabel(props);
   const active = Boolean(props.geoActive || props.cityActive);
   const trigger = (
@@ -76,8 +81,9 @@ export default function HomeLocationChip(props) {
       sheetOnMobile
       overlay
       closeOnAction
-      closeLabel={tc("close")}
+      closeLabel={tc("common.aria.close")}
       contentTestId="home-location-panel"
+      wrapClassName={WRAP}
       contentClassName="w-64 p-3"
       sheetContentClassName="p-4"
     >

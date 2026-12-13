@@ -121,6 +121,9 @@ export default function Popover({
   avoidRef = null,
   closeLabel = "",
   closeOnAction = false,
+  // MEH-3080: the trigger's wrapper is the flex item when the trigger sits
+  // in a flex row, so a row that sizes the trigger sizes this instead.
+  wrapClassName = "relative inline-block",
 }) {
   const [open, setOpen] = useState(false);
   // Sheet presentation is decided ONCE per open (matchMedia at tap time) so
@@ -431,7 +434,7 @@ export default function Popover({
   );
 
   return (
-    <span ref={wrapRef} className="relative inline-block">
+    <span ref={wrapRef} className={wrapClassName}>
       {triggerEl}
       {/* MEH-1592: overlay mode portals the panel to <body> so no ancestor's
           `overflow-hidden` can clip it and no ancestor stacking context can

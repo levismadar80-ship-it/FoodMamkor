@@ -555,7 +555,7 @@ export default function Header() {
                 onClick={(e) => openSearch(e.currentTarget)}
                 aria-label={t("home.search.sr_label")}
                 aria-haspopup={onProducers ? undefined : "dialog"}
-                className={homeLocation ? `flex flex-1 ${bare(SEARCH_PILL_CLASS)}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
+                className={homeLocation ? `flex flex-1 min-w-11 overflow-hidden ${bare(SEARCH_PILL_CLASS)}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
                 data-testid="header-search-mobile"
               >
                 <SearchPillContent label={t("nav.search_label")} />
