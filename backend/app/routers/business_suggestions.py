@@ -16,6 +16,8 @@ Related:  app/routers/category_requests.py:23 (the public-submit + admin-ping
 History:  MEH-2633 (creation, chunk A).
 """
 
+import logging
+
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -27,6 +29,8 @@ from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
 from app.utils.clock import utc_now
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(tags=["business-suggestions"])
 
@@ -285,6 +289,9 @@ def _update_existing_for_own_request(
     merged = f"{lead.notes}\n{note}" if lead.notes else note
     if len(merged) <= NOTES_MAX_LEN:
         lead.notes = merged  # type: ignore[assignment]
+    else:
+        # MEH-4399 review: the contacts and photos of this request are not kept.
+        log.warning("own-business request note dropped: lead %s notes full", lead.id)
 
 
 def _submit_own_business(

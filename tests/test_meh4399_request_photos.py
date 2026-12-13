@@ -89,6 +89,19 @@ def test_upload_needs_no_account_and_stores_a_clean_jpeg(client, monkeypatch):
     assert checked == []  # private to the admin: no AI call, no cost
 
 
+def test_a_photo_pillow_cannot_reencode_is_stored_raw_for_cloudinary(
+    client, monkeypatch
+):
+    # A HEIC: strip_metadata returns None and Cloudinary re-encodes it to jpg
+    # (format="jpg" in _store_clean_photo), the review path's behaviour.
+    stored = _stub_store(monkeypatch)
+    monkeypatch.setattr(review_photos, "strip_metadata", lambda contents, kind: None)
+    raw = _png()
+    r = client.post(UPLOAD, files={"file": ("p.png", raw, "image/png")})
+    assert r.status_code == 200, r.text
+    assert stored == [(raw, request_photos.REQUEST_FOLDER)]
+
+
 def test_upload_of_a_non_image_is_400_and_stores_nothing(client, monkeypatch):
     stored = _stub_store(monkeypatch)
     r = client.post(UPLOAD, files={"file": ("p.png", b"%PDF-1.4 hello", "image/png")})
