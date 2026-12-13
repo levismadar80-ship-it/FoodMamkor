@@ -442,6 +442,19 @@ export const inside = (a: Box, b: Box, tol = 1) =>
   a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.width <= b.x + b.width + tol && a.y + a.height <= b.y + b.height + tol;
 
 /** Is the point at the centre of `l` painted by `l` (or a descendant)? — a hit-test, not a z-index read. */
+/** What is painted at the centre of `l`: "" when it is `l` itself, else the
+ *  element that covers it (tag, test id, class), so a red names the culprit. */
+export function hitTestCulprit(l: Locator): Promise<string> {
+  return l.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (hit && (hit === el || el.contains(hit))) return "";
+    if (!hit) return "nothing (the centre is off screen)";
+    const testId = hit.closest("[data-testid]")?.getAttribute("data-testid") ?? "-";
+    return `${hit.tagName.toLowerCase()} in [data-testid=${testId}] .${String(hit.className).slice(0, 60)}`;
+  });
+}
+
 export function hitTestIsSelf(l: Locator): Promise<boolean> {
   return l.evaluate((el) => {
     const r = el.getBoundingClientRect();
