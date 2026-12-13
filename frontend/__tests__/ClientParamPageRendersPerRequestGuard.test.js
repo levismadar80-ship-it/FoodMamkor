@@ -16,8 +16,24 @@ import path from "node:path";
 
 const APP = path.resolve(__dirname, "..", "app");
 
+// Skips leading whitespace and comments with indexOf, not a regex, so a file
+// full of "/*" can't make the check backtrack (CodeQL js/redos).
 export function isClientModule(src) {
-  return /^\s*(?:\/\/[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*["']use client["']/.test(src);
+  let i = 0;
+  for (;;) {
+    while (i < src.length && /\s/.test(src[i])) i += 1;
+    if (src.startsWith("//", i)) {
+      const end = src.indexOf("\n", i);
+      if (end === -1) return false;
+      i = end + 1;
+    } else if (src.startsWith("/*", i)) {
+      const end = src.indexOf("*/", i + 2);
+      if (end === -1) return false;
+      i = end + 2;
+    } else {
+      return src.startsWith('"use client"', i) || src.startsWith("'use client'", i);
+    }
+  }
 }
 
 export function awaitsConnection(src) {
@@ -64,6 +80,8 @@ describe("MEH-4605: client [param] pages render per request", () => {
     expect(isClientModule('"use client";\nexport default 1;')).toBe(true);
     expect(isClientModule("// @ts-check\n'use client';")).toBe(true);
     expect(isClientModule("export default 1;")).toBe(false);
+    expect(isClientModule('/* MEH */\n"use client";')).toBe(true);
+    expect(isClientModule("/*" + "*//*".repeat(50000))).toBe(false);
     expect(awaitsConnection('import { connection } from "next/server";\nexport default async function L({children}){ await connection(); return children; }')).toBe(true);
     expect(awaitsConnection("// await connection() some day\nexport default 1;")).toBe(false);
     expect(reExportsPerRequestLayout('export { default } from "@/lib/per-request-layout";')).toBe(true);
