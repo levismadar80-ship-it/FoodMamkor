@@ -11271,16 +11271,31 @@
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
-    "heading": "Mehamakor for AI assistants",
-    "date_label": "Public MCP server, read-only",
+    "heading": "Mehamakor inside Claude and ChatGPT",
     "sections": {
       "about": {
         "title": "What it is",
-        "body": "Find food from local businesses in Israel, near home, in one place. An AI assistant that speaks the Model Context Protocol (MCP) can search the site directly: businesses, events, experiences, group buys, surprise bags and recipes. Every answer about a business or an activity links to its page on the site."
+        "body": "Ask Claude, ChatGPT or another AI assistant about local food, and it searches Mehamakor directly: businesses, events, workshops, group buys, surprise bags and recipes. Every answer comes with a link to the page on the site."
       },
-      "address": {
-        "title": "Server URL",
-        "body": "A Streamable HTTP server. No login and no API key."
+      "examples": {
+        "title": "What you can ask",
+        "item_1": "“Where can I buy goat cheese near Haifa?”",
+        "item_2": "“Is there a surprise bag in Tel Aviv today?”",
+        "item_3": "“What can I order from a bakery for Friday, and how much will it cost?”"
+      },
+      "tools": {
+        "title": "What you can search",
+        "intro": "The public server has ten tools, all read-only:",
+        "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
+        "item_get_business": "Everything about one business: hours, delivery, contact and products",
+        "item_list_categories": "Every kind of food on the site",
+        "item_search_events": "Upcoming events: markets, picking days and tastings",
+        "item_search_experiences": "Workshops and experiences at businesses",
+        "item_search_group_buys": "Group buys you can still join",
+        "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
+        "item_search_recipes": "Recipes from the businesses",
+        "item_get_order_menu": "What you can order from a business, for which day, and for how much",
+        "item_quote_order": "What an order will cost, before you send it"
       },
       "connect": {
         "title": "How to connect",
@@ -11289,27 +11304,9 @@
         "item_perplexity_gemini": "Perplexity and Gemini: in Settings add a custom connector and paste the URL.",
         "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
       },
-      "tools": {
-        "title": "What you can search",
-        "intro": "The public server has ten tools, all read-only:",
-        "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
-        "item_get_business": "one business: hours, delivery areas, contact links and products",
-        "item_list_categories": "every category on the site",
-        "item_search_events": "upcoming events: markets, picking days, tastings",
-        "item_search_experiences": "experiences and workshops run by businesses",
-        "item_search_group_buys": "open group buys",
-        "item_search_rescue_bags": "surprise bags of surplus food, for today and tomorrow, in the pilot towns",
-        "item_search_recipes": "recipes from businesses",
-        "item_get_order_menu": "what can be ordered from a business, when and at what price",
-        "item_quote_order": "what an order costs, before it is sent"
-      },
       "data": {
         "title": "What it shows, and what it doesn't",
         "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
-      },
-      "limits": {
-        "title": "Limits",
-        "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
       },
       "customers": {
         "title": "For customers: order through your assistant",
@@ -11330,6 +11327,11 @@
       "contact": {
         "title": "Questions and problems",
         "body": "A question, or something in the connection not working? <link>Write to us on the contact page</link>."
+      },
+      "technical": {
+        "title": "Technical details",
+        "body": "A Streamable HTTP server. No login and no API key.",
+        "limits": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
       }
     }
   },
