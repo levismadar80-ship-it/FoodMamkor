@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
+import { trackEvent } from "@/lib/analytics";
 import Pressable from "@/components/ui/Pressable";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 
@@ -48,7 +49,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
  */
 export const HomeCategoryGrid = forwardRef(
   /**
-   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, href: string}>, activeKeys: Set<string>, onClear: (key: string) => void }} props
+   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, href: string, categoryIds: string[]}>, activeKeys: Set<string>, onClear: (key: string) => void }} props
    * @param {import("react").ForwardedRef<HTMLDivElement>} ref
    */
   function HomeCategoryGrid({ tiles, activeKeys, onClear }, ref) {
@@ -123,7 +124,14 @@ export const HomeCategoryGrid = forwardRef(
           }
           return (
             // MEH-4088: no prefetch on sight; loaded on intent (MEH-2850).
-            <Link key={tile.key} prefetch={false} {...intent(tile.href)} href={tile.href} {...shared}>
+            <Link
+              key={tile.key}
+              prefetch={false}
+              {...intent(tile.href)}
+              href={tile.href}
+              onClick={() => trackEvent("home_category_filter", { category: tile.categoryIds })}
+              {...shared}
+            >
               {body}
             </Link>
           );

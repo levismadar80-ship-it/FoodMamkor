@@ -4,6 +4,9 @@ import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles, GROUP_PHOTO } from "@/lib/home-categories";
 import { categoryGroupRow } from "@/lib/map-chips";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
+import { trackEvent } from "@/lib/analytics";
+
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 // Sapir 11/12 («כמו wolt»): home had two category rows with two sets
 // («בשר» beside «בשר ודגים»). Now one row of photo tiles, one per department
@@ -70,6 +73,17 @@ describe("HomeCategoryGrid — a tile opens its category page (ADR-046 row 5)", 
       row.find((g) => g.ids.includes("1")).ids.map(String).sort(),
     );
     expect(cards[0].textContent).toContain(tiles[0].label);
+  });
+
+  it("records a tile pick with exactly the ids used in its link", () => {
+    vi.mocked(trackEvent).mockClear();
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} />);
+    const link = screen.getAllByTestId("home-category-card")[0];
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(trackEvent).toHaveBeenCalledWith("home_category_filter", {
+      category: new URL(link.href).searchParams.getAll("category"),
+    });
   });
 
   it("many tiles: each href carries exactly its own group's ids", () => {
