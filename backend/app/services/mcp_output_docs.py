@@ -816,6 +816,14 @@ _PROFILE: Docs = {
     "website": "Her website; null if none.",
     "facebook": "Her Facebook page; null if none.",
 }
+_PLACE: Docs = {
+    "location_id": "The place's id, for update_opening_hours.",
+    "kind": "branch, pickup (a pickup point) or market_stand.",
+    "label": "Her name for the place; null if none.",
+    "city": "The town.",
+    "is_primary": "True for the business's main place.",
+    "opening_hours": "Regular opening hours, as she writes them; null if none.",
+}
 _ORDERABLE: Docs = {
     "customers_can_order": "True when a customer can order on her page right now.",
     "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
@@ -860,6 +868,24 @@ OUTPUT_DOCS.update(
             "removed": "True: the product is off her page.",
             "hidden_only": "True when a connected shop still sends this product, so it was hidden, not deleted.",
             "dashboard_url": "Where she manages her products herself.",
+        },
+        "list_my_locations": {
+            "locations": "The places of her business, the main one first.",
+            **_under("locations[].", _PLACE),
+            "dashboard_url": "Where she edits her places herself.",
+        },
+        "update_opening_hours": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "before", "after"),
+                {
+                    "opening_hours": "The place's regular opening hours, as she writes them; null if none."
+                },
+            ),
+            "will_apply.location_id": "The place it will change.",
+            "location": "The place as saved.",
+            **_under("location.", _PLACE),
+            "dashboard_url": "Where she edits her places herself.",
         },
         "update_order_settings": {
             **_PAGE_WRITE_ENVELOPE,

@@ -3271,7 +3271,7 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              list_my_products, update_page_details,
                                              set_availability, update_product, create_product,
                                              get_my_profile, update_business_profile,
-                                             delete_product, get_order_settings, update_order_settings,
+                                             delete_product, list_my_locations, update_opening_hours, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change
                                              (writes preview → confirm; page writes 60/hour
@@ -3380,7 +3380,7 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              list_my_products, update_page_details,
                                              set_availability, update_product, create_product,
                                              get_my_profile, update_business_profile,
-                                             delete_product, get_order_settings, update_order_settings,
+                                             delete_product, list_my_locations, update_opening_hours, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change
                                              (writes preview → confirm; page writes 60/hour

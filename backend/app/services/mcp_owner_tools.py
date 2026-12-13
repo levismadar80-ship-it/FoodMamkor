@@ -36,6 +36,7 @@ from app.services.mcp_owner_order_settings import (
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
 from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
+from app.services.mcp_owner_hours import HOURS_HANDLERS, HOURS_TOOLS
 from app.services.mcp_owner_profile import PROFILE_HANDLERS, PROFILE_TOOLS
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import OwnerSession
@@ -114,6 +115,7 @@ TOOLS = [
     *PAGE_TOOLS,
     *PAGE_WRITE_TOOLS,
     *PROFILE_TOOLS,
+    *HOURS_TOOLS,
     *ORDER_SETTINGS_TOOLS,
     *ORDER_TOOLS,
 ]
@@ -125,6 +127,7 @@ OWNER_SERVER = McpServer(
         **PAGE_HANDLERS,
         **PAGE_WRITE_HANDLERS,
         **PROFILE_HANDLERS,
+        **HOURS_HANDLERS,
         **ORDER_SETTINGS_HANDLERS,
         **ORDER_HANDLERS,
     },
