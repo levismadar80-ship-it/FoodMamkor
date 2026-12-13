@@ -188,3 +188,36 @@ def test_a_converter_bug_still_sends_the_text(resend, monkeypatch):
     email_service.send_email("person@gmail.com", "s", "the text")
     sent = _payload(resend)
     assert sent["text"] == "the text" and "html" not in sent
+
+
+# --- email-structure doc 13/12: details card + preheader ------------------------
+
+_ORDER_BODY = (
+    "הזמנה חדשה ממהמקור מחכה לאישור שלכם.\n"
+    "לקוח: דנה לוי\n"
+    "מועד: יום שני 14.12, 10:00–11:00\n"
+    "מה הוזמן:\n"
+    "2 × חלה\n"
+    "לתשלום: 56 ₪\n\n"
+    "לאישור ההזמנה: https://x.example/o"
+)
+
+
+def test_facts_one_per_line_become_a_details_card():
+    html = text_to_html("s", _ORDER_BODY)
+    assert html.count("#faf7f2") == 1  # one card
+    assert ">דנה לוי</td>" in html and ">2 × חלה</td>" in html
+    assert _buttons(html) == [("https://x.example/o", "לאישור ההזמנה")]
+
+
+def test_a_single_label_line_stays_a_sentence():
+    line = "המוכר: אבי · מס׳ עוסק 123. מהמקור לא המוכרת ולא צד לעסקה."
+    html = text_to_html("s", f"אושר.\n\n{line}")
+    assert "#faf7f2" not in html
+    assert line in _visible_text(html)
+
+
+def test_the_preheader_is_the_first_sentence_without_links():
+    html = text_to_html("s", _ORDER_BODY)
+    assert 'display:none' in html
+    assert "הזמנה חדשה ממהמקור מחכה לאישור שלכם." in html.split("<table", 1)[0]

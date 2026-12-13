@@ -99,6 +99,13 @@ NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
 NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
 BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# Email-structure doc 13/12: the inbox line says the sum and the day, and the
+# first line says what is needed (Postmark / Litmus order-email practice).
+NEW_ORDER_SUMMARY = "{total} ₪, {fulfilment} ב{day}"
+NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
+NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
+NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
+BUSINESS_ITEMS_HEADING = "מה הוזמן:"
 # MEH-3691 (04/12): every email to the business opens with its own name.
 BUSINESS_SUBJECT = "{business_name}: {subject}"
 # MEH-3624: a service message about one order — no offer, no other business.
@@ -549,19 +556,39 @@ def _business_text(
             ends=_hhmm(_ends(order)),
             link=link,
         )
+        # Email-structure doc 13/12 (Sapir approved «לבנות»): one opening
+        # line, then the facts one per line and the items, which the email
+        # frame draws as a details card; the subject carries the sum and day.
+        total = shekels_text(_to_pay(order))
+        pending = str(order.status) == "pending"
+        if pending and isinstance(order.expires_at, datetime):
+            opening = NEW_ORDER_OPENING_BY.format(
+                deadline=f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
+            )
+        else:
+            opening = NEW_ORDER_OPENING if pending else NEW_ORDER_AUTO_OPENING
+        note = _no_links(str(order.note or ""))  # security review: no button
         body = (
-            f"הזמנה חדשה ממהמקור: {customer}, {count} פריטים, "
-            f"{shekels_text(_to_pay(order))} ₪, {_fulfilment_text(order, place)} "
-            f"ב{_day(order.slot_start)} {_hours_text(order)}. "
-            f"לאישור: {link}"
+            f"{opening}\n"
+            f"לקוח: {customer}\n"
+            f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
+            f"אופן קבלה: {_fulfilment_text(order, place)}\n"
+            f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
+            f"לתשלום: {total} ₪\n"
+            + (f"הערת הלקוח: {note}\n" if note else "")
+            + f"\n{'לאישור ההזמנה' if pending else 'לפרטי ההזמנה'}: {link}"
         )
-        if str(order.status) != "pending":
+        summary = NEW_ORDER_SUMMARY.format(
+            total=total,
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+        )
+        if not pending:
             # MEH-3296: confirmed on its own (the business's auto-confirm):
             # nothing waits for approval, so the email says so and the
             # WhatsApp template, whose text asks for approval, is not sent.
-            body = body.replace("לאישור:", "פרטים:")
-            return template, NEW_ORDER_AUTO_SUBJECT, body
-        return template, NEW_ORDER_SUBJECT, body
+            return template, f"{NEW_ORDER_AUTO_SUBJECT} · {summary}", body
+        return template, f"{NEW_ORDER_SUBJECT} · {summary}", body
     if kind == "business_reminder" and order.is_custom:
         deadline = f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
         body = CUSTOM_WAITING_BODY.format(deadline=deadline, link=link)
@@ -708,7 +735,7 @@ def _no_links(text: str) -> str:
     return " ".join(_LINK.sub("", text).split())
 
 
-def items_block(order: ProductOrder) -> str:
+def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
     them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
     lines = []
@@ -720,7 +747,7 @@ def items_block(order: ProductOrder) -> str:
             names = ", ".join(_option_label(o) for o in item.options)
             line += ITEM_OPTIONS.format(options=names)
         lines.append(line)
-    return "\n".join([ITEMS_HEADING, *lines]) + "\n" if lines else ""
+    return "\n".join([heading, *lines]) + "\n" if lines else ""
 
 
 def _received_email(
