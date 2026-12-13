@@ -5495,6 +5495,9 @@
       "group_buys": "How to open a group buy"
     },
     "benefits": {
+      "found_pain": "Hard for new customers to find you?",
+      "direct_pain": "Customers do not know how to reach you?",
+      "one_place_pain": "Orders arrive as messages and get lost?",
       "found_title": "Easy to find",
       "found_text": "Your page appears on the site's map and in its search.",
       "direct_title": "Customers contact you directly",
