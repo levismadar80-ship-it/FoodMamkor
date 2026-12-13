@@ -7,7 +7,7 @@
  * used to pass only by accident, because the root layout's canonical made
  * every page's metadata wait for the request path. That canonical is gone, so
  * each such page needs a layout at or below its [param] segment that awaits
- * connection(). Without one, the next page like this breaks the build on
+ * connection(), directly or by re-exporting lib/per-request-layout.js. Without one, the next page like this breaks the build on
  * Vercel, not in review.
  */
 import { describe, it, expect } from "vitest";
@@ -22,6 +22,11 @@ export function isClientModule(src) {
 
 export function awaitsConnection(src) {
   return /\bimport\s*\{[^}]*\bconnection\b[^}]*\}\s*from\s*["']next\/server["']/.test(src) && /\bawait\s+connection\s*\(\s*\)/.test(src);
+}
+
+// A layout that re-exports the shared per-request layout counts as awaiting connection().
+export function reExportsPerRequestLayout(src) {
+  return /export\s*\{\s*default\s*\}\s*from\s*["'](?:@\/lib|(?:\.\.\/)+lib)\/per-request-layout(?:\.js)?["']/.test(src);
 }
 
 function pages(dir, out = []) {
@@ -46,7 +51,9 @@ function hasPerRequestLayout(pageFile) {
     const dir = path.join(APP, "[locale]", ...segs.slice(0, i));
     for (const name of ["layout.js", "layout.jsx", "layout.tsx", "layout.ts"]) {
       const f = path.join(dir, name);
-      if (fs.existsSync(f) && awaitsConnection(fs.readFileSync(f, "utf8"))) return true;
+      if (!fs.existsSync(f)) continue;
+      const src = fs.readFileSync(f, "utf8");
+      if (awaitsConnection(src) || reExportsPerRequestLayout(src)) return true;
     }
   }
   return false;
@@ -59,6 +66,12 @@ describe("MEH-4605: client [param] pages render per request", () => {
     expect(isClientModule("export default 1;")).toBe(false);
     expect(awaitsConnection('import { connection } from "next/server";\nexport default async function L({children}){ await connection(); return children; }')).toBe(true);
     expect(awaitsConnection("// await connection() some day\nexport default 1;")).toBe(false);
+    expect(reExportsPerRequestLayout('export { default } from "@/lib/per-request-layout";')).toBe(true);
+    expect(reExportsPerRequestLayout('export { default } from "@/lib/other-layout";')).toBe(false);
+  });
+
+  it("the shared per-request layout awaits connection()", () => {
+    expect(awaitsConnection(fs.readFileSync(path.resolve(APP, "..", "lib/per-request-layout.js"), "utf8"))).toBe(true);
   });
 
   it("every client page under a [param] segment has a layout that awaits connection()", () => {
