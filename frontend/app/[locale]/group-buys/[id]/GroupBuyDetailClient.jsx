@@ -622,6 +622,20 @@ export default function GroupBuyDetailClient({ id }) {
               {/* MEH-3610: the pickup time right under the title, as on the bag
                   page — on a phone the «where» section starts below the fold. */}
               {pickupWhen && <PickupLine label={t("pickup_label")} text={pickupWhen} testId="group-buy-pickup-window" className="mt-3" />}
+              {/* MEH-2472: the business, as a tappable row (MEH-2538 OwnerRow);
+                  without a producer_id the row is plain text, never a dead link.
+                  Sapir 12/12 (staging review): under the title, as the rescue bag
+                  page already does and as Airbnb's «Hosted by» / Kickstarter's
+                  creator line; at the end of the page (MEH-2615) it read as a
+                  footnote. The avatar stays the name's letter: the logo comes
+                  with the business read after load, and would swap in late. */}
+              {gb.producer_name && (
+                <div className="mt-4 max-w-md">
+                  <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
+                    {t("by_producer", { name: gb.producer_name })}
+                  </OwnerRow>
+                </div>
+              )}
             </div>
           </div>
 
@@ -685,18 +699,7 @@ export default function GroupBuyDetailClient({ id }) {
               <HubFaqLink hub="groupBuys" variant="detail" className="px-5 py-4" />
             </div>
 
-            {/* MEH-2472: the business, as a tappable row (MEH-2538 OwnerRow);
-                without a producer_id the row is plain text, never a dead link.
-                MEH-2615: last, as Eventbrite's «Organized by». */}
-            {gb.producer_name && (
-              <div className="mt-6 max-w-md">
-                <OwnerRow href={gb.producer_id ? `/producer/${gb.producer_id}` : undefined} name={gb.producer_name} testId="group-buy-producer-link">
-                  {t("by_producer", { name: gb.producer_name })}
-                </OwnerRow>
-              </div>
-            )}
-
-            {/* MEH-4182: last, small and grey, after the business row. */}
+            {/* MEH-4182: last, small and grey. */}
             <ReportButton kind="group_buy" itemId={gb.id} className="mt-6 block" />
           </div>
         </div>
