@@ -193,13 +193,37 @@ export type LoadGuardState = {
    *  X-Request-ID (and x-railway-request-id through Railway's edge). Printed
    *  next to a failure, never a failure by itself. */
   apiErrors?: { method: string; path: string; status: number; madeBy: string }[];
+  /** MEH-3879 follow-up: every chunk request the page made, and the status it
+   *  got (null = none yet). Read only to word a ChunkLoadError that is not
+   *  excused, so the red says what happened to that request (13/12: one on
+   *  WebKit, PR 6450 run 49138360457, with no failed request on record). */
+  chunkRequests?: { path: string; status: number | null }[];
   shifts: Shift[];
   ready: Ready[];
 };
 
 /** Install the probes on a page. Call before the first navigation. */
 export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
-  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [] };
+  const state: LoadGuardState = { errors: [], shifts: [], ready: [], failedRequests: [], pending: [], apiErrors: [], chunkRequests: [] };
+  const chunkPath = (url: string): string | null => {
+    try {
+      const p = new URL(url).pathname;
+      return p.startsWith("/_next/static/chunks/") ? p : null;
+    } catch {
+      return null;
+    }
+  };
+  page.on("request", (r) => {
+    const path = chunkPath(r.url());
+    if (path) state.chunkRequests?.push({ path, status: null });
+  });
+  page.on("requestfinished", async (r) => {
+    const path = chunkPath(r.url());
+    if (!path) return;
+    const status = (await r.response().catch(() => null))?.status() ?? null;
+    const open = state.chunkRequests?.find((c) => c.path === path && c.status === null);
+    if (open) open.status = status;
+  });
   page.on("response", (r) => {
     if (r.status() < 500) return;
     let path = r.url();
@@ -223,6 +247,9 @@ export async function installLoadGuard(page: Page): Promise<LoadGuardState> {
     const errorText = r.failure()?.errorText ?? "";
     const status = (await r.response().catch(() => null))?.status() ?? null;
     state.failedRequests?.push({ path, errorText, status });
+    // Chromium reports a chunk that got a 404 here and not as finished.
+    const open = state.chunkRequests?.find((c) => c.path === path && c.status === null);
+    if (open && status !== null) open.status = status;
   };
   page.on("pageerror", (e) => state.errors.push(`pageerror: ${e?.message ?? String(e)}`));
   page.on("console", (m) => {
@@ -326,6 +353,22 @@ function maxSessionCls(shifts: readonly Shift[]): { value: number; worst: Shift[
  *  engine, and WebKit's cancel wording is not measured. */
 const CHUNK_LOAD_ERROR = /^ChunkLoadError: Failed to load chunk (\/\S+) from module \d+$/;
 
+/** What the guard saw of a chunk's requests, for the message of a
+ *  ChunkLoadError that is not excused. */
+function chunkHistory(text: string, state: LoadGuardState): string {
+  const m = CHUNK_LOAD_ERROR.exec(text);
+  if (!m) return "";
+  const asked = (state.chunkRequests ?? []).filter((c) => c.path === m[1]);
+  const failed = (state.failedRequests ?? []).filter((f) => f.path === m[1]);
+  const parts = [
+    asked.length === 0
+      ? "the page made no request for it that Playwright saw"
+      : `requested ${asked.length}×, answered ${asked.map((c) => c.status ?? "never").join(", ")}`,
+    ...failed.map((f) => `failed: ${f.errorText || "(no reason)"}, status ${f.status ?? "none"}`),
+  ];
+  return ` (that chunk: ${parts.join("; ")})`;
+}
+
 function isCancelledChunk(text: string, state: LoadGuardState): boolean {
   const m = CHUNK_LOAD_ERROR.exec(text);
   if (!m) return false;
@@ -350,7 +393,7 @@ export function loadGuardFailures(
     if (isCancelledChunk(text, state)) continue;
     const kind = e.startsWith("pageerror: ") ? "pageerror" : "console";
     if (allow.some((a) => (a.kind ?? "console") === kind && (!a.browser || a.browser === opts.browserName) && a.pattern.test(text))) continue;
-    out.push(e);
+    out.push(e + chunkHistory(text, state));
   }
 
   if (opts.cls !== false && opts.browserName === "chromium" && opts.navigated) {
@@ -396,7 +439,7 @@ export async function enforceLoadGuard(
   if (failures.length === 0) return;
   await testInfo.attach("load-guard.json", {
     body: JSON.stringify(
-      { failures, errors: state.errors, failedRequests: state.failedRequests, apiErrors: state.apiErrors, shifts: state.shifts },
+      { failures, errors: state.errors, failedRequests: state.failedRequests, chunkRequests: state.chunkRequests, apiErrors: state.apiErrors, shifts: state.shifts },
       null,
       2,
     ),
