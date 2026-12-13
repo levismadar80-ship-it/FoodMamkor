@@ -52,11 +52,17 @@ Businesses that are close to everything
 ---------------------------------------
 On staging (13/12) the same two businesses topped most queries, whatever the
 query (a meat farm for «ארוחת בוקר»). That is hubness: in high-dimensional
-embedding spaces a few vectors sit near the centre of the catalog and come out
-near every query. The fix is centring (Suzuki et al., EMNLP 2013, «Centering
-Similarity Measures to Reduce Hubs»): a business is ranked by its score minus
-its similarity to the catalog's mean vector, so a business that is close to
-everyone gains nothing from it. The raw score still has to clear MIN_SCORE.
+embedding spaces a few vectors sit near the centre and come out near every
+query. The fix is centring (Suzuki et al., EMNLP 2013, «Centering Similarity
+Measures to Reduce Hubs»): a business is ranked by its score minus its
+similarity to a centre, so a business close to everything gains nothing.
+The centre is the mean of the category names embedded as queries (a bank of
+queries, as in «Balance Act», arXiv 2310.11612), not the mean of the
+businesses: in a catalog that is mostly cheese the businesses' mean IS cheese,
+and centring on it would push a cheese query toward the odd one out. The
+category list is the same whatever the catalog holds. The raw score still has
+to clear MIN_SCORE; without a centre (fewer than _MIN_CENTRE_NAMES categories,
+a failed call) the raw score is used, as before.
 
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
 returns [] and the search answers exactly as it did before this module.
@@ -76,7 +82,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload, undefer
 
 from app.config import settings
-from app.models import Producer
+from app.models import Category, Producer
 from app.services.producer_listing import is_business
 from app.utils.clock import israel_today
 
@@ -114,12 +120,15 @@ MIN_SCORE = 0.55
 OUTLIER_SIGMAS = 1.0
 # Below this many scored businesses the spread says nothing; the floor alone.
 _MIN_FOR_SPREAD = 5
+# Fewer category names than this make a poor centre: rank on the raw score.
+_MIN_CENTRE_NAMES = 5
 _DOC_MAX_CHARS = 2000
 _QUERY_CACHE_SIZE = 512
 
 _lock = threading.Lock()
 _query_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
 _calls_today: dict[str, int] = {}
+_centre_cache: dict[tuple[str, ...], tuple[float, ...]] = {}
 
 
 def gemini_available() -> bool:
@@ -301,7 +310,8 @@ def _dot(a: tuple[float, ...], b: list[float]) -> float:
 
 
 def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float]]:
-    """Live businesses that stand out for `text` (_score_cutoff), best first.
+    """Live businesses that stand out for `text` (_score_cutoff), best first,
+    each with its centred score (small, can be negative; only for ordering).
     [] when the fallback is off or nothing stands out."""
     if not gemini_available() or not (text or "").strip():
         return []
@@ -319,7 +329,7 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
         for pid, vec in stored
         if isinstance(vec, list) and len(vec) == DIMENSIONS
     ]
-    scored = _centred_scores(query, vectors)
+    scored = _centred_scores(query, vectors, _centre(db))
     cut = _score_cutoff([centred for _, _, centred in scored])
     kept = [
         (pid, centred)
@@ -329,30 +339,59 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
     if scored:
         # Scores only, never the text: what tuning the cut needs (MEH-4369).
         best = max(raw for _, raw, _ in scored)
+        best_centred = max(centred for _, _, centred in scored)
         logger.info(
-            "[SEMANTIC] scored=%d best=%.3f cut=%.3f kept=%d",
+            "[SEMANTIC] scored=%d best_raw=%.3f best_centred=%.3f cut_centred=%.3f kept=%d",
             len(scored),
             best,
+            best_centred,
             cut,
             min(len(kept), top_k),
         )
     return kept[:top_k]
 
 
+def _centre(db: Session) -> tuple[float, ...] | None:
+    """The mean of the category names embedded as queries; one Gemini call per
+    category list per process. None when there are too few names or the call
+    fails (then rank() uses the raw score)."""
+    names = tuple(
+        sorted(
+            {
+                n.strip()
+                for (n,) in db.execute(select(Category.name)).all()
+                if n and n.strip()
+            }
+        )
+    )
+    if len(names) < _MIN_CENTRE_NAMES:
+        return None
+    with _lock:
+        if names in _centre_cache:
+            return _centre_cache[names]
+    vectors = embed_texts(list(names), "RETRIEVAL_QUERY")
+    if not vectors:
+        return None
+    centre = tuple(sum(column) / len(vectors) for column in zip(*vectors))
+    with _lock:
+        _centre_cache.clear()  # one category list at a time
+        _centre_cache[names] = centre
+    return centre
+
+
 def _centred_scores(
-    query: tuple[float, ...], vectors: list[tuple[Any, list[float]]]
+    query: tuple[float, ...],
+    vectors: list[tuple[Any, list[float]]],
+    centre: tuple[float, ...] | None,
 ) -> list[tuple[Any, float, float]]:
     """(id, raw score, centred score) per business. The centred score is the
-    raw score minus the business's similarity to the catalog mean, which takes
-    away the head start of a business that is close to every query."""
-    if not vectors:
-        return []
-    count = len(vectors)
-    mean = tuple(sum(column) / count for column in zip(*(vec for _, vec in vectors)))
+    raw score minus the business's similarity to `centre`, which takes away
+    the head start of a business that is close to every query; without a
+    centre it is the raw score."""
     scores = []
     for pid, vec in vectors:
         raw = _dot(query, vec)
-        scores.append((pid, raw, raw - _dot(mean, vec)))
+        scores.append((pid, raw, raw - _dot(centre, vec) if centre else raw))
     return scores
 
 
@@ -374,6 +413,7 @@ def _reset_for_tests() -> None:
     with _lock:
         _query_cache.clear()
         _calls_today.clear()
+        _centre_cache.clear()
 
 
 __all__ = [

@@ -441,6 +441,13 @@ def _unit(parts: dict[int, float]) -> list[float]:
     return [v / norm for v in vec]
 
 
+def _bank_centre(topics=range(5), common=200) -> tuple[float, ...]:
+    """The centre _centre() would build from category names that are one
+    query per topic, each sharing the common direction like real queries."""
+    bank = [_unit({t: 1.0, common: 2.0}) for t in topics]
+    return tuple(sum(column) / len(bank) for column in zip(*bank))
+
+
 def test_a_business_close_to_everything_does_not_top_every_query(
     db, key, calls, monkeypatch
 ):
@@ -462,6 +469,7 @@ def test_a_business_close_to_everything_does_not_top_every_query(
     db.commit()
     query = tuple(_unit({0: 1.0, common: 2.0}))
     monkeypatch.setattr(semantic_search, "_query_vector", lambda text: query)
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: _bank_centre())
 
     raw = {
         p.id: sum(q * v for q, v in zip(query, p.search_embedding))
@@ -495,3 +503,52 @@ def test_score_log_never_carries_the_query(db, key, calls, caplog):
         semantic_search.rank(db, "מתוק ייחודי-לבדיקה")
     assert "[SEMANTIC] scored=10" in caplog.text
     assert "ייחודי-לבדיקה" not in caplog.text and "מתוק" not in caplog.text
+
+
+def test_a_catalog_mostly_of_one_kind_never_shows_the_odd_one_out(
+    db, key, calls, monkeypatch
+):
+    # Six cheese makers, a hive and two others: the businesses' own mean IS
+    # cheese, and centring on it put the hive (raw 0.67, over the floor) first
+    # for a cheese query (reviewer, 13/12). The centre comes from the category
+    # names, so the hive never shows. Known limit of mean + 1σ, not of the
+    # centre: when most of the catalog matches, nothing stands out and the 0
+    # stays.
+    for n in range(6):
+        p = make_producer(db, name=f"גבינות {n}", city="חיפה")
+        p.search_embedding = _unit({1: 1.0, 30 + n: 0.3 + 0.05 * n, 200: 0.8})
+    hive = make_producer(db, name="כוורת", city="חיפה")
+    hive.search_embedding = _unit({0: 1.0, 40: 0.4, 200: 1.2})
+    for topic in (2, 3):
+        p = make_producer(db, name=f"נושא {topic}", city="חיפה")
+        p.search_embedding = _unit({topic: 1.0, 60 + topic: 0.4, 200: 0.8})
+    db.commit()
+    query = tuple(_unit({1: 1.0, 200: 2.0}))
+    assert sum(q * v for q, v in zip(query, hive.search_embedding)) > (
+        semantic_search.MIN_SCORE
+    )
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: query)
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: _bank_centre())
+    ranked = [pid for pid, _ in semantic_search.rank(db, "גבינה")]
+    assert hive.id not in ranked
+
+
+def test_centre_is_built_once_from_the_category_names(db, key, calls):
+    for name in ["א", "ב", "ג", "ד"]:
+        make_category(db, name=f"קטגוריה {name}")
+    assert semantic_search._centre(db) is None  # four names: too few
+    assert calls == []
+    make_category(db, name="קטגוריה ה")
+    first = semantic_search._centre(db)
+    assert first is not None and len(first) == DIM
+    assert semantic_search._centre(db) == first
+    assert len(calls) == 1 and calls[0][1] == "RETRIEVAL_QUERY"
+    assert sorted(calls[0][0]) == sorted(f"קטגוריה {n}" for n in "אבגדה")
+
+
+def test_no_centre_when_the_call_fails(db, key, monkeypatch):
+    for n in range(5):
+        make_category(db, name=f"קטגוריה {n}")
+    monkeypatch.setattr(semantic_search, "embed_texts", lambda *a, **k: None)
+    semantic_search._reset_for_tests()
+    assert semantic_search._centre(db) is None
