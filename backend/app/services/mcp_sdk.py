@@ -220,7 +220,7 @@ class _SdkResponse(Response):
         # In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
         query = scope.get("query_string", b"").decode("latin-1")
-        agent_usage.record_request(
+        agent_usage.record_mcp_post(
             self._server.name,
             agent_family(user_agent, query),
             self._body,

@@ -48,6 +48,9 @@ logger = structlog.get_logger(__name__)
 # URL that carries ?via=mehamakor (the team's own Claude) counts as ours too.
 OURS = "Mehamakor"
 OURS_QUERY_MARK = "via=mehamakor"
+# Every call to the admin server is the team's own work, whatever assistant
+# made it (services/mcp_admin_tools.py, ADMIN_SERVER).
+ADMIN_SERVER = "mehamakor-admin"
 
 # (needle in the lower-cased user-agent, family). First match wins, so a more
 # specific needle comes before a generic one ("claude" before "python", and
@@ -94,7 +97,7 @@ def agent_family(user_agent: str | None, query_string: str = "") -> str:
     return OTHER
 
 
-def _messages(body: bytes) -> list[dict[str, Any]]:
+def _jsonrpc_messages(body: bytes) -> list[dict[str, Any]]:
     """The JSON-RPC messages in a POST body (one object, or a batch)."""
     try:
         parsed = json.loads(body or b"null")
@@ -104,7 +107,7 @@ def _messages(body: bytes) -> list[dict[str, Any]]:
     return [item for item in items if isinstance(item, dict)]
 
 
-def record_request(
+def record_mcp_post(
     server: str, family: str, body: bytes, tool_names: Collection[str]
 ) -> None:
     """Count one POST: the family ("client"), each initialize ("connect") and
@@ -113,7 +116,7 @@ def record_request(
     bounded. No I/O; never raises."""
     try:
         record(server, "client", family)
-        for message in _messages(body):
+        for message in _jsonrpc_messages(body):
             method = message.get("method")
             if method == "initialize":
                 record(server, "connect", family)
@@ -196,33 +199,44 @@ def flush_if_due(force: bool = False) -> None:
 def summary(db: Session, today: date | None = None) -> dict[str, Any]:
     """The last SUMMARY_DAYS Israel days, from the "call" and "connect" rows:
     questions (tool calls) by AI assistants, by assistant and by tool, the
-    days with any, and the tool calls left out (ours / not an assistant).
-    `since` is the first day "call" rows exist: older days counted every
-    POST, which this card no longer shows. Most used first."""
+    days with any, and the tool calls left out (ours: our checks and every
+    call to the admin server; other: scripts and unknown clients).
+    `since` is the first day with "call" rows when that day falls inside the
+    window (the window is then only partly counted: older days counted every
+    POST, which this card no longer shows), else None. Most used first."""
     since = (today or israel_today()) - timedelta(days=SUMMARY_DAYS - 1)
 
-    def rows(kind: str) -> list[tuple[Any, str, int]]:
+    def rows(kind: str) -> list[tuple[Any, str, str, int]]:
         found = (
-            db.query(AgentUsageDaily.day, AgentUsageDaily.name, func.sum(AgentUsageDaily.calls))
+            db.query(
+                AgentUsageDaily.day,
+                AgentUsageDaily.server,
+                AgentUsageDaily.name,
+                func.sum(AgentUsageDaily.calls),
+            )
             .filter(AgentUsageDaily.kind == kind, AgentUsageDaily.day >= since)
-            .group_by(AgentUsageDaily.day, AgentUsageDaily.name)
+            .group_by(AgentUsageDaily.day, AgentUsageDaily.server, AgentUsageDaily.name)
             .all()
         )
-        return [(day, name, int(n)) for day, name, n in found]
+        return [(day, server, name, int(n)) for day, server, name, n in found]
 
     by_assistant: Counter[str] = Counter()
     by_tool: Counter[str] = Counter()
     left_out: Counter[str] = Counter()
     days: set[Any] = set()
-    for day, name, n in rows("call"):
+    for day, server, name, n in rows("call"):
         family, _, tool = name.partition(":")
-        if family in ASSISTANTS:
+        if server == ADMIN_SERVER:
+            left_out["ours"] += n
+        elif family in ASSISTANTS:
             by_assistant[family] += n
             by_tool[tool] += n
             days.add(day)
         else:
             left_out["ours" if family == OURS else "other"] += n
-    connections = sum(n for _, name, n in rows("connect") if name in ASSISTANTS)
+    connections = sum(
+        n for _, server, name, n in rows("connect") if name in ASSISTANTS and server != ADMIN_SERVER
+    )
     first = db.query(func.min(AgentUsageDaily.day)).filter(AgentUsageDaily.kind == "call").scalar()
 
     def ranked(counts: Counter[str]) -> list[dict[str, Any]]:
@@ -233,7 +247,7 @@ def summary(db: Session, today: date | None = None) -> dict[str, Any]:
 
     return {
         "days": SUMMARY_DAYS,
-        "since": first.isoformat() if first else None,
+        "since": first.isoformat() if first and first > since else None,
         "questions": sum(by_assistant.values()),
         "connections": connections,
         "active_days": len(days),

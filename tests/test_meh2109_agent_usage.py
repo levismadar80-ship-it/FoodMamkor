@@ -164,6 +164,9 @@ def test_admin_analytics_shows_assistant_questions_of_the_last_30_days(client, d
             row(today, "call", "Mehamakor:quote_order", 48),
             row(today, "call", "Script:search_businesses", 6),
             row(today, "call", "Other:get_business", 1),
+            # The admin server is the team's own work, even through Claude.
+            AgentUsageDaily(day=today, server="mehamakor-admin", kind="call", name="Claude:get_admin_stats", calls=10),
+            AgentUsageDaily(day=today, server="mehamakor-admin", kind="connect", name="Claude", calls=2),
         ]
     )
     db.commit()
@@ -172,14 +175,24 @@ def test_admin_analytics_shows_assistant_questions_of_the_last_30_days(client, d
     assert resp.status_code == 200, resp.text
     assert resp.json()["agent_usage"] == {
         "days": 30,
-        "since": (today - timedelta(days=30)).isoformat(),
+        "since": None,
         "questions": 7,
         "connections": 3,
         "active_days": 2,
         "assistants": [{"name": "Claude", "count": 5}, {"name": "ChatGPT", "count": 2}],
         "tools": [{"name": "search_businesses", "count": 6}, {"name": "get_business", "count": 1}],
-        "left_out": {"ours": 48, "other": 7},
+        "left_out": {"ours": 58, "other": 7},
     }
+
+
+def test_since_names_the_first_counted_day_inside_the_window(db):
+    today = israel_today()
+    db.add(AgentUsageDaily(day=today - timedelta(days=1), server="mehamakor", kind="call", name="Claude:get_business", calls=1))
+    db.add(AgentUsageDaily(day=today - timedelta(days=20), server="mehamakor", kind="client", name="Claude", calls=9))
+    db.commit()
+    result = summary(db, today=today)
+    assert result["since"] == (today - timedelta(days=1)).isoformat()
+    assert result["questions"] == 1
 
 
 def test_no_calls_is_an_empty_summary(db):
