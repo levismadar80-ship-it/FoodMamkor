@@ -85,12 +85,44 @@ def test_clear_removes_the_owner_text(client, db):
     assert _producer(db, shop).owner_bio is None
 
 
-def test_the_name_and_phone_cannot_be_written(client, db):
+def test_the_name_address_and_photos_cannot_be_written(client, db):
     shop, token = _token(client, db)
-    for field in ("name", "phone", "address"):
+    for field in ("name", "address", "logo_url"):
         assert field in _error(
             _call(client, token, "update_business_profile", {field: "x"})
         )
+
+
+def test_contact_details_change_after_confirm(client, db):
+    shop, token = _token(client, db)
+    args = {
+        "phone": "0541112233",
+        "instagram": "@sde_hazahav",
+        "primary_contact_method": "phone",
+    }
+    _ok(_confirm(client, token, "update_business_profile", args))
+    saved = _producer(db, shop)
+    assert saved.phone == "0541112233"
+    assert saved.instagram == "sde_hazahav"
+    assert saved.primary_contact_method == "phone"
+
+
+def test_a_bad_phone_is_refused_at_the_preview(client, db):
+    shop, token = _token(client, db)
+    before = _producer(db, shop).phone
+    assert _error(_call(client, token, "update_business_profile", {"phone": "12"}))
+    assert _producer(db, shop).phone == before
+
+
+def test_the_website_can_be_cleared_but_the_phone_cannot(client, db):
+    shop, token = _token(client, db)
+    shop.producer.website = "https://example.com"
+    db.commit()
+    _ok(_confirm(client, token, "update_business_profile", {"clear": ["website"]}))
+    assert _producer(db, shop).website is None
+    assert "phone" in _error(
+        _call(client, token, "update_business_profile", {"clear": ["phone"]})
+    )
 
 
 def test_a_text_token_dies_when_the_page_changed(client, db):
@@ -170,5 +202,13 @@ def test_profile_writes_need_the_write_scope(client, db):
         "description",
         "short_description",
         "owner_bio",
+        "phone",
+        "secondary_phone",
+        "secondary_phone_label",
+        "primary_contact_method",
+        "contact_email",
+        "instagram",
+        "website",
+        "facebook",
         "dashboard_url",
     }

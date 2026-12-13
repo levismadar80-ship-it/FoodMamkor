@@ -3,7 +3,9 @@
 Module:   mcp_owner_profile
 Purpose:  Owner MCP tools for the rest of the business card and the product
           list: change the page's texts (the description, the short line
-          under the name, the words about the owner), and remove a product.
+          under the name, the words about the owner) and its contact
+          details (phones, main contact button, email, Instagram, website,
+          Facebook; Sapir's choice 13/12), and remove a product.
           Both are preview, then confirm, like every owner write tool.
 Touches:  producers (only through the dashboard's own save,
           producer_owner_update.update_owner_producer: same validation, AI
@@ -26,6 +28,7 @@ from typing import Any, Callable
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.constants import CONTACT_METHODS
 from app.schemas.producer import ProducerUpdate
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page import _product_view, _require
@@ -53,7 +56,27 @@ _EDIT_URL = "producer/dashboard/edit"
 _PRODUCTS_URL = "producer/dashboard/offer"
 
 # MCP argument → producers column (ProducerUpdate field), one to one.
-PROFILE_FIELDS = ("description", "short_description", "owner_bio")
+TEXT_FIELDS = ("description", "short_description", "owner_bio")
+# Sapir 13/12 (decision card): an assistant may also change the contact
+# details. Name, address, categories and photos stay dashboard-only.
+CONTACT_FIELDS = (
+    "phone",
+    "secondary_phone",
+    "secondary_phone_label",
+    "primary_contact_method",
+    "contact_email",
+    "instagram",
+    "website",
+    "facebook",
+)
+PROFILE_FIELDS = TEXT_FIELDS + CONTACT_FIELDS
+# The phone and the main contact button cannot be emptied: the page needs a way
+# to be reached. Everything else can.
+CLEARABLE = tuple(
+    f
+    for f in PROFILE_FIELDS
+    if f not in ("description", "phone", "primary_contact_method")
+)
 
 
 def _profile(producer: Any, keys: list[str]) -> dict[str, Any]:
@@ -73,7 +96,7 @@ def get_my_profile(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 def tool_update_business_profile(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, set(PROFILE_FIELDS) | {"clear"})
     _require_write(ctx)
-    clear = _clear_list(arguments, ("short_description", "owner_bio"))
+    clear = _clear_list(arguments, CLEARABLE)
     data: dict[str, Any] = {k: None for k in clear}
     for key in PROFILE_FIELDS:
         if key in arguments:
@@ -177,14 +200,18 @@ def tool_delete_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 _TEXT = {"type": "string", "maxLength": 2000}
+_SHORT = {"type": "string", "maxLength": 30}
+_URL = {"type": "string", "maxLength": 500}
 
 PROFILE_TOOLS: list[dict[str, Any]] = [
     {
         "name": "get_my_profile",
         "title": "My page texts",
         "description": (
-            "The texts on her page that the profile tool can change: the "
-            "description, the short line under the name, and about the owner."
+            "The texts and contact details on her page that "
+            "update_business_profile can change: the description, the short "
+            "line under the name, about the owner, the phone numbers, the "
+            "main contact button, email, Instagram, website and Facebook."
         ),
         "inputSchema": {
             "type": "object",
@@ -203,9 +230,14 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
         "title": "Change the page's texts",
         "description": (
             "Change the description, the short line under the name "
-            "(short_description) or the words about the owner (owner_bio). "
-            "To remove the short line or the owner text, name it in clear. "
-            "Preview first, then confirm. Write in Hebrew, in her words."
+            "(short_description), the words about the owner (owner_bio), or "
+            "the contact details: phone, a second phone and its label, the "
+            "main contact button (primary_contact_method), contact_email, "
+            "instagram, website, facebook. To remove a field, name it in "
+            "clear (the phone, the main button and the description cannot be "
+            "removed). The name, address and photos are changed in the "
+            "dashboard. Preview first, then confirm. Write texts in Hebrew, "
+            "in her words."
         ),
         "inputSchema": {
             "type": "object",
@@ -213,12 +245,20 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
                 "description": _TEXT,
                 "short_description": {"type": "string", "maxLength": 200},
                 "owner_bio": {"type": "string", "maxLength": 300},
+                "phone": _SHORT,
+                "secondary_phone": _SHORT,
+                "secondary_phone_label": {"type": "string", "maxLength": 30},
+                "primary_contact_method": {
+                    "type": "string",
+                    "enum": list(CONTACT_METHODS),
+                },
+                "contact_email": {"type": "string", "maxLength": 254},
+                "instagram": {"type": "string", "maxLength": 200},
+                "website": _URL,
+                "facebook": _URL,
                 "clear": {
                     "type": "array",
-                    "items": {
-                        "type": "string",
-                        "enum": ["short_description", "owner_bio"],
-                    },
+                    "items": {"type": "string", "enum": list(CLEARABLE)},
                 },
                 **_CONFIRM,
             },
