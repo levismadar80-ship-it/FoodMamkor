@@ -206,6 +206,22 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 
 ---
 
+## An answer that says what the site does is backed by code (MEH-4406)
+
+Every FAQ answer in `frontend/messages/he.json` (a key named `a` / `a_…`
+under a path with «faq») is in `frontend/__tests__/faq-claims/ledger.js`,
+split into claims, each held by an inline check on a real module or by a
+named vitest / pytest that CI runs; or it is still in `faq-claims/unbacked.txt`,
+a ratchet that only shrinks. `FaqClaimsEnforced.test.js` fails on a new answer
+with no claims, a backed answer whose text changed (its sha), an unbacked
+answer whose text changed, and a claim whose check fails or names a test that
+is gone. Sapir 14/12: «תוודא שכל התשובות נאכפות בקוד … בלי שאני אצטרך להגיד
+לך». A claim with no code to hold it («האתר עוד גדל») is left out of the
+answer or said as an opinion, never written as a fact. Whether the claims
+cover every sentence, the rule-5a reviewer reads.
+
+---
+
 ## Tests that pass for the wrong reason (MEH-3295)
 
 **A test input is never edited so the test passes (Sapir 10/12).** When a

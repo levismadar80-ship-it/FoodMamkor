@@ -11621,27 +11621,27 @@
     "items": {
       "how": {
         "q": "How does Mehamakor work?",
-        "a": "Search by city, by category or «near me», and open a business page. It shows who is behind the business, what they make or grow, and how to get it. Some businesses take orders right on their page; with others you message them on WhatsApp or call."
+        "a": "Search by category, by «Near me» or by a city you want delivery to, and open a business page. The page shows who is behind it, what they make or grow, and how to get it. Some businesses take orders right on the page. The others have a button for the channel the business chose: WhatsApp, phone, email, Instagram, Facebook or its own website."
       },
       "pay": {
         "q": "Do I pay through the site?",
-        "a": "No. You pay the business directly, the way its page says, for example Bit, cash or a payment link. The money does not go through Mehamakor."
+        "a": "No. You pay the business directly, and the money does not go through Mehamakor. A business that wrote how to pay it, for example Bit, PayBox, bank transfer or cash, shows it on its page. If it is not written, ask the business."
       },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",
-        "a": "Each business decides. Its page says whether there is pickup, where and when, and whether there is delivery, to which towns and for how much. When you order on the site, you choose pickup or delivery and a time before you send."
+        "a": "Each business decides. If there is pickup, its page says where and when. If there is delivery, it says which cities and at what price. In an order on the site you choose among the ways the business offers, and usually a time too, before sending."
       },
       "who": {
         "q": "Who am I buying from?",
-        "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means the business showed a licence or exemption, and it was checked."
+        "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means someone on the team checked a licence or exemption document the business showed. If the licence expiry we recorded has passed, the badge comes off."
       },
       "sold_out": {
         "q": "What if a product has sold out?",
-        "a": "Where a business keeps its stock up to date, the page shows how many are left. Next to a sold-out product you can tap «Notify me» and get an email when it is back. The business approves every order before it is confirmed, so you will not get an order for something that is gone."
+        "a": "At businesses that take orders on the site and manage daily stock, the page says how many are left when only a few remain. Next to a product the business marked as sold out you can tap «Notify me». You need to be signed in, and we email you when it is back. Most businesses approve every order themselves; some confirm automatically up to a number they set for each time slot."
       },
       "my_area": {
         "q": "There are no businesses near me. What now?",
-        "a": "The site is still growing. The map shows the businesses closest to you, and some of them deliver. Know a good business nearby? Tell us about it under «Recommend a business» at the bottom of every page."
+        "a": "The map shows the businesses nearest to you, and some of them deliver. Know a good business nearby? Tell us through «Recommend a business» at the bottom of this page."
       }
     }
   }

@@ -1,0 +1,36 @@
+# FAQ answers not yet backed by faq-claims/ledger.js (MEH-4406). Only shrinks:
+# a line goes when its answer is backed. A changed answer cannot stay here.
+# <he.json key> <sha256 of the Hebrew answer, first 12 hex>
+about_business.faq.analytics.a aa26bd69ae4b
+about_business.faq.cost.a a57cc005b55a
+about_business.faq.customer_ownership.a 55fa88ee8aba
+about_business.faq.difference.a 4bcbc4a671d9
+about_business.faq.new_site.a d83bcbf9fcf5
+about_business.faq.organizers.a 0ff17ea645e8
+about_business.faq.repeat_customers.a de580fc41e4b
+about_business.faq.revenue_model.a 7b06fcb3e25f
+about_business.faq.reviews.a 90bb1f5abab2
+about_business.faq.time.a 4cd1d48c8ae1
+about_business.faq.visibility.a 396cca72fdea
+group_buys.faq.items.cancel.a eef7f5a6dfde
+group_buys.faq.items.mine.a d35b0f9e0755
+group_buys.faq.items.miss.a 018f87c86c23
+group_buys.faq.items.no_show.a 6090cdeef7c8
+group_buys.faq.items.pay.a 4600a79a13b3
+group_buys.faq.items.pickup.a e472962991bd
+group_buys.faq.items.what.a 05c270b624d0
+join.faq.a_branches 138bf36a3743
+join.faq.a_cost eb03204d8f12
+join.faq.a_customers f535956b8b82
+join.faq.a_google 7f4d873acbb2
+join.faq.a_home 606be1c32555
+join.faq.a_integrations 7867b0db8a27
+join.faq.a_price 64bcb775b461
+join.faq.a_revenue f4ffb0e3c8ed
+join.faq.a_updates 7caad91ea87e
+rescue.faq.items.allergens.a ecd5decf7554
+rescue.faq.items.cancel.a 91f427c6cd1b
+rescue.faq.items.contents.a 0b594b9731be
+rescue.faq.items.mine.a f11f378c3db8
+rescue.faq.items.no_show.a 885cd932d0cf
+rescue.faq.items.pay.a 229ed059c62b
