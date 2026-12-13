@@ -244,6 +244,7 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
                 "facebook": _URL,
                 "clear": {
                     "type": "array",
+                    "maxItems": len(CLEARABLE),
                     "items": {"type": "string", "enum": list(CLEARABLE)},
                 },
                 **_CONFIRM,
