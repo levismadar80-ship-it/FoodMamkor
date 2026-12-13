@@ -180,6 +180,28 @@ describe("Header", () => {
       expect(document.activeElement).toBe(buttons[1]);
     });
 
+    // Sapir 13/12 (Fiverr): on home the hero holds the big search, so the
+    // header's stays hidden (space kept, nothing moves) until the hero search
+    // scrolls away and HomeHero sets <html data-hero-search-past>. jsdom has
+    // no CSS, so the class that ties the two is what is checked here.
+    it("on home, both header search controls wait for the hero search to scroll away", () => {
+      pathnameRef.current = "/";
+      render(<Header />);
+      for (const id of ["header-search", "header-search-mobile"]) {
+        const cls = screen.getByTestId(id).className.split(/\s+/);
+        expect(cls, id).toContain("invisible");
+        expect(cls, id).toContain("[html[data-hero-search-past]_&]:visible");
+      }
+    });
+
+    it("off home, the header search is visible from the start", () => {
+      pathnameRef.current = "/about";
+      render(<Header />);
+      for (const id of ["header-search", "header-search-mobile"]) {
+        expect(screen.getByTestId(id).className.split(/\s+/), id).not.toContain("invisible");
+      }
+    });
+
     it('the "/" shortcut opens the search sheet', async () => {
       render(<Header />);
       fireEvent.keyDown(document, { key: "/" });

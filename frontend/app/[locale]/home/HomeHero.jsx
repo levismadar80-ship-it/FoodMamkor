@@ -1,8 +1,12 @@
 // @ts-check
 "use client";
 
+import { useEffect, useMemo } from "react";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
+import HeroSearch from "@/components/HeroSearch";
+import EnSearchNotice from "@/components/EnSearchNotice";
+import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
@@ -67,6 +71,9 @@ const HEADLINE_SCRIM =
  */
 export const HERO_END_ID = "home-hero-end";
 
+/** Set on <html> while the hero search is scrolled up out of view (Header reads it). */
+export const HERO_SEARCH_PAST_ATTR = "data-hero-search-past";
+
 // MEH-3080 (11/12): the greeting is a small tag after the value line now, not
 // words in front of it: a small line in light green over the photo's scrim.
 // No fill (a dark fill is a new dark surface on the light site) and no gold
@@ -111,7 +118,7 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * Ken Burns = the kenburns-right layer (globals.css), opposite direction to the
  * kenburns-left dividers below; honors prefers-reduced-motion (animation:none).
  *
- * Does NOT: own search routing (HeaderSearchSheet), ask for a location (the
+ * Does NOT: own search routing (HeroSearch routes to /producers?q=), ask for a location (the
  * one location control sits above the businesses list since MEH-3080:
  * HomeLocationControl.jsx), or restyle the navbar (parallel track).
  *
@@ -171,6 +178,23 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  */
 export function HomeHero() {
   const t = useTranslations();
+  // MEH-1684: the rotating examples. Memoised so HeroSearch's rotation timer
+  // is not reset on every render.
+  const searchPlaceholders = useMemo(
+    () => ["q1", "q2", "q3", "q4"].map((k) => t(`home.search.placeholders.${k}`)),
+    [t],
+  );
+  // Sapir 13/12 (Fiverr): the header's search shows on home only once this
+  // one has scrolled up under the header. <html data-hero-search-past> is the
+  // signal Header's CSS reads; it is set only after a scroll, so the first
+  // frame (server and client) has the header search hidden and nothing moves.
+  const [searchZoneRef, searchPast] = useScrolledPast();
+  useEffect(() => {
+    const root = document.documentElement;
+    if (searchPast) root.setAttribute(HERO_SEARCH_PAST_ATTR, "");
+    else root.removeAttribute(HERO_SEARCH_PAST_ATTR);
+    return () => root.removeAttribute(HERO_SEARCH_PAST_ATTR);
+  }, [searchPast]);
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
@@ -266,6 +290,32 @@ export function HomeHero() {
               </span>
             </p>
           </div>
+        </div>
+
+        {/* The big search (Sapir 13/12, Fiverr; production 1.5.46, MEH-1684 /
+            MEH-1690): a white pill inside the photo, under the text, with the
+            rotating examples and the one filled submit. HeroSearch routes to
+            /producers?q= and owns its dropdown; `z-10` keeps that dropdown
+            above the sections below (the section opens no stacking context).
+            Padding is symmetric (px-1.5): the dropdown is `inset-x-0` against
+            this box, so any asymmetry shows in its alignment. */}
+        <div ref={searchZoneRef} className="relative z-10 mt-4 md:mt-6 px-4">
+          <div
+            role="search"
+            aria-label={t("home.hero.search_area_label")}
+            className="mx-auto bg-surface border border-border shadow-lg rounded-full px-1.5 py-1.5"
+            style={{ width: "min(580px, 100%)" }}
+          >
+            <HeroSearch
+              placeholder={t("home.search.placeholder")}
+              placeholders={searchPlaceholders}
+              srLabel={t("home.search.sr_label")}
+              className="w-full"
+            />
+          </div>
+          {/* MEH-1812: /en visitors learn before typing that listings are in
+              Hebrew. Renders nothing on /he. */}
+          <EnSearchNotice className="mt-3 text-green-50" />
         </div>
 
         {/* The render-blocking target (HERO_END_ID above): the last thing

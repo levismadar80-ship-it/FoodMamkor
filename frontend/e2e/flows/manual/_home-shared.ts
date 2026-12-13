@@ -826,8 +826,14 @@ export const counter = (page: Page) => scope(page).getByTestId("producers-counte
 // search sheet, portalled to <body> — open it first with openSearch().
 export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
 export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
-/** Tap the header's search control for this viewport and wait for the focused field. */
+/** Tap the header's search control for this viewport and wait for the focused field.
+ *  On home the header's search shows only once the hero's has scrolled away
+ *  (Sapir 13/12, Fiverr), so scroll past the hero first. */
 export async function openSearch(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const hero = document.querySelector('[data-testid="home-hero"]');
+    if (hero) window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY);
+  });
   await page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true })

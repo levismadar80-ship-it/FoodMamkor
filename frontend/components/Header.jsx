@@ -233,6 +233,11 @@ export default function Header() {
   // focuses that field instead. The sheet is open only on the path it was
   // opened on: the path reset above closes it on any navigation.
   const onProducers = pathname === "/producers";
+  // Sapir 13/12 (Fiverr): on home the hero holds the big search, so this one
+  // waits, hidden with its space kept, until the hero's scrolls up under the
+  // header (HomeHero sets <html data-hero-search-past>). CSS, not state: the
+  // first frame is the same on the server and the client.
+  const homeSearchGate = pathname === "/" ? " invisible [html[data-hero-search-past]_&]:visible" : "";
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
     if (onProducers) {
       router.push("/producers?focus=1");
@@ -463,7 +468,7 @@ export default function Header() {
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={t("home.search.sr_label")}
             aria-haspopup={onProducers ? undefined : "dialog"}
-            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
+            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}${homeSearchGate}`}
             data-testid="header-search"
           >
             <SearchPillContent label={t("home.search.sr_label")} iconEnd />
@@ -527,7 +532,7 @@ export default function Header() {
               onClick={(e) => openSearch(e.currentTarget)}
               aria-label={t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}`}
+              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
               data-testid="header-search-mobile"
             >
               <SearchPillContent label={t("nav.search_label")} />
