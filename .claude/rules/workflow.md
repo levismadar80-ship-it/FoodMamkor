@@ -127,8 +127,12 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
    origin/staging` per ticket before the first commit — the repo wins.
 4. **Plan before coding + interview mode.** Propose in plain text, wait for
    `go` — except a card worked from the queue, whose description is the
-   approved spec (ADR-032): no `go` is awaited for it. Ambiguous spec → 2–5
-   targeted questions first. Before a plan that references a Linear issue,
+   approved spec (ADR-032): no `go` is awaited for it. **When Sapir is away
+   (Sapir 13/12, MEH-4378):** the thread decides itself (research, what big
+   sites do) and goes ahead with every step that can be undone, then reports
+   what it did (STANDING_RULES «When she's asleep or away»); a step that
+   cannot be undone, and the HIGH-RISK chunk `go`, still wait for her.
+   Ambiguous spec → 2–5 targeted questions first. Before a plan that references a Linear issue,
    fetch the live description and name every spec-vs-plan gap ("Spec says X, plan proposes Y"); never drop a requirement
    silently.
 5a. **Adversarial review before every merge to staging.** The rule (fresh
