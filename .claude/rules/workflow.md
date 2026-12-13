@@ -197,8 +197,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
       no E2E run and no `E2E gate` at all (MEH-4226).
     - **`enable_auto_merge` on an armed PR is a silent no-op** keeping the old
       method: disable → enable → re-read the method.
-    - **`merge_pull_request` squash can land a merge commit** — read the landed
-      message.
+    - **`merge_pull_request` squash can land a merge commit** (a manual merge,
+      outside the `merge-queue` path) — read the landed message.
     - **Docs-only PRs open as drafts too (rule 46)**; a stranded draft red needs a real push.
 
 ---
@@ -545,7 +545,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
       `Big sites: n/a — <reason>`. `scripts/checks/big-sites-guard.sh`
       (Repo guards, blocking) fails a PR touching
       `frontend/app` or `frontend/components` (tests excluded) without either.
-38. **A PR that changes what users see: CC self-merges it to staging after the
+38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
     «go merge» on staging merges).** The self-check, all five before the merge:
     (1) `CI gate` + `Deploy gate` green on the head; (2) one `[preview]` commit,
@@ -559,7 +559,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     answered; (5) every Hebrew string diffed against the card's approved table.
     Then add the `merge-queue` label: Mergify squash-merges it when the
     required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
-    «Merge queue»). Confirm the staging deploy is green, and report (card ·
+    «Merge queue»). The label goes on last, after all five and rules 39–40:
+    Mergify reads only `CI gate`, `Deploy gate` and `Staging health`, never
+    the reviewer, the E2E quote or the screenshots. `do-not-merge` keeps a
+    PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
     rendered pixel or copy on any surface, `/admin` included; unsure → treat it
     as UI. **Still gated:** staging → main only on Sapir's «go merge» via
