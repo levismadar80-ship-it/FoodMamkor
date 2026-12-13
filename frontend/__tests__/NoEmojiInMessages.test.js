@@ -48,13 +48,12 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 // it is never rendered as UI chrome.
 // MEH-3668 (Sapir 22/11): the last six outbound payloads (share, outreach,
 // claim-link, story caption) lost their emoji, except the green heart in the
-// short outreach message, which Sapir kept («הלב הירוק אפשר להשאיר»). A new
+// short outreach message, which Sapir kept («הלב הירוק אפשר להשאיר»). That
+// heart went too on 13/12 (MEH-4378): her rule of 01/12 is no emoji in any
+// message sent for her (docs/STANDING_RULES.md «No emoji, ever»). A new
 // entry here needs Sapir's word, not a justification line.
-const EXEMPT_KEYS = {
-  "admin.outreach.wa_templates.short_body":
-    "Outreach WhatsApp short template (admin/outreach → wa.me prefill), sent to the prospect. Sapir kept its 💚 (22/11, MEH-3668).",
-};
-const EXPECTED_EMOJI_KEYS = Object.keys(EXEMPT_KEYS).length; // 1
+const EXEMPT_KEYS = {};
+const EXPECTED_EMOJI_KEYS = Object.keys(EXEMPT_KEYS).length; // 0
 
 function collectEmojiKeys(node, prefix = "", acc = []) {
   if (typeof node === "string") {
