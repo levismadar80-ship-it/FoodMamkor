@@ -11285,7 +11285,7 @@
       },
       "tools": {
         "title": "What you can search",
-        "intro": "The public server has ten tools, all read-only:",
+        "intro": "On the public connection, with no sign-in, the assistant can search:",
         "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
         "item_get_business": "Everything about one business: hours, delivery, contact and products",
         "item_list_categories": "Every kind of food on the site",
@@ -11306,11 +11306,11 @@
       },
       "data": {
         "title": "What it shows, and what it doesn't",
-        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
       },
       "customers": {
         "title": "For customers: order through your assistant",
-        "body": "You can also connect Claude or ChatGPT to your customer account and order through it from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
+        "body": "With a separate connection to your Mehamakor account you can also order from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
       },
       "business": {
         "title": "For businesses: manage your page from Claude or ChatGPT",
@@ -11330,7 +11330,7 @@
       },
       "technical": {
         "title": "Technical details",
-        "body": "A Streamable HTTP server. No login and no API key.",
+        "body": "The public connection is a Streamable HTTP server, with no login and no API key.",
         "limits": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
       }
     }
