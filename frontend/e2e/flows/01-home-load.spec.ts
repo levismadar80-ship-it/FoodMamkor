@@ -61,15 +61,16 @@ test.describe("Homepage", () => {
     expect(box.top, "the photo starts below the top of the screen").toBeGreaterThanOrEqual(0);
     expect(box.top, "the photo's top edge is inside the first screen").toBeLessThan(at.vh);
     // ADR-046 (Sapir 12/12): the one trust line is in the hero, under the
-    // value line, and the location row is right under the hero; both above
-    // the first card, and the old band in the grid is gone.
+    // value line, and the location (since 13/12 the chip at the start of the
+    // hero's search) comes after it; both above the first card, and the old
+    // band in the grid is gone.
     await expect(page.getByTestId("home-trust-band")).toHaveCount(0);
     const tops = await page.evaluate(() => {
       const y = (id) => {
-        const el = document.querySelector(`[data-testid="${id}"]`);
+        const el = document.querySelector(`#main-content [data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : NaN;
       };
-      return { value: y("hero-value-line"), trust: y("trust-lead"), location: y("home-location-control") };
+      return { value: y("hero-value-line"), trust: y("trust-lead"), location: y("home-location-chip") };
     });
     expect(tops.trust, "the trust line comes right after the value line").toBeGreaterThan(tops.value);
     expect(tops.location, "the location row comes after the hero's trust line").toBeGreaterThan(tops.trust);

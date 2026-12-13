@@ -26,6 +26,9 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
+import SeedMark from "@/components/brand/SeedMark";
+import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
+import { useHomeLocation } from "@/lib/home-location-store";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -238,6 +241,11 @@ export default function Header() {
   // header (HomeHero sets <html data-hero-search-past>). CSS, not state: the
   // first frame is the same on the server and the client.
   const homeSearchGate = pathname === "/" ? " invisible [html[data-hero-search-past]_&]:visible" : "";
+  // Sapir 13/12 (option א): on home the search carries «איפה אתם?» at its
+  // start, as the hero's does; the page publishes it (lib/home-location-store).
+  // Off home a location left from a kept-alive home page is not drawn.
+  const publishedLocation = useHomeLocation();
+  const homeLocation = pathname === "/" ? publishedLocation : null;
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
     if (onProducers) {
       router.push("/producers?focus=1");
@@ -453,7 +461,16 @@ export default function Header() {
                   lockup is decorative. MEH-4380: the lockup follows the site
                   language — Hebrew images on /he (light + MEH-4353 dark),
                   seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              <LogoLockup locale={locale} width={111} height={42} priority />
+              {/* Sapir 13/12: on home phones, once the search (with its
+                  location) is up here, the five-seed mark alone makes room. */}
+              <span className={homeLocation ? "contents max-md:[html[data-hero-search-past]_&]:hidden" : "contents"}>
+                <LogoLockup locale={locale} width={111} height={42} priority />
+              </span>
+              {homeLocation && (
+                <span className="hidden max-md:[html[data-hero-search-past]_&]:inline-flex" data-testid="header-logo-mark">
+                  <SeedMark size={32} />
+                </span>
+              )}
             </Link>
           </div>
 
@@ -464,15 +481,17 @@ export default function Header() {
               hold. A field with its label at the start and the brand's filled
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
-          <Pressable
-            onClick={(e) => openSearch(e.currentTarget)}
-            aria-label={t("home.search.sr_label")}
-            aria-haspopup={onProducers ? undefined : "dialog"}
-            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}${homeSearchGate}`}
-            data-testid="header-search"
-          >
-            <SearchPillContent label={t("home.search.sr_label")} iconEnd />
-          </Pressable>
+          <SearchWithLocation location={homeLocation} className={`hidden md:flex h-12 ${PILL_FRAME}${homeSearchGate}`}>
+            <Pressable
+              onClick={(e) => openSearch(e.currentTarget)}
+              aria-label={t("home.search.sr_label")}
+              aria-haspopup={onProducers ? undefined : "dialog"}
+              className={homeLocation ? `flex flex-1 ${bare(DESKTOP_SEARCH_CLASS)}${homeSearchGate}` : `hidden md:flex ${DESKTOP_SEARCH_CLASS}${homeSearchGate}`}
+              data-testid="header-search"
+            >
+              <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+            </Pressable>
+          </SearchWithLocation>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
@@ -528,15 +547,17 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <Pressable
-              onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={t("home.search.sr_label")}
-              aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
-              data-testid="header-search-mobile"
-            >
-              <SearchPillContent label={t("nav.search_label")} />
-            </Pressable>
+            <SearchWithLocation location={homeLocation} className={`md:hidden flex flex-1 h-11 ${PILL_FRAME}${homeSearchGate}`}>
+              <Pressable
+                onClick={(e) => openSearch(e.currentTarget)}
+                aria-label={t("home.search.sr_label")}
+                aria-haspopup={onProducers ? undefined : "dialog"}
+                className={homeLocation ? `flex flex-1 ${bare(SEARCH_PILL_CLASS)}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
+                data-testid="header-search-mobile"
+              >
+                <SearchPillContent label={t("nav.search_label")} />
+              </Pressable>
+            </SearchWithLocation>
           </div>
         </nav>
       </div>
@@ -905,6 +926,27 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
 const DESKTOP_SEARCH_CLASS =
   "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+
+// Sapir 13/12: with the home page's location the pill's frame moves to a
+// wrapper that holds the location segment and the search button side by side.
+const PILL_FRAME = "min-w-0 w-full items-center rounded-full border border-border bg-surface shadow-sm";
+/** @param {string} cls */
+const bare = (cls) => cls.replace("border border-border bg-surface shadow-sm ", "");
+
+/**
+ * The header search, with the home page's «איפה אתם?» at its start when
+ * there is one (Sapir 13/12, option א); otherwise the search alone.
+ * @param {{ location: import("@/lib/home-location-store").HomeLocation | null, className: string, children: import("react").ReactNode }} props
+ */
+function SearchWithLocation({ location, className, children }) {
+  if (!location) return <>{children}</>;
+  return (
+    <div className={className}>
+      <HomeLocationChip {...location} />
+      {children}
+    </div>
+  );
+}
 
 const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +

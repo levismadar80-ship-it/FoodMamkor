@@ -42,21 +42,24 @@ const ACTIVE = "bg-green-50 text-primary border-primary";
  *   onNearMe: () => void,
  *   onCity: () => void,
  *   onPickCity: () => void,
+ *   inPanel?: boolean,
  * }} props
  *   cityActive — the city the list is filtered to (delivers there), if any.
  *   userCity — the city saved on this device; one tap applies it.
  *   onCity — applies the saved city, or opens the picker when none is saved
  *     (use-home-page handleDeliveryCta, MEH-1643).
  *   onPickCity — opens the picker: the tap while a list city is in use, to change it.
+ *   inPanel — drawn inside HomeLocationChip's panel: no «איפה אתם?» line
+ *     (the chip asks it), the buttons one under the other (Sapir 13/12).
  */
-export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onNearMe, onCity, onPickCity }) {
+export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onNearMe, onCity, onPickCity, inPanel = false }) {
   const t = useTranslations("home.location");
   const city = cityActive || userCity;
   return (
     <div
       role="group"
       aria-label={t("group_label")}
-      className="mb-3 flex flex-wrap items-center justify-center gap-2"
+      className={inPanel ? "flex flex-col items-stretch gap-2" : "mb-3 flex flex-wrap items-center justify-center gap-2"}
       data-testid="home-location-control"
     >
       {/* Below sm the label gets its own line, so the two buttons always share
@@ -64,10 +67,13 @@ export default function HomeLocationControl({ geoLoading = false, geoActive = fa
           (the server's render) wraps «קרוב אליי» to a second line at 390px and
           «משלוח לחיפה» (after hydration, ?city=) does not: the list under the
           row jumped 52px on a filtered link (64-home-filtered-link-no-swap). */}
-      <span className="inline-flex basis-full justify-center items-center gap-1 text-sm text-fg-muted sm:basis-auto" aria-hidden="true">
-        <MapPin size={16} weight="bold" />
-        {t("label")}
-      </span>
+      {/* In the chip's panel (HomeLocationChip) the chip already asks it. */}
+      {!inPanel && (
+        <span className="inline-flex basis-full justify-center items-center gap-1 text-sm text-fg-muted sm:basis-auto" aria-hidden="true">
+          <MapPin size={16} weight="bold" />
+          {t("label")}
+        </span>
+      )}
       <Pressable
         // With no list city yet and none saved, or to change the one in use,
         // it opens the city picker; with a saved city it applies it.

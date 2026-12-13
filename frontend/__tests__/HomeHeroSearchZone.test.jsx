@@ -134,7 +134,21 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
   // ADR-046 (12/12) places right under the hero (HomeSectionOrderAdr.test.js
   // holds that order; HomeLocationControl.test.jsx the buttons' wiring).
   // Absence pinned here so a second ask cannot creep into the hero itself.
-  it("holds NO location buttons: the one location control is its own row under the hero", () => {
+  // Sapir 13/12 (decision card, option א): «איפה אתם?» sits inside the
+  // search, at its start, as on Airbnb («Where»); the same pair goes up to
+  // the header with the search (Header.test.jsx).
+  it("with the page's location, the search holds the location chip at its start, before the field", () => {
+    const location = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
+    render(<HomeHero {...baseProps} location={location} />);
+    const zone = screen.getByRole("search");
+    const chip = screen.getByTestId("home-location-chip");
+    expect(zone.contains(chip)).toBe(true);
+    expect(chip).toHaveTextContent("משלוח לחיפה");
+    expect(chip.compareDocumentPosition(screen.getByTestId("hero-search")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByTestId("home-location-chip")).toHaveLength(1);
+  });
+
+  it("holds NO location buttons of its own: no chips row, no delivery CTA", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();

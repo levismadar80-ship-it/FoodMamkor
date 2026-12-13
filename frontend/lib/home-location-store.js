@@ -1,0 +1,83 @@
+// @ts-check
+/**
+ * Module:   home-location-store
+ * Purpose:  Hands the home page's location (where the list is, and the two
+ *           choices) to the header, so «איפה אתם?» goes up with the search
+ *           once it scrolls into the header (Sapir 13/12, option א).
+ * Touches:  nothing outside memory.
+ * Does NOT: keep the location (use-home-page and the saved city do) or know
+ *           any page but home: HomeClient publishes while it is shown and
+ *           clears on cleanup, and the Header draws it only on "/".
+ * Related:  app/[locale]/home/HomeClient.jsx (publisher), components/Header.jsx,
+ *           app/[locale]/home/HomeLocationChip.jsx (what both draw).
+ */
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+
+/**
+ * @typedef {{
+ *   geoLoading?: boolean,
+ *   geoActive?: boolean,
+ *   cityActive?: string | null | false,
+ *   userCity?: string | null,
+ *   onNearMe: () => void,
+ *   onCity: () => void,
+ *   onPickCity: () => void,
+ * }} HomeLocation
+ */
+
+/** @type {HomeLocation | null} */
+let current = null;
+/** @type {Set<() => void>} */
+const listeners = new Set();
+
+/** @param {HomeLocation | null} next */
+export function publishHomeLocation(next) {
+  current = next;
+  for (const l of listeners) l();
+}
+
+/** @param {() => void} l */
+function subscribe(l) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+/** The location the home page published, or null (and null on the server). */
+export function useHomeLocation() {
+  return useSyncExternalStore(subscribe, () => current, () => null);
+}
+
+/**
+ * The home page's side: one stable location object (it changes only when
+ * what the chip shows changes), published while the page is shown and
+ * cleared when it is hidden or left (a kept-alive page runs its cleanup).
+ * The handlers are read at tap time, so the page's newest ones always run.
+ * @param {HomeLocation} next
+ * @returns {HomeLocation}
+ */
+export function usePublishHomeLocation(next) {
+  const latest = useRef(next);
+  useEffect(() => {
+    latest.current = next;
+  });
+  const { geoLoading, geoActive, cityActive, userCity } = next;
+  const location = useMemo(
+    () => ({
+      geoLoading,
+      geoActive,
+      cityActive,
+      userCity,
+      onNearMe: () => latest.current.onNearMe(),
+      onCity: () => latest.current.onCity(),
+      onPickCity: () => latest.current.onPickCity(),
+    }),
+    [geoLoading, geoActive, cityActive, userCity],
+  );
+  useEffect(() => {
+    publishHomeLocation(location);
+    return () => publishHomeLocation(null);
+  }, [location]);
+  return location;
+}

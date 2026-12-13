@@ -29,6 +29,30 @@ describe("ui/Popover", () => {
     expect(screen.queryByTestId("pop-content")).not.toBeInTheDocument();
   });
 
+  // Sapir 13/12 (home location chip): a panel of actions closes after one is
+  // picked, and the action still runs. Without the prop a click inside stays open.
+  it("closeOnAction: a button inside runs and closes the panel; without it the panel stays", () => {
+    const onPick = vi.fn();
+    const { unmount } = render(
+      <Popover trigger={<button type="button">מיקום</button>} role="dialog" closeOnAction>
+        <button type="button" onClick={onPick}>קרוב אליי</button>
+      </Popover>,
+    );
+    fireEvent.click(screen.getByText("מיקום"));
+    fireEvent.click(screen.getByText("קרוב אליי"));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("קרוב אליי")).toBeNull();
+    unmount();
+    render(
+      <Popover trigger={<button type="button">מיקום</button>} role="dialog">
+        <button type="button">קרוב אליי</button>
+      </Popover>,
+    );
+    fireEvent.click(screen.getByText("מיקום"));
+    fireEvent.click(screen.getByText("קרוב אליי"));
+    expect(screen.getByText("קרוב אליי")).toBeInTheDocument();
+  });
+
   it("closes on outside mousedown", () => {
     renderPopover();
     fireEvent.click(screen.getByText("פתחי"));

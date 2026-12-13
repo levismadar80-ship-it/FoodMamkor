@@ -159,7 +159,7 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
  *           `hero-search-history` (inside `header-search-sheet` since
- *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
+ *           MEH-3080) · `home-location-chip` (Sapir 13/12) · `home-location-near-me` ·
  *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
  *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
@@ -587,7 +587,8 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("home-location-control")).toHaveCount(1, FIRST_PAINT);
+  // Sapir 13/12: the one location ask is the chip at the start of the hero's search.
+  await expect(scope(page).getByTestId("home-location-chip")).toHaveCount(1, FIRST_PAINT);
   await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
@@ -841,8 +842,21 @@ export async function openSearch(page: Page): Promise<void> {
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
-// MEH-3080 (11/12): near-me lives in the one location control above the list.
-export const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
+// Sapir 13/12: «איפה אתם?» is a chip at the start of the hero's search; its
+// panel (a sheet on phones, portalled to <body>) holds the two choices.
+export const locationChip = (page: Page) => scope(page).getByTestId("home-location-chip");
+export const nearMe = (page: Page) => page.getByTestId("home-location-near-me");
+/** Open the hero's location chip, when its panel is not open yet. */
+export async function openLocation(page: Page): Promise<void> {
+  if (await nearMe(page).isVisible()) return;
+  await locationChip(page).click();
+  await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
+}
+/** «קרוב אליי» from the hero's location chip. */
+export async function pressNearMe(page: Page): Promise<void> {
+  await openLocation(page);
+  await nearMe(page).click();
+}
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {

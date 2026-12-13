@@ -145,6 +145,7 @@ export default function HeroSearch({
   srLabel,
   className = "",
   takeFocus = false,
+  leading = null,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -388,6 +389,8 @@ export default function HeroSearch({
 
   return (
     <div ref={containerRef} className={`relative flex items-center gap-2 min-w-0 ${className}`}>
+      {/* Sapir 13/12: the home page's «איפה אתם?» rides at the pill's start. */}
+      {leading}
       {srLabel && (
         <label htmlFor={inputId} className="sr-only">
           {srLabel}

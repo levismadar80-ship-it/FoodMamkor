@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Header from "@/components/Header";
+import { act } from "@testing-library/react";
+import { publishHomeLocation } from "@/lib/home-location-store";
 
 const mockLogout = vi.fn();
 const mockPush = vi.fn();
@@ -72,6 +74,11 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}));
+
+// Sapir 13/12: the chip itself is tested in HomeLocationChip.test.jsx.
+vi.mock("@/app/[locale]/home/HomeLocationChip", () => ({
+  default: (p) => <button type="button" data-testid="mock-location-chip">{p.cityActive || ""}</button>,
 }));
 
 // MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
@@ -159,6 +166,36 @@ describe("Header", () => {
       const img = link.querySelector("img");
       expect(img).not.toBeNull();
       expect(img).toHaveAttribute("alt", "");
+    });
+  });
+
+  // Sapir 13/12 (decision card, option א): «איפה אתם?» goes up to the header
+  // with the search, inside it, while the home page is on screen. The page
+  // publishes its location (lib/home-location-store); the header draws it.
+  describe("the home page's location inside the header search", () => {
+    const loc = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
+    afterEach(() => act(() => publishHomeLocation(null)));
+
+    it("on home, with the page's location published, both header searches hold it", () => {
+      pathnameRef.current = "/";
+      render(<Header />);
+      expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
+      act(() => publishHomeLocation(loc));
+      const chips = screen.getAllByTestId("mock-location-chip");
+      expect(chips).toHaveLength(2);
+      for (const [chip, id] of [[chips[0], "header-search"], [chips[1], "header-search-mobile"]]) {
+        expect(chip.parentElement.contains(screen.getByTestId(id)), id).toBe(true);
+        expect(chip).toHaveTextContent("חיפה");
+      }
+      act(() => publishHomeLocation(null));
+      expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
+    });
+
+    it("off home, a stale published location is not drawn", () => {
+      pathnameRef.current = "/about";
+      act(() => publishHomeLocation(loc));
+      render(<Header />);
+      expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
     });
   });
 

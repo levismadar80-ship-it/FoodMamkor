@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import HeroSearch from "@/components/HeroSearch";
+import HomeLocationChip from "./HomeLocationChip";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
@@ -176,7 +177,12 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-export function HomeHero() {
+/**
+ * @param {{ location?: import("@/lib/home-location-store").HomeLocation | null }} props
+ *   location — the page's location and its two choices (HomeClient); drawn
+ *   at the start of the search (Sapir 13/12, option א). Absent → no segment.
+ */
+export function HomeHero({ location = null } = {}) {
   const t = useTranslations();
   // MEH-1684: the rotating examples. Memoised so HeroSearch's rotation timer
   // is not reset on every render.
@@ -311,6 +317,7 @@ export function HomeHero() {
               placeholders={searchPlaceholders}
               srLabel={t("home.search.sr_label")}
               className="w-full"
+              leading={location ? <HomeLocationChip {...location} /> : null}
             />
           </div>
           {/* MEH-1812: /en visitors learn before typing that listings are in

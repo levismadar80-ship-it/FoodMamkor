@@ -99,6 +99,9 @@ const PLACEMENT_CLASSES = {
  *   (above it, flipping below when there is no room). Defaults to the trigger,
  *   which only clears the trigger itself — pass the row/container when the
  *   siblings inside it must be cleared too.
+ * @param {boolean} [props.closeOnAction=false] - Sapir 13/12. A button or
+ *   link inside the panel closes it after its own onClick runs (a panel of
+ *   choices, the home location chip).
  * @param {string} [props.closeLabel] - MEH-3271. Accessible name of the
  *   visible ✕ the mobile SHEET shows at its top end (WCAG 2.2 2.5.7: a
  *   non-drag, discoverable way out). No label → no ✕ (this primitive has no
@@ -117,6 +120,7 @@ export default function Popover({
   overlay = false,
   avoidRef = null,
   closeLabel = "",
+  closeOnAction = false,
 }) {
   const [open, setOpen] = useState(false);
   // Sheet presentation is decided ONCE per open (matchMedia at tap time) so
@@ -331,7 +335,7 @@ export default function Popover({
   });
 
   const panel = open && (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the onClick only stops a portalled click bubbling to the card (MEH-2622); it is not an action
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the onClick only stops a portalled click bubbling to the card (MEH-2622); it is not an action; closeOnAction reacts to a button inside, which the keyboard activates as a click
     <span
       ref={panelRef}
       role={sheetActive ? "dialog" : role}
@@ -343,7 +347,18 @@ export default function Popover({
       // no longer a DOM descendant of the card, but React still bubbles its
       // clicks up the component tree — straight into ProducerCard's
       // handleRootClick, which navigates. Stop them here.
-      onClick={portalled ? (e) => e.stopPropagation() : undefined}
+      onClick={(e) => {
+        if (portalled) e.stopPropagation();
+        // Sapir 13/12: a panel of actions (the home location chip) closes once
+        // one is picked; the action's own onClick has already run. The ✕ row
+        // closes itself, so it is not counted here.
+        if (!closeOnAction) return;
+        const hit = /** @type {HTMLElement} */ (e.target).closest?.("button, a");
+        if (hit && !hit.hasAttribute("data-popover-close") && panelRef.current?.contains(hit)) {
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
       // MEH-1592: overlay coordinates are measured viewport values, so they are
       // applied inline rather than as classes. `insetInlineStart` keeps the
       // horizontal axis logical (RTL-correct) — no physical left/right.
@@ -381,6 +396,7 @@ export default function Popover({
             // Prefix, not suffix: E2E counts panels with
             // [data-testid^="badge-tooltip-"], which a suffix would match.
             data-testid={contentTestId ? `close-${contentTestId}` : undefined}
+            data-popover-close=""
             onClick={() => {
               setOpen(false);
               triggerRef.current?.focus();
