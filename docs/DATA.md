@@ -3064,6 +3064,12 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
                                  and facebook? (the dashboard's contact fields,
                                  components/ContactChannelFields.jsx) are stored
                                  in notes: the lead has no column for them.
+                                 MEH-4399 (13/12): city may be left out (null)
+                                 on own_business only; photo_urls? (≤3) must
+                                 each come from POST /upload/request-photo
+                                 (mehamakor/requests/, our cloud), else 422; kept
+                                 in notes under «תמונות:», one URL per line.
+                                 Ignored on a community suggestion.
                                  A duplicate lead moves to self_request (declined →
                                  new) and gets a contact it lacked; an existing
                                  phone is never overwritten (a different one goes
@@ -3517,6 +3523,7 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 
 ```
 POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → Cloudinary format=jpg); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); folder mehamakor/u/<owner_key>/reviews → {url}
+POST /upload/request-photo      public — MEH-4399, 10/hour per IP: a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
 POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
                                  PUT /producers/me `images`, the same for owner and admin — MEH-4229)

@@ -1238,6 +1238,14 @@ A production dump restored anywhere else (staging, a DR drill, a laptop) is one 
 - **A hidden photo stays hidden**: the hide reaches every row of that author with the same Cloudinary asset; compared by asset id, not URL text, against every photo the admin hid on any of her reviews (a re-upload of the same picture is a new asset and is checked again); the author cannot delete a review that holds one (MEH-2348 pattern). An author sync and an admin hide take the same review-row lock.
 - **Freed when gone**: removed photos, a deleted review's photos, an erased account's photos (hers, and her customers' on her own business) and a deleted business's customer photos are destroyed after the commit (`destroy_image`, which keeps an asset another row still uses). Picked but never sent photos are left for the orphan sweep.
 
+## 17b-5. A photo with a sample-page request → the one upload with no account (MEH-4399)
+
+`POST /upload/request-photo` (`backend/app/routers/upload.py`) takes one photo from anyone, for the «הכינו לי עמוד» form (`/recommend?mine=1`); `photo_urls` on `POST /business-suggestions` attaches up to 3. A business asking for a page has no account yet, which is why it is open. What holds it:
+- **Size, type, metadata**: the review photo's pipeline (17b-4): `read_validated_image`, then `review_photos.strip_metadata` (no EXIF/GPS; HEIC → Cloudinary `format="jpg"`). 10/hour per IP (`REQUEST_PHOTO_LIMIT`).
+- **Not public, so no AI check**: the URL is written only into the lead's notes, which only the admin reads. Nothing renders it on the site. The name is a fresh UUID in `mehamakor/requests/`, never the file name.
+- **Only this route's output attaches**: `request_photos.is_request_photo` (the strict `_CANONICAL` shape, the asset id the destroy path parses, our cloud name when set, the `mehamakor/requests/` prefix); any other URL is a 422 and nothing is stored. Ignored on a community suggestion.
+- **Known gap**: nothing frees these photos (not the lead's deletion, and the orphan sweep's depth filter skips the folder). Bounded by the IP limit; the folder can be emptied by hand.
+
 ## 17c. Outside production, no message reaches a real person (MEH-3402)
 
 The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by a marked row in every environment; this guard covers the row nobody marked — a staging business built from real data, or a restored production backup.

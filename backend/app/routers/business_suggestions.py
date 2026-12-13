@@ -41,6 +41,7 @@ SELF_REQUEST_SOURCE = "self_request"
 OWN_REQUEST_NOTE = "ביקשו עמוד לדוגמה"
 EXTRA_LINKS_NOTE = "קישורים נוספים"
 CONTACT_EMAIL_NOTE = "מייל"
+PHOTOS_NOTE = "תמונות"
 
 # Prefix for the line appended to an existing lead's notes when a second
 # person suggests the same business. Hebrew copy per the card's <hebrew_copy>
@@ -238,8 +239,8 @@ def submit_business_suggestion(
 
 def _own_contacts_note(body: BusinessSuggestionCreate) -> str | None:
     """What the business sent that the lead has no column for: its email and
-    Facebook page (the dashboard's contact fields, Sapir 07/12) and the extra
-    links. A URL stays on a line of its own, so the admin list links it."""
+    Facebook page (the dashboard's contact fields, Sapir 07/12), the extra
+    links and the photos (MEH-4399). A URL stays on a line of its own, so the admin list links it."""
     lines = []
     if body.contact_email:
         lines.append(f"{CONTACT_EMAIL_NOTE}: {body.contact_email}")
@@ -247,6 +248,10 @@ def _own_contacts_note(body: BusinessSuggestionCreate) -> str | None:
     if links:
         lines.append(f"{EXTRA_LINKS_NOTE}:")
         lines.extend(links)
+    # MEH-4399: photos from POST /upload/request-photo, one URL per line.
+    if body.photo_urls:
+        lines.append(f"{PHOTOS_NOTE}:")
+        lines.extend(body.photo_urls)
     return "\n".join(lines) or None
 
 
@@ -292,6 +297,7 @@ def _submit_own_business(
     is owed to them but the page itself.
     """
     existing = _find_existing_lead(db, _norm(body.name), _norm(body.city))
+    city: str | None  # MEH-4399: an own-business request may leave it out
     if existing is not None:
         _update_existing_for_own_request(existing, body)
         name = str(existing.name)
