@@ -37,7 +37,7 @@ export function publishHomeLocation(next) {
 }
 
 /** @param {() => void} l */
-function subscribe(l) {
+function subscribeHomeLocation(l) {
   listeners.add(l);
   return () => {
     listeners.delete(l);
@@ -46,7 +46,7 @@ function subscribe(l) {
 
 /** The location the home page published, or null (and null on the server). */
 export function useHomeLocation() {
-  return useSyncExternalStore(subscribe, () => current, () => null);
+  return useSyncExternalStore(subscribeHomeLocation, () => current, () => null);
 }
 
 /**
