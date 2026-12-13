@@ -1,6 +1,6 @@
 # merge-queue-batches — the workflow side of batched merge-queue tests (MEH-4440)
 
-State: **pending** — apply on branch `feature/meh-4440-batch-merge-queue` BEFORE that PR merges (the PR carries `do-not-merge` until then). `.github/**` is denied to agent sessions, so the edit goes in through the GitHub web editor, as with golden-path and meh-4545.
+State: **applied** 13/12 on branch `feature/meh-4440-batch-merge-queue` (Sapir, through the GitHub web editor; the three files' sha256 matched the expected ones below). `.github/**` is denied to agent sessions, as with golden-path and meh-4545.
 
 ## Why
 On 13/12, 39 workflow runs were queued behind 4 running. `.mergify.yml` had `batch_size: 1`, so every PR ran the full E2E alone, one at a time, against a 20-job account cap, and rule 40 put the heavy suite on every PR besides. The same PR now moves the queue to batches of up to 5 and makes `E2E gate` a merge condition on the batch.
