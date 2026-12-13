@@ -591,6 +591,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "send_order": _customer_write(
         {
             "business": "The business it goes to.",
+            "already_sent": (
+                "True when this confirmation had already sent the order: "
+                "nothing new went out; tell her its status."
+            ),
             "customer_name": "Her name, from her account.",
             "fulfilment": "pickup or delivery.",
             "slot_start": "The time she picked.",

@@ -75,7 +75,7 @@ from app.services.product_order_views import (
     buyer_view_expired,
 )
 from app.services.product_order_views import BUYER_VIEW_LOADS, buyer_views  # MEH-4126
-from app.utils.clock import utc_now
+from app.utils.clock import israel_iso, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -311,7 +311,7 @@ def _cart_slot(arguments: dict[str, Any]) -> str:
         raise ToolInputError(
             "slot_start needs its UTC offset, as get_order_menu gives it"
         )
-    return parsed.isoformat()
+    return str(israel_iso(parsed))
 
 
 def _cart(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -462,22 +462,37 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
     key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
+    # MEH-2109 (staging run 13/12): a repeated confirm used to answer exactly
+    # like the first one, so the assistant told her «sent» twice. Whether this
+    # key already made an order is read before the create replays it.
+    already_sent = _sent_with_key(ctx.db, key)
     order = _create(ctx, cart, key)
     ctx.db.refresh(order)
-    fresh = order.status in ("pending", "confirmed")
     return {
         "preview": False,
-        "applied": fresh,
+        "applied": not already_sent,
+        "already_sent": already_sent,
         "order": _order_out(ctx.db, order),
         "next_step": (
-            "Tell her the order was sent and that the business approves or "
-            "declines it; she gets a WhatsApp message either way, and can "
+            "This confirmation was already used: no new order was sent. The "
+            "order it sent earlier is shown with its current status. Tell her "
+            "that status, not that it was sent again."
+            if already_sent
+            else "Tell her the order was sent and that the business approves "
+            "or declines it; she gets a WhatsApp message either way, and can "
             "follow it in her orders on the site."
-            if fresh
-            else "This confirmation was already used; the order it sent is "
-            "shown with its current status. Tell her that status."
         ),
     }
+
+
+def _sent_with_key(db: Session, key: uuid.UUID) -> bool:
+    """True when an order with this idempotency key already exists."""
+    return (
+        db.query(ProductOrder.id)
+        .filter(ProductOrder.idempotency_key == str(key))
+        .first()
+        is not None
+    )
 
 
 # --- cancel and accept a change -----------------------------------------------
