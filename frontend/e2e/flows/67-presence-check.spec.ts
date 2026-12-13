@@ -85,6 +85,20 @@ test.describe("presence check (/join/check)", () => {
     const text = decodeURIComponent(new URL(href).searchParams.get("text") ?? "");
     expect(text).toContain("100 מתוך 100");
     expect(text).not.toContain("חסר לי");
+    // Share sends the score link, without the /he prefix (the final URL, no redirect).
+    await page.evaluate(() => {
+      (window as unknown as { __opened: string[] }).__opened = [];
+      window.open = (url) => {
+        (window as unknown as { __opened: string[] }).__opened.push(String(url));
+        return null;
+      };
+    });
+    await page.getByTestId("presence-share").click();
+    const opened = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
+    expect(opened).toHaveLength(1);
+    const shared = decodeURIComponent(new URL(opened[0]).searchParams.get("text") ?? "");
+    expect(shared).toMatch(/\/join\/check\/s\/100$/);
+    expect(shared).not.toContain("/he/");
   });
 
   test("the shared link: the check itself, noindex, a preview image of the score", async ({ page, request }) => {

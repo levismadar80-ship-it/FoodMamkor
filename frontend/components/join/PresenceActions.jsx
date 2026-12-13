@@ -25,13 +25,18 @@ import Heading from "@/components/ui/Heading";
 import { env } from "@/lib/env";
 import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
+import { getPathname } from "@/i18n/navigation";
 
 // REUSES: components/SupportContactSheet.jsx:49 — the support line and its fallback.
 const SUPPORT_PHONE = env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000";
 
-/** The path of the shared result for a score: its preview image carries the score. */
+/**
+ * The path of the shared result for a score: its preview image carries the
+ * score. Through the router, so /he gets no prefix (localePrefix "as-needed")
+ * and a crawler fetches the final URL, not a redirect.
+ */
 function sharePath(locale, score) {
-  return `/${locale}/join/check/s/${score}`;
+  return getPathname({ href: `/join/check/s/${score}`, locale });
 }
 
 /**

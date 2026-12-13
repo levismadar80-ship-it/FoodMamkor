@@ -11493,12 +11493,12 @@
         },
         "order": {
           "strong": "It's easy to order from you.",
-          "partial": "Ordering is possible, but takes effort.",
+          "partial": "There is a base, and ordering ahead could be easier.",
           "weak": "It's hard to order from you in advance."
         },
         "trust": {
           "strong": "New customers see that others trust you.",
-          "partial": "It's a start, and you need more reviews and replies to them.",
+          "partial": "It's a start, and there is room to build more trust with new customers.",
           "weak": "New customers don't yet have enough reviews to help them decide."
         }
       },
