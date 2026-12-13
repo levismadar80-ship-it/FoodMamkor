@@ -32,9 +32,13 @@ from app.services.request_photos import REQUEST_FOLDER
 log = logging.getLogger(__name__)
 
 JOB_ID = "meh_4399_request_photo_purge"
-PURGE_CRON = "0 4 * * 0"  # Sunday 04:00 Israel
+# "sun", not "0": APScheduler reads 0 as Monday, Sentry as Sunday (review).
+PURGE_CRON = "0 4 * * sun"  # Sunday 04:00 Israel
 PURGE_TZ = MARKET.time_zone
 MAX_AGE_DAYS = 60
+#: At most this many deletions a week: each one runs the registry check, so a
+#: backlog drains over weeks instead of one long run (review on #6452).
+MAX_PER_RUN = 200
 _PAGE = 500
 
 Asset = dict[str, Any]
@@ -106,7 +110,7 @@ def purge_request_photos(
         return 0
     now = now or datetime.now(timezone.utc)
     try:
-        urls = old_request_photos(list_assets(), now)
+        urls = old_request_photos(list_assets(), now)[:MAX_PER_RUN]
         pids = {u: extract_public_id(u, bypass_reserved=True) for u in urls}
         used = referenced_public_ids(db, [p for p in pids.values() if p])
     except Exception as exc:  # noqa: BLE001 — a scheduled job never raises
@@ -114,7 +118,8 @@ def purge_request_photos(
         return 0
     deleted = 0
     for url, pid in pids.items():
-        if pid is None or pid in used:
+        # The id parsed from the URL must itself be in the folder (review).
+        if pid is None or pid in used or not pid.startswith(REQUEST_FOLDER + "/"):
             continue
         if destroy_image(url, context="request-photo-purge", db=db):
             deleted += 1
