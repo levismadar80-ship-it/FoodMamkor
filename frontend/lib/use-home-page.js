@@ -810,7 +810,10 @@ export function useHomePage({
         // Empty even at the widened radius → abandon geo, show everything.
         rememberNearMe(false);
         setGeoFilter(null);
-        loadProducers({ ...catParam, ...chipParams });
+        // Sapir 13/12 (Wolt / Airbnb never leave an empty page): «כולם», but
+        // the nearest first (sort=distance has no radius, MEH-1829), so the
+        // top of the list is still the best answer to «קרוב אליי».
+        loadProducers({ ...catParam, ...chipParams, sort: "distance", lat, lng });
         showToast.info(t("home.producers.geo_empty"));
         // MEH-1282 (GAP A): persist the outcome inline — the toast alone left
         // the final state indistinguishable from "nothing happened".
