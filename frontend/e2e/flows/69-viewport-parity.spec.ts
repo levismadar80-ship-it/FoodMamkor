@@ -22,6 +22,8 @@ import { stableCatalog } from "./_stable-catalog";
  * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
  * its first three items on desktop, with a «see all» link both widths share.
+ * An element inside [data-parity-zone="<name>"] gets ` @<name>` on its key: a
+ * part one width draws by design, which a KNOWN row can excuse by name.
  *
  * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
  * outside PAGES and the three per-record pages below.
@@ -105,6 +107,13 @@ const KNOWN: readonly Known[] = [
     card: "MEH-3080",
   },
   {
+    page: /^\/$/,
+    side: "desktop",
+    key: /^link \/[a-z0-9-]+ @hero-photos$/,
+    reason: "From md the hero shows 3-4 business photos (Sapir 11/12, HomeHero.jsx). They are businesses after the grid's first page, which the phone reaches through «show more» in the same list.",
+    card: "MEH-3080",
+  },
+  {
     page: /^\/(events\/\[id\]|group-buys\/\[id\]|\[slug\]|producers)$/,
     side: "desktop",
     key: /^link \/(events|group-buys)?$/,
@@ -169,15 +178,20 @@ async function readKeys(browser: Browser, path: string, side: Side): Promise<str
           const box = el.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) continue;
           const tag = el.tagName.toLowerCase();
+          // A part that one width draws by design names itself with
+          // data-parity-zone, and its keys carry that name, so a KNOWN row can
+          // excuse that part alone and never the same link elsewhere on the page.
+          const zoneName = el.closest("[data-parity-zone]")?.getAttribute("data-parity-zone");
+          const zone = zoneName ? ` @${zoneName}` : "";
           if (tag === "a") {
             const url = new URL((el as HTMLAnchorElement).href, location.href);
-            keys.add(`link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`);
+            keys.add(`link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}${zone}`);
           } else if (/^h[1-3]$/.test(tag)) {
-            keys.add(`${tag} ${norm(el.innerText)}`);
+            keys.add(`${tag} ${norm(el.innerText)}${zone}`);
           } else if (tag === "select") {
-            keys.add(`select ${norm(el.getAttribute("aria-label"))}`);
+            keys.add(`select ${norm(el.getAttribute("aria-label"))}${zone}`);
           } else {
-            keys.add(`button ${norm(el.getAttribute("aria-label") || el.innerText)}`);
+            keys.add(`button ${norm(el.getAttribute("aria-label") || el.innerText)}${zone}`);
           }
         }
       }
