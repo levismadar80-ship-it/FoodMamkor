@@ -34,7 +34,7 @@ from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT, ProducerOrderSettin
 from app.services import product_restock
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import _orders_enabled
-from app.services.mcp_owner_page import _require
+from app.services.mcp_owner_page import _READ, _require
 from app.services.mcp_owner_page_writes import (
     _CONFIRM,
     _WRITE,
@@ -87,7 +87,7 @@ def _ensure_orders() -> None:
         raise ToolInputError("Ordering is not switched on for Mehamakor yet.")
 
 
-def _stored(db: Session, producer_id: Any) -> dict[str, Any]:
+def _stored_settings(db: Session, producer_id: Any) -> dict[str, Any]:
     """The saved settings as the settings form holds them, or the defaults a
     business that never saved has (ordering off)."""
     from app.routers.product_orders import _defaults, _settings_row
@@ -99,16 +99,16 @@ def _stored(db: Session, producer_id: Any) -> dict[str, Any]:
     return {col: source.get(col) for col in _COLUMNS}
 
 
-def _shekels(agorot: int | None) -> int | float | None:
+def _agorot_to_ils(agorot: int | None) -> int | float | None:
     if agorot is None:
         return None
     return agorot // 100 if agorot % 100 == 0 else agorot / 100
 
 
-def _view(stored: dict[str, Any]) -> dict[str, Any]:
+def _settings_view(stored: dict[str, Any]) -> dict[str, Any]:
     """What the owner reads: the form's fields, money in shekels."""
     out = {k: v for k, v in stored.items() if k != "min_order_agorot"}
-    out["min_order_ils"] = _shekels(stored["min_order_agorot"])
+    out["min_order_ils"] = _agorot_to_ils(stored["min_order_agorot"])
     return {arg: out[arg] for arg in SETTING_ARGS}
 
 
@@ -130,7 +130,7 @@ def _windows(db: Session, producer_id: Any) -> list[dict[str, Any]]:
     ]
 
 
-def _why_not(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> list[str]:
+def _order_blockers(ctx: Any, stored: dict[str, Any], windows: list[Any]) -> list[str]:
     """Each reason customers cannot order now, in words an assistant can
     repeat. Empty when they can."""
     from app.routers.product_orders import _settings_row
@@ -164,11 +164,11 @@ def tool_get_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
     _ensure_orders()
     db: Session = ctx.db
     producer_id = ctx.session.producer.id
-    stored = _stored(db, producer_id)
+    stored = _stored_settings(db, producer_id)
     windows = _windows(db, producer_id)
-    reasons = _why_not(ctx, stored, windows)
+    reasons = _order_blockers(ctx, stored, windows)
     return {
-        "settings": _view(stored),
+        "settings": _settings_view(stored),
         "hand_over_times": windows,
         "customers_can_order": not reasons,
         "why_not": reasons,
@@ -203,7 +203,7 @@ def _merged(stored: dict[str, Any], arguments: dict[str, Any]) -> dict[str, Any]
     return data
 
 
-def _save(
+def _save_settings(
     db: Session, producer_id: Any, body: ProducerOrderSettingsIn
 ) -> dict[str, Any]:
     """The dashboard PUT's own body (routers/product_orders.py
@@ -216,7 +216,7 @@ def _save(
     db.commit()
     # Ordering may have just reopened: requests kept while it was off go out.
     product_restock.take_due_for_producer(db, producer_id)
-    return _stored(db, producer_id)
+    return _stored_settings(db, producer_id)
 
 
 def _lock_row(db: Session, producer_id: Any) -> None:
@@ -253,15 +253,15 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             ProducerOrderSettingsIn, _merged(stored, arguments)
         )
         clean = {**stored, **body.model_dump(exclude_unset=True)}
-        return body, {arg: _view(clean)[arg] for arg in changed}
+        return body, {arg: _settings_view(clean)[arg] for arg in changed}
 
     args = {arg: arguments[arg] for arg in changed}
     if not _confirm_flag(arguments):
-        stored = _stored(db, producer_id)
+        stored = _stored_settings(db, producer_id)
         _, after = check(stored)
-        before = {arg: _view(stored)[arg] for arg in changed}
+        before = {arg: _settings_view(stored)[arg] for arg in changed}
         preview = _page_preview(
-            ctx, tool, action, args, before, after, bound=_view(stored)
+            ctx, tool, action, args, before, after, bound=_settings_view(stored)
         )
         if arguments.get("enabled") is True and not _windows(db, producer_id):
             preview["warning"] = (
@@ -270,9 +270,9 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             )
         return preview
     _lock_row(db, producer_id)
-    stored = _stored(db, producer_id)
+    stored = _stored_settings(db, producer_id)
     if not _page_token_ok(
-        ctx, tool, args, _view(stored), arguments.get("confirm_token")
+        ctx, tool, args, _settings_view(stored), arguments.get("confirm_token")
     ):
         db.rollback()
         raise _stale()
@@ -283,12 +283,12 @@ def tool_update_order_settings(ctx: Any, arguments: dict[str, Any]) -> dict[str,
         lambda tasks: _save_with(tasks, db, producer_id, body),
     )
     windows = _windows(db, producer_id)
-    reasons = _why_not(ctx, saved, windows)
+    reasons = _order_blockers(ctx, saved, windows)
     return {
         "preview": False,
         "applied": True,
         "action": action,
-        "settings": _view(saved),
+        "settings": _settings_view(saved),
         "customers_can_order": not reasons,
         "why_not": reasons,
         "dashboard_url": site_url(_ORDERS_URL),
@@ -299,7 +299,7 @@ def _save_with(
     tasks: BackgroundTasks, db: Session, producer_id: Any, body: ProducerOrderSettingsIn
 ) -> dict[str, Any]:
     del tasks  # this save queues nothing after its response
-    return _save(db, producer_id, body)
+    return _save_settings(db, producer_id, body)
 
 
 _SETTING_PROPS: dict[str, Any] = {
@@ -372,12 +372,7 @@ ORDER_SETTINGS_TOOLS: list[dict[str, Any]] = [
             "properties": {},
             "additionalProperties": False,
         },
-        "annotations": {
-            "readOnlyHint": True,
-            "destructiveHint": False,
-            "openWorldHint": False,
-            "idempotentHint": True,
-        },
+        "annotations": _READ,
     },
     {
         "name": "update_order_settings",
