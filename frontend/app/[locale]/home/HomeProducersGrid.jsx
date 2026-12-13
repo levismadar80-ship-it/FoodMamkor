@@ -174,7 +174,7 @@ export function HomeProducersGrid({
   onSelectDay,
   geoEmptyNotice,
   regionFallback,
-  // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
+  // MEH-3080 (11/12): the page's one location question (HomeLocationChip → HomeLocationSheet),
   // drawn between the heading and the filter row.
   locationControl = null,
   // MEH-3080 (11/12): the trust band, drawn after the first four businesses.

@@ -209,7 +209,7 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
 // city banner's «בחרו עיר» stayed beside its text at 200%, squeezed the text to
 // one word a line and was painted over it. Nothing went off-screen, so the
 // checks above passed. MEH-3080 (11/12) removed that banner; the home page asks
-// for a location in one row above the list (HomeLocationControl), and this
+// for a location in one row above the list (now HomeLocationChip in the search), and this
 // check moved to it: at 200% its label and its two buttons wrap, none covers
 // another.
 const PLAIN_WEDNESDAY = new Date("2026-11-11T12:00:00+02:00");

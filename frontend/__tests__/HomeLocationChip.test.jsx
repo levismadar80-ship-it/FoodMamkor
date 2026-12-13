@@ -3,15 +3,16 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
 
 // Sapir 13/12 (decision card, option ג): the home page's location question is
-// one chip at the start of the filter row, not a row of its own under the
-// hero. The chip says where the list is (or asks «איפה אתם?») and opens the
-// two existing choices, «קרוב אליי» and «משלוח לעיר שלי». No new copy.
+// one segment at the start of the search. The chip says where the list is
+// (or asks «איפה אתם?») and opens HomeLocationSheet (Sapir 14/12).
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns ? `${ns}.` : ""}${k}${v ? `:${JSON.stringify(v)}` : ""}`,
 }));
 
-const base = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn() };
+const base = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), onSelectCity: vi.fn() };
 const chip = () => screen.getByTestId("home-location-chip");
 
 describe("HomeLocationChip (Sapir 13/12)", () => {
@@ -36,27 +37,15 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     expect(chip()).toHaveTextContent("home.location.searching");
   });
 
-  it("opens the two choices; picking one runs it and closes the panel", () => {
+  it("opens the location sheet; a choice runs it and closes the sheet", () => {
     const onNearMe = vi.fn();
     render(<HomeLocationChip {...base} onNearMe={onNearMe} />);
-    expect(screen.queryByTestId("home-location-near-me")).toBeNull();
+    expect(screen.queryByTestId("home-location-panel")).toBeNull();
     fireEvent.click(chip());
     expect(chip()).toHaveAttribute("aria-expanded", "true");
-    const panel = screen.getByTestId("home-location-panel");
-    expect(panel).toContainElement(screen.getByTestId("home-location-city"));
-    expect(panel).toContainElement(screen.getByTestId("home-location-near-me"));
-    // The chip already asks the question, so the panel does not repeat it.
-    expect(panel).not.toHaveTextContent("home.location.label");
+    expect(screen.getByTestId("home-location-panel")).toContainElement(screen.getByTestId("home-location-near-me"));
     fireEvent.click(screen.getByTestId("home-location-near-me"));
     expect(onNearMe).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("home-location-panel")).toBeNull();
-  });
-
-  it("the city choice is forwarded too (the page applies the saved city or opens the picker)", () => {
-    const onCity = vi.fn();
-    render(<HomeLocationChip {...base} onCity={onCity} />);
-    fireEvent.click(chip());
-    fireEvent.click(screen.getByTestId("home-location-city"));
-    expect(onCity).toHaveBeenCalledTimes(1);
   });
 });

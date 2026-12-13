@@ -102,6 +102,7 @@ export default function HomeClient({
     onNearMe: handleNearMe,
     onCity: handleDeliveryCta,
     onPickCity: () => setLocationModalOpen(true),
+    onSelectCity: handleCitySelected,
   });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();

@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
  *   onNearMe: () => void,
  *   onCity: () => void,
  *   onPickCity: () => void,
+ *   onSelectCity: (city: string) => void,
  * }} HomeLocation
  */
 
@@ -72,6 +73,8 @@ export function usePublishHomeLocation(next) {
       onNearMe: () => latest.current.onNearMe(),
       onCity: () => latest.current.onCity(),
       onPickCity: () => latest.current.onPickCity(),
+      /** @param {string} city */
+      onSelectCity: (city) => latest.current.onSelectCity(city),
     }),
     [geoLoading, geoActive, cityActive, userCity],
   );

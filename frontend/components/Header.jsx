@@ -550,15 +550,18 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <SearchWithLocation location={homeLocation} className={`md:hidden flex flex-1 h-11 ${PILL_FRAME}${homeSearchGate}`}>
+            {/* Sapir 14/12: inside the header's own pill the search is a soft
+                field, not a second bordered pill, and its magnifier is a plain
+                icon (the filled circle is the hero's submit). */}
+            <SearchWithLocation location={homeLocation} className={`md:hidden flex flex-1 h-11 ${PHONE_FIELD}${homeSearchGate}`}>
               <Pressable
                 onClick={(e) => openSearch(e.currentTarget)}
                 aria-label={t("home.search.sr_label")}
                 aria-haspopup={onProducers ? undefined : "dialog"}
-                className={homeLocation ? `flex flex-1 min-w-11 overflow-hidden ${bare(SEARCH_PILL_CLASS)}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
+                className={homeLocation ? `flex flex-1 min-w-11 overflow-hidden ${bare(SEARCH_PILL_CLASS).replace("ps-1.5 ", "ps-3 ")}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
                 data-testid="header-search-mobile"
               >
-                <SearchPillContent label={t("nav.search_label")} />
+                <SearchPillContent label={t("nav.search_label")} quiet={Boolean(homeLocation)} />
               </Pressable>
             </SearchWithLocation>
           </div>
@@ -933,6 +936,9 @@ const DESKTOP_SEARCH_CLASS =
 // Sapir 13/12: with the home page's location the pill's frame moves to a
 // wrapper that holds the location segment and the search button side by side.
 const PILL_FRAME = "min-w-0 w-full items-center rounded-full border border-border bg-surface shadow-sm";
+// The phone header's search with the location: a soft field inside the
+// header pill (no border or shadow of its own, so no pill inside a pill).
+const PHONE_FIELD = "min-w-0 w-full items-center rounded-full bg-background";
 /** @param {string} cls */
 const bare = (cls) => cls.replace("border border-border bg-surface shadow-sm ", "");
 
@@ -955,8 +961,18 @@ const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
   "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
-function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean }} props */
+function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false }) {
+  // Sapir 14/12: in the phone header's soft field, a plain green magnifier
+  // and a placeholder-weight label.
+  if (quiet) {
+    return (
+      <>
+        <MagnifyingGlass size={20} weight="bold" aria-hidden="true" className="shrink-0 text-primary" />
+        <span className={`truncate text-base text-fg-muted ${labelClassName}`}>{label}</span>
+      </>
+    );
+  }
   const icon = (
     <span
       className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
