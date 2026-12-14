@@ -58,7 +58,15 @@ def city_days(db: Session, producer_id: Any, city: str | None) -> CityDays:
     if not wanted:
         return CityDays(zone=None, days=frozenset())
     rows = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer_id).all()
-    row = next((a for a in rows if _city_match_key(str(a.city)) == wanted), None)
+    return city_days_from_areas(rows, city)
+
+
+def city_days_from_areas(rows: list[DeliveryArea], city: str | None) -> CityDays:
+    """Resolve zone and weekdays from an already-loaded set of delivery rows."""
+    wanted = _city_match_key(city)
+    row = next(
+        (a for a in rows if wanted and _city_match_key(str(a.city)) == wanted), None
+    )
     if row is None:
         return CityDays(zone=None, days=frozenset())
     # A row saved before delivery_days has only delivery_day (DeliveryAreaOut

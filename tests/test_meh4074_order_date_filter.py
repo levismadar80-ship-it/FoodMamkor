@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 import pytest
 
 from app.config import settings
-from app.models.catalog import Product
+from app.models.catalog import DeliveryArea, Product
 from app.models.product_orders import (
     ProducerOrderSettings,
     ProducerOrderWindow,
@@ -161,7 +161,9 @@ def test_today_and_the_last_day_with_a_slot_are_accepted(client, db):
     for day in (TODAY, TODAY + timedelta(days=59)):
         res = client.get("/producers", params={"order_date": day.isoformat()})
         assert res.status_code == 200, res.text
-    res = client.get("/producers", params={"order_date": (TODAY + timedelta(days=60)).isoformat()})
+    res = client.get(
+        "/producers", params={"order_date": (TODAY + timedelta(days=60)).isoformat()}
+    )
     assert res.status_code == 422
 
 
@@ -169,7 +171,11 @@ def test_a_delivery_no_city_can_be_priced_for_is_not_offered(db):
     unpriced = _business(db, fulfilment="delivery")
     unpriced.offers_delivery = True  # no fee on the business or on any city
     priced = _business(db, fulfilment="delivery")
-    priced.offers_delivery, priced.delivery_fee, priced.delivery_nationwide = True, 20, True
+    priced.offers_delivery, priced.delivery_fee, priced.delivery_nationwide = (
+        True,
+        20,
+        True,
+    )
     db.commit()
     assert order_date_filter.producer_ids_open_on(db, date(2026, 12, 2)) == {priced.id}
 
@@ -195,7 +201,11 @@ def test_a_long_product_lead_opens_days_past_two_weeks(db):
 def test_the_route_reads_the_fulfilment_from_the_other_filters(client, db):
     pickup = _business(db)
     deliver = _business(db, fulfilment="delivery")
-    deliver.offers_delivery, deliver.delivery_fee, deliver.delivery_nationwide = True, 20, True
+    deliver.offers_delivery, deliver.delivery_fee, deliver.delivery_nationwide = (
+        True,
+        20,
+        True,
+    )
     db.commit()
     assert _ids(client, WEDNESDAY, has_delivery="true") == {str(deliver.id)}
     assert _ids(client, WEDNESDAY) == {str(pickup.id), str(deliver.id)}
@@ -223,7 +233,9 @@ def test_the_filter_agrees_with_the_order_menu_on_every_day(db):
         day = TODAY + timedelta(days=offset)
         kept = order_date_filter.producer_ids_open_on(db, day)
         for producer in shapes:
-            row = db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).one()
+            row = (
+                db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).one()
+            )
             menu = offered_slots(db, producer, row, NOW_UTC)
             has_slot = any(order_date_filter._slot_day(slot) == day for slot in menu)
             assert (producer.id in kept) == has_slot, (producer.name, day)
@@ -248,3 +260,48 @@ def test_the_query_count_does_not_grow_with_the_businesses(db):
         return len(statements)
 
     assert count(1) == count(5)
+
+
+def test_date_and_city_require_the_same_delivery_zone(client, db):
+    business = _business(db, fulfilment="delivery")
+    business.offers_delivery, business.delivery_fee = True, 20
+    business.delivery_zones = [{"name": "צפון"}, {"name": "חוף"}]
+    db.query(ProducerOrderWindow).filter_by(producer_id=business.id).update(
+        {"zone_name": "צפון"}
+    )
+    db.add_all(
+        [
+            DeliveryArea(producer_id=business.id, city="חיפה", zone_name="צפון"),
+            DeliveryArea(producer_id=business.id, city="זכרון יעקב", zone_name="חוף"),
+        ]
+    )
+    db.commit()
+    assert _ids(client, WEDNESDAY, delivery_city="חיפה") == {str(business.id)}
+    assert _ids(client, WEDNESDAY, delivery_city="זכרון יעקב") == set()
+    assert _ids(client, WEDNESDAY, has_delivery="true") == {str(business.id)}
+
+
+def test_date_and_city_require_shared_window_to_fit_weekday_and_price(client, db):
+    business = _business(db, fulfilment="delivery")
+    business.offers_delivery = True
+    db.add_all(
+        [
+            DeliveryArea(
+                producer_id=business.id,
+                city="חיפה",
+                delivery_day="רביעי",
+                delivery_fee=0,
+            ),
+            DeliveryArea(
+                producer_id=business.id,
+                city="זכרון יעקב",
+                delivery_day="חמישי",
+                delivery_fee=15,
+            ),
+            DeliveryArea(producer_id=business.id, city="ירושלים", delivery_day="רביעי"),
+        ]
+    )
+    db.commit()
+    assert _ids(client, WEDNESDAY, delivery_city="חיפה") == {str(business.id)}
+    assert _ids(client, WEDNESDAY, delivery_city="זכרון יעקב") == set()
+    assert _ids(client, WEDNESDAY, delivery_city="ירושלים") == set()

@@ -200,6 +200,13 @@ def _min_order(area: DeliveryArea | None, producer: Producer) -> int | None:
 
 def facts_for(db: Session, producer: Producer, city: str) -> DeliveryFacts:
     areas = db.query(DeliveryArea).filter(DeliveryArea.producer_id == producer.id).all()
+    return facts_from_areas(producer, city, areas)
+
+
+def facts_from_areas(
+    producer: Producer, city: str, areas: list[DeliveryArea]
+) -> DeliveryFacts:
+    """The checkout facts, from a previously batched set of the producer's areas."""
     area = next((a for a in areas if canonical_city(str(a.city)) == city), None)
     return DeliveryFacts(
         offers_delivery=bool(producer.offers_delivery),

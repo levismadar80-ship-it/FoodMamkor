@@ -67,6 +67,11 @@ def windows(db: Session, producer_id: Any) -> list[Any]:
     if not any(w.zone_name for w in rows):
         return rows
     producer = db.query(Producer).filter(Producer.id == producer_id).one()
+    return normalize_window_zones(rows, producer)
+
+
+def normalize_window_zones(rows: list[Any], producer: Producer) -> list[Any]:
+    """Apply the order menu zone contract to previously loaded windows."""
     known = zone_names(producer)
     return [
         w if not w.zone_name or w.zone_name in known else _without_zone(w) for w in rows
