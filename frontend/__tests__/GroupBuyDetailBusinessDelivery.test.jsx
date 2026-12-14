@@ -353,4 +353,17 @@ describe("group buy page: location breadcrumb instead of the fixed list link (ME
     expect(screen.queryByText("group_buys.detail.back_to_list_arrow")).toBeNull();
     expect(screen.queryByTestId("history-back")).toBeNull();
   });
+
+  // MEH-4603: Breadcrumb now renders its own phone «→ חזרה». This page shows
+  // one on every width, so it passes phoneBack={false}; after an arrival from
+  // inside the site there is exactly one link, never two.
+  it("an arrival from inside the site shows exactly one «→ חזרה»", async () => {
+    Object.defineProperty(window, "navigation", { value: { canGoBack: true }, configurable: true });
+    try {
+      await renderPage();
+      expect(screen.getAllByTestId("history-back")).toHaveLength(1);
+    } finally {
+      delete window.navigation;
+    }
+  });
 });

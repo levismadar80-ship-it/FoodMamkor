@@ -512,7 +512,7 @@ export default function StoryCardCanvas({ producer, mode = "admin", onUploaded, 
       {/* The uploaded Cloudinary URL is an admin artifact — never surfaced to
           the owner, who has no upload path to produce it. */}
       {!isOwner && uploadedUrl && (
-        <p className="text-xs text-primary break-all" dir="ltr">{uploadedUrl}</p>
+        <p className="text-xs text-primary [overflow-wrap:anywhere]" dir="ltr">{uploadedUrl}</p>
       )}
 
       {/* Caption preview */}
