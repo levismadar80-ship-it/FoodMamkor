@@ -35,13 +35,6 @@ const END_FADE_PX = 48;
  *           ariaLabel: string, className?: string, stickyTop?: string }} props
  */
 export default function SectionAnchorNav({ items, ariaLabel, className = "", stickyTop = "var(--chrome-top, 82px)" }) {
-  // TEMPORARY (MEH-2863, red demo for spec 73): on every show after the first, move the page to the top half a second later. Reverted before merge.
-  const shownBefore = useRef(false);
-  useEffect(() => {
-    if (!shownBefore.current) { shownBefore.current = true; return undefined; }
-    const t = setTimeout(() => window.scrollTo(0, 0), 500);
-    return () => clearTimeout(t);
-  }, []);
   const visible = items.filter((item) => item.show !== false);
   const ids = visible.map((item) => item.id);
   const idsKey = ids.join("|");
