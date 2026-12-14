@@ -148,14 +148,9 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
         },
         { message: "the hero photo is served from our R2 copy (MEH-4190)", timeout: 10_000 },
       )
-      // Up to 420px /he shows the centred 4:3 of the same 16:9 frame, a
-      // two-step Cloudinary chain R2 does not store (MEH-4519 item 2,
-      // lib/home-hero-image.js heroNarrow); wider screens get the R2 copy.
-      .toContain(
-        (page.viewportSize()?.width ?? 1280) <= 420
-          ? "/upload/c_fill,g_auto,ar_16:9/f_auto,q_auto,c_fill,g_center,ar_4:3,"
-          : `${R2_IMAGE_HOST}/16x9/`,
-      );
+      // Every width, phones up to 420px included (MEH-4190, 14/12: the 4:3
+      // Cloudinary chain they used to get is gone).
+      .toContain(`${R2_IMAGE_HOST}/16x9/`);
     expect(style.image, "…and is the produce hero, not the old stock frame").toContain("home/hero-produce");
     expect(style.size).toBe("cover");
     expect(style.animation, "the Ken Burns drift is running").toBe("kenburns-right");
