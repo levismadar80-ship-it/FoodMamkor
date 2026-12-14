@@ -87,7 +87,13 @@ def test_a_search_counts_each_business_it_shows_and_a_card_counts_as_opened(clie
 
 def test_scripts_and_checkers_count_site_wide_but_never_for_a_business(client, db):
     _with_slug(db, make_producer(db, name="מחלבת הגליל"), "galil-dairy")
-    for user_agent in ("python-httpx/0.28.1", "mcp-inspector/0.16", "ora.ai bot"):
+    # Our own uptime journey (refs MEH-2109, 12/12) is not a person either.
+    for user_agent in (
+        "python-httpx/0.28.1",
+        "mcp-inspector/0.16",
+        "ora.ai bot",
+        "mehamakor-mcp-journey/1.0 (+https://mehamakor.co.il)",
+    ):
         _call(client, "search_businesses", {"query": "מחלבת"}, user_agent=user_agent)
     assert _rows(db) == {}
     assert sum(agent_usage_module._pending.values()) == 0  # flushed site-wide
