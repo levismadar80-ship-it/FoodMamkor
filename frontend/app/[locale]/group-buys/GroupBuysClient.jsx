@@ -15,6 +15,8 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import CitySearch from "@/components/CitySearch";
+import OfferScopedSearch from "@/components/OfferScopedSearch";
+import { groupBuySearchFields, offersMatching } from "@/lib/offer-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import FilterSheet from "@/components/FilterSheet";
@@ -194,6 +196,7 @@ function GroupBuyCard({ gb }) {
 export default function GroupBuysClient({ initialItems = null, initialCounts = null, serverSupply = null }) {
   const t = useTranslations("group_buys.list");
   const tHub = useTranslations("events.list");
+  const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
   // home.whats_on.eyebrow: «קרוב לבית» / "Close to home" — the tab-neutral
   // eyebrow (events.list.eyebrow_events reads "EVENTS" in en).
@@ -232,8 +235,14 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // paint (staging, iPhone, 25/11).
   const { city: savedCity } = useUserCity();
   const [statusFilter, setStatusFilter] = useState("open");
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchResults = useMemo(() => offersMatching(items, searchQuery, groupBuySearchFields), [items, searchQuery]);
   const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
     route: "/group-buys",
+    searchLabel: tSearch("groups_label"),
+    scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
+      label={tSearch("groups_label")} placeholder={tSearch("groups_placeholder")}
+      searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
     scopeLabel: city || undefined,
     filterLabel: tFilters("button"),
     count: Number(Boolean(city)) + Number(statusFilter !== "open"),
@@ -403,14 +412,19 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           }
         />
 
-        {/* Keep the price condition visible, with mechanics in the FAQ
-            and offer detail. A filter change announces only the status line. */}
-        <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
-          <p className="text-fg-muted" aria-live="polite" data-testid="group-buys-status-hint">
-            {t(`status_hint_${statusFilter}`)}
-          </p>
-          <HubFaqLink hub="groupBuys" variant="list" />
-        </div>
+        <details className="mb-3 text-sm" data-testid="group-buys-info">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-primary focus-ring [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full border border-current font-semibold">i</span>
+            {tSearch("group_how_it_works")}
+          </summary>
+          <div className="rounded-lg border border-border bg-surface px-3 py-2">
+            <p className="mb-1 text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
+            <HubFaqLink hub="groupBuys" variant="list" />
+          </div>
+        </details>
+        {searchQuery && <div className="mb-3" aria-live="polite"><AppliedFilterPill
+          label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
+          testId="group-buys-active-search" /></div>}
 
         {loading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -437,9 +451,13 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             {/* MEH-3117: the way out — the group-buy alert (MEH-2828). */}
             <HubAlertHint kind="group_buys" className="-mt-6 pb-12" />
           </div>
+        ) : searchResults.length === 0 ? (
+          <div className="py-8 text-sm text-fg-muted" role="status" data-testid="group-buys-search-empty">
+            {tSearch("no_match", { query: searchQuery })}
+          </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((gb) => (
+            {searchResults.map((gb) => (
               <GroupBuyCard key={gb.id} gb={gb} />
             ))}
           </div>

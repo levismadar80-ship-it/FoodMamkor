@@ -168,7 +168,10 @@ export default function Header() {
   // admin, owner tools and authentication retain their own established shell.
   const compactMobileBrand = !/^\/(?:admin|producer\/dashboard|login|register|account)(?:\/|$)/.test(pathname || "/");
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
-  const searchLabel = mobileToolbar?.searchLabel;
+  // Route-owned controls reserve their width even before their client lists register.
+  const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
+  const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
+  const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
       title={t("chat.business.find_ask")}
@@ -589,7 +592,7 @@ export default function Header() {
               >
                 <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
               </Pressable>
-              <DiscoveryFilterButton toolbar={mobileToolbar} embedded={compactMobileBrand} />
+              <DiscoveryFilterButton toolbar={mobileToolbar} embedded={compactMobileBrand} reserve={reserveFilter} />
             </div>
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
           </div>
@@ -602,6 +605,7 @@ export default function Header() {
         initialQuery={fromHome ? homeSearchDraft.current ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
         onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
         scopedSearch={mobileToolbar?.scopedSearch}
+        scopeSearchLabel={offerSearchKey ? searchLabel : undefined}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
         onClose={() => setSearchOpen(false)} />
     )}

@@ -15,6 +15,10 @@ describe("LogoLockup follows the locale (MEH-4380)", () => {
     const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
     expect(srcs).toEqual(["/logo.png", "/logo-dark.png"]);
     expect(container.textContent).not.toContain("Mehamakor");
+    const preview = container.querySelector("[data-logo-he-preview]");
+    expect(preview).toHaveTextContent("מהמקור");
+    expect(preview).toHaveStyle({ width: "111px", height: "42px" });
+    expect(preview.querySelector("[data-logo-he-seed]")).not.toBeNull();
   });
 
   it("en: seed mark + «Mehamakor», no Hebrew lockup image, mark first in LTR", () => {

@@ -19,7 +19,7 @@
  */
 import Image from "next/image";
 import SeedMark from "@/components/brand/SeedMark";
-import { BRAND_NAME_LATIN } from "@/lib/constants";
+import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 
 // Seeds and letters as a share of the lockup height — the proportions of
 // logo.png (seeds ~31px, letters ~22px in a 42px image).
@@ -54,12 +54,29 @@ export default function LogoLockup({ locale, width, height, priority = false, on
       </span>
     );
   }
+  const hebrewPreview = (
+    <span data-logo-he-preview="" data-logo-locale="he" aria-hidden="true" dir="rtl"
+      className={`shrink-0 items-center gap-[4px] ${className}`}
+      style={{ width, height }}>
+      {/* Crop the existing themed asset, not a redraw of the flower. */}
+      <span data-logo-he-seed="" data-logo-on-photo={onPhoto || undefined}
+        className="block h-full shrink-0" style={{ width: Math.ceil(height * 0.7) }} />
+      <span className={`whitespace-nowrap font-extrabold leading-none ${onPhoto ? "text-white" : "text-text"}`}
+        style={{ fontFamily: "var(--font-ui-preview)", fontSize: Math.round(height * 0.48) }}>
+        {BRAND_NAME}
+      </span>
+    </span>
+  );
   if (onPhoto) return (
-    <Image src="/logo-dark.png" alt="" width={width} height={height}
-      loading="eager" className={className} data-logo-locale="he" />
+    <>
+      {hebrewPreview}
+      <Image src="/logo-dark.png" alt="" width={width} height={height}
+        loading="eager" className={className} data-logo-locale="he" data-logo-he-legacy="" />
+    </>
   );
   return (
     <>
+      {hebrewPreview}
       <Image
         src="/logo.png"
         alt=""
@@ -68,6 +85,7 @@ export default function LogoLockup({ locale, width, height, priority = false, on
         priority={priority}
         className={`theme-light-only ${className}`}
         data-logo-locale="he"
+        data-logo-he-legacy=""
       />
       <Image
         src="/logo-dark.png"

@@ -4,8 +4,10 @@ import { Faders } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 
 /** The chrome and the mobile home search expose the same route-owned sheet. */
-export default function DiscoveryFilterButton({ toolbar, testId = "header-discovery-filters", embedded = false, className = "" }) {
-  if (!toolbar?.onOpen) return null;
+export default function DiscoveryFilterButton({ toolbar, testId = "header-discovery-filters", embedded = false, reserve = false, className = "" }) {
+  if (!toolbar?.onOpen) return reserve ? (
+    <span aria-hidden="true" data-filter-slot-pending="" className="block h-11 w-11 shrink-0 pointer-events-none" />
+  ) : null;
   return (
     <Pressable type="button" aria-haspopup="dialog" aria-controls={toolbar.panelId ?? "filter-sheet-panel"}
       aria-expanded={toolbar.open}

@@ -36,9 +36,9 @@ import Pressable from "@/components/ui/Pressable";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, scopeSearchLabel?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, onDraftChange, onSearch, scopedSearch }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, scopeSearchLabel, onDraftChange, onSearch, scopedSearch }) {
   const t = useTranslations();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
   const businessMode = Boolean(scopedSearch && siteQuery === null);
@@ -88,7 +88,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-label={businessMode ? t("chat.business.find_label") : t("home.hero.search_area_label")}
+        aria-label={businessMode ? scopeSearchLabel ?? t("chat.business.find_label") : t("home.hero.search_area_label")}
         data-testid="header-search-sheet"
         className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
       >
@@ -120,7 +120,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
           requestAnimationFrame(() => ref.current?.querySelector("[data-autofocus]")?.focus());
         }}
           className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="header-search-business-again">
-          {t("chat.business.find_label")}
+          {scopeSearchLabel ?? t("chat.business.find_label")}
         </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}

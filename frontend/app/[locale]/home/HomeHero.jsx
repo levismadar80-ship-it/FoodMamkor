@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
@@ -185,23 +185,40 @@ export function HomeHero({ locale = "he" } = {}) {
   const examples = useSearchExamples(t);
   const example = useRotatingSearchExample(examples, { paused: !inView || searchFocused || toolbar?.open });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = heroSearchRef.current;
     const header = document.querySelector("[data-home-search-header] [data-chrome-track]");
     if (!node || !header || typeof IntersectionObserver === "undefined") return;
-    let observer;
+    const media = window.matchMedia("(max-width: 767px)");
+    let observers = [];
     const measure = () => {
-      observer?.disconnect();
-      const headerHeight = Math.round(header.getBoundingClientRect().height);
-      observer = new IntersectionObserver(([{ isIntersecting }]) => {
-        setInView(isIntersecting && window.matchMedia("(max-width: 767px)").matches);
-      }, { rootMargin: `-${headerHeight}px 0px 0px 0px` });
-      observer.observe(node);
+      for (const observer of observers) observer.disconnect();
+      observers = [];
+      const height = Math.round(header.getBoundingClientRect().height);
+      if (!media.matches) { setInView(false); return; }
+      setInView(node.getBoundingClientRect().bottom > height);
+      // Use two thresholds so viewport/toolbars moving a few pixels around
+      // the handover cannot keep turning the sticky header off and on.
+      const hold = 8;
+      for (const { inset, lower } of [{ inset: height - hold, lower: true }, { inset: height + hold, lower: false }]) {
+        const observer = new IntersectionObserver(([entry]) => {
+          const bottom = entry.boundingClientRect.bottom;
+          if (lower && bottom <= inset) setInView(false);
+          if (!lower && bottom >= inset) setInView(true);
+        }, { rootMargin: `-${Math.max(0, inset)}px 0px 0px 0px` });
+        observer.observe(node);
+        observers.push(observer);
+      }
     };
     const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     resize?.observe(header);
+    media.addEventListener?.("change", measure);
     measure();
-    return () => { observer?.disconnect(); resize?.disconnect(); };
+    return () => {
+      for (const observer of observers) observer.disconnect();
+      resize?.disconnect();
+      media.removeEventListener?.("change", measure);
+    };
   }, []);
 
   return (
@@ -308,7 +325,7 @@ export function HomeHero({ locale = "he" } = {}) {
           <MagnifyingGlass size={19} weight="bold" aria-hidden="true" />
         </span>
       </Pressable>
-      <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" />
+      <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" reserve />
     </div>
     </>
   );

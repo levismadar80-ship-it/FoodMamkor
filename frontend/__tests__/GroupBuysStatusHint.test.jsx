@@ -27,6 +27,7 @@ describe("the status hint under the filter chips", () => {
   it("explains the open tab by default", () => {
     render(<GroupBuysClient />);
     expect(hint()).toBe(`${NS}.status_hint_open`);
+    expect(screen.getByTestId("group-buys-info")).not.toHaveAttribute("open");
   });
 
   it.each([

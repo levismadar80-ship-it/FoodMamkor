@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import OfferScopedSearch from "@/components/OfferScopedSearch";
+import { offersMatching, rescueSearchFields } from "@/lib/offer-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
@@ -40,6 +42,8 @@ import { useUserLocation } from "@/lib/user-location";
 export default function RescueList({ initialCity = "", limit = null, heading = null }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const tSearch = useTranslations("search.offer_scope");
+  const [searchQuery, setSearchQuery] = useState("");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
   const tSheet = useTranslations("filters.sheet");
@@ -119,7 +123,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
   const withFilters = !limit && offers && offers.length > 1;
   const counts = withFilters ? filterCounts(offers, filters, dayOf) : null;
-  const shown = limit && offers ? offers.slice(0, limit) : offers && filterBags(offers, filters, dayOf);
+  const shown = limit && offers ? offers.slice(0, limit)
+    : offers && offersMatching(filterBags(offers, filters, dayOf), searchQuery, rescueSearchFields);
   // Before the filters on the full page: narrowing to one bag keeps «מיון».
   const sortable = (limit ? shown : offers)?.length > 1;
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
@@ -145,6 +150,10 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const selectedCount = filters.size + Number(Boolean(committedCity)) + Number(order !== "time");
   const unified = useMobileDiscoveryToolbar({
     route: "/rescue",
+    searchLabel: tSearch("bags_label"),
+    scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
+      label={tSearch("bags_label")} placeholder={tSearch("bags_placeholder")}
+      searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
     enabled: !limit,
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
@@ -225,6 +234,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         />
       )}
 
+      {!limit && searchQuery && <div aria-live="polite"><AppliedFilterPill
+        label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
+        testId="rescue-active-search" /></div>}
       {!limit && selectedCount > 0 && (
         <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
           {committedCity && <AppliedFilterPill label={committedCity} onRemove={() => commitCity("")} testId="rescue-active-city" />}
@@ -304,9 +316,9 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           turns «מחר» into «היום»): say so, with the way back, never a blank. */}
       {offers && offers.length > 0 && shown && shown.length === 0 && (
         <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
-          <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
-          <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>
-            {tSheet("clear")}
+          <p className="font-body-sm text-sm text-fg-muted">{searchQuery ? tSearch("no_match", { query: searchQuery }) : t("list.filters.no_match")}</p>
+          <Button variant="outlined" size="sm" onClick={() => searchQuery ? setSearchQuery("") : setFilters(new Set())}>
+            {searchQuery ? tSearch("clear") : tSheet("clear")}
           </Button>
         </div>
       )}

@@ -1624,6 +1624,13 @@ html[data-typography-preview="rubik"] :is(
 
 /* A quiet divider belongs to the receiving/ordering details, not the image.
    Do not draw an empty rule when those details are absent. */
+[data-testid="producer-card"] [data-testid="card-logistics"] {
+  align-self: stretch;
+  justify-self: stretch;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
 [data-testid="producer-card"] [data-testid="card-logistics"]:has(> :not(.sr-only)) {
   border-block-start: 1px solid rgb(var(--ink-border));
   padding-block-start: 0.375rem;
@@ -1673,4 +1680,17 @@ html[data-typography-preview="rubik"] :is(
   @container producer-name (height < 1.5625rem) {
     [data-testid="card-name-plate"] { display: none; }
   }
+}
+
+/* Logo preview changes only the lettering; the flower is cropped from the
+   original assets. Both lockups keep the same layout footprint. */
+[data-logo-he-preview] { display: none; }
+html[data-typography-preview="rubik"] [data-logo-he-preview] { display: inline-flex; }
+html[data-typography-preview="rubik"] [data-logo-he-legacy] { display: none; }
+[data-logo-he-seed] { background: url('/logo.png') right center / auto 100% no-repeat; }
+[data-logo-he-seed][data-logo-on-photo], :root[data-theme="dark"] [data-logo-he-seed] {
+  background-image: url('/logo-dark.png');
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
 }
