@@ -6,7 +6,7 @@ import { render, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const flat = {
-      open_aria: `הגדלו תמונה ${vars?.current ?? ""}`.trim(),
+      open_aria: `הגדילו תמונה ${vars?.current ?? ""}`.trim(),
       image_alt: `תמונה ${vars?.current ?? ""}`.trim(),
       prev_aria: "תמונה קודמת",
       next_aria: "תמונה הבאה",
@@ -56,6 +56,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -89,7 +90,9 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     render(<ImageGallery images={[]} producerName="חוות הדבש של מירי" />);
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading).toHaveTextContent("חוות הדבש של מירי");
-    expect(heading.className).toMatch(/font-headline-lg/);
+    // MEH-4470: the masthead name is PageTitle kind="hero" (32px phone, 48px md).
+    expect(heading.className).toMatch(/font-headline-display/);
+    expect(heading.className).toMatch(/md:text-headline-display/);
     expect(heading.className).toMatch(/font-black/);
   });
 

@@ -32,6 +32,7 @@ const CONTACT_CHANNEL_FIELDS = [
   "contact_email",
   "facebook",
   "external_order_form",
+  "reservation_url", // MEH-4564
 ];
 
 /**
@@ -61,6 +62,14 @@ function fieldProps(t) {
     contact_email: { type: "email", inputMode: "email", maxLength: 254, label: t("field_email"), placeholder: t("email_placeholder") },
     facebook: { type: "url", maxLength: URL_MAX, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
     external_order_form: { type: "url", maxLength: URL_MAX, label: t("field_external_order") },
+    // MEH-4564: the table-booking link (Ontopo, Tabit…).
+    reservation_url: {
+      type: "url",
+      maxLength: URL_MAX,
+      label: t("field_reservation"),
+      placeholder: t("reservation_placeholder"),
+      helperText: t("reservation_helper"),
+    },
   };
 }
 
@@ -71,6 +80,7 @@ function fieldProps(t) {
  *   fields?: string[],
  *   errorFor?: (field: string) => string | undefined,
  *   helpers?: boolean,
+ *   after?: Record<string, import("react").ReactNode>,
  * }} props
  */
 export default function ContactChannelFields({
@@ -79,6 +89,7 @@ export default function ContactChannelFields({
   fields = CONTACT_CHANNEL_FIELDS,
   errorFor = () => undefined,
   helpers = true,
+  after = {},
 }) {
   const t = useTranslations("contact_fields");
   const tWhat = useTranslations("whats_this");
@@ -101,6 +112,9 @@ export default function ContactChannelFields({
             {field === "external_order_form" && helpers && (
               <WhatsThis content={tWhat("order_form")} testId="whats-this-order-form" />
             )}
+            {/* MEH-3326: a caller's row under one field (the dashboard puts
+                the brand-post switch under Instagram). */}
+            {after[field]}
           </div>
         );
       })}

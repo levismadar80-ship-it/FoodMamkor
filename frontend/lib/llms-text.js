@@ -2,14 +2,14 @@
 /**
  * Module:   llms-text
  * Purpose:  The cached text of /llms.txt, shared by its Markdown twins
- *           /index.md and /llms.md (MEH-2109), so all three say the same.
- * Touches:  GET /producers through fetchAllProducers (the catalog walk).
+ *           /index.md and /llms.md (MEH-2109), so all three say the same; and
+ *           the cached catalog the other agent files read (cachedCatalog).
+ * Touches:  GET /producers through catalogForCache (the catalog walk).
  * Does NOT: build the text (lib/llms-txt.js) or answer a request (the routes).
  * History:  MEH-3953 (in app/llms.txt/route.js); MEH-2109 (moved here).
  */
 import "server-only";
-import { cacheLife } from "next/cache";
-import { fetchAllProducers } from "@/lib/all-producers";
+import { catalogForCache } from "@/lib/catalog-for-cache";
 import { buildLlmsTxt } from "@/lib/llms-txt";
 
 /**
@@ -19,13 +19,15 @@ import { buildLlmsTxt } from "@/lib/llms-txt";
  */
 export async function llmsText() {
   "use cache";
-  let producers = null;
-  try {
-    producers = await fetchAllProducers();
-  } catch {
-    producers = null;
-  }
-  if (producers) cacheLife("hours");
-  else cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
-  return buildLlmsTxt(producers);
+  return buildLlmsTxt(await cachedCatalog());
+}
+
+/**
+ * MEH-2109: the one cached catalog the agent files share (/llms.txt, the
+ * Markdown twins, the Schema Feed), so a cold start walks GET /producers once.
+ * null when the backend did not answer.
+ */
+export async function cachedCatalog() {
+  "use cache";
+  return catalogForCache();
 }

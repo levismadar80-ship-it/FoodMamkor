@@ -68,6 +68,13 @@ function sourceLanguageEntry(path, meta) {
   return [{ url: urlForLocale(path, routing.defaultLocale), ...meta }];
 }
 
+// A real timestamp → { lastModified }; null, missing or unparseable → {}.
+function knownLastModified(value) {
+  if (!value) return {};
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? {} : { lastModified: date };
+}
+
 // Expands one logical path into one sitemap entry per locale. Every entry
 // carries the full alternates.languages map so Next.js emits an <xhtml:link>
 // per locale inside every <url> block.
@@ -198,6 +205,11 @@ async function buildSitemap() {
         return sourceLanguageEntry(path, {
           priority: 0.9,
           changeFrequency: "weekly",
+          // <lastmod> from the row's real edit time (ProducerListOut.updated_at),
+          // never a guess: a business never edited carries none. Bing reads
+          // lastmod to choose what to recrawl; a constant "now" would teach
+          // it to ignore ours.
+          ...knownLastModified(p.updated_at),
         });
       });
 

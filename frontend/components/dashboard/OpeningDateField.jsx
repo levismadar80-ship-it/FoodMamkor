@@ -1,0 +1,119 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OpeningDateField
+ * Purpose:  «נפתח בקרוב» on the dashboard availability card: a business that
+ *           has not opened yet sets its opening date; until that day its page
+ *           and card say «נפתח ב־…» and it takes no site orders (MEH-4571).
+ * Touches:  PUT /producers/me with `{ opening_date }` only.
+ * Does NOT: decide the state (lib/availability.js isOpeningSoon, backend
+ *           product_order_menu.opening_soon); pause a business (the switch
+ *           above it, availability_state).
+ * Why a link first: almost every business is already open, so it sees one
+ *           quiet link and no field (Sapir 10/12: easy, and only where it is
+ *           relevant). A saved future date shows the field at once.
+ * History:  MEH-4571 (creation).
+ */
+import { useState } from "react";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { useTranslations } from "next-intl";
+import { X } from "@phosphor-icons/react";
+import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
+import { isOpeningSoon } from "@/lib/availability";
+import { israelToday } from "@/lib/israel-date";
+import { useNow } from "@/lib/use-israel-today";
+import Button from "@/components/ui/Button";
+import IconButton from "@/components/ui/IconButton";
+import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
+
+/**
+ * @param {{ openingDate?: string | null, onSaved?: (value: string | null) => void }} props
+ */
+export default function OpeningDateField({ openingDate = null, onSaved }) {
+  const t = useTranslations("dashboard.producer.availability");
+  const today = israelToday(useNow());
+  const soon = isOpeningSoon({ opening_date: openingDate }, today);
+  const [open, setOpen] = useState(soon);
+  const [value, setValue] = useState(soon ? openingDate || "" : "");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  /** @param {string | null} next */
+  const save = async (next) => {
+    if (next !== null && !next) {
+      setError(t("opening_date_required"));
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      await api.put("/producers/me", { opening_date: next });
+      showToast.success(next ? t("opening_date_saved") : t("opening_date_removed"));
+      onSaved?.(next);
+      if (next === null) {
+        setValue("");
+        setOpen(false);
+      }
+    } catch {
+      showToast.error(t("opening_date_error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <Pressable
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2"
+      >
+        {t("opening_date_reveal")}
+      </Pressable>
+    );
+  }
+  return (
+    <div className="mt-4" data-testid="opening-date-field">
+      <div className="flex items-center gap-3 flex-wrap">
+        <label htmlFor="opening-date" className="text-sm text-fg-muted whitespace-nowrap">
+          {t("opening_date_label")}
+        </label>
+        <Input inline size="sm"
+          id="opening-date"
+          type="date"
+          value={value}
+          // Israel's today, as the vacation field (MEH-1983).
+          min={today}
+          onChange={(e) => { setValue(e.target.value); setError(""); }}
+          dir="ltr"
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={error ? "opening-date-error" : "opening-date-hint"}
+        />
+        {soon && (
+          <IconButton
+            onClick={() => save(null)}
+            disabled={busy}
+            className="text-fg-muted hover:text-danger-600 transition inline-flex"
+            label={t("opening_date_remove")}
+          >
+            <X size={14} weight="bold" aria-hidden="true" />
+          </IconButton>
+        )}
+        <Button type="button" onClick={() => save(value)} disabled={busy} variant="primary" size="sm">
+          {t("vacation_confirm")}
+        </Button>
+      </div>
+      <p id="opening-date-hint" className="mt-2 text-xs text-fg-muted">
+        {t("opening_date_hint")}
+      </p>
+      {error && (
+        <InlineMessage id="opening-date-error" className="mt-2">
+          {error}
+        </InlineMessage>
+      )}
+    </div>
+  );
+}

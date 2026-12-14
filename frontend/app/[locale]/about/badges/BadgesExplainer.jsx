@@ -20,6 +20,7 @@ import { badgeIcon } from "@/lib/chip-icons";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 
 // Target of the <link> tag inside a group's intro, when it has one. The link
 // text lives inside the sentence (t.rich), so no locale is left with a
@@ -30,7 +31,11 @@ const GROUP_LINKS = {
   "self-declared": "/contact?topic=correction",
 };
 
-const ITEM_CLASS = "grid gap-1.5 rounded-lg border border-border bg-surface-card p-4";
+// Design pass 3 (10/12): one card per group with a line between badges, not
+// a card per badge. Most badges are one line of text, and 20 separate boxes
+// made the page 4,700px at 390.
+const LIST_CLASS = "rounded-lg border border-border bg-surface-card divide-y divide-border";
+const ITEM_CLASS = "grid gap-1.5 p-4";
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 
 // MEH-3667: the three badges /about used to explain in full cards keep that
@@ -131,9 +136,9 @@ export default function BadgesExplainer() {
     <section className="min-h-svh bg-background text-text">
       <article data-testid="badges-explainer" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
-          <h1 className="font-headline-lg mb-5 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          <PageTitle kind="page" tone="primary" className="mb-5">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">{t("intro")}</p>
         </header>
 
@@ -158,7 +163,7 @@ export default function BadgesExplainer() {
                   ),
                 })}
               </p>
-              <ul className="grid gap-3">
+              <ul className={LIST_CLASS}>
                 {evidence === "system" && <CommunityLeaderItem />}
                 {badges.map((badge) => (
                   <li

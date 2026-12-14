@@ -141,3 +141,17 @@ describe("units line (0 / 1 / many × with / without unit)", () => {
     expect(units()).toBeNull();
   });
 });
+
+// MEH-4467 persona walkthrough: a group buy titled by its product read the
+// same words twice on its card.
+describe("product line under the title", () => {
+  it("same as the title: written once", async () => {
+    await renderWith([groupBuy({ title: "ארגז ירקות", product_name: "ארגז ירקות" })]);
+    expect(screen.getAllByText("ארגז ירקות")).toHaveLength(1);
+  });
+  it("different from the title: both lines", async () => {
+    await renderWith([groupBuy()]);
+    expect(screen.getByText("ארגז ירקות שבועי")).toBeInTheDocument();
+    expect(screen.getByText("ארגז ירקות")).toBeInTheDocument();
+  });
+});

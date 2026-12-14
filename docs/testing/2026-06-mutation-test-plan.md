@@ -116,7 +116,7 @@ mutants are applied locally, verified, then `git checkout --`'d.
 | AV-3 | `backend/app/schemas/schemas.py:573` | `vacation_until < date.today()` → `<= date.today()` | producer whose vacation ends TODAY is wrongly auto-cleared to accepting_orders | reasoning(CI) |
 | AV-4 | `schemas.py:571-578` | drop the `vacation_until is not None` guard | None comparison → 500 / premature clear | reasoning(CI) |
 | AV-5 | `backend/app/routers/producer_me.py:347-349` | remove `if data.state not in AVAILABILITY_STATES` 400 guard | garbage state string persisted, returns 200 | reasoning(CI) |
-| AV-6 | `producer_me.py:350-351` | remove `on_vacation and vacation_until is None` 422 guard | on_vacation set with no return date (banner has no date) | reasoning(CI) |
+| AV-6 | ~~`producer_me.py:350-351`~~ | _retired by MEH-4571: a pause with no return date is now allowed («סגור זמנית»), so there is no 422 guard to mutate_ | — | — |
 | AV-7 | `producer_me.py:362-364` | `vacation_until if state=="on_vacation" else None` → always `data.vacation_until` | leaving vacation keeps stale return date | reasoning(CI) |
 
 ### Domain B2 — Admin authorization guards

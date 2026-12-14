@@ -143,6 +143,20 @@ describe("count gate — generateMetadata + page", () => {
     expect(html).not.toContain('data-testid="holiday-empty"');
   });
 
+  // MEH-4605: «to all of them» names the category page when it exists
+  // (REGION_PAGE_MIN, the route's gate) and shows them all (one page of 24);
+  // under the gate it would be a 404, over 24 it would hide the rest.
+  it.each([
+    [4, "/producers?category=7"], // under REGION_PAGE_MIN: the category page 404s
+    [5, "/producers/chocolate"], // at the gate: the category page
+    [24, "/producers/chocolate"], // still one page
+    [25, "/producers?category=7"], // the category page would show 24 of 25
+  ])("%i businesses → the link goes to %s", async (total, href) => {
+    backend(total);
+    const html = await render("purim");
+    expect(html).toContain(`href="${href}"`);
+  });
+
   it("one business: the card shows, the page is noindex (thin), not a 404", async () => {
     backend(1);
     const m = await generateMetadata(params("purim"));

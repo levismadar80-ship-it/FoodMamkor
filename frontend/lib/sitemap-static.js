@@ -70,6 +70,7 @@ export const SITEMAP_STATIC_PAGES = Object.freeze([
   { path: "/about/for-businesses/guides/whatsapp-replies", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/events-workshops", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about/for-businesses/guides/getting-paid", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/about/for-businesses/guides/self-check", priority: 0.4, changeFrequency: "monthly" },
 ]);
 
 /** The pages to offer now: the list minus any whose flag is off. */

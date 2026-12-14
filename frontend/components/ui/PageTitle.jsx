@@ -1,0 +1,47 @@
+// @ts-check
+/**
+ * PageTitle — the one h1 of a page, sized by KIND (MEH-4469).
+ *
+ * Module:   PageTitle
+ * Purpose:  A page's h1 takes its size from what kind of page it is (`kind`), never
+ *           from classes written at the call site. Three kinds:
+ *             kind="tool"  a working screen: business dashboard, admin,
+ *                          account. headline-md size (24px), Frank Ruhl 900.
+ *             kind="page"  a public content or landing page. headline-lg,
+ *                          Frank Ruhl 900, 32px.
+ *             kind="hero"  the one display title of a front page.
+ *                          headline-lg on a phone, headline-display (48px)
+ *                          from md.
+ * Does NOT: take a size, weight or family class — `className` is for layout
+ *           (margin, alignment, width); the colour is `tone`.
+ * Why:      the 08/12/2026 sweep measured eight h1 sizes across 67 pages
+ *           (20 to 48px at 390); the dashboard alone had five. Each page had
+ *           picked its own classes. Same fix as SectionHeading (MEH-3020) for
+ *           h2. Guard: __tests__/PageTitleRatchet.test.js.
+ */
+const ROLE_CLASS = {
+  tool: "font-headline-md text-headline-md font-black leading-tight",
+  page: "font-headline-lg text-headline-lg font-black leading-tight",
+  // A display title on a phone is 32px: 48px Hebrew wraps a short title onto
+  // three lines at 390 (the about hero was clamp(28px…52px) for that reason).
+  hero: "font-headline-display text-headline-lg md:text-headline-display font-black leading-[1.05] tracking-tight",
+};
+
+// The title's ink. Two landing families print the title in the brand green;
+// a title on the dark hub band is cream. Nothing else picks a colour.
+const TONE_CLASS = {
+  default: "text-text",
+  primary: "text-primary-dark",
+  onDark: "text-background",
+};
+
+/**
+ * @param {{ kind?: "tool" | "page" | "hero", tone?: "default" | "primary" | "onDark", className?: string, children: import("react").ReactNode, "data-testid"?: string } & Omit<import("react").HTMLAttributes<HTMLHeadingElement>, "className" | "children">} props
+ */
+export default function PageTitle({ kind = "page", tone = "default", className = "", children, ...rest }) {
+  return (
+    <h1 className={`${ROLE_CLASS[kind] ?? ROLE_CLASS.page} ${TONE_CLASS[tone] ?? TONE_CLASS.default} ${className}`} {...rest}>
+      {children}
+    </h1>
+  );
+}

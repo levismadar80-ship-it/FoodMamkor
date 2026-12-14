@@ -9,6 +9,9 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/producers/me/order-settings", (r) =>
     r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
   );
+  await page.route((url) => url.pathname === "/api/producers/me/posts", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
 });
 
 /**
@@ -85,6 +88,7 @@ async function stubEdit(page: Page, opts: { profile?: Record<string, unknown>; w
   await page.route("**/api/group-buys**", (r) => json(r, 200, []));
   // The child cards each read their own endpoint; unstubbed they 401 and bounce the tab to /login.
   await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
+  await page.route("**/producers/me/social-consent", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false, source: null, at: null, queued_post: false }) })); // MEH-3326 SocialConsentToggle
   for (const sub of ["products", "locations", "name-change-requests", "kashrut-requests", "group-buys"]) {
     await page.route(`**/producers/me/${sub}**`, (r) => json(r, 200, []));
   }

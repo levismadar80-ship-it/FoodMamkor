@@ -37,6 +37,7 @@
 import SHARED from "@/lib/server-constants.json";
 import { agorotToShekels as shekels } from "@/lib/money";
 import { MARKET } from "@/lib/site-region";  // MEH-4444
+import { numberFormat } from "@/lib/intl-cache";
 
 // The numbers are the server's (backend/app/pricing.py PRICE_LISTS, what the
 // ledger computes with), read in agorot from the generated
@@ -145,7 +146,7 @@ export function pricingCopyValues(list = currentPriceList()) {
       list.exampleBookingPrice - (list.exampleBookingPrice * list.commission.paidBookingPercent) / 100
     ),
     // «1,000»: one fixed grouping, so it reads the same in every locale.
-    threshold: list.thresholdPaidBookingsPerMonth.toLocaleString("en-US"),
+    threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
     trialDays: String(list.trialDays),
     noticeDays: String(list.noticeDays),
     earlyMonths: String(list.launchJoinerMonths),
@@ -169,7 +170,6 @@ export const PRICING_PATH = "/join/pricing";
  */
 export const PRICING_COPY_KEYS = Object.freeze([
   "join.faq.a_cost",
-  "join.faq.a_revenue",
   "about_business.faq.cost.q",
   "about_business.faq.cost.a",
   "about_business.faq.revenue_model.a",
@@ -189,8 +189,8 @@ export const PRICING_COPY_KEYS = Object.freeze([
   // MEH-3216: the order settings say a commission applies and send to the terms.
   "dashboard.producer.orders.settings.commission",
   // MEH-4423: the getting-paid guide says a fee applies per the price list and sends to the terms.
-  "guides.getting_paid.body.b10",
-  "guides.getting_paid.body.b11",
+  "guides.getting_paid.body.s5",
+  "guides.getting_paid.body.s6",
 ]);
 
 /**

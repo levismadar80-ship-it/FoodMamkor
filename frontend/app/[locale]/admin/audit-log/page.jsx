@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import PageTitle from "@/components/ui/PageTitle";
 
 const PAGE_SIZE = 50;
 
@@ -112,7 +113,7 @@ export default function AdminAuditLogPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold">{t("audit_log.title")}</h1>
+        <PageTitle kind="tool">{t("audit_log.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("audit_log.subtitle")}</p>
       </div>
 

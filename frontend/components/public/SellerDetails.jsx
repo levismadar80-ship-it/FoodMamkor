@@ -17,6 +17,8 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import ShowMore from "@/components/ui/ShowMore";
+import SourceLink from "@/components/ui/SourceLink";
+import { REMOTE_SALE_LAW_URL } from "@/lib/outside-sources";
 
 /**
  * @param {{ name: string, number?: string | null, city?: string | null, testId?: string }} props
@@ -43,6 +45,11 @@ export default function SellerDetails({ name, number, city, testId = "order-shee
       <div id={panelId} hidden={!open} className="mt-1 space-y-1" data-testid={`${testId}-details`}>
         <p>{number ? t("seller_details", { name, number, city: where }) : t("seller_details_no_number", { name, city: where })}</p>
         <p>{t("seller_law")}</p>
+        <p>
+          <SourceLink href={REMOTE_SALE_LAW_URL} testId={`${testId}-law-source`}>
+            {t("seller_law_source")}
+          </SourceLink>
+        </p>
       </div>
     </div>
   );

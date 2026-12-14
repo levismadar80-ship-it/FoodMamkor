@@ -57,15 +57,20 @@ class TestAvailabilityState:
     # MEH-2758: available_today / full_this_week are no longer writable; the
     # refusal and the still-listed read live in tests/test_meh2758_pause_only_writes.py.
 
-    def test_new_endpoint_on_vacation_requires_vacation_until(self, client, db):
-        user, _ = self._setup(db)
+    def test_new_endpoint_on_vacation_without_date_is_temporarily_closed(
+        self, client, db
+    ):
+        """MEH-4571: a pause with no return date is «סגור זמנית»."""
+        user, producer = self._setup(db)
         resp = client.post(
             "/producers/me/availability-state",
             json={"state": "on_vacation"},
             headers=auth_header(user),
         )
-        assert resp.status_code == 422
-        assert "תאריך חזרה לחופשה נדרש" in resp.text
+        assert resp.status_code == 200, resp.text
+        db.refresh(producer)
+        assert producer.availability_state == "on_vacation"
+        assert producer.vacation_until is None
 
     def test_new_endpoint_on_vacation_with_date_is_listed_as_on_vacation(
         self, client, db

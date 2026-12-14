@@ -15,6 +15,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, waitForElementToBeRemoved, within } from "@testing-library/react";
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 vi.mock("@phosphor-icons/react", () => ({
   Star: (props) => <span data-testid="star-icon" {...props} />,
@@ -78,7 +84,7 @@ const row = (id, is_hidden) => ({
 
 async function renderWith(rows) {
   apiMock.get.mockImplementation(() => Promise.resolve({ data: rows }));
-  render(<AdminReviewsPage />);
+  render(<AdminReviewsPage />, { wrapper: FreshSwr });
   // MEH-3346: the count line renders from the FIRST frame, and while the fetch
   // is in flight both numbers are 0 — so `0 מתוך 0` is also what the loading
   // state prints, and awaiting it alone returned with the loading row still in

@@ -11,6 +11,9 @@ import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Select from "@/components/ui/Select";
+import Button from "@/components/ui/Button";
+import RescueFilterSheet from "@/components/rescue/RescueFilterSheet";
+import { filterBags, filterCounts } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -34,10 +37,14 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const t = useTranslations("rescue");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
+  const tSheet = useTranslations("filters.sheet");
   const [city, setCity] = useState(initialCity || "");
   const [offers, setOffers] = useState(null); // null = not loaded yet
   const [failed, setFailed] = useState(false);
   // MEH-3704: "time" is the server's order, so the default list is unchanged.
+  // The filters (rescue-filters, 04/12/2026). Reset on every new load: a
+  // choice made for one town's bags means nothing for another's.
+  const [filters, setFilters] = useState(() => new Set());
   const [sort, setSort] = useState(/** @type {import("@/lib/rescue-sort").RescueSort} */ ("time"));
   // A saved location (GPS or a picked town) makes the rows carry distance_km,
   // which «הכי קרוב» sorts by. Without one the option is not offered.
@@ -54,6 +61,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     const ticket = ++latest.current;
     setFailed(false);
     setOffers(null);
+    setFilters(new Set());
     try {
       const rows = await fetchOffers({ city: nextCity || undefined, ...at });
       if (ticket !== latest.current) return;
@@ -92,15 +100,21 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     load(cityRef.current, { lat, lng });
   }, [load, lat, lng]);
 
-  const shown = limit && offers ? offers.slice(0, limit) : offers;
+  // The full page filters; the home module (`limit`) shows a plain slice.
+  const dayOf = (/** @type {any} */ o) => bagDay(o.date, day);
+  const withFilters = !limit && offers && offers.length > 1;
+  const counts = withFilters ? filterCounts(offers, filters, dayOf) : null;
+  const shown = limit && offers ? offers.slice(0, limit) : offers && filterBags(offers, filters, dayOf);
+  // Before the filters on the full page: narrowing to one bag keeps «מיון».
+  const sortable = (limit ? shown : offers)?.length > 1;
   const hasDistance = (shown || []).some((o) => typeof o.distance_km === "number");
   // «הכי קרוב» picked, then the location went away: fall back to the server's
   // order rather than sorting every row as "distance unknown".
   const order = sort === "near" && !hasDistance ? "time" : sort;
   // MEH-3702: today's bags, then tomorrow's. The day headings appear only once
   // a tomorrow bag is listed, so a list of today's bags looks as it did.
-  const today = sortBags((shown || []).filter((o) => bagDay(o.date, day) === "today"), order);
-  const tomorrow = sortBags((shown || []).filter((o) => bagDay(o.date, day) === "tomorrow"), order);
+  const today = sortBags((shown || []).filter((o) => dayOf(o) === "today"), order);
+  const tomorrow = sortBags((shown || []).filter((o) => dayOf(o) === "tomorrow"), order);
   const groups = tomorrow.length
     ? [
         { key: "today", rows: today },
@@ -168,27 +182,49 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         </div>
       )}
 
-      {shown && shown.length > 0 && (
-        <>
+      {offers && offers.length > 0 && !failed && (sortable || withFilters) && (
+        // The «סינון» button beside «מיון» (Sapir 04/12/2026, like Too Good To
+        // Go): the list's two controls on one line. Drawn from the loaded
+        // list, not the filtered one, so a choice that empties it keeps both.
+        <div className="flex items-end gap-2">
           {/* MEH-3704: one bag has nothing to sort, so the control appears
               from two. The same «מיון» a buyer knows from Too Good To Go and
               Wolt: a short list, the server's order first. */}
-          {shown.length > 1 && (
-            <Select
-              label={t("list.sort_label")}
-              size="xs"
-              id="rescue-sort"
-              className="md:max-w-[12rem]"
-              value={order}
-              onChange={(e) => setSort(e.target.value)}
-              data-testid="rescue-list-sort"
-            >
-              <option value="time">{t("list.sort_time")}</option>
-              {hasDistance && <option value="near">{t("list.sort_near")}</option>}
-              <option value="cheap">{t("list.sort_cheap")}</option>
-              <option value="rating">{t("list.sort_rating")}</option>
-            </Select>
+          {sortable && (
+            <div className="flex-1 md:flex-none md:w-56">
+              <Select
+                label={t("list.sort_label")}
+                id="rescue-sort"
+                value={order}
+                onChange={(e) => setSort(e.target.value)}
+                data-testid="rescue-list-sort"
+              >
+                <option value="time">{t("list.sort_time")}</option>
+                {hasDistance && <option value="near">{t("list.sort_near")}</option>}
+                <option value="cheap">{t("list.sort_cheap")}</option>
+                <option value="rating">{t("list.sort_rating")}</option>
+              </Select>
+            </div>
           )}
+          {withFilters && counts && (
+            <RescueFilterSheet counts={counts} active={filters} resultCount={shown.length} onChange={setFilters} />
+          )}
+        </div>
+      )}
+
+      {/* A choice can match nothing once the data moves under it (midnight
+          turns «מחר» into «היום»): say so, with the way back, never a blank. */}
+      {offers && offers.length > 0 && shown && shown.length === 0 && (
+        <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
+          <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
+          <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>
+            {tSheet("clear")}
+          </Button>
+        </div>
+      )}
+
+      {shown && shown.length > 0 && (
+        <>
           {groups.map((group) => (
             <div key={group.key || "all"} data-testid={group.key ? `rescue-list-group-${group.key}` : undefined}>
               {group.key && (

@@ -23,7 +23,20 @@ const ChatWidget = dynamic(optionalChunk(() => import("@/components/ChatWidget")
 // Exact path or a subpath ("/register/producer"), never a shared prefix.
 // MEH-2602 put the owner dashboard here (the launcher sat over its chips at
 // 375); MEH-3902 takes the site chat off the dashboard altogether, below.
-const FORM_ROUTES = ["/login", "/register", "/forgot-password", "/reset-password", "/contact"];
+// MEH-2109: the sign-in and consent screens that are not called «login» join
+// it: connecting an AI app (/oauth), claiming a page, and the owner / staff
+// invites. The 13/12 staging run found the launcher over «לא לאשר» on /oauth.
+const FORM_ROUTES = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/contact",
+  "/oauth",
+  "/claim",
+  "/owner-invite",
+  "/staff-invite",
+];
 
 // MEH-1168 P3: the global chat FAB is suppressed on the public producer detail
 // page (/producer/[id]) ONLY (MEH-3489: the widget is still mounted there, as

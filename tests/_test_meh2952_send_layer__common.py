@@ -564,6 +564,20 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # MEH-3589: no admin WhatsApp echo of her own decisions (email only).
     # --- other routers ---
+    # MEH-4259: the owner WhatsApp when her emails bounce. note_failure
+    # returns None for a test business or a test owner, so tell_owner never
+    # runs for one.
+    ("services/email_failure_digest.py", "tell_owner", "send_template"): (
+        1,
+        OWN,
+        "OwnerToTell.test_cause (note_failure; always False today, since note_failure returns None for a test business or owner first)",
+    ),
+    # MEH-3962: the owner's «tomorrow's orders» email, queued per business.
+    ("services/owner_tomorrow_email.py", "send_tomorrow_emails", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test (test_cause)",
+    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,
@@ -761,6 +775,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         AUTH,
         "wrapper param ← user.is_test (users_me.change_password, auth.reset_password)",
     ),
+    # MEH-2109 admin MCP: «עוזרת AI חוברה לחשבון המנהלת» after an approval.
+    ("services/auth_emails.py", "send_admin_connection_notice", "send_email_result"): (
+        1,
+        AUTH,
+        "wrapper param ← user.is_test (oauth._approve_admin_connection)",
+    ),
     # MEH-2974: the invite itself. There is no `users` row yet — the whole
     # point of the flow — so the only is_test signal available is the
     # BUSINESS's, which is what the caller passes.
@@ -775,6 +795,18 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         BUS,
         "wrapper param ← producer.is_test (routers/producer_staff.py invite)",
+    ),
+    # MEH-4432: an order destination the owner added confirms itself. The
+    # address may have no account, so the signal is the BUSINESS's is_test.
+    ("services/order_destination_verify.py", "start", "send_email_result"): (
+        1,
+        BUS,
+        "producer.is_test (the confirm link to an added email)",
+    ),
+    ("services/order_destination_verify.py", "match_inbound", "send_text"): (
+        1,
+        BUS,
+        "producer.is_test (the «confirmed» reply on the number that sent the code)",
     ),
     # MEH-2974 v3: the 6-digit code that proves the address typed on the
     # acceptance page. Same position as the invite itself — no account yet.
@@ -933,6 +965,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin digest; test rows are filtered out by the query",
     ),
+    # MEH-4568: the pre-holiday hours reminder, to the business's own owner.
+    ("services/holiday_hours.py", "send_holiday_hours_emails", "send_email"): (
+        1,
+        OWN,
+        "producer.is_test or owner.is_test",
+    ),
     ("services/pending_nudge.py", "send_pending_nudges", "send_email"): (
         1,
         OWN,
@@ -995,6 +1033,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         1,
         CON,
         "wrapper param ← producer.is_test (the business that replied)",
+    ),
+    ("services/content_notifications.py", "notify_owner_brand_post", "send_email"): (
+        1,
+        OWN,
+        "wrapper param ← producer.is_test or owner.is_test (MEH-3327)",
     ),
     # --- delivery waitlist ---
     ("services/delivery_waitlist.py", "_notify_cities", "send_email"): (

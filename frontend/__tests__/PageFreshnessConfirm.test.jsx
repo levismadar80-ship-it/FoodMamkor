@@ -60,6 +60,8 @@ describe("page freshness confirm page", () => {
   it("no token → the dead-link state, nothing posted", () => {
     renderPage("");
     expect(screen.getByRole("heading", { name: t.dead_title })).toBeTruthy();
+    // The heading is the short shared line; what to do is the body, not the heading.
+    expect(screen.getByText(t.dead_body)).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
   });
 
