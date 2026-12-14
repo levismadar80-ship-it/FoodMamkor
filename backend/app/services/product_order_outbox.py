@@ -135,7 +135,7 @@ SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ול
 RECEIVED_SUBJECT = "ההזמנה נשלחה ל{business_name}"
 RECEIVED_BODY = (
     "ההזמנה שלכם נשלחה ל{business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
-    "המועד שביקשתם: {fulfilment} ב{day}, {hours}. הסכום בבקשה: {total} ₪. "
+    "{fulfilment} ב{day}, {hours}, לתשלום {total} ₪. "
     "התשלום נעשה ישירות מול בית העסק.\n{items}פרטי ההזמנה: {link}"
 )
 # MEH-4390: a custom request has no lines and no price yet, so the order
@@ -1073,7 +1073,6 @@ def _compose(
 # the «closed» message is the news now.
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
-    "change_proposed": ("change_proposed",),
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
@@ -1098,10 +1097,7 @@ def _still_relevant(
         return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
-        return in_state and (
-            row.kind not in _SLOT_BOUND
-            or bool((order.handover_end or order.slot_end) > now)
-        )
+        return in_state and (row.kind not in _SLOT_BOUND or bool(order.slot_end > now))
     if row.kind == "day_before":
         # MEH-4343: once «מוכנה» went out it already said when to come; a
         # reminder after it repeats it. Only «confirmed» still needs one.

@@ -125,8 +125,7 @@ export function statusView(order) {
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";
   return {
     // MEH-4389: a custom request waits for a price, not for a yes.
-    headline: order.is_custom && headline === "sent" ? "sent_custom"
-      : headline === "ready" && order.fulfilment !== "pickup" ? "confirmed" : headline,
+    headline: order.is_custom && headline === "sent" ? "sent_custom" : headline,
     waiting: order.status === "pending",
     when: committed ? (order.fulfilment === "delivery" ? "when_delivery" : "when_pickup") : null,
     // MEH-3960: while she waits, the time she asked for (not yet agreed, so

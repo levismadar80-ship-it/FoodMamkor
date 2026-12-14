@@ -28,6 +28,7 @@
  * MEH-2558 (share + save on the hero).
  */
 
+import HistoryBackLink from "@/components/HistoryBackLink"; // MEH-2857
 import { useState } from "react";
 import Image from "next/image";
 import { Leaf, Clock, CookingPot, Users, Check, CaretLeft, Minus, Plus } from "@phosphor-icons/react";
