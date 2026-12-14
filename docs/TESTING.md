@@ -82,10 +82,17 @@ card. What it does not cover is listed in the spec's header.
 - logged a React hydration mismatch (never allowlistable);
 - logged a `ChunkLoadError`, unless that same chunk's request failed with no
   response or mid-way through a 2xx body: WebKit cancels the chunks of a page
-  the test leaves while it loads (MEH-3907). A chunk that got a 404 still fails;
+  the test leaves while it loads (MEH-3907). Also excused: a chunk the page
+  never requested, when its error came while the test was already taking the
+  page elsewhere (main-frame navigation request sent, new page not yet
+  committed). WebKit can cancel such a script before its request is reported
+  (14/12, producer-detail.spec.ts:471). A chunk that got a 404 still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
   load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
-  so a `ChunkLoadError` now points at a chunk the page needs;
+  so a `ChunkLoadError` now points at a chunk the page needs. Its message also
+  says what happened to that chunk's request: never made, answered with a
+  status, or failed and why (13/12, after one on WebKit with no failed request
+  on record);
 - shifted its layout by more than CLS 0.1 (web-vitals session window, shifts
   right after a click or key press excluded; same limit as `lighthouserc.cjs`).
   The failure names each shifted element with its old and new box
