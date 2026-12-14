@@ -36,4 +36,10 @@ describe("button codemod", () => {
     expect(stats.pill).toBe(1);
     expect(out).toBe(src);
   });
+
+  it("an action filled in both branches (text-white in each) is not a chip", () => {
+    const src = wrap('<button onClick={s} className={`px-4 py-2 rounded-full ${on ? "bg-primary text-white" : "bg-danger-600 text-white"}`}>x</button>');
+    const { stats } = transform(src, { chips: true });
+    expect(stats.chip).toBe(0);
+  });
 });

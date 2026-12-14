@@ -230,7 +230,7 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
       />
 
       <div className="flex gap-2 justify-end mt-4">
-        <Pressable type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
+        <Pressable type="button" onClick={onClose} className="min-h-touch px-4 rounded-full border border-border text-text text-sm hover:bg-green-50">
           {t("common.cancel")}
         </Pressable>
         {/* Label AND tone are derived from the chosen group, so the button can

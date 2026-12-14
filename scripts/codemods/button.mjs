@@ -88,6 +88,12 @@ export function isStateChip(open, src) {
   const e = cls && cls.value && cls.value.type === "JSXExpressionContainer" ? cls.value.expression : null;
   if (!e || e.type !== "TemplateLiteral" || !e.expressions.some((x) => x.type === "ConditionalExpression")) return false;
   const statics = e.quasis.map((q) => q.value.cooked).join(" ");
+  // A fill in EVERY branch (primary vs danger) is an action, not a chip.
+  const branches = e.expressions
+    .filter((x) => x.type === "ConditionalExpression")
+    .flatMap((x) => [x.consequent, x.alternate])
+    .map((b) => (b.type === "StringLiteral" ? b.value : ""));
+  if (branches.length && branches.every((b) => /(^|\s)text-white(\s|$)/.test(b))) return false;
   // Both branches filled (a static text-white) is an action whose colour
   // follows its outcome (reject → danger), not a chip.
   return !/(^|\s)text-white(\s|$)/.test(statics) && !isPill(statics);

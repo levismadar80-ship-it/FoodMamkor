@@ -844,7 +844,7 @@ export default function ProducerGroupBuysPage() {
                           key={action}
                           data-testid={`group-buy-action-${action}`}
                           onClick={() => openAction(gb, action)}
-                          className="px-4 py-2 min-h-touch rounded-sm text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
+                          className="px-4 py-2 min-h-touch rounded-full text-sm border border-border text-danger-700 hover:bg-danger-50 transition"
                         >
                           {tActions(action)}
                         </Pressable>

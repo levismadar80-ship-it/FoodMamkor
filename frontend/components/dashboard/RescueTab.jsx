@@ -253,7 +253,7 @@ export default function RescueTab() {
               title={windowClosed ? undefined : t("no_show_too_early")}
               onClick={() => act(o, "no-show")}
               data-testid="rescue-order-noshow"
-              className="whitespace-nowrap border border-border px-3 py-1 rounded-md font-body-sm text-sm disabled:opacity-50"
+              className="whitespace-nowrap inline-flex items-center min-h-touch border border-border px-3 rounded-full font-body-sm text-sm disabled:opacity-50"
             >
               {t("no_show")}
             </Pressable>
@@ -933,14 +933,9 @@ export default function RescueTab() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {/* Without the business name the text would carry an empty slot. */}
             {businessName && (
-              <Pressable
-                type="button"
-                onClick={shareLeftover}
-                data-testid="rescue-leftover-share"
-                className="block w-full text-center bg-primary text-background py-2 rounded-full font-medium"
-              >
+              <Button onClick={shareLeftover} data-testid="rescue-leftover-share" className="w-full">
                 {tShare("trigger")}
-              </Pressable>
+              </Button>
             )}
             <a
               href={leftoverHref}
