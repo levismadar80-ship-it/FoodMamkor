@@ -358,6 +358,8 @@ class BusinessOrderOut(_OrderOut):
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
     source: Literal["site", "owner"] = "site"
+    # MEH-2109: the AI app a buyer sent it from; None = the site itself.
+    via_app: str | None = None
     # Refs MEH-3962: the buyer's orders with this business, this one included
     # (counted as the customers list counts them).
     customer_orders: int | None = None
