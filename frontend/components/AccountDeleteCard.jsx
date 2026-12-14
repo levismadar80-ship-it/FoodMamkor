@@ -32,6 +32,7 @@ import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
 
 const PROVIDER_LABEL = { google: "Google", apple: "Apple" };
 const APPLE_JS =
@@ -82,14 +83,14 @@ function AppleReauth({ onToken, label }) {
     }
   };
   return (
-    <button
+    <Pressable
       type="button"
       onClick={signIn}
       data-testid="delete-reauth-apple"
       className="w-full bg-black text-white py-3 rounded-sm font-medium"
     >
       {label}
-    </button>
+    </Pressable>
   );
 }
 
@@ -180,13 +181,13 @@ export default function AccountDeleteCard() {
       <p className="text-sm text-fg-muted mb-4">{t("body")}</p>
 
       {!open && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setOpen(true)}
           className="border border-danger-400 text-danger-600 px-5 py-2 rounded-md text-sm font-medium hover:bg-danger-50 transition"
         >
           {t("delete_cta")}
-        </button>
+        </Pressable>
       )}
 
       {open && (
@@ -246,13 +247,13 @@ export default function AccountDeleteCard() {
                 {loading ? t("submit_deleting") : t("submit_cta")}
               </Button>
             )}
-            <button
+            <Pressable
               type="button"
               onClick={close}
               className="px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
             >
               {tCommon("cancel")}
-            </button>
+            </Pressable>
           </div>
         </form>
       )}

@@ -31,7 +31,22 @@ def test_spec_lists_exactly_the_allowlisted_reads(client):
     assert list(spec["paths"]) == list(PUBLIC_GET_PATHS)
     for path, item in spec["paths"].items():
         assert list(item) == ["get"], path
-        assert "security" not in item["get"], path
+        # MEH-2109 09/12: public, said explicitly next to the OAuth scheme.
+        assert item["get"]["security"] == [], path
+
+
+def test_the_oauth_scheme_lists_the_scopes_the_server_enforces(client):
+    """ora `oauth-scopes`: the scheme is built from oauth_server's own lists."""
+    from app.services.oauth_server import CUSTOMER_SCOPES, SCOPES
+
+    scheme = _spec(client)["components"]["securitySchemes"]["mehamakorOAuth"]
+    assert scheme["type"] == "oauth2"
+    flow = scheme["flows"]["authorizationCode"]
+    assert flow["authorizationUrl"] == "https://mehamakor.co.il/oauth/authorize"
+    assert flow["tokenUrl"] == "https://mehamakor.co.il/api/oauth/token"
+    assert set(flow["scopes"]) == {*SCOPES, *CUSTOMER_SCOPES}
+    assert len(flow["scopes"]) == 4
+    assert all(flow["scopes"].values())
 
 
 def test_no_admin_owner_or_auth_route_leaks(client):

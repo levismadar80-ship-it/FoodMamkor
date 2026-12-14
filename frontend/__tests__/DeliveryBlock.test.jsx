@@ -10,7 +10,7 @@ vi.mock("next-intl", () => ({
     // MEH-1233 B3: the delivery day is now labeled ("משלוח ביום {day}").
     if (key === "delivery_day_label") return `משלוח ביום ${vars?.day ?? ""}`;
     // MEH-1305 A: dispatch-day pivot copy.
-    if (key === "dispatch_days") return `יוצאים בימי ${vars?.day ?? ""}`;
+    if (key === "dispatch_days") return `המשלוחים יוצאים בימי ${vars?.day ?? ""}`;
     if (key === "delivery_day_group") return `ימי ${vars?.day ?? ""}`;
     // MEH-1255: nationwide-with-exclusions display.
     if (key === "nationwide_except") return `משלוחים לכל הארץ (למעט ${vars?.cities ?? ""})`;
@@ -113,7 +113,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       />,
     );
     // Day stated ONCE in the hoisted subline, not repeated per row.
-    expect(screen.getByText("יוצאים בימי שישי")).toBeInTheDocument();
+    expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
     expect(screen.queryByText("משלוח ביום שישי")).not.toBeInTheDocument();
     expect(screen.getByText("זכרון יעקב")).toBeInTheDocument();
     expect(screen.getByText(/100₪/)).toBeInTheDocument(); // formatPrice canonical
@@ -445,7 +445,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
       screen.getByText("מקבלים הזמנות עד יום רביעי 14:00 · משלוח ביום שישי"),
     ).toBeInTheDocument();
     // Replaced, not duplicated — the day is still stated exactly once.
-    expect(screen.queryByText("יוצאים בימי שישי")).not.toBeInTheDocument();
+    expect(screen.queryByText("המשלוחים יוצאים בימי שישי")).not.toBeInTheDocument();
   });
 
   it("MEH-1646 state 2: single-day window + 2+ delivery days → cutoff WITHOUT a day promise", () => {
@@ -468,7 +468,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     render(
       <DeliveryBlock nationwide={false} areas={hoistAreas} pickup={false} producer={producer} />,
     );
-    expect(screen.getByText("יוצאים בימי שישי")).toBeInTheDocument();
+    expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
     expect(screen.queryByText(/מקבלים הזמנות עד/)).not.toBeInTheDocument();
     // MEH-3028: the bare dispatch-day line is the one-day form of the day
     // labels — no icon (a clock is for the order cutoff only).
@@ -490,7 +490,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
         }}
       />,
     );
-    expect(screen.getByText("יוצאים בימי שישי")).toBeInTheDocument();
+    expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
     expect(screen.queryByText(/מקבלים הזמנות עד/)).not.toBeInTheDocument();
   });
 
@@ -655,7 +655,7 @@ describe("DeliveryBlock (MEH-1146 chunk B)", () => {
     expect(screen.getByText("עיר 06")).toBeInTheDocument();
     expect(screen.queryByText("עיר 07")).not.toBeInTheDocument();
     // The hoisted day is still stated exactly once (MEH-1305), cap or no cap.
-    expect(screen.getByText("יוצאים בימי שישי")).toBeInTheDocument();
+    expect(screen.getByText("המשלוחים יוצאים בימי שישי")).toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "show_all_areas|1" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);

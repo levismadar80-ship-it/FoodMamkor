@@ -9,7 +9,6 @@ import { formatPrice } from "@/lib/utils";
 import { useNow } from "@/lib/use-israel-today";
 import { groupBuyDiscountPct, groupBuyFulfillment } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
-import { withOwnGallery } from "@/lib/event-entry";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import OfferCard from "@/components/ui/OfferCard";
@@ -26,9 +25,10 @@ import { useEventLinks } from "@/lib/preview-mode";
 //   page's EventEntryRow, under the existing «אירועים קרובים» heading. They
 //   used to be two lists of grey one-line cards with different headings.
 // - The business name is dropped from each row (it is the page's own title),
-//   and so was the owner photo fallback (it is the page's own hero). Since
-//   MEH-3892 a row with no photo takes one of the business's OTHER photos
-//   (withOwnGallery) instead of a category icon.
+//   A photo-less EVENT row shows the owner photo the API picked for that
+//   event (event_fallback_image: one of the business's non-cover photos),
+//   so the event page opens on the same photo. A photo-less experience row
+//   shows the host cover, as its own page does (MEH-4486).
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
 //   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.
@@ -119,9 +119,9 @@ function GroupBuyRow({ gb }) {
 }
 
 /**
- * @param {{ producerId: string, images?: unknown, events?: any[], experiences?: any[], groupBuys?: any[], sectionRefs?: any }} props
+ * @param {{ producerId: string, events?: any[], experiences?: any[], groupBuys?: any[] }} props
  */
-export default function ProducerActivities({ producerId, images, events = [], experiences: givenExperiences, groupBuys: givenGroupBuys, sectionRefs }) {
+export default function ProducerActivities({ producerId, events = [], experiences: givenExperiences, groupBuys: givenGroupBuys }) {
   const t = useTranslations("producer.detail.sections");
   // MEH-3819: the page reads the lists (useProducerActivities) so they paint
   // with it; this component reads them itself only when it is given none.
@@ -163,8 +163,8 @@ export default function ProducerActivities({ producerId, images, events = [], ex
       // own, so its letter on each photo would only repeat the page title.
       // MEH-4181: no link on the draft preview (useEventLinks).
     ].map((e) => ({ ...e, who: null, ownerInitial: "", ...(eventLinks ? {} : { href: null }) }));
-    return withOwnGallery(list.sort(byDateTime), images);
-  }, [events, experiences, images, eventLinks]);
+    return list.sort(byDateTime);
+  }, [events, experiences, eventLinks]);
 
   const shown = showAll ? entries : entries.slice(0, EVENTS_PREVIEW);
 
@@ -174,9 +174,6 @@ export default function ProducerActivities({ producerId, images, events = [], ex
         <section
           className="mt-12"
           data-testid="producer-events"
-          ref={(el) => {
-            if (sectionRefs) sectionRefs.current.events = el;
-          }}
         >
           <SectionHeading size="content" className="mb-4">{t("events.heading")}</SectionHeading>
           <div className="border-t border-border">

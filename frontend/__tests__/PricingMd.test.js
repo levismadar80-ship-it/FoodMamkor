@@ -42,6 +42,7 @@ describe("GET /pricing.md", () => {
   it("answers Markdown", async () => {
     const res = await GET();
     expect(res.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
     expect((await res.text()).startsWith("# ")).toBe(true);
   });
 });

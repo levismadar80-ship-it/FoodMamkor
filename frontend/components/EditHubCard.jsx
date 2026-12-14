@@ -25,6 +25,7 @@
 
 import { CaretRight } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ title: string, marker?: import("react").ReactNode, statusLine?: string,
@@ -88,8 +89,8 @@ export default function EditHubCard({
       {content}
     </Link>
   ) : (
-    <button type="button" onClick={onClick} data-testid={testId} className={className}>
+    <Pressable type="button" onClick={onClick} data-testid={testId} className={className}>
       {content}
-    </button>
+    </Pressable>
   );
 }

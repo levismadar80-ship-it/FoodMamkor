@@ -23,6 +23,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.constants import PLACE_FEATURES  # MEH-4478
 from app.limits import MAX_PRODUCTS  # MEH-2312
 from app.limits import (  # MEH-3484
     MAX_CITIES_PER_ZONE,
@@ -31,6 +32,7 @@ from app.limits import (  # MEH-3484
 )
 from app.models.product_orders import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
 from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
@@ -464,6 +466,9 @@ class ProducerLocationOut(BaseModel):
     # for an approximate point (below): the note may name the street the
     # point hides (MEH-829).
     pickup_note: str | None = None
+    # MEH-4478: what a visitor finds here (closed list, owner-declared);
+    # None when nothing is declared.
+    place_features: list[str] | None = None
     # MEH-4195: the point's own WhatsApp group or channel invite, found in
     # pickup_note. Kept for an approximate point too: an invite names no
     # street, and a business with one group per point (Petel Israeli) shows
@@ -494,6 +499,10 @@ class ProducerLocationOut(BaseModel):
         # approximate point withholds.
         if self.location_precision != "exact":
             self.pickup_note = None
+            # MEH-4478 review: seating or a step-free entrance describe a
+            # public place; a home point (approximate) has none to declare,
+            # and a row that turned approximate keeps no stale list.
+            self.place_features = None
             # MEH-4423: «משוער» used to change only the pin's style, and the
             # exact coordinates of a home went out to every visitor (map
             # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
@@ -537,6 +546,16 @@ def _pickup_note(value: str | None) -> str | None:
     return _min_letters_validator(" ".join(value.split()))
 
 
+def _place_features(v: list[str] | None) -> list[str] | None:
+    """MEH-4478: only keys of PLACE_FEATURES, each once, in the list's order."""
+    if v is None:
+        return None
+    unknown = [f for f in v if f not in PLACE_FEATURES]
+    if unknown:
+        raise ValueError(f"מאפיין לא מוכר: {unknown[0]}")
+    return [f for f in PLACE_FEATURES if f in v]
+
+
 class ProducerLocationCreate(BaseModel):
     """MEH-1421 (MEH-1388 chunk 4a): owner-supplied physical presence point —
     the write side of ProducerLocationOut (schemas.py:414). `kind`/`precision`
@@ -567,6 +586,13 @@ class ProducerLocationCreate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4478: what a visitor finds here; [] clears it.
+    place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
+
+    @field_validator("place_features")
+    @classmethod
+    def _validate_place_features(cls, v: list[str] | None) -> list[str] | None:
+        return _place_features(v)
 
     @field_validator("label")
     @classmethod
@@ -626,6 +652,13 @@ class ProducerLocationUpdate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4478: what a visitor finds here; [] clears it.
+    place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
+
+    @field_validator("place_features")
+    @classmethod
+    def _validate_place_features(cls, v: list[str] | None) -> list[str] | None:
+        return _place_features(v)
 
     @field_validator("label")
     @classmethod
@@ -710,6 +743,8 @@ class ProducerLocationOwnerOut(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; None = none written.
     pickup_note: str | None = None
+    # MEH-4478
+    place_features: list[str] | None = None
 
     model_config = {"from_attributes": True}
 
@@ -904,6 +939,10 @@ class ProducerOfferOut(BaseModel):
 # persisted state — frontend always sends both fields together.
 class ProductCreate(BaseModel):
     name: SanitizedLabelField
+    # MEH-3962: what one unit costs her, agorot (materials and packaging, and
+    # her own work). Owner-only: never in ProductOut, only OwnerProductOut.
+    cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
+    cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
     price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
@@ -998,6 +1037,10 @@ class ProductCreate(BaseModel):
 
 class ProductUpdate(BaseModel):
     name: SanitizedLabelField | None = None
+    # MEH-3962: what one unit costs her, agorot (materials and packaging, and
+    # her own work). Owner-only: never in ProductOut, only OwnerProductOut.
+    cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
+    cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
     price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
@@ -1157,6 +1200,14 @@ class ProductOut(BaseModel):
     group_id: str | None = None  # MEH-3055: id in producers.product_groups
     # MEH-3617: sizes or flavours, in the owner's order. Empty = none.
     variants: list[ProductVariantOut] = []
+    # MEH-4572: add-on and removal groups, in the owner's order. Empty = none.
+    option_groups: list[ProductOptionGroupOut] = []
+
+    @field_validator("option_groups", mode="before")
+    @classmethod
+    def _no_groups_is_empty(cls, value: Any) -> Any:
+        return value or []
+
     # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
     # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
@@ -1185,6 +1236,9 @@ class OwnerProductOut(ProductOut):
     packaging_supervisor: str | None = None
     packaging_stamp_url: str | None = None
     packaging_stamp_status: PackagingStampStatus | None = None
+    # MEH-3962: her cost per unit; only the owner routes use this schema.
+    cost_materials_agorot: int | None = None
+    cost_labour_agorot: int | None = None
 
 
 class ProductGroupOut(BaseModel):
@@ -1192,6 +1246,9 @@ class ProductGroupOut(BaseModel):
 
     id: str
     name: str
+    # MEH-4572 chunk D: {"start": "07:00", "end": "12:00"} on the Israel
+    # clock; None = served whenever the business takes orders.
+    hours: dict[str, str] | None = None
 
 
 # ---------------------------------------------------------------------------

@@ -137,7 +137,10 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
 
     delivery = policy.her_delivery(db, target)
     pickup = policy.her_pickup(db, target)
-    policy.copy_fields(draft, target, her_delivery=delivery, her_pickup=pickup)
+    stands = policy.stands_survive(db, draft, target)  # MEH-4423
+    policy.copy_fields(
+        draft, target, her_delivery=delivery, her_pickup=pickup, stands=stands
+    )
     owner.producer_id = draft.id
     db.flush()
     moved = policy.move_rows(db, draft, target, delivery=delivery, pickup=pickup)

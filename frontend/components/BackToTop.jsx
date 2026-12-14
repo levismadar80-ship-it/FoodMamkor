@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { useMediaQuery } from "@/lib/use-client-store";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * Module:   BackToTop
@@ -46,18 +48,11 @@ const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 export default function BackToTop() {
   const t = useTranslations("a11y");
   const [visible, setVisible] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
+  // MEH-4467: a store read, not an effect that sets state after mount.
+  const isDesktop = useMediaQuery("(min-width: 768px)") === true;
 
   // Desktop vs mobile — drives the bottom offset (same md breakpoint as
-  // ChatWidget so the two FABs share a clearance model).
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    const h = (e) => setIsDesktop(e.matches);
-    mq.addEventListener("change", h);
-    return () => mq.removeEventListener("change", h);
-  }, []);
+  // ChatWidget so the two FABs share a clearance model): isDesktop above.
 
   // rAF-throttled scroll listener — one state write per frame at most.
   // MEH-3983: a change is committed inside the frame that read the scroll
@@ -125,15 +120,15 @@ export default function BackToTop() {
   };
 
   return (
-    <button
+    <IconButton
       type="button"
       onClick={handleClick}
-      aria-label={t("back_to_top")}
+      label={t("back_to_top")}
       data-testid="back-to-top"
       className="vv-pin fixed end-4 z-back-to-top flex items-center justify-center w-12 h-12 rounded-full bg-background text-primary border border-border shadow-lg hover:bg-green-50 transition-colors focus-ring"
       style={{ bottom: isDesktop ? BOTTOM_DESKTOP : BOTTOM_MOBILE }}
     >
       <ArrowUp size={24} weight="bold" aria-hidden="true" />
-    </button>
+    </IconButton>
   );
 }

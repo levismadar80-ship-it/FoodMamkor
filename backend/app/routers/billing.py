@@ -55,8 +55,9 @@ def my_billing_summary(
     if producer_id is None:
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     month_ = _month(month)
-    # MEH-3980: product orders are not in the ledger yet; the dashboard line
-    # still counts them, as separate fields that move no fee.
+    # MEH-3980 · MEH-4320: a handed product order writes its own ledger row,
+    # which the summary counts. month_product_orders adds only handed orders
+    # with no row (handed before MEH-4320), so nothing is counted twice.
     return {
         **billing_summary.summarize(db, producer_id, month_),
         **product_order_month.month_product_orders(db, producer_id, month_),

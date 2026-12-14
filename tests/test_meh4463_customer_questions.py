@@ -1,0 +1,254 @@
+"""MEH-4463: which customer questions a business page does not answer yet."""
+
+from types import SimpleNamespace as NS
+
+from app.services.customer_questions import QUESTION_IDS, missing_questions
+
+
+def cat(slug):
+    return NS(slug=slug)
+
+
+def product(**kw):
+    base = dict(
+        price_min=10, price_range=None, variants=[], allergens=["gluten"], may_contain=None,
+        no_allergens=False, ingredients="קמח, מים", storage_info="במקרר",
+    )
+    base.update(kw)
+    return NS(**base)
+
+
+def business(cats=("bread",), products=None, **kw):
+    base = dict(
+        kind="producer", categories=[cat(c) for c in cats],
+        products=[product()] if products is None else products,
+        kashrut_requests=[], kashrut_verified_at=None, payment_info=None,
+        offers_delivery=False, delivery_fee=None, free_delivery_above=None, delivery_zones=None, delivery_areas=[],
+    )
+    base.update(kw)
+    return NS(**base)
+
+
+def test_bakery_with_nothing_answered_gets_kosher_then_payment():
+    assert missing_questions(business()) == ["kosher", "payment"]
+
+
+def test_fully_answered_bakery_has_no_question():
+    b = business(kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"cash": True})
+    assert missing_questions(b) == []
+
+
+def test_order_follows_importance():
+    b = business(products=[product(price_min=None, allergens=None)])
+    assert missing_questions(b) == ["kosher", "prices", "payment", "allergens"]
+
+
+def test_one_product_without_price_is_enough_to_ask():
+    b = business(products=[product(), product(price_min=None)], kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"bit": True})
+    assert missing_questions(b) == ["prices"]
+
+
+def test_price_from_variant_or_range_counts():
+    b = business(
+        products=[product(price_min=None, variants=[NS(price_agorot=3200)]),
+                  product(price_min=None, price_range="מ-₪20")],
+        kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"bit": True},
+    )
+    assert missing_questions(b) == []
+
+
+def test_no_allergens_tick_answers_the_question():
+    b = business(products=[product(allergens=None, no_allergens=True)], kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"bit": True})
+    assert missing_questions(b) == []
+
+
+def test_verified_kashrut_answers_kosher():
+    b = business(kashrut_verified_at="2026-01-01", payment_info={"bit": True})
+    assert "kosher" not in missing_questions(b)
+
+
+def test_cosmetics_never_asked_kosher_or_allergens_but_asked_ingredients():
+    b = business(cats=("cosmetics",), products=[product(ingredients=None, allergens=None)])
+    assert missing_questions(b) == ["payment", "ingredients"]
+
+
+def test_no_products_no_product_questions():
+    # T8 workshop host: no products at all.
+    b = business(products=[])
+    assert missing_questions(b) == ["kosher", "payment"]
+
+
+def test_organizer_is_asked_nothing():
+    assert missing_questions(business(kind="organizer")) == []
+
+
+def test_several_categories_union_without_duplicates():
+    b = business(cats=("bread", "dairy"), products=[product(allergens=None, storage_info=None)],
+                 kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"bit": True})
+    assert missing_questions(b) == ["allergens", "storage"]
+
+
+def test_empty_payment_info_values_are_unanswered():
+    b = business(kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"cash": False, "note": ""})
+    assert missing_questions(b) == ["payment"]
+
+
+def test_ids_are_unique():
+    assert len(QUESTION_IDS) == len(set(QUESTION_IDS))
+
+
+def test_delivering_business_without_fee_is_asked_delivery_cost():
+    b = business(kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"methods": ["bit"]}, offers_delivery=True)
+    assert missing_questions(b) == ["delivery_fee"]
+
+
+def test_free_delivery_zero_or_zone_fee_answers_it():
+    for kw in (dict(delivery_fee=0), dict(free_delivery_above=200),
+               dict(delivery_zones=[{"name": "מרכז", "delivery_fee": 30}]),
+               dict(delivery_areas=[NS(delivery_fee=25, free_delivery_above=None)])):
+        b = business(kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"methods": ["bit"]}, offers_delivery=True, **kw)
+        assert missing_questions(b) == [], kw
+
+
+def test_pickup_only_business_never_asked_delivery_cost():
+    b = business(kashrut_requests=[NS(status="pending", badge_code="rabbanut")], payment_info={"methods": ["bit"]}, offers_delivery=False)
+    assert "delivery_fee" not in missing_questions(b)
+
+
+def test_producers_me_exposes_the_missing_questions(client, db):
+    """The dashboard list (CustomerQuestions.jsx) reads this field, on GET and after PUT."""
+    from tests.conftest import auth_header, make_submit_ready_producer
+
+    producer, user = make_submit_ready_producer(db)
+    body = client.get("/producers/me", headers=auth_header(user)).json()
+    assert "payment" in body["customer_questions_missing"]
+    producer.payment_info = {"methods": ["cash"]}
+    db.commit()
+    body = client.get("/producers/me", headers=auth_header(user)).json()
+    assert "payment" not in body["customer_questions_missing"]
+    res = client.put("/producers/me", json={"payment_info": None}, headers=auth_header(user))
+    assert res.status_code == 200, res.text
+    assert "payment" in res.json()["customer_questions_missing"]
+
+
+def test_rejected_kashrut_or_organic_certificate_does_not_answer_kosher():
+    for req in (NS(status="rejected", badge_code="rabbanut"), NS(status="pending", badge_code="organic-certified")):
+        assert "kosher" in missing_questions(business(kashrut_requests=[req]))
+
+
+# --- the monthly email line -------------------------------------------------
+
+def test_email_question_skips_kosher_and_names_the_next_one():
+    from app.services.customer_questions import email_question
+
+    assert email_question(business()) == "איך משלמים?"
+    assert email_question(business(kashrut_requests=[NS(status="pending", badge_code="r")],
+                                   payment_info={"methods": ["bit"]})) is None
+
+
+def test_build_email_carries_the_line_only_with_a_question():
+    from app.services import page_freshness as pf
+
+    _, with_q = pf.build_email("מאפייה", "https://c", "https://d", question="איך משלמים?")
+    _, without = pf.build_email("מאפייה", "https://c", "https://d")
+    line = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: איך משלמים?"
+    assert line in with_q
+    assert "שאלה שלקוחות שואלים" not in without
+
+
+def test_monthly_email_names_the_question_end_to_end(db, monkeypatch):
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_page_freshness import NOW, _business
+    from app.services import page_freshness as pf
+
+    calls = []
+    monkeypatch.setattr(pf, "send_email", lambda to, s, body, **k: calls.append(body))
+    monkeypatch.setattr(pf, "freshness_enabled", lambda: True)
+    _business(db)
+    assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
+    assert "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: איך משלמים?" in calls[0]
+
+
+def test_hebrew_question_text_matches_he_json():
+    import json
+    from pathlib import Path
+
+    from app.services.customer_questions import QUESTION_TEXT_HE
+
+    he = json.loads((Path(__file__).parents[1] / "frontend/messages/he.json").read_text())
+    items = {k: v["q"] for k, v in he["dashboard"]["producer"]["questions"]["items"].items() if "q" in v}
+    items["payment"] = he["whatsapp"]["question_chips"]["payment_q"]
+    assert items == QUESTION_TEXT_HE
+
+
+def test_allergens_follow_the_page_rule():
+    """Same as frontend/lib/allergens.js allergensDeclared: [] or unknown codes
+    say nothing; «עלול להכיל» alone says something."""
+    ok = dict(kashrut_requests=[NS(status="pending", badge_code="r")], payment_info={"methods": ["bit"]})
+    for allergens, may, expect_missing in (([], None, True), (["xyz"], None, True), (None, ["tree_nuts"], False)):
+        b = business(products=[product(allergens=allergens, may_contain=may)], **ok)
+        assert ("allergens" in missing_questions(b)) is expect_missing, (allergens, may)
+
+
+def test_dismissed_question_is_left_out_of_card_and_email():
+    from app.services.customer_questions import email_question
+
+    b = business(dismissed_hints=["question:payment"])
+    assert missing_questions(b) == ["kosher"]
+    assert email_question(b) is None
+    # A checklist key does not hide a question.
+    assert missing_questions(business(dismissed_hints=["checklist:hours"])) == ["kosher", "payment"]
+
+
+def test_set_dismissed_refuses_unknown_and_required_keys():
+    import pytest
+    from app.services.dismissed_hints import ALLOWED_HINTS, MAX_DISMISSED, set_dismissed
+
+    b = business(dismissed_hints=[])
+    for bad in ("question:nope", "checklist:image", "checklist:contact", ""):
+        with pytest.raises(ValueError):
+            set_dismissed(b, bad, True)
+    assert set_dismissed(b, "question:kosher", True) == ["question:kosher"]
+    assert set_dismissed(b, "question:kosher", True) == ["question:kosher"]  # idempotent
+    assert set_dismissed(b, "question:kosher", False) == []
+    # A retired key still stored is dropped on the next write.
+    b.dismissed_hints = ["question:retired"]
+    assert set_dismissed(b, "checklist:hours", True) == ["checklist:hours"]
+    assert len(ALLOWED_HINTS) <= MAX_DISMISSED
+
+
+def test_dismiss_endpoint_round_trip(client, db):
+    from tests.conftest import auth_header, make_submit_ready_producer
+
+    producer, user = make_submit_ready_producer(db)
+    h = auth_header(user)
+    assert "payment" in client.get("/producers/me", headers=h).json()["customer_questions_missing"]
+
+    res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": True}, headers=h)
+    assert res.status_code == 200, res.text
+    assert res.json()["dismissed_hints"] == ["question:payment"]
+    assert "payment" not in res.json()["customer_questions_missing"]
+    body = client.get("/producers/me", headers=h).json()
+    assert body["dismissed_hints"] == ["question:payment"]
+    assert "payment" not in body["customer_questions_missing"]
+
+    res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": False}, headers=h)
+    assert res.status_code == 200
+    assert "payment" in res.json()["customer_questions_missing"]
+
+    res = client.put("/producers/me/dismissed-hints", json={"key": "checklist:image", "dismissed": True}, headers=h)
+    assert res.status_code == 422
+    db.refresh(producer)
+    assert producer.dismissed_hints == []
+
+
+def test_dismiss_endpoint_needs_a_business_owner(client, db):
+    from tests.conftest import auth_header, make_user
+
+    consumer = make_user(db, role="consumer")
+    res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": True},
+                     headers=auth_header(consumer))
+    assert res.status_code in (401, 403)

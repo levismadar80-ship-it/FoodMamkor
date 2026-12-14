@@ -6,7 +6,7 @@
  * Staging, 07/12 (run 47799731322): «הזמנה במהמקור» was in the first frame of
  * the home page and gone after it (spec 57). The server counted the raw
  * GET /producers; the browser counts what ProducersFeedSchema keeps, and that
- * schema drops a row that fails ProducerSchema (MEH-3198). The chip's minimum
+ * schema drops a row that fails ProducerDetailSchema (MEH-3198). The chip's minimum
  * is one (FILTER_AXES.site_orders.gateMin), so where every site-ordering row is
  * dropped the server drew a chip the browser then removed. Which staging row
  * failed is not known: staging is out of the sandbox's reach.
@@ -17,7 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { CHIPS_CONFIG, DIET_CHIP_MIN, visibleAxisChips } from "@/lib/producer-filters";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
-import { ProducersFeedSchema, ProducerSchema } from "@/lib/schemas";
+import { ProducersFeedSchema, ProducerDetailSchema } from "@/lib/schemas";
 import { catalogChipGate } from "@/lib/catalog-chip-gate";
 import { contractRow, uuidFor } from "./helpers/contract-row";
 
@@ -26,7 +26,7 @@ vi.mock("@/lib/api", () => ({ default: api }));
 const serverFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/server-fetch", () => ({ serverFetch }));
 
-const row = (name, extra = {}) => contractRow(ProducerSchema, { id: uuidFor(name), name, ...extra });
+const row = (name, extra = {}) => contractRow(ProducerDetailSchema, { id: uuidFor(name), name, ...extra });
 const siteOrders = (n) => Array.from({ length: n }, (_, i) => row(`s${i}`, { takes_site_orders: true }));
 const plain = (n) => Array.from({ length: n }, (_, i) => row(`p${i}`));
 /** A site-ordering business whose row the browser's schema drops. */

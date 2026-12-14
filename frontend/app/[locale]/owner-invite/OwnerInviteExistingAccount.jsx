@@ -12,6 +12,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import OwnerInviteConsents from "./OwnerInviteConsents";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   OwnerInviteExistingAccount
@@ -158,14 +159,14 @@ export default function OwnerInviteExistingAccount({
             account that already has a business): signing out here drops back
             to the new-account form on the same page — the token stays in this
             tab's storage. */}
-        <button
+        <Pressable
           type="button"
           onClick={logout}
           data-testid="owner-invite-existing-sign-out"
           className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("existing.sign_out")}
-        </button>
+        </Pressable>
       </p>
 
       {!viaGoogle && (

@@ -174,6 +174,26 @@ class RescueOrderCreate(BaseModel):
     qty: int = Field(default=1, ge=1, le=RESCUE_MAX_QTY_PER_ORDER)
 
 
+class RescueHandedOut(BaseModel):
+    """MEH-4461: one reservation, as the counter gets it back after «נמסר».
+
+    The same fields as `RescueOrderOut` minus `user_id`: order staff mark bags
+    handed too, and the business sees codes, never who (MEH-1651).
+    """
+
+    id: UUID
+    offer_id: UUID
+    qty: int
+    pickup_code: str = Field(min_length=4, max_length=4, pattern=r"^[0-9]{4}$")
+    status: RescueOrderStatus
+    handed_at: UtcDatetimeOut | None = None
+    cancelled_at: UtcDatetimeOut | None = None
+    paid_at: UtcDatetimeOut | None = None
+    created_at: UtcDatetimeOut
+
+    model_config = {"from_attributes": True}
+
+
 class RescueOrderOut(BaseModel):
     """One reservation, as returned to its own buyer.
 
@@ -293,6 +313,13 @@ class RescueProducerSummary(BaseModel):
     # MEH-3704: the list's «דירוג» sort. None = no reviews yet. Optional, so
     # a row written before this field (a stub, a cached payload) still parses.
     avg_rating: float | None = None
+    # The list card's «★ 4.6 (12)» (hasCardRating: from 3 reviews). Default
+    # keeps an older payload parsing.
+    reviews_count: int = 0
+    # The /rescue filter chips. Defaults keep an older payload parsing.
+    kosher_verified: bool = False
+    vegan_all: bool = False
+    category_slug: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -355,8 +382,7 @@ class RescueProducerDetail(RescueProducerSummary):
     them since MEH-4242 (RescueReview's docstring).
     """
 
-    # avg_rating comes from RescueProducerSummary (MEH-3704).
-    reviews_count: int = 0
+    # avg_rating and reviews_count come from RescueProducerSummary (MEH-3704).
     # The business's own one-line description, so the page says who it is.
     short_description: str | None = None
     # MEH-3895: the business's own prepay link (Bit / PayBox / its clearing),
@@ -512,6 +538,27 @@ class RescueOwnerOfferOut(BaseModel):
     # MEH-4421: so the dashboard can tell the bag from today's items.
     item_name: str | None = None
     reason: RescueReason | None = None
+
+
+class RescueOwnerHistoryOut(BaseModel):
+    """One past bag on the business's «סלים קודמים» list (MEH-4461).
+
+    `reserved` counts reservations that were not cancelled; `handed` and
+    `no_show` are the ones the business marked. No buyer identity.
+    """
+
+    id: UUID
+    producer_location_id: UUID | None = None
+    date: date_type
+    status: str
+    pickup_start: UtcDatetimeOut
+    pickup_end: UtcDatetimeOut
+    item_name: str | None = None
+    qty_total: int
+    reserved: int
+    handed: int
+    no_show: int
+    donated: int
 
 
 class RescueDonatedIn(BaseModel):

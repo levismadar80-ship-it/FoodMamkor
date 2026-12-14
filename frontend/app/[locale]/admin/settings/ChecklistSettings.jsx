@@ -33,6 +33,7 @@ import api from "@/lib/api";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
 const ICON = 16;
 
@@ -179,7 +180,7 @@ export default function ChecklistSettings({ preload } = {}) {
       <div className="bg-surface border border-border rounded-lg p-4">
         <h2 className="font-semibold mb-2">{t("title")}</h2>
         <p className="text-sm text-muted mb-3">{t("load_error")}</p>
-        <button
+        <Pressable
           type="button"
           onClick={() => {
             setLoadError(false);
@@ -188,7 +189,7 @@ export default function ChecklistSettings({ preload } = {}) {
           className="text-sm text-primary underline"
         >
           {t("retry")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -217,16 +218,17 @@ export default function ChecklistSettings({ preload } = {}) {
             }`}
           >
             <div className="flex items-start gap-2">
-              {/* MEH-3832: raw buttons on purpose. The arrows are 16px and 20px apart, so
-                  IconButton's 44px .tap-area zones would overlap and a tap on the lower
-                  part of «up» would run «down». A real fix gives each a 44px cell. */}
-              <div className="flex flex-col gap-1 pt-1">
+              {/* MEH-3832: raw buttons, not IconButton: two .tap-area zones 20px apart
+                  would overlap. MEH-4472: each arrow has its own 44px cell on a phone
+                  (32px from md), stacked with no gap, so the hit areas meet but never
+                  overlap. */}
+              <div className="flex flex-col">
                 <button
                   type="button"
                   onClick={() => move(index, -1)}
                   disabled={index === 0}
                   aria-label={t("move_up", { label: item.label || t("new_item") })}
-                  className="text-muted hover:text-primary disabled:opacity-50"
+                  className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
                 >
                   <ArrowUp size={ICON} weight="bold" aria-hidden="true" />
                 </button>
@@ -235,7 +237,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   onClick={() => move(index, 1)}
                   disabled={index === items.length - 1}
                   aria-label={t("move_down", { label: item.label || t("new_item") })}
-                  className="text-muted hover:text-primary disabled:opacity-50"
+                  className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
                 >
                   <ArrowDown size={ICON} weight="bold" aria-hidden="true" />
                 </button>
@@ -274,14 +276,14 @@ export default function ChecklistSettings({ preload } = {}) {
       </ul>
 
       <div className="flex items-center gap-3 mt-4">
-        <button
+        <Pressable
           type="button"
           onClick={addItem}
-          className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+          className="tap-area inline-flex items-center gap-1 text-sm text-primary hover:underline"
         >
           <Plus size={ICON} weight="bold" aria-hidden="true" />
           {t("add")}
-        </button>
+        </Pressable>
 
         <Button
           type="button"

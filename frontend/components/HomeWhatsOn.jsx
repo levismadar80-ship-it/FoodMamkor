@@ -626,7 +626,9 @@ function WhatsOnGroup({ group, first, labels }) {
       {/* A phone scrolls the row sideways (the «קטגוריות» strip's own classes,
           HomeCategoryGrid.jsx:77); from lg it is a 3-up grid whose cards keep a
           third of the width — one card does not stretch across the page. */}
-      <ul className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
+      {/* MEH-4547: a rail on the phone, its first three on desktop (the
+          «see all» link is on both); 69-viewport-parity.spec.ts skips it. */}
+      <ul data-parity-trim className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
         {group.entries.map((entry) => (
           <WhatsOnCard key={entry.key} entry={entry} labels={labels} />
         ))}

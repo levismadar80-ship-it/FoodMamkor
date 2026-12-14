@@ -9,7 +9,9 @@
  * History:  MEH-3999 (creation).
  */
 
-const MEHAMAKOR_HOSTS = ["mehamakor.co.il", "mehamakor.online"];
+import { MARKET } from "./site-region.js"; // MEH-4443
+
+const MEHAMAKOR_HOSTS = [MARKET.siteDomain, "mehamakor.online"];
 
 /**
  * @param {string | null | undefined} value

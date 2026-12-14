@@ -148,3 +148,43 @@ describe("OrderSheet for a signed-in buyer", () => {
     expect(screen.getByTestId("order-sheet-send-code")).toBeTruthy();
   });
 });
+
+describe("OrderSheet after a phone proved with a code", () => {
+  beforeEach(() => {
+    forgetOrderDrafts();
+    vi.mocked(api.post).mockReset();
+    vi.mocked(api.post).mockImplementation(async (url) =>
+      url === "/product-orders/quote" ? { data: QUOTE } : { data: { id: ORDER, status_token: TOKEN } },
+    );
+    push.mockReset();
+  });
+
+  /** @param {any} value */
+  const sendWithCode = async (value) => {
+    auth.value = value;
+    renderSheet();
+    fireEvent.change(screen.getByTestId("order-sheet-name"), { target: { value: "דנה לוי" } });
+    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    fireEvent.click(screen.getByTestId("order-sheet-send-code"));
+    fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+  };
+
+  it("re-reads her account, which now holds the proved phone, so the next sheet asks no code", async () => {
+    const refreshUser = vi.fn(async () => {});
+    await sendWithCode({ user: { name: "דנה לוי", phone: null, phone_verified: false }, refreshUser });
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not re-read the account of a buyer who sent with her verified phone", async () => {
+    const refreshUser = vi.fn(async () => {});
+    auth.value = { ...user(), refreshUser };
+    renderSheet();
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send").disabled).toBe(false));
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(refreshUser).not.toHaveBeenCalled();
+  });
+});

@@ -30,6 +30,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
@@ -143,7 +144,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" />
@@ -151,7 +152,8 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-export default function AboutPage() {
+/** @param {{ updated?: string }} props  updated: the «עודכן» month, from lib/page-dates (MEH-4459) */
+export default function AboutPage({ updated }) {
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
@@ -181,9 +183,9 @@ export default function AboutPage() {
       {/* ======== 01 — Hero (cream editorial · anchored) ======== */}
       <section className="bg-background py-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <h1 className="font-headline-display font-black text-text tracking-tight leading-[1.05] text-[clamp(28px,5vw,52px)] max-w-[15ch]">
+          <PageTitle kind="hero" className="max-w-[15ch]">
             {t("hero.heading")}
-          </h1>
+          </PageTitle>
           <p className="mt-4 font-body-md text-lg md:text-lg text-text/90 leading-relaxed max-w-[46ch]">
             {t("hero.subheading")}
           </p>
@@ -205,7 +207,7 @@ export default function AboutPage() {
             data-testid="about-updated-at"
             className="mt-4 font-body-md text-sm text-fg-muted"
           >
-            {tAbout("updated_at")}
+            {tAbout("updated_at", { date: updated })}
           </p>
         </div>
       </section>
@@ -381,7 +383,7 @@ export default function AboutPage() {
               href="/about/for-businesses"
               data-testid="about-biz-strip"
               aria-labelledby="about-biz-lead about-biz-cta"
-              className="inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span id="about-biz-cta">{tAbout("biz_strip")}</span>
               <ArrowLeft size={16} aria-hidden="true" />
@@ -711,10 +713,12 @@ export default function AboutPage() {
           {/* 05/11: the three links don't fit one line at 375, and a wrap left a
               «·» alone on the second line. Below md they stack as a column and
               the dots are hidden; md+ keeps the one dotted row. */}
-          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 gap-y-2 font-body-md text-sm text-background/90">
+          {/* MEH-4472: stacked on a phone, each link is its own 44px row (no gap,
+              so no two hit areas overlap); md+ keeps the dotted row. */}
+          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 md:gap-y-2 font-body-md text-sm text-background/90">
             <Link
               href="/about/for-businesses"
-              className="underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
             >
               {t("cta.register")}
             </Link>
@@ -722,7 +726,7 @@ export default function AboutPage() {
             <Link
               href="/about/process"
               data-testid="about-close-process-link"
-              className="underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
             >
               {tProcess("crosslink_from_about")}
             </Link>
@@ -731,7 +735,7 @@ export default function AboutPage() {
             <Link
               href="/about/why-local"
               data-testid="about-close-why-local-link"
-              className="underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
             >
               {t("cta.why_local_link")}
             </Link>

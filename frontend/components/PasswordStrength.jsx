@@ -82,7 +82,7 @@ export default function PasswordStrength({ password }) {
                 key={i}
                 className="h-1 flex-1 rounded-full transition-colors"
                 style={{
-                  backgroundColor: i < passed ? tierBarColor : "#e5e7eb", // gray-200
+                  backgroundColor: i < passed ? tierBarColor : "rgb(var(--color-border))", // MEH-4467: the border token, not Tailwind gray-200
                 }}
               />
             ))}

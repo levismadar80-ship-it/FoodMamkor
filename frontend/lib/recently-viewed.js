@@ -86,3 +86,19 @@ export function pushRecentlyViewed(producerId, now = Date.now()) {
     // Quota / private-mode failures — fail silently, this is a nice-to-have.
   }
 }
+
+/**
+ * Drop ids the server no longer has (a 404: the business left the site),
+ * so the home page's strip stops reserving room for them (MEH-3080).
+ * @param {Array<string|number>} ids
+ */
+export function forgetRecentlyViewed(ids) {
+  if (!ids?.length || !hasStorage()) return;
+  try {
+    const gone = new Set(ids.map(String));
+    const next = readRaw().filter((e) => !gone.has(String(e.id)));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Same as pushRecentlyViewed: a nice-to-have.
+  }
+}

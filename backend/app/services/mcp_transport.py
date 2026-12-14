@@ -24,6 +24,7 @@ from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.market import MARKET  # MEH-4443
 from app.rate_limit import get_real_client_ip
 from app.services.mcp_protocol import INVALID_REQUEST
 from app.services.mcp_sdk import SUPPORTED_VERSIONS
@@ -35,9 +36,9 @@ from app.services.one_time_secret import token_hash
 # /api rewrite forwards it, so the backend sees the site's origin.
 SITE_ORIGINS = frozenset(
     {
-        "https://mehamakor.co.il",
-        "https://www.mehamakor.co.il",
-        "https://staging.mehamakor.co.il",
+        f"https://{MARKET.site_domain}",
+        f"https://www.{MARKET.site_domain}",
+        f"https://staging.{MARKET.site_domain}",
     }
 )
 # Vercel previews of this project, where the same WebMCP tool runs.
@@ -49,7 +50,14 @@ _PREVIEW_ORIGIN = re.compile(
 # request relayed with their Origin is not refused here. Claude and ChatGPT
 # connectors call from their servers and send no Origin, which is served.
 AI_APP_ORIGINS = frozenset(
-    {"https://claude.ai", "https://chatgpt.com", "https://chat.openai.com"}
+    {
+        "https://claude.ai",
+        "https://chatgpt.com",
+        "https://chat.openai.com",
+        "https://www.perplexity.ai",
+        "https://enterprise.perplexity.ai",
+        "https://gemini.google.com",
+    }
 )
 # The MCP Inspector and other local dev tools. A page on localhost is the
 # developer's own machine, and neither server trusts a cookie, so a page

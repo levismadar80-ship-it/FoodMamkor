@@ -3,6 +3,8 @@
 
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   StatusPage
@@ -39,9 +41,9 @@ function Action({ action, className }) {
     );
   }
   return (
-    <button type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
+    <Pressable type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
       {action.label}
-    </button>
+    </Pressable>
   );
 }
 
@@ -76,7 +78,7 @@ export default function StatusPage({
           Icon && <Icon size={64} className="mx-auto mb-5 text-primary" aria-hidden="true" />
         )}
         {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
-        {title && <h1 className="font-headline-lg text-3xl sm:text-4xl font-bold text-text mb-3">{title}</h1>}
+        {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
         {body && (
           <p className="text-fg-muted text-lg leading-relaxed" role={bodyRole}>
             {body}
@@ -84,7 +86,11 @@ export default function StatusPage({
         )}
         {children}
         {(primary || secondary) && (
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+          // MEH-2109: the phone chat launcher steps aside while the actions
+          // are on screen (MEH-2835's data-chat-hide). A status page is short
+          // and centred, so its buttons sit where the launcher floats: on the
+          // OAuth consent page it covered «לא לאשר» (staging run 13/12).
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center" data-chat-hide="">
             <Action action={primary} className={PRIMARY} />
             <Action action={secondary} className={SECONDARY} />
           </div>

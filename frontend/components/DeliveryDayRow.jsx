@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { CalendarBlank, CaretDown, CaretUp, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-2036 (moved here from ActiveFilterChip in MEH-2186): above ONE selected
 // day the chip collapses to "<first> +N" rather than growing without bound.
@@ -276,7 +278,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
             the closed-state assertions in flows/27 and the component suite
             ("0 pills when closed") count 7 and pass only if they were weakened.
             That trades a dangling attribute for a weaker test. */}
-        <button
+        <Pressable
           ref={chipRef}
           type="button"
           onClick={handleChipClick}
@@ -295,17 +297,17 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
           ) : (
             <CaretDown size={12} weight="bold" aria-hidden="true" />
           )}
-        </button>
+        </Pressable>
         {hasDays && (
-          <button
+          <IconButton
             type="button"
             onClick={handleClearClick}
-            aria-label={t("home.producers.day_chip_clear_aria")}
+            label={t("home.producers.day_chip_clear_aria")}
             data-testid="delivery-day-clear"
             className={`inline-flex items-center justify-center min-w-11 ps-1 pe-2 ${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
           >
             <X size={12} weight="bold" aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
       </div>
 

@@ -18,15 +18,22 @@ import BrandLoader from "@/components/BrandLoader";
  *   200          → success with the business name
  *   410 resent   → the link expired, a fresh one was just mailed
  *   410 !resent  → the link expired, a newer one is already in her inbox
- *   anything else→ invalid / unsubscribed (400) or network
+ *   400 / 422    → the link is dead (bad token, or unsubscribed)
+ *   anything else→ 429, 5xx, network or an unrecognised 200 body: the link
+ *                  may be fine, so «נסו שוב» (same split as
+ *                  components/EmailLinkUnsubscribe.jsx)
  * The 410 body is validated before `resent` is trusted (rule 19); a body we
  * do not recognise reads as "not resent", the line that promises nothing.
  */
 const SuccessSchema = z.object({ producer_name: z.string() });
 const GoneSchema = z.object({ resent: z.boolean().optional() });
+/** Statuses that mean the link itself is bad: a retry cannot help. */
+const INVALID_LINK_STATUSES = new Set([400, 422]);
 
 export default function HostConfirmClient({ token }) {
   const t = useTranslations("delivery_waitlist_host_confirm");
+  const tErr = useTranslations("error");
+  const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState(
     /** @returns {{ kind: string, producer?: string, resent?: boolean }} */
     () => (token ? { kind: "loading" } : { kind: "error" }),
@@ -43,7 +50,7 @@ export default function HostConfirmClient({ token }) {
         setState(
           ok.success
             ? { kind: "success", producer: ok.data.producer_name }
-            : { kind: "error" },
+            : { kind: "retry" },
         );
       })
       .catch((err) => {
@@ -55,13 +62,15 @@ export default function HostConfirmClient({ token }) {
             resent: gone.success && gone.data.resent === true,
           });
         } else {
-          setState({ kind: "error" });
+          setState({
+            kind: INVALID_LINK_STATUSES.has(err?.response?.status) ? "error" : "retry",
+          });
         }
       });
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   if (state.kind === "loading") {
     return (
@@ -87,6 +96,24 @@ export default function HostConfirmClient({ token }) {
         title={state.resent ? t("expired_resent_title") : t("expired_title")}
         primary={{ href: "/", label: t("cta_home") }}
         testid={state.resent ? "host-confirm-expired-resent" : "host-confirm-expired"}
+      />
+    );
+  }
+  if (state.kind === "retry") {
+    return (
+      <StatusPage
+        icon={LinkBreak}
+        title={tErr("generic")}
+        primary={{
+          label: tErr("retry"),
+          testid: "host-confirm-retry",
+          onClick: () => {
+            setState({ kind: "loading" });
+            setAttempt((count) => count + 1);
+          },
+        }}
+        secondary={{ href: "/", label: t("cta_home") }}
+        testid="host-confirm-retry-page"
       />
     );
   }

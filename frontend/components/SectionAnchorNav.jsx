@@ -27,10 +27,14 @@ const END_FADE_PX = 48;
  * library). `aria-current="true"` marks it. prefers-reduced-motion → instant
  * jump instead of a smooth scroll.
  *
+ * `stickyTop` is the CSS `top` the bar sticks at. The default clears the site
+ * header; the admin edit page passes one that also clears its own sticky tab
+ * strip (`--admin-strip-h`, AdminLayoutClient.jsx).
+ *
  * @param {{ items: Array<{id: string, label: string, show?: boolean}>,
- *           ariaLabel: string, className?: string }} props
+ *           ariaLabel: string, className?: string, stickyTop?: string }} props
  */
-export default function SectionAnchorNav({ items, ariaLabel, className = "" }) {
+export default function SectionAnchorNav({ items, ariaLabel, className = "", stickyTop = "var(--chrome-top, 82px)" }) {
   const visible = items.filter((item) => item.show !== false);
   const ids = visible.map((item) => item.id);
   const idsKey = ids.join("|");
@@ -55,7 +59,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "" }) {
   const pillRefs = useRef(new Map());
 
   // Publish the bar's live height for the targets' scroll-margin-top.
-  // display:none (desktop) measures 0, which the md: scroll-margins ignore.
+  // MEH-4547: shown at every width now, so the height is always real.
   useEffect(() => {
     const el = navRef.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
@@ -118,7 +122,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "" }) {
     if (p.left < r.left) delta = p.left - r.left;
     else if (p.right > r.right) delta = p.right - r.right;
     if (delta !== 0) row.scrollBy({ left: delta, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [effectiveActive]);
+  }, [effectiveActive, rowRef]);
 
   if (visible.length === 0) return null;
 
@@ -138,7 +142,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "" }) {
       ref={navRef}
       aria-label={ariaLabel}
       data-testid="section-anchor-nav"
-      style={{ top: "var(--chrome-top, 82px)" }}
+      style={{ top: stickyTop }}
       // MEH-2593: the page's own cream (not a white band) under a hairline,
       // so the bar reads as part of the page rather than a separate strip.
       // Opaque: at /95 the text scrolling underneath showed through.

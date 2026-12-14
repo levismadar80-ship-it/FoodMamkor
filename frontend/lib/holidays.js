@@ -45,22 +45,22 @@ import { SITE_REGION, regionTimeZone } from "@/lib/site-region";
 // business whose description mentions the word — a bakery and a vegetable box
 // under «שמן זית» (prod, 29/11). Pesach has none: «כשר לפסח» is not a category.
 const IL_META = {
-  rosh_hashana: { icon: "Jar", searchParams: { q: "דבש" }, categorySlug: "honey", color: "#B45309" },
-  sukkot: { icon: "Leaf", searchParams: { q: "פירות" }, categorySlug: "fruit", color: "#15803D" },
-  chanuka: { icon: "Flame", searchParams: { q: "שמן זית" }, categorySlug: "oil", color: "#1D4ED8" },
+  rosh_hashana: { icon: "Jar", searchParams: { q: "דבש" }, categorySlug: "honey" },
+  sukkot: { icon: "Leaf", searchParams: { q: "פירות" }, categorySlug: "fruit" },
+  chanuka: { icon: "Flame", searchParams: { q: "שמן זית" }, categorySlug: "oil" },
   // MEH-4283: Tu Bishvat is dried fruit and the fruit of the land, not honey.
   // There is no dried-fruit category, so the fruit category comes first and
   // the whole phrase «פירות יבשים» fills the rest (lib/holiday-shelf-rows.js).
-  tu_bishvat: { icon: "Tree", searchParams: { q: "פירות יבשים" }, categorySlug: "fruit", color: "#15803D" },
+  tu_bishvat: { icon: "Tree", searchParams: { q: "פירות יבשים" }, categorySlug: "fruit" },
   // MEH-4283: mishloach manot — sweets and chocolate first, then businesses
   // that write «משלוח מנות» word for word.
-  purim: { icon: "Gift", searchParams: { q: "משלוח מנות" }, categorySlug: "chocolate", color: "#B45309" },
-  pesach: { icon: "Sparkle", searchParams: { q: "כשר לפסח" }, color: "#B45309" }, // amber-700
-  shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, categorySlug: "dairy", color: "#1D4ED8" }, // blue-700
+  purim: { icon: "Gift", searchParams: { q: "משלוח מנות" }, categorySlug: "chocolate" },
+  pesach: { icon: "Sparkle", searchParams: { q: "כשר לפסח" } },
+  shavuot: { icon: "Cheese", searchParams: { q: "גבינות" }, categorySlug: "dairy" },
 };
 
 /**
- * @typedef {{ icon: string, searchParams: Record<string, string>, categorySlug?: string, color: string }} HolidayMeta
+ * @typedef {{ icon: string, searchParams: Record<string, string>, categorySlug?: string }} HolidayMeta
  * @typedef {{
  *   datesOn: (isoDay: string) => Record<string, { start: string, end: string }>,
  *   eveDays: (key: string) => number,

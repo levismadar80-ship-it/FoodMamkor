@@ -15,6 +15,7 @@
 import { serializeJsonLd } from "@/lib/seo"; // MEH-1069: shared JSON-LD escaper
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540: shared with RecipeDetail
 import { SITE_URL } from "@/lib/env";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 
 const ISO_MIN_LIMIT = 1440; // matches the Pydantic ge/le on prep/cook fields.
 
@@ -57,7 +58,7 @@ export function buildRecipeSchema({ recipe, producerName, canonicalUrl }) {
     url: canonicalUrl && canonicalUrl.startsWith("/") ? `${SITE_URL}${canonicalUrl}` : canonicalUrl,
     // MEH-3177: Google "recommended" for Recipe — the date part of created_at.
     datePublished: typeof recipe.created_at === "string" ? recipe.created_at.slice(0, 10) : undefined,
-    inLanguage: "he-IL",
+    inLanguage: MARKET.locale,
   };
   // Strip absent keys for a clean serialization. MEH-741: drop null too, so
   // no duration (or future optional) field can ever emit an invalid

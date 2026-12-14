@@ -4,7 +4,9 @@
  *           (backend/openapi.json) into frontend/lib/generated/, so the seven
  *           MEH-826/901/902/766/1412/1704/1719 field-stripping recurrences stop
  *           being a thing a human has to remember.
- * Touches:  reads ../backend/openapi.json, writes lib/generated/ ONLY.
+ * Touches:  reads ../backend/openapi.json, writes lib/generated/ ONLY. That
+ *           folder is not committed (MEH-4440): scripts/postinstall.mjs runs
+ *           this config on every install, Vercel and CI included.
  * Does NOT: touch lib/schemas.js or lib/api-schemas.js, and does NOT generate a
  *           client, hooks, mocks, or REQUEST-side schemas — see below. Since
  *           MEH-1748 Phase 2 the app parses responses with this output only
@@ -38,7 +40,11 @@
  *   this pin agrees with reality today and will fail loudly rather than drift
  *   if that ever stops being true.
  */
-module.exports = {
+// defineConfig is orval's documented typed wrapper (an identity function); it
+// also makes the orval dependency visible to knip (MEH-4489).
+const { defineConfig } = require("orval");
+
+module.exports = defineConfig({
   api: {
     input: {
       // The COMMITTED artifact, never a live URL: the spec is the reviewable
@@ -76,4 +82,4 @@ module.exports = {
       },
     },
   },
-};
+});

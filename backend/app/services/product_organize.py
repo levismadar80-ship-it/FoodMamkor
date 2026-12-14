@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupsIn
 
 ORDER_CHANGED_DETAIL = "רשימת המוצרים השתנתה בינתיים. כדאי לרענן את הדף ולנסות שוב."
@@ -33,14 +34,14 @@ GROUP_NOT_FOUND_DETAIL = "הקבוצה לא נמצאה"
 PRODUCT_NOT_FOUND_DETAIL = "מוצר לא נמצא"
 
 
-def groups_of(producer: Producer) -> list[dict[str, str]]:
+def groups_of(producer: Producer) -> list[dict[str, Any]]:
     raw: Any = producer.product_groups or []
     return [g for g in raw if isinstance(g, dict) and g.get("id") and g.get("name")]
 
 
 def replace_groups(
     db: Session, producer: Producer, body: ProductGroupsIn
-) -> list[dict[str, str]]:
+) -> list[dict[str, Any]]:
     """The whole ordered list in one write: add (no id), rename, reorder,
     delete (absent). Products of a deleted group become ungrouped — drafts
     included, so a draft never points at a group that no longer exists.
@@ -49,12 +50,21 @@ def replace_groups(
     import committing new groups between this read and this write would be
     overwritten, leaving its drafts with a dangling group_id."""
     db.refresh(producer, with_for_update=True)
-    known = {g["id"] for g in groups_of(producer)}
-    new: list[dict[str, str]] = []
+    old = {g["id"]: g for g in groups_of(producer)}
+    known = set(old)
+    new: list[dict[str, Any]] = []
     for g in body.groups:
         if g.id is not None and g.id not in known:
             raise HTTPException(status_code=404, detail=GROUP_NOT_FOUND_DETAIL)
-        new.append({"id": g.id or str(uuid.uuid4()), "name": g.name})
+        entry: dict[str, Any] = {"id": g.id or str(uuid.uuid4()), "name": g.name}
+        # MEH-4572 chunk D: hours left out keep what the group had.
+        if "hours" in g.model_fields_set:
+            hours = g.hours.model_dump() if g.hours is not None else None
+        else:
+            hours = old.get(g.id or "", {}).get("hours")
+        if hours:
+            entry["hours"] = hours
+        new.append(entry)
     kept = {g["id"] for g in new}
     removed = known - kept
     if removed:
@@ -73,6 +83,7 @@ def set_order(
     """`product_ids` must be exactly the products in scope, each once — a
     partial list would leave two products sharing a position."""
     q = db.query(Product).filter(Product.producer_id == producer_id)
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     by_id = {p.id: p for p in q.all()}
@@ -109,6 +120,7 @@ def assign_group(
         Product.id == product_id,
         Product.producer_id == producer.id,
     )
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     product = q.first()
@@ -141,6 +153,7 @@ def assign_many(
     q = db.query(Product).filter(
         Product.producer_id == producer.id, Product.id.in_(wanted)
     )
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     # Row locks too: a product deleted between this read and the commit would
@@ -162,6 +175,7 @@ def ungrouped_in_scope(
     in the order the owner set (position, then id)."""
     known = {g["id"] for g in groups_of(producer)}
     q = db.query(Product).filter(Product.producer_id == producer.id)
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     rows = q.order_by(Product.position.asc().nulls_last(), Product.id.asc()).all()

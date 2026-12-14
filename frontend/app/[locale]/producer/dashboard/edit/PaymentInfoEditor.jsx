@@ -17,6 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import {
   DeviceMobile,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/payment-info";
 import Switch from "@/components/ui/Switch";
 import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
 
 // Icons appear only here, in the picker (option א) — the public page uses one
 // Wallet icon for the whole answer. Bit and PayBox share the phone glyph: no
@@ -57,7 +59,7 @@ const METHOD_ICON = {
 function MethodTile({ method, on, label, onToggle }) {
   const Icon = METHOD_ICON[method];
   return (
-    <button
+    <Pressable
       type="button"
       aria-pressed={on}
       onClick={onToggle}
@@ -71,7 +73,7 @@ function MethodTile({ method, on, label, onToggle }) {
       )}
       <Icon size={24} weight={on ? "fill" : "regular"} aria-hidden="true" />
       <span className="leading-tight text-center">{label}</span>
-    </button>
+    </Pressable>
   );
 }
 
@@ -102,17 +104,13 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
   const seed = profile?.payment_info ?? null;
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
 
-  const [state, setState] = useState(() => paymentStateFrom(seed));
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
   // Re-seed only when the stored VALUE changes (another card's save), keyed on
   // the serialized payload — a refetch that hands back an equal object must
   // not clobber in-progress edits.
-  useEffect(() => {
-    setState(paymentStateFrom(JSON.parse(seedPayload)));
-  }, [seedPayload]);
+  const [state, setState] = useSeededState(seedPayload, () => paymentStateFrom(JSON.parse(seedPayload)));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   // MEH-3895: the link field follows the timing (progressive disclosure, as a
   // deposit amount does on Booking / Wix): on «באיסוף» it is hidden, and
@@ -266,7 +264,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           {saving ? t("saving") : t("save_cta")}
         </Button>
         {dirty && (
-          <button
+          <Pressable
             type="button"
             onClick={revert}
             disabled={saving}
@@ -274,7 +272,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
             className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {t("revert_cta")}
-          </button>
+          </Pressable>
         )}
       </div>
 

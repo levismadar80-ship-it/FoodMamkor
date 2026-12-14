@@ -19,6 +19,7 @@
 
 import { useEffect, useRef } from "react";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { useLatestRef } from "@/lib/use-latest-ref";
 
 /** @typedef {"name" | "email" | "phone"} AccountField */
 
@@ -38,8 +39,7 @@ function useOncePerAccount(apply, clear) {
   const user = useOptionalAuth()?.user ?? null;
   const id = user?.id ?? null;
   const seen = useRef(null);
-  const userRef = useRef(user);
-  userRef.current = user;
+  const userRef = useLatestRef(user);
   useEffect(() => {
     if (id === null) {
       if (seen.current !== null) clear(seen.current);
