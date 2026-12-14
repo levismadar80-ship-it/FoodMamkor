@@ -8644,7 +8644,7 @@
       "cart_reminder": {
         "heading": "Reminder about an order you didn't send",
         "body": "If you chose items at a business and didn't send the order, we'll send you one email a few hours later, with a link that brings the cart back.",
-        "needs_verified": "Verify your email address to get the reminder.",
+        "needs_verified": "To get the reminder, first verify your email address with the link we sent when you signed up.",
         "error": "We couldn't save your choice. Please try again."
       }
     },
