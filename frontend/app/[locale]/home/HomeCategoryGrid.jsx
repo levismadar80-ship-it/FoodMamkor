@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import { forwardRef, useId, useState } from "react";
-import { X } from "@phosphor-icons/react";
+import { CaretDown, SquaresFour, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
@@ -32,9 +32,13 @@ export const HomeCategoryGrid = forwardRef(
             <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
             {/* A horizontal shelf may hide cards even when it contains every category. */}
             <Pressable type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
-              className="min-h-touch rounded-sm px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-ring"
+              className="group focus-ring inline-flex min-h-11 shrink-0 items-center rounded-full text-primary"
               data-testid="home-all-categories">
-              {all}
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-surface px-2.5 py-1.5 text-sm font-semibold group-hover:border-primary group-hover:bg-primary/5">
+                <SquaresFour size={16} aria-hidden="true" />
+                {all}
+                <CaretDown size={12} weight="bold" aria-hidden="true" />
+              </span>
             </Pressable>
             {actions}
           </div>

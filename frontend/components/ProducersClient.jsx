@@ -114,6 +114,7 @@ export default function ProducersClient({
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const appliedQuery = useRef(queryString);
+  const observedQuery = useRef(queryString);
 
   // MEH-990: city chip is text-only like the rest of CHIPS_CONFIG (Emoji LOCK,
   // MEH-657) — dropped the 📍 icon string that ChipScrollRow rendered raw.
@@ -409,6 +410,8 @@ export default function ProducersClient({
     syncUrl(nextChips, nextCity, nextQ, nextCategory);
   }, [fetchFiltered, syncUrl]);
   useEffect(() => {
+    if (observedQuery.current === queryString) return;
+    observedQuery.current = queryString;
     restoreFromUrl();
   }, [queryString, restoreFromUrl]);
   useEffect(() => {

@@ -820,6 +820,11 @@ test("the same mobile map action sits with categories without or with filters", 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(shelfMap).toBeVisible();
   await expect(shelfMap).toHaveAttribute("href", "/map");
+  const categories = page.getByTestId("home-all-categories");
+  await categories.click();
+  await expect(page.getByTestId("home-category-directory")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(categories).toBeFocused();
   await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
   const actions = page.getByTestId("home-category-actions");
   await expect(actions.getByTestId("home-all-categories")).toBeVisible();
