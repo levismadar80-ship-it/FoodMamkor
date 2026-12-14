@@ -562,7 +562,7 @@ export function HomeProducersGrid({
               banner, this) and taught a feature nobody had asked for yet. The
               grid no longer receives `showNewUserHint`; the hint state in
               use-home-page.js is now unread (cleanup = MEH-3167 follow-up). */}
-          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
+          <div className={`grid auto-rows-fr grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4 ${bandInGrid ? "grid-rows-[repeat(2,minmax(0,1fr))_auto] lg:grid-rows-[minmax(0,1fr)_auto]" : ""}`} data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
                 <FadeInSection className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
@@ -573,7 +573,7 @@ export function HomeProducersGrid({
                     By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
                 {bandInGrid && idx === FIRST_ROW - 1 && (
-                  <div className="col-span-2 lg:col-span-4">{afterFirstRow}</div>
+                  <div className="col-span-2 lg:col-span-4" data-testid="home-trust-band">{afterFirstRow}</div>
                 )}
               </Fragment>
             ))}

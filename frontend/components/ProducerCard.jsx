@@ -453,7 +453,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </div>
         </Link>
 
-        <CardHeart producer={producer} onCountChange={bumpFavCount} />
+        <CardHeart producer={producer} onCountChange={bumpFavCount} onPhoto={Boolean(imgSrc && !imgError)} />
 
         {/* MEH-3508 (Sapir 20/11): the badges are back ON the photo, bottom-start,
             where they sat before MEH-3321 — under the name they pushed the card
@@ -665,36 +665,24 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           )}
         </div>
 
-        {producer.city && (
-          <p className="text-xs font-medium text-fg-muted truncate flex items-center gap-1.5 min-w-0" data-testid="card-place">
-            <span className="truncate">
-              {producer.city}
-              {distanceLabel && (
-                <>
-                  {" · "}
-                  <span data-testid="distance-pill">{distanceLabel}</span>
-                </>
-              )}
-            </span>
-          </p>
-        )}
-
-        {hasLocationText && (
-        <p
-          className="text-sm text-fg-muted truncate flex items-center gap-1.5"
-          data-testid="location-line"
-        >
-          <span className="truncate">
-            {category}
-            {/* No city → no place line above, so the distance stays here. */}
-            {!producer.city && distanceLabel && (
-              <>
-                {category ? " · " : null}
-                <span data-testid="distance-pill">{distanceLabel}</span>
-              </>
+        {(hasLocationText || producer.city) && (
+          <div className="flex min-w-0 items-center gap-1 text-xs font-medium text-fg-muted" data-testid="card-context">
+            {hasLocationText && (
+              <span className="min-w-0 truncate" data-testid="location-line">
+                {category}
+                {!producer.city && distanceLabel && (
+                  <>{category ? " · " : null}<span data-testid="distance-pill">{distanceLabel}</span></>
+                )}
+              </span>
             )}
-          </span>
-        </p>
+            {hasLocationText && producer.city && <span aria-hidden="true" className="shrink-0">·</span>}
+            {producer.city && (
+              <span className="min-w-0 truncate" data-testid="card-place">
+                {producer.city}
+                {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
+              </span>
+            )}
+          </div>
         )}
 
         {/* MEH-3508: the recognition tier (a business fact, not a BADGE_CONFIG
@@ -731,7 +719,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
         </div>
 
-        <div className="flex flex-col gap-1.5" data-testid="card-logistics">
+        <div className="mt-auto flex flex-col gap-1 border-t border-border/60 pt-2" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.
@@ -794,7 +782,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* /MEH-1823 */}
 
         {localFavCount >= 5 && (
-          <p className="flex items-center gap-1 text-xs text-fg-muted">
+          <p className="sr-only sm:not-sr-only sm:flex items-center gap-1 text-xs text-fg-muted">
             {/* MEH-643/MEH-636: count heart recedes to fg-muted — never red. */}
             <HeartStraight size={14} weight="fill" className="text-fg-muted" aria-hidden="true" />
             {t("producer.card.favorites_count_short", { count: localFavCount })}

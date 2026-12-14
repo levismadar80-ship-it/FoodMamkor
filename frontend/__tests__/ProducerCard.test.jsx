@@ -526,6 +526,7 @@ describe("ProducerCard — Phase B anatomy", () => {
     const line = screen.getByTestId("location-line");
     expect(line.textContent).toContain("חלב וגבינות");
     expect(line.textContent).not.toContain("רחובות");
+    expect(line.parentElement).toBe(place.parentElement);
   });
 
   it("keeps the distance in the line under the name when there is no city", () => {
@@ -926,8 +927,10 @@ describe("ProducerCard — heart (Phase C)", () => {
     // MEH-2671: the inline-END corner (top-left in RTL), both densities.
     expect(heart.className).toMatch(/\bend-2\b/);
     expect(heart.className).toMatch(/\bsm:end-3\b/);
+    expect(heart).toHaveClass("size-11", "bg-transparent");
+    expect(heart).not.toHaveClass("rounded-full");
     expect(heart.className).not.toMatch(/\bstart-[23]\b/);
-    const icon = heart.querySelector('[data-testid="icon-heart"]');
+    const icon = [...heart.querySelectorAll('[data-testid="icon-heart"]')].at(-1);
     expect(icon).toHaveAttribute("data-weight", "regular");
   });
 

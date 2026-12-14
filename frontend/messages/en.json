@@ -9232,7 +9232,7 @@
     "input_placeholder": "Type a question…",
     "send_label": "Send question",
     "business": {
-      "find_label": "Search or ask about this business",
+      "find_label": "Search this business",
       "find_ask": "Ask the AI assistant",
       "find_global": "Search the whole site",
       "find_placeholder": "Try: sourdough, delivery, or hours",

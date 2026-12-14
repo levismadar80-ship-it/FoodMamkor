@@ -19,7 +19,7 @@ import api from "@/lib/api";
  *   - Hidden when the viewer owns this producer.
  * MEH-643: green ink (NEVER red, MEH-636) — outline default, green fill saved.
  */
-export default function CardHeart({ producer, onCountChange = undefined }) {
+export default function CardHeart({ producer, onCountChange = undefined, onPhoto = false }) {
   const t = useTranslations();
   const { user } = useAuth();
   const [favorited, setFavorited] = useState(false);
@@ -97,11 +97,8 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
     }
   };
 
-  // MEH-643/MEH-472: single gerund aria "שמירה" (matches the "טעינה" pattern).
-  // MEH-991 (CARD-05): cream circle per Populated frame.
-  // MEH-1028 (CARD-27): mobile density variant — 34px box + 8px inset on <640px;
-  // desktop keeps the 44px touch-target box + 12px inset (sm: up). The mobile 34px
-  // circle stays (v4 design lock); MEH-3195 gives it a 44px hit area (below).
+  // The heart is the only visible shape, with a full 44px button behind it.
+  // A dark silhouette keeps the white glyph visible on bright photos.
   return (
     <Pressable
       type="button"
@@ -110,15 +107,14 @@ export default function CardHeart({ producer, onCountChange = undefined }) {
       aria-pressed={filled}
       title={t("producer.card.favorites.aria")}
       data-testid="card-heart"
-      className="absolute top-2 end-2 sm:top-3 sm:end-3 z-10 w-[34px] h-[34px] sm:w-11 sm:h-11 bg-background/90 hover:bg-background border border-border shadow-sm rounded-full flex items-center justify-center transition-colors duration-base ease-quart focus-ring before:absolute before:-inset-[6px] before:content-['']"
-      // MEH-3195: the 34px circle (1px border, 32px padding box) gets a 44px
-      // tap area: the ::before is placed from the padding box, so 32 + 2×6.
+      data-photo={onPhoto || undefined}
+      className="absolute top-2 end-2 sm:top-3 sm:end-3 z-10 grid size-11 place-items-center rounded-lg bg-transparent focus-ring"
     >
-      {/* Green ink, never red (MEH-636): outline default, green fill when saved. */}
-      <HeartStraight
-        size={24}
+      {onPhoto && <HeartStraight size={24} weight={filled ? "fill" : "bold"}
+        className={`col-start-1 row-start-1 drop-shadow-[0_1px_2px_black] ${filled ? "text-white" : "text-black/85"}`} aria-hidden="true" />}
+      <HeartStraight size={onPhoto && filled ? 21 : 24}
         weight={filled ? "fill" : "regular"}
-        className="text-primary"
+        className={`col-start-1 row-start-1 ${onPhoto && !filled ? "text-white" : "text-primary"}`}
         aria-hidden="true"
       />
     </Pressable>

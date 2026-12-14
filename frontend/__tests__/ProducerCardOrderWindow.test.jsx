@@ -238,7 +238,7 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     const how = screen.getByTestId("card-logistics");
     expect([...body.children]).toEqual(expect.arrayContaining([who, how]));
     expect(who.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(how).not.toHaveClass("mt-auto");
+    expect(how).toHaveClass("mt-auto");
     expect(how.contains(LINE())).toBe(true);
     expect(who.contains(screen.getByRole("heading", { name: "מאפיית רוח השדה" }))).toBe(true);
   });

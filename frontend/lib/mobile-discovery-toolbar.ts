@@ -10,8 +10,6 @@ type Toolbar = {
   onOpen?: () => void;
   searchQuery?: string;
   onSearch?: (query: string) => void;
-  searchLabel?: string;
-  onOpenScopedSearch?: (openGlobal: () => void) => void;
   count?: number;
   panelId?: string;
   enabled?: boolean;
@@ -30,25 +28,22 @@ function subscribe(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, searchLabel, onOpenScopedSearch, enabled = true }: Toolbar) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, enabled = true }: Toolbar) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const search = useRef(onSearch);
-  const scopedSearch = useRef(onOpenScopedSearch);
-  const hasScopedSearch = Boolean(onOpenScopedSearch);
   const hasFilter = Boolean(onOpen);
   const hasSearch = Boolean(onSearch);
-  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; scopedSearch.current = onOpenScopedSearch; }, [onOpen, onSearch, onOpenScopedSearch]);
+  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; }, [onOpen, onSearch]);
   useLayoutEffect(() => {
     if (!enabled) return;
     const key = owner.current;
     entries.set(route, {
       owner: key,
       data: {
-        route, scopeLabel, filterLabel, open, count, panelId, searchQuery, searchLabel,
+        route, scopeLabel, filterLabel, open, count, panelId, searchQuery,
         onOpen: hasFilter ? () => action.current?.() : undefined,
         onSearch: hasSearch ? (query) => search.current?.(query) : undefined,
-        onOpenScopedSearch: hasScopedSearch ? (openGlobal) => scopedSearch.current?.(openGlobal) : undefined,
       },
     });
     publish();
@@ -58,7 +53,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open
         publish();
       }
     };
-  }, [route, scopeLabel, filterLabel, open, count, panelId, searchQuery, searchLabel, hasFilter, hasSearch, enabled]);
+  }, [route, scopeLabel, filterLabel, open, count, panelId, searchQuery, hasFilter, hasSearch, enabled]);
   return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 
