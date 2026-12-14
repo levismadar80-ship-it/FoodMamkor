@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Crosshair } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+import { POPULAR_LOCATION_CITIES } from "@/data/cities";
 import CitySearch from "@/components/CitySearch";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 
-export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined }) {
+export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null }) {
   const t = useTranslations("home.producers");
   const location = useTranslations("home.location");
   const modal = useTranslations("modals.location");
@@ -71,6 +72,9 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
     setQuery(null);
     onSelectCity?.(chosen);
   };
+  const quickCities = savedCity && !POPULAR_LOCATION_CITIES.some(({ canonical }) => canonical === savedCity)
+    ? [{ key: null, canonical: savedCity }, ...POPULAR_LOCATION_CITIES.slice(0, 3)]
+    : POPULAR_LOCATION_CITIES;
   return (
     <div ref={rootRef} data-testid="home-sheet-day">
       {combined && (
@@ -78,6 +82,16 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
           {geoError && <InlineMessage ref={geoNoticeRef} tabIndex={-1}>{geoError}</InlineMessage>}
           <CitySearch id="home-filter-city" label={location("city")} openOnFocus={false}
             value={query ?? city ?? ""} onChange={(value) => { setQuery(value); setGeoError(""); }} onSubmit={selectCity} />
+          {(!city || query === "") && !query?.trim() && (
+            <div className="grid grid-cols-2 gap-2" data-testid="home-city-shortcuts">
+              {quickCities.map(({ key, canonical }) => (
+                <Pressable key={canonical} onClick={() => selectCity(canonical)}
+                  className="min-h-touch min-w-0 truncate rounded-md border border-border bg-surface px-2 text-sm text-text hover:border-primary focus-ring">
+                  {key ? modal(`popular_cities.${key}`) : canonical}
+                </Pressable>
+              ))}
+            </div>
+          )}
           {onNearMe && (
             <Pressable type="button" onClick={chooseNearMe} disabled={geoPending}
               className="flex min-h-touch items-center gap-2 text-sm text-primary focus-ring"

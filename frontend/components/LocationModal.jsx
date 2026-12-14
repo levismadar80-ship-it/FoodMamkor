@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Crosshair, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { POPULAR_LOCATION_CITIES } from "@/data/cities";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
@@ -11,16 +12,6 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
-
-// City keys → HE values are the API/canonical names (Hebrew). Display labels
-// resolve via t(`modals.location.popular_cities.${key}`) so /en/ shows the
-// transliterated form ("Tel Aviv", "Jerusalem", etc.).
-const POPULAR_CITIES = [
-  { key: "tel_aviv", canonical: "תל אביב-יפו" },
-  { key: "jerusalem", canonical: "ירושלים" },
-  { key: "haifa", canonical: "חיפה" },
-  { key: "beersheba", canonical: "באר שבע" },
-];
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation }) {
   const t = useTranslations("modals.location");
@@ -278,7 +269,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
             flex-wrap → 3 + 1 orphan at 390px); sm:flex restores the
             desktop single-row layout unchanged. */}
         <div className="grid grid-cols-2 gap-2 mb-5 sm:flex sm:flex-wrap">
-          {POPULAR_CITIES.map(({ key, canonical }) => (
+          {POPULAR_LOCATION_CITIES.map(({ key, canonical }) => (
             <Pressable
               key={key}
               type="button"

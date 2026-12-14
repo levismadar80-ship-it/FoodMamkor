@@ -55,6 +55,7 @@ import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { detailToMessage } from "@/lib/errors";
@@ -134,6 +135,15 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const auth = /** @type {any} */ (useOptionalAuth());
   const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
+  const inert = usePreviewMode() && !manual;
+  const addressAccount = !inert && me?.id ? String(me.id) : "";
+  const [remembered, setRemembered] = useState(() => ({ account: addressAccount, value: readSavedDeliveryAddress(addressAccount) }));
+  useEffect(() => {
+    setRemembered({ account: addressAccount, value: readSavedDeliveryAddress(addressAccount) });
+  }, [addressAccount]);
+  const savedAddress = remembered.account === addressAccount ? remembered.value : null;
+  const [saveChoice, setSaveChoice] = useState("");
+  const [removeAddressError, setRemoveAddressError] = useState(false);
   // MEH-4518: the owner's lines that are not on the menu (never a buyer's).
   const allFree = useFreeLines();
   const free = manual ? allFree : NO_FREE;
@@ -225,10 +235,14 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
+  const currentAddress = normalizeDeliveryAddress(form);
+  const addressChoice = addressAccount && currentAddress
+    ? JSON.stringify([addressAccount, currentAddress.city, currentAddress.address]) : "";
+  const canRememberAddress = Boolean(addressChoice &&
+    (currentAddress?.city !== savedAddress?.city || currentAddress?.address !== savedAddress?.address));
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
   // business whose ordering is off — and cannot send.
   // MEH-4200: inside it, the owner adding an order quotes and sends.
-  const inert = usePreviewMode() && !manual;
   useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
   const quote = answer && answer.body === body ? answer.quote : null;
   // Only a city refusal is dropped when the form moved on: another refusal
@@ -248,6 +262,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       const href = await send(
         orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key, free }), // `channel` (MEH-4575) returns with the release after 1.5.46: the 1.5.45 backend forbids unknown fields, and Vercel can go live before Railway
       );
+      if (delivery && addressChoice && saveChoice === addressChoice) {
+        saveDeliveryAddress(addressAccount, currentAddress);
+      }
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
@@ -294,8 +311,30 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         {onlyPlace && <p className="text-sm text-text" data-testid="order-sheet-pickup-place">{t("pickup_place", { place: onlyPlace })}</p>}
         {delivery && (
           <>
-            <Input label={t("city")} required value={form.city} onChange={(e) => set({ city: e.target.value })} autoComplete="address-level2" data-testid="order-sheet-city" />
-            <Input label={t("address")} required value={form.address} onChange={(e) => set({ address: e.target.value })} autoComplete="street-address" data-testid="order-sheet-address" />
+            {savedAddress && (
+              <div className="flex flex-wrap items-center gap-x-2">
+                <Button size="sm" variant="outlined" type="button" disabled={busy}
+                  onClick={() => { set({ ...savedAddress, slot: "" }); setSaveChoice(""); }}
+                  data-testid="order-sheet-use-saved-address">{t("use_saved_address")}</Button>
+                <Button size="sm" variant="ghost" type="button" disabled={busy}
+                  data-testid="order-sheet-remove-saved-address"
+                  onClick={() => {
+                    const removed = forgetSavedDeliveryAddress(addressAccount);
+                    setRemoveAddressError(!removed);
+                    if (removed) setRemembered({ account: addressAccount, value: null });
+                  }}>{t("remove_saved_address")}</Button>
+              </div>
+            )}
+            {removeAddressError && savedAddress && <InlineMessage>{t("remove_saved_address_failed")}</InlineMessage>}
+            <Input label={t("city")} required value={form.city} onChange={(e) => { setSaveChoice(""); set({ city: e.target.value }); }} autoComplete="address-level2" data-testid="order-sheet-city" />
+            <Input label={t("address")} required value={form.address} onChange={(e) => { setSaveChoice(""); set({ address: e.target.value }); }} autoComplete="street-address" data-testid="order-sheet-address" />
+            {canRememberAddress && (
+              <Checkbox disabled={busy} checked={saveChoice === addressChoice} className="text-sm text-fg-muted"
+                onChange={(event) => setSaveChoice(event.target.checked ? addressChoice : "")}
+                data-testid="order-sheet-save-address">
+                {t("save_address_for_later")}
+              </Checkbox>
+            )}
           </>
         )}
         {limiting ? (

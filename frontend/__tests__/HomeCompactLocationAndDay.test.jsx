@@ -60,13 +60,27 @@ describe("compact home location and day options", () => {
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 
+  it("offers four shortcuts, including the saved city, and uses the delivery city handler", () => {
+    const onSelectCity = vi.fn();
+    const view = (city) => wrap(<HomeDayFilter city={city} days={[]} combined
+      savedCity="זכרון יעקב" onSelectCity={onSelectCity} />);
+    const { rerender } = render(view(""));
+    const shortcuts = screen.getByTestId("home-city-shortcuts");
+    expect(shortcuts.querySelectorAll("button")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "זכרון יעקב" }));
+    expect(onSelectCity).toHaveBeenCalledWith("זכרון יעקב");
+    rerender(view("זכרון יעקב"));
+    expect(screen.queryByTestId("home-city-shortcuts")).not.toBeInTheDocument();
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
+  });
+
   it.each(["denied", "failed"])("keeps the city picker usable when GPS is %s", async (result) => {
     const onNearMeSuccess = vi.fn();
     render(wrap(<HomeDayFilter city="חיפה" days={["שישי"]} combined
       onNearMe={vi.fn().mockResolvedValue(result)} onNearMeSuccess={onNearMeSuccess} />));
     fireEvent.click(screen.getByTestId("home-delivery-near-me"));
     await screen.findByText(he.modals.location[result === "denied" ? "geo_denied" : "geo_failure"]);
-    expect(screen.getByRole("alert")).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
     expect(screen.getByRole("textbox")).toBeEnabled();
     expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
     expect(onNearMeSuccess).not.toHaveBeenCalled();
