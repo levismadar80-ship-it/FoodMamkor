@@ -79,7 +79,7 @@ def _resolve(host: str, port: int) -> list[str]:
     return sorted({str(info[4][0]) for info in infos})
 
 
-def _is_public(address: str) -> bool:
+def _is_public_address(address: str) -> bool:
     ip = ipaddress.ip_address(address)
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
@@ -108,7 +108,7 @@ def check_url(url: str, resolve: Resolver = _resolve) -> tuple[str, str]:
         raise FetchRefused("unresolvable")
     if not addresses:
         raise FetchRefused("unresolvable")
-    if not all(_is_public(a) for a in addresses):
+    if not all(_is_public_address(a) for a in addresses):
         raise FetchRefused("private_address")
     return host, addresses[0]
 
@@ -167,7 +167,7 @@ def _get_once(client: httpx.Client, url: str, address: str, max_bytes: int) -> P
         response.close()
 
 
-def _client() -> httpx.Client:
+def _default_client() -> httpx.Client:
     return httpx.Client(timeout=TIMEOUT_S, follow_redirects=False)
 
 
@@ -229,7 +229,7 @@ def _robots_for(
 def fetch_page(
     url: str,
     resolve: Resolver = _resolve,
-    client_factory: Callable[[], httpx.Client] = _client,
+    client_factory: Callable[[], httpx.Client] = _default_client,
 ) -> Page:
     """The page at `url` (https only), or FetchRefused.
 

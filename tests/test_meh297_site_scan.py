@@ -421,3 +421,17 @@ def test_scan_site_end_to_end_through_the_guard() -> None:
 
     scan = scan_site("example.co.il", fetch=fetch)
     assert scan.ok and scan.value("name") == "מגבנא"
+
+
+def test_a_social_name_elsewhere_in_a_link_is_not_that_social_account() -> None:
+    # CodeQL py/incomplete-url-substring-sanitization: hosts match exactly.
+    html = (
+        '<a href="https://evil.example/?u=instagram.com/fake">x</a>'
+        '<a href="https://notfacebook.com/page">y</a>'
+        '<a href="https://example.co.il/chat.whatsapp.com/abc">z</a>'
+        '<a href="https://m.facebook.com/realpage">f</a>'
+    )
+    scan = read_html("https://example.co.il/", html)
+    assert scan.value("instagram") is None
+    assert scan.value("whatsapp_group") is None
+    assert scan.value("facebook") == "https://m.facebook.com/realpage"

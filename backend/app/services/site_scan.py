@@ -105,7 +105,7 @@ class _PageReader(HTMLParser):
             self._in_title = False
 
 
-def _decode(page: Page) -> str:
+def _decode_page(page: Page) -> str:
     match = re.search(r"charset=([\w-]+)", page.content_type, re.I)
     for encoding in (match.group(1) if match else "utf-8", "utf-8"):
         try:
@@ -141,7 +141,7 @@ def _types(node: dict[str, Any]) -> set[str]:
     return {str(v).rsplit("/", 1)[-1].lower() for v in values if v}
 
 
-def _text(value: Any, cap: int) -> str | None:
+def _ld_text(value: Any, cap: int) -> str | None:
     if isinstance(value, list):
         value = next((v for v in value if isinstance(v, str) and v.strip()), None)
     if isinstance(value, dict):
@@ -224,25 +224,25 @@ def _business_node(nodes: list[dict[str, Any]]) -> dict[str, Any] | None:
     return None
 
 
-def _address(value: Any) -> tuple[str | None, str | None]:
+def _ld_address(value: Any) -> tuple[str | None, str | None]:
     """(street line, city) from a schema.org address."""
     if isinstance(value, list):
         value = value[0] if value else None
     if isinstance(value, str):
-        return _text(value, _TEXT_CAP["address"]), None
+        return _ld_text(value, _TEXT_CAP["address"]), None
     if not isinstance(value, dict):
         return None, None
-    street = _text(value.get("streetAddress"), _TEXT_CAP["address"])
-    city = _text(value.get("addressLocality"), 80)
+    street = _ld_text(value.get("streetAddress"), _TEXT_CAP["address"])
+    city = _ld_text(value.get("addressLocality"), 80)
     return street, canonical_city(city) if city else None
 
 
-def _day(value: Any) -> str:
+def _ld_day(value: Any) -> str:
     name = str(value).rsplit("/", 1)[-1]
     return _DAY_NAMES.get(name[:2].lower(), name)
 
 
-def _hours(node: dict[str, Any]) -> list[str]:
+def _ld_hours(node: dict[str, Any]) -> list[str]:
     """Opening hours as lines: «Monday 08:00-16:00» or the site's own text
     («Mo-Fr 08:00-16:00»), never reworded."""
     lines: list[str] = []
@@ -254,7 +254,7 @@ def _hours(node: dict[str, Any]) -> list[str]:
         for day in days if isinstance(days, list) else [days]:
             if day:
                 lines.append(
-                    f"{_day(day)} {str(spec['opens'])[:5]}-{str(spec.get('closes', ''))[:5]}"
+                    f"{_ld_day(day)} {str(spec['opens'])[:5]}-{str(spec.get('closes', ''))[:5]}"
                 )
     raw = node.get("openingHours")
     for text in raw if isinstance(raw, list) else [raw]:
@@ -263,9 +263,9 @@ def _hours(node: dict[str, Any]) -> list[str]:
     return lines[:21]
 
 
-def _price(offers: Any) -> tuple[str, bool] | None:
+def _ld_price(offers: Any) -> tuple[str, bool] | None:
     """(«45 ILS», is a «from» price). A range («lowPrice», «minPrice» with no
-    equal max) is a «from» price: a cake «החל מ-250 ₪» must not read as 250."""
+    equal max) is a «from» price: a cake «from 250» must not read as 250."""
     offer = offers[0] if isinstance(offers, list) and offers else offers
     if not isinstance(offer, dict):
         return None
@@ -293,25 +293,25 @@ def _offer_prices(nodes: list[dict[str, Any]]) -> dict[int, tuple[str, bool]]:
     for node in nodes:
         item = node.get("itemOffered")
         if "offer" in _types(node) and isinstance(item, dict):
-            price = _price(node)
+            price = _ld_price(node)
             if price:
                 prices[id(item)] = price
     return prices
 
 
-def _products(nodes: list[dict[str, Any]]) -> list[dict[str, str]]:
+def _ld_products(nodes: list[dict[str, Any]]) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     seen: set[str] = set()
     offer_prices = _offer_prices(nodes)
     for node in nodes:
         if not _types(node) & _PRODUCT_TYPES:
             continue
-        name = _text(node.get("name"), _TEXT_CAP["product"])
+        name = _ld_text(node.get("name"), _TEXT_CAP["product"])
         if not name or name in seen:
             continue
         seen.add(name)
         item = {"name": name}
-        price = _price(node.get("offers")) or offer_prices.get(id(node))
+        price = _ld_price(node.get("offers")) or offer_prices.get(id(node))
         if price:
             item["price"] = price[0]
             if price[1]:
@@ -322,23 +322,23 @@ def _products(nodes: list[dict[str, Any]]) -> list[dict[str, str]]:
     return out
 
 
-def _phone(value: Any) -> str | None:
-    text = _text(value, 40)
+def _ld_phone(value: Any) -> str | None:
+    text = _ld_text(value, 40)
     return local_digits(text) if text else None
 
 
 def _read_business(scan: SiteScan, node: dict[str, Any]) -> None:
-    scan.put("name", _text(node.get("name"), _TEXT_CAP["name"]), "json-ld")
-    scan.put("phone", _phone(node.get("telephone")), "json-ld")
-    email = _text(node.get("email"), 200)
+    scan.put("name", _ld_text(node.get("name"), _TEXT_CAP["name"]), "json-ld")
+    scan.put("phone", _ld_phone(node.get("telephone")), "json-ld")
+    email = _ld_text(node.get("email"), 200)
     scan.put("email", email.removeprefix("mailto:") if email else None, "json-ld")
-    street, city = _address(node.get("address"))
+    street, city = _ld_address(node.get("address"))
     scan.put("address", street, "json-ld")
     scan.put("city", city, "json-ld")
-    scan.put("opening_hours", _hours(node), "json-ld")
+    scan.put("opening_hours", _ld_hours(node), "json-ld")
     scan.put(
         "description",
-        _text(node.get("description"), _TEXT_CAP["description"]),
+        _ld_text(node.get("description"), _TEXT_CAP["description"]),
         "json-ld",
     )
     same_as = node.get("sameAs")
@@ -348,49 +348,63 @@ def _read_business(scan: SiteScan, node: dict[str, Any]) -> None:
 
 
 def _read_meta(scan: SiteScan, meta: dict[str, str], title: str) -> None:
-    scan.put("name", _text(meta.get("og:site_name"), _TEXT_CAP["name"]), "opengraph")
+    scan.put("name", _ld_text(meta.get("og:site_name"), _TEXT_CAP["name"]), "opengraph")
     # Facebook's business OG tags (business:contact_data:*), used by some builders.
     scan.put(
-        "phone", _phone(meta.get("business:contact_data:phone_number")), "opengraph"
+        "phone", _ld_phone(meta.get("business:contact_data:phone_number")), "opengraph"
     )
-    street = _text(
+    street = _ld_text(
         meta.get("business:contact_data:street_address"), _TEXT_CAP["address"]
     )
     scan.put("address", street, "opengraph")
-    locality = _text(meta.get("business:contact_data:locality"), 80)
+    locality = _ld_text(meta.get("business:contact_data:locality"), 80)
     scan.put("city", canonical_city(locality) if locality else None, "opengraph")
     desc = meta.get("og:description") or meta.get("description")
     source = "opengraph" if meta.get("og:description") else "meta"
-    scan.put("description", _text(desc, _TEXT_CAP["description"]), source)
-    scan.put("name", _text(meta.get("og:title"), _TEXT_CAP["name"]), "opengraph")
-    scan.put("name", _text(title, _TEXT_CAP["name"]), "title")
+    scan.put("description", _ld_text(desc, _TEXT_CAP["description"]), source)
+    scan.put("name", _ld_text(meta.get("og:title"), _TEXT_CAP["name"]), "opengraph")
+    scan.put("name", _ld_text(title, _TEXT_CAP["name"]), "title")
 
 
 def _whatsapp_phone(link: str) -> str | None:
     parts = urlsplit(link)
     host = (parts.hostname or "").lower()
     if host == "wa.me":
-        return _phone(parts.path.strip("/").split("/", 1)[0])
+        return _ld_phone(parts.path.strip("/").split("/", 1)[0])
     if host in ("api.whatsapp.com", "web.whatsapp.com"):
-        return _phone(parse_qs(parts.query).get("phone", [""])[0])
+        return _ld_phone(parse_qs(parts.query).get("phone", [""])[0])
     return None
+
+
+def _link_host(link: str) -> str:
+    """The link's host without `www.`/`m.`, lower case; "" when it has none.
+    Matched by equality, never by substring (CodeQL py/incomplete-url-substring-sanitization)."""
+    try:
+        host = (urlsplit(link).hostname or "").lower()
+    except ValueError:
+        return ""
+    for prefix in ("www.", "m."):
+        host = host.removeprefix(prefix)
+    return host
 
 
 def _read_link(scan: SiteScan, link: str, source: str) -> None:
     lower = link.lower()
     if lower.startswith("tel:"):
-        scan.put("phone", _phone(link[4:]), source)
-    elif lower.startswith("mailto:"):
+        scan.put("phone", _ld_phone(link[4:]), source)
+        return
+    if lower.startswith("mailto:"):
         scan.put("email", link[7:].split("?", 1)[0].strip()[:200] or None, source)
-    elif "chat.whatsapp.com/" in lower:
+        return
+    host = _link_host(link)
+    if host == "chat.whatsapp.com":
         scan.put("whatsapp_group", link[:500], source)
-    elif "wa.me/" in lower or "whatsapp.com/send" in lower:
+    elif host in ("wa.me", "api.whatsapp.com", "web.whatsapp.com"):
         scan.put("whatsapp", _whatsapp_phone(link), source)
-    elif "instagram.com/" in lower:
+    elif host == "instagram.com":
         scan.put("instagram", instagram_key(link), source)
-    elif "facebook.com/" in lower or "fb.com/" in lower:
-        if facebook_key(link):
-            scan.put("facebook", link.split("?", 1)[0][:500], source)
+    elif host in ("facebook.com", "fb.com") and facebook_key(link):
+        scan.put("facebook", link.split("?", 1)[0][:500], source)
 
 
 def read_html(url: str, html: str) -> SiteScan:
@@ -406,7 +420,7 @@ def read_html(url: str, html: str) -> SiteScan:
     _read_meta(scan, reader.meta, reader.title)
     for link in reader.links:
         _read_link(scan, link, "link")
-    scan.put("products", _products(nodes), "json-ld")
+    scan.put("products", _ld_products(nodes), "json-ld")
     if "/" in (website_key(url) or ""):
         # MEH-297: on an ordering platform where the business is the path
         # (mypips.app/sandraperot), the title and meta description are the
@@ -418,7 +432,7 @@ def read_html(url: str, html: str) -> SiteScan:
 
 
 def normalize_url(raw: str) -> str | None:
-    """`priteva.co.il` → `https://priteva.co.il`; an http link is read over
+    """A bare host name gets `https://` in front; an http link is read over
     https (the guard fetches https only). None when it is not a web address."""
     text = (raw or "").strip()
     if not text or any(c.isspace() for c in text):
@@ -447,4 +461,4 @@ def scan_site(raw_url: str, fetch: Callable[[str], Page] = fetch_page) -> SiteSc
         return SiteScan(url=url, ok=False, reason=exc.reason)
     if "html" not in page.content_type.lower() and not page.body.lstrip()[:1] == b"<":
         return SiteScan(url=page.url, ok=False, reason="not_html")
-    return read_html(page.url, _decode(page))
+    return read_html(page.url, _decode_page(page))
