@@ -9,3 +9,4 @@
 > `Whats-new: <tool_id> none — <סיבה>`.
 
 <!-- items below this line -->
+- product_details: אפשר לייבא את רשימת המוצרים מגיליון גוגל או מקובץ CSV, ולעדכן ממנה מחיר ומלאי בלחיצה.
