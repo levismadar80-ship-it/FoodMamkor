@@ -35,7 +35,7 @@ duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
-duplicate	2	אין במוצר אלרגנים מהרשימה
+duplicate	2	אין במוצר אף אחד מ־15 האלרגנים העיקריים
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין הזמנות בחודש הזה.
 duplicate	2	אין תוצאות עבור
@@ -105,7 +105,7 @@ duplicate	2	המחירים כוללים מע״מ, אם יחול.
 duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
-duplicate	2	הסר ממועדפים
+duplicate	2	הסירו מהמועדפים
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת תמונה
@@ -168,7 +168,7 @@ duplicate	2	ייתכן שהקישור פג תוקף או נפתח רק חלקי�
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
-duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
+duplicate	2	כדי לשמור בתי עסק שאתם אוהבים, היכנסו לחשבון
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כמה זה עולה?
@@ -286,7 +286,7 @@ duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
 duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	סננו לפי עיר
-duplicate	2	ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים אותו רק אחרי שבדקנו את הפרטים.
+duplicate	2	ספרו לנו עליו. אנחנו בודקות כל המלצה, פונות לבית העסק ומצרפות אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	סרטון
 duplicate	2	עד {date}
 duplicate	2	עדכון
