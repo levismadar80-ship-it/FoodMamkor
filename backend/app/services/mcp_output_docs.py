@@ -929,6 +929,26 @@ _RESCUE_ARGS: Docs = {
     "item_description": "A line about the item.",
     "reason": "Why there is surplus.",
 }
+_RECIPE: Docs = {
+    "recipe_id": "The recipe's id, for update_recipe and delete_recipe.",
+    "title": "The recipe's name.",
+    "description": "A line about it; null if none.",
+    "ingredients": "The ingredients, one per line.",
+    "instructions": "The steps, one per line.",
+    "prep_time_min": "Preparation time in minutes; null if not set.",
+    "cook_time_min": "Cooking time in minutes; null if not set.",
+    "servings": "How many it serves; null if not set.",
+    "product_ids": "Her products linked to it.",
+    "status": "pending (waiting for a check), approved, needs_revision or rejected.",
+    "published": "True when it shows on her page.",
+    "has_photo": "True when it has a photo.",
+    "url": "Its page on the site; null while it is not shown.",
+}
+_RECIPE_ARGS: Docs = {
+    k: v
+    for k, v in _RECIPE.items()
+    if k not in ("recipe_id", "status", "published", "has_photo", "url")
+}
 _WORKSHOP: Docs = {
     "workshop_id": "The workshop's id, for update_workshop.",
     "title": "The workshop's name.",
@@ -1125,6 +1145,41 @@ OUTPUT_DOCS.update(
             "bag_id": "The bag offer.",
             "status": "Its status.",
             "dashboard_url": "Where she manages her rescue bags herself.",
+        },
+        "list_my_recipes": {
+            "recipes": "Her recipes, newest first.",
+            **_under("recipes[].", _RECIPE),
+            "dashboard_url": "Where she manages her recipes herself.",
+        },
+        "create_recipe": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "after"), _RECIPE_ARGS),
+            "before": "How many recipes she has now.",
+            "before.recipes": "The count.",
+            "note": "Something she should know before she says yes.",
+            "recipe": "The new recipe as saved.",
+            **_under("recipe.", _RECIPE),
+            "dashboard_url": "Where she manages her recipes herself.",
+        },
+        "update_recipe": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _RECIPE_ARGS),
+            "will_apply.recipe_id": "The recipe it will change.",
+            "note": "Something she should know before she says yes.",
+            "recipe": "The recipe as saved.",
+            **_under("recipe.", _RECIPE),
+            "dashboard_url": "Where she manages her recipes herself.",
+        },
+        "delete_recipe": {
+            **_PAGE_WRITE_ENVELOPE,
+            "will_apply": "What the confirm will apply.",
+            "will_apply.recipe_id": "The recipe it will delete.",
+            "before": "The recipe now.",
+            "before.title": "Its name.",
+            "before.published": "Whether it shows on her page.",
+            "after": "After the confirm.",
+            "after.deleted": "True: it will be gone.",
+            "dashboard_url": "Where she manages her recipes herself.",
         },
         "list_my_workshops": {
             "workshops": "Her workshops, newest first.",
