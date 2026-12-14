@@ -27,9 +27,8 @@ import {
   DASHBOARD_SUBPAGES,
 } from "../../lib/business-features.js";
 
-// SWEEP_OWNER_STATE: another owner's storageState (a golden persona, the weekly
-// run); the default is the seeded demo owner every CI run provisions.
-const AUTH_FILE = process.env.SWEEP_OWNER_STATE || path.join("e2e", ".auth", "producer.json");
+// The seeded demo owner every CI run provisions (global-setup.ts).
+const AUTH_FILE = path.join("e2e", ".auth", "producer.json");
 
 // REUSES: flows/25-role-reachability.spec.ts skipUnlessProvisioned — skip only
 // when the fixture is missing AND the password is unset, so a set password with
