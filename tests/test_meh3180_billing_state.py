@@ -176,6 +176,8 @@ SHARED_WRITERS = frozenset(
         "update_event_row",
         "submit_experience_for",
         "update_experience_row",
+        # MEH-2109: the owner's POST /group-buys and her MCP tool share it.
+        "create_group_buy_for",
     }
 )
 
