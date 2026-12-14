@@ -32,6 +32,23 @@ def israel_now() -> datetime:
     return datetime.now(ISRAEL_TZ)
 
 
+def israel_iso(value: datetime | date | None) -> str | None:
+    """An instant as Israel local time with its offset («…T10:00:00+02:00»).
+
+    MEH-2109: every time an MCP tool returns goes through here. The columns
+    hold naive UTC; returned as «08:00+00:00» it is correct but an assistant
+    reads it to the customer as 08:00 (staging run 13/12). A naive value is
+    taken as UTC. A plain date passes through unchanged.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, datetime):
+        return value.isoformat()
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(ISRAEL_TZ).isoformat()
+
+
 def israel_today() -> date:
     """Current calendar date in Asia/Jerusalem.
 
