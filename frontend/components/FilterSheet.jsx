@@ -3,7 +3,7 @@
 
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
@@ -254,9 +254,11 @@ export default function FilterSheet({
   // on the page we left. Keep the dismiss behavior identical on every route.
   useEffect(() => {
     if (!open) return undefined;
-    const onHistory = () => onClose();
-    window.addEventListener("popstate", onHistory);
-    return () => window.removeEventListener("popstate", onHistory);
+    // Commit the dismissal before the router caches this page. Otherwise
+    // Forward can bring back the still-open sheet from the hidden tree.
+    const onHistory = () => flushSync(() => onClose());
+    window.addEventListener("popstate", onHistory, true);
+    return () => window.removeEventListener("popstate", onHistory, true);
   }, [open, onClose]);
 
   // MEH-4237: the desktop panel's class cap (600px, or the viewport less

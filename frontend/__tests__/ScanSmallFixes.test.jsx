@@ -22,7 +22,7 @@ const CHIPS = { categoryKeys: [], has_delivery: false, pickup_points: false, ver
 const mobile = (desktop) => {
   window.matchMedia = vi.fn().mockImplementation((q) => ({ matches: desktop, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 };
-const sheet = (open) => <FilterSheet open={open} onClose={() => {}} chipState={CHIPS} onToggleChip={() => {}} resultCount={3} onClearAll={() => {}} />;
+const sheet = (open, onClose = () => {}) => <FilterSheet open={open} onClose={onClose} chipState={CHIPS} onToggleChip={() => {}} resultCount={3} onClearAll={() => {}} />;
 
 describe("FilterSheet — scrolling the sheet does not move the page", () => {
   it("mobile: <html> is locked while open and restored on close; the panel has overscroll-contain", () => {
@@ -33,6 +33,17 @@ describe("FilterSheet — scrolling the sheet does not move the page", () => {
     expect(document.querySelector(".overscroll-contain")).not.toBeNull();
     rerender(sheet(false));
     expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("browser history dismisses the open filter sheet without handling future events once closed", () => {
+    mobile(false);
+    const onClose = vi.fn();
+    const { rerender } = render(sheet(true, onClose));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(onClose).toHaveBeenCalledOnce();
+    rerender(sheet(false, onClose));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("desktop (lg+): the anchored panel leaves the page alone", () => {
