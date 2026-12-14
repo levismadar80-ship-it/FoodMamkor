@@ -36,6 +36,8 @@ vi.mock("next-intl", () => ({
       "fulfillment.arranged": "בתיאום מראש",
       "fulfillment.partner_stores": "נמכר בחנויות",
       "filter_axes.site_orders.label": "הזמנה במהמקור",
+      "contact_cta.card_order_whatsapp": heMessages.contact_cta.card_order_whatsapp,
+      "contact_cta.card_order_website": heMessages.contact_cta.card_order_website,
       // MEH-1547: +N overflow disclosure aria.
       "producer.card.badges.overflow_aria": `הצגת עוד ${values.count} תגיות`,
       // MEH-76 chunk 4 — S12 tier badge keys consumed by BadgeRow.
@@ -779,6 +781,28 @@ describe("ProducerCard — Phase B anatomy", () => {
     render(<ProducerCard producer={{ ...minimalProducer }} />);
     expect(screen.queryByTestId("card-site-orders")).toBeNull();
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent(/^בתיאום מראש$/);
+  });
+
+  it.each([
+    ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
+    ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
+  ])("labels the home card: %s", (label, fields) => {
+    render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer="home" />);
+    expect(screen.getByTestId("card-external-orders")).toHaveTextContent(label);
+    expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("בתיאום מראש");
+  });
+
+  it.each([
+    [{ primary_contact_method: "whatsapp" }, "home"],
+    [{ primary_contact_method: "phone", phone: "0501234567" }, "home"],
+    [{ primary_contact_method: "website", website: "https://example.com" }, "home"],
+    [{ primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://forms.example.org/form" }, "home"],
+    [{ primary_contact_method: "external_order", website: "https://mehamakor.co.il", external_order_form: "https://mehamakor.co.il/form" }, "home"],
+    [{ primary_contact_method: "whatsapp", phone: "0501234567" }, "favorites"],
+    [{ primary_contact_method: "whatsapp", phone: "0501234567", takes_site_orders: true }, "home"],
+  ])("omits unsupported or duplicate external labels (%j, %s)", (fields, referrer) => {
+    render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer={referrer} />);
+    expect(screen.queryByTestId("card-external-orders")).not.toBeInTheDocument();
   });
 
   it("a nationwide shipper says so on the card", () => {
