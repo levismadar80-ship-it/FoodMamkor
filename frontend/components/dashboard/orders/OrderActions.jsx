@@ -59,7 +59,7 @@ export function buttonsFor(order, now) {
       return [{ key: "cancel", dialog: "cancel" }];
     case "confirmed":
       // «מוכנה לאיסוף» is approved copy for a pickup; a delivery goes
-      // straight to «נמסר ללקוח».
+      // straight to «נמסרה ללקוח».
       return [
         ...(pickup ? [{ key: "ready", action: "ready", primary: true }] : []),
         { key: "handed", dialog: "handed", primary: !pickup },
