@@ -11,6 +11,7 @@ import {
   serializeJsonLd,
   SITE_URL,
 } from "@/lib/seo";
+import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4190
 
 const fullProducer = {
   id: 42,
@@ -114,6 +115,18 @@ describe("ogImage", () => {
     expect(ogImage(url)).toBe(
       "https://res.cloudinary.com/demo/image/upload/w_1200,h_630,c_fill,f_auto,q_auto/v1/photo.jpg",
     );
+  });
+
+  it("a stored photo of our cloud is the R2 JPEG copy (MEH-4190)", () => {
+    const url = "https://res.cloudinary.com/dfzpscjks/image/upload/v1700000000/mehamakor/u/ab/a.jpg";
+    expect(ogImage(url)).toBe(`${R2_IMAGE_HOST}/og/w1200/v1700000000/mehamakor/u/ab/a.jpg`);
+  });
+
+  it("a kashrut certificate or an unversioned upload of our cloud stays on Cloudinary", () => {
+    const cert = "https://res.cloudinary.com/dfzpscjks/image/upload/v1/mehamakor/kashrut/c.jpg";
+    const bare = "https://res.cloudinary.com/dfzpscjks/image/upload/mehamakor/a.jpg";
+    expect(ogImage(cert)).toBe(cert.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/"));
+    expect(ogImage(bare)).toBe(bare.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/"));
   });
 
   it("passes non-Cloudinary URLs through untouched", () => {

@@ -47,7 +47,7 @@ import { dateTimeFormat } from "@/lib/intl-cache";
 import { categoryHref } from "./region-pages"; // MEH-4605
 import { formatDate } from "./format-date"; // MEH-4605
 import { formatTimeRange } from "./time-range"; // MEH-4605
-import { optimizeCloudinary } from "./cloudinary"; // MEH-4190
+import { optimizeCloudinary, r2OgUrl } from "./cloudinary"; // MEH-4190: JSON-LD images and og:image from the R2 copies
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -221,7 +221,9 @@ export function buildDescription(producer, locale = "he") {
 }
 
 /**
- * Cloudinary OG image transform: 1200x630 crop, auto quality, < 300KB.
+ * The og:image of a stored photo: our 1200x630 JPEG copy in R2 (MEH-4190), or,
+ * for a Cloudinary URL with no copy (another cloud, a transformed or
+ * unversioned URL), the Cloudinary 1200x630 crop as before.
  * Passes through non-Cloudinary URLs untouched.
  */
 export function ogImage(url) {
@@ -234,7 +236,7 @@ export function ogImage(url) {
   }
   // MEH-3419: the host itself, not a substring anywhere in the URL.
   if (host !== "res.cloudinary.com") return url;
-  return url.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/");
+  return r2OgUrl(url) ?? url.replace("/upload/", "/upload/w_1200,h_630,c_fill,f_auto,q_auto/");
 }
 
 /**
