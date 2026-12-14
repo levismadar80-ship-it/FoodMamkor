@@ -11281,7 +11281,7 @@
   "mcp_docs": {
     "meta_title": "מהמקור לעוזרי AI (MCP)",
     "meta_description": "איך מחברים את Claude, ‏ChatGPT או כל עוזר AI שתומך ב-MCP למהמקור. חיפוש בבתי העסק בלי התחברות, והזמנה או ניהול של עמוד העסק עם התחברות לחשבון שלכם.",
-    "heading": "מהמקור בתוך Claude ו-ChatGPT",
+    "heading": "מהמקור בתוך {assistants}",
     "sections": {
       "about": {
         "title": "מה זה",
