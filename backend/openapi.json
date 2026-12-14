@@ -1307,7 +1307,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Business Id Number"
           },
           "enabled": {
