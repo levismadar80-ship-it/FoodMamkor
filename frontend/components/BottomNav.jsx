@@ -271,7 +271,10 @@ export default function BottomNav() {
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-text" : "text-fg-muted",
     ].join(" ");
-  const capsuleCls = "absolute inset-y-1 inset-x-[12%] rounded-full bg-text/[0.075] pointer-events-none motion-safe:animate-[nav-capsule-in_230ms_ease-out]";
+  // Keep each capsule mounted: the outgoing tint fades at the same time as
+  // the incoming one. The glyph itself always stays at its original size.
+  const capsuleCls = (active) =>
+    `absolute inset-y-1 inset-x-[12%] rounded-full bg-text/[0.075] pointer-events-none motion-safe:transition-opacity motion-safe:duration-fast motion-safe:ease-quart ${active ? "opacity-100" : "opacity-0"}`;
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
   // bottom-16) is the single bottom chrome layer — BottomNav stacked a SECOND
@@ -323,10 +326,6 @@ export default function BottomNav() {
             const active = isActive(tab.href);
             const Icon = tab.Icon;
             const selected = active && !sheetOpen;
-            const iconClass = [
-              "relative z-10 motion-safe:transition-transform motion-safe:duration-fast motion-safe:ease-quart",
-              selected ? "motion-safe:animate-[nav-icon-settle_240ms_ease-out]" : "motion-safe:group-active:scale-95",
-            ].filter(Boolean).join(" ");
             return (
               <div
                 key={tab.id}
@@ -341,9 +340,9 @@ export default function BottomNav() {
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}
                 >
-                  {selected && <span className={capsuleCls} data-bottom-nav-indicator="" aria-hidden="true" />}
+                  <span className={capsuleCls(selected)} data-bottom-nav-indicator="" aria-hidden="true" />
                   <Icon size={24} weight={selected ? "fill" : "regular"} aria-hidden="true"
-                    data-bottom-nav-route-icon="" className={iconClass} />
+                    data-bottom-nav-route-icon="" className="relative z-10" />
                   <span className="sr-only"><span>{tab.label}</span></span>
                 </Link>
               </div>
@@ -364,9 +363,7 @@ export default function BottomNav() {
               }
               className={tabCls(sheetOpen)}
             >
-              {/* MEH-843: same quiet tint as the route tabs, but static — the
-                  account tab is a sheet toggle, not a route, so no layoutId. */}
-              {sheetOpen && <span className={capsuleCls} aria-hidden="true" />}
+              <span className={capsuleCls(sheetOpen)} data-bottom-nav-indicator="" aria-hidden="true" />
               {user ? (
                 // Avatar: green token circle + white initial (MEH-20 treatment,
                 // old raw-hex green → bg-primary token); image when one is set.

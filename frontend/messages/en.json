@@ -1947,10 +1947,10 @@
       "show_area_list": "{count, plural, one {See the delivery area} other {See all delivery areas (# towns)}}",
       "show_less": "Show less",
       "checker": {
-        "label": "Do you deliver to me?",
+        "label": "Check delivery by city",
         "placeholder": "Type a city",
         "yes_nationwide": "Yes, nationwide delivery, including {city}",
-        "yes": "Yes, we deliver to {city}",
+        "yes": "The business lists {city} as a delivery area",
         "no": "Not delivering to {city} yet",
         "my_location": "My location"
       },

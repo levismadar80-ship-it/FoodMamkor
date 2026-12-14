@@ -365,19 +365,25 @@ describe("BottomNav", () => {
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
-  it("moves only the current route icon, without remounting it", () => {
+  it("keeps route icons still and fades only the mounted capsules", () => {
     pathnameRef.current = "/map";
     const { rerender } = render(<BottomNav />);
     const map = screen.getByRole("link", { name: /מפה/ });
+    const home = screen.getByRole("link", { name: /גלו/ });
     const icon = map.querySelector("[data-bottom-nav-route-icon]");
-    expect(icon).toHaveClass("motion-safe:animate-[nav-icon-settle_240ms_ease-out]");
-    expect(map.querySelector("[data-bottom-nav-indicator]")).toHaveClass("motion-safe:animate-[nav-capsule-in_230ms_ease-out]");
+    const mapCapsule = map.querySelector("[data-bottom-nav-indicator]");
+    const homeCapsule = home.querySelector("[data-bottom-nav-indicator]");
+    expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
+    expect(mapCapsule).toHaveClass("opacity-100", "motion-safe:transition-opacity");
+    expect(homeCapsule).toHaveClass("opacity-0");
     pathnameRef.current = "/";
     rerender(<BottomNav />);
     expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
-    expect(icon).toHaveClass("motion-safe:group-active:scale-95");
-    expect(map.querySelector("[data-bottom-nav-indicator]")).toBeNull();
+    expect(map.querySelector("[data-bottom-nav-indicator]")).toBe(mapCapsule);
+    expect(mapCapsule).toHaveClass("opacity-0");
+    expect(homeCapsule).toHaveClass("opacity-100");
     expect(map).not.toHaveAttribute("aria-current");
+    expect(home).toHaveAttribute("aria-current", "page");
   });
 
   it("shows the user's initial on the account tab when logged in", () => {
