@@ -644,7 +644,7 @@
   "home": {
     "hero": {
       "title": "אוכל מקומי, במקום אחד",
-      "subtitle": "ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים",
+      "subtitle": "מזמינים ישירות מעסקים מקומיים, במשלוח או באיסוף עצמי.",
       "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
       "greeting": {
         "morning": "בוקר טוב",
@@ -662,6 +662,7 @@
       "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית"
     },
     "search": {
+      "delivery_scope": "משלוח ל{city}",
       "placeholder": "לחם מחמצת",
       "sr_label": "חיפוש בתי עסק וערים",
       "submit": "חיפוש",
@@ -681,8 +682,11 @@
       "cta_write": "לכתוב ל{name}"
     },
     "producers": {
+      "day_choose_city": "כדי לבדוק יום משלוח, בחרו עיר",
+      "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
+      "scoped_map_link": "הצגת התוצאות במפה",
       "filter_prefix": "מציג: עסקים עם",
       "counter": "מציגים {shown} מתוך {total}",
       "filter_showing": "מציג:",
@@ -698,6 +702,9 @@
       "all_businesses_count": "{count, plural, one {בית עסק אחד ←} two {שני בתי עסק ←} other {לכל # בתי העסק ←}}",
       "geo_chip": "בתי עסק בסביבה",
       "city_chip": "עסקים באזור {city}",
+      "delivery_filter_title": "משלוח",
+      "delivery_any_destination": "עסקים שמציעים משלוח",
+      "delivery_filter_clear": "ניקוי סינון משלוח",
       "day_chip_idle": "יום משלוח",
       "day_panel_hint": "משלוח ל{city} · אפשר לבחור כמה ימים",
       "day_chip_clear_aria": "ניקוי סינון ימי משלוח",
@@ -713,12 +720,14 @@
       "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
     },
     "location": {
-      "label": "איפה אתם?",
+      "label": "לאן?",
       "group_label": "מיקום לרשימת בתי העסק",
-      "city": "משלוח לעיר שלי",
-      "city_set": "משלוח ל{city}",
+      "city": "בחירת עיר",
+      "city_set": "{city}",
       "near_me": "קרוב אליי",
-      "searching": "בחיפוש…"
+      "searching": "מאתרים מיקום…",
+      "city_aria": "בחירת עיר למשלוח",
+      "city_set_aria": "משלוח ל{city}"
     },
     "seasonal": {
       "heading": "עכשיו בעונה"
@@ -735,6 +744,7 @@
       "all": "לכל המועדפים"
     },
     "cta": {
+      "community_count": "{count, number} בתי עסק מקומיים באתר",
       "heading": "יש לכם עסק? בואו אלינו",
       "body_l1": "מהמקור הוא הבית של בתי עסק מקומיים בישראל — כל עסק נבחר אישית.",
       "body_l2": "תקבלו עמוד משלכם: תמונות, סיפור, וקו ישיר ללקוחות.",
@@ -4542,6 +4552,8 @@
   },
   "modals": {
     "location": {
+      "clear_location": "המשך בלי סינון מיקום",
+      "use_saved_city": "משלוח ל{city}",
       "title": "מאיפה נתחיל?",
       "subtitle": "בחרו עיר או שתפו מיקום — ונציג בתי עסק מקומיים באזור שלכם",
       "search_label": "חיפוש עיר",
@@ -9111,6 +9123,7 @@
       "group_service": "איך מקבלים",
       "group_ordering": "איך מזמינים",
       "apply": "הצגת {count} בתי עסק",
+      "apply_no_count": "הצגת תוצאות",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"
     }

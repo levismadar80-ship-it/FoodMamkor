@@ -17,7 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, prefetch: _p, ...props }) => (
     <a href={typeof href === "string" ? href : "#"} {...props}>{children}</a>
   ),
-  usePathname: () => "/about",
+  usePathname: () => "/",
   useRouter: () => ({ prefetch, push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
@@ -62,10 +62,8 @@ describe("bottom nav — prefetch on intent (MEH-3628)", () => {
     const tabs = [...container.querySelectorAll("nav a[href]")];
     const open = tabs.filter((a) => a.getAttribute("aria-current") === "page");
     const others = tabs.filter((a) => a.getAttribute("aria-current") !== "page");
-    // /about is open and is a tab here (the nav gates are closed): both lists
-    // must be non-empty for this case to say anything.
-    expect(open.map((a) => a.getAttribute("href"))).toEqual(["/about"]);
-    expect(others.length).toBeGreaterThan(1);
+    expect(open.map((a) => a.getAttribute("href"))).toEqual(["/"]);
+    expect(others.map((a) => a.getAttribute("href"))).toEqual(["/map"]);
     for (const a of tabs) fireEvent.pointerEnter(a);
     expect(prefetch.mock.calls.map(([h]) => h).sort()).toEqual(others.map((a) => a.getAttribute("href")).sort());
   });

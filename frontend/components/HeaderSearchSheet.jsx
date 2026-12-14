@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import { homeSearchDeliveryScope, scopedHomeSearchHref } from "@/lib/filter-url";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
@@ -32,9 +33,9 @@ import IconButton from "@/components/ui/IconButton";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean }} props
  */
-export default function HeaderSearchSheet({ open, onClose }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false }) {
   const t = useTranslations();
   const ref = useRef(null);
   useDialogFocus(ref, open);
@@ -59,6 +60,11 @@ export default function HeaderSearchSheet({ open, onClose }) {
     [t]
   );
   if (!open) return null;
+  const scope = fromHome ? homeSearchDeliveryScope(window.location.search) : null;
+  const resultsHref = scope?.city || scope?.delivery ? (query) => scopedHomeSearchHref(query, scope) : undefined;
+  const scopeLabel = scope?.city
+    ? t("home.search.delivery_scope", { city: scope.city }) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
+    : scope?.delivery ? t("home.producers.delivery_any_destination") : null;
 
   return createPortal(
     <div
@@ -84,6 +90,7 @@ export default function HeaderSearchSheet({ open, onClose }) {
               srLabel={t("home.search.sr_label")}
               className="w-full"
               takeFocus
+              resultsHref={resultsHref}
             />
           </div>
           <IconButton
@@ -95,6 +102,7 @@ export default function HeaderSearchSheet({ open, onClose }) {
             <X size={24} weight="regular" aria-hidden="true" />
           </IconButton>
         </div>
+        {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
         <EnSearchNotice className="mt-3 px-2 text-fg-muted" />
       </div>

@@ -1,5 +1,6 @@
 // @ts-check
 import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
+import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
 
 /**
@@ -109,6 +110,25 @@ function normalizeCity(value) {
   const city = value.trim();
   if (!city || city.length > CITY_MAX_LENGTH || !CITY_SHAPE.test(city)) return "";
   return (city.match(CITY_LETTER) || []).length >= 2 ? city : "";
+}
+
+/** Home search keeps delivery scope, but does not forward unrelated URL params. */
+export function homeSearchDeliveryScope(search) {
+  const params = new URLSearchParams(search);
+  const city = normalizeCity(params.get(CITY_PARAM));
+  const days = city ? [...new Set(params.getAll("day"))].filter((day) => DELIVERY_DAYS.includes(day)) : [];
+  return { city, days, delivery: isOn(params.get("delivery")) };
+}
+
+export function scopedHomeSearchHref(query, scope) {
+  const params = new URLSearchParams({ q: query });
+  if (scope.city) {
+    params.set(CITY_PARAM, scope.city);
+    for (const day of scope.days) params.append("delivery_days", day);
+  } else if (scope.delivery) {
+    params.set("has_delivery", "1");
+  }
+  return `/producers?${params.toString()}`;
 }
 
 /** `{ categoryKeys, city }` from a URLSearchParams or a plain record, with

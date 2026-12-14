@@ -89,16 +89,16 @@ describe("BottomNav", () => {
 
   // MEH-789: 3 destination links (discover/map/about) + an account *button*
   // (toggles the sheet, not a route). The component is the source of truth.
-  it("renders exactly 3 destination links in order: Discover / Map / About", () => {
+  it("renders only Discover and Map routes when the hubs have no supply", () => {
     render(<BottomNav />);
     const labels = screen.getAllByRole("link").map((a) => a.textContent);
-    expect(labels).toEqual(["גלו", "מפה", "אודות"]);
+    expect(labels).toEqual(["גלו", "מפה"]);
   });
 
-  it("links point to /, /map, /about", () => {
+  it("keeps About out of the main tab bar", () => {
     render(<BottomNav />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/map", "/about"]);
+    expect(hrefs).toEqual(["/", "/map"]);
   });
 
   // MEH-2965 (Sapir 12/11) reverses the events half of this case: with no
@@ -132,12 +132,12 @@ describe("BottomNav", () => {
   it.each([
     ["groupBuys", "/group-buys"],
     ["rescue", "/rescue"],
-  ])("%s alone adds «הזדמנויות» → %s and keeps «אודות»", (hub, href) => {
+  ])("%s alone adds «הזדמנויות» → %s without reserving a slot for About", (hub, href) => {
     gates[hub] = true;
     render(<BottomNav />);
     const links = screen.getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אודות", "הזדמנויות"]);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", "/about", href]);
+    expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "הזדמנויות"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
     expect(screen.getByTestId("icon-basket")).toBeInTheDocument();
     expect(screen.queryByTestId("icon-calendar")).toBeNull();
   });
@@ -155,13 +155,13 @@ describe("BottomNav", () => {
 
   // The gates start closed and open in an effect, so on a real page the slot
   // swaps AFTER mount. Same pathname, same slot index, different tenant.
-  it("swaps the slot when a gate opens after mount, and moves the current tab with it", () => {
+  it("adds the available hub after mount without making About active", () => {
     pathnameRef.current = "/about";
     const { rerender } = render(<BottomNav />);
     const current = () =>
       screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")
         .map((a) => a.getAttribute("href"));
-    expect(current()).toEqual(["/about"]);
+    expect(current()).toEqual([]);
 
     gates.experiences = true;
     rerender(<BottomNav />);
@@ -171,8 +171,8 @@ describe("BottomNav", () => {
 
     gates.experiences = false;
     rerender(<BottomNav />);
-    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["גלו", "מפה", "אודות"]);
-    expect(current()).toEqual(["/about"]);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["גלו", "מפה"]);
+    expect(current()).toEqual([]);
   });
 
   // MEH-2975: within a group, tab order decides — the first one with supply
@@ -180,7 +180,7 @@ describe("BottomNav", () => {
   it.each([
     [["events", "rescue"], ["/", "/map", "/events", "/rescue"]],
     [["experiences", "groupBuys", "rescue"], ["/", "/map", "/experiences", "/group-buys"]],
-    [["groupBuys", "rescue"], ["/", "/map", "/about", "/group-buys"]],
+    [["groupBuys", "rescue"], ["/", "/map", "/group-buys"]],
   ])("with %j open the tabs land on %j", (open, hrefs) => {
     for (const hub of open) gates[hub] = true;
     render(<BottomNav />);
@@ -265,6 +265,8 @@ describe("BottomNav", () => {
       expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
       const labelWrap = screen.getByText("מפה").parentElement;
       expect(labelWrap.className).toBe(before.label);
+      expect(labelWrap).toHaveClass("sr-only");
+      expect(screen.getByRole("link", { name: "מפה" })).toBeInTheDocument();
       expect(labelWrap.className).not.toMatch(/opacity-0|max-h-0/);
     } finally {
       raf.mockRestore();
@@ -335,7 +337,7 @@ describe("BottomNav", () => {
   it.each(["/", "/map", "/favorites", "/producer/dashboardx/foo", "/registerx/foo"])("still renders on %s", (path) => {
     pathnameRef.current = path;
     render(<BottomNav />);
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
   it("account tab is a dialog-toggle button, not a route", () => {
@@ -361,6 +363,21 @@ describe("BottomNav", () => {
     render(<BottomNav />);
     const active = screen.getByRole("link", { name: /מפה/ });
     expect(active).toHaveAttribute("aria-current", "page");
+  });
+
+  it("moves only the current route icon, without remounting it", () => {
+    pathnameRef.current = "/map";
+    const { rerender } = render(<BottomNav />);
+    const map = screen.getByRole("link", { name: /מפה/ });
+    const icon = map.querySelector("[data-bottom-nav-route-icon]");
+    expect(icon).toHaveClass("motion-safe:animate-[nav-icon-settle_240ms_ease-out]");
+    expect(map.querySelector("[data-bottom-nav-indicator]")).toHaveClass("motion-safe:animate-[nav-capsule-in_230ms_ease-out]");
+    pathnameRef.current = "/";
+    rerender(<BottomNav />);
+    expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
+    expect(icon).toHaveClass("motion-safe:group-active:scale-95");
+    expect(map.querySelector("[data-bottom-nav-indicator]")).toBeNull();
+    expect(map).not.toHaveAttribute("aria-current");
   });
 
   it("shows the user's initial on the account tab when logged in", () => {

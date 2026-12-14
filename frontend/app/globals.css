@@ -1483,3 +1483,16 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 @supports not (min-height: 1svh) {
   .min-h-svh { min-height: 100vh; } /* svh-fallback */
 }
+
+/* One very small selection response, separate from the nav's persistent tint. */
+@keyframes nav-icon-settle {
+  0% { transform: scale(0.94); }
+  42% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes nav-capsule-in {
+  0% { transform: scale(0.84); }
+  65% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}

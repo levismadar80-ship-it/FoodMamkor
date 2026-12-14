@@ -644,7 +644,7 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "From the farm, the bakery and the kitchens near you.",
+      "subtitle": "Order directly from local businesses, for delivery or pickup.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
       "greeting": {
         "morning": "Good morning",
@@ -662,6 +662,7 @@
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
+      "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
       "sr_label": "Search businesses and cities",
       "submit": "Search",
@@ -681,8 +682,11 @@
       "cta_write": "Message {name}"
     },
     "producers": {
+      "day_choose_city": "Choose a city to check delivery days",
+      "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
+      "scoped_map_link": "View results on map",
       "filter_prefix": "Showing: businesses with",
       "counter": "Showing {shown} of {total}",
       "filter_showing": "Showing:",
@@ -698,6 +702,9 @@
       "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",
       "city_chip": "Businesses in {city}",
+      "delivery_filter_title": "Delivery",
+      "delivery_any_destination": "Businesses that offer delivery",
+      "delivery_filter_clear": "Clear delivery filter",
       "day_chip_idle": "Delivery day",
       "day_panel_hint": "Delivery to {city} · pick as many days as you like",
       "day_chip_clear_aria": "Clear delivery-day filter",
@@ -713,12 +720,14 @@
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
-      "label": "Where are you?",
+      "label": "Where to?",
       "group_label": "Location for the business list",
-      "city": "Delivery to my city",
-      "city_set": "Delivery to {city}",
+      "city": "Choose a city",
+      "city_set": "{city}",
       "near_me": "Near me",
-      "searching": "Searching…"
+      "searching": "Finding location…",
+      "city_aria": "Choose a city for delivery",
+      "city_set_aria": "Delivery to {city}"
     },
     "seasonal": {
       "heading": "In season now"
@@ -735,6 +744,7 @@
       "all": "All favorites"
     },
     "cta": {
+      "community_count": "{count, number} local businesses on Mehamakor",
       "heading": "Have a business? Join us",
       "body_l1": "Mehamakor is the home of local food businesses in Israel.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
@@ -4542,6 +4552,8 @@
   },
   "modals": {
     "location": {
+      "clear_location": "Continue without a location filter",
+      "use_saved_city": "Delivery to {city}",
       "title": "Where are you?",
       "subtitle": "Pick a city or share your location — we'll show local businesses near you",
       "search_label": "Search city",
@@ -9118,6 +9130,7 @@
       "group_service": "How you get it",
       "group_ordering": "How to order",
       "apply": "Show {count} businesses",
+      "apply_no_count": "Show results",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
     }

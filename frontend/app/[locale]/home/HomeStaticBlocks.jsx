@@ -16,6 +16,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import ExternalLink from "@/components/ui/ExternalLink";
+import CardHeart from "@/components/CardHeart";
 import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
 
 /**
@@ -24,14 +25,9 @@ import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECE
  * when the list is empty. MEH-1391: desktop scroll arrows via the
  * shared useScrollAffordance hook.
  *
- * MEH-3080 (11/12): back near the top, under «המועדפים שלך», so a returning
- * visitor picks up where they were (Etsy, Wolt). MEH-912 had moved it to the
- * foot to keep it off the categories → businesses path; it now sits above
- * that path instead of inside it. Up here a late strip would push the page
- * down, so it holds its height like the favorites strip (MEH-2743): hidden in
- * the server HTML, shown before the first paint by an inline script when
- * storage holds a view from the last 7 days, and kept as empty frames until
- * the businesses load (`settled`).
+ * ADR-046: after discovery, so even a previously visited test or pending
+ * placeholder cannot push the business list down. The strip still reserves
+ * its own height for an expected result to avoid moving content after it.
  */
 // Server render has no layout effects; this only flips `mounted` on the client.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -68,8 +64,8 @@ export function HomeRecentlyViewed({ items, settled = true }) {
 }
 
 /**
- * MEH-2724 — «המועדפים שלך»: the signed-in user's saved businesses, right
- * under the hero. Same card as «צפית לאחרונה». A separate row only — the main
+ * MEH-2724 — «המועדפים שלך»: the signed-in user's saved businesses.
+ * Same card as «צפית לאחרונה». A separate row only — the main
  * grid keeps one order for everyone (LOCK: nothing personal touches ranking).
  * Hidden when signed out / 0 favorites. While loading it is hidden too,
  * except when `reserve` (MEH-2743: this browser's user had favorites last
@@ -188,33 +184,35 @@ function HomeProducerStrip({
             const href = producerPath(p);
             const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS.strip, width: 320 });
             return (
-              <Link
-                key={p.id}
-                href={href}
-                data-testid={testIds.card}
-                className={`${STRIP_CARD} transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}
-              >
-                <div className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
-                  {imgSrc && failedImgs[p.id] !== imgSrc ? (
-                    <Image
-                      src={imgSrc}
-                      alt={p.name}
-                      fill
-                      sizes="160px"
-                      className="object-cover group-hover:scale-105 transition duration-300"
-                      onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-primary">
-                      <Leaf size={32} aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-2.5">
-                  <p className={`${STRIP_CARD_NAME} text-text`}>{p.name}</p>
-                  <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
-                </div>
-              </Link>
+              <div key={p.id} className={`relative ${STRIP_CARD}`}>
+                <Link
+                  href={href}
+                  data-testid={testIds.card}
+                  className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                >
+                  <div className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
+                    {imgSrc && failedImgs[p.id] !== imgSrc ? (
+                      <Image
+                        src={imgSrc}
+                        alt={p.name}
+                        fill
+                        sizes="160px"
+                        className="object-cover group-hover:scale-105 transition duration-300"
+                        onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
+                      />
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-primary">
+                        <Leaf size={32} aria-hidden="true" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-2.5">
+                    <p className={`${STRIP_CARD_NAME} text-text`}>{p.name}</p>
+                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
+                  </div>
+                </Link>
+                <CardHeart producer={p} />
+              </div>
             );
             })}
           </div>
@@ -355,7 +353,8 @@ export function HomeFeaturedProducer({ featured }) {
  * heading, now neutral plural, and the button, now «מצטרפים» like /join — one
  * band, one button site-wide (Sapir 08/11; home.cta.button retired).
  */
-export function HomeCTA() {
+/** @param {{ communityProducersCount?: number | null }} props */
+export function HomeCTA({ communityProducersCount = null }) {
   const t = useTranslations();
   return (
     <ClosingCtaBand
@@ -364,6 +363,7 @@ export function HomeCTA() {
       body={[t("home.cta.body_l1"), t("home.cta.body_l2"), t("home.cta.body_l3")]}
       ctaHref="/join"
       ctaLabel={t("join.cta")}
+      meta={communityProducersCount == null ? undefined : t("home.cta.community_count", { count: communityProducersCount })}
     />
   );
 }

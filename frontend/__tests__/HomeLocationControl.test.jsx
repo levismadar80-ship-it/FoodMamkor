@@ -34,81 +34,30 @@ vi.mock("@/lib/friday-mode", () => ({ isFridayMode: () => false }));
 vi.mock("@/lib/featured-producer", () => ({ selectFeaturedProducer: () => null }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
-const base = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn() };
-
-describe("HomeLocationControl (MEH-3080)", () => {
-  it("is one named group with the city button and near-me", () => {
-    render(<HomeLocationControl {...base} />);
-    const group = screen.getByRole("group", { name: "home.location.group_label" });
-    expect(group).toContainElement(screen.getByTestId("home-location-city"));
-    expect(group).toContainElement(screen.getByTestId("home-location-near-me"));
-  });
-
-  it("renders the generic city label when no user_city is saved, and forwards the click", () => {
-    const onCity = vi.fn();
-    render(<HomeLocationControl {...base} onCity={onCity} userCity={null} />);
-    const btn = screen.getByTestId("home-location-city");
-    expect(btn).toHaveTextContent("home.location.city");
-    expect(btn.textContent).not.toContain("city_set");
-    expect(btn).toHaveAttribute("aria-haspopup", "dialog");
-    fireEvent.click(btn);
-    expect(onCity).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders the city label when user_city is saved; one tap applies it (no dialog)", () => {
-    const onCity = vi.fn();
-    render(<HomeLocationControl {...base} onCity={onCity} userCity="חיפה" />);
-    const btn = screen.getByTestId("home-location-city");
-    expect(btn).toHaveTextContent('home.location.city_set:{"city":"חיפה"}');
-    expect(btn).not.toHaveAttribute("aria-haspopup");
-    fireEvent.click(btn);
-    expect(onCity).toHaveBeenCalledTimes(1);
-  });
-
-  it("marks the city filter in use, and then the tap changes it (dialog)", () => {
-    const onCity = vi.fn();
+describe("HomeLocationControl — one location trigger", () => {
+  it("has an accessible group and one non-primary dialog button", () => {
     const onPickCity = vi.fn();
-    render(<HomeLocationControl {...base} onCity={onCity} onPickCity={onPickCity} cityActive="חיפה" userCity="חיפה" />);
-    const btn = screen.getByTestId("home-location-city");
-    expect(btn).toHaveAttribute("data-active");
-    expect(btn).toHaveAttribute("aria-haspopup", "dialog");
-    fireEvent.click(btn);
-    expect(onPickCity).toHaveBeenCalledTimes(1);
-    expect(onCity).not.toHaveBeenCalled();
+    render(<HomeLocationControl onPickCity={onPickCity} />);
+    const group = screen.getByRole("group", { name: "home.location.group_label" });
+    const button = screen.getByTestId("home-location-city");
+    expect(group).toContainElement(button);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(button).toHaveTextContent("home.location.city");
+    expect(button).toHaveAttribute("aria-haspopup", "dialog");
+    expect(button.className).not.toContain("bg-action-primary");
+    fireEvent.click(button);
+    expect(onPickCity).toHaveBeenCalledOnce();
   });
 
-  // The in-use state was a colour only (review of PR #6408, WCAG 1.4.1).
-  it("says which control is in use with aria-pressed, not only with colour", () => {
-    const { rerender } = render(<HomeLocationControl {...base} />);
-    expect(screen.getByRole("button", { name: /home.location.city/, pressed: false })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "home.location.near_me", pressed: false })).toBeTruthy();
-    rerender(<HomeLocationControl {...base} cityActive="חיפה" />);
-    expect(screen.getByTestId("home-location-city")).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("home-location-near-me")).toHaveAttribute("aria-pressed", "false");
-    rerender(<HomeLocationControl {...base} geoActive />);
-    expect(screen.getByTestId("home-location-city")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "home.location.near_me", pressed: true })).toBeTruthy();
-  });
-
-  it("forwards near-me, and while it searches shows the searching label disabled", () => {
-    const onNearMe = vi.fn();
-    const { rerender } = render(<HomeLocationControl {...base} onNearMe={onNearMe} />);
-    const btn = screen.getByTestId("home-location-near-me");
-    expect(btn).toHaveTextContent("home.location.near_me");
-    fireEvent.click(btn);
-    expect(onNearMe).toHaveBeenCalledTimes(1);
-    rerender(<HomeLocationControl {...base} onNearMe={onNearMe} geoLoading />);
-    expect(screen.getByTestId("home-location-near-me")).toHaveTextContent("home.location.searching");
-    expect(screen.getByTestId("home-location-near-me")).toBeDisabled();
-  });
-
-  it("keeps the MEH-1369 rule: neither control carries the primary fill", () => {
-    render(<HomeLocationControl {...base} cityActive="חיפה" geoActive />);
-    for (const id of ["home-location-city", "home-location-near-me"]) {
-      const cls = screen.getByTestId(id).className;
-      expect(cls, id).not.toContain("bg-action-primary");
-      expect(cls, id).not.toMatch(/(^|\s)bg-primary(\s|$)/);
-    }
+  it("reports active city, near-me and loading through the same button", () => {
+    const { rerender } = render(<HomeLocationControl cityActive="חיפה" onPickCity={() => {}} />);
+    const button = screen.getByTestId("home-location-city");
+    expect(button).toHaveAttribute("data-active");
+    expect(button).toHaveTextContent('home.location.city_set:{"city":"חיפה"}');
+    rerender(<HomeLocationControl geoActive onPickCity={() => {}} />);
+    expect(button).toHaveTextContent("home.location.near_me");
+    rerender(<HomeLocationControl geoLoading onPickCity={() => {}} />);
+    expect(button).toHaveTextContent("home.location.searching");
   });
 });
 
@@ -123,11 +72,10 @@ function Wired() {
         geoActive={h.geoActive}
         cityActive={h.cityActive}
         userCity={h.userCity}
-        onNearMe={h.handleNearMe}
-        onCity={h.handleDeliveryCta}
         onPickCity={() => h.setLocationModalOpen(true)}
       />
       <output data-testid="picker">{h.locationModalOpen ? "open" : "closed"}</output>
+      {h.locationModalOpen && <button type="button" onClick={() => h.handleCitySelected("חיפה", { scroll: false })}>בחרו חיפה</button>}
     </>
   );
 }
@@ -148,21 +96,19 @@ describe("HomeLocationControl — what the city tap does (useHomePage)", () => {
     act(() => { fireEvent.click(screen.getByTestId("home-location-city")); });
     expect(screen.getByTestId("picker")).toHaveTextContent("open");
     expect(cityCalls()).toHaveLength(0);
-    expect(screen.getByTestId("home-location-city")).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("home-location-city")).not.toHaveAttribute("data-active");
   });
 
-  it("a saved city: the tap applies it to the list, no picker; the next tap opens the picker to change it", () => {
+  it("a saved city is not applied until explicitly chosen", () => {
     saved.city = "חיפה";
     render(<Wired />);
-    act(() => { fireEvent.click(screen.getByTestId("home-location-city")); });
-    expect(screen.getByTestId("picker")).toHaveTextContent("closed");
-    expect(cityCalls().at(-1)[1].params.delivery_city).toBe("חיפה");
-    const btn = screen.getByTestId("home-location-city");
-    expect(btn).toHaveAttribute("aria-pressed", "true");
-    expect(btn).toHaveTextContent('home.location.city_set:{"city":"חיפה"}');
-    const calls = cityCalls().length;
-    act(() => { fireEvent.click(btn); });
+    const trigger = screen.getByTestId("home-location-city");
+    expect(trigger).toHaveTextContent('home.location.city_set:{"city":"חיפה"}');
+    fireEvent.click(trigger);
     expect(screen.getByTestId("picker")).toHaveTextContent("open");
-    expect(cityCalls(), "the second tap reads nothing").toHaveLength(calls);
+    expect(cityCalls()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "בחרו חיפה" }));
+    expect(cityCalls().at(-1)[1].params.delivery_city).toBe("חיפה");
+    expect(trigger).toHaveAttribute("data-active");
   });
 });

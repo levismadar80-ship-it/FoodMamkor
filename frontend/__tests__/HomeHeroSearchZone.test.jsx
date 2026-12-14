@@ -141,18 +141,9 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(container.querySelectorAll(".text-accent")).toHaveLength(0);
   });
 
-  // ADR-046 (Sapir 12/12): the one trust line, «בלי מתווך באמצע…», sits right
-  // under the value line, as plain text: no seal, no gold, no count.
-  it("puts the one trust line right under the value line, and nothing between them", () => {
-    const { container } = render(<HomeHero {...baseProps} />);
-    const value = screen.getByTestId("hero-value-line");
-    const trust = screen.getByTestId("trust-lead");
-    expect(container.querySelector("section").contains(trust)).toBe(true);
-    expect(trust.textContent).toBe(he.home.trust.lead);
-    expect(value.nextElementSibling).toBe(trust);
-    expect(trust.compareDocumentPosition(screen.getByTestId("hero-greeting")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByTestId("trust-count")).toBeNull();
-    expect(trust.querySelector("svg, img")).toBeNull();
+  it("leaves the repeated trust line, greeting and count out of the compact hero", () => {
+    render(<HomeHero {...baseProps} />);
+    for (const id of ["trust-lead", "trust-count", "hero-greeting"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it('no longer renders "איך זה עובד" in the hero zone', () => {
@@ -160,28 +151,17 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("איך זה עובד")).not.toBeInTheDocument();
   });
 
-  // MEH-3080 (11/12): the line that says what the site is comes right under
-  // the title; the greeting is a small tag AFTER it, not words before it.
-  it("says what the site is first, and the greeting after, all inside the hero section", () => {
+  it("centres one opening sentence after the title inside the hero", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     const section = container.querySelector("section");
     const title = screen.getByRole("heading", { level: 1 });
     const value = screen.getByTestId("hero-value-line");
-    const tag = screen.getByTestId("hero-greeting");
-    for (const el of [title, value, tag]) expect(section.contains(el)).toBe(true);
+    expect(section.contains(title)).toBe(true);
+    expect(section.contains(value)).toBe(true);
     expect(title.textContent).toBe("אוכל מקומי, במקום אחד");
     expect(value.textContent).toBe(he.home.hero.subtitle);
     expect(title.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(value.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The value line carries no greeting word.
-    for (const word of Object.values(he.home.hero.greeting)) expect(value.textContent).not.toContain(word);
-  });
-
-  it("keeps the title, the value line and the tag centred (Sapir 11/12)", () => {
-    render(<HomeHero {...baseProps} />);
-    const box = screen.getByTestId("hero-value-line").parentElement;
-    expect(box.className.split(/\s+/)).toContain("text-center");
-    expect(box.contains(screen.getByTestId("hero-greeting"))).toBe(true);
+    expect(value.parentElement).toHaveClass("text-center");
   });
 
   it("the header's search sheet wraps the field in a full pill with the one filled submit", () => {

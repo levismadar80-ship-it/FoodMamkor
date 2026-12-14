@@ -168,6 +168,10 @@ export default function FilterSheet({
   onToggleChip,
   resultCount,
   onClearAll,
+  beforeGroups = null,
+  serviceExtra = null,
+  title = undefined,
+  clearLabel = undefined,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the
   // existing call site (FilterChipsBar.jsx:96) is unchanged.
   chips = TOGGLE_CHIPS,
@@ -187,7 +191,7 @@ export default function FilterSheet({
   const focusables = () => {
     if (!panelRef.current) return [];
     const all = [
-      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'),
+      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'),
     ];
     // MEH-3271: the ✕ is phone-only (lg:hidden). On desktop it is
     // display:none, so as the first focusable it swallowed the initial focus
@@ -387,8 +391,10 @@ export default function FilterSheet({
         </Pressable>
 
         <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
-          {t("filters.sheet.title")}
+          {title ?? t("filters.sheet.title")}
         </h2>
+
+        {beforeGroups}
 
         {GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips).map(withChipCopy);
@@ -398,7 +404,7 @@ export default function FilterSheet({
           // runtime-gated (DIET_CHIP_MIN, MEH-1934), so a group can empty out
           // on real data. On /map every group is populated, so this branch
           // never fires there and that surface is unchanged.
-          if (!groupChips.length) return null;
+          if (!groupChips.length && !(group === "service" && serviceExtra)) return null;
           // MEH-1508 chunk 3ב-2: the diet group splits on the contract scope —
           // the any-product pills sit under the group scope line, the
           // business-scope 100% pills after it (see the diet block below).
@@ -591,6 +597,7 @@ export default function FilterSheet({
                   </div>
                 );
               })}
+              {group === "service" && serviceExtra}
             </div>
             )}
           </div>
@@ -637,7 +644,7 @@ export default function FilterSheet({
                 region does not disturb the button's accessible name, which the
                 existing name-based queries and the footer guards rely on. */}
             <span aria-live="polite">
-              {t("filters.sheet.apply", { count: resultCount })}
+              {resultCount == null ? t("filters.sheet.apply_no_count") : t("filters.sheet.apply", { count: resultCount })}
             </span>
           </button>
           <Pressable
@@ -645,7 +652,7 @@ export default function FilterSheet({
             onClick={onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
-            {t("filters.sheet.clear")}
+            {clearLabel ?? t("filters.sheet.clear")}
           </Pressable>
         </div>
       </div>
