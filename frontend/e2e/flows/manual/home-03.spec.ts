@@ -806,3 +806,33 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     expect(stale, "the abandoned request's results must not appear").toBe(false);
   });
 });
+
+test("neighboring business cards align their service divider without clipping the text", async ({ page }) => {
+  await consent(page);
+  await gotoWithFeed(page);
+  const grid = scope(page).getByTestId("home-producers-grid");
+  const firstCard = grid.getByTestId("producer-card").first();
+  await expect(firstCard).toBeVisible(FIRST_PAINT);
+  await layoutSettled(firstCard);
+  await page.evaluate(() => document.fonts.ready);
+  const layout = await grid.evaluate((el) => {
+    const cards = [...el.querySelectorAll('[data-testid="producer-card"]')].map((card) => {
+      const details = card.querySelector('[data-testid="card-logistics"]')!;
+      const media = card.querySelector('[data-testid="producer-card-media"]')!;
+      return {
+        top: Math.round(card.getBoundingClientRect().top),
+        divider: details.getBoundingClientRect().top,
+        stroke: getComputedStyle(details).borderBlockStartWidth,
+        detailsOverflow: details.scrollWidth - details.clientWidth,
+        mediaHeight: media.getBoundingClientRect().height,
+      };
+    });
+    return { cards, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+  });
+  const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
+  expect(firstRow.length).toBeGreaterThanOrEqual(2);
+  expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
+  expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
+  const dividers = firstRow.map((card) => card.divider);
+  expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
+});
