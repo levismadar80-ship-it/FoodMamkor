@@ -39,7 +39,7 @@ export default function HeaderCartLink() {
       href="/cart"
       aria-label={t("nav.cart_aria", { count })}
       data-testid="header-cart-link"
-      className="relative shrink-0 inline-flex items-center justify-center size-[44px] rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
+      className="relative shrink-0 inline-flex items-center justify-center size-touch rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
     >
       <ShoppingBag size={24} aria-hidden="true" />
       {count > 0 && (
