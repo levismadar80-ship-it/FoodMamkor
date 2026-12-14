@@ -363,14 +363,14 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
     >
-      <BusinessCardActionSurface className="relative">
+      <BusinessCardActionSurface className="relative" hasPhoto={Boolean(imgSrc && !imgError)}>
         {/* MEH-991 (CARD-23): inset ring — the card's overflow-hidden clips the
             outward .focus-ring box-shadow on this edge-flush link (ImageGallery.jsx:100 idiom). */}
         <Link
           href={producerHref}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          <BusinessCardPhoto data-testid="producer-card-media" hasPhoto={Boolean(imgSrc && !imgError)} className="relative w-full aspect-[4/3] overflow-hidden bg-background">
+          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] overflow-hidden bg-background">
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}

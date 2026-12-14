@@ -82,11 +82,11 @@ describe("HomeFavoritesStrip", () => {
     const photoHeart = within(photoCard.parentElement).getByTestId("card-heart");
     const blankHeart = within(blankCard.parentElement).getByTestId("card-heart");
     expect(photoHeart.closest("[data-card-action-surface]")).toContainElement(within(photoCard).getByTestId(imageId));
-    expect(within(photoCard).getByTestId(imageId)).toHaveAttribute("data-business-photo");
-    expect(blankHeart.closest("[data-card-action-surface]").querySelector("[data-business-photo]")).toBeNull();
+    expect(photoHeart.closest("[data-card-action-surface]")).toHaveAttribute("data-card-photo");
+    expect(blankHeart.closest("[data-card-action-surface]")).not.toHaveAttribute("data-card-photo");
     fireEvent.error(within(photoCard).getByRole("img"));
-    expect(photoHeart.closest("[data-card-action-surface]").querySelector("[data-business-photo]")).toBeNull();
-    expect(within(photoCard).getByTestId(imageId)).not.toHaveAttribute("data-business-photo");
+    expect(photoHeart.closest("[data-card-action-surface]")).not.toHaveAttribute("data-card-photo");
+    expect(within(photoCard).getByTestId(imageId)).toHaveAttribute("data-business-card-media");
   });
 
   it.each([false, true])("shares favorites across rails without nesting the heart (delete fails: %s)", async (fails) => {

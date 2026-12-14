@@ -186,13 +186,13 @@ function HomeProducerStrip({
             const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS.strip, width: 320 });
             const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
-              <BusinessCardActionSurface key={p.id} className={`relative ${STRIP_CARD}`}>
+              <BusinessCardActionSurface key={p.id} className={`relative ${STRIP_CARD}`} hasPhoto={onPhoto}>
                 <Link
                   href={href}
                   data-testid={testIds.card}
                   className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                 >
-                  <BusinessCardPhoto className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image} hasPhoto={onPhoto}>
+                  <BusinessCardPhoto className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
                     {imgSrc && onPhoto ? (
                       <Image
                         src={imgSrc}

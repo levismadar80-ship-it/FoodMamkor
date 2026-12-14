@@ -545,10 +545,10 @@ test.describe("manual › recently viewed (task 13)", () => {
     const surface = card.locator("..");
     const photo = card.getByTestId("home-recent-card-image");
     const heart = surface.getByTestId("card-heart").locator("[data-ink]");
-    await expect(photo).toHaveAttribute("data-business-photo", "");
+    await expect(surface).toHaveAttribute("data-card-photo", "");
     await expect(heart).toHaveCSS("stroke", "rgb(255, 255, 255)");
     await photo.locator("img").dispatchEvent("error");
-    await expect(photo).not.toHaveAttribute("data-business-photo", "");
+    await expect(surface).not.toHaveAttribute("data-card-photo", "");
     await expect(heart).toHaveCSS("stroke", "rgb(46, 104, 83)");
     await expect(heart).toHaveCount(1);
   });
