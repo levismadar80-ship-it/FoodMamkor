@@ -677,9 +677,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
         {(mobileTagline || hasLocationText || producer.city) && (
-          <div className={`min-w-0 text-xs font-medium leading-snug text-fg-muted ${mobileTagline ? "max-sm:flex max-sm:items-baseline max-sm:gap-1" : ""}`} data-testid="card-context">
+          <div className="min-w-0 text-xs font-medium leading-snug text-fg-muted [overflow-wrap:anywhere]" data-testid="card-context">
             {mobileTagline && (
-              <span dir="auto" className="min-w-0 truncate sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</span>
+              <bdi className="sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</bdi>
             )}
             {hasLocationText && (
               <span data-testid="location-line" className={mobileTagline ? "max-sm:hidden" : undefined}>
@@ -689,14 +689,14 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </span>
             )}
-            {hasLocationText && producer.city && <span aria-hidden="true" className={mobileTagline ? "max-sm:hidden" : undefined}>{" · "}</span>}
-            {mobileTagline && (producer.city || distanceLabel) && <span className="shrink-0 sm:hidden" aria-hidden="true">·</span>}
+            {hasLocationText && producer.city && <span aria-hidden="true" className={mobileTagline ? "max-sm:hidden" : undefined}>{" ·\u00a0"}</span>}
+            {mobileTagline && (producer.city || distanceLabel) && <span className="sm:hidden" aria-hidden="true">{" ·\u00a0"}</span>}
             {mobileTagline && !producer.city && distanceLabel && (
               <span className="shrink-0 sm:hidden">{distanceLabel}</span>
             )}
             {producer.city && (
-              <span data-testid="card-place" className={mobileTagline ? "max-sm:shrink-0 max-sm:max-w-[58%] max-sm:truncate" : undefined}>
-                {producer.city}
+              <span data-testid="card-place">
+                <bdi>{producer.city}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
             )}
@@ -724,7 +724,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
 
         {descriptionText && (
-          // Mobile uses one concise row above; keep the existing roomy desktop description. MEH-2487: at most two
+          // Mobile uses its compact label above; keep the existing roomy desktop description. MEH-2487: at most two
           // lines. The sm: display must be -webkit-box, never `block`: line-clamp
           // only works on -webkit-box, and `sm:block` silently switched it off.
           <p

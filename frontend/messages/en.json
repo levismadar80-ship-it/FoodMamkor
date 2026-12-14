@@ -747,7 +747,7 @@
       "all": "All favorites"
     },
     "cta": {
-      "body_with_count": "{count, plural, one {One local business has already found a home on Mehamakor.} other {# local businesses have already found a home on Mehamakor.}}",
+      "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
       "body_l1": "Mehamakor is the home of local food businesses in Israel.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
       "body_l3": "We'd love to meet."

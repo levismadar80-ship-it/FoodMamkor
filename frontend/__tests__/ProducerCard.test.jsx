@@ -209,7 +209,7 @@ const fullProducer = {
   availability_state: "available_today",
   reviews_count: 12,
   avg_rating: 4.5,
-  short_description: "גבינות עיזים וכבשים, כולן מחלב טרי.",
+  short_description: "גבינות עיזים וכבשים מחלב טרי",
   top_product_name: "גבינת עיזים מיושנת",
   organic_certified: true,
   grass_fed: true,
@@ -651,12 +651,13 @@ describe("ProducerCard — Phase B anatomy", () => {
     const tagline = screen.getByTestId("card-mobile-tagline");
     expect(context).toContainElement(tagline);
     expect(tagline).toHaveTextContent(fullProducer.short_description);
-    expect(tagline).toHaveClass("truncate", "sm:hidden");
+    expect(tagline).toHaveClass("sm:hidden");
+    expect(tagline).not.toHaveClass("truncate");
     expect(screen.getByTestId("location-line")).toHaveClass("max-sm:hidden");
     expect(context).toContainElement(screen.getByTestId("card-place"));
   });
 
-  it.each([null, "   ", "חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!"])(
+  it.each([null, "   ", "חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!", "לחמי מחמצת מקמח מקומי וסדנאות אפייה למשפחות"])(
     "keeps the category and place when the short description is absent or repeats %s",
     (short_description) => {
       render(<ProducerCard producer={{ ...fullProducer, short_description }} />);

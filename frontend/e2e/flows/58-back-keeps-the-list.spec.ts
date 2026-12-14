@@ -443,7 +443,7 @@ test("mobile home, directory and map show the same active services above categor
 });
 
 
-test("mobile card keeps one description row across home, business and Back", async ({ page }) => {
+test("mobile card keeps its intact description and place across home, business and Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -461,17 +461,19 @@ test("mobile card keeps one description row across home, business and Back", asy
   const dimensions = await context.evaluate(el => {
     const row = el.getBoundingClientRect();
     const card = el.closest('[data-testid="producer-card"]')!.getBoundingClientRect();
-    return { height: row.height, fits: row.left >= card.left && row.right <= card.right };
+    return { fits: row.left >= card.left && row.right <= card.right, overflows: el.scrollWidth > el.clientWidth + 1 };
   });
-  expect(dimensions.height).toBeLessThanOrEqual(22);
+  expect(dimensions.overflows).toBe(false);
+  await expect(context.getByTestId("card-place")).toBeVisible();
+  expect(published).not.toMatch(/…$/);
   expect(dimensions.fits).toBe(true);
   const heading = tagged.getByRole("heading", { level: 3 });
   const name = await heading.innerText();
   await heading.click();
   const profile = page.getByTestId("producer-header");
   await expect(profile).toBeVisible();
-  // Cards ellipsize; the business page always keeps the published full text.
-  await expect(profile.getByText(published.replace(/…$/, ""), { exact: false }).first()).toBeVisible();
+  // The full accepted teaser is also present in the business page.
+  await expect(profile.getByText(published, { exact: false }).first()).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
   await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(description).toHaveText(published);

@@ -1,5 +1,6 @@
 // @ts-check
-import { TAGLINE_MAX } from "./business-text-limits.js";
+// A compact card label is not the owner’s editable description limit.
+const CARD_TAGLINE_MAX = 32;
 
 /** The owner's published short description, only when it adds a new fact to the card.
  * Categories and place remain structured even when the display label changes.
@@ -15,5 +16,6 @@ export function producerCardTagline(producer, category) {
     [category, producer.city].filter(Boolean).join(" "),
     [producer.city, category].filter(Boolean).join(" ")];
   if (!candidate || alreadyShown.some((value) => key(value) === candidate)) return "";
-  return tagline.length > TAGLINE_MAX ? tagline.slice(0, TAGLINE_MAX).trimEnd() + "…" : tagline;
+  // Use an intact category (and place), not an arbitrary fragment of longer copy.
+  return [...tagline].length <= CARD_TAGLINE_MAX ? tagline : "";
 }
