@@ -66,7 +66,7 @@ from app.services.product_order_buyer_scope import (
     own_orders_clause,
     visible_after_close,
 )
-from app.services.product_order_create import create_order
+from app.services.product_order_create import Created, create_order
 from app.services.product_order_quote import quote_order
 from app.services.product_order_state import Actor
 from app.services.product_order_views import (
@@ -415,7 +415,7 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
+def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> Created:
     db: Session = ctx.db
     try:
         created = create_order(
@@ -445,7 +445,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
             "The order could not be sent, and nothing was sent. Try again, or "
             "send it on the business page."
         ) from None
-    return created.order
+    return created
 
 
 def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -463,10 +463,12 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     # (product_order_create._replayed) instead of sending a second one.
     key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
     # MEH-2109 (staging run 13/12): a repeated confirm used to answer exactly
-    # like the first one, so the assistant told her «sent» twice. Whether this
-    # key already made an order is read before the create replays it.
-    already_sent = _sent_with_key(ctx.db, key)
-    order = _create(ctx, cart, key)
+    # like the first one, so the assistant told her «sent» twice. create_order
+    # says whether it replayed, decided under its phone lock: a pre-check here
+    # would let two concurrent retries both read «not sent yet».
+    created = _create(ctx, cart, key)
+    already_sent = created.replayed
+    order = created.order
     ctx.db.refresh(order)
     return {
         "preview": False,
@@ -483,16 +485,6 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "follow it in her orders on the site."
         ),
     }
-
-
-def _sent_with_key(db: Session, key: uuid.UUID) -> bool:
-    """True when an order with this idempotency key already exists."""
-    return (
-        db.query(ProductOrder.id)
-        .filter(ProductOrder.idempotency_key == str(key))
-        .first()
-        is not None
-    )
 
 
 # --- cancel and accept a change -----------------------------------------------

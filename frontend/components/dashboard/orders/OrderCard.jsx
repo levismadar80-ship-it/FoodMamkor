@@ -231,7 +231,7 @@ function OrderMeta({ order }) {
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="text-xs text-fg-muted" data-testid="order-meta">
+    <p className="text-xs text-fg-muted break-words" data-testid="order-meta">
       {parts.flatMap((part, index) => (index === 0 ? [part] : [<span key={`sep-${index}`} aria-hidden="true"> · </span>, part]))}
     </p>
   );

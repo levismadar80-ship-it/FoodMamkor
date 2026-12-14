@@ -81,3 +81,29 @@ def test_the_owner_sees_which_app_sent_the_order(client, db, on):
     assert res.status_code == 200, res.text
     orders = {o["id"]: o for o in res.json()["orders"]}
     assert orders[sent["order"]["id"]]["via_app"] == "Claude"
+
+
+def test_a_concurrent_retry_that_wins_the_race_is_reported_as_already_sent(
+    client, db, on, monkeypatch
+):
+    """The fresh reviewer's race: a second identical confirm makes the order
+    between this call's start and its create. The answer must come from the
+    create (under its phone lock), not from a check made before it."""
+    from app.services import mcp_customer_orders as tools
+
+    me = _buyer(db)
+    shop = _shop(db)
+    token = _connect(client, me)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, token, "send_order", cart))
+    confirmed = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+
+    real = tools.create_order
+
+    def other_retry_first(*args, **kwargs):
+        real(*args, **kwargs)  # the concurrent retry lands first
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(tools, "create_order", other_retry_first)
+    late = _ok(_call(client, token, "send_order", confirmed))
+    assert late["already_sent"] is True and late["applied"] is False
