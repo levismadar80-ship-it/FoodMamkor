@@ -336,7 +336,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       {discoveryEntry && (
         <div data-testid="home-discovery-entry-scope">
           <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
-            className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
+            className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-xl border border-primary/35 bg-surface px-2.5 text-start text-sm font-semibold text-text transition-colors hover:border-primary/60 hover:bg-primary/5 active:bg-primary/10">
             <MapPin size={17} aria-hidden="true" className="shrink-0 text-primary" />
             <span className="min-w-0 truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
             <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-primary">
@@ -347,7 +347,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
                 : discoveryEntry.fulfillment === "both" ? [t("home.location.fulfillment_delivery"), t("home.location.fulfillment_pickup")].join(" + ")
                 : t("home.location.fulfillment_all")}
             </span>
-            <CaretDown size={12} aria-hidden="true" className="shrink-0 text-fg-muted" />
+            <CaretDown size={14} weight="bold" aria-hidden="true" className="shrink-0 text-primary" />
           </Pressable>
         </div>
       )}

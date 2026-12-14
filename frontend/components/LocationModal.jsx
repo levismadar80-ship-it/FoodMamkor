@@ -193,8 +193,9 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
             tailwind.tokens.json and rendered transparent — see PR for the
             measured contrast ratios. */}
         {/* MEH-1430: map-contour texture — decorative, primary @6%, top-END
-            corner only (end-0 mirrors with the reading direction). */}
-        <svg
+            corner only (end-0 mirrors with the reading direction). The
+            combined picker leaves the background clear behind its options. */}
+        {!fulfillmentControl && <svg
           aria-hidden="true"
           focusable="false"
           viewBox="0 0 160 160"
@@ -208,7 +209,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
           <path d="M160 62c-11 2-19 8-22 17s0 19-9 26-22 5-31 12-10 18-8 43" />
           <path d="M160 86c-7 1-12 5-13 11s1 12-5 17-14 4-20 9-6 12-5 37" />
           <circle cx="132" cy="112" r="6" />
-        </svg>
+        </svg>}
 
         {/* MEH-1430: grab handle — visual affordance only (no gesture JS);
             dismissal stays backdrop tap / Esc / «לא עכשיו». Mobile only. */}

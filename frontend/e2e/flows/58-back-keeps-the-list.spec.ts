@@ -877,7 +877,7 @@ test("typing a search in the directory keeps it through category and map changes
   await sheet.getByTestId("hero-search-submit").click();
   await expect.poll(() => query().get("q")).toBe(keyword);
   await expect(header).toContainText(keyword);
-  const category = page.getByTestId("producers-filter-row").locator('[data-key]:not([data-key="all"])').first();
+  const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
   await category.click();
   await expect.poll(() => query().has("category")).toBe(true);
   expect(query().get("q")).toBe(keyword);
