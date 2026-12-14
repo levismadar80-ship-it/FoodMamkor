@@ -400,6 +400,9 @@ asks. The public server above is untouched and stays anonymous.
 | `create_recipe` | `business:write` | add a recipe (no photo) through `create_recipe_for`: the cap, her own published products only, the AI check (on the page at once if it passes, else the admin queue) |
 | `update_recipe` | `business:write` | change named fields through `update_recipe_for`; a changed text is checked again. The token binds the recipe as she saw it |
 | `delete_recipe` | `business:write` | delete a recipe for good through `delete_recipe_for` (IndexNow told) |
+| `list_my_reviews` | `business:read` | the reviews of her business, newest first (stars, text, her reply, hidden or not), each with `review_id`; no reviewer is named |
+| `reply_to_review` | `business:write` | her public reply under a review, or `""` to remove it, through `apply_review_reply` (the AI check; the reviewer is emailed on a first reply). The token binds the reply and the review text she saw |
+| `get_my_stats` | `business:read` | her page's numbers from `producer_analytics` (views, search appearances, WhatsApp and contact taps, shared-link visits per 7 / 30 days / all time, followers, rating, top cities, group-buy joins); the pickup-host emails are left out |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
