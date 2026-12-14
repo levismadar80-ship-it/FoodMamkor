@@ -2,6 +2,8 @@
 original. Each search in an AI client loaded every result's full original from
 res.cloudinary.com, counted against the Free plan's bandwidth."""
 
+from urllib.parse import urlparse
+
 import pytest
 
 from app.config import settings
@@ -59,7 +61,9 @@ def _card_image(client, query):
         "tools/call",
         {"name": "search_businesses", "arguments": {"query": query}},
     )
-    return {r["name"]: r["image"] for r in reply["result"]["structuredContent"]["results"]}
+    return {
+        r["name"]: r["image"] for r in reply["result"]["structuredContent"]["results"]
+    }
 
 
 def test_search_card_photo_and_logo_come_from_r2(client, db, our_cloud):
@@ -74,7 +78,10 @@ def test_search_card_photo_and_logo_come_from_r2(client, db, our_cloud):
     assert images["מחלבת הלוגו"] == (
         "https://img.mehamakor.co.il/4x3/w640/v1700000001/mehamakor/logo.png"
     )
-    assert not any(str(v).startswith("https://res.cloudinary.com") for v in images.values())
+    # By host, not by string prefix (CodeQL py/incomplete-url-substring-sanitization).
+    assert {urlparse(str(v)).hostname for v in images.values()} == {
+        "img.mehamakor.co.il"
+    }
 
 
 def test_the_view_shows_an_r2_photo(client):
