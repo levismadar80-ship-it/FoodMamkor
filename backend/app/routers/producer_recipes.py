@@ -38,7 +38,7 @@ from app.services.producer_recipe_moderation import validate_producer_recipe
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
-from app.utils.clock import israel_today
+from app.services.cert_badges import in_season_now_clause  # MEH-4406
 
 router = APIRouter(tags=["producer-recipes"])
 
@@ -504,7 +504,7 @@ def _resolve_producer_by_slug(
 
 
 # MEH-4447 — the home page «מתכונים מהעונה» block. A recipe belongs here when
-# its business is live and its season mark (`in_season_until`, set by an admin,
+# its business is live and its season mark (`in_season_until`, set by an admin, or since MEH-4406 its category's calendar season,
 # the same mark behind «עכשיו בעונה») has not expired on the Israel calendar.
 SEASONAL_RECIPES_LIMIT = 6
 
@@ -521,8 +521,7 @@ def list_in_season_recipes(
         .filter(
             is_business(),
             Producer.slug.isnot(None),
-            Producer.in_season_until.isnot(None),
-            Producer.in_season_until >= israel_today(),
+            in_season_now_clause(),  # MEH-4406: mark OR calendar season
             ProducerRecipe.published.is_(True),
             ProducerRecipe.moderation_status == "approved",
         )
