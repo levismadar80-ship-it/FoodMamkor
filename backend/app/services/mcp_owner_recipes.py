@@ -36,6 +36,7 @@ from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+from app.services.producer_me_writes import _lock_producer_updates
 
 _RECIPES_URL = "producer/dashboard/recipes"
 _FIELDS = (
@@ -147,12 +148,19 @@ def tool_create_recipe(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         preview = _page_preview(ctx, tool, action, args, held(), args)
         preview["note"] = _CHECK_NOTE
         return preview
+    # Two confirms with one token must not both pass the check before either
+    # spends it (REUSES: mcp_owner_page_writes.tool_create_product).
+    _lock_producer_updates(db, ctx.session.producer.id)
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, held(), token):
         db.rollback()
         raise _stale()
+    # The dashboard's create route allows 10 an hour; every try counts.
     saved: dict[str, Any] = _apply(
-        ctx, token, lambda tasks: create_recipe_for(db, user, new, tasks)
+        ctx,
+        token,
+        lambda tasks: create_recipe_for(db, user, new, tasks),
+        attempts=(tool, "10/hour"),
     )
     return _recipe_saved(action, _own_recipe(ctx, saved["id"]))
 
@@ -195,7 +203,12 @@ def tool_update_recipe(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         db.rollback()
         raise _stale()
     user = ctx.session.user
-    _apply(ctx, token, lambda tasks: update_recipe_for(db, user, recipe, edit, tasks))
+    _apply(
+        ctx,
+        token,
+        lambda tasks: update_recipe_for(db, user, recipe, edit, tasks),
+        attempts=(tool, "10/hour"),
+    )
     return _recipe_saved(action, _own_recipe(ctx, recipe.id))
 
 

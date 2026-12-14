@@ -147,8 +147,7 @@ def test_a_reservation_after_the_preview_stales_the_token(client, db, shop, resc
     token = _token(client, db, shop)
     args = {"bag_id": str(offer.id)}
     preview = _ok(_call(client, token, "cancel_rescue_bag", args))
-    offer.qty_left -= 1
-    db.commit()
+    _reserve(db, offer, "late-buyer@example.com")
     stale = _call(
         client,
         token,
@@ -169,3 +168,39 @@ def test_another_business_bag_cannot_be_cancelled(client, db, shop, rescue_on):
     theirs = _seed_offer(db, loc)
     msg = _error(_call(client, token, "cancel_rescue_bag", {"bag_id": str(theirs.id)}))
     assert "No rescue bag" in msg
+
+
+def _reserve(db, offer, email, status="reserved"):
+    buyer = make_user(db, email=email)
+    db.add(
+        RescueOrder(
+            offer_id=offer.id,
+            user_id=buyer.id,
+            qty=1,
+            pickup_code=str(4300 + offer.qty_total - offer.qty_left),
+            status=status,
+        )
+    )
+    offer.qty_left -= 1
+    db.commit()
+
+
+def test_a_bag_already_handed_over_is_not_counted_as_reserved(
+    client, db, shop, rescue_on
+):
+    """Only open reservations are cancelled and emailed (fresh review 14/12)."""
+    offer = _seed_offer(db, shop["location"])
+    _reserve(db, offer, "handed-buyer@example.com", status="handed")
+    _reserve(db, offer, "open-buyer@example.com")
+    token = _token(client, db, shop)
+    preview = _ok(_call(client, token, "cancel_rescue_bag", {"bag_id": str(offer.id)}))
+    assert preview["before"] == {"status": "active", "reserved": 1}
+    assert "1 reserved" in preview["action"]
+
+
+def test_the_pilot_flag_closes_the_list_and_the_cancel(client, db, shop):
+    offer = _seed_offer(db, shop["location"])
+    token = _token(client, db, shop)
+    assert "not open" in _error(_call(client, token, "list_my_rescue_bags", {}))
+    msg = _error(_call(client, token, "cancel_rescue_bag", {"bag_id": str(offer.id)}))
+    assert "not open" in msg

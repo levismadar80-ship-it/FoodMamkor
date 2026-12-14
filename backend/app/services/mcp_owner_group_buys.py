@@ -41,6 +41,7 @@ from app.services.mcp_owner_page_writes import _CONFIRM, _WRITE, _apply
 from app.services.mcp_owner_page_writes import _confirm_flag, _known_page_args
 from app.services.mcp_owner_page_writes import _page_preview, _page_token_ok
 from app.services.mcp_owner_page_writes import _page_validated, _require_write, _stale
+from app.services.producer_me_writes import _lock_producer_updates
 
 _GROUP_BUYS_URL = "producer/dashboard/group-buys"
 _SHOWN = (
@@ -124,10 +125,29 @@ def _own_group_buy(ctx: Any, raw: Any, lock: bool = False) -> GroupBuy:
     query = ctx.db.query(GroupBuy).filter(
         GroupBuy.id == group_buy_id, GroupBuy.producer_id == ctx.session.producer.id
     )
-    gb = (query.with_for_update() if lock else query).first()
+    if lock:
+        # Re-read under the lock: the row and its commits were loaded earlier
+        # in this confirm, and without populate_existing SQLAlchemy keeps the
+        # old values (the REST route reads fresh under its lock, MEH-2489).
+        query = (
+            query.options(selectinload(GroupBuy.commits))
+            .populate_existing()
+            .with_for_update()
+        )
+    gb = query.first()
     if gb is None:
         raise ToolInputError("No group buy with that id in this business.")
     return gb  # type: ignore[no-any-return]
+
+
+def _require_verified(user: Any) -> None:
+    """The dashboard's gate for opening and for closing a group buy
+    (routers/group_buys.py require_verified_producer), as a tool error."""
+    if not user.email_verified:
+        raise ToolInputError(
+            "Her email address is not verified yet; she verifies it from the "
+            "dashboard, then she can open, cancel or close a group buy."
+        )
 
 
 def _gb_saved(action: str, gb: GroupBuy) -> dict[str, Any]:
@@ -144,11 +164,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     _known_page_args(arguments, set(_INPUT))
     _require_write(ctx)
     user = ctx.session.user
-    if not user.email_verified:
-        raise ToolInputError(
-            "Her email address is not verified yet; she verifies it from the "
-            "dashboard, then a group buy can be opened."
-        )
+    _require_verified(user)
     data = {key: arguments[key] for key in _INPUT if key in arguments}
     validated: GroupBuyCreate = _page_validated(GroupBuyCreate, data)
     dumped = validated.model_dump(mode="json", exclude_unset=True)
@@ -178,6 +194,10 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             "it, and they are told and refunded."
         )
         return preview
+    # Two confirms with one token must not both pass the check before either
+    # spends it: the owner-save lock holds the second until the first commits
+    # (REUSES: mcp_owner_page_writes.tool_create_product).
+    _lock_producer_updates(db, producer.id)
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, {"running": running()}, token):
         db.rollback()
@@ -188,6 +208,7 @@ def tool_create_group_buy(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         lambda tasks: create_group_buy_for(
             db, producer, validated, actor=user, background_tasks=tasks
         ),
+        attempts=(tool, "10/hour"),
     )
     return _gb_saved(action, gb)
 
@@ -208,6 +229,7 @@ def _status_bound(gb: GroupBuy) -> dict[str, Any]:
 def tool_set_group_buy_status(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {"group_buy_id", "status"})
     _require_write(ctx)
+    _require_verified(ctx.session.user)
     db: Session = ctx.db
     gb = _own_group_buy(ctx, arguments.get("group_buy_id"))
     status = arguments.get("status")

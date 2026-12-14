@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_QTY_PER_OFFER, ProducerLocation, RescueOffer
+from app.models.models import RescueOrder
 from app.routers.rescue import _offer_for_update, cancel_offer_for, create_offer_for
 from app.routers import rescue as rescue_router
 from app.schemas.rescue import RescueOfferCreate
@@ -41,6 +42,7 @@ from app.services.mcp_owner_page_writes import _confirm_flag, _http_message
 from app.services.mcp_owner_page_writes import _known_page_args, _page_preview
 from app.services.mcp_owner_page_writes import _page_token_ok, _page_validated
 from app.services.mcp_owner_page_writes import _require_write, _stale
+from app.services.producer_me_writes import _lock_producer_updates
 from app.services.rescue_reads import business_offers_today
 from app.utils.clock import israel_today
 
@@ -67,12 +69,17 @@ _INPUT = (
 )
 
 
-def _bags_gate(ctx: Any) -> None:
-    """The route's flag and capability gates, as tool errors."""
+def _flag_gate() -> None:
+    """The pilot flag every rescue route carries (require_rescue_enabled)."""
     # Through the module, so the flag reads as the route's does (and a test
     # that turns the pilot on reaches both).
     if not rescue_router.rescue_bags_enabled():
         raise ToolInputError("Rescue bags are not open on Mehamakor yet.")
+
+
+def _bags_gate(ctx: Any) -> None:
+    """The route's flag and capability gates, as tool errors."""
+    _flag_gate()
     try:
         bags_open(current_user=ctx.session.user, db=ctx.db)
     except HTTPException as exc:
@@ -109,6 +116,7 @@ def tool_list_my_rescue_bags(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     if arguments:
         raise ToolInputError("list_my_rescue_bags takes no arguments")
     _require(ctx, "business:read")
+    _flag_gate()
     return {
         "rescue_bags": _todays_bags(ctx),
         "dashboard_url": site_url(_RESCUE_URL),
@@ -167,6 +175,9 @@ def tool_create_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
             "reserves, cancelling the bag emails them."
         )
         return preview
+    # Two confirms with one token must not both pass the check before either
+    # spends it (REUSES: mcp_owner_page_writes.tool_create_product).
+    _lock_producer_updates(db, ctx.session.producer.id)
     token = arguments.get("confirm_token")
     if not _page_token_ok(ctx, tool, args, listed(), token):
         db.rollback()
@@ -197,23 +208,28 @@ def _own_offer(ctx: Any, raw: Any) -> RescueOffer:
     return offer  # type: ignore[no-any-return]
 
 
-def _cancel_bound(offer: RescueOffer) -> dict[str, Any]:
-    return {
-        "status": offer.status,
-        "reserved": int(offer.qty_total) - int(offer.qty_left),
-    }
+def _cancel_bound(db: Session, offer: RescueOffer) -> dict[str, Any]:
+    """Open reservations only: a bag already handed over is not cancelled
+    and its buyer is not emailed (rescue_writes.cancel_whole_offer)."""
+    reserved = (
+        db.query(RescueOrder)
+        .filter(RescueOrder.offer_id == offer.id, RescueOrder.status == "reserved")
+        .count()
+    )
+    return {"status": offer.status, "reserved": int(reserved)}
 
 
 def tool_cancel_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {"bag_id"})
     _require_write(ctx)
+    _flag_gate()
     db: Session = ctx.db
     offer = _own_offer(ctx, arguments.get("bag_id"))
     if offer.status != "active":
         raise ToolInputError("This bag is already cancelled.")
     tool = "cancel_rescue_bag"
     args = {"bag_id": str(offer.id)}
-    bound = _cancel_bound(offer)
+    bound = _cancel_bound(db, offer)
     action = (
         f"Cancel the bags of {offer.date.isoformat()} "
         f"({bound['reserved']} reserved; each is emailed, and anyone who "
@@ -228,7 +244,7 @@ def tool_cancel_rescue_bag(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any
     offer_id: UUID = offer.id  # type: ignore[assignment]
     offer = _offer_for_update(db, offer_id)
     token = arguments.get("confirm_token")
-    if not _page_token_ok(ctx, tool, args, _cancel_bound(offer), token):
+    if not _page_token_ok(ctx, tool, args, _cancel_bound(db, offer), token):
         db.rollback()
         raise _stale()
     user = ctx.session.user
