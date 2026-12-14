@@ -3,7 +3,6 @@
 // ./_home-shared.ts.
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
-import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
@@ -58,7 +57,6 @@ import {
   GPS,
   grantGps,
   pinWeekdayNoon,
-  categoryRow,
 } from "./_home-shared";
 
 
@@ -657,74 +655,31 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › the filter bar stays under the header on a phone (MEH-3080)", () => {
-  // Sapir 07/12, «כמו בדף כל בתי העסק»: the home filter bar, categories
-  // included, sticks under the header while the grid scrolls — the /producers
-  // bar (MEH-3075). Measured against the header's own bottom, so a bar that
-  // scrolled away with the page (the old row) reads as far above it.
-  // Sapir 11/12: while the photo tiles are on screen the bar carries NO
-  // category chips (they would repeat the tiles); once the tiles scroll away,
-  // the chips appear in the stuck bar, as Wolt's category row collapses.
-  test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
-    mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
-    await gotoWithFeed(page);
-    // 13/12 (#6472 burn-in, run 49140403650, 2 of 10): the scroll to the last
-    // card brings the mini-map near the screen, and it asks for the unfiltered
-    // catalog (lib/use-catalog-snapshot.js). The fixture answered it with
-    // categories 101/102, while the category list came from the server render
-    // (the real backend's ids), so no tile matched the catalog: the tiles went
-    // away and the chip row kept only «הכל» (`tilesBottom: null`, nth(1)
-    // detached). The catalog has to come from the backend the categories came
-    // from, as on the real site. Registered after the mocks, so it wins.
-    await page.route(
-      (u) => u.pathname.endsWith("/api/producers") && u.search === "",
-      (route) => route.continue(),
-    );
-    await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    const bar = scope(page).getByTestId("home-filter-bar");
-    await scope(page).getByTestId("home-category-grid").scrollIntoViewIfNeeded();
-    await expect(categoryRow(page), "no chips while the tiles are on screen").toHaveCount(0);
-    const topBefore = (await bar.boundingBox())!.y;
-    // Scroll so the last card is on screen: the bar's own place is far above.
-    await cards(page).last().scrollIntoViewIfNeeded();
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY), { message: "control: the page must actually scroll" })
-      .toBeGreaterThan(topBefore);
-    const chromeTop = await page.evaluate(() =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 82,
-    );
-    await expect
-      .poll(async () => Math.round((await bar.boundingBox())!.y), { message: "bar top = header bottom" })
-      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 1);
-    expect(Math.round((await bar.boundingBox())!.y)).toBeLessThanOrEqual(Math.ceil(chromeTop) + 1);
-    // The category chips ride inside the stuck bar, on screen.
-    await expect(categoryRow(page), "the chips take over once the tiles are gone").toHaveCount(1);
-    const box = (await categoryRow(page).boundingBox())!;
-    expect(box.y + box.height, "the category row is inside the viewport").toBeGreaterThan(0);
-    expect(box.y).toBeLessThan((page.viewportSize()?.height ?? 0) / 2);
-    // A tap on the stuck bar brings the results' top back under the header,
-    // so the reader is not left below a list that just got shorter.
-    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only; 30 of 30
-    // locally): the chip was found, then detached, and the row never came back
-    // in 20 s, so the chips had left the bar (useScrolledPast read the tiles as
-    // on screen again). Not reproduced, so the tap waits for a still page, and
-    // a lost row says where the page and the tiles were instead of timing out.
-    const chip = categoryRow(page).getByRole("button").nth(1);
-    await layoutSettled(chip);
-    await chip.click().catch(async (error) => {
-      const state = await page.evaluate(() => ({
-        scrollY: Math.round(window.scrollY),
-        rows: document.querySelectorAll('#main-content [data-testid="home-category-row"]').length,
-        tilesBottom: Math.round(
-          document.querySelector('#main-content [data-testid="home-category-grid"]')?.getBoundingClientRect().bottom ?? NaN,
-        ),
-      }));
-      throw new Error(`the category chip could not be tapped: ${JSON.stringify(state)}, chromeTop=${chromeTop}`, { cause: error });
+test.describe("manual › the home controls scroll normally on phones", () => {
+  for (const width of [320, 390]) {
+    test(`at ${width}px unfiltered Map lives in nav and categories never stick over results`, async ({ page }, info) => {
+      mobileOnly(info, "the bottom navigation is a phone surface");
+      await page.setViewportSize({ width, height: 844 });
+      await gotoWithFeed(page);
+      // Let the catalog and its localized category IDs come from the same source.
+      await page.route(
+        (url) => url.pathname.endsWith("/api/producers") && url.search === "",
+        (route) => route.continue(),
+      );
+      await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+      const bar = scope(page).getByTestId("home-filter-bar");
+      const tiles = scope(page).getByTestId("home-category-grid");
+      await expect(tiles).toBeVisible(FIRST_PAINT);
+      await expect(bar).toHaveCSS("position", "static");
+      await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
+      const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
+      await expect(map).toBeVisible(FIRST_PAINT);
+      await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
+      const yBefore = (await bar.boundingBox())!.y;
+      await cards(page).last().scrollIntoViewIfNeeded();
+      await expect.poll(async () => (await bar.boundingBox())!.y).toBeLessThan(yBefore - 60);
+      await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
+      await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);
     });
-    await expect
-      .poll(async () => Math.round((await scope(page).locator("#producers-grid").boundingBox())!.y), {
-        message: "the section's top returns to the header's bottom",
-      })
-      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 2);
-  });
+  }
 });

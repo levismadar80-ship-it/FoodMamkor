@@ -685,6 +685,7 @@
       "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
+      "scoped_map_link": "הצגת התוצאות במפה",
       "filter_prefix": "מציג: עסקים עם",
       "counter": "מציגים {shown} מתוך {total}",
       "filter_showing": "מציג:",

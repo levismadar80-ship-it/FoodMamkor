@@ -685,6 +685,7 @@
       "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
+      "scoped_map_link": "View results on map",
       "filter_prefix": "Showing: businesses with",
       "counter": "Showing {shown} of {total}",
       "filter_showing": "Showing:",

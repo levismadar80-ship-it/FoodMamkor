@@ -26,6 +26,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
+import SeedMark from "@/components/brand/SeedMark";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -159,6 +160,7 @@ export default function Header() {
   // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
   const pathname = usePathname();
+  const compactHomeBrand = pathname === "/";
   const router = useRouter();
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -435,14 +437,16 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            "gap-8 px-6 max-[359px]:gap-2 md:px-8 lg:px-12",
+            compactHomeBrand
+              ? "gap-2 px-3 md:gap-8 md:px-8 lg:px-12"
+              : "gap-8 px-6 max-[359px]:gap-2 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex items-center md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`logo-glow shrink-0 inline-flex items-center min-h-touch ${compactHomeBrand ? "w-11 justify-center md:w-auto" : ""}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -451,7 +455,17 @@ export default function Header() {
                   lockup is decorative. MEH-4380: the lockup follows the site
                   language — Hebrew images on /he (light + MEH-4353 dark),
                   seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              <LogoLockup locale={locale} width={111} height={42} priority />
+              {compactHomeBrand && (
+                <span className="inline-flex md:hidden" data-testid="header-home-mobile-symbol">
+                  <SeedMark className="theme-light-only" />
+                  <SeedMark variant="dark" className="theme-dark-only" />
+                </span>
+              )}
+              {compactHomeBrand ? (
+                <span className="hidden md:inline-flex" data-testid="header-home-desktop-lockup">
+                  <LogoLockup locale={locale} width={111} height={42} />
+                </span>
+              ) : <LogoLockup locale={locale} width={111} height={42} priority />}
             </Link>
           </div>
 

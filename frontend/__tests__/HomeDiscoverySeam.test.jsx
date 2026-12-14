@@ -92,6 +92,29 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
+  it("leaves no standalone map row on default phones but retains the desktop route", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
+    expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("home-filter-bar").className).not.toContain("sticky");
+    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+  });
+
+  it("offers the scoped map for representable filters and keeps the generic label for weekday-only map limits", () => {
+    const selected = { ...baseProps, filters: withCategory, cityActive: "חיפה" };
+    const { rerender } = render(<HomeProducersGrid {...selected} />);
+    expect(screen.getByTestId("home-results-toolbar")).not.toHaveClass("hidden");
+    const link = screen.getByTestId("home-map-link");
+    const q = new URL(link.getAttribute("href"), "https://local.example").searchParams;
+    expect(q.get("city")).toBe("חיפה");
+    expect(q.get("has_delivery")).toBe("1");
+    expect(q.getAll("category_group")).toContain("dairy");
+    expect(link).toHaveTextContent("home.producers.scoped_map_link");
+    rerender(<HomeProducersGrid {...selected} daysActive={["שישי"]} />);
+    expect(link).toHaveTextContent("home.producers.map_link");
+    expect(link.getAttribute("href")).not.toContain("delivery_day");
+  });
+
   it("puts useful controls before photos, then the map beside the results", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     const filter = screen.getByTestId("home-filter-row");

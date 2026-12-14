@@ -18,9 +18,8 @@ import Pressable from "@/components/ui/Pressable";
  * category filter. Their set is the chip row's department groups
  * (useCategoryChips → categoryTiles in lib/home-categories.js), and a tap
  * filters the grid in place through the same handler the chips use; a second
- * tap clears it. Once this row scrolls away, the same groups appear as chips in
- * the sticky bar below (HomeProducersGrid.jsx), as Wolt's category row
- * collapses into its sticky bar.
+ * tap clears it. The row scrolls with the content; it is not duplicated
+ * above results on mobile.
  *
  * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of 76px rounded
  * tiles, bled to the screen edges, four in view and the next peeking; from md

@@ -142,7 +142,7 @@ const sortByWeek = (days) =>
  * the host mounts, which is before any tap can open the panel. Both surfaces
  * pass both props.
  */
-export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDays, inRow = false, panelHost = null, largeTapTarget = false }) {
+export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDays, inRow = false, panelHost = null, largeTapTarget = false, sheetRow = false }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const chipRef = useRef(null);
@@ -261,11 +261,9 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
           and its own activation. The wrapper carries the colour so the two
           halves read as a single control. */}
       <div
-        className={`inline-flex items-center rounded-full border text-sm transition-colors ${
-          hasDays
-            ? "bg-primary text-white border-primary"
-            : "bg-surface text-text border-border hover:bg-green-50"
-        }`}
+        className={sheetRow ? "flex w-full items-center text-sm text-text" :
+          `inline-flex items-center rounded-full border text-sm transition-colors ${hasDays
+            ? "bg-primary text-white border-primary" : "bg-surface text-text border-border hover:bg-green-50"}`}
       >
         {/* aria-controls is dropped while closed, because the panel it names is
             not in the DOM then and a reference to an absent id resolves nowhere
@@ -284,14 +282,14 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
           onClick={handleChipClick}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          aria-label={chipAriaLabel}
+          aria-label={sheetRow && hasDays ? `${t("home.producers.day_chip_idle")}: ${daysFull}` : chipAriaLabel}
           data-testid="delivery-day-chip"
-          className={`inline-flex items-center gap-1.5 ${largeTapTarget ? "min-h-touch " : ""}${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-            hasDays ? "ps-3 pe-1" : "ps-3 pe-3"
-          }`}
+          className={sheetRow
+            ? "flex min-w-0 flex-1 items-center gap-2 min-h-touch rounded-md text-start font-medium hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            : `inline-flex items-center gap-1.5 ${largeTapTarget ? "min-h-touch " : ""}${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${hasDays ? "ps-3 pe-1" : "ps-3 pe-3"}`}
         >
           <CalendarBlank size={14} weight="bold" aria-hidden="true" />
-          <span>{chipLabel}</span>
+          <span className={sheetRow ? "min-w-0 flex-1" : undefined}>{sheetRow && hasDays ? <>{t("home.producers.day_chip_idle")}: {chipLabel}</> : chipLabel}</span>
           {open ? (
             <CaretUp size={12} weight="bold" aria-hidden="true" />
           ) : (
@@ -304,7 +302,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
             onClick={handleClearClick}
             label={t("home.producers.day_chip_clear_aria")}
             data-testid="delivery-day-clear"
-            className={`inline-flex items-center justify-center min-w-11 ps-1 pe-2 ${largeTapTarget ? "min-h-touch " : ""}${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
+            className={sheetRow ? "inline-flex items-center justify-center min-w-11 min-h-touch rounded-md focus-visible:ring-2 focus-visible:ring-primary" : `inline-flex items-center justify-center min-w-11 ps-1 pe-2 ${largeTapTarget ? "min-h-touch " : ""}${chipPadY} rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
           >
             <X size={12} weight="bold" aria-hidden="true" />
           </IconButton>

@@ -14,12 +14,11 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
-import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
 import FilterSheet from "@/components/FilterSheet";
-import { chipsToQuery } from "@/lib/filter-url";
+import { producersToMapQuery } from "@/lib/filter-url";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 // MEH-1825: the day row is shared with /producers — one definition in components/.
@@ -258,29 +257,8 @@ export function HomeProducersGrid({
   }, [catalogSnapshot, categories, filters.category, initialCategoryIds]);
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
-  // Sapir 11/12 («כמו wolt»): ONE category row. The photo tiles at the top of
-  // this section are the category filter; the same groups show as chips in
-  // the sticky bar only once the tiles have scrolled away (below lg; lg+ has
-  // no sticky bar, so only the tiles). Until then a chip would repeat a tile.
   const tiles = categoryTiles(categoryRow.row, categoryChips);
-  const [tilesRef, tilesPassed] = useScrolledPast();
-  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed);
-  // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
-  // below a list that just got shorter (measured at 390: the map and the stories
-  // under the grid filled the screen). Bring the section's top back under the
-  // header, as Wolt's sticky category bar does; a tap with the section's top
-  // still on screen moves nothing. Below lg only, where the bar sticks (at lg+
-  // the row is in flow beside the heading, so a tap there is never "deep").
-  // Reduced motion jumps instead of gliding, as BackToTop does.
-  const backToResultsTop = () => {
-    if (!window.matchMedia("(max-width: 1023.98px)").matches) return;
-    const section = document.getElementById("producers-grid");
-    if (!section) return;
-    const chromeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-    const top = section.getBoundingClientRect().top - chromeTop;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: reduce ? "auto" : "smooth" });
-  };
+  const showCategoryFallback = categories.length > 0 && tiles.length === 0;
   // MEH-2173: the applied-filter strip carries the NON-promoted active axes
   // only. A promoted axis shows its active state on its own chip, which is
   // still on screen — tagging it too would print the same filter twice in
@@ -307,6 +285,9 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
+  const mapHref = `/map${producersToMapQuery({
+    chips, categoryKeys: categoryRow.activeKeys, city: cityActive || "",
+  })}`;
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // keeping the disclosure out of the toolbar layout. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -364,12 +345,10 @@ export function HomeProducersGrid({
           the sheet filtered in place would be the same axis behaving two ways
           on one row. One state (`chips`), one handler (`onToggleChip`), for
           the surface chips and the sheet alike. */}
-      {/* Keep the home controls readable at 320px and under text zoom:
-          wrap the full service controls instead of clipping the day chip.
-          Only the optional category rail scrolls. The day disclosure sits
-          inside the sheet; without a city it offers a city field there. */}
+      {/* Only the site header sticks. Home controls and categories remain in
+          discovery flow; they never cover the first row or repeat on scroll. */}
       <div
-        className="-mx-4 px-4 mb-3 bg-background max-lg:sticky max-lg:top-[var(--chrome-top,82px)] max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
+        className="mb-3"
         data-testid="home-filter-bar"
       >
       <div
@@ -411,7 +390,7 @@ export function HomeProducersGrid({
             // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
             resultCount={producersLoading ? null : producersTotal}
             onClearAll={() => onClearChips(true)}
-            beforeGroups={filterSheetOpen && (
+            serviceExtra={filterSheetOpen && (
               <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
                 onSelectDay={onSelectDay} onClearDays={onClearDays} />
             )}
@@ -419,28 +398,20 @@ export function HomeProducersGrid({
           />
         </div>
       </div>
-        {showCategoryChips && (
-          // When photos exist, do not insert height above the observed tiles
-          // as they cross the sticky edge: that can repeatedly hide/show them.
-          <div className={tiles.length > 0
-            ? "absolute inset-x-0 top-full min-w-0 border-b border-border bg-background lg:hidden"
-            : "-mx-4 min-w-0 lg:hidden"} data-testid="home-category-row">
+      </div>
+        {showCategoryFallback && (
+          <div className="-mx-4 min-w-0" data-testid="home-category-row">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
               chips={categoryChips}
               activeKeys={categoryRow.activeKeys}
-              onChipClick={(key) => {
-                onCategorySelect(categoryRow.nextSelection(key));
-                backToResultsTop();
-              }}
+              onChipClick={(key) => onCategorySelect(categoryRow.nextSelection(key))}
               className="px-4"
             />
           </div>
         )}
-      </div>
       <HomeCategoryGrid
-        ref={tilesRef}
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
         onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
@@ -450,7 +421,7 @@ export function HomeProducersGrid({
           now lives here as a removable "× {name}" tag alongside the chip
           summary (replacing the old separate "מציג:" row). */}
       {/* MEH-3080: the category is no longer a tag here — its chip in the
-          sticky row above is lit, as on /producers, and two marks for one
+          photo row above is lit, as on /producers, and two marks for one
           filter is what MEH-2173 removed for the promoted chips. */}
       {(tagChips.length > 0 || daysActive.length > 0) && (
         <div className="mb-6 flex flex-wrap items-center gap-2" aria-live="polite">
@@ -515,9 +486,10 @@ export function HomeProducersGrid({
         />
       </div>
 
-      {/* The map is another view of discovery, not a free-floating heading
-          above the categories. Keep the existing filter URL and intent prefetch. */}
-      <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3" data-testid="home-results-toolbar">
+      {/* BottomNav offers the default map to every visitor below md. The
+          filtered alternative carries only scopes that /map can represent. */}
+      <div className={`mb-2 min-h-11 flex-wrap items-center justify-between gap-x-3 ${unfiltered ? "hidden md:flex" : "flex"}`}
+        data-testid="home-results-toolbar">
         <div>
           {!showSkeleton && !producersLoading && !unfiltered && producers.length > 0 && (
             <p className="text-sm text-fg-muted" data-home-filter-hide data-testid="producers-counter" aria-live="polite">
@@ -525,11 +497,11 @@ export function HomeProducersGrid({
             </p>
           )}
         </div>
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`}
+        <Link prefetch={false} {...intent(mapHref)} href={mapHref}
           data-testid="home-map-link"
           className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} aria-hidden="true" />
-          {t("home.producers.map_link")}
+          {t(!unfiltered && !geoActive && daysActive.length === 0 ? "home.producers.scoped_map_link" : "home.producers.map_link")}
         </Link>
       </div>
 

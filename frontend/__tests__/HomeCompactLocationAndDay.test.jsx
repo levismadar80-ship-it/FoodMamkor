@@ -33,15 +33,18 @@ describe("compact home location and day options", () => {
     const onSelectDay = vi.fn();
     const view = (city = "") => wrap(
       <FilterSheet open onClose={() => {}} chips={[]} chipState={{}} onToggleChip={() => {}} resultCount={null}
-        beforeGroups={<HomeDayFilter city={city} days={[]} onSelectDay={onSelectDay} onSelectCity={onSelectCity} />} />,
+        serviceExtra={<HomeDayFilter city={city} days={[]} onSelectDay={onSelectDay} onSelectCity={onSelectCity} />} />,
     );
     const { rerender } = render(view());
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     const input = screen.getByRole("textbox", { name: he.home.producers.day_choose_city });
+    expect(input).toHaveFocus();
+    expect(screen.getByTestId("home-sheet-day").parentElement?.parentElement).toHaveTextContent(he.filters.sheet.group_service);
     fireEvent.change(input, { target: { value: " חיפה " } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onSelectCity).toHaveBeenCalledWith("חיפה");
+    expect(screen.getByTestId("delivery-day-chip")).toHaveFocus();
     expect(onSelectDay).not.toHaveBeenCalled();
     rerender(view("חיפה"));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));

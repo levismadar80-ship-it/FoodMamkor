@@ -169,6 +169,7 @@ export default function FilterSheet({
   resultCount,
   onClearAll,
   beforeGroups = null,
+  serviceExtra = null,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the
   // existing call site (FilterChipsBar.jsx:96) is unchanged.
   chips = TOGGLE_CHIPS,
@@ -401,7 +402,7 @@ export default function FilterSheet({
           // runtime-gated (DIET_CHIP_MIN, MEH-1934), so a group can empty out
           // on real data. On /map every group is populated, so this branch
           // never fires there and that surface is unchanged.
-          if (!groupChips.length) return null;
+          if (!groupChips.length && !(group === "service" && serviceExtra)) return null;
           // MEH-1508 chunk 3ב-2: the diet group splits on the contract scope —
           // the any-product pills sit under the group scope line, the
           // business-scope 100% pills after it (see the diet block below).
@@ -594,6 +595,7 @@ export default function FilterSheet({
                   </div>
                 );
               })}
+              {group === "service" && serviceExtra}
             </div>
             )}
           </div>

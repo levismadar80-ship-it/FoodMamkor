@@ -162,6 +162,22 @@ describe("Header", () => {
     });
   });
 
+  it("gives mobile home search the space without adding a second brand link", () => {
+    pathnameRef.current = "/";
+    const { rerender } = render(<Header />);
+    const links = screen.getAllByRole("link", { name: "מהמקור — דף הבית" });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveClass("w-11");
+    const symbol = screen.getByTestId("header-home-mobile-symbol");
+    expect(symbol).toHaveClass("md:hidden");
+    expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+    expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
+    expect(screen.getByTestId("header-search-mobile")).toHaveClass("flex-1");
+    pathnameRef.current = "/about";
+    rerender(<Header />);
+    expect(screen.queryByTestId("header-home-mobile-symbol")).not.toBeInTheDocument();
+  });
+
   describe("search entry (MEH-819 · MEH-3080)", () => {
     // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
     // Off /producers a tap opens the search sheet; on /producers, which has its

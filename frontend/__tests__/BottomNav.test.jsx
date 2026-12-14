@@ -363,6 +363,20 @@ describe("BottomNav", () => {
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
+  it("moves only the current route icon, without remounting it", () => {
+    pathnameRef.current = "/map";
+    const { rerender } = render(<BottomNav />);
+    const map = screen.getByRole("link", { name: /מפה/ });
+    const icon = map.querySelector("[data-bottom-nav-route-icon]");
+    expect(icon).toHaveClass("motion-safe:-translate-y-[2px]", "motion-safe:transition-transform");
+    expect(map).toHaveClass("motion-reduce:bg-primary/10");
+    pathnameRef.current = "/";
+    rerender(<BottomNav />);
+    expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
+    expect(icon).toHaveClass("motion-safe:translate-y-0");
+    expect(map).not.toHaveAttribute("aria-current");
+  });
+
   it("shows the user's initial on the account tab when logged in", () => {
     userRef.current = { id: "u1", name: "דנה" };
     render(<BottomNav />);

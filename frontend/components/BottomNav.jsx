@@ -349,7 +349,7 @@ export default function BottomNav() {
       // MEH-3125: min-w-0, not 64px. Five tabs (with «הזדמנויות») at 64px
       // pushed «חשבון» off a 320px screen (E2E 43/44); flex-1 shares the
       // width and the longest label (46px) still fits a 52px tab at 320.
-      "relative w-full min-w-0 flex flex-col items-center justify-center gap-[4px]",
+      "group relative w-full min-w-0 flex flex-col items-center justify-center gap-[4px]",
       "min-h-touch",
       // NAV — label-clip fix: py-1.5 → py-1. The 22px icon + 4px gap + label
       // wrapper overflowed the expanded pill's inner box; trimming the tab's
@@ -358,7 +358,7 @@ export default function BottomNav() {
       "rounded-full px-1 py-1 transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring",
       // MEH-919: inactive label darkened from fg-muted (#5c584f → 3.53 on the
       // sage nav capsule) to #4b4841 (4.55) for WCAG AA; active stays text-primary.
-      active ? "text-primary" : "text-[#4b4841]",
+      active ? "text-primary motion-reduce:bg-primary/10" : "text-[#4b4841]",
     ].join(" ");
   // z-10 lifts icon + label above the z-0 tint capsule.
   const labelCls = "relative z-10 font-body text-2xs font-semibold leading-none";
@@ -374,7 +374,7 @@ export default function BottomNav() {
 
   // Static tint capsule for the account tab (not on the route track — the route
   // tabs share the single MEH-852 liquid-stretch indicator instead).
-  const capsuleCls = "absolute inset-0 rounded-full bg-primary/10 z-0 pointer-events-none";
+  const capsuleCls = "absolute inset-0 rounded-full bg-primary/10 z-0 pointer-events-none motion-reduce:hidden";
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
   // bottom-16) is the single bottom chrome layer — BottomNav stacked a SECOND
@@ -454,14 +454,14 @@ export default function BottomNav() {
           {/* MEH-852: single directional liquid-stretch indicator for the active
               route tab (replaces the per-tab layoutId capsule). Leading edge
               (left) springs snappier than width → elongates along travel, then
-              settles. prefers-reduced-motion → instant (MotionConfig, layout.js).
+              settles. Reduced motion uses the active link’s static tint instead.
               rtl-ok: left/width are measured real rects (offsetLeft/offsetWidth),
               direction-agnostic — not physical Tailwind classes. */}
           {indicator && (
             <LazyMotion features={loadMotionFeatures} strict>
               <m.div
                 aria-hidden="true"
-                className="absolute top-1.5 bottom-1.5 rounded-full bg-primary/10 z-0 pointer-events-none"
+                className="absolute top-1.5 bottom-1.5 rounded-full bg-primary/10 z-0 pointer-events-none motion-reduce:hidden"
                 initial={false}
                 animate={{ left: indicator.left, width: indicator.width }}
                 transition={{
@@ -496,7 +496,12 @@ export default function BottomNav() {
                     size={24}
                     weight={active ? "fill" : "regular"}
                     aria-hidden="true"
-                    className="relative z-10"
+                    data-bottom-nav-route-icon=""
+                    className={[
+                      "relative z-10 motion-safe:transition-transform motion-safe:duration-fast motion-safe:ease-quart",
+                      active ? "motion-safe:-translate-y-[2px]" : "motion-safe:translate-y-0",
+                      "motion-safe:group-active:translate-y-[1px]",
+                    ].join(" ")}
                   />
                   <span className={labelWrapCls}>
                     <span className={labelCls}>{tab.label}</span>
