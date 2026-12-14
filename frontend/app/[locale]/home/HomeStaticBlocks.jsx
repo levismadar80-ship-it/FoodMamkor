@@ -24,14 +24,9 @@ import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECE
  * when the list is empty. MEH-1391: desktop scroll arrows via the
  * shared useScrollAffordance hook.
  *
- * MEH-3080 (11/12): back near the top, under «המועדפים שלך», so a returning
- * visitor picks up where they were (Etsy, Wolt). MEH-912 had moved it to the
- * foot to keep it off the categories → businesses path; it now sits above
- * that path instead of inside it. Up here a late strip would push the page
- * down, so it holds its height like the favorites strip (MEH-2743): hidden in
- * the server HTML, shown before the first paint by an inline script when
- * storage holds a view from the last 7 days, and kept as empty frames until
- * the businesses load (`settled`).
+ * ADR-046: after discovery, so even a previously visited test or pending
+ * placeholder cannot push the business list down. The strip still reserves
+ * its own height for an expected result to avoid moving content after it.
  */
 // Server render has no layout effects; this only flips `mounted` on the client.
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -68,8 +63,8 @@ export function HomeRecentlyViewed({ items, settled = true }) {
 }
 
 /**
- * MEH-2724 — «המועדפים שלך»: the signed-in user's saved businesses, right
- * under the hero. Same card as «צפית לאחרונה». A separate row only — the main
+ * MEH-2724 — «המועדפים שלך»: the signed-in user's saved businesses.
+ * Same card as «צפית לאחרונה». A separate row only — the main
  * grid keeps one order for everyone (LOCK: nothing personal touches ranking).
  * Hidden when signed out / 0 favorites. While loading it is hidden too,
  * except when `reserve` (MEH-2743: this browser's user had favorites last

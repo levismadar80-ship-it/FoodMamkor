@@ -9,17 +9,17 @@
 Release train 11 moved home sections without Sapir's approval: the trust line «בלי מתווך באמצע…» went into the middle of the businesses grid, and the location buttons left the top of the screen for a row above the list (commit 74606339e). Nothing in the repo said why each section sat where it did, so an agent could move one and every check stayed green. Sapir asked for a root fix: every section has a stated reason for its place, taken from how the large sites do it.
 
 ## Decision
-Every section answers one visitor question, in the order the visitor asks it: where am I and what is this, what did I already see, what is here, whom do I buy from. A section that answers no such question does not go on the page. The order is the same on phone and desktop, by DOM position (no CSS reorder, `VisualOrderGuard.test.js`).
+Every section answers one visitor question, in the order the visitor asks it: where am I and what is this, what is here, whom do I buy from, and what did I already see. A section that answers no such question does not go on the page. The order is the same on phone and desktop, by DOM position (no CSS reorder, `VisualOrderGuard.test.js`).
 
 | # | Section | In code | Why here |
 |---|---|---|---|
 | 1 | Sticky header: search, account; on phones also the location | site layout | NN/g: a sticky header holds only what people use again and again, as low as possible, with a small logo or none. In delivery apps (Wolt, DoorDash, Uber Eats) the address is the first line of the screen, because every result depends on it. |
 | 2 | Short hero: title, value line, one trust line («בלי מתווך באמצע…») | `HomeHero` | A new visitor has to understand the site in seconds. Trust works next to the promise it backs, not in the middle of a list. |
 | 3 | Location buttons («קרוב אליי» / «משלוח ל…»), while they are not in the header | `HomeLocationControl` | The filter that changes everything below it, so it comes before any list, at the top of the screen. The page asks for a location once. |
-| 4 | «המועדפים שלך», then «צפית לאחרונה», only for visitors who have items | `HomeFavoritesStrip` · `HomeRecentlyViewed` | Amazon («Keep shopping for») and Etsy («Jump back in») put the personal "continue" right after the opening, because a returning visitor wants to pick up where they stopped. With no items the rows draw nothing and hold no space. |
-| 4b | Friday strip, Thursday 18:00 to Friday 14:00 only | `FridayDeliveryStrip` · `FridayStripSkeleton` | Not in the doc; it keeps the place it has had since MEH-50. In those hours "who still delivers for Shabbat" is the most urgent list, so it comes just before the full one. |
+| 4 | Friday strip, Thursday 18:00 to Friday 14:00 only | `FridayDeliveryStrip` · `FridayStripSkeleton` | Not in the doc; it keeps the place it has had since MEH-50. In those hours "who still delivers for Shabbat" is the most urgent list, so it comes just before the full one. |
 | 5 | Category tiles with photos | `HomeProducersGrid>HomeCategoryGrid` | Baymard: visitors infer what a site sells from what is shown high on the home page, and a photo tile draws the eye. A tile opens the category page, which can be shared, returned to and indexed. |
-| 6 | Local businesses with their filters | `HomeProducersGrid` | The heart of the page. The filters sit on the list because they change only it. |
+| 6 | Local businesses with filters and the map link | `HomeProducersGrid` | The heart of the page. The filters sit on the list because they change only it. The map sits beside the results count as another way to view the same discovery results. |
+| 6b | «המועדפים שלך», then «צפית לאחרונה», only when there are items | `HomeFavoritesStrip` · `HomeRecentlyViewed` | Returning visitors can still resume browsing, but a personal shelf or its loading placeholders must not displace categories and discovery on the first mobile screen (v1.5.47 staging review). |
 | 7 | Secondary content: rescue bags, map, «הכירו את…», season, «מה קורה», review nudge, join call | `RescueHomeModule` · `HomepageMiniMapLazy` · `HomeFeaturedProducer` · `HomeHolidayShelf` · `HomeSeasonalRecipes` · `HomeWhatsOn` · `HomeReviewNudge` · `HomeCTA` | After the list, so it never pushes the businesses off the first screen. Each block hides itself when empty. |
 | 8 | Footer | site layout | Links only, grouped by audience, no slogans (Etsy, Airbnb). |
 

@@ -2,7 +2,7 @@
 /**
  * Module:   HomeLocationControl
  * Purpose:  The home page's ONE place that asks where the visitor is
- *           (MEH-3080, 11/12): a short row, «איפה אתם?» with a city button and
+ *           (MEH-3080, 11/12): a compact row with a city button and
  *           «קרוב אליי». Either one changes the businesses list. Placed right
  *           under the hero, at the top of the screen (ADR-046 row 3, Sapir
  *           12/12): the filter that changes everything below it comes first.
@@ -20,7 +20,7 @@
  */
 "use client";
 
-import { Crosshair, MapPin, Truck } from "@phosphor-icons/react";
+import { Crosshair, Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
@@ -56,18 +56,9 @@ export default function HomeLocationControl({ geoLoading = false, geoActive = fa
     <div
       role="group"
       aria-label={t("group_label")}
-      className="mb-3 flex flex-wrap items-center justify-center gap-2"
+      className="mb-2 flex flex-wrap items-center justify-center gap-2 md:mb-3"
       data-testid="home-location-control"
     >
-      {/* Below sm the label gets its own line, so the two buttons always share
-          one line whatever the city button says. Otherwise «משלוח לעיר שלי»
-          (the server's render) wraps «קרוב אליי» to a second line at 390px and
-          «משלוח לחיפה» (after hydration, ?city=) does not: the list under the
-          row jumped 52px on a filtered link (64-home-filtered-link-no-swap). */}
-      <span className="inline-flex basis-full justify-center items-center gap-1 text-sm text-fg-muted sm:basis-auto" aria-hidden="true">
-        <MapPin size={16} weight="bold" />
-        {t("label")}
-      </span>
       <Pressable
         // With no list city yet and none saved, or to change the one in use,
         // it opens the city picker; with a saved city it applies it.

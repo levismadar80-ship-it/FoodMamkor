@@ -184,7 +184,8 @@ describe("guard self-test", () => {
 
   it("reads conditional sections (the Friday strip's ternary) in source order", () => {
     const order = renderedOrder(clientSrc);
-    expect(order.indexOf("FridayDeliveryStrip")).toBeGreaterThan(order.indexOf("HomeRecentlyViewed"));
+    expect(order.indexOf("HomeRecentlyViewed")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
+    expect(order.indexOf("HomeFavoritesStrip")).toBeGreaterThan(order.indexOf("HomeProducersGrid"));
     expect(order.indexOf("FridayDeliveryStrip")).toBeLessThan(order.indexOf("HomeProducersGrid"));
   });
 });

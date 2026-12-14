@@ -93,7 +93,7 @@ export default function HomeClient({
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
-  // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
+  // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
 
   // MEH-879's banner single-slot (Friday strip > location banner) ended with
@@ -116,7 +116,7 @@ export default function HomeClient({
           so it comes before any list, at the top of the screen (Sapir 12/12).
           The page's one location ask: the city button opens LocationModal or
           applies the saved city; «קרוב אליי» is the browser's location. */}
-      <div className="max-w-7xl mx-auto px-4 pt-4 md:pt-6">
+      <div className="max-w-7xl mx-auto px-4 pt-3 md:pt-6">
         <HomeLocationControl
           geoLoading={geoLoading}
           geoActive={geoActive}
@@ -130,15 +130,7 @@ export default function HomeClient({
         />
       </div>
 
-      {/* ADR-046 #4 personal rows: a returning visitor continues where they
-          stopped (Amazon «Keep shopping for», Etsy «Jump back in»). Both rows
-          draw nothing when empty: favorites need a signed-in user with saved
-          businesses (MEH-2724); «צפית לאחרונה» holds space only when this
-          browser has viewed businesses (HomeStaticBlocks.jsx). */}
-      <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
-      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
-
-      {/* ADR-046 #4b Friday strip: Thursday 18:00 to Friday 14:00 only
+      {/* ADR-046 #4 Friday strip: Thursday 18:00 to Friday 14:00 only
           (MEH-50), the businesses that still deliver for Shabbat, so it sits
           just before the full list. MEH-3860: until the client knows
           (fridayMode === null: server HTML and hydration), a skeleton holds
@@ -202,6 +194,11 @@ export default function HomeClient({
         geoEmptyNotice={geoEmptyNotice}
         regionFallback={regionFallback}
       />
+
+      {/* ADR-046 #6b: keep the personal shelves and Back behavior, but
+          discovery must not wait for logged-in favorites or browsing history. */}
+      <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
+      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
 
       {/* ADR-046 #7 secondary content, AFTER the businesses so it never
           pushes them off the first screen. Each block hides itself when it has

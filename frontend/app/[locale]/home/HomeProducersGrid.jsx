@@ -371,28 +371,9 @@ export function HomeProducersGrid({
           cookie banner and the city banner, and it explained what the cards
           and chips already show. Google / Yelp / Airbnb run no coach-mark tour
           on a listing page. */}
-      {/* MEH-3080 (11/12): mb-8 → mb-3, so the first card row starts on a
-          390×844 phone's first screen. Sapir 11/12: the heading no longer
-          renames itself per category; the lit tile is the mark of the
-          category, as on Wolt and Airbnb. Sapir 12/12: «בתי עסק מקומיים»
-          told her nothing the page did not already say, so the h2 stays for
-          screen readers only (heading navigation); on screen the row holds
-          the map link alone, at the end. */}
-      <div className="flex items-center justify-end gap-3 mb-3">
-        <SectionHeading className="sr-only">
-          {t("home.producers.heading")}
-        </SectionHeading>
-        {/* MEH-2598: the active chips ride along (lib/filter-url), so the map
-            opens on the same search the grid is showing.
-            MEH-3748: prefetch={false} + prefetch on touch, like the site
-            chrome (MEH-2850). /map is static, so a viewport prefetch fetched
-            its whole RSC payload (~76 KB) on every home load — the largest
-            single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <MapPin size={14} className="text-current" />
-          {t("home.producers.map_link")}
-        </Link>
-      </div>
+      <SectionHeading className="sr-only">
+        {t("home.producers.heading")}
+      </SectionHeading>
 
       <HomeCategoryGrid
         ref={tilesRef}
@@ -633,6 +614,24 @@ export function HomeProducersGrid({
         />
       </div>
 
+      {/* The map is another view of discovery, not a free-floating heading
+          above the categories. Keep the existing filter URL and intent prefetch. */}
+      <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3" data-testid="home-results-toolbar">
+        <div>
+          {!showSkeleton && producers.length > 0 && (
+            <p className="text-sm text-fg-muted" data-home-filter-hide data-testid="producers-counter" aria-live="polite">
+              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
+            </p>
+          )}
+        </div>
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`}
+          data-testid="home-map-link"
+          className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <MapPin size={14} aria-hidden="true" />
+          {t("home.producers.map_link")}
+        </Link>
+      </div>
+
       <div data-home-filter-pending data-testid="home-filter-pending">
         <SkeletonProducerGrid count={4} />
       </div>
@@ -664,16 +663,6 @@ export function HomeProducersGrid({
             >
               <Info size={16} className="text-current shrink-0" aria-hidden="true" />
               {t("home.producers.geo_empty")}
-            </p>
-          )}
-          {/* MEH-23 — "מציגים X מתוך Y" counter above the grid. */}
-          {producers.length > 0 && (
-            <p
-              className="text-sm text-fg-muted mb-3"
-              data-testid="producers-counter"
-              aria-live="polite"
-            >
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
             </p>
           )}
           {/* MEH-2634: the first-visit "tap the heart" hint is gone. It was the

@@ -419,12 +419,13 @@ export function useHomePage({
     const ids = getRecentlyViewedIds();
     if (ids.length > 0) {
       // MEH-3080: ids the server answers 404 for are forgotten, so the
-      // strip above the categories reserves room for them once at most.
+      // strip reserves room for them once at most. Use the public UUID
+      // view even in an admin/owner session: previews are not discovery.
       const gone = [];
       Promise.all(
         ids.map((id) =>
           api
-            .get(`/producers/${id}`)
+            .get(`/producers/${id}`, /** @type {any} */ ({ _noAuth: true, skipAuthRefresh: true }))
             // Rule-19: a malformed producer is dropped (null), then
             // filtered out by `.filter(Boolean)` below — never rendered.
             .then((r) => {
