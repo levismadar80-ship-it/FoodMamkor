@@ -152,3 +152,69 @@ def test_another_business_group_buy_is_unreachable(client, db):
     args = {"group_buy_id": str(other.id), "status": "cancelled"}
     assert "No group buy" in _error(_call(client, token, "set_group_buy_status", args))
     assert _row(db, other.id).status == "open"
+
+
+# ------------------------------------------------ review findings (14/12/2026)
+
+
+def test_cancel_needs_a_verified_email_like_the_dashboard(client, db):
+    shop, group, token = _setup(client, db)
+    shop.owner.email_verified = False
+    db.commit()
+    args = {"group_buy_id": str(group.id), "status": "cancelled"}
+    assert "verified" in _error(_call(client, token, "set_group_buy_status", args))
+    assert _row(db, group.id).status == "open"
+
+
+def test_a_read_only_connection_cannot_open_or_cancel(client, db):
+    from app.models.oauth import OAuthGrant
+
+    shop, group, token = _setup(client, db)
+    grant = db.query(OAuthGrant).filter_by(user_id=shop.owner.id).one()
+    grant.scope = "business:read"
+    db.commit()
+    assert "business:write" in _error(_call(client, token, "create_group_buy", _new()))
+    args = {"group_buy_id": str(group.id), "status": "cancelled"}
+    assert "business:write" in _error(
+        _call(client, token, "set_group_buy_status", args)
+    )
+    assert db.query(GroupBuy).count() == 1
+
+
+def test_a_confirm_token_works_once(client, db):
+    _, _, token = _setup(client, db)
+    args = _new()
+    preview = _ok(_call(client, token, "create_group_buy", args))
+    confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    _ok(_call(client, token, "create_group_buy", confirm))
+    assert "does not match" in _error(_call(client, token, "create_group_buy", confirm))
+    assert db.query(GroupBuy).count() == 2
+
+
+def test_a_closed_paid_tool_refuses_the_confirm(client, db, monkeypatch):
+    from fastapi import HTTPException
+
+    from app.services import capabilities
+
+    def closed(_db, _pid, tool):
+        assert tool == "group_buy"
+        raise HTTPException(status_code=403, detail="הכלי סגור")
+
+    _, _, token = _setup(client, db)
+    monkeypatch.setattr(capabilities, "require_paid_tool", closed)
+    assert "הכלי סגור" in _error(_confirm(client, token, "create_group_buy", _new()))
+    assert db.query(GroupBuy).count() == 1
+
+
+def test_every_try_counts_against_the_dashboard_limit(client, db, monkeypatch):
+    """A refused confirm keeps its token, so each try is counted, as the
+    dashboard route counts it (10/hour), or a client could replay it."""
+    _, _, token = _setup(client, db)
+    args = _new(price_per_unit_group=60)  # refused by the save every time
+    preview = _ok(_call(client, token, "create_group_buy", args))
+    confirm = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    for _ in range(10):
+        assert "מחיר קבוצתי" in _error(
+            _call(client, token, "create_group_buy", confirm)
+        )
+    assert "Too many tries" in _error(_call(client, token, "create_group_buy", confirm))
