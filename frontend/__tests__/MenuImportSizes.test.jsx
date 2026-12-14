@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { IntlMessageFormat } from "intl-messageformat";
 import api from "@/lib/api";
 import MenuImport from "@/components/MenuImport";
 
@@ -15,6 +16,8 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/lib/menu-image", () => ({ shrinkMenuImage: async (f) => f }));
 
 const M = he.settings.products.menu_import;
+// The count strings are ICU plurals; format them the way next-intl does.
+const icu = (msg, count) => new IntlMessageFormat(msg, "he").format({ count });
 const V = he.product_variants;
 const SIZES = [{ name: "מארז 6 יח'", price: "50.00" }, { name: "מארז 8 יח'", price: "60.00" }];
 const row = (extra = {}) => ({ name: "מארז מקרונים", description: null, section: null, price_min: "50.00",
@@ -34,7 +37,7 @@ async function readMenu(rows) {
 
 async function publish() {
   api.post.mockResolvedValueOnce({ data: { created: 1, skipped_duplicates: [] } });
-  fireEvent.click(screen.getByRole("button", { name: M.publish.replace("{count}", "1") }));
+  fireEvent.click(screen.getByRole("button", { name: icu(M.publish, 1) }));
   await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
   return api.post.mock.calls[1][1].products[0];
 }
