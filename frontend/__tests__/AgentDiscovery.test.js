@@ -27,6 +27,9 @@ describe("Markdown twins of /llms.txt", () => {
   it.each([["/index.md", indexMd], ["/llms.md", llmsMd]])("%s: same text, served as Markdown", async (_p, GET) => {
     const [md, txt] = await Promise.all([GET(), llmsTxt()]);
     expect(md.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    // MEH-2109: the Markdown copy is kept out of search; /llms.txt is not.
+    expect(md.headers.get("x-robots-tag")).toBe("noindex");
+    expect(txt.headers.get("x-robots-tag")).toBeNull();
     const body = await md.text();
     expect(body).toBe(await txt.text());
     expect(body.startsWith("# ")).toBe(true);

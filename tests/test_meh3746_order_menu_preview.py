@@ -15,7 +15,7 @@ from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.routers import product_order_offer as offer_module
 from app.routers import product_orders as orders_module
-from tests.conftest import auth_header, make_producer, make_user
+from tests.conftest import add_main_address, auth_header, make_producer, make_user
 
 MON = 1  # 0 = Sunday, as in producers.order_window
 PREVIEW = "/producers/me/order-menu/preview"
@@ -46,6 +46,8 @@ def _owner(db, product="חלה"):
             ),
         ]
     )
+    # MEH-4561: the pickup window is picked up at the main address.
+    add_main_address(db, producer, commit=False)
     db.commit()
     db.refresh(user)
     return user, producer

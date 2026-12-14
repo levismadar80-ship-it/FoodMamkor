@@ -208,6 +208,10 @@ def update_lead(
             raise HTTPException(status_code=400, detail="סטטוס לא תקין")
 
     payload = data.model_dump(exclude_unset=True)
+    # MEH-2638: stamp the move itself, not the edit. Setting the same status
+    # again, or editing a phone, leaves the 180-day suggester clock alone.
+    if payload.get("status") is not None and payload["status"] != lead.status:
+        lead.status_changed_at = utc_now()  # type: ignore[assignment]
     for field, value in payload.items():
         setattr(lead, field, value)
 

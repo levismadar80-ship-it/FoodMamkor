@@ -65,6 +65,16 @@ describe("BagRow: the business logo beside its photo", () => {
     wrap(<BagRow offer={offer({ logo_url: LOGO })} />);
     expect(screen.getByTestId("rescue-row-logo").className).not.toContain("absolute");
   });
+
+  // MEH-4487 (Sapir 08/12): the price is the upright display numeral of
+  // ADR-039, not Cormorant italic (its thin slanted figures read as a fault).
+  it("the price is upright Frank Ruhl, never Cormorant italic", () => {
+    wrap(<BagRow offer={offer({})} />);
+    const cls = screen.getByTestId("rescue-row-price").className.split(/\s+/);
+    expect(cls).toContain("font-headline-display");
+    expect(cls).not.toContain("italic");
+    expect(cls).not.toContain("font-english");
+  });
 });
 
 describe("HomeWhatsOn: a bag card carries the logo too", () => {

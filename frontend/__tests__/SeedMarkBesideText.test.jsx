@@ -86,7 +86,9 @@ const markIn = (el) => el.querySelector("svg[data-seed-mark]");
 
 describe.each([
   ["login", LoginClient, "hero_overlay"],
-  ["register", RegisterClient, "auth.login.hero_overlay"],
+  // MEH-4417: both pages draw the line through components/auth/AuthHeroPane,
+  // which reads it as auth.login.hero_overlay (this mock drops the scope).
+  ["register", RegisterClient, "hero_overlay"],
 ])("%s hero line", (_name, Page, key) => {
   it("carries the on-dark logo, hidden from screen readers, after the words", () => {
     render(<Page />);
@@ -98,6 +100,18 @@ describe.each([
     expect(line.textContent.trim()).toBe(key);
     // The words come first in the DOM, the mark last (it sits at the end of the line).
     expect(line.lastElementChild).toBe(mark);
+  });
+
+  it("puts the photo pane after the form in the DOM, hidden below lg (MEH-4417)", () => {
+    render(<Page />);
+    const pane = screen.getByText(key).closest("div.relative");
+    expect(pane.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+    expect(pane.className, "no CSS reorder of the pane").not.toMatch(/order-/);
+    expect(pane.className, "no photo band on phones (MEH-2568)").not.toMatch(/h-\[30vh\]/);
+    // The grid places it by source order: it is the grid's last child, and
+    // the form column comes before it.
+    expect(pane.parentElement.lastElementChild).toBe(pane);
+    expect(pane.previousElementSibling.querySelector("h1")).not.toBeNull();
   });
 });
 

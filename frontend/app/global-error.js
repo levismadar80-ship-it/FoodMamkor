@@ -16,6 +16,7 @@
 import { useEffect } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { COLOR } from "@/lib/color-tokens";
+import Pressable from "@/components/ui/Pressable";
 
 // Hardcoded Hebrew — next-intl is unavailable at this boundary (it replaces
 // the root layout, so no NextIntlClientProvider). Copy mirrors errors.boundary.
@@ -76,7 +77,7 @@ export default function GlobalError({ error, reset }) {
               justifyContent: "center",
             }}
           >
-            <button
+            <Pressable
               type="button"
               onClick={() => reset()}
               style={{
@@ -97,7 +98,7 @@ export default function GlobalError({ error, reset }) {
               }}
             >
               נסו שוב
-            </button>
+            </Pressable>
             {/* Plain <a>, not next/link: the App Router context is gone at the
                 global-error boundary, and a full document reload is the correct
                 full-recovery path. */}

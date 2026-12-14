@@ -34,7 +34,7 @@ from app.utils.clock import utc_now
 # A payment log is a few rows (deposit, balance, a correction); 20 is far past
 # any real order and stops a runaway client (MEH-3022).
 MAX_PAYMENTS_PER_ORDER = 20
-MAX_PAYMENT_AGOROT = 10_000_000  # 100,000 ₪
+MAX_PAYMENT_AGOROT = 10_000_000  # 100,000 in the major unit
 # The same methods a business picks on its page («איך משלמים לעסק?»,
 # schemas.PAYMENT_METHODS). Not imported from there: a model must not pull the
 # schemas package in. tests/test_order_payments.py holds the two equal.
@@ -71,10 +71,13 @@ class ProductOrderPayment(Base):
     # The Israel day the money came in, as the business tells it.
     paid_on = Column(Date, nullable=False)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    # MEH-4460 base rule; a payment row is not edited today (delete + add).
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
     # Who wrote it: the owner or one of her order staff. SET NULL: deleting
     # that account keeps the business's record.
     created_by = Column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4460: an account delete scans by it
     )

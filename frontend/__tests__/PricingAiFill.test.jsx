@@ -72,6 +72,14 @@ describe("applyDraft", () => {
 });
 
 describe("PricingAiFill on the calculator", () => {
+  it("a batch of 2.5 read from the text is kilos: the calculator switches to selling by weight", async () => {
+    renderCalc();
+    await fill({ ...NONE, ingredients: 60, units: 2.5 });
+    await screen.findByTestId("pricing-ai-outcome");
+    expect(screen.getByRole("radio", { name: he.guides.pricing_calculator.sell.kg })).toBeChecked();
+    expect(screen.getByLabelText(he.guides.pricing_calculator.fields_kg.units.label)).toHaveValue("2.5");
+  });
+
   it("the button waits for 3 characters", () => {
     renderCalc();
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "אב" } });
@@ -87,7 +95,8 @@ describe("PricingAiFill on the calculator", () => {
     const outcome = await screen.findByTestId("pricing-ai-outcome");
     expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", {
       text: TEXT,
-      now: expect.objectContaining({ ingredients: 9, units: 1, hourly_rate: 60 }),
+      // The jam-jar example is not hers: the server must not read it as her numbers.
+      now: expect.objectContaining({ ingredients: null, units: null, hourly_rate: null }),
     });
     expect(outcome).toHaveTextContent("מילאנו 7 פרטים מהטקסט");
     expect(within(screen.getByTestId("pricing-ai-missing")).getAllByRole("listitem").map((li) => li.textContent))
@@ -164,6 +173,24 @@ describe("PricingAiFill on the calculator", () => {
     });
     expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
     expect(screen.queryByText(AI.empty)).toBeNull();
+  });
+
+  it("a number she typed over the example is sent as hers, the untouched example is not", async () => {
+    renderCalc();
+    fireEvent.change(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.hourlyRate.label }), { target: { value: "70" } });
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", {
+      text: TEXT,
+      now: expect.objectContaining({ hourly_rate: 70, packaging: null, profit_pct: null }),
+    });
+  });
+
+  it("with a pack in the text, a missing packaging cost is asked per pack", async () => {
+    renderCalc();
+    await fill({ ...DRAFT, pack_size: 6, packaging: null });
+    const missing = await screen.findByTestId("pricing-ai-missing");
+    expect(missing).toHaveTextContent(he.guides.pricing_calculator.fields_pack.packaging.label);
   });
 
   it("a fix in the follow-up box changes only that field", async () => {

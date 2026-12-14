@@ -1,7 +1,7 @@
 """meh3962_order_feed
 
 Revision ID: 3b7e5f1c9d24
-Revises: fd1da04f4c60
+Revises: c4a8e2b6d1f3
 Create Date: 2026-12-09 19:00:00.000000+00:00
 
 MEH-3962: a business's private calendar link (Google Calendar's «secret
@@ -23,7 +23,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "3b7e5f1c9d24"
-down_revision: Union[str, None] = "fd1da04f4c60"
+down_revision: Union[str, None] = "c4a8e2b6d1f3"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

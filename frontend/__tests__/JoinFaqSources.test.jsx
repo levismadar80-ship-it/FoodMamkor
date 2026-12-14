@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
 
 /**
- * MEH-4459 (Sapir 08/12, approved word for word): the /join answers that say
- * Google («google») and ChatGPT («new_site») find the page each carry a link
- * to the source that explains how, on its own line under the answer.
+ * MEH-4459 (Sapir 08/12, later the same night): an owner wants to see what
+ * the site does, not an article. The source links under the Google and
+ * ChatGPT answers were dropped; the «?» beside the claim says what we do.
  */
 const lookup = (ns) => (key) => `${ns ? `${ns}.` : ""}${key}`.split(".").reduce((o, k) => o?.[k], he);
 vi.mock("next-intl/server", () => {
@@ -38,22 +38,24 @@ import JoinPage from "@/app/[locale]/join/page";
 
 const params = { params: Promise.resolve({ locale: "he" }) };
 
-describe("/join FAQ sources (MEH-4459)", () => {
-  it.each([
-    ["google", "ככה גוגל מסביר איך הוא מוצא עמודים", "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he", he.join.faq.q_google],
-    ["new_site", "ככה OpenAI מסבירה איך ChatGPT מוצא אתרים (באנגלית)", "https://developers.openai.com/api/docs/bots", he.about_business.faq.new_site.q],
-  ])("%s links to its source in a new tab, inside its own question", async (key, text, href, question) => {
+describe("/join FAQ answers explain, they do not cite (MEH-4459)", () => {
+  it("no answer links out to an outside article", async () => {
     render(await JoinPage(params));
-    const link = screen.getByTestId(`join-faq-source-${key}`);
-    expect(link.textContent).toBe(text);
-    expect(link.getAttribute("href")).toBe(href);
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(link.closest("details").querySelector("summary h3").textContent).toBe(question);
+    const outside = [...document.querySelectorAll("details a[href^='http']")].map((a) => a.getAttribute("href"));
+    expect(outside).toEqual([]);
   });
 
-  it("only those two answers carry a source", async () => {
+  it("the ChatGPT «?» in the new-site answer opens our guide's «what we do» list, same tab", async () => {
     render(await JoinPage(params));
-    expect(document.querySelectorAll('[data-testid^="join-faq-source-"]').length).toBe(2);
+    const answer = [...document.querySelectorAll("details")].find((d) =>
+      d.textContent.includes(he.about_business.faq.chatgpt_tip_after),
+    );
+    expect(answer).toBeTruthy();
+    fireEvent.click(within(answer).getByTestId("join-feature-tip-button"));
+    const a = within(answer).getByTestId("join-feature-tip-source");
+    expect(a.getAttribute("href")).toBe("/about/for-businesses/guides/self-check#what-we-do");
+    expect(a.getAttribute("target")).toBeNull();
+    expect(a.textContent).toBe(he.about_business.faq.chatgpt_how_link);
   });
+
 });

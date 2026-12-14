@@ -23,6 +23,8 @@ import {
   isDeliveryOnly,
   submissionMissingItems,
 } from "@/lib/submission-gate";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 // MEH-2327: where each missing item is filled in. Every target is an anchor
 // already registered in lib/dashboard-edit-anchors.js (the edit page's deep-
@@ -168,16 +170,15 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
   if (actionsOnly) {
     return (
       <div className="text-sm" data-testid="draft-submit-actions" data-state-ready={canSend}>
-        <button
+        <Button variant="primary" size="md"
           type="button"
           onClick={handleSubmit}
           disabled={submitting || !canSend}
           data-testid="draft-submit-cta"
-          className="inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
           {submitting ? t("confirm_sending") : t("submit_cta")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -254,23 +255,22 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
 
       <div className={actionsOnly && !phoneUnverified ? "" : "mt-5"}>
         {!confirming ? (
-          <button
+          <Button variant="primary" size="md"
             type="button"
             onClick={() => setConfirming(true)}
             disabled={!ready}
             data-testid="draft-submit-cta"
             aria-describedby={ready ? undefined : "draft-cta-hint"}
-            className="inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-action-primary"
           >
             <PaperPlaneTilt size={16} weight="bold" aria-hidden="true" />
             {t("submit_cta")}
-          </button>
+          </Button>
         ) : (
           // Confirm step — submission is one-way for the owner (there is no
           // un-submit), so it asks once rather than firing on the first click.
           <div className="flex flex-wrap items-center gap-3" data-testid="draft-submit-confirm">
             <span className="text-text">{t("confirm_question")}</span>
-            <button
+            <Button variant="primary" size="md"
               type="button"
               onClick={handleSubmit}
               // `!ready` matters as well as `submitting`: the profile can be
@@ -282,12 +282,11 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
               // missing, so a disabled button points at the reason.
               disabled={submitting || !ready}
               data-testid="draft-submit-confirm-yes"
-              className="inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring disabled:opacity-50"
             >
               <Check size={16} weight="bold" aria-hidden="true" />
               {submitting ? t("confirm_sending") : t("confirm_yes")}
-            </button>
-            <button
+            </Button>
+            <Pressable
               type="button"
               onClick={() => setConfirming(false)}
               disabled={submitting}
@@ -295,7 +294,7 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
               className="min-h-touch px-4 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current focus-ring rounded-full"
             >
               {t("confirm_no")}
-            </button>
+            </Pressable>
           </div>
         )}
         {!ready && (

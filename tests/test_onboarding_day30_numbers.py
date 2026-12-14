@@ -19,7 +19,11 @@ from app.services import onboarding_day30_numbers as day30
 from app.services import onboarding_followup
 from app.services import page_freshness as pf
 from conftest import israel_days_ago, make_user
-from test_onboarding_followup import _make_producer_user, sent_log  # noqa: F401
+from test_onboarding_followup import (  # noqa: F401
+    _earlier_steps_sent,
+    _make_producer_user,
+    sent_log,
+)
 from test_page_freshness import NOW, _business, enabled, sent  # noqa: F401
 
 
@@ -56,7 +60,8 @@ def _numbers(views=0, whatsapp=0, contact=0, saves=0):
 
 class TestCopy:
     def test_5a_drops_the_promise_and_the_question(self, db, sent_log):
-        _make_producer_user(db, days_old=30, license_number="12345")
+        producer, _ = _make_producer_user(db, days_old=30, license_number="12345")
+        _earlier_steps_sent(db, producer)
         onboarding_followup.send_due_followups(db)
         _to, subject, body = _step5(sent_log)
         assert subject == "חודש איתנו — סיכום קצר"
@@ -68,7 +73,8 @@ class TestCopy:
 
 class TestNumbers:
     def test_zero_views_shows_no_block(self, db, sent_log):
-        _make_producer_user(db, days_old=30, license_number="12345")
+        producer, _ = _make_producer_user(db, days_old=30, license_number="12345")
+        _earlier_steps_sent(db, producer)
         onboarding_followup.send_due_followups(db)
         _to, _subject, body = _step5(sent_log)
         assert "כך נראו 30 הימים האחרונים" not in body
@@ -77,6 +83,7 @@ class TestNumbers:
 
     def test_one_view_from_the_real_tables(self, db, sent_log):
         producer, _ = _make_producer_user(db, days_old=30, license_number="12345")
+        _earlier_steps_sent(db, producer)
         _views(db, producer, 1)
         onboarding_followup.send_due_followups(db)
         _to, _subject, body = _step5(sent_log)
@@ -87,6 +94,7 @@ class TestNumbers:
 
     def test_many_views_in_variant_b(self, db, sent_log):
         producer, _ = _make_producer_user(db, days_old=30, license_number=None)
+        _earlier_steps_sent(db, producer)
         _views(db, producer, 3)
         onboarding_followup.send_due_followups(db)
         _to, subject, body = _step5(sent_log)
@@ -98,6 +106,7 @@ class TestNumbers:
         """Review finding: each of the four cells is read from its own table,
         so a wrong metric key cannot silently drop the block (fail-open)."""
         producer, _ = _make_producer_user(db, days_old=30, license_number="12345")
+        _earlier_steps_sent(db, producer)
         _views(db, producer, 2)
         fan = make_user(db, role="consumer", email_verified=True)
         db.add(
@@ -128,7 +137,8 @@ class TestNumbers:
         assert day30.day30_rows(_numbers(whatsapp=1)) == [("קליקים בוואטסאפ", 1)]
 
     def test_a_numbers_failure_never_costs_the_email(self, db, sent_log, monkeypatch):
-        _make_producer_user(db, days_old=30, license_number="12345")
+        producer, _ = _make_producer_user(db, days_old=30, license_number="12345")
+        _earlier_steps_sent(db, producer)
 
         def boom(*_a, **_k):
             raise RuntimeError("analytics down")

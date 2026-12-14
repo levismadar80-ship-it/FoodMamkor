@@ -55,7 +55,7 @@ describe("OwnerWelcomeCard question line (MEH-3720)", () => {
   it("opens the support sheet instead of linking straight to wa.me", () => {
     const onSupport = vi.fn();
     wrap(<OwnerWelcomeCard onClose={() => {}} onSupport={onSupport} />);
-    const line = screen.getByTestId("owner-welcome-whatsapp");
+    const line = screen.getByTestId("owner-welcome-support");
     expect(line.tagName).toBe("BUTTON");
     fireEvent.click(line);
     expect(onSupport).toHaveBeenCalledOnce();

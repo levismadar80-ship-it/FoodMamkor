@@ -20,6 +20,7 @@ import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -136,14 +137,16 @@ export default function ProductVariantsField({ productId, variants = [], onSaved
         <VariantRow key={row.key} row={row} index={i} last={i === rows.length - 1} edit={edit} move={move}
           remove={() => setRows((rs) => rs.filter((_, n) => n !== i))} t={t} />
       ))}
-      <div className="flex flex-wrap items-center gap-3">
-        {rows.length < MAX_VARIANTS ? (
+      {rows.length >= MAX_VARIANTS && (
+        <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
+      )}
+      {/* MEH-4606: one width for both actions; the cap line is not an action, so it sits above the row. */}
+      <ActionRow>
+        {rows.length < MAX_VARIANTS && (
           <Button type="button" variant="outlined" size="sm" onClick={add} data-testid="product-variant-add">{t("add")}</Button>
-        ) : (
-          <p className="text-xs text-fg-muted" data-testid="product-variant-cap">{t("cap", { max: MAX_VARIANTS })}</p>
         )}
         <Button type="button" size="sm" onClick={save} disabled={saving} data-testid="product-variant-save">{t("save")}</Button>
-      </div>
+      </ActionRow>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
     </fieldset>
   );

@@ -19,6 +19,7 @@ name: Scheduled failure alert
       - "iOS Safari check (simulator)"
       - "Placeholder search rot"
       - "E2E Tests"
+      - "Golden path"
     types: [completed]
 
 permissions:

@@ -20,7 +20,12 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-GUARD = REPO / ".claude" / "hooks" / "agent_guardrails.py"
+# AGENT_GUARD_SCRIPT lets a session check a prepared hook patch from a scratch
+# copy, because threads may not write .claude/hooks/** (MEH-4467).
+GUARD = Path(
+    os.environ.get("AGENT_GUARD_SCRIPT")
+    or REPO / ".claude" / "hooks" / "agent_guardrails.py"
+)
 INSTALL = REPO / ".claude" / "hooks" / "install_thread_settings.py"
 
 CLEAN = (
@@ -29,6 +34,29 @@ CLEAN = (
 SID = "session-test-1"
 OPTED_NAME = "משק הדוגמה"
 OPTED_PHONE = "050-111-2233"
+# The approved first-offer wordings (outreach skill, references/messages.md):
+# nusach 1 and nusach 3 carry the draft link (/v/) and ask for «מאשרים»; the
+# ownership link (/c/) goes in a later message (3ב), after the business answered.
+V_LINK = "https://mehamakor.co.il/v/abcdefghijkl"
+C_LINK = "https://mehamakor.co.il/c/abcdefghijkl"
+NUSACH_1 = (
+    "היי דנה, אני ספיר, המייסדת של מהמקור (mehamakor.co.il), אתר שבו אנשים מוצאים"
+    " אוכל מבתי עסק מקומיים קרוב לבית. ראיתי את הלחמים שלכם, והכנתי לכם עמוד לדוגמה"
+    f" מתוך האינסטגרם שלכם: {V_LINK}\n"
+    "העמוד עוד לא באתר. אם תרצו שיעלה, כתבו לי «מאשרים», ואם משהו לא מדויק, אתקן."
+    " הלקוחות פונים אליכם ישירות.\n"
+    'להסרה: כתבו "הסירו" או contact@mehamakor.co.il'
+)
+NUSACH_3 = (
+    "היי דנה, כאן ספיר ממהמקור. הכנתי לכם עמוד באתר מתוך האינסטגרם שלכם, ככה הוא"
+    f" ייראה: {V_LINK}\n"
+    "העמוד עוד לא באתר, ורק מי שיש לו את הקישור רואה אותו. אם הכול נכון, כתבו לי"
+    " «מאשרים» ואעלה אותו. אם משהו לא מדויק, אתקן."
+)
+NUSACH_3B = (
+    "אם תרצו לערוך את העמוד בעצמכם ולקבל אותו לחשבון שלכם, זה הקישור לבעלות על"
+    f" העמוד: {C_LINK}"
+)
 GMAIL_OPS = ("send_message", "reply", "forward")
 
 
@@ -142,7 +170,12 @@ def gmail(op: str, body: str, **extra) -> tuple[str, dict]:
         ("אנחנו מחפשים יצרנים מקומיים לאתר שלנו", "yatzran"),
         ("כאן שכנות מבשלות לכם כל יום", "home-cooking"),
         ("זה marketplace לאוכל", "marketplace"),
-        ("העמוד שלכם: https://mehamakor.co.il/v/abc", "/c/"),
+        # a draft link in a message that asks nothing: not nusach 1 or 3
+        (f"העמוד שלכם: {V_LINK}", "מאשרים"),
+        # both links in one message: one link per message (כלל הרצף)
+        (f"{NUSACH_3}\n{NUSACH_3B}", "one link per message"),
+        # «מאשרים» only counts as the quoted ask, not the verb in nusach 3ג
+        (f"לקוחות שולחים הזמנה, ואתם מאשרים ומקבלים את התשלום. {V_LINK}", "מאשרים"),
         (f"שלום {OPTED_NAME}, הכנו לכם עמוד", "opted-out"),
         ("שלום, המספר +972 50 111 2233 שלכם", "opted-out"),
     ],
@@ -157,7 +190,9 @@ def test_lint_passes_clean_text_and_its_carve_outs(guard: Path) -> None:
     for text in (
         CLEAN,
         "יש לנו רישיון יצרן בתוקף",
-        "העמוד: https://mehamakor.co.il/v/abc והחיבור: https://mehamakor.co.il/c/xyz",
+        NUSACH_1,  # a first offer carries only the /v/ link (MEH-4467)
+        NUSACH_3,
+        NUSACH_3B,  # the ownership link alone, after the business answered
         "שלום, משק הדוגמהות הוא שם אחר",  # whole-word match only
     ):
         r = run(guard, "lint", stdin=text)
@@ -294,6 +329,30 @@ def test_typing_a_message_on_whatsapp_needs_approval(guard: Path) -> None:
     # a typed fragment of the approved text is fine, an unapproved one is not
     assert gate(guard, TYPE, {**ti, "text": CLEAN[:30]}) == 0
     assert gate(guard, TYPE, {**ti, "text": "טקסט אחר לגמרי שלא אושר"}) == 2
+
+
+def test_an_approved_first_offer_can_be_typed_on_whatsapp(guard: Path) -> None:
+    # MEH-4467: before, the /v/-needs-/c/ rule refused nusach 1 even when approved.
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    ti = {"tabId": 7, "action": "type", "text": NUSACH_1}
+    assert gate(guard, TYPE, ti) == 2  # still needs Sapir's approval
+    approved(guard, NUSACH_1)
+    assert gate(guard, TYPE, ti) == 0
+    # the opt-out check still runs on a first offer
+    blocked = NUSACH_1.replace("דנה", OPTED_NAME)
+    r = hook(guard, "gate", TYPE, {**ti, "text": blocked})
+    assert r.returncode == 2
+    assert "asked to be removed" in r.stderr  # the opt-out fired, not the ledger
+
+
+def test_a_typed_fragment_with_a_draft_link_skips_the_page_link_rule(
+    guard: Path,
+) -> None:
+    # a fragment is part of an approved whole; the rule needs the whole text
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    approved(guard, NUSACH_1)
+    fragment = NUSACH_1[NUSACH_1.index("והכנתי") : NUSACH_1.index(V_LINK) + len(V_LINK)]
+    assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": fragment}) == 0
 
 
 def test_a_short_contact_search_is_not_a_message(guard: Path) -> None:

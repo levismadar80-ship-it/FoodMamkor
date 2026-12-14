@@ -31,6 +31,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
 
 // Mirrors routers/google_rating.py MIN_REVIEWS and ProducerForm.jsx.
 const GOOGLE_MIN_REVIEWS = 10;
@@ -102,13 +103,13 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
       {linkedId && !replacing && (
         <p className="mt-1 flex items-center gap-2 text-text">
           <span>{t("linked")}</span>
-          <button
+          <Pressable
             type="button"
             onClick={() => setReplacing(true)}
             className="text-primary underline"
           >
             {t("replace")}
-          </button>
+          </Pressable>
         </p>
       )}
 
@@ -120,14 +121,14 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
 
       {showSearch && (
         <div className="mt-2">
-          <button
+          <Pressable
             type="button"
             onClick={() => search()}
             disabled={searching}
             className="rounded-lg border border-border px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {searching ? t("searching") : t("search_google")}
-          </button>
+          </Pressable>
 
           {searchState === "empty" && (
             <p className="mt-2 text-muted" role="status">
@@ -153,13 +154,13 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
                 dir="auto"
                 className="min-w-0 flex-1"
               />
-              <button
+              <Pressable
                 type="submit"
                 disabled={searching || saving || !manual.trim()}
                 className="rounded-lg border border-border px-3 py-1.5 text-text hover:bg-background-alt disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t("manual_submit")}
-              </button>
+              </Pressable>
             </form>
           )}
 
@@ -167,7 +168,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
             <ul className="mt-2 space-y-1.5">
               {candidates.map((c) => (
                 <li key={c.place_id}>
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => pick(c.place_id)}
                     disabled={saving}
@@ -183,7 +184,7 @@ export default function GooglePlaceLink({ producerId, placeId, onLinked }) {
                         {t("too_few_reviews")}
                       </span>
                     )}
-                  </button>
+                  </Pressable>
                 </li>
               ))}
             </ul>

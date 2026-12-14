@@ -1,0 +1,152 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   EmailChangeForm (settings › profile)
+ * Purpose:  Lets an account move to a new email address itself: new address +
+ *           current password, then a verification email to the new address.
+ *           Sapir's choice 09/12/2026 (Refs MEH-4259), after the bounce banner's
+ *           «update your address» led to a locked field.
+ * Touches:  PATCH /users/me {email, current_password} (users_me._change_email:
+ *           password check, verify mail to the new address, notice to the old
+ *           one, this device re-armed).
+ * Does NOT: show for a Google / Apple account (its address belongs to the
+ *           provider; the server refuses it too). Verify the address — the
+ *           emailed link does that.
+ * Related:  app/[locale]/settings/page.jsx (the password card, same shape);
+ *           components/producer/EmailBouncedBanner.jsx (links here).
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useAuth } from "@/lib/auth-context";
+import Input from "@/components/ui/Input";
+import PasswordField from "@/components/ui/PasswordField";
+import Button from "@/components/ui/Button";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { invalidateApi } from "@/lib/use-api";
+import { detailToMessage } from "@/lib/errors";
+
+export default function EmailChangeForm() {
+  const t = useTranslations("settings.profile.email_change");
+  const tPw = useTranslations("settings.security.password");
+  const tProfile = useTranslations("settings.profile");
+  const { updateProfile } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [sentTo, setSentTo] = useState(/** @type {string|null} */ (null));
+  const [error, setError] = useState(/** @type {string|null} */ (null));
+  const emailRef = useRef(/** @type {HTMLInputElement|null} */ (null));
+  const closedRef = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const pendingFocus = useRef(/** @type {"email"|"button"|null} */ (null));
+  // The bounce banner links to #email-change: open the form in place, as
+  // Shopify's «Update» beside the email does, instead of a second click.
+  // The page renders this after a skeleton, so the browser's own anchor
+  // scroll found nothing: scroll here, and follow a later hash change too.
+  useEffect(() => {
+    const fromHash = () => {
+      if (globalThis.location.hash !== "#email-change") return;
+      setError(null);
+      setOpen(true);
+      pendingFocus.current = "email";
+    };
+    fromHash();
+    globalThis.addEventListener("hashchange", fromHash);
+    return () => globalThis.removeEventListener("hashchange", fromHash);
+  }, []);
+  // Focus follows the form: the new-address field when it opens, the open
+  // button when it closes after a save (the submit button is gone by then).
+  useEffect(() => {
+    // Consume the request only in the state it was made for: on mount the
+    // hash asks for "email" while the form is still closed.
+    const target = pendingFocus.current;
+    if (target === "email" && open && emailRef.current) {
+      pendingFocus.current = null;
+      emailRef.current.scrollIntoView?.({ block: "center" });
+      emailRef.current.focus();
+    } else if (target === "button" && !open) {
+      pendingFocus.current = null;
+      closedRef.current?.querySelector("button")?.focus();
+    }
+  }, [open]);
+
+  /** @param {import("react").FormEvent} e */
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await updateProfile({ email: email.trim(), current_password: password });
+      setSentTo(saved?.email ?? email.trim());
+      setOpen(false);
+      setEmail("");
+      setPassword("");
+      pendingFocus.current = "button";
+      // The bounce banner reads this; the new address has no failures.
+      invalidateApi("/users/me/email-status");
+    } catch (error_) {
+      setError(
+        detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) ||
+          tProfile("save_error_fallback"),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <div ref={closedRef} id="email-change" className="mt-2 space-y-2" data-testid="email-change">
+        {/* Always mounted, so a screen reader announces the text when it lands. */}
+        <div aria-live="polite">
+          {sentTo && <InlineMessage tone="success">{t("sent", { email: sentTo })}</InlineMessage>}
+        </div>
+        <Button
+          variant="outlined"
+          size="sm"
+          aria-expanded={false}
+          onClick={() => {
+            setError(null);
+            setOpen(true);
+            pendingFocus.current = "email";
+          }}
+        >
+          {t("open")}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form id="email-change" onSubmit={submit} className="mt-3 space-y-3" data-testid="email-change">
+      <Input
+        ref={emailRef}
+        id="email-change-new"
+        type="email"
+        autoComplete="email"
+        inputMode="email"
+        dir="ltr"
+        required
+        label={t("new_label")}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <PasswordField
+        id="email-change-password"
+        autoComplete="current-password"
+        label={tPw("current_label")}
+        required
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        showLabel={tPw("eye_show_current")}
+        hideLabel={tPw("eye_hide_current")}
+      />
+      {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      <Button type="submit" size="sm" disabled={saving || !email.trim() || !password}>
+        {t("save")}
+      </Button>
+    </form>
+  );
+}

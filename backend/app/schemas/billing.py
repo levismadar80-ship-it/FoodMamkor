@@ -36,8 +36,9 @@ class BillingSummaryOut(BaseModel):
     fee_with_subscription_agorot: int
     charged_agorot: int
     price_list_version: int
-    # MEH-3980: product orders handed this month and their value. Not in the
-    # ledger and not in any fee or the threshold above (price not set yet).
+    # MEH-3980: handed product orders of the month that have no ledger row
+    # (handed before MEH-4320) and their value. Orders handed since then are
+    # in the ledger and already counted in the fields above.
     product_orders: int = 0
     product_orders_value_agorot: int = 0
 

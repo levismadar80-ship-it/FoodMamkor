@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { renderHe as render } from "./helpers/render-with-he";
 import { contractRow, uuidFor } from "./helpers/contract-row";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { recordContact, pickReviewNudge } from "@/lib/contact-history";
 
 const get = vi.fn();
@@ -16,7 +16,7 @@ import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 
 const DAY = 24 * 60 * 60 * 1000;
 const producer = (name, slug) =>
-  contractRow(ProducerSchema, { id: uuidFor(name), name, slug, status: "approved" });
+  contractRow(ProducerDetailSchema, { id: uuidFor(name), name, slug, status: "approved" });
 
 beforeEach(() => {
   localStorage.clear();

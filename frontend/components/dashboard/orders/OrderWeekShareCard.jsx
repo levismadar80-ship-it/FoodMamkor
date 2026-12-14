@@ -13,7 +13,7 @@
  *           render a message for an empty week: it says why instead.
  * Related:  lib/weekly-menu-share.js (the text), the orders page (the host,
  *           shown once ordering is set up)
- * History:  MEH-3931 (creation, 27/11/2026)
+ * History:  MEH-3931 (creation, 27/11/2026); MEH-4575 (the link says ?src=wa)
  */
 
 import { useEffect, useState } from "react";
@@ -57,7 +57,7 @@ export default function OrderWeekShareCard({ business, refresh = 0, now }) {
   const path = business ? producerPath(business) : null;
   if (!business?.name || !path) return null;
   const text = menu
-    ? weekMenuText({ menu, name: business.name, url: `${SITE_URL}${path}`, locale, t, tUnit, now })
+    ? weekMenuText({ menu, name: business.name, url: `${SITE_URL}${path}?src=wa`, locale, t, tUnit, now })
     : null;
   return (
     <section

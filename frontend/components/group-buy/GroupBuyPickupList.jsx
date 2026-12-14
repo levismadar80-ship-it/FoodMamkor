@@ -15,6 +15,7 @@
  */
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import { formatPrice } from "@/lib/utils";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
@@ -94,6 +95,12 @@ export default function GroupBuyPickupList({ gb }) {
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="group-buy-pickup-row">
                   <span className="font-mono text-base tabular-nums" dir="ltr">{p.pickup_code || "—"}</span>
                   <span className="text-sm text-fg-muted tabular-nums" dir="ltr">×{p.quantity}</span>
+                  {/* MEH-4446: what one unit of this order costs, once the price is final. */}
+                  {p.unit_price !== null && p.unit_price !== undefined && (
+                    <span className="text-sm text-fg-muted" data-testid="group-buy-pickup-unit-price">
+                      {t("unit_price", { price: formatPrice(Number(p.unit_price)) })}
+                    </span>
+                  )}
                   <span className="ms-auto flex gap-2">
                     {p.handed_at && <span className="text-sm text-primary">{tStatus("handed")}</span>}
                     {p.no_show_at && <span className="text-sm text-danger-700">{tStatus("no_show")}</span>}

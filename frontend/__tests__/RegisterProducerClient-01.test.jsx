@@ -357,6 +357,20 @@ describe("RegisterProducerClient — wizard nav + submit body (MEH-866)", () => 
     expect(body).toHaveProperty("farmer_declaration_accepted", false);
     // Non-upgrade path also carries the account fields.
     expect(body).toMatchObject({ email: "t@example.com", name: "טסט" });
+    // MEH-3326: every box ticked, the brand-post one included.
+    expect(body).toHaveProperty("social_consent", true);
+  });
+
+  // MEH-3326: the brand-post box is optional; left alone it goes as false.
+  it("the brand-post box left unticked submits fine and sends social_consent: false", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    await fillDetailsToStory();
+    const social = screen.getByTestId("social-consent-checkbox");
+    screen.getAllByRole("checkbox").filter((cb) => cb !== social).forEach((cb) => fireEvent.click(cb));
+    fireEvent.click(screen.getByText(`${K}.actions.submit`));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post.mock.calls[0][1]).toHaveProperty("social_consent", false);
   });
 });
 
@@ -558,8 +572,9 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     expect(precedes(share, signature), "share before the founder signature").toBe(true);
     expect(precedes(signature, tierTrust), "signature before the tier-trust line").toBe(true);
 
-    // Weight: the CTA is the only solid button; share stays outline.
-    expect(cta.className).toContain("bg-primary-dark");
+    // Weight: the CTA is the only solid button (ui/Button primary since
+    // MEH-4467's pills codemod); share stays outline.
+    expect(cta.className).toContain("bg-action-primary");
     expect(cta.className).toContain("text-white");
     expect(cta.className).not.toContain("bg-transparent");
     // Full-width on mobile (the stack is `flex-col`, capped at sm+).

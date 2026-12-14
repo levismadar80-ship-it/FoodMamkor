@@ -226,6 +226,23 @@ class Product(Base):
     source_producer = relationship(
         "Producer", foreign_keys="Product.source_producer_id", lazy="selectin"
     )
+    # MEH-4572: the business's add-on groups this dish uses («רטבים», «בלי…»),
+    # in the order the buyer sees them. A group belongs to the business and
+    # is shared by every dish that links it (services/product_options.py).
+    option_links = relationship(
+        "ProductOptionLink",
+        order_by="ProductOptionLink.position",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def option_groups(self) -> list[dict[str, Any]]:
+        """The groups as a dish shows them (ProductOut reads this)."""
+        from app.services.product_options import dish_groups  # cycle: it imports models
+
+        return dish_groups(self)
+
     # MEH-3617: sizes or flavours, each with its own optional price. Empty =
     # the product as before. selectin: the business page reads every
     # product's variants, so one IN query, not one query per product.
@@ -289,7 +306,7 @@ class Product(Base):
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
         ),
-        # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 ₪ in agorot (a price caps at 10,000 ₪ too).
+        # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
         CheckConstraint(
             "cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000",
             name="products_cost_materials_agorot_check",
@@ -377,6 +394,97 @@ class ProductVariant(Base):
     external_id = Column(String(200), nullable=True)
 
     product = relationship("Product", back_populates="variants")
+
+
+# MEH-4572: the caps are in app/limits.py (MAX_OPTION_GROUPS_PER_BUSINESS)
+# and app/schemas/product_options.py (options per group, groups per dish).
+OPTION_NAME_MAX = 40
+
+
+class ProductOptionGroup(Base):
+    """One group of add-ons or removals a business offers («רטבים», «בלי…»).
+
+    It belongs to the business, not to a dish: every dish that links it
+    (ProductOptionLink) shows the same options, so «אזל» on one option is
+    marked once. `options` is the ordered list services/product_options.py
+    reads: each {id, name, price_agorot, in_stock, is_default, size_prices},
+    where size_prices maps a variant name to that size's price.
+    """
+
+    __tablename__ = "product_option_groups"
+    __table_args__ = (
+        CheckConstraint(
+            "min_select >= 0 AND max_select >= 1 AND min_select <= max_select",
+            name="product_option_groups_range_check",
+        ),
+        CheckConstraint(
+            "max_per_option >= 1", name="product_option_groups_per_option_check"
+        ),
+        Index("ix_product_option_groups_producer_id", "producer_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name = Column(String(OPTION_NAME_MAX), nullable=False)
+    min_select = Column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    max_select = Column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
+    # How many of ONE option a buyer may take («פעמיים גבינה»); 1 = once.
+    max_per_option = Column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
+    options = Column(JSONB, nullable=False)
+    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    links = relationship(
+        "ProductOptionLink", back_populates="group", cascade="all, delete-orphan"
+    )
+
+
+class ProductOptionLink(Base):
+    """A dish uses a group, at a place in its list."""
+
+    __tablename__ = "product_option_links"
+    __table_args__ = (Index("ix_product_option_links_group_id", "group_id"),)
+
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    group_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("product_option_groups.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    # MEH-4460 base rule (train 10).
+    created_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
+
+    group = relationship("ProductOptionGroup", back_populates="links", lazy="selectin")
 
 
 class ProductTag(Base):
@@ -526,6 +634,10 @@ class ProducerLocation(Base):
     # the address, not on a bag or an order, so every pickup here reads one
     # text. NULL = none; the schema stores "" as NULL.
     pickup_note = Column(Text, nullable=True)
+    # MEH-4478: what a visitor finds here (seating, takeaway, accessibility…),
+    # declared by the business. Closed list app.constants.PLACE_FEATURES,
+    # enforced by the schema. NULL / [] = nothing declared.
+    place_features: Column[list[str]] = Column(ARRAY(String(30)), nullable=True)
     # MEH-3703: the weekly surprise-bag routine at this point — weekdays,
     # window, qty, price, paused, skipped dates. Its shape is
     # schemas/rescue_schedule.py RescueScheduleStored; services/rescue_schedule.py publishes

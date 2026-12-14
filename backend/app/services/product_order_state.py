@@ -87,12 +87,12 @@ TERMINAL_STATUSES: Final = frozenset(
 )
 
 INVALID_TRANSITION_DETAIL: Final = "אי אפשר לבצע את הפעולה הזאת במצב הנוכחי של ההזמנה"
-# MEH-4034: a delivery goes from «אושרה» straight to «נמסר ללקוח»; «ready» says
+# MEH-4034: a delivery goes from «אושרה» straight to «נמסרה ללקוח»; «ready» says
 # «מוכנה לאיסוף» to the buyer, so it is refused for a delivery whoever asks.
 # MEH-1943: names two buttons, so the copy lives in he.json.
 READY_NOT_FOR_DELIVERY_DETAIL: Final = api_error_detail(
     "order_ready_not_for_delivery",
-    "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסר ללקוח».",
+    "בהזמנה במשלוח אין שלב «מוכנה לאיסוף». כשההזמנה נמסרה, לוחצים «נמסרה ללקוח».",
 )
 ACTOR_NOT_ALLOWED_DETAIL: Final = "אין הרשאה לבצע את הפעולה הזאת בהזמנה"
 

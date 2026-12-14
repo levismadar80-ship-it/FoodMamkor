@@ -12,7 +12,7 @@
  * Touches:  browser localStorage (`mehamakor.link-everywhere.<producer id>`):
  *           which rows she ticked. A per-device reminder, not a record — a
  *           cleared or blocked storage just shows every row unticked.
- * Does NOT: count the visits (backend share_visits, ShareVisitsLine.jsx), or
+ * Does NOT: count the visits (backend share_visits; the «קישורים ששיתפתם» row of TrafficSourcesCard.jsx), or
  *           build the link (lib/share-post.js trackedLink).
  * Related:  components/producer/ShareKitSection.jsx (the only mount point).
  * History:  MEH-3331 (creation); MEH-2854 (website row + badge).
@@ -21,11 +21,12 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Check, Copy } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 import { copyText } from "@/lib/clipboard";
 import { badgeSnippet, SITE_BADGE_PATH, SITE_BADGE_SIZE, trackedLink } from "@/lib/share-post";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /** The places, in the order a business usually fills them. `website` copies
  *  the badge's HTML instead of a bare link (MEH-2854). */
@@ -78,8 +79,8 @@ function PlaceRow({ place, slug, done, onToggle }) {
         <Image src={SITE_BADGE_PATH} alt={t("website.badge_alt")} width={SITE_BADGE_SIZE.width} height={SITE_BADGE_SIZE.height} unoptimized className="mt-2" data-testid="link-website-badge" />
       )}
       <div className="flex flex-wrap gap-2 mt-2">
-        <Button variant="outlined" size="sm" leadingIcon={<Copy size={16} aria-hidden="true" />} onClick={copy} data-testid={`link-copy-${place}`}>
-          {copied ? t("copied") : t(isSite ? "website.copy" : "copy")}
+        <Button variant="outlined" size="sm" onClick={copy} data-testid={`link-copy-${place}`}>
+          <CopyLabel copied={copied} label={t(isSite ? "website.copy" : "copy")} copiedLabel={t("copied")} />
         </Button>
         <Button
           variant={done ? "primary" : "outlined"}

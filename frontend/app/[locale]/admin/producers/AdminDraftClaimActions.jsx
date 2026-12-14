@@ -7,6 +7,8 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   AdminDraftClaimActions
@@ -41,7 +43,7 @@ export function DraftOwnerBadge({ producer }) {
       data-testid="draft-owner-badge"
       data-owner={claimed ? "claimed" : "waiting"}
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${
-        claimed ? "bg-green-100 text-green-800" : "bg-sky-100 text-sky-800"
+        claimed ? "bg-green-100 text-green-700" : "bg-gold-on-dark/30 text-gold-deep"
       }`}
     >
       {claimed ? t("owner_claimed") : t("owner_waiting")}
@@ -146,7 +148,7 @@ function ManualCopyBox({ text, tClaim }) {
       <p id={noteId} role="alert" className="text-xs text-error" data-testid="draft-claim-copy-failed">
         {tClaim("copy_failed")}
       </p>
-      <textarea
+      <Textarea inline size="xs"
         ref={ref}
         data-testid="draft-claim-message-manual"
         aria-labelledby={noteId}
@@ -156,7 +158,7 @@ function ManualCopyBox({ text, tClaim }) {
         onFocus={(e) => e.target.setSelectionRange(0, e.target.value.length)}
         // No min-width: the producers table keeps its columns at 375
         // (MEH-2070), and a wide box would push the actions column off-screen.
-        className="w-full border border-border rounded-sm px-3 py-2 text-xs bg-background focus-ring"
+        className="w-full"
       />
     </>
   );
@@ -218,7 +220,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
 
   return (
     <div className="flex flex-col items-start gap-1 basis-full">
-      <button
+      <Pressable
         type="button"
         data-testid="draft-copy-claim-message"
         onClick={onClick}
@@ -227,7 +229,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
         className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
       >
         {t("copy_message")}
-      </button>
+      </Pressable>
       {manualText && <ManualCopyBox text={manualText} tClaim={tClaim} />}
     </div>
   );

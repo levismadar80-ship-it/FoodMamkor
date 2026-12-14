@@ -38,7 +38,7 @@ export default function AccountLinkPanel({ producerId, producer, onChanged }) {
       return (
         <section
           data-testid="account-link-has-owner"
-          className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+          className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
         >
           <Heading level={2} className="mb-2 text-primary">{t("label")}</Heading>
           <p className="text-sm text-text">{t("has_owner")}</p>

@@ -241,6 +241,9 @@ def test_producer_register_validated_field_count():
        `external_order_form` joins `website` under the same http(s) guard
        (`_validate_contact_urls`). 17 + 1 = 18.
 
+    7. MEH-4423 adds `market_stands` («דוכן בשוק»), validated by its row type
+       (`MarketStandIn`: a name with letters, a town, a capped list). 18 + 1 = 19.
+
     Bumping the constant is only legitimate BECAUSE a field was added to the
     validated set; it must never be bumped to chase a red test.
 
@@ -256,7 +259,8 @@ def test_producer_register_validated_field_count():
     assert "terms_accepted" in fields, sorted(fields)
     assert "delivery_areas" in fields and "delivery_cities" in fields, sorted(fields)
     assert "external_order_form" in fields, sorted(fields)
-    assert len(fields) == 18, sorted(fields)
+    assert "market_stands" in fields, sorted(fields)
+    assert len(fields) == 19, sorted(fields)
 
 
 def test_producer_name_is_validated_by_type_not_decorator():

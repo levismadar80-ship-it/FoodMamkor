@@ -44,6 +44,9 @@ or `backend/app/auth.py`:
    `/health` returns 200 and `/producers` works.
 
 Model↔migration drift is caught by `alembic check` (MEH-836).
+A new revision is linted by squawk (`scripts/ci/squawk-new-revisions.sh`) and
+waits at most 5 s for a lock; the CREATE INDEX CONCURRENTLY recipe and the
+`# squawk-ok:` waiver are in docs/MIGRATIONS.md «נעילות» (MEH-4275).
 A new or dropped table needs no workflow edit: the CI step compares the
 migrated table set with `Base.metadata` (`scripts/ci/schema_tables.py`,
 MEH-4428; `EXPECTED_TABLES` is retired). CC may write

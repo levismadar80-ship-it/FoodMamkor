@@ -11,6 +11,7 @@
  * reopen case counts 2 calls.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -30,10 +31,21 @@ const ev = (to_status, actor, actor_name = null) => ({
   at: "2026-11-29T12:30:00Z",
 });
 
+// MEH-4518: the toggle lives in the order card's footer bar; this stands in for it.
+function Toggled({ label, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} aria-controls="panel" onClick={() => setOpen(!open)}>{label}</button>
+      {children(open, "panel")}
+    </>
+  );
+}
+
 function renderIt() {
   return render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
-      <OrderHistory orderId={ORDER} />
+      <Toggled label={H.title}>{(open, id) => <OrderHistory orderId={ORDER} open={open} panelId={id} />}</Toggled>
     </NextIntlClientProvider>,
   );
 }

@@ -4,7 +4,7 @@
 /**
  * Module:   OrderPayments
  * Purpose:  MEH-3962 — on the business's order card, the payment log after
- *           Cake it: «שולמו 100 ₪ מתוך 320 ₪», what is left and by which day
+ *           Cake it: «שולמו 100 מתוך 320» (with the currency sign), what is left and by which day
  *           (the pickup day), each payment with a delete, and «הוספת תשלום».
  * Touches:  POST / DELETE /producers/me/product-orders/{id}/payments via
  *           lib/order-payments.js.

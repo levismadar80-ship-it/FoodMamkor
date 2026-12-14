@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import AdminUsersPage from "@/app/[locale]/admin/users/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 // MEH-2268 — the /admin/users role-confirm modal's a11y contract.
 //
@@ -120,7 +121,7 @@ vi.mock("next-intl", () => {
 const PROMPT = "את בטוחה שברצונך להעניק הרשאות אדמין למשתמשת 4?";
 
 async function openConfirm() {
-  render(<AdminUsersPage />);
+  render(<AdminUsersPage />, { wrapper: FreshSwr });
   await screen.findByText("u4@example.com");
   fireEvent.click(screen.getByRole("button", { name: "העלי לאדמין" }));
   return screen.getByRole("dialog");

@@ -27,7 +27,7 @@ import { buildAlternates, buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCA
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import { brandNameFor } from "@/lib/constants";
 import { optimizeCloudinary } from "@/lib/cloudinary";
-import { toEventEntry, withOwnGallery } from "@/lib/event-entry";
+import { toEventEntry } from "@/lib/event-entry";
 import EventEntryRow from "@/components/EventEntryRow";
 import { OrganizerPageSchema } from "@/lib/schemas";
 // MEH-3459: the business page's contact card — primary button + the round
@@ -41,14 +41,18 @@ import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar, { avatarInitial } from "@/components/ui/Avatar";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { buildOrganizerJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-3348
+import { buildOrganizerJsonLd, serializeJsonLd, clampDescription } from "@/lib/seo"; // MEH-3348
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
+import PageTitle from "@/components/ui/PageTitle";
 
 const ROUTE = "/[locale]/organizers/[slug]";
+// MEH-4605: the cover's delivered width and its 16:9 height.
+const COVER_W = 1100;
+const COVER_H = Math.round((COVER_W * 9) / 16);
 
 // REUSES: app/[locale]/[slug]/page.js:25 (MEH-1754) — `null` means ONE thing,
 // "no such public organizer". Every other failure throws to error.js, so a
@@ -100,10 +104,14 @@ export async function generateMetadata(props) {
   // layout's site-wide default here — a page about this organizer describing
   // the whole site. The fallback names the organizer instead.
   const t = await getTranslations({ locale, namespace: "organizers.page" });
+  // MEH-4459: tagline and description together, as on a business page, cut
+  // on a word. The tagline alone left ~90 characters.
+  const ownText = [organizer.short_description, organizer.description]
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .join(" — ");
   const description =
-    organizer.short_description ||
-    organizer.description ||
-    t("meta_description_fallback", { name: organizer.name });
+    clampDescription(ownText) || t("meta_description_fallback", { name: organizer.name });
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: organizer.name,
@@ -149,7 +157,7 @@ export default async function OrganizerPage(props) {
 
   return (
     <>
-      {/* MEH-3348: Organization + BreadcrumbList. Outside <main> so the
+      {/* MEH-3348: Organization + BreadcrumbList. Outside the page wrapper so the
           space-y-8 sibling rule does not push the masthead down. */}
       {jsonLd && (
         <script
@@ -157,7 +165,7 @@ export default async function OrganizerPage(props) {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
-    <main className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
+    <div className="max-w-3xl mx-auto pb-10 space-y-8" data-testid="organizer-page">
       {/* MEH-2547: a masthead — the organizer's first photo as a cover (a
           green band when there is none), and a round initial overlapping its
           edge, the way Meetup and Luma head a group/calendar page. */}
@@ -166,7 +174,12 @@ export default async function OrganizerPage(props) {
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- Cloudinary URL, sized by the helper
             <img
-              src={optimizeCloudinary(image, { aspectRatio: "16:9", width: 1100 })}
+              src={optimizeCloudinary(image, { aspectRatio: "16:9", width: COVER_W })}
+              // MEH-4605: the delivered size (16:9 at COVER_W). The classes
+              // below still set the drawn size; the attributes give the box
+              // its shape before the file arrives, as every other <img> has.
+              width={COVER_W}
+              height={COVER_H}
               alt="" // decorative: the h1 below names the organizer (review #3812)
               data-testid="organizer-cover"
               className="w-full h-[170px] md:h-[320px] object-cover md:rounded-xl bg-border"
@@ -219,7 +232,7 @@ export default async function OrganizerPage(props) {
               event and workshop pages put it — under the cover, above the
               name. Renders nothing on a direct arrival, so no reserved row. */}
           <HistoryBackLink className="-mb-2" />
-          <h1 className="font-headline-lg text-3xl md:text-4xl font-bold text-text">{organizer.name}</h1>
+          <PageTitle kind="page">{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">
               {organizer.city}
@@ -260,13 +273,12 @@ export default async function OrganizerPage(props) {
           ) : (
             // MEH-2547: the same date-rail row as /events and the home preview.
             // The «who» line is dropped here — every row is this organizer's.
-            // MEH-3892: a row with no photo takes one of the organizer's other
-            // photos (the first is the cover above), not a category icon.
+            // MEH-3892: a row with no photo shows one of the organizer's other
+            // photos (the first is the cover above), not a category icon. The
+            // API picks it per event (owner_image_url), so the event page
+            // opens on the same photo.
             <ul className="border-t border-border" data-testid="organizer-events">
-              {withOwnGallery(
-                events.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", tList)),
-                organizer.images,
-              ).map((entry) => (
+              {events.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", tList)).map((entry) => (
                 <li key={entry.id} data-testid="organizer-event">
                   <EventEntryRow
                     entry={entry}
@@ -283,7 +295,7 @@ export default async function OrganizerPage(props) {
             events, which are what a visitor came for. */}
         <OwnerCard producer={organizer} heading={t("owner_heading")} />
       </div>
-    </main>
+    </div>
     </>
   );
 }
