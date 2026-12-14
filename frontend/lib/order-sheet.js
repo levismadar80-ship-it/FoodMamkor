@@ -35,7 +35,7 @@ const SentOrder = z.object({ id: z.uuid(), status_token: z.string().min(20) });
 
 /** @typedef {import("@/lib/order-cart").OrderMenu} OrderMenu */
 /** @typedef {OrderMenu["slots"][number]} MenuSlot */
-/** @typedef {"pickup" | "delivery"} Fulfilment */
+/** @typedef {"pickup" | "delivery" | "shipping"} Fulfilment MEH-4293: «shipping» = «משלוח לכל הארץ» */
 
 /**
  * The ways to get the order that have at least one slot, pickup first.
@@ -44,9 +44,21 @@ const SentOrder = z.object({ id: z.uuid(), status_token: z.string().min(20) });
  * @returns {Fulfilment[]}
  */
 export function fulfilmentsOffered(menu, hasAlcohol) {
-  return /** @type {Fulfilment[]} */ (["pickup", "delivery"]).filter(
+  return /** @type {Fulfilment[]} */ (["pickup", "delivery", "shipping"]).filter(
     (kind) => slotsFor(menu, kind, hasAlcohol).length > 0,
   );
+}
+
+/**
+ * MEH-4293: «משלוח לכל הארץ» only when every product in the cart is one the
+ * business marked as able to travel (the server refuses the rest, 409).
+ * @param {Fulfilment[]} ways
+ * @param {{ picks: Record<string, number>, byId: Map<string, { ships?: boolean }>, split: (key: string) => { productId: string } }} cart
+ * @returns {Fulfilment[]}
+ */
+export function withShippable(ways, { picks, byId, split }) {
+  const all = Object.keys(picks).every((key) => byId.get(split(key).productId)?.ships);
+  return all ? ways : ways.filter((way) => way !== "shipping");
 }
 
 /**
@@ -219,7 +231,7 @@ export function pickupPlaces(slots, points) {
  * }} f
  */
 export function orderBody(f) {
-  const delivery = f.fulfilment === "delivery";
+  const delivery = f.fulfilment !== "pickup"; // MEH-4293: a parcel needs the address too
   return {
     producer_id: f.producerId,
     items: itemsOf(f.picks, f.lineNotes), // MEH-4073

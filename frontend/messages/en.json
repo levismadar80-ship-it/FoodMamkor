@@ -1359,7 +1359,10 @@
         "manual_send_total": "Add the order · ₪{total}",
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
-        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
+        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)",
+        "shipping": "Nationwide shipping",
+        "shipping_day": "The parcel goes out on {day}.",
+        "shipping_transit": "{days, plural, one {It usually arrives within a business day.} other {It usually arrives within # business days.}}"
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -7846,7 +7849,17 @@
           "state_custom_off": "Off: customers can’t send a custom request",
           "custom_hint": "Your business page shows a «Something not on the list?» row. A request comes without a price, and you send a price the customer accepts.",
           "custom_lead_days": "Custom request: at least how many days ahead",
-          "custom_days": "{days, plural, one {1 day} other {# days}}"
+          "custom_days": "{days, plural, one {1 day} other {# days}}",
+          "shipping": "Ship nationwide by post or courier",
+          "state_shipping_on": "On: customers anywhere in the country can order the products you marked for shipping",
+          "state_shipping_off": "Off: pickup or local delivery only",
+          "shipping_hint": "You send the parcel your own way, by post or courier. Mark the products that can be shipped in the product list, under each product's «Settings».",
+          "shipping_fee": "Shipping fee in shekels (0 if shipping is free)",
+          "shipping_free_above": "Free shipping from an order of (shekels, optional)",
+          "shipping_transit": "How long the parcel usually takes to arrive",
+          "shipping_transit_unsaid": "Don't say",
+          "shipping_transit_days": "{days, plural, one {# business day} other {# business days}}",
+          "shipping_fee_required": "To ship nationwide, write what shipping costs. Free shipping is 0."
         },
         "windows": {
           "title": "When orders are handed over",
@@ -7866,7 +7879,8 @@
           "point_own_hours": "Other hours for this point",
           "zones_title": "Hours by delivery zone",
           "zones_lead": "What you set above applies to every zone. A zone that gets deliveries at other hours? Tick it and give it its own hours.",
-          "zone_own_hours": "Other hours for this zone"
+          "zone_own_hours": "Other hours for this zone",
+          "shipping": "Nationwide shipping"
         },
         "tabs": {
           "aria": "Order lists",
@@ -7917,7 +7931,8 @@
           "custom_note": "What they asked for: {note}",
           "custom_photo": "Inspiration photo",
           "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
-          "custom_no_price": "Waiting for your price"
+          "custom_no_price": "Waiting for your price",
+          "slot_shipping": "Nationwide shipping: send on {day}"
         },
         "status": {
           "pending": "New",
@@ -8001,7 +8016,9 @@
           "bulk_needs_price": "{n, plural, one {One product was not opened because it has no price} other {# products were not opened because they have no price}}. Add a price in «Edit».",
           "search_label": "Search products",
           "search_placeholder": "e.g. challah",
-          "search_empty": "No product by that name"
+          "search_empty": "No product by that name",
+          "ships": "This product can be sent by post or courier",
+          "chip_ships": "Ships nationwide"
         },
         "prep": {
           "title": "What to prepare",
@@ -10911,7 +10928,9 @@
       "title": "Faster next time",
       "body": "With a Mehamakor account your next orders wait in one place, and you can order the same thing every week.",
       "cta": "Create an account"
-    }
+    },
+    "when_shipping": "Nationwide shipping: the parcel goes out on {day}",
+    "requested_shipping": "You asked for nationwide shipping. The parcel goes out on {day}"
   },
   "order_again": {
     "button": "Order again",

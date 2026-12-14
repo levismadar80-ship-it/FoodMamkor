@@ -71,6 +71,8 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
   const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
   // MEH-4231: «· {where}», as the confirmed line carries «· {address}».
   const at = where ? ` · ${isolate(where)}` : "";
+  // MEH-4293: a parcel has a dispatch day and no hour.
+  if (kind.endsWith("_shipping")) return <p data-testid={kind.startsWith("requested_") ? "order-requested" : "order-when"}>{t(kind, { day: values.day })}{at}</p>;
   if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}{at}</p>;
   if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
@@ -121,7 +123,7 @@ function Lines({ order }) {
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
   const p = order.proposal;
-  const kind = order.fulfilment === "delivery" ? "when_delivery" : "when_pickup";
+  const kind = order.fulfilment === "pickup" ? "when_pickup" : `when_${order.fulfilment}`; // MEH-4293
   return (
     <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
       {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
