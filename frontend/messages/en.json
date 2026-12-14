@@ -252,7 +252,7 @@
           "item_account": "An email address for your account (or Google sign-in)",
           "item_story": "A short story about your business",
           "item_photos": "2–3 photos of your business or products",
-          "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later",
+          "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later",
           "duration": "The whole process takes about 3 minutes",
           "after_title": "What happens next",
           "after_body": "After signing up you complete your page in the dashboard and send it for review. Every business is checked before it goes live, and your business goes live within 3 business days of sending it.",
@@ -929,7 +929,7 @@
     },
     "experiences": {
       "title": "Food experiences and workshops at local businesses",
-      "description": "Cooking workshops, food tours and tastings hosted by licensed local businesses in Israel. Find one by city and category.",
+      "description": "Cooking workshops, food tours and tastings hosted by local businesses in Israel. Find one by city and category.",
       "og_title": "Food experiences and workshops at local businesses",
       "og_description": "Learn, taste, discover — food experiences at local businesses."
     },
@@ -4494,7 +4494,7 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. Some categories require a producer license in Israel, and we'll ask for it. A business that showed us a licence, which we checked, gets the \"verified\" badge."
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a producer license. A business that showed us a licence, which we checked, gets the \"verified\" badge; a business that has not shown one yet is listed without it."
         }
       },
       "verification": {
@@ -5429,7 +5429,7 @@
       "title": "Good to have ready",
       "item_story": "A short story about your business",
       "item_photos": "2–3 photos of your business or products",
-      "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later"
+      "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later"
     },
     "faq": {
       "eyebrow": "Common questions",
