@@ -5,7 +5,7 @@ import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank } from "@phosphor-icons/react";
+import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
@@ -366,7 +366,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         afterSubtitle={(
           <details className="mt-0.5 text-sm" data-testid="group-buys-info">
             <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-background underline underline-offset-4 focus-ring [&::-webkit-details-marker]:hidden">
-              <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full border border-current font-semibold no-underline">i</span>
+              <Info size={20} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
               {tSearch("group_how_it_works")}
             </summary>
             <div className="max-w-lg rounded-lg border border-border bg-surface px-3 py-2 text-text">

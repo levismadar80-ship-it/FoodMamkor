@@ -29,9 +29,9 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 import { fetchCatalogSnapshot, resetCatalogSnapshotCache } from "@/lib/use-catalog-snapshot";
 
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => routerMock }));
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...p }) => (
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => routerMock,
+  Link: ({ href, children, ...p }) => (
     <a href={typeof href === "string" ? href : "#"} {...p}>
       {children}
     </a>

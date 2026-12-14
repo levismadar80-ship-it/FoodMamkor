@@ -663,3 +663,55 @@ test("mobile business controls do not peek out of the sticky header on scroll or
     await page.getByTestId("header-search-sheet-close").click();
   }
 });
+
+test("opening the full map from the home preview restores the map section on Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const mini = page.getByTestId("home-minimap").filter({ visible: true });
+  const fullMap = page.getByTestId("map-mobile-shell").filter({ visible: true });
+  const previewMap = mini.locator(".leaflet-container");
+  const link = mini.getByRole("link", { name: /פתחו מפה מלאה/ });
+  await link.scrollIntoViewIfNeeded();
+  await expect(previewMap).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const initialY = await page.evaluate(() => scrollY);
+  const initialHeight = (await previewMap.boundingBox())!.height;
+  expect(initialY).toBeGreaterThan(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/map(?:\?|$)/);
+  await expect(fullMap).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+  await expect(previewMap).toBeVisible();
+  await expect(previewMap.locator(".leaflet-marker-icon").first()).toBeVisible();
+  await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - initialY)).toBeLessThan(8);
+  expect((await previewMap.boundingBox())!.height).toBe(initialHeight);
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await page.goForward({ waitUntil: "commit" });
+  await expect(fullMap).toBeVisible();
+});
+
+test("group-buy navigation restores the listing header and usable help on Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/group-buys", { waitUntil: "domcontentloaded" });
+  const help = page.getByTestId("group-buys-info");
+  const summary = help.locator("summary");
+  const search = page.getByTestId("header-search-mobile");
+  await expect(summary).toHaveText("איך זה עובד?");
+  await summary.click();
+  await expect(help).toHaveAttribute("open", "");
+  await expect(page.getByTestId("group-buys-status-hint")).toBeVisible();
+  await summary.click();
+  await expect(help).not.toHaveAttribute("open", "");
+  await expect(search).toBeVisible();
+  const width = (await search.boundingBox())!.width;
+  await page.locator("[data-chrome-track] nav a").filter({ visible: true }).first().click();
+  await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/group-buys"]')).toBeAttached();
+  await expect(summary).toBeVisible();
+  await expect(help).not.toHaveAttribute("open", "");
+  expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
+});
