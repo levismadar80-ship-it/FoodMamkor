@@ -460,12 +460,28 @@ export function HomeProducersGrid({
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
         }, chips)}
       />
-      {(showCategoryFallback || showCompactCategories) && (
-        <div data-testid="home-category-row"
-          className={showCompactCategories ? (unifiedMobile ? "max-md:top-[var(--chrome-top,64px)] md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]" : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]") + " max-lg:sticky max-lg:z-20 -mx-4 bg-background py-1 lg:hidden" : "-mx-4 min-w-0"}>
+      {showCategoryFallback ? (
+        <div data-testid="home-category-row" className="-mx-4 min-w-0">
           <p className="sr-only">{t("producers.filters.category_label")}</p>
           <ChipScrollRow variant="category" chips={categoryChips}
             activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
+        </div>
+      ) : tiles.length > 0 && (
+        <div
+          data-testid="home-category-sticky"
+          className={`${unifiedMobile
+            ? "max-md:top-[var(--chrome-top,64px)] md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"
+            : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
+          <div
+            data-testid="home-category-row"
+            data-home-category-overlay=""
+            data-shown={showCompactCategories ? "true" : "false"}
+            inert={!showCompactCategories}
+            className="absolute inset-x-0 top-0 bg-background py-1">
+            <p className="sr-only">{t("producers.filters.category_label")}</p>
+            <ChipScrollRow variant="category" chips={categoryChips}
+              activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
+          </div>
         </div>
       )}
 

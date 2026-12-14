@@ -27,7 +27,7 @@ export const HomeCategoryGrid = forwardRef(
     const all = t("producers.filters.category_all");
     return (
       <>
-        <div ref={ref} data-chat-hide="" className="mt-2 mb-4 min-w-0" data-testid="home-category-grid">
+        <div ref={ref} data-chat-hide="" className="mt-2 pb-4 min-w-0" data-testid="home-category-grid">
           <div className="flex items-center justify-end">
             <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
             {/* A horizontal shelf may hide cards even when it contains every category. */}

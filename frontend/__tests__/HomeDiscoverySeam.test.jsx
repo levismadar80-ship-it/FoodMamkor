@@ -101,7 +101,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
     expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
-    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
   });
 
   it("does not transfer a location the map cannot reproduce", () => {
@@ -113,12 +113,17 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     const onCategorySelect = vi.fn();
     const view = <HomeProducersGrid {...baseProps} filters={withCategory} onCategorySelect={onCategorySelect} />;
     const { rerender } = render(view);
-    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
+    const originalBar = screen.getByTestId("home-category-row");
+    const stickyHost = screen.getByTestId("home-category-sticky");
+    expect(stickyHost).toHaveClass("max-lg:sticky", "h-0", "lg:hidden");
     try {
       scrollState.past = true;
       rerender(<HomeProducersGrid {...view.props} />);
       const bar = screen.getByTestId("home-category-row");
-      expect(bar).toHaveClass("max-lg:sticky", "lg:hidden");
+      expect(bar).toBe(originalBar);
+      expect(bar).not.toHaveAttribute("inert");
+      expect(bar).toHaveAttribute("data-shown", "true");
       const dairy = bar.querySelector('[data-key="dairy"]');
       expect(dairy).toHaveAttribute("aria-pressed", "true");
       fireEvent.click(bar.querySelector('[data-key="bread"]'));

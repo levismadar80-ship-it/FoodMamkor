@@ -251,7 +251,7 @@ export function HomeHero({ locale = "he" } = {}) {
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
       <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
-        <div className="relative mx-auto mb-1 flex justify-center md:hidden" data-testid="home-photo-logo" aria-hidden="true">
+        <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
           <LogoLockup locale={locale} width={95} height={36} onPhoto />
         </div>
 

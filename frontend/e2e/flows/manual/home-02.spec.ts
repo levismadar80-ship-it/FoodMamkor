@@ -663,7 +663,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       const stickyTools = page.getByTestId("header-discovery-filters");
       const tiles = scope(page).getByTestId("home-category-grid");
       await expect(tiles).toBeVisible(FIRST_PAINT);
-      await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
+      await expect(scope(page).getByTestId("home-category-row")).toBeHidden();
       await expect(bar).toHaveCSS("position", "sticky");
       await expect(scope(page).getByTestId("home-filter-row")).toBeHidden();
       await expect(tools).toBeVisible();
@@ -684,11 +684,12 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(page.getByTestId("header-search-mobile")).toBeVisible();
       await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
       const compact = scope(page).getByTestId("home-category-row");
-      await expect(compact).toHaveCSS("position", "sticky");
+      await expect(scope(page).getByTestId("home-category-sticky")).toHaveCSS("position", "sticky");
+      await expect(scope(page).getByTestId("home-category-sticky")).toHaveCSS("height", "0px");
       const barBox = (await bar.boundingBox())!;
       const categoryBox = (await compact.boundingBox())!;
       expect(categoryBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-      const location = tools;
+      const location = stickyTools;
       await location.click();
       await expect(page.getByRole("dialog", { name: "סינון" }).getByRole("region", { name: "עיר ומשלוח" })).toBeVisible();
       await page.keyboard.press("Escape");
