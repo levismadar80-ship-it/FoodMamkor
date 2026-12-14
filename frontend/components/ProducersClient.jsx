@@ -901,7 +901,7 @@ export default function ProducersClient({
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
     scopeLabel: cityFilter || undefined,
-    filterLabel: t("filters.button"),
+    filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
     open: sheetOpen,
     count: activeAttributeCount,
