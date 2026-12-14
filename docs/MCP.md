@@ -95,8 +95,9 @@ passed to the page as `__MARKET__`. The page takes the host's theme, design toke
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no `fetch` of its own,
-DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
-`_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
+DOM built with `textContent`, images only from `img.mehamakor.co.il` (the R2
+copy, 4:3 at 640, `image_mirror.r2_image_url`, MEH-4190) or `res.cloudinary.com`
+(its CSP `_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
 `tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
 the 2026-07-28 era advertises the extension in `server/discover`, the 2025
 handshake schema has no field for it (the SDK drops it), and hosts of that
@@ -117,8 +118,8 @@ pin, Escape asks the host for inline again. Pins come from each result's
 point, only when the business marked it exact, the bag page's rule) get the
 same map; group buys, experiences and recipes do not. If
 Leaflet fails to load or its bytes do not match the hash, the list still
-works. The CSP `_meta` lists `res.cloudinary.com`, `unpkg.com` and
-`tile.openstreetmap.org`.
+works. The CSP `_meta` lists `img.mehamakor.co.il`, `res.cloudinary.com`,
+`unpkg.com` and `tile.openstreetmap.org`.
 
 ## Example
 
