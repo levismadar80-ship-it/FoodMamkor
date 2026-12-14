@@ -208,8 +208,37 @@ function RescueHeaderProbe() {
   );
 }
 
+function RescueAreaProbe() {
+  const toolbar = useHeaderDiscoveryToolbar("/rescue");
+  return toolbar?.onLocation && (
+    <button onClick={(event) => { event.currentTarget.focus(); toolbar.onLocation(); }}>
+      {toolbar.locationLabel}
+    </button>
+  );
+}
+
 describe("shared mobile Rescue toolbar", () => {
-  it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: opens city in the header panel but hides sort and non-actionable filters", async (_label, offers) => {
+  it("opens the shared area picker without delivery choices and commits or clears the list city", async () => {
+    fetchOffers.mockResolvedValue(MANY);
+    render(<><RescueAreaProbe /><RescueList /></>);
+    const trigger = await screen.findByRole("button", { name: he.home.location.compact_area });
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: he.modals.location.title });
+    expect(within(dialog).queryByText("משלוח בלבד")).toBeNull();
+    fireEvent.click(within(dialog).getByTestId("rescue-city-suggestion"));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.textContent).toBe("חיפה");
+
+    fireEvent.click(trigger);
+    const reopened = await screen.findByRole("dialog", { name: he.modals.location.title });
+    expect(within(reopened).getByTestId("rescue-city-draft").value).toBe("חיפה");
+    fireEvent.click(within(reopened).getByRole("button", { name: he.modals.location.clear_location }));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
+    expect(trigger.textContent).toBe(he.home.location.compact_area);
+  });
+  it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: leaves city to the Area picker and hides sort and non-actionable filters", async (_label, offers) => {
     fetchOffers.mockResolvedValue(offers);
     render(<><RescueHeaderProbe /><RescueList /></>);
     const trigger = await screen.findByRole("button", { name: he.filters.sheet.title });
@@ -217,20 +246,15 @@ describe("shared mobile Rescue toolbar", () => {
     const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
     expect(panel.id).toBe(trigger.getAttribute("aria-controls"));
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(within(panel).getByTestId("rescue-city-draft")).toBeTruthy();
+    expect(within(panel).queryByTestId("rescue-city-draft")).toBeNull();
     expect(within(panel).queryByTestId("rescue-mobile-sort")).toBeNull();
-    fireEvent.click(within(panel).getByTestId("rescue-city-suggestion"));
-    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
-    await waitFor(() => expect(trigger.textContent).toContain("חיפה"));
-    fireEvent.click(within(panel).getByTestId("rescue-filters-clear"));
-    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
     await waitFor(() => expect(within(panel).getByTestId("rescue-filters-apply").disabled).toBe(false));
     fireEvent.click(within(panel).getByTestId("rescue-filters-apply"));
     await waitFor(() => expect(screen.queryByTestId("rescue-mobile-filters-sheet")).toBeNull());
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("many offers: combines a valid city, meaningful day, type/diet and sort in one dialog", async () => {
+  it("many offers: available day, type/diet and sort stay independent of the selected area", async () => {
     const tomorrow = new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     fetchOffers.mockResolvedValue([...MANY, { ...offer("4", { category_slug: "bread" }), date: tomorrow }]);
     render(<><RescueHeaderProbe /><RescueList initialCity="חיפה" /></>);
@@ -238,7 +262,7 @@ describe("shared mobile Rescue toolbar", () => {
     fireEvent.click(screen.getByRole("button", { name: `${he.filters.sheet.title} · חיפה` }));
     const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
     const scope = within(panel);
-    expect(scope.getByTestId("rescue-city-draft").value).toBe("חיפה");
+    expect(scope.queryByTestId("rescue-city-draft")).toBeNull();
     expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-bakery")).toBeTruthy();
     expect(scope.getByTestId("rescue-filters-kosher")).toBeTruthy();
@@ -249,7 +273,7 @@ describe("shared mobile Rescue toolbar", () => {
     fireEvent.click(scope.getByTestId("rescue-filters-clear"));
     await screen.findByText("עסק 2");
     expect(scope.getByTestId("rescue-mobile-sort").value).toBe("time");
-    expect(scope.getByTestId("rescue-city-draft").value).toBe("");
+    expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה");
   });
 
   it("the home module never registers as /rescue", async () => {

@@ -41,15 +41,15 @@ export default function FilterChipsBar(props) {
     : <FilterChipsBarLayout {...props} {...sheetProps} />;
 }
 
-function RegisteredMobileBar({ scopeLabel, searchQuery, onSearch, openSheet, ...props }) {
+function RegisteredMobileBar({ scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, ...props }) {
   const tFilters = useTranslations("filters");
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel, searchQuery, onSearch,
+    scopeLabel, searchQuery, onSearch, locationLabel, onLocation,
     open: props.sheetOpen,
     onOpen: openSheet,
-    count: props.activeFilterTags.length + SERVICE_CHIP_KEYS.filter((key) => props.chipState[key]).length,
+    count: props.activeFilterTags.length + Number(Boolean(props.chipState.site_orders)),
   });
   const { closeSheet, sheetOpen } = props;
   // FilterSheet is portaled on phone; don't leave it open on a resize to the
@@ -118,11 +118,12 @@ function FilterChipsBarLayout({
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
+        if (chip.key === "all") return { ...chip, label: t("producers.filters.category_all") };
         if (!chip.glyphSlug) return chip;
         const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.glyphSlug);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };
       }),
-    [visibleCategoryChips],
+    [visibleCategoryChips, t],
   );
   // MEH-2046 PR-6: Option C's REFINED state — the משלוח chip is on AND a city
   // was set (the optional refinement, MEH-2046 decision 1). Unscoped delivery
@@ -212,7 +213,9 @@ function FilterChipsBarLayout({
       chips={visibleToggleChips}
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
-      onClearAll={clearSheetFilters}
+      onClearAll={() => clearSheetFilters()}
+      onClearAllPhone={() => clearSheetFilters(true)}
+      separatePhoneFulfillment={singleRow && connected}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.

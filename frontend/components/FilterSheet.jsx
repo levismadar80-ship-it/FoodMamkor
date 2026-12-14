@@ -171,6 +171,8 @@ export default function FilterSheet({
   resultCount,
   onClearAll,
   beforeGroups = null,
+  separatePhoneFulfillment = false,
+  onClearAllPhone = undefined,
   serviceExtra = null,
   title = undefined,
   clearLabel = undefined,
@@ -298,6 +300,8 @@ export default function FilterSheet({
   const isDesktop =
     typeof window !== "undefined" &&
     window.matchMedia("(min-width: 1024px)").matches;
+
+  const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia("(max-width: 767px)").matches;
 
   const onHandleTouchStart = (e) => {
     dragStartY.current = e.touches[0].clientY;
@@ -446,10 +450,12 @@ export default function FilterSheet({
           {title ?? t("filters.sheet.title")}
         </h2>
 
-        {beforeGroups}
+        {!phoneHasAreaPicker && beforeGroups}
 
         {GROUP_ORDER.map((group) => {
-          const groupChips = chipsForGroup(group, chips).map(withChipCopy);
+          const groupChips = chipsForGroup(group, chips)
+            .filter(chip => !phoneHasAreaPicker || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
+            .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
           // NOTHING — not a bare heading. This is reachable, not defensive
           // padding: /producers has no grass_fed, and its diet axes are
@@ -662,7 +668,7 @@ export default function FilterSheet({
           </button>
           <Pressable
             type="button"
-            onClick={onClearAll}
+            onClick={phoneHasAreaPicker && onClearAllPhone ? onClearAllPhone : onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
             {clearLabel ?? t("filters.sheet.clear")}

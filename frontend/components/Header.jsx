@@ -167,6 +167,8 @@ export default function Header() {
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
+  const hasDiscoveryArea = fromHome || pathname === "/producers" || pathname === "/map"
+    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
   const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
@@ -576,8 +578,8 @@ export default function Header() {
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
               data-mobile-discovery-cluster="">
-              {fromHome && (
-                <Pressable type="button" aria-haspopup="dialog" data-testid="header-home-location"
+              {hasDiscoveryArea && (
+                <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
                   aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
                   onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); mobileToolbar?.onLocation?.(); }}
                   className="focus-ring flex h-11 w-[4.875rem] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">

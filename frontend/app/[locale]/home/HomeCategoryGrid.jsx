@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import { forwardRef, useId, useState } from "react";
-import { CaretDown, SquaresFour, X } from "@phosphor-icons/react";
+import { SquaresFour, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
@@ -38,7 +38,6 @@ export const HomeCategoryGrid = forwardRef(
               <DiscoveryActionPill>
                 <SquaresFour size={16} aria-hidden="true" />
                 {all}
-                <CaretDown size={12} weight="bold" aria-hidden="true" />
               </DiscoveryActionPill>
             </Pressable>
             {actions}

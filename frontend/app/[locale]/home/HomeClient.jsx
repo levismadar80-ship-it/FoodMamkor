@@ -4,6 +4,7 @@
 import { useCallback, useRef } from "react";
 import LocationModal from "@/components/LocationModal";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
+import { discoveryFulfillmentMode } from "@/lib/filter-url";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
 import BackToTop from "@/components/BackToTop";
@@ -98,7 +99,7 @@ export default function HomeClient({
   const fromHero = useRef(false);
   const openDiscoveryLocation = useCallback(() => { fromHero.current = true; setLocationModalOpen(true); }, [setLocationModalOpen]);
   const closeDiscoveryLocation = useCallback(() => { fromHero.current = false; setLocationModalOpen(false); }, [setLocationModalOpen]);
-  const fulfillment = chips.has_delivery && chips.pickup_points ? "both" : chips.has_delivery ? "delivery" : chips.pickup_points ? "pickup" : "all";
+  const fulfillment = discoveryFulfillmentMode(chips);
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
 
@@ -128,6 +129,7 @@ export default function HomeClient({
         onSelectCity={(city) => handleCitySelected(city, fromHero.current ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
         onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero.current })}
         savedCity={userCity}
+        currentCity={cityActive || ""}
         onClearLocation={cityActive || geoActive ? handleClearLocation : undefined}
       />
 

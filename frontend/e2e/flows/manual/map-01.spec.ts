@@ -324,6 +324,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   //   opens ABOVE the sheet; picking a city applies the delivery filter (the
   //   page re-queries with `delivery_city`, the city search carries the city).
   test("«משלוח» from the sheet with no saved city opens the city picker above it; a city pick applies the filter", async ({ page }, info) => {
+    desktopOnly(info, "the legacy delivery shortcut is available in the desktop filters");
     const { shell, catalog } = await gotoWithCatalog(page, info);
     await filtersButton(shell).click();
     await sheetPanel(page).getByTestId("chip-has_delivery").click();
@@ -366,7 +367,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
 test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)", () => {
   // City search moved into the filter sheet; GPS stays on the map and the
   // category rail remains immediately below the shared Header.
-  test("mobile: one near-me control on the map and one city field in the filter sheet", async ({ page }, info) => {
+  test("mobile: one near-me control on the map and one city field in the Area picker", async ({ page }, info) => {
     mobileOnly(info, "the pill is mounted inside the mobile shell only");
     await stubExternal(page);
     await gotoMap(page);
@@ -381,7 +382,7 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(bar.getByTestId("map-filters-button")).toBeHidden();
     await expect(citySearchInput(page, info)).toHaveCount(0);
     await openCitySearchIfMobile(page, info);
-    const panel = sheetPanel(page);
+    const panel = locationModal(page);
     await expect(panel.getByRole("combobox")).toBeVisible();
     await expect(citySearchInput(page, info)).toBeVisible();
   });

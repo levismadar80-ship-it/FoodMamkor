@@ -213,7 +213,7 @@ export const ROUTE_NAMESPACES = {
   "join/check": ["presence_check"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "filters", "group_buys", "map", "opening_hours", "process", "rescue"],
+  "map": ["badges", "common", "filters", "group_buys", "home", "map", "opening_hours", "process", "rescue"],
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],

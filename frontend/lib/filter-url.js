@@ -119,6 +119,14 @@ const orderDateValue = (value) => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : "";
 };
 
+/** Read and write the same fulfillment modes on home, list and map. */
+export function discoveryFulfillmentMode(chips) {
+  return chips.has_delivery ? (chips.pickup_points ? "both" : "delivery") : chips.pickup_points ? "pickup" : "all";
+}
+export function discoveryFulfillmentChips(mode) {
+  return { has_delivery: mode === "delivery" || mode === "both", pickup_points: mode === "pickup" || mode === "both" };
+}
+
 export function readDiscoveryScope(query, { nearby = false } = {}) {
   const get = (name) => getAll(query, name)[0] ?? "";
   const city = normalizeCity(get(CITY_PARAM));

@@ -363,11 +363,11 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         eyebrow={tNav("hub_near_home")}
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
-        afterSubtitle={(
-          <details className="mt-0.5 text-sm" data-testid="group-buys-info">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-background underline underline-offset-4 focus-ring [&::-webkit-details-marker]:hidden">
-              <Info size={20} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
-              {tSearch("group_how_it_works")}
+        subtitleAction={(
+          <details className="inline text-sm" data-testid="group-buys-info">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-background underline underline-offset-4 align-middle focus-ring [&::-webkit-details-marker]:hidden">
+              <Info size={16} aria-hidden="true" className="shrink-0" data-testid="group-buys-info-symbol" />
+              <span className="whitespace-nowrap">{tSearch("group_how_it_works")}</span>
             </summary>
             <div className="max-w-lg rounded-lg border border-border bg-surface px-3 py-2 text-text">
               <p className="mb-1 text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>

@@ -437,11 +437,11 @@ test("mobile home, directory and map show the same active services above categor
     // Home keeps fulfillment in the Area picker, not in its advanced filter
     // dialog. Count only settings the named control actually exposes.
     const badge = page.getByTestId(filter);
-    await expect(badge).toHaveAccessibleName(path === "/" ? "סינון" : /2$/);
+    await expect(badge).toHaveAccessibleName("סינון");
     await delivery.click();
     await expect(delivery).toHaveCount(0);
     await expect(pickup).toBeVisible();
-    await expect(badge).toHaveAccessibleName(path === "/" ? "סינון" : /1$/);
+    await expect(badge).toHaveAccessibleName("סינון");
   }
 });
 
@@ -824,6 +824,7 @@ test("the same mobile map action sits with categories without or with filters", 
   await expect(shelfMap).toBeVisible();
   await expect(shelfMap).toHaveAttribute("href", "/map");
   const categories = page.getByTestId("home-all-categories");
+  await expect(categories.locator("svg")).toHaveCount(1);
   const chromeFace = (control: typeof categories) => control.locator("[data-discovery-action-face]").evaluate(el => {
     const css = getComputedStyle(el);
     return {
@@ -987,8 +988,7 @@ test("public route headers share one usable search control at phone widths", asy
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   const widths: number[] = [];
-  // The homepage reserves a separate Area slot, and business detail may have
-  // its assistant button; neither belongs in this width comparison.
+  // Compare full clusters: the city slot is part of the cluster on discovery routes.
   for (const path of ["/producers", "/map", "/events", "/group-buys", "/login"]) {
     await test.step(path, async () => {
       await page.goto(path, { waitUntil: "domcontentloaded" });
@@ -998,7 +998,7 @@ test("public route headers share one usable search control at phone widths", asy
       await expect(mobile).toHaveAttribute("aria-haspopup", "dialog");
       await expect.poll(async () => Math.round((await mobile.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
       const box = (await mobile.boundingBox())!;
-      widths.push(box.width);
+      widths.push((await page.locator("[data-mobile-discovery-cluster]").filter({ visible: true }).boundingBox())!.width);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(391);
       await mobile.click();
@@ -1009,7 +1009,59 @@ test("public route headers share one usable search control at phone widths", asy
       await expect(sheet).toHaveCount(0);
     });
   }
-  // Login deliberately lacks the filter button: it has more search width.
-  expect(Math.max(...widths.slice(0, 4)) - Math.min(...widths.slice(0, 4))).toBeLessThanOrEqual(1);
-  expect(widths[4]).toBeGreaterThan(widths[0]);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+});
+
+test("the mobile Area picker is shared by the list and map, with category preserved from the bottom bar", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers", { waitUntil: "domcontentloaded" });
+  const params = () => new URL(page.url()).searchParams;
+  const area = page.getByTestId("header-discovery-location");
+  const picker = page.getByTestId("home-dialog-fulfillment");
+  const advanced = page.getByTestId("header-discovery-filters");
+  const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await category.click();
+  await expect.poll(() => params().has("category")).toBe(true);
+  const categories = params().getAll("category");
+  const sort = page.getByTestId("producers-sort").locator("xpath=..");
+  const mapFace = page.getByTestId("producers-map-link").locator("[data-discovery-action-face]");
+  const sortFace = sort.locator("[data-discovery-action-face]");
+  const face = async (control: typeof mapFace) => control.evaluate(el => ({
+    height: Math.round(el.getBoundingClientRect().height),
+    bg: getComputedStyle(el).backgroundColor,
+    border: getComputedStyle(el).borderTopColor,
+  }));
+  expect(await face(sortFace)).toEqual(await face(mapFace));
+  await area.click();
+  await expect(picker).toHaveCount(1);
+  await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect.poll(() => params().get("pickup_points")).toBe("1");
+  await advanced.click();
+  const filter = page.locator("#filter-sheet-panel").filter({ visible: true });
+  await expect(filter).toBeVisible();
+  await expect(filter.locator("input#producers-filter-city, [data-testid='chip-pickup_points']")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const tab = page.getByTestId("bottom-nav").locator('a[href*="/map?"]');
+  await tab.click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/map");
+  await expect.poll(() => params().getAll("category")).toEqual(categories);
+  await expect.poll(() => params().get("pickup_points")).toBe("1");
+  await expect(page.getByTestId("map-service-row").getByText("כל הקטגוריות", { exact: true })).toBeVisible();
+  await area.click();
+  await expect(picker).toHaveCount(1);
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await advanced.click();
+  await expect(filter).toBeVisible();
+  await expect(filter.locator("input#map-city-search-mobile, [data-testid='chip-pickup_points']")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect.poll(() => params().getAll("category")).toEqual(categories);
+  await expect.poll(() => params().get("pickup_points")).toBe("1");
 });

@@ -11,11 +11,12 @@ import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import LocationModal from "@/components/LocationModal";
+import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
-import { chipsFromQuery, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
+import { chipsFromQuery, discoveryFulfillmentMode, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
 import { geocodeCity } from "@/lib/places";
@@ -138,7 +139,7 @@ export default function MapPage({ initialChipGate = null }) {
   // Separate from geoSortPending: a city lookup is a network round-trip on a
   // path where the previous origin must keep working until the new one lands.
   const [cityOriginPending, setCityOriginPending] = useState(false);
-  // Monotonic id of the newest city lookup — see handleMapCitySelected.
+  // Monotonic id of the newest city lookup — see applyCityOrigin.
   const cityOriginRequestRef = useRef(0);
   // MEH-2639: "near me found nothing within 25km" is a STATE, not an event —
   // it stays true until the visitor does something that could change it, so
@@ -360,7 +361,7 @@ export default function MapPage({ initialChipGate = null }) {
   // ============================================================
 
   // MEH-2639: ONE geocode for every path that establishes a city, extracted
-  // from handleMapCitySelected so the search box and the LocationModal share
+  // from the city selection handler so the search box and the LocationModal share
   // it (the AC's "reuse the geocode") and so the flyTo decision lives in one
   // place rather than two that can drift apart.
   //
@@ -419,21 +420,6 @@ export default function MapPage({ initialChipGate = null }) {
         });
     },
     [mapApiRef, t]
-  );
-
-  // Was MapClient.jsx:171-180 — handleMapCitySelected
-  const handleMapCitySelected = useCallback(
-    (city) => {
-      userCityCtx.setCity(city);
-      filters.setCityFilter(city);
-      // MEH-2602: same city semantics as the city search (useMapFilters
-      // buildParams) — near_city, or delivery_city when the משלוח chip is on.
-      feed.loadProducers(filters.buildParams(undefined, {}, city));
-      // The filter above is deliberately NOT awaited on this: a geocode
-      // failure must leave the city filter working exactly as it did before.
-      applyCityOrigin(city);
-    },
-    [userCityCtx, filters, feed, applyCityOrigin]
   );
 
   // MEH-2639: the city SEARCH box. `handleCityFilter` keeps doing exactly what
@@ -741,8 +727,8 @@ export default function MapPage({ initialChipGate = null }) {
   const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
     filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
     && !FILTER_AXES[key]?.surfaces?.includes("producers"));
-  const scopedList = (!filters.urlCity || scopedDelivery || Boolean(discovery.text)) && !hasMapOnlyAxis && !filters.committedBounds
-    && (scopedDelivery || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
+  const scopedList = !hasMapOnlyAxis && !filters.committedBounds
+    && (filters.urlCity || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
   // A hand-drawn map area or map-only layer cannot be copied to the
   // directory. Keep the text anyway and label the link as a plain list.
   const listChips = Object.fromEntries(Object.entries(filters.chipState).filter(
@@ -806,12 +792,11 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
+      locationLabel={singleRow ? filters.urlCity || t("home.location.compact_area") : undefined}
+      onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
-      scopeLabel={singleRow ? [
-        scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : filters.urlCity || (userLoc?.source === SOURCE_CITY ? userLoc.city : ""),
-        ...discovery.days,
-      ].filter(Boolean).join(" · ") : undefined}
+      scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails(singleRow)}
       matchingListLink={matchingListLink}
       mobileCitySearch={singleRow ? (closeSheet) => (
@@ -1272,7 +1257,15 @@ export default function MapPage({ initialChipGate = null }) {
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={handleMapCitySelected}
+        onSelectCity={city => { userCityCtx.setCity(city); handleCitySearchSubmit(city); }}
+        savedCity={userCityCtx.city}
+        currentCity={filters.urlCity}
+        onClearLocation={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
+        fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(filters.chipState)} onChange={filters.handleFulfillmentChange} />}
+        afterCityControls={scopedDelivery && !discovery.orderDate ? (
+          <DiscoveryLocationFilters city={filters.urlCity} days={discovery.days} onSelectDay={filters.selectDeliveryDay}
+            onClearDays={() => filters.updateDiscovery({ days: [] })} />
+        ) : undefined}
       />
     </>
   );

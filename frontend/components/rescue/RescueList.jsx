@@ -9,8 +9,7 @@ import CitySearch from "@/components/CitySearch";
 import OfferScopedSearch from "@/components/OfferScopedSearch";
 import { offersMatching, rescueSearchFields } from "@/lib/offer-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import FilterSheetSection from "@/components/FilterSheetSection";
-import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
+import LocationModal from "@/components/LocationModal";
 import BagRow from "@/components/rescue/BagRow";
 import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
@@ -43,6 +42,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
   const tSearch = useTranslations("search.offer_scope");
+  const tLocation = useTranslations("home.location");
   const [searchQuery, setSearchQuery] = useState("");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
@@ -144,10 +144,12 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const rowTag = heading ? "h3" : "h2";
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [locationOpen, setLocationOpen] = useState(false);
+  const closeLocation = useCallback(() => setLocationOpen(false), []);
   const desktop = useMediaQuery("(min-width: 768px)");
   const mobilePanelId = "rescue-mobile-filters-panel";
   const filterLabel = useRescueFilterLabel();
-  const selectedCount = filters.size + Number(Boolean(committedCity)) + Number(order !== "time");
+  const selectedCount = filters.size + Number(order !== "time");
   const unified = useMobileDiscoveryToolbar({
     route: "/rescue",
     searchLabel: tSearch("bags_label"),
@@ -158,19 +160,22 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     panelId: mobilePanelId,
     filterLabel: tSheet("title"),
     scopeLabel: committedCity,
+    locationLabel: committedCity || tLocation("compact_area"),
+    onLocation: () => setLocationOpen(true),
     open: mobileOpen,
     onOpen: () => setMobileOpen(true),
     count: selectedCount,
   });
 
   useEffect(() => {
-    if (mobileOpen && (!unified || desktop === true)) {
-      setCity(committedCity);
-      setMobileOpen(false);
-    }
-  }, [unified, desktop, mobileOpen, committedCity]);
+    if (mobileOpen && (!unified || desktop === true)) setMobileOpen(false);
+  }, [unified, desktop, mobileOpen]);
 
-  const cityField = (panel = false) => (
+  useEffect(() => {
+    if (locationOpen && (!unified || desktop === true)) closeLocation();
+  }, [locationOpen, unified, desktop, closeLocation]);
+
+  const cityField = (
     <CitySearch
       value={city}
       onChange={setCity}
@@ -178,9 +183,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       onClear={() => commitCity("")}
       label={tHub("filter_city_label")}
       placeholder={tHub("filter_city_placeholder")}
-      id={panel ? "rescue-city-mobile" : "rescue-city"}
-      className={panel ? "" : "md:max-w-xs"}
-      inlineSuggestions={panel}
+      id="rescue-city"
+      className="md:max-w-xs"
     />
   );
   const sortField = (panel = false) => (
@@ -202,7 +206,18 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     <section data-testid="rescue-list" className="space-y-4">
       {heading}
 
-      <div data-discovery-fallback={!limit ? "rescue" : undefined} className={unified ? "hidden md:block" : undefined}>{cityField()}</div>
+      {/* Rescue bags are pickup-only: reuse the area picker without a fulfillment selector. */}
+      {unified && <LocationModal
+        open={locationOpen && desktop !== true}
+        onClose={closeLocation}
+        onSelectCity={commitCity}
+        onNearMe={undefined}
+        savedCity={initialCity}
+        currentCity={committedCity}
+        onClearLocation={committedCity ? () => commitCity("") : undefined}
+      />}
+
+      <div data-discovery-fallback={!limit ? "rescue" : undefined} className={unified ? "hidden md:block" : undefined}>{cityField}</div>
       {unified && (
         <RescueFilterSheet
           counts={counts ?? {}}
@@ -212,21 +227,13 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           mobile={{
             id: mobilePanelId,
             open: mobileOpen,
-            onClose: () => {
-              setCity(committedCity);
-              setMobileOpen(false);
-            },
-            city: <FilterSheetSection title={tHub("filter_city_label")}>
-              {cityField(true)}
-              {!city && <LocationCityShortcuts onPick={commitCity}
-                cities={scopedCityShortcuts((shown ?? []).map((offer) => offer.producer?.city), initialCity)} />}
-            </FilterSheetSection>,
+            onClose: () => setMobileOpen(false),
+            city: null, // The route's shared Area picker owns mobile city selection.
             sort: sortable ? sortField(true) : null,
-            dirty: Boolean(selectedCount || city !== committedCity),
+            dirty: selectedCount > 0,
             loading: offers === null,
             failed,
             onClear: () => {
-              commitCity("");
               setFilters(new Set());
               setSort("time");
             },
@@ -237,7 +244,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       {!limit && searchQuery && <div aria-live="polite"><AppliedFilterPill
         label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
         testId="rescue-active-search" /></div>}
-      {!limit && selectedCount > 0 && (
+      {!limit && (committedCity || selectedCount > 0) && (
         <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
           {committedCity && <AppliedFilterPill label={committedCity} onRemove={() => commitCity("")} testId="rescue-active-city" />}
           {[...filters].map((key) => (

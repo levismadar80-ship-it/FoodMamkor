@@ -306,10 +306,16 @@ export function HomeProducersGrid({
   const mobileScope = cityActive
     ? [cityActive, ...daysActive].join(" · ")
     : geoActive ? t("home.location.near_me") : undefined;
+  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, categoryIds: filters.category };
+  const scopedListHref = discoveryListHref(transferableScope, chips);
+  const scopedMapHref = `/map${producersToMapQuery({
+    chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
+  })}`;
+  const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
     locationLabel: cityActive || (geoActive ? t("home.location.near_me") : t("home.location.compact_area")),
-    onLocation: onPickLocation,
+    onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
   });
@@ -345,12 +351,6 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
-  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, categoryIds: filters.category };
-  const scopedListHref = discoveryListHref(transferableScope, chips);
-  const scopedMapHref = `/map${producersToMapQuery({
-    chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
-  })}`;
-  const mapKeepsScope = scopedMapHref !== "/map";
   const categoryMapAction = !showCategoryFallback && tiles.length > 0;
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // keeping the disclosure out of the toolbar layout. State, not a

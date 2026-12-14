@@ -31,6 +31,7 @@
 import { forwardRef } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 /**
  * @type {import("react").ForwardRefExoticComponent<{
  *   label: import("react").ReactNode,
@@ -50,7 +51,11 @@ const SortSelect = forwardRef(function SortSelect(
     <div className={`relative inline-flex items-center shrink-0 max-md:min-h-touch max-md:rounded-full max-md:focus-within:ring-2 max-md:focus-within:ring-primary ${className}`.trim()}>
       {/* Static label so the control reads as «מיון: <mode>»: the value alone
           looked like a caption, not a control. */}
-      <span className="inline-flex rounded-full border border-border bg-surface py-1.5 ps-3 pe-7 text-sm font-medium text-primary md:hidden" aria-hidden="true">{compactLabel}</span>
+      <span className="group text-primary md:hidden" aria-hidden="true">
+        <DiscoveryActionPill>
+          {compactLabel}<CaretDown size={12} weight="bold" />
+        </DiscoveryActionPill>
+      </span>
       <span className={`${text}text-fg-muted max-md:hidden`} aria-hidden="true">{label}</span>
       <select
         ref={ref}
@@ -63,7 +68,7 @@ const SortSelect = forwardRef(function SortSelect(
         size={14}
         weight="bold"
         aria-hidden="true"
-        className="pointer-events-none absolute end-1 text-primary max-md:end-2"
+        className="pointer-events-none absolute end-1 text-primary max-md:hidden"
       />
     </div>
   );

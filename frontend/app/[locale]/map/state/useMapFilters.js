@@ -21,7 +21,7 @@ import {
   homeParamFor,
 } from "@/lib/filter-taxonomy";
 import { activeOfferMarks } from "@/lib/map-offer-marks";
-import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, readDiscoveryScope, writeDiscoveryScope, discoveryApiScope } from "@/lib/filter-url";
+import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters, readDiscoveryScope, writeDiscoveryScope, discoveryApiScope, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { haversineKm } from "@/lib/distance";
 import { weightedRating } from "@/lib/rating-gate";
@@ -401,7 +401,7 @@ export function useMapFilters({
   // categoryKeys + cityFilter survive (the tag strip's clear-all,
   // resetAllFilters below, still resets everything). Single action → the
   // fetch is instant, and any pending debounced sheet fetch is superseded.
-  const clearSheetFilters = () => {
+  const clearSheetFilters = (preserveArea = false) => {
     cancelPendingSheetFetch();
     // MEH-2131 follow-up: derived, for the same reason the chipState default
     // above is. This was the file's SECOND hand-written key list and it had
@@ -415,9 +415,10 @@ export function useMapFilters({
     // `categoryKeys` is deliberately untouched: MEH-1368's tag-strip rule keeps
     // a category SELECTION out of this control — its exit affordance is the
     // "כל" chip, and `resetAllFilters` is what clears both dimensions.
-    const next = { ...chipState, ...defaultsForKeys(TOGGLE_CHIPS.map((c) => c.key)) };
+    const next = { ...chipState, ...defaultsForKeys(TOGGLE_CHIPS.map((c) => c.key)),
+      ...(preserveArea ? { has_delivery: chipState.has_delivery, pickup_points: chipState.pickup_points } : {}) };
     setChipState(next);
-    const scope = { ...discovery, intent: "", days: [], orderDate: "" };
+    const scope = preserveArea ? { ...discovery, orderDate: "" } : { ...discovery, intent: "", days: [], orderDate: "" };
     setDiscovery(scope);
     loadProducers(buildParams(next, {}, urlCity, scope));
     setCommittedBounds(null);
@@ -490,6 +491,19 @@ export function useMapFilters({
     setDiscovery(scope);
     if (reset) loadProducers();
     else loadProducers(buildParams(undefined, {}, urlCity, scope));
+    setCommittedBounds(null);
+    setMapMoved(false);
+    setSelectedProducer(null);
+    setActiveProducerId(null);
+  };
+
+  const handleFulfillmentChange = (mode) => {
+    cancelPendingSheetFetch();
+    const next = { ...chipState, ...discoveryFulfillmentChips(mode) };
+    const scope = { ...discovery, intent: next.has_delivery ? "delivery" : "", days: next.has_delivery ? discovery.days : [] };
+    setChipState(next);
+    setDiscovery(scope);
+    loadProducers(buildParams(next, {}, urlCity, scope));
     setCommittedBounds(null);
     setMapMoved(false);
     setSelectedProducer(null);
@@ -691,6 +705,7 @@ export function useMapFilters({
     onToggleChipClick,
     onSheetToggleChip,
     clearSheetFilters,
+    handleFulfillmentChange,
     cancelPendingSheetFetch,
     handleCityPickerSelect,
     resetAllFilters,

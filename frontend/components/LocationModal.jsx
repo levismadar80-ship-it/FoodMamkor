@@ -13,9 +13,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import Pressable from "@/components/ui/Pressable";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation, fulfillmentControl = undefined }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation, fulfillmentControl = undefined, afterCityControls = undefined, currentCity = "" }) {
   const t = useTranslations("modals.location");
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);
   // MEH-1192: inline (non-native) geolocation failure message. Replaces the
   // old native alert() so a failed/denied locate keeps the user IN the modal
@@ -36,6 +36,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   // Modal stays mounted (renders null) when closed, so state survives a
   // close/reopen — clear any stale inline geo error on close (MEH-1192).
   // During render, not in the effect below (react-hooks/set-state-in-effect).
+  if (!open && searchValue !== null) setSearchValue(null);
   if (!open && geoError) setGeoError("");
   if (!open && geoLoading) setGeoLoading(false);
   useEffect(() => {
@@ -112,7 +113,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   // is picked CitySearch calls onChange(city) then onSubmit(city) in the same
   // tick, so the searchValue state is not yet updated.
   const handleSearchSubmit = (submitted) => {
-    const city = (typeof submitted === "string" ? submitted : searchValue).trim();
+    const city = (typeof submitted === "string" ? submitted : searchValue ?? currentCity).trim();
     if (city) handleCityPick(city);
   };
 
@@ -250,7 +251,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}
-          value={searchValue}
+          value={searchValue ?? currentCity}
+          inlineSuggestions={Boolean(fulfillmentControl)}
           onChange={(v) => {
             setSearchValue(v);
             if (geoError) setGeoError("");
@@ -273,6 +275,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
             {t("use_saved_city", { city: savedCity })}
           </Button>
         )}
+
+        {afterCityControls}
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
           label={t("geo_button")} className="mb-3" />

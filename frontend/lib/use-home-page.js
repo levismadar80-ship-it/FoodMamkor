@@ -16,7 +16,7 @@ import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-fil
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
 import { applyAxisToggle, homeParamFor } from "@/lib/filter-taxonomy";
-import { chipsFromQuery, readDiscoveryScope } from "@/lib/filter-url";
+import { chipsFromQuery, discoveryFulfillmentChips, readDiscoveryScope } from "@/lib/filter-url";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -1069,11 +1069,11 @@ export function useHomePage({
 
   /** @param {"all" | "delivery" | "pickup" | "both"} mode */
   const handleFulfillmentChange = (mode) => {
-    const delivery = mode === "delivery" || mode === "both";
-    const pickup = mode === "pickup" || mode === "both";
+    const fulfillment = discoveryFulfillmentChips(mode);
+    const delivery = fulfillment.has_delivery;
     const nextFilters = { ...filters, cityIntent: delivery ? "delivery" : "nearby", delivery_days: delivery ? filters.delivery_days : [] };
     setFilters(nextFilters);
-    applyChips({ ...chips, has_delivery: delivery, pickup_points: pickup }, nextFilters);
+    applyChips({ ...chips, ...fulfillment }, nextFilters);
   };
 
   // MEH-4379: through applyAxisToggle, so × on «כשרות מאומתת» also clears

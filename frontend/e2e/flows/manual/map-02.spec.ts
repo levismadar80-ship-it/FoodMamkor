@@ -123,9 +123,9 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     await expect(input).toHaveValue("ראשון לציון");
   });
 
-  test("mobile: the city search in the filter sheet submits the selected option, not the prefix", async ({ page }, info) => {
-    mobileOnly(info, "the phone city combobox is in the filter sheet");
-    const { shell, catalog } = await gotoWithCatalog(page, info);
+  test("mobile: the city search in the Area picker submits the selected option, not the prefix", async ({ page }, info) => {
+    mobileOnly(info, "the phone city combobox is in the Area picker");
+    const { catalog } = await gotoWithCatalog(page, info);
     await expect(citySearchInput(page, info)).toHaveCount(0);
     await openCitySearchIfMobile(page, info);
     const input = citySearchInput(page, info);
@@ -140,16 +140,15 @@ test.describe("manual › map city search width + dropdown z-index", () => {
 
     await input.press("Escape");
     await expect(list).toHaveCount(0);
-    await expect(sheetPanel(page)).toBeVisible();
+    await expect(locationModal(page)).toBeVisible();
     // Typing reopens the combobox; Enter then explicitly chooses the option.
     await input.fill("זכר");
     await input.press("Enter");
-    await expect(input).toHaveValue("זכרון יעקב");
+    await expect(page.getByTestId("header-discovery-location")).toContainText("זכרון יעקב");
     await expect.poll(() => catalog.seen.slice(start).some((u) => u.searchParams.get("near_city") === "זכרון יעקב")).toBe(true);
     await expect.poll(() => new URL(page.url()).searchParams.get("city")).toBe("זכרון יעקב");
-    await input.press("Escape");
-    await expect(sheetPanel(page)).toHaveCount(0);
-    await expect(filtersButton(shell)).toBeFocused();
+    await expect(locationModal(page)).toHaveCount(0);
+    await expect(page.getByTestId("header-discovery-location")).toBeFocused();
   });
 });
 
@@ -605,7 +604,7 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
   test("a copied /map?category_group=meat&city=… link restores both, and so does a reload", async ({ page }, info) => {
     await stubExternal(page);
     const catalog = await mockCatalog(page, byCategory);
-    const cityInput = page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#map-city-search-mobile");
+    const cityInput = page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
     const cityName = "חיפה";
 
     for (const step of ["first visit", "reload"]) {
@@ -685,18 +684,18 @@ test("mobile: keyword, exact category and delivery days survive list → map →
 });
 
 test("mobile: clearing a delivery city removes its days but keeps the keyword", async ({ page }, info) => {
-  mobileOnly(info, "covers the delivery location inside the filter sheet");
+  mobileOnly(info, "covers the delivery location inside the Area picker");
   const q = new URLSearchParams({ city: "חיפה", city_intent: "delivery", delivery_days: "שישי", q: "לחם" });
-  const { shell, catalog } = await gotoWithCatalog(page, info, `/map?${q}`);
-  await filtersButton(shell).click();
-  await expect(sheetPanel(page)).toBeVisible();
+  const { catalog } = await gotoWithCatalog(page, info, `/map?${q}`);
+  await openCitySearchIfMobile(page, info);
+  await expect(locationModal(page)).toBeVisible();
   const seen = catalog.seen.length;
-  await sheetPanel(page).getByRole("button", { name: he.search.city_search.clear_aria }).click();
+  await locationModal(page).getByRole("button", { name: he.modals.location.clear_location }).click();
   await expect.poll(() => catalog.seen.slice(seen).some((u) =>
     u.searchParams.get("q") === "לחם" && !u.searchParams.has("delivery_days") && !u.searchParams.has("delivery_city"),
   )).toBe(true);
   await expect.poll(() => new URL(page.url()).searchParams.has("delivery_days")).toBe(false);
-  await expect(sheetPanel(page).locator('[data-testid^="delivery-day-chip"]')).toHaveCount(0);
+  await expect(locationModal(page)).toHaveCount(0);
 });
 
 test("mobile: applied delivery stays visible across list and map, then can be removed without reopening filters", async ({ page }, info) => {
@@ -704,12 +703,12 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   await stubExternal(page);
   const catalog = await mockCatalog(page);
   await page.goto("/producers");
-  const headerFilter = page.getByTestId("header-discovery-filters").filter({ visible: true });
-  await headerFilter.click();
-  const sheet = page.locator("#filter-sheet-panel");
-  await sheet.getByTestId("chip-has_delivery").click();
-  await expect(sheet.getByTestId("chip-has_delivery")).toHaveAttribute("aria-checked", "true");
-  await sheet.locator('[data-testid="filter-sheet-apply-footer"] button').first().click();
+  await page.getByTestId("header-discovery-location").click();
+  const picker = page.getByTestId("home-dialog-fulfillment");
+  await picker.getByText("משלוח בלבד", { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "משלוח בלבד" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
   const delivery = page.getByTestId("producers-active-filter-has_delivery");
   await expect(delivery).toBeVisible();
   await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);

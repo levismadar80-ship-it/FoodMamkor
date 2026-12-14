@@ -5,7 +5,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { MagnifyingGlass, Plant, Leaf, Faders, ArrowLeft } from "@phosphor-icons/react";
-import { producersToMapQuery, readDiscoveryScope, discoveryApiScope } from "@/lib/filter-url";
+import { producersToMapQuery, readDiscoveryScope, discoveryApiScope, discoveryFulfillmentMode, discoveryFulfillmentChips } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
 import Breadcrumb from "@/components/Breadcrumb";
@@ -15,6 +15,7 @@ import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
+import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
@@ -559,11 +560,12 @@ export default function ProducersClient({
 
   // Match the home/map sheet: clear refinements, not the location, category
   // or text. Changing the city is a separate explicit action.
-  const clearAttributeChips = () => {
-    setChips(CHIPS_DEFAULT);
-    setDayFilters((dayFilterRef.current = []));
-    syncUrl(CHIPS_DEFAULT, cityFilter, searchQ, categoryFilter);
-    fetchFiltered(CHIPS_DEFAULT, cityFilter, searchQ, categoryFilter);
+  const clearAttributeChips = (preserveArea = false) => {
+    const next = preserveArea ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery, pickup_points: chips.pickup_points } : CHIPS_DEFAULT;
+    setChips(next);
+    if (!preserveArea) setDayFilters((dayFilterRef.current = []));
+    syncUrl(next, cityFilter, searchQ, categoryFilter);
+    fetchFiltered(next, cityFilter, searchQ, categoryFilter);
     trackEvent("producers_chips_clear");
   };
 
@@ -698,8 +700,17 @@ export default function ProducersClient({
     }
   };
 
-  const handleCitySelected = (city) => {
-    if (!cityFilter) cityIntent.current = chips.pickup_points && !chips.has_delivery ? "nearby" : "delivery";
+  const handleFulfillmentChange = (mode) => {
+    const next = { ...chips, ...discoveryFulfillmentChips(mode) };
+    cityIntent.current = next.has_delivery ? "delivery" : "nearby";
+    if (!next.has_delivery) setDayFilters((dayFilterRef.current = []));
+    setChips(next);
+    syncUrl(next, cityFilter, searchQ, categoryFilter);
+    fetchFiltered(next, cityFilter, searchQ, categoryFilter);
+  };
+
+  const handleCitySelected = (city, { fromAreaPicker = false } = {}) => {
+    if (fromAreaPicker || !cityFilter) cityIntent.current = !chips.has_delivery && (fromAreaPicker || chips.pickup_points) ? "nearby" : "delivery";
     setLocationModalOpen(false);
     setCityFilter(city);
     setUserCity(city);
@@ -904,7 +915,7 @@ export default function ProducersClient({
   const sheetChips = withChipGroups(visibleChipDefs);
   // Attribute filters only — the badge must not count the city chip, which
   // sits outside the sheet and carries its own visible active state.
-  const activeAttributeCount = activeChipDefs.length;
+  const activeAttributeCount = activeChipDefs.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length;
   const catalogFullyLoaded = !hasMore;
   const visibleCategories = categories.filter(
     (c) =>
@@ -924,8 +935,9 @@ export default function ProducersClient({
   // On phones the same header as home opens this route's one existing sheet.
   // Keep the anchored trigger on larger screens and as a standalone fallback.
   const headerConnected = useMobileDiscoveryToolbar({
-    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: searchQ ? mapHref : undefined,
-    scopeLabel: cityFilter ? [cityFilter, ...dayFilters].join(" · ") : undefined,
+    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: mapHref !== "/map" ? mapHref : undefined,
+    locationLabel: cityFilter || tGlobal("home.location.compact_area"), onLocation: () => setLocationModalOpen(true),
+    scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
     open: sheetOpen,
@@ -1166,7 +1178,9 @@ export default function ProducersClient({
             chipState={chips}
             onToggleChip={toggleChip}
             resultCount={displayItems.length}
-            onClearAll={clearAttributeChips}
+            onClearAll={() => clearAttributeChips()}
+            onClearAllPhone={() => clearAttributeChips(true)}
+            separatePhoneFulfillment={headerConnected}
             beforeGroups={
               <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
                 city={cityFilter} days={dayFilters} savedCity={savedUserCity}
@@ -1351,7 +1365,14 @@ export default function ProducersClient({
       <LocationModal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        onSelectCity={handleCitySelected}
+        onSelectCity={city => handleCitySelected(city, { fromAreaPicker: true })}
+        savedCity={savedUserCity}
+        currentCity={cityFilter || ""}
+        onClearLocation={cityFilter ? () => handleChipClick("city") : undefined}
+        fulfillmentControl={<HomeFulfillmentChoice value={discoveryFulfillmentMode(chips)} onChange={handleFulfillmentChange} />}
+        afterCityControls={cityFilter && chips.has_delivery && !orderDate ? (
+          <DiscoveryLocationFilters city={cityFilter} days={dayFilters} onSelectDay={handleDaySelected} onClearDays={handleClearDays} />
+        ) : undefined}
       />
 
       {/* MEH-1309: floating back-to-top for the paginated catalog scroll. */}
