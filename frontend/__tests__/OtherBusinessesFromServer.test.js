@@ -41,7 +41,8 @@ describe("getOtherBusinesses (server)", () => {
     expect(rows.nearby).toHaveLength(4);
     const urls = serverFetch.mock.calls.map(([u]) => u);
     expect(urls.some((u) => u.includes("category=4") && u.includes("exclude=p-1") && u.includes("limit=3"))).toBe(true);
-    expect(urls.some((u) => u.includes(`city=${encodeURIComponent("חדרה")}`) && u.includes("exclude=p-1") && u.includes("limit=12"))).toBe(true);
+    expect(urls.some((u) => u.includes(`city=${encodeURIComponent("חדרה")}`) && u.includes("exclude=p-1") && u.includes("limit=12"))).toBe(true);    // MEH-4637: both rows refresh with the business pages (same tag).
+    expect(serverFetch.mock.calls.map(([, init]) => init?.next?.tags)).toEqual([["producers"], ["producers"]]);
   });
 
   it("two similar businesses are no row (the same three-or-none rule as the browser read)", async () => {

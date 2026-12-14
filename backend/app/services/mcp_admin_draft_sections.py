@@ -54,7 +54,7 @@ from app.services.mcp_admin_writes import (
 )
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.registrations import method_problem
-from app.utils.clock import utc_now
+from app.utils.clock import israel_iso, utc_now
 from app.services.mcp_owner_page import _order_window, _payment, _special_hours
 from app.services.mcp_owner_page_writes import (
     PAGE_FIELDS,
@@ -465,7 +465,7 @@ def admin_create_draft_preview_link(
         "applied": True,
         "business_id": str(producer_id),
         "preview_url": site_url(f"v/{minted['code']}"),
-        "expires_at": minted["expires_at"].isoformat(),
+        "expires_at": israel_iso(minted["expires_at"]),
     }
 
 

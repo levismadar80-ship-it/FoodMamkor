@@ -17,6 +17,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import EditorialPhoto from "@/components/EditorialPhoto";
+import ReadingProgress from "@/components/ReadingProgress";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -96,6 +97,7 @@ export default async function WhyLocalPage({ params }) {
     <>
     <section className="min-h-svh bg-background text-text">
       <article data-testid="why-local-article" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <ReadingProgress />
         <header className="mb-8 sm:mb-10">
           <PageTitle kind="page" tone="primary" className="mb-5">
             {t("h1")}

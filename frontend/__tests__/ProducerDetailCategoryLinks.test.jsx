@@ -4,9 +4,9 @@ import { render, screen, within } from "@testing-library/react";
 // MEH-2406: one category, one target, on the business page. The breadcrumb
 // crumb used to link /?category=<id> (the home feed) while the header meta line
 // linked /producers?category=<id>. Both now go to the canonical listing.
-// Cells: (category → crumb links the listing) · (no category → no crumb).
-// MEH-4605: the crumb names the category page (/producers/<slug>) when the
-// server's count says it exists, and the header gets the same target.
+// MEH-4605: the link names the category page (/producers/<slug>) when the
+// server's count says it exists. 13/12 (Sapir's staging review): the trail is
+// gone, so the header meta line is the page's one category link.
 
 const state = { producer: null };
 
@@ -59,40 +59,35 @@ function renderWith(producer, props = {}) {
 }
 
 describe("business page category links (MEH-2406)", () => {
-  it("the breadcrumb category crumb links the /producers listing, not the home feed", () => {
-    const crumbs = renderWith({ categories: [{ id: "bakery", name: "מאפים" }] });
-    const crumb = crumbs.getByRole("link", { name: "מאפים" });
-    expect(crumb.getAttribute("href")).toBe("/producers?category=bakery");
+  it("the header's category link goes to the /producers listing, not the home feed", () => {
+    renderWith({ categories: [{ id: "bakery", name: "מאפים" }] });
+    expect(header.props.primaryCategoryHref).toBe("/producers?category=bakery");
   });
 
-  it("matches the header meta link target exactly (one helper owns it)", () => {
-    const crumbs = renderWith({ categories: [{ id: "dairy & co", name: "מחלבה" }] });
-    expect(crumbs.getByRole("link", { name: "מחלבה" }).getAttribute("href")).toBe(
-      categoryHref({ id: "dairy & co" }, null),
-    );
+  it("one helper owns the target", () => {
+    renderWith({ categories: [{ id: "dairy & co", name: "מחלבה" }] });
     expect(header.props.primaryCategoryHref).toBe(categoryHref({ id: "dairy & co" }, null));
   });
 
-  it("MEH-4605: the category page when the server's count clears the gate — crumb and header alike", () => {
-    const crumbs = renderWith(
+  it("MEH-4605: the category page when the server's count clears the gate", () => {
+    renderWith(
       { categories: [{ id: 3, slug: "bakery", name: "מאפים" }] },
       { initialCategoryTotals: { 3: 6 } },
     );
-    expect(crumbs.getByRole("link", { name: "מאפים" }).getAttribute("href")).toBe("/producers/bakery");
     expect(header.props.primaryCategoryHref).toBe("/producers/bakery");
   });
 
-  it("MEH-4605: under the gate (the category page is a 404) the crumb keeps the listing", () => {
-    const crumbs = renderWith(
+  it("MEH-4605: under the gate (the category page is a 404) the link keeps the listing", () => {
+    renderWith(
       { categories: [{ id: 3, slug: "bakery", name: "מאפים" }] },
       { initialCategoryTotals: { 3: 4 } },
     );
-    expect(crumbs.getByRole("link", { name: "מאפים" }).getAttribute("href")).toBe("/producers?category=3");
+    expect(header.props.primaryCategoryHref).toBe("/producers?category=3");
   });
 
-  it("no category → no category crumb, only home and the business name", () => {
-    const crumbs = renderWith({ categories: [] });
-    expect(crumbs.getAllByRole("link")).toHaveLength(1);
-    expect(crumbs.getByText("מאפיית הגבעה")).toBeTruthy();
+  it("13/12: the block above the gallery holds no trail (no category or business-name crumb)", () => {
+    const block = renderWith({ categories: [{ id: "bakery", name: "מאפים" }] });
+    expect(block.queryByRole("link", { name: "מאפים" })).toBeNull();
+    expect(block.queryByText("מאפיית הגבעה")).toBeNull();
   });
 });

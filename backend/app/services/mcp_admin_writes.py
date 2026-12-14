@@ -72,7 +72,7 @@ from app.services.mcp_owner_page_writes import (
     _run_after_commit,
     _version,
 )
-from app.utils.clock import utc_now
+from app.utils.clock import israel_iso, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -539,7 +539,7 @@ def admin_create_prefill_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
         "applied": True,
         "lead_id": str(saved.id),
         "prefill_url": site_url(f"register/producer?prefill={saved.prefill_token}"),
-        "expires_at": expires.isoformat() if expires else None,
+        "expires_at": israel_iso(expires),
     }
 
 

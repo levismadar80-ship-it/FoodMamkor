@@ -140,7 +140,7 @@ const GUEST_TOAST_CTA = "התחברו";
  * `aria-label` overrides the visible text, so the variant's own label
  * ("שמירה" / "שמרו") is irrelevant here.
  */
-const FAV_ARIA = /הוסיפו למועדפים|הסר ממועדפים/;
+const FAV_ARIA = /הוסיפו למועדפים|הסירו מהמועדפים/;
 
 function favHeart(page: Page) {
   return page.getByRole("button", { name: FAV_ARIA }).filter({ visible: true }).first();
