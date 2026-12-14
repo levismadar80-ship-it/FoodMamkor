@@ -578,6 +578,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         OWN,
         "owner.is_test (test_cause)",
     ),
+    # MEH-4406: the owner's licence / kashrut expiry email, 30 and 7 days before.
+    ("services/document_expiry_email.py", "send_document_expiry_emails", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test (test_cause); is_test businesses are not read",
+    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,

@@ -44,6 +44,9 @@ describe("BADGE_PRIORITY", () => {
       // MEH-4159: a calendar fact, after what the business did.
       "in_season_oil",
       "in_season_honey",
+      // MEH-4406: fruit or vegetables in season by the product list.
+      "in_season_fruit",
+      "in_season_veg",
     ]);
   });
 
@@ -63,8 +66,9 @@ describe("BADGE_PRIORITY", () => {
     // MEH-1508 chunk 3ב-2: 11 → 13 (vegan_all + vegetarian_all), both together.
     // MEH-2693: 13 → 14 (reservist_owned), both together.
     // MEH-2716: 14 → 15 (rescue_saving), both together.
-    expect(BADGE_PRIORITY).toHaveLength(20);
-    expect(Object.keys(BADGE_CONFIG)).toHaveLength(20);
+    // MEH-4406: 20 → 22 (in_season_fruit, in_season_veg), both together.
+    expect(BADGE_PRIORITY).toHaveLength(22);
+    expect(Object.keys(BADGE_CONFIG)).toHaveLength(22);
     // MEH-2047: absence in BOTH structures, the same pair-check the products
     // removal above uses — a count alone would pass if something else were
     // added in the same commit that removed this.
@@ -638,6 +642,8 @@ describe("certificate and season badges (MEH-4159)", () => {
   it("in_season follows the slug", () => {
     expect(keys({ in_season: "oil" })).toEqual(["in_season_oil"]);
     expect(keys({ in_season: "honey" })).toEqual(["in_season_honey"]);
+    expect(keys({ in_season: "fruit" })).toEqual(["in_season_fruit"]);
+    expect(keys({ in_season: "veg" })).toEqual(["in_season_veg"]);
     expect(keys({ in_season: null })).toEqual([]);
   });
 });

@@ -326,6 +326,20 @@ export const BADGE_CONFIG = {
     evidence: "system",
     color: "muted",
   },
+  // MEH-4406: a fruit or vegetable business with a product in season, read
+  // from its own product names (backend/app/services/produce_season.py).
+  in_season_fruit: {
+    key: "in_season_fruit",
+    scope: "business",
+    evidence: "system",
+    color: "muted",
+  },
+  in_season_veg: {
+    key: "in_season_veg",
+    scope: "business",
+    evidence: "system",
+    color: "muted",
+  },
   in_season_honey: {
     key: "in_season_honey",
     scope: "business",
@@ -393,6 +407,8 @@ export const BADGE_PRIORITY = [
   // MEH-4159: a calendar fact, after what the business did.
   "in_season_oil",
   "in_season_honey",
+  "in_season_fruit",
+  "in_season_veg",
   // MEH-1846: products removed — see the BADGE_CONFIG note above.
   // (MEH-2693 had reservist_owned here, last; MEH-4339 moved it up.)
 ];
@@ -441,6 +457,10 @@ function earnsBadge(producer, key, now) {
       return producer.in_season === "oil";
     case "in_season_honey":
       return producer.in_season === "honey";
+    case "in_season_fruit":
+      return producer.in_season === "fruit";
+    case "in_season_veg":
+      return producer.in_season === "veg";
     case "gluten_free":
       // MEH-293/MEH-479: aggregated from products.is_gluten_free.
       return !!producer.has_gluten_free_products;

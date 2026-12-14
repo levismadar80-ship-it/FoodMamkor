@@ -43,6 +43,7 @@ import {
   CalendarCheck,
 } from "@phosphor-icons/react";
 import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
+import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
 // CHIPS_CONFIG / TOGGLE_CHIPS. A key absent here (every category chip) yields
@@ -98,6 +99,9 @@ const CHIP_ICON_COMPONENTS = {
   // checked the business's stock.
   in_season_oil: OliveOil,
   in_season_honey: Hive,
+  // MEH-4406: a fruit or vegetable in season by the product list.
+  in_season_fruit: CATEGORY_GLYPHS.fruit,
+  in_season_veg: CATEGORY_GLYPHS.veg,
 };
 
 const CHIP_ICON_SIZE = 16;
