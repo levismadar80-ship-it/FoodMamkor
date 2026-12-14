@@ -148,7 +148,7 @@ describe("useScrolledPast — chips take over only after the tiles scroll away",
     return (
       <>
         <span data-testid="probe">{past ? "past" : "here"}</span>
-        {mounted && <div ref={ref} />}
+        {mounted && <div data-testid="scroll-marker" ref={ref} />}
       </>
     );
   }
@@ -160,6 +160,24 @@ describe("useScrolledPast — chips take over only after the tiles scroll away",
     expect(typeof fire).toBe("function");
     act(() => fire({ isIntersecting: false, boundingClientRect: { bottom: 40 }, rootBounds: { top: 82 } }));
     expect(screen.getByTestId("probe").textContent).toBe("past");
+  });
+
+  it("rechecks when scrolling jumps past a marker without an observer transition", () => {
+    render(<Probe />);
+    const marker = screen.getByTestId("scroll-marker");
+    const rect = vi.spyOn(marker, "getBoundingClientRect");
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
+    try {
+      for (const [bottom, state] of [[-50, "past"], [400, "here"]]) {
+        rect.mockReturnValue({ bottom });
+        act(() => window.dispatchEvent(new Event("scroll")));
+        act(() => raf.mock.calls.at(-1)[0](0));
+        expect(screen.getByTestId("probe").textContent).toBe(state);
+      }
+    } finally {
+      raf.mockRestore();
+      rect.mockRestore();
+    }
   });
 
   it("false on first render, true above the header, false again when back or below", () => {

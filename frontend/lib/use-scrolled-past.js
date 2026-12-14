@@ -26,10 +26,22 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance
     const header = document.querySelector("[data-chrome-track]");
     const mobile = window.matchMedia?.("(max-width: 767px)");
     let watcher;
+    let topInset = 0;
+    let frame = 0;
+    const check = () => setPast(el.getBoundingClientRect().bottom <= topInset);
+    // A history restore or jump can carry a marker from below to above the
+    // viewport in one frame. It never intersects, so IO alone can miss it.
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        check();
+      });
+    };
     const watch = () => {
       watcher?.disconnect();
       const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-      const topInset = headerHeight + (mobileToolbar && mobile?.matches ? 0 : extraTop) + clearance;
+      topInset = headerHeight + (mobileToolbar && mobile?.matches ? 0 : extraTop) + clearance;
       watcher = new IntersectionObserver(
         ([entry]) => {
           const top = entry.rootBounds ? entry.rootBounds.top : topInset;
@@ -42,8 +54,15 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance
     const resize = header && typeof ResizeObserver !== "undefined" ? new ResizeObserver(watch) : null;
     if (resize && header) resize.observe(header);
     mobile?.addEventListener?.("change", watch);
+    window.addEventListener("scroll", onScroll, { passive: true });
     watch();
-    return () => { watcher?.disconnect(); resize?.disconnect(); mobile?.removeEventListener?.("change", watch); };
+    return () => {
+      watcher?.disconnect();
+      resize?.disconnect();
+      mobile?.removeEventListener?.("change", watch);
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [el, extraTop, mobileToolbar, clearance]);
   return [setEl, past];
 }
