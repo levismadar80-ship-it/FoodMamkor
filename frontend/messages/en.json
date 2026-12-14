@@ -45,6 +45,7 @@
       "accessibility": "Accessibility",
       "contact": "Contact us",
       "recommend": "Recommend a business",
+      "how_it_works": "What you can do on the site",
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
@@ -4124,6 +4125,17 @@
         "caption1": "Co-founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
         "caption3": "The criteria — we write them from what we ourselves look for in food."
       },
+      "can_do": {
+        "heading": "What you can do here",
+        "items": {
+          "alerts": "Save a business to your favourites and get an update when it adds a new product, event or delivery area.",
+          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
+          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
+          "payment": "You pay the business directly. Mehamakor charges you nothing.",
+          "app": "You can add the site to your phone's home screen and open it like an app."
+        }
+      },
       "parallax": {
         "quote": "Good food — not something we keep to ourselves"
       },
@@ -5109,6 +5121,8 @@
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
+      "q_remove": "Can I take my page down?",
+      "a_remove": "Yes, at any time. Write to us and we take it down. If we prepared a draft for you, we built it from what you already posted, and you can fix anything in it before it goes live.",
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches",
@@ -9606,6 +9620,24 @@
       "follower_updates": {
         "label": "Updates to customers who saved you about a new product, event, recipe or group buy"
       },
+      "prepay_deposit": {
+        "label": "Payment in advance or a deposit, paid straight to you"
+      },
+      "staff_accounts": {
+        "label": "Staff accounts, to manage orders together"
+      },
+      "partner_stores": {
+        "label": "The shops that also sell your products"
+      },
+      "standing_orders": {
+        "label": "Standing orders: customers place the same order every week"
+      },
+      "restock_alerts": {
+        "label": "A \"Notify me when it's back\" button on sold-out products"
+      },
+      "weekly_summary": {
+        "label": "A weekly email with your page's numbers"
+      },
       "waitlist": {
         "label": "A waiting list: whoever waited gets an email when you reach their city"
       },
@@ -9732,6 +9764,10 @@
   },
   "pricing": {
     "link_full": "See the full price list",
+    "preview": {
+      "launch": "The page is free, with no time limit. During the launch period, orders through the site and every tool are free too.",
+      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+    },
     "link_short": "Price list",
     "link_footer": "Price list",
     "page": {

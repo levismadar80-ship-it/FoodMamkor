@@ -53,6 +53,14 @@ function mappedIds() {
  * manufacture honestly (demand_cities, drop_point_hosts, completeness).
  */
 const NO_VISUAL = new Set([
+  // MEH-4506: live tools added to the list by the 09/12 audit. Order-side and
+  // email tools with no demo surface on /join yet (like product_orders).
+  "prepay_deposit",
+  "staff_accounts",
+  "partner_stores",
+  "standing_orders",
+  "restock_alerts",
+  "weekly_summary",
   "draft_claim",
   "ai_writer",
   "guides",

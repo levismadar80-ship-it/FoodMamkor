@@ -10,6 +10,7 @@ import Link from "@/components/ui/Link";
 import { Link as NavLink } from "@/i18n/navigation";
 import { buttonLook } from "@/components/ui/Button";
 import { isClaimCode } from "@/lib/claim-return";
+import { currentPriceList, pricingCopyValues, PRICING_PATH } from "@/lib/pricing";
 import Heading from "@/components/ui/Heading";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { PreviewModeProvider } from "@/lib/preview-mode";
@@ -105,6 +106,23 @@ export default function DraftPreviewClient({ token }) {
 }
 
 /**
+ * MEH-4506 (Sapir 09/12): a business's first question on this page is what
+ * it costs (משק חביב asked it the same day). The words follow the billing
+ * phase, so the launch sentence goes away by itself when billing starts.
+ */
+function PriceLine() {
+  const t = useTranslations("pricing.preview");
+  const tPricing = useTranslations("pricing");
+  const key = currentPriceList().phase === "launch" ? "launch" : "billing";
+  return (
+    <p className="leading-relaxed mt-2" data-testid="draft-preview-price">
+      {t(key, pricingCopyValues())}{" "}
+      <Link href={PRICING_PATH}>{tPricing("link_full")}</Link>
+    </p>
+  );
+}
+
+/**
  * MEH-4136 follow-up (02/12): the business opened this from a message by
  * someone it does not know. Say what Mehamakor is, that the page was built
  * from its own posts, and what to do next, before the page itself.
@@ -127,6 +145,7 @@ function AboutMehamakor({ token }) {
       </Heading>
       <p className="leading-relaxed">{t("body")}</p>
       <p className="leading-relaxed mt-2">{t("built")}</p>
+      <PriceLine />
       <p className="leading-relaxed mt-2 font-medium">{t("approve")}</p>
       {/* MEH-4370: only a short /v/ code claims; an old JWT link gets no button. */}
       {isClaimCode(token) && (

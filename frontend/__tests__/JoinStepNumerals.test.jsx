@@ -86,13 +86,13 @@ describe("MEH-2799 · /join v2 structure", () => {
     expect(container.querySelectorAll("[data-join-hero-cta]")).toHaveLength(1);
   });
 
-  it("the FAQ has nine questions, the first one the locked cost answer", async () => {
+  it("the FAQ has eleven questions (MEH-4506 added «אפשר להוריד את העמוד?»), the first one the locked cost answer", async () => {
     render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
     const items = screen.getAllByTestId("join-faq-item");
     // MEH-2841 (08/11) added q_price and q_updates — 4 → 6; MEH-3869 q_new_site — 7.
     // MEH-4320: q_home and q_branches (working from home, several branches) — 9.
     // 08/12: q_integrations (an existing site or shop) — 10.
-    expect(items).toHaveLength(10);
+    expect(items).toHaveLength(11);
     // getTranslations is mocked to echo the key, so this pins WHICH key renders.
     expect(items[0].textContent).toContain("faq.a_cost");
   });
@@ -112,7 +112,7 @@ describe("MEH-2799 · /join v2 structure", () => {
     // Ten entries since 08/12 (q_integrations) (seven since MEH-3869, six since MEH-2841). Written as an array rather than
     // `.every(...)` on purpose: it pins the COUNT as well as the state, so
     // a dropped question cannot pass as "all closed".
-    expect(items.map((d) => d.open)).toEqual(Array(10).fill(false));
+    expect(items.map((d) => d.open)).toEqual(Array(11).fill(false));
     expect(items[0].querySelector("summary").textContent).toContain("faq.q_cost");
   });
 

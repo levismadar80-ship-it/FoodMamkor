@@ -30,6 +30,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import SectionHeading from "@/components/ui/SectionHeading";
+import WhatYouCanDo from "@/components/about/WhatYouCanDo";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -495,6 +496,9 @@ export default function AboutPage() {
           </ExitLink>
         </div>
       </FadeInSection>
+
+      {/* MEH-4506: what a customer can do here beyond searching. */}
+      <WhatYouCanDo />
 
       {/* ======== MEH-3988 — About the logo (Sapir 28/11) ========
           The five-seed mark (MEH-637) with its meaning. Order on the page:
