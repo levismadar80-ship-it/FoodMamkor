@@ -142,7 +142,14 @@ def tool_reply_to_review(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         db.rollback()
         raise _stale()
     user = ctx.session.user
-    _apply(ctx, token, lambda tasks: apply_review_reply(db, user, review, data, tasks))
+    # The dashboard's reply route allows 30 an hour; every try counts (each
+    # is one AI check of the reply, and a refused confirm keeps its token).
+    _apply(
+        ctx,
+        token,
+        lambda tasks: apply_review_reply(db, user, review, data, tasks),
+        attempts=(tool, "30/hour"),
+    )
     return {
         "preview": False,
         "applied": True,
