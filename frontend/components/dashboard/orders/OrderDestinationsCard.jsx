@@ -82,9 +82,10 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
         {status === "live" && (
           <Button variant="outlined" size="sm" disabled={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then(
             (sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); },
-            // One sample per address per 10 minutes: a 429 here is «in a few
-            // minutes», not the daily «tomorrow» line run() would show.
-            (err) => { if (err?.response?.status === 429) setSample("failed"); else throw err; },
+            // One sample per address per 10 minutes: that 429 (Retry-After up to
+            // 600 s) is «in a few minutes», not the daily «tomorrow» line run()
+            // shows. The business-wide daily cap waits longer and keeps it.
+            (err) => { if (err?.response?.status === 429 && Number(err.response.headers?.["retry-after"]) <= 600) setSample("failed"); else throw err; },
           ))} data-testid="destinations-sample">
             {t("sample")}
           </Button>
