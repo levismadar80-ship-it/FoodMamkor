@@ -196,6 +196,12 @@ page payload (`ProducerDetailOut`, `ProductOut`) is either shown or in a
 `tests/test_meh2109_mcp_parity.py` fails on a new filter or field until one
 of the two is chosen. Added 08/12: the agent had 6 of the page's ~30 filters
 and 4 of 28 product fields, and could not tell a vegan product from text.
+The five activity tools (events, experiences, group buys, rescue bags,
+recipes) are held the same way since 14/12: every field of the site's public
+schema for each is shown on a key the tool documents, not shown with a
+reason, or in a frozen undecided list that only shrinks (`ACTIVITY_FIELDS` in
+`backend/app/services/mcp_activities.py`,
+`tests/test_meh2109_mcp_activity_parity.py`).
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
