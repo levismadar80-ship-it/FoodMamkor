@@ -24,7 +24,7 @@ import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
-import HomeDayFilter from "./HomeDayFilter";
+import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import HomeLocationControl from "./HomeLocationControl";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 // MEH-2767: visibleAxisChips is the one chip gate home, /producers and /map
@@ -240,8 +240,7 @@ export function HomeProducersGrid({
   const [deliveryPanel, setDeliveryPanel] = useState(/** @type {boolean | "all"} */ (false));
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
   const deliveryChips = cityActive ? [] : sheetChips.filter((chip) => chip.key === "has_delivery");
-  const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery")
-    .map((chip) => chip.key === "pickup_points" ? { ...withChipCopy(chip), subtext: undefined } : chip);
+  const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery");
   const openFilterPanel = (/** @type {boolean | "all"} */ delivery) => {
     setDeliveryPanel(delivery);
     onToggleFilterSheet?.();
@@ -319,7 +318,7 @@ export function HomeProducersGrid({
   });
   const allFilters = deliveryPanel === "all";
   const dayOptions = filterSheetOpen && deliveryPanel && (
-    <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
+    <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
       onSelectDay={onSelectDay} onClearDays={onClearDays} combined
       onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
       savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
@@ -442,12 +441,7 @@ export function HomeProducersGrid({
             // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
             resultCount={producersLoading ? null : producersTotal}
             onClearAll={allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
-            beforeGroups={filterSheetOpen && allFilters && (
-              <section className="mt-3" aria-label={t("home.location.delivery_panel_title")}>
-                <h3 className="text-sm font-medium text-text">{t("home.location.delivery_panel_title")}</h3>
-                {dayOptions}
-              </section>
-            )}
+            beforeGroups={allFilters && dayOptions}
             serviceExtra={!allFilters && dayOptions}
             align="end"
           />

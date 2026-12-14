@@ -64,6 +64,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
+import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
@@ -546,14 +547,11 @@ export default function ProducersClient({
     trackEvent("producers_chip_toggle", { chip: key, active: !chips[key] });
   };
 
-  // MEH-1862: "ניקוי הכל" INSIDE the attribute sheet clears the attribute axes
-  // only — never the category, city, day or search. Those are picked elsewhere
-  // on the page, and wiping them from a panel that does not show them would be
-  // a destructive surprise. The page-level `clearAll` (which does clear
-  // everything) is unchanged and still sits beside the results counter.
-  // Mirrors useMapFilters.js:208, where the sheet's clear resets the toggles only.
+  // Match the home/map sheet: clear refinements, not the location, category
+  // or text. Changing the city is a separate explicit action.
   const clearAttributeChips = () => {
     setChips(CHIPS_DEFAULT);
+    setDayFilters((dayFilterRef.current = []));
     syncUrl(CHIPS_DEFAULT, cityFilter, searchQ, categoryFilter);
     fetchFiltered(CHIPS_DEFAULT, cityFilter, searchQ, categoryFilter);
     trackEvent("producers_chips_clear");
@@ -899,7 +897,7 @@ export default function ProducersClient({
   // Keep the anchored trigger on larger screens and as a standalone fallback.
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
-    scopeLabel: cityFilter || undefined,
+    scopeLabel: cityFilter ? [cityFilter, ...dayFilters].join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
     open: sheetOpen,
@@ -1111,6 +1109,14 @@ export default function ProducersClient({
             onToggleChip={toggleChip}
             resultCount={displayItems.length}
             onClearAll={clearAttributeChips}
+            beforeGroups={
+              <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
+                city={cityFilter} days={dayFilters} savedCity={savedUserCity}
+                cityInputId="producers-filter-city" fieldTestId="producers-location-filters"
+                onSelectCity={handleCitySelected}
+                onClearCity={cityFilter ? () => handleChipClick("city") : undefined}
+                onSelectDay={handleDaySelected} onClearDays={handleClearDays} />
+            }
             align="start"
           />
         </div>

@@ -53,7 +53,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const trigger = page.getByTestId("header-discovery-filters");
     if (mobile) {
       await expect(page.locator("#group-buys-city")).toBeHidden();
-      await expect(page.getByTestId("group-buys-applied-scope")).toBeVisible();
+      await expect(page.getByTestId("group-buys-applied-scope")).toHaveCount(0);
       await expect(page.locator("#group-buys-city-mobile")).toHaveCount(0);
       await trigger.click();
     }

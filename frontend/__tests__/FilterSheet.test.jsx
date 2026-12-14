@@ -174,12 +174,12 @@ describe("FilterSheet (MEH-1075)", () => {
       // The pairs are [row key, the exact string MEH-1507 resolved for it].
       const DISCLOSURES = [
         ["grass_fed", "לפי הצהרת בית העסק"],
-        ["pickup_points", "מנקודת איסוף, מדוכן בשוק או מחנות"], // MEH-4222
         ["open_for_orders_now", "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"],
         // MEH-4237: the badge tooltips' closing period is dropped in a line.
         ["kosher", "המוצרים תחת השגחת כשרות"],
         ["verified", "בית העסק הציג מסמך רישוי או אישור פטור רשמי"],
       ];
+      expect(screen.queryByTestId("chip-subtext-pickup_points")).not.toBeInTheDocument();
       for (const [key, text] of DISCLOSURES) {
         const line = screen.getByTestId(`chip-subtext-${key}`);
         expect(line.textContent, key).toBe(text);

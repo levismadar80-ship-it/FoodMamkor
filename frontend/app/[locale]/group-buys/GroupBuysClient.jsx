@@ -68,7 +68,8 @@ function GroupBuyCard({ gb }) {
       data-testid="group-buy-card"
       className="group bg-surface rounded-lg border border-border overflow-hidden flex flex-col hover:border-primary transition focus-ring"
     >
-      <div className="relative aspect-[16/9] bg-green-50 overflow-hidden">
+      <div data-testid="group-buy-card-image"
+        className="relative h-[clamp(8rem,40vw,10rem)] bg-green-50 overflow-hidden sm:h-auto sm:aspect-[16/9]">
         {showImg ? (
           <Image
             src={imgSrc}
@@ -366,9 +367,9 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           </div>
           <div className="pt-3 mb-3" data-testid="group-buys-desktop-status">{renderStatus()}</div>
         </div>
-        {connected && (
+        {connected && (city || statusFilter !== "open") && (
           <p className="mb-1 text-sm font-medium text-text md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
-            {[city, t(`status_${statusFilter}`)].filter(Boolean).join(" · ")}
+            {[city, statusFilter !== "open" && t(`status_${statusFilter}`)].filter(Boolean).join(" · ")}
           </p>
         )}
         <FilterSheet
@@ -396,21 +397,14 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           }
         />
 
-        {/* MEH-2620: one line under the chips says what the selected tab
-            holds — copy approved by Sapir 30/10. MEH-3289: a funded group
-            takes joiners until it is full or the deadline passes, and the
-            funded line says so. */}
-        <p className="text-sm text-fg-muted" aria-live="polite" data-testid="group-buys-status-hint">
-          {t(`status_hint_${statusFilter}`)}
-        </p>
-        {/* MEH-3949: the questions sit under the list; with many groups
-            nobody scrolls that far, so the way there is up here — outside
-            the live region, so a chip change does not read it again. A
-            sibling, not a wrapper: the hint stays right after the chip row
-            (e2e/flows/49-saved-city-no-flip.spec.ts reads it that way). */}
-        <p className="text-sm mt-1 mb-6">
+        {/* Keep the price condition visible, with mechanics in the FAQ
+            and offer detail. A filter change announces only the status line. */}
+        <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
+          <p className="text-fg-muted" aria-live="polite" data-testid="group-buys-status-hint">
+            {t(`status_hint_${statusFilter}`)}
+          </p>
           <HubFaqLink hub="groupBuys" variant="list" />
-        </p>
+        </div>
 
         {loading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

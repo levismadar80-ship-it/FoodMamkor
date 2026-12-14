@@ -88,6 +88,7 @@ const GROUP_MEMBERS = { offers: ["offers", "happenings"] };
 // at all: their five subtexts were the same sentence with one word swapped, so the
 // group says it once (filters.sheet.diet_scope) and the pills carry none.
 function chipSubtext(chip, withBadgeCopy) {
+  if (chip.key === "pickup_points") return null;
   // MEH-2740: badge tooltips live in messages (`badges.<key>.tooltip`).
   const text = chip.subtext ?? withBadgeCopy(BADGE_CONFIG[chip.key])?.tooltip ?? null;
   // MEH-4237: printed as lines one under another, the badge tooltips' closing

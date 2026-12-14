@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import { Link } from "@/i18n/navigation";
 import LocationModal from "@/components/LocationModal";
@@ -758,12 +759,12 @@ export default function MapPage({ initialChipGate = null }) {
     intent: scopedDelivery ? "delivery" : "",
     categoryIds: Array.isArray(matchingCategoryIds) ? matchingCategoryIds : [matchingCategoryIds],
   }, filters.chipState) : null;
-  const scopeDetails = (
+  const scopeDetails = (singleRow) => (
     <>
-      {filters.chipState.has_delivery && !filters.urlCity && (
+      {!singleRow && filters.chipState.has_delivery && !filters.urlCity && (
         <p className="text-sm text-muted" data-testid="map-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>
       )}
-      {scopedDelivery && <DeliveryDayRow cityActive={filters.urlCity}
+      {!singleRow && scopedDelivery && !discovery.orderDate && <DeliveryDayRow cityActive={filters.urlCity}
         daysActive={discovery.days} onSelectDay={filters.selectDeliveryDay}
         onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
       {discovery.text && (
@@ -802,22 +803,15 @@ export default function MapPage({ initialChipGate = null }) {
         scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : filters.urlCity || (userLoc?.source === SOURCE_CITY ? userLoc.city : ""),
         ...discovery.days, discovery.text,
       ].filter(Boolean).join(" · ") : undefined}
-      scopeDetails={scopeDetails}
-      mobileCitySearch={singleRow ? (
-        <div
-          className="mb-4"
-          role="presentation"
-          onKeyDown={(event) => {
-            // First Escape belongs to the expanded city suggestions, not
-            // the enclosing sheet. The next Escape can dismiss the sheet.
-            if (event.key === "Escape" && event.target instanceof HTMLInputElement
-              && event.target.getAttribute("aria-expanded") === "true") {
-              event.stopPropagation();
-            }
-          }}
-        >
-          <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
-        </div>
+      scopeDetails={scopeDetails(singleRow)}
+      mobileCitySearch={singleRow ? (closeSheet) => (
+        <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
+          city={filters.urlCity} days={discovery.days} savedCity={userCityCtx.city}
+          cityInputId="map-city-search-mobile" fieldTestId="map-location-filters"
+          onSelectCity={handleCitySearchSubmit}
+          onClearCity={filters.urlCity ? () => filters.handleCityFilter("") : undefined}
+          onSelectDay={filters.selectDeliveryDay} onClearDays={() => filters.updateDiscovery({ days: [] })}
+          onRequestNearMe={() => { closeSheet(); handleGoToMyLocation(); }} />
       ) : null}
     />
   );

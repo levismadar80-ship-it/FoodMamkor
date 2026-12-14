@@ -152,6 +152,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     await settle();
     const opener = screen.getByRole("button", { name: "filters.button" });
     expect(opener).toHaveTextContent("0");
+    expect(screen.queryByTestId("group-buys-applied-scope")).not.toBeInTheDocument();
     expect(document.querySelector("#group-buys-city-mobile")).not.toBeInTheDocument();
 
     fireEvent.click(opener);

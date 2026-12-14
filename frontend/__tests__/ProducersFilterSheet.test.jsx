@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { PRODUCERS_CHIPS_CONFIG, withChipGroups } from "@/lib/producer-filters";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
@@ -199,6 +199,25 @@ describe("MEH-1862 — attribute axes move into the sheet", () => {
     // is the precondition for the delivery-day row below it (MEH-1825). Burying
     // it in the attribute sheet would strand both.
     expect(screen.getByTestId("row-chip-city")).toBeTruthy();
+  });
+
+  it("reuses the location controls and does not require a delivery day", () => {
+    render(<ProducersClient {...props(items(3))} />);
+    openSheet();
+    const location = within(screen.getByTestId("producers-location-filters"));
+    const city = location.getByRole("combobox");
+    expect(location.queryByTestId("delivery-day-chip")).not.toBeInTheDocument();
+    fireEvent.change(city, { target: { value: "חיפה" } });
+    fireEvent.keyDown(city, { key: "Enter" });
+    expect(new URLSearchParams(window.location.search).get("city")).toBe("חיפה");
+    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
+    expect(location.getByTestId("delivery-day-chip")).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(location.getByTestId("delivery-day-chip"));
+    fireEvent.click(location.getByTestId("delivery-day-pill-שישי"));
+    expect(new URLSearchParams(window.location.search).getAll("delivery_days")).toEqual(["שישי"]);
+    fireEvent.click(location.getByRole("button", { name: "search.city_search.clear_aria" }));
+    expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
+    expect(new URLSearchParams(window.location.search).has("delivery_days")).toBe(false);
   });
 
   it("offers every gated-open attribute inside the sheet", () => {
