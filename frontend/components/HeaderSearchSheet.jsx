@@ -55,8 +55,29 @@ export default function HeaderSearchSheet({ open, onClose, location = null }) {
       testId="header-search-sheet"
       className="md:overflow-visible md:max-w-xl md:p-4"
     >
-        <div role="search" className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary">
+        {/* Sapir 14/12 (Airbnb): on a phone, «where» comes first, beside the
+            close button, and the field takes the next line, so the field's
+            dropdown never covers it. From md the location stays in the header
+            and the field sits beside the close button. One element each,
+            placed by order (frontend.md «One control, one element»). */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+          {location && (
+            <div className="order-1 flex-1 min-w-0 md:hidden">
+              <HomeLocationChip {...location} look="row" />
+            </div>
+          )}
+          <IconButton
+            onClick={onClose}
+            label={t("common.aria.close")}
+            className="order-2 shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
+            data-testid="header-search-sheet-close"
+          >
+            <X size={24} weight="regular" aria-hidden="true" />
+          </IconButton>
+          <div
+            role="search"
+            className={`${location ? "order-3 basis-full md:basis-0" : "order-1"} md:order-1 relative flex-1 min-w-0 bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary`}
+          >
             <HeroSearch
               placeholder={t("home.search.placeholder")}
               placeholders={placeholders}
@@ -65,22 +86,7 @@ export default function HeaderSearchSheet({ open, onClose, location = null }) {
               takeFocus
             />
           </div>
-          <IconButton
-            onClick={onClose}
-            label={t("common.aria.close")}
-            className="shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
-            data-testid="header-search-sheet-close"
-          >
-            <X size={24} weight="regular" aria-hidden="true" />
-          </IconButton>
         </div>
-        {/* Sapir 14/12: on home, where the list is sits under the field
-            (Airbnb's search sheet asks «Where» there too). */}
-        {location && (
-          <div className="mt-3 md:hidden">
-            <HomeLocationChip {...location} look="row" />
-          </div>
-        )}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
         <EnSearchNotice className="mt-3 px-2 text-fg-muted" />
     </FullScreenSheet>
