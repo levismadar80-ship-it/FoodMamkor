@@ -96,6 +96,12 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   const hydrated = useHydrated();
   const loginHref = open && hydrated ? loginLinkBackHere() : "/login";
 
+  const ownerStatus = user?.producer_id && user?.producer_kind !== "organizer"
+    ? user.producer_status
+    : null;
+  const pendingOwner = !!row("producerDashboard") && ownerStatus === "pending";
+
+
   // Modal a11y: Escape closes, Tab is trapped inside the panel, and focus
   // returns to the trigger (the account tab) on close.
   useEffect(() => {
@@ -134,13 +140,22 @@ export default function AccountSheet({ open, onClose, user, logout }) {
 
   // Border lives on the <li> (last:border-b-0 works there); the interactive
   // row carries layout + ink only.
-  const liCls = "border-b border-border last:border-b-0";
+  const liCls = isIn ? undefined : "border-b border-border last:border-b-0";
   // MEH-4306: the ink is NOT in the shared base — `text-text` is emitted after
   // `text-error` / `text-fg-muted` in the compiled CSS and would win over them.
   const rowBase =
     "flex items-center gap-3 w-full min-h-[48px] px-1 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
   const rowCls = rowBase + " text-text";
   const iconCls = "text-primary";
+  const dashboard = row("producerDashboard");
+  const dashboardRow = dashboard && (
+    <li className={liCls}>
+      <Link href={dashboard.item.href} onClick={onClose} className={rowCls}>
+        <Icon id="producerDashboard" size={20} className={iconCls} aria-hidden="true" />
+        {t(labelKeyFor(dashboard.surface, user))}
+      </Link>
+    </li>
+  );
 
   return (
     <div className="md:hidden">
@@ -219,22 +234,20 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {/* MEH-1228: producer dashboard entry — first row (above favorites),
-              mirroring the desktop UserMenu order. Guest/consumer sheets are
-              unchanged (the registry gives this row audience "producer"). */}
-          {row("producerDashboard") && (
-            <li className={liCls}>
-              <Link href={row("producerDashboard").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="producerDashboard" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("producerDashboard").surface.labelKey)}
-              </Link>
-            </li>
-          )}
+          {!pendingOwner && dashboardRow}
           {row("staffOrders") && (
             <li className={liCls}>
               <Link href={row("staffOrders").item.href} onClick={onClose} className={rowCls}>
                 <Icon id="staffOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("staffOrders").surface.labelKey)}
+              </Link>
+            </li>
+          )}
+          {row("myOrders") && (
+            <li className={liCls}>
+              <Link href={row("myOrders").item.href} onClick={onClose} className={rowCls}>
+                <Icon id="myOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                {t(labelKeyFor(row("myOrders").surface, user))}
               </Link>
             </li>
           )}
@@ -249,35 +262,28 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               </Link>
             </li>
           )}
-          {row("myOrders") && (
+          {pendingOwner && dashboardRow}
+          {row("registerProducer") && !user?.producer_id && (
             <li className={liCls}>
-              <Link href={row("myOrders").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="myOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(labelKeyFor(row("myOrders").surface, user))}
-              </Link>
-            </li>
-          )}
-          {row("settings") && (
-            <li className={liCls}>
-              <Link href={row("settings").item.href} onClick={onClose} className={rowCls}>
-                <Icon id="settings" size={20} weight="regular" className={iconCls} aria-hidden="true" />
-                {t(row("settings").surface.labelKey)}
-              </Link>
-            </li>
-          )}
-          {row("registerProducer") && (
-            <li className={liCls}>
-              {/* Quiet "for businesses" entry — gold icon + outbound arrow. MEH-669-gated. */}
+              {/* Keep the guest affordance; for signed-in users this is an internal action. */}
               <Link href={row("registerProducer").item.href} onClick={onClose} className={rowCls}>
                 {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
                 <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
-                {t(row("registerProducer").surface.labelKey)}
+                {t(labelKeyFor(row("registerProducer").surface, user))}
                 {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (RTL-correct
                     onward diagonal; ms-auto pins it to the row end).
                     MEH-877: KEPT (not bidi-flipped) — design intent is a diagonal
                     outbound/external-link arrow, direction-neutral by convention
                     (not an rtl.md-listed exception). */}
-                <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep" aria-hidden="true" />
+                {!isIn && <ArrowUpLeft size={16} weight="bold" className="ms-auto text-gold-deep" aria-hidden="true" />}
+              </Link>
+            </li>
+          )}
+          {row("settings") && (
+            <li className={isIn ? "mt-1 border-t border-border pt-1" : liCls}>
+              <Link href={row("settings").item.href} onClick={onClose} className={rowCls}>
+                <Icon id="settings" size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                {t(row("settings").surface.labelKey)}
               </Link>
             </li>
           )}
