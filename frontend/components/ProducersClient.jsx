@@ -112,6 +112,8 @@ export default function ProducersClient({
   const tGlobal = useTranslations();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const appliedQuery = useRef(queryString);
 
   // MEH-990: city chip is text-only like the rest of CHIPS_CONFIG (Emoji LOCK,
   // MEH-657) — dropped the 📍 icon string that ChipScrollRow rendered raw.
@@ -311,6 +313,7 @@ export default function ProducersClient({
       // callback stays referentially stable.
       if (sortOrderRef.current !== SORT_DEFAULT) params.set("sort", sortOrderRef.current);
       const qs = params.toString();
+      appliedQuery.current = qs;
       // MEH-1294: mirror to the URL via the shallow History API, NOT router.push/
       // replace. A Next navigation here is an RSC round-trip (Phase 0: 2 route
       // ?_rsc per filter action) that also re-suspends the page.jsx Suspense
@@ -374,45 +377,44 @@ export default function ProducersClient({
       .finally(() => { if (isLatest()) setLoading(false); });
   }, []);
 
-  // MEH-2987: Back / Forward re-reads the filters from the URL. Every filter
-  // state above is hydrated from the URL ONCE, and a category selection is a
-  // pushState (MEH-1084: "Back cancels the category") — but nothing listened,
-  // so Back changed the address and left the filtered list on screen
-  // (measured on staging 12/11: Back → URL `/producers`, «בשר ודגים» still
-  // pressed, 4 cards of 24). Sort is left out on purpose: it is its own axis
-  // with its own refetch effect; an older entry can carry an older sort, so
-  // onPop rewrites the entry with the live sort instead of restoring it.
+  // A cached listing can return from the map with a new query without
+  // remounting or emitting popstate. Observe Next navigations as well as
+  // browser Back/Forward, while ignoring shallow URL writes made by this list.
+  const restoreFromUrl = useCallback(() => {
+    if (!/\/producers\/?$/.test(window.location.pathname)) return;
+    const nextQuery = window.location.search.slice(1);
+    if (appliedQuery.current === nextQuery) return;
+    appliedQuery.current = nextQuery;
+    const sp = new URLSearchParams(nextQuery);
+    const nextChips = initChipsFromParams(sp);
+    const nextCity = sp.get("city") || null;
+    cityIntent.current = readDiscoveryScope(sp).intent || "delivery";
+    const nextDays = initDaysFromParams(sp);
+    const nextQ = sp.get("q") || "";
+    const nextCategory = sp.getAll("category");
+    setChips(nextChips);
+    setCityFilter(nextCity);
+    dayFilterRef.current = nextDays;
+    setDayFilters(nextDays);
+    setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
+    setSearchQ(nextQ);
+    setSearchInput(nextQ);
+    asTypedRef.current = ""; // MEH-4562: as_typed is not in the URL
+    setCategoryFilter(nextCategory);
+    // fetchFiltered clears to the unfiltered list itself when nothing is set.
+    fetchFiltered(nextChips, nextCity, nextQ, nextCategory);
+    // Sort is not restored from the entry (it has its own refetch effect),
+    // so rewrite this entry with the sort the view is actually in — the URL
+    // must never claim a sort the list is not showing.
+    syncUrl(nextChips, nextCity, nextQ, nextCategory);
+  }, [fetchFiltered, syncUrl]);
   useEffect(() => {
-    const onPop = () => {
-      // Leaving /producers by Back also fires this before unmount — the
-      // destination's ?category= is not ours to read.
-      if (!/\/producers\/?$/.test(window.location.pathname)) return;
-      const sp = new URLSearchParams(window.location.search);
-      const nextChips = initChipsFromParams(sp);
-      const nextCity = sp.get("city") || null;
-      cityIntent.current = readDiscoveryScope(sp).intent || "delivery";
-      const nextDays = initDaysFromParams(sp);
-      const nextQ = sp.get("q") || "";
-      const nextCategory = sp.getAll("category");
-      setChips(nextChips);
-      setCityFilter(nextCity);
-      dayFilterRef.current = nextDays;
-      setDayFilters(nextDays);
-      setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
-      setSearchQ(nextQ);
-      setSearchInput(nextQ);
-      asTypedRef.current = ""; // MEH-4562: as_typed is not in the URL
-      setCategoryFilter(nextCategory);
-      // fetchFiltered clears to the unfiltered list itself when nothing is set.
-      fetchFiltered(nextChips, nextCity, nextQ, nextCategory);
-      // Sort is not restored from the entry (it has its own refetch effect),
-      // so rewrite this entry with the sort the view is actually in — the URL
-      // must never claim a sort the list is not showing.
-      syncUrl(nextChips, nextCity, nextQ, nextCategory);
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, [fetchFiltered]);
+    restoreFromUrl();
+  }, [queryString, restoreFromUrl]);
+  useEffect(() => {
+    window.addEventListener("popstate", restoreFromUrl);
+    return () => window.removeEventListener("popstate", restoreFromUrl);
+  }, [restoreFromUrl]);
 
   const loadNextPage = useCallback(() => {
     if (loadingMore || !hasMore) return;
