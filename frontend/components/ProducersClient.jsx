@@ -4,7 +4,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plant, Leaf, Faders, ArrowLeft } from "@phosphor-icons/react";
 import { producersToMapQuery, readDiscoveryScope, discoveryApiScope } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
@@ -63,7 +63,7 @@ import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
-import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import { useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
@@ -108,7 +108,6 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
-  const intent = useIntentPrefetch();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
   const searchParams = useSearchParams();
@@ -957,34 +956,16 @@ export default function ProducersClient({
         className="mb-4"
         phoneBack={false}
       />
-      {/* MEH-2598: «הצגה במפה» as on home — the list and the map are two views
-          of one search, so the active attribute chips ride along
-          (lib/filter-url). MEH-3075: the category groups and the city ride too
-          (producersToMapQuery), as do the committed text and weekdays. */}
-      <div className="flex items-center justify-between gap-3 mb-6">
-        <PageTitle kind="page">
-          {searchQ ? (
-            <>
-              {t("title.search_results")}{" "}
-              <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
-            </>
-          ) : (
-            t("title.all")
-          )}
-        </PageTitle>
-        {/* MEH-4088: prefetching /map on sight cost ~110 KB of the map's RSC and JS
-            on every /producers load (measured 02/12); load it on intent instead. */}
-        <Link
-          prefetch={false}
-          {...intent(mapHref)}
-          href={mapHref}
-          data-testid="producers-map-link"
-          className="tap-area shrink-0 text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <MapPin size={14} className="text-current" aria-hidden="true" />
-          {t("title.map_link")}
-        </Link>
-      </div>
+      {/* Keep the page landmark without repeating an already visible
+          category on phones. A committed text query still gets its heading. */}
+      <PageTitle kind="page" className={searchQ ? "mb-4" : "max-md:sr-only md:mb-6"}>
+        {searchQ ? (
+          <>
+            {t("title.search_results")}{" "}
+            <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
+          </>
+        ) : t("title.all")}
+      </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
       {!headerConnected && <form
@@ -1208,8 +1189,9 @@ export default function ProducersClient({
           filter strip. In the zero-result state counterText is null but the
           chips still render so the user can escape the empty state. */}
       {(counterText || hasActiveChips) && (
-        <div className="flex flex-wrap items-center gap-2 mb-4 text-sm" aria-live="polite" data-testid="producers-control-line">
-          {counterText && <span className="text-fg-muted" data-testid="producers-results-counter">{counterText}</span>}
+        <div className="flex flex-wrap items-center gap-2 mb-4 text-sm" data-testid="producers-control-line">
+          {counterText && <span className="text-fg-muted" data-testid="producers-results-counter" aria-live="polite">{counterText}</span>}
+          <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
           {counterText && hasActiveChips && (
             <span aria-hidden="true" className="text-border">·</span>
           )}

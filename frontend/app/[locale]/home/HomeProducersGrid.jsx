@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
-import { ArrowLeft, Faders, Info, Leaf, MapPin } from "@phosphor-icons/react";
+import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import ProducerCard from "@/components/ProducerCard";
@@ -22,7 +22,7 @@ import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 import FilterSheet from "@/components/FilterSheet";
 import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import { useChipCopy } from "@/lib/use-chip-copy";
-import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
+import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import HomeDayFilter from "./HomeDayFilter";
 import HomeLocationControl from "./HomeLocationControl";
@@ -175,7 +175,6 @@ export function HomeProducersGrid({
 }) {
   const t = useTranslations();
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
-  const intent = useIntentPrefetch(); // MEH-3748
   // MEH-2714: the card entrance plays on the first visit only (see route-memory).
   const skipReveal = useRevealSkip();
   // MEH-1418: attach Phosphor leading icons once (static config → stable ref).
@@ -330,10 +329,11 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
-  const mapHref = `/map${producersToMapQuery({
+  const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: categoryRow.activeKeys,
     scope: { city: cityActive || "", intent: "delivery", days: daysActive, categoryIds: filters.category },
   })}`;
+  const mapKeepsScope = !geoActive && scopedMapHref !== "/map";
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // keeping the disclosure out of the toolbar layout. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -511,7 +511,7 @@ export function HomeProducersGrid({
 
       {/* BottomNav offers the default map to every visitor below md. The
           filtered alternative carries only scopes that /map can represent. */}
-      <div className={`mb-2 min-h-11 flex-wrap items-center justify-between gap-x-3 ${unfiltered ? "hidden md:flex" : "flex"}`}
+      <div className={`mb-2 min-h-11 flex-wrap items-center justify-between gap-x-3 ${mapKeepsScope || (!unfiltered && geoActive) ? "flex" : "hidden md:flex"}`}
         data-testid="home-results-toolbar">
         <div>
           {!showSkeleton && !producersLoading && !unfiltered && producers.length > 0 && (
@@ -520,12 +520,13 @@ export function HomeProducersGrid({
             </p>
           )}
         </div>
-        <Link prefetch={false} {...intent(mapHref)} href={mapHref}
-          data-testid="home-map-link"
-          className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <MapPin size={14} aria-hidden="true" />
-          {t(!unfiltered && !geoActive ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-        </Link>
+        {!geoActive && (
+          <DiscoveryMapLink
+            href={mapKeepsScope ? scopedMapHref : "/map"}
+            label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+            testId="home-map-link"
+          />
+        )}
       </div>
 
       <div data-home-filter-pending data-testid="home-filter-pending">

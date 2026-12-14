@@ -103,6 +103,11 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
   });
 
+  it("does not transfer a location the map cannot reproduce", () => {
+    render(<HomeProducersGrid {...baseProps} filters={withCategory} geoActive />);
+    expect(screen.queryByTestId("home-map-link")).not.toBeInTheDocument();
+  });
+
   it("restores compact categories only after the photo tiles pass the header", () => {
     const onCategorySelect = vi.fn();
     const view = <HomeProducersGrid {...baseProps} filters={withCategory} onCategorySelect={onCategorySelect} />;

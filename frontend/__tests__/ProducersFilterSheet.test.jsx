@@ -498,14 +498,18 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     const sp = new URLSearchParams(href.split("?")[1]);
     expect(sp.getAll("category_group")).toEqual(["dairy"]);
     expect(sp.get("city")).toBe("חדרה");
-    expect(sp.get("has_delivery")).toBe("1");
-    // /producers' own params never leak to /map.
-    expect(sp.has("category")).toBe(false);
+    expect(sp.get("city_intent")).toBe("delivery");
+    expect(sp.getAll("category")).toEqual(["7"]);
+    const results = screen.getByTestId("producers-control-line");
+    expect(results).toContainElement(screen.getByTestId("producers-map-link"));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-md:sr-only");
   });
 
-  it("leaves the search text behind — /map has no text search", () => {
+  it("carries committed text to the map and keeps the search heading", () => {
     params = { q: "גבינה" };
     render(<ProducersClient {...props(items(3))} />);
-    expect(screen.getByTestId("producers-map-link").getAttribute("href")).toBe("/map");
+    const link = screen.getByTestId("producers-map-link");
+    expect(new URL(link.href).searchParams.get("q")).toBe("גבינה");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("גבינה");
   });
 });

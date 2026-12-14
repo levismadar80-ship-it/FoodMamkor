@@ -346,7 +346,7 @@ export default function BottomNav() {
               <span
                 data-bottom-nav-indicator=""
                 data-selected-index={selectedIndex}
-                className="absolute inset-y-0 motion-safe:transition-[inset-inline-start] motion-safe:duration-[220ms] motion-safe:ease-quart"
+                className="absolute inset-y-0 motion-safe:transition-[inset-inline-start] motion-safe:duration-[220ms] motion-safe:ease-quart motion-reduce:transition-none"
                 style={{
                   inlineSize: slotWidth,
                   insetInlineStart: `calc(${selectedIndex} * (${slotWidth} + var(--bottom-tab-gap)))`,
