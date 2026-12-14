@@ -48,7 +48,8 @@ from app.services.product_order_menu import windows
 router = APIRouter(prefix="/admin", tags=["product-orders"])
 
 # MEH-3216: the order form shows the seller's number, so "on" needs one. The
-# owner types it on her dashboard; the admin route does not take it.
+# owner types it on her dashboard; the admin route takes one only while none
+# is saved (14/12), and never changes a saved one.
 NEEDS_BUSINESS_ID_DETAIL = api_error_detail(  # MEH-1943
     "orders_on_behalf_needs_business_id",
     "לבית העסק עוד אין מספר עוסק שמור, ולכן אי אפשר להדליק הזמנות. "
@@ -138,7 +139,7 @@ def put_orders_on_behalf(
                 product.is_orderable = True  # type: ignore[assignment]
                 opened += 1
     row = _settings_row_for_write(db, producer_id)
-    if new_number:
+    if new_number and not row.business_id_number:  # re-read: owner may have saved one
         row.business_id_number = new_number  # type: ignore[assignment]
     row.enabled = body.enabled  # type: ignore[assignment]
     db.commit()
