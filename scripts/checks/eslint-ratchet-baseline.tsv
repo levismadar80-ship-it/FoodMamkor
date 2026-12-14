@@ -252,7 +252,6 @@ frontend/components/dashboard/orders/OrderSettingsCard.jsx	design-system/no-html
 frontend/components/dashboard/orders/OrderSetupChecklist.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderWindowsCard.jsx	design-system/no-html-heading	2
 frontend/components/dashboard/orders/OrdersBoard.jsx	design-system/no-html-button	1
-frontend/components/dashboard/orders/OrdersBoard.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-heading	1
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/DraftSubmitBanner.jsx	design-system/no-html-anchor	1
