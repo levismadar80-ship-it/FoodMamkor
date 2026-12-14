@@ -242,7 +242,7 @@ export const ROUTE_NAMESPACES = {
   "producers/holiday": ["holidays"],
   // MEH-4406: the season hub; RecipeCard reads `recipes`, the page `holidays`.
   "producers/season": ["holidays", "recipes"],
-  "recommend": ["contact", "contact_fields", "home", "join", "recommend", "whats_this"],
+  "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this"],
   "register": ["auth", "forms"],
   "register/organizer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
   "register/producer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
@@ -322,7 +322,7 @@ export const CORE_SUBTREES = {
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   common: ["aria.close"],
   home: ["hero.search_area_label", "search"],
-  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "faq.a_revenue", "guide_link"],
+  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],
 };

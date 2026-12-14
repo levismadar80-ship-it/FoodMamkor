@@ -76,6 +76,9 @@ export async function generateMetadata({ params }) {
 // question. `categories.difference` ("ההבדל והאנשים") was approved for exactly
 // this slot; the 4 pre-existing headings are unchanged (MEH-579: an unauthorized
 // heading change cost a revert PR).
+// Sapir 13/12: price, home, branches, license and updates join the categories
+// they belong to by subject; the Q1..Q10 order above still holds among the ten,
+// and organizers stays last.
 const CATEGORIES = [
   {
     key: "money_value",
@@ -83,6 +86,8 @@ const CATEGORIES = [
       // MEH-3003 (Sapir, 12/11): every question starts closed — this one
       // used to open on load. Same as /join (MEH-2799).
       { key: "cost" },
+      // Sapir 13/12: moved here from /join.
+      { key: "price" },
       { key: "revenue_model" },
     ],
   },
@@ -95,17 +100,22 @@ const CATEGORIES = [
       { key: "visibility" },
       // MEH-3869: where customers come from while the site is new.
       { key: "new_site" },
+      // Sapir 13/12: moved here from /join.
+      { key: "home" },
+      { key: "branches" },
     ],
   },
   {
     key: "trust",
     items: [
       { key: "reviews" },
+      // Sapir 06/12 + 13/12: without a licence the page goes up without «מאומת».
+      { key: "license" },
     ],
   },
   {
     key: "time_effort",
-    items: [{ key: "time" }],
+    items: [{ key: "time" }, { key: "updates" }],
   },
   {
     key: "difference",
