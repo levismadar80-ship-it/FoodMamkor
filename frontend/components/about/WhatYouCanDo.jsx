@@ -4,7 +4,7 @@
  * Module:   WhatYouCanDo
  * Purpose:  The /about block «מה אפשר לעשות כאן»: what a customer can do on
  *           the site beyond searching (alerts, orders, restock, waitlist,
- *           payment, home-screen app). The footer's «איך זה עובד» links here.
+ *           payment, home-screen app). The footer's «מה אפשר לעשות באתר» links here.
  * Touches:  nothing — static copy from about.consumer.can_do.
  * Does NOT: decide whether a tool is on for a business; each line says «אצל
  *           בתי עסק ש…» where the tool is the business's choice.
@@ -17,9 +17,10 @@ import { useTranslations } from "next-intl";
 import { Check } from "@phosphor-icons/react";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 
 /** The anchor the footer link points at. */
-export const WHAT_YOU_CAN_DO_ID = "what-you-can-do";
+export { WHAT_YOU_CAN_DO_ID };
 
 /** One key per line under about.consumer.can_do.items, in reading order. */
 export const WHAT_YOU_CAN_DO_ITEMS = ["alerts", "orders", "restock", "waitlist", "payment", "app"];

@@ -19,7 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
-import { WHAT_YOU_CAN_DO_ID } from "@/components/about/WhatYouCanDo";
+import { WHAT_YOU_CAN_DO_ID } from "@/lib/about-anchors";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
