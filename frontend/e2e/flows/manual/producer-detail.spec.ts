@@ -214,7 +214,30 @@ function renderableImages(raw: unknown): string[] {
   return raw.filter((s): s is string => typeof s === "string" && s.trim().length > 0);
 }
 
+/**
+ * One GET /api/producers per worker, not one per test. The 16 tests that pick a
+ * business each asked for the whole catalog, and with both E2E shards and the
+ * WebKit job on one runner IP the `120/minute` limit on list_producers
+ * (backend/app/routers/producers.py:130) answered 429 to the tail of this file
+ * (staging run 49167430298, job 151250434496: «GET /producers must respond 2xx
+ * — got 429» on :991, :1037, :1048, :1099, first try and retry). The catalog is
+ * read-only here and stableCatalog() already drops other runs' temporary rows,
+ * so a per-worker copy answers every test the same way the per-test fetch did.
+ * A failed fetch is not cached: the next test asks again.
+ */
+let catalogOnce: Promise<Producer[]> | null = null;
+
 async function catalog(page: Page): Promise<Producer[]> {
+  if (!catalogOnce) {
+    catalogOnce = fetchCatalog(page).catch((err) => {
+      catalogOnce = null;
+      throw err;
+    });
+  }
+  return catalogOnce;
+}
+
+async function fetchCatalog(page: Page): Promise<Producer[]> {
   const res = await page.request.get("/api/producers");
   expect(res.ok(), `GET /producers must respond 2xx — got ${res.status()}`).toBeTruthy();
   const body = (await res.json()) as unknown;
