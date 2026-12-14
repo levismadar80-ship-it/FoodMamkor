@@ -832,7 +832,9 @@ test("the same mobile map action sits with categories without or with filters", 
       radius: css.borderTopLeftRadius, size: css.fontSize,
     };
   });
-  expect(await chromeFace(categories)).toEqual(await chromeFace(shelfMap));
+  const compactFace = await chromeFace(categories);
+  expect(compactFace.height).toBeLessThanOrEqual(28);
+  expect(await chromeFace(shelfMap)).toEqual(compactFace);
   expect((await categories.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await shelfMap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await categories.click();

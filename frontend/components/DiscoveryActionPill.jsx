@@ -8,7 +8,7 @@ export const DISCOVERY_ACTION_TARGET =
 export function DiscoveryActionPill({ children }) {
   return (
     <span data-discovery-action-face=""
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-surface px-2.5 py-1.5 text-sm font-semibold group-hover:border-primary group-hover:bg-primary/5">
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-primary/30 bg-surface px-2 py-1 text-[13px] font-semibold leading-[18px] [&>svg]:max-h-3.5 [&>svg]:max-w-3.5 md:gap-1.5 md:px-2.5 md:py-1.5 md:text-sm md:leading-5 md:[&>svg]:max-h-none md:[&>svg]:max-w-none group-hover:border-primary group-hover:bg-primary/5">
       {children}
     </span>
   );
