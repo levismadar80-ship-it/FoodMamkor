@@ -108,7 +108,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
     tMap,
   );
   return (
-    <>
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
       <p className="text-xs text-fg-muted" data-testid="card-fulfillment">
         {tags.map((tag, i) => (
           // Each fact keeps its leading «· » with it (nowrap), and the plain
@@ -136,6 +136,6 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           {t("filter_axes.site_orders.label")}
         </p>
       )}
-    </>
+    </div>
   );
 }

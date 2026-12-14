@@ -27,3 +27,9 @@ export const OVERLAY_ICON_SIZE = 18;
 // Off = the page's text ink, on = the saved-green fill — the same pair the
 // heart has always used, so the bell beside it no longer reads green while off.
 export const overlayIconInk = (on) => (on ? "text-primary" : "text-text");
+
+// Business-page actions are a separate, opted-in surface: other photo
+// controls retain their circular faces. The 44px target never shrinks.
+export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-11 shrink-0 place-items-center rounded-lg bg-transparent focus-ring disabled:opacity-50";
+export const BUSINESS_ACTION_ICON = "business-action-ink pointer-events-none shrink-0";
+export const BUSINESS_ACTION_SIZE = 22;

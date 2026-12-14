@@ -8,6 +8,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent } from "@testing-library/react";
 
 import FilterChipsBar from "@/app/[locale]/map/components/FilterChipsBar";
+import CitySearch from "@/components/CitySearch";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 
@@ -63,6 +65,39 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
     }
     // Exactly one copy of each category chip — not both placements at once.
     expect(screen.getAllByRole("button", { name: /בשר ודגים/ })).toHaveLength(1);
+  });
+
+  it("registered header owns the open action; city search leads the sheet, not the rail", () => {
+    function TestHeader() {
+      const toolbar = useHeaderDiscoveryToolbar("/map");
+      return toolbar && (
+        <button type="button" onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}
+          aria-expanded={toolbar.open}>
+          {toolbar.scopeLabel}
+        </button>
+      );
+    }
+    render(
+      <>
+        <TestHeader />
+        <FilterChipsBar {...baseProps} singleRow scopeLabel="חיפה"
+          mobileCitySearch={<CitySearch id="map-city-search-mobile" label="יישוב" value="חיפה" onChange={vi.fn()} />}
+        />
+      </>,
+    );
+    const header = screen.getByRole("button", { name: "חיפה" });
+    expect(screen.getByTestId("map-filters-button").parentElement).toHaveClass("hidden", "md:block");
+    expect(screen.queryByRole("combobox", { name: "יישוב" })).not.toBeInTheDocument();
+    fireEvent.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
+    const sheet = screen.getByRole("dialog");
+    const city = within(sheet).getByRole("combobox", { name: "יישוב" });
+    expect(city).toHaveValue("חיפה");
+    expect(screen.getByTestId("map-service-row")).not.toContainElement(city);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    expect(header).toHaveFocus();
   });
 
   it("phone (singleRow): the service chips are their own named group, not part of the category list", () => {

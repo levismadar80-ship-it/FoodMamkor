@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 // MEH-1174 — homepage discovery seam:
@@ -32,7 +33,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ chips, activeKeys, onChipClick }) => (
     <div data-testid="chip-row">
       {chips.map((c) => (
-        <button key={c.key} type="button" aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
+        <button key={c.key} data-key={c.key} type="button" aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
           {`chip:${c.label}`}
         </button>
       ))}
@@ -43,6 +44,9 @@ vi.mock("@/components/ChipScrollRow", () => ({
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+
+const { scrollState } = vi.hoisted(() => ({ scrollState: { past: false } }));
+vi.mock("@/lib/use-scrolled-past", () => ({ useScrolledPast: () => [() => {}, scrollState.past] }));
 
 const baseProps = {
   producers: [{ id: 1 }],
@@ -69,7 +73,7 @@ const noCategory = { category: [], delivery_city: "", has_delivery: false };
 const withCategory = { category: ["3"], delivery_city: "", has_delivery: false };
 const twoGroups = { category: ["3", "4", "5"], delivery_city: "", has_delivery: false };
 const litChips = () =>
-  screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+  screen.getAllByTestId("home-category-card").filter((tile) => tile.getAttribute("data-category-active") === "true").map((tile) => tile.textContent);
 
 describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("B — default heading when no category is active", () => {
@@ -92,6 +96,84 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
+  it("leaves no standalone map row on default phones but retains the desktop route", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
+    expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
+    expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
+  });
+
+  it("does not transfer a location the map cannot reproduce", () => {
+    render(<HomeProducersGrid {...baseProps} filters={withCategory} geoActive />);
+    expect(screen.queryByTestId("home-map-link")).not.toBeInTheDocument();
+  });
+
+  it("restores compact categories only after the photo tiles pass the header", () => {
+    const onCategorySelect = vi.fn();
+    const view = <HomeProducersGrid {...baseProps} filters={withCategory} onCategorySelect={onCategorySelect} />;
+    const { rerender } = render(view);
+    expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
+    const originalBar = screen.getByTestId("home-category-row");
+    const stickyHost = screen.getByTestId("home-category-sticky");
+    expect(stickyHost).toHaveClass("max-lg:sticky", "h-0", "lg:hidden");
+    try {
+      scrollState.past = true;
+      rerender(<HomeProducersGrid {...view.props} />);
+      const bar = screen.getByTestId("home-category-row");
+      expect(bar).toBe(originalBar);
+      expect(bar).not.toHaveAttribute("inert");
+      expect(bar).toHaveAttribute("data-shown", "true");
+      const dairy = bar.querySelector('[data-key="dairy"]');
+      expect(dairy).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(bar.querySelector('[data-key="bread"]'));
+      expect(onCategorySelect).toHaveBeenCalledWith(["3", "4", "5"]);
+    } finally {
+      scrollState.past = false;
+    }
+  });
+
+  it("keeps delivery out of the generic filter panel and opens a direct delivery panel", () => {
+    const props = { ...baseProps, filters: noCategory, onToggleFilterSheet: vi.fn(), cityActive: "חיפה" };
+    const { rerender } = render(<HomeProducersGrid {...props} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-filters-button"));
+    rerender(<HomeProducersGrid {...props} filterSheetOpen />);
+    expect(screen.queryByTestId("home-sheet-day")).not.toBeInTheDocument();
+    rerender(<HomeProducersGrid {...props} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-location-city"));
+    rerender(<HomeProducersGrid {...props} filterSheetOpen />);
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("home.location.delivery_panel_title");
+    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("delivery-day-chip"));
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
+  });
+
+  it("offers the scoped map with the selected city, category and weekday", () => {
+    const selected = { ...baseProps, filters: withCategory, cityActive: "חיפה" };
+    const { rerender } = render(<HomeProducersGrid {...selected} />);
+    expect(screen.getByTestId("home-results-toolbar")).not.toHaveClass("hidden");
+    const link = screen.getByTestId("home-map-link");
+    const q = new URL(link.getAttribute("href"), "https://local.example").searchParams;
+    expect(q.get("city")).toBe("חיפה");
+    expect(q.get("city_intent")).toBe("delivery");
+    expect(q.getAll("category_group")).toContain("dairy");
+    expect(link).toHaveTextContent("home.producers.scoped_map_link");
+    rerender(<HomeProducersGrid {...selected} daysActive={["שישי"]} />);
+    expect(link).toHaveTextContent("home.producers.scoped_map_link");
+    expect(new URL(link.getAttribute("href"), "https://local.example").searchParams.getAll("delivery_days")).toEqual(["שישי"]);
+  });
+
+  it("puts useful controls before photos, then the map beside the results", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    const filter = screen.getByTestId("home-filter-row");
+    expect(filter.querySelectorAll("button")).toHaveLength(2);
+    const photos = screen.getByTestId("home-category-grid");
+    const toolbar = screen.getByTestId("home-results-toolbar");
+    expect(filter.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(photos.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toolbar).toContainElement(screen.getByTestId("home-map-link"));
+  });
+
   // Sapir 11/12: the heading no longer names the category (it broke onto two
   // lines on a phone); the lit tile is the mark. One id, a multi-id group and
   // two groups all keep the default heading, with the right tiles lit.
@@ -108,39 +190,19 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     });
   }
 
-  it("C — a tile opens its category page with the whole group (ADR-046 row 5, 13/12)", () => {
+  it("category photos link to all members of the selected group and keep the active delivery scope", () => {
     const onCategorySelect = vi.fn();
-    render(<HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />);
-    // No category active: the chip row waits until the tiles scroll away (no
-    // IntersectionObserver here, so it never shows).
-    expect(screen.queryByRole("button", { name: /^chip:/ })).not.toBeInTheDocument();
-    const tiles = () => screen.getAllByTestId("home-category-card");
-    expect(tiles().map((t) => t.dataset.key)).toEqual(["dairy", "bread"]);
-    // The bread tile carries both of its categories, as a link, not a filter.
-    const href = new URL(tiles()[1].getAttribute("href"), "https://x");
-    expect(href.pathname).toMatch(/\/producers$/);
+    render(<HomeProducersGrid {...baseProps} filters={twoGroups}
+      cityActive="חיפה" daysActive={["שישי"]} chips={{ site_orders: true }} onCategorySelect={onCategorySelect} />);
+    const tiles = screen.getAllByTestId("home-category-card");
+    expect(tiles.map((tile) => tile.dataset.key)).toEqual(["dairy", "bread"]);
+    const href = new URL(tiles[1].getAttribute("href"), "https://fixture.invalid");
+    expect(href.pathname).toBe("/producers");
     expect(href.searchParams.getAll("category")).toEqual(["4", "5"]);
-    fireEvent.click(tiles()[1]);
+    expect(href.searchParams.get("city")).toBe("חיפה");
+    expect(href.searchParams.getAll("delivery_days")).toEqual(["שישי"]);
+    expect(href.searchParams.get("site_orders")).toBe("1");
     expect(onCategorySelect).not.toHaveBeenCalled();
-  });
-
-  const tiles2 = () => screen.getAllByTestId("home-category-card");
-
-  it("C — a home ?category= URL lights its tiles; a lit tile is a pressed button that clears its group, and no chip row is added", () => {
-    const onCategorySelect = vi.fn();
-    render(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
-    // 13/12: a chip row shown for an old ?category= link moved the desktop
-    // page 56px after hydration (CLS 0.134); the lit tile clears it instead.
-    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
-    const lit = tiles2().filter((t) => t.dataset.active === "true");
-    expect(lit).toHaveLength(2);
-    for (const t of lit) {
-      expect(t.tagName).toBe("BUTTON");
-      expect(t.getAttribute("aria-pressed")).toBe("true");
-    }
-    const bread = lit.find((t) => t.dataset.key === "bread");
-    fireEvent.click(bread);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
   });
 
   it("C — an active category has no second mark in the applied-filters row", () => {
@@ -162,4 +224,18 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
       screen.queryByRole("button", { name: /home\.producers\.clear_filter/ }),
     ).not.toBeInTheDocument();
   });
+});
+
+it("passes the active home selection to the full list without copying a device location", () => {
+  render(<HomeProducersGrid {...baseProps} hasMore visibleCount={LOAD_MORE_CAP}
+    filters={withCategory} cityActive="חיפה" daysActive={["שישי"]} chips={{ has_delivery: true, pickup_points: true }} />);
+  const href = screen.getByTestId("home-full-results-link").getAttribute("href");
+  const url = new URL(href, "https://local.example");
+  expect(url.pathname).toBe("/producers");
+  expect(url.searchParams.get("has_delivery")).toBe("1");
+  expect(url.searchParams.get("pickup_points")).toBe("1");
+  expect(url.searchParams.get("city")).toBe("חיפה");
+  expect(url.searchParams.get("delivery_days")).toBe("שישי");
+  expect(url.searchParams.getAll("category")).toEqual(["3"]);
+  expect(url.searchParams.has("lat")).toBe(false);
 });

@@ -1,6 +1,13 @@
 // @ts-check
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
+import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
+import LogoLockup from "@/components/brand/LogoLockup";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
@@ -73,7 +80,6 @@ export const HERO_END_ID = "home-hero-end";
 // (MEH-1690 keeps the gold out of the hero).
 // No display class here: globals.css decides which one shows (a display
 // utility would tie with [data-greeting-word] and could show them all).
-const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -169,11 +175,39 @@ const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-export function HomeHero() {
+export function HomeHero({ locale = "he" } = {}) {
   const t = useTranslations();
+  const searchEntryLabel = locale === "he" ? "חפשו מוצר או בית עסק" : "Search for a product or business";
+  const heroSearchRef = useRef(null);
+  const [inView, setInView] = useState(true);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const toolbar = useDiscoveryToolbarState("/");
+  const examples = useSearchExamples(t);
+  const example = useRotatingSearchExample(examples, { paused: !inView || searchFocused || toolbar?.open });
+
+  useEffect(() => {
+    const node = heroSearchRef.current;
+    const header = document.querySelector("[data-home-search-header] [data-chrome-track]");
+    if (!node || !header || typeof IntersectionObserver === "undefined") return;
+    let observer;
+    const measure = () => {
+      observer?.disconnect();
+      const headerHeight = Math.round(header.getBoundingClientRect().height);
+      observer = new IntersectionObserver(([{ isIntersecting }]) => {
+        setInView(isIntersecting && window.matchMedia("(max-width: 767px)").matches);
+      }, { rootMargin: `-${headerHeight}px 0px 0px 0px` });
+      observer.observe(node);
+    };
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    resize?.observe(header);
+    measure();
+    return () => { observer?.disconnect(); resize?.disconnect(); };
+  }, []);
+
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
+    <>
     <section
       className="relative w-full"
       aria-label={t("home.hero.main_label")}
@@ -216,7 +250,11 @@ export function HomeHero() {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col justify-end min-h-[clamp(156px,20svh,184px)] md:min-h-[clamp(300px,34svh,360px)] pt-5 pb-5 md:pt-14 md:pb-10">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
+        <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
+          <LogoLockup locale={locale} width={95} height={36} onPhoto />
+        </div>
+
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
           <div className="max-w-2xl mx-auto text-center">
@@ -242,29 +280,6 @@ export function HomeHero() {
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
             </p>
-            {/* ADR-046 row 2: the one trust line sits right under the value
-                line, because trust works next to the promise it backs, not in
-                the middle of a list (Sapir 12/12). It needs no data, so it is
-                in the first HTML. */}
-            <p className="mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-white text-balance" data-testid="trust-lead">
-              {t("home.trust.lead")}
-            </p>
-            {/* The greeting (small delight 7) or, in Friday mode, the Friday
-                line, as a small tag AFTER the value line. Every word is in the
-                server HTML; the flags script sets data-greeting and
-                data-friday-mode on <html> before the first paint and CSS shows
-                one (globals.css), or hides the whole line at night, so nothing
-                here changes after load (MEH-3860). */}
-            <p className="mt-2 md:mt-3" data-hero-tag="" data-testid="hero-greeting">
-              <span className={TAG_CLASS} data-friday-only="">{t("home.hero.friday_subtitle")}</span>
-              <span data-friday-off="">
-                {GREETING_KEYS.map((key) => (
-                  <span key={key} data-greeting-word={key} className={TAG_CLASS}>
-                    {t(`home.hero.greeting.${key}`)}
-                  </span>
-                ))}
-              </span>
-            </p>
           </div>
         </div>
 
@@ -273,5 +288,28 @@ export function HomeHero() {
         <span id={HERO_END_ID} hidden />
       </div>
     </section>
+    <div ref={heroSearchRef} data-home-search-entry data-search-in-view={String(inView)}
+      className="relative z-[1] mx-auto -mt-5 mb-2 flex w-full max-w-md items-center gap-2 px-4 md:hidden">
+      <Pressable
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={searchEntryLabel}
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => setSearchFocused(false)}
+        data-testid="home-search-entry"
+        onClick={(event) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: event.currentTarget }))}
+        className="focus-ring flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-border bg-surface py-1 ps-4 pe-1.5 text-start text-sm font-medium text-text shadow-sm"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{searchEntryLabel}</span>
+          <span aria-hidden="true" className="truncate text-xs font-normal text-fg-muted" data-testid="home-search-example">{example}</span>
+        </span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-action-primary text-white">
+          <MagnifyingGlass size={19} weight="bold" aria-hidden="true" />
+        </span>
+      </Pressable>
+      <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" />
+    </div>
+    </>
   );
 }

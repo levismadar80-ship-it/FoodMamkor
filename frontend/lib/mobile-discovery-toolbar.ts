@@ -1,0 +1,116 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+
+type ScopedSearch = (actions: { close: () => void; searchSite: (query: string) => void }) => ReactNode;
+
+type Toolbar = {
+  route: string;
+  scopeLabel?: string;
+  filterLabel?: string;
+  open?: boolean;
+  onOpen?: () => void;
+  searchQuery?: string;
+  searchLabel?: string;
+  scopedSearch?: ScopedSearch;
+  askBusiness?: () => void;
+  onSearch?: (query: string) => void;
+  count?: number;
+  panelId?: string;
+  enabled?: boolean;
+};
+
+const entries = new Map<string, { owner: object; data: Toolbar }>();
+const chrome = new Map<string, Set<object>>();
+const listeners = new Set<() => void>();
+function publish() {
+  for (const listener of listeners) listener();
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** Route pages own filters. The global chrome receives only a label and an
+ * action, never a second copy of their filter state. */
+export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
+  const owner = useRef({});
+  const action = useRef(onOpen);
+  const search = useRef(onSearch);
+  const scope = useRef(scopedSearch);
+  const ask = useRef(askBusiness);
+  const hasAsk = Boolean(askBusiness);
+  const hasScope = Boolean(scopedSearch);
+  const hasFilter = Boolean(onOpen);
+  const hasSearch = Boolean(onSearch);
+  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; scope.current = scopedSearch; ask.current = askBusiness; }, [onOpen, onSearch, scopedSearch, askBusiness]);
+  useLayoutEffect(() => {
+    if (!enabled) return;
+    const key = owner.current;
+    entries.set(route, {
+      owner: key,
+      data: {
+        route, scopeLabel, filterLabel, open, count, panelId, searchQuery, searchLabel,
+        askBusiness: hasAsk ? () => ask.current?.() : undefined,
+        scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
+        onOpen: hasFilter ? () => action.current?.() : undefined,
+        onSearch: hasSearch ? (query) => search.current?.(query) : undefined,
+      },
+    });
+    publish();
+    return () => {
+      if (entries.get(route)?.owner === key) {
+        entries.delete(route);
+        publish();
+      }
+    };
+  }, [route, scopeLabel, filterLabel, open, count, panelId, searchQuery, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, enabled]);
+  return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
+}
+
+/** Read the route's controls without claiming to be global chrome. */
+export function useDiscoveryToolbarState(route: string) {
+  return useSyncExternalStore(subscribe, () => entries.get(route)?.data ?? null, () => null);
+}
+
+export function useHeaderDiscoveryToolbar(route: string) {
+  const owner = useRef({});
+  useLayoutEffect(() => {
+    const key = owner.current;
+    const mounts = chrome.get(route) ?? new Set<object>();
+    mounts.add(key);
+    chrome.set(route, mounts);
+    publish();
+    return () => {
+      mounts.delete(key);
+      if (mounts.size === 0) chrome.delete(route);
+      publish();
+    };
+  }, [route]);
+  return useDiscoveryToolbarState(route);
+}
+
+/** Open a registered filter panel for the current route only. A desktop
+ * resize dismisses the mobile sheet so its focus trap cannot outlive it. */
+export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen">) {
+  const { route, enabled = true } = options;
+  const [openRoute, setOpenRoute] = useState<string | null>(null);
+  const open = enabled && openRoute === route;
+  const onOpen = useCallback(() => setOpenRoute(route), [route]);
+  const onClose = useCallback(() => setOpenRoute(null), []);
+  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
+  useEffect(() => {
+    if (!open) {
+      if (openRoute !== null) onClose();
+      return;
+    }
+    if (!connected) return;
+    const desktop = window.matchMedia?.("(min-width: 768px)");
+    if (desktop?.matches) onClose();
+    const dismiss = (event: MediaQueryListEvent) => { if (event.matches) onClose(); };
+    desktop?.addEventListener?.("change", dismiss);
+    return () => desktop?.removeEventListener?.("change", dismiss);
+  }, [open, openRoute, connected, onClose]);
+  return { connected, open, onClose };
+}

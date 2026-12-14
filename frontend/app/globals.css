@@ -471,20 +471,6 @@ html[data-home-filtered][data-home-city-filtered] [data-home-filter-reserve] {
   display: none !important;
 }
 
-/* MEH-3944: the same for the phone's «→ חזרה» (components/HistoryBackLink.jsx).
-   It is in the server HTML marked data-history-back-only, and the inline flags
-   script sets html[data-came-from-site] when a page of the site is behind this
-   one. A hard load with such a page behind (a reload, a plain link) so paints
-   the row at once, instead of adding it after hydration above the gallery
-   (52px down, CLS 0.154 on a phone). React drops the mark after its own read. */
-html:not([data-came-from-site]) [data-history-back-only],
-html[data-from-map] [data-map-replaces-back] [data-history-back-only] {
-  display: none;
-}
-/* The second selector: on the business page «חזרה למפה» takes the row's place
-   (MEH-3019, ProducerDetail.jsx renders one or the other), so a ?from=map load
-   with a page behind shows only the map link before paint too. */
-
 /* MEH-3878: while the route loader is on screen the site footer waits. On a
    first load the page itself arrives after the loader (React sends a large
    page as a later chunk and swaps it in at least 300ms after the first paint),
@@ -1031,6 +1017,13 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    the whole document. Safety: if JS fails we never trigger this class, so
    the normal cursor stays visible. */
 .custom-cursor-on,
+/* Modal ownership outranks optional floating help. Hide rather than lower its
+   z-index: an anchored sheet can leave the launcher visible beside the panel.
+   CSS applies on the same paint as the dialog and restores chat on close. */
+body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:modal) [data-yield-to-modal] {
+  display: none !important;
+}
+
 .custom-cursor-on * {
   cursor: none !important;
 }
@@ -1492,4 +1485,81 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    it gets the old viewport height instead. */
 @supports not (min-height: 1svh) {
   .min-h-svh { min-height: 100vh; } /* svh-fallback */
+}
+
+/* Keep keyboard targets in the home results clear of the fixed chrome. */
+@media (max-width: 1023.98px) {
+  [data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
+    scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
+    scroll-margin-block-end: var(--bottom-inset, 5rem);
+  }
+}
+
+/* Plain surfaces use brand ink. On photos, one soft shade belongs to
+   the photo, not to each button. Icons use one light stroke, with no tile. */
+.business-action {
+  color: #2e6853;
+  isolation: isolate;
+}
+[data-business-actions] .business-action {
+  position: relative;
+}
+:root[data-theme="dark"] .business-action:not([data-photo], [data-business-actions="photo"] *) {
+  color: rgb(var(--ink-primary));
+}
+[data-business-actions="photo"] .business-action,
+.business-action[data-photo] {
+  color: #fff;
+}
+[data-business-photo]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 84px;
+  background: linear-gradient(rgb(0 0 0 / .7), rgb(0 0 0 / .64) 32px, rgb(0 0 0 / .45) 55px, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+@media (width >= 1024px) {
+  [data-business-photo="gallery"]::after { content: none; }
+}
+[data-business-actions="photo"] .business-action:focus-visible,
+.business-action[data-photo]:focus-visible {
+  outline-color: #fff;
+}
+
+/* Home's mobile brand lives on the photo. Reserve no flow space for the sticky
+   header in either state; the inner bar keeps its measured height and overlays
+   the page when needed. No background/height transition on the sticky element. */
+@media (width < 768px) {
+  [data-home-search-header] {
+    height: 0;
+    overflow: visible;
+  }
+  [data-home-search-header] > [data-chrome-track] {
+    background: theme("colors.background");
+  }
+  body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header]
+    > [data-chrome-track]:not(:has(:focus-visible)) {
+    visibility: hidden;
+  }
+}
+
+
+/* The compact home categories overlay the results instead of inserting a
+   fresh row into the page at the scroll boundary. Animate only the paint. */
+[data-home-category-overlay] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+[data-home-category-overlay][data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-home-category-overlay] { transition: none; }
 }

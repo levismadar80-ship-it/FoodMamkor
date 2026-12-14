@@ -6,8 +6,7 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { ProducersFeedSchema } from "@/lib/schemas";
-import { mapFiltersFromQuery } from "@/lib/filter-url";
-import { cityParams } from "@/lib/map-city-params";
+import { discoveryApiScope, readDiscoveryScope } from "@/lib/filter-url";
 
 /**
  * Owns the /map page's network feed: the producer list, the category
@@ -242,11 +241,9 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     // /categories answers, and that load is useMapFilters' (its catalog-arrival
     // effect), built from the state at that moment — so a chip tapped in
     // between is in it, not overwritten by mount-time params.
-    const urlCity =
-      typeof window === "undefined"
-        ? ""
-        : mapFiltersFromQuery(new URLSearchParams(window.location.search)).city;
-    Object.assign(initialParams, cityParams(urlCity, initialParams.has_delivery));
+    if (typeof window !== "undefined") {
+      Object.assign(initialParams, discoveryApiScope(readDiscoveryScope(new URLSearchParams(window.location.search), { nearby: true })));
+    }
     api.get("/categories").then((r) => setCategories(r.data)).catch(() => {});
     const hasInitial = Object.keys(initialParams).length > 0;
     loadProducers(

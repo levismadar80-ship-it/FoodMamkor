@@ -70,7 +70,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "catego
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "product_price"],
+  "(whats-on)": ["common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "kashrut", "map", "map_category_chips", "product_price"],
   "/": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "[slug]": [
     "badges",
@@ -183,7 +183,7 @@ export const ROUTE_NAMESPACES = {
   "favorites": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
   "holiday-hours/confirm": ["page_freshness"], // MEH-4568: reuses its «שומרים…»
-  "group-buys": ["common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue"],
+  "group-buys": ["badges", "common", "cuisine", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["presence_check"],
@@ -243,7 +243,7 @@ export const ROUTE_NAMESPACES = {
   "register/organizer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
   "register/producer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
-  "rescue": ["common", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map_category_chips", "process", "rescue"],
+  "rescue": ["common", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "map_category_chips", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "settings"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "common", "forms", "settings"],
@@ -317,7 +317,14 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   common: ["aria.close"],
-  home: ["hero.search_area_label", "search"],
+  home: [
+    "hero.search_area_label", "search", "producers.delivery_any_destination",
+    "location.city", "location.delivery_panel_title", "location.near_me",
+    // The same delivery-day control is used in home, list and map. Keep its
+    // few labels available without shipping the whole home catalog to map.
+    "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",
+    "producers.day_chip_clear_aria", "producers.day_panel_hint", "producers.day_option_aria",
+  ],
   join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],

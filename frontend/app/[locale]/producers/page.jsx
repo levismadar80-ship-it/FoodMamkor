@@ -184,7 +184,7 @@ export default async function ProducersIndexPage(props) {
   const page = clampPage(requestedPage, totalPages);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 pb-8 pt-3 md:pt-8">
       <Suspense fallback={<SkeletonProducerGrid count={8} />}>
         <ProducersClient
           initialItems={items}

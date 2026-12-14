@@ -644,7 +644,7 @@
   "home": {
     "hero": {
       "title": "Real Food, Straight From the Source",
-      "subtitle": "From the farm, the bakery and the kitchens near you.",
+      "subtitle": "Order directly from local businesses, for delivery or pickup.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
       "greeting": {
         "morning": "Good morning",
@@ -662,6 +662,7 @@
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
+      "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
       "sr_label": "Search businesses and cities",
       "submit": "Search",
@@ -681,8 +682,11 @@
       "cta_write": "Message {name}"
     },
     "producers": {
+      "day_choose_city": "Choose a city to check delivery days",
+      "clear_days_named": "Remove delivery day filter: {days}",
       "heading": "Local businesses",
       "map_link": "View on map",
+      "scoped_map_link": "View results on map",
       "filter_prefix": "Showing: businesses with",
       "counter": "Showing {shown} of {total}",
       "filter_showing": "Showing:",
@@ -698,6 +702,9 @@
       "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",
       "city_chip": "Businesses in {city}",
+      "delivery_filter_title": "Delivery",
+      "delivery_any_destination": "Businesses that offer delivery",
+      "delivery_filter_clear": "Clear delivery filter",
       "day_chip_idle": "Delivery day",
       "day_panel_hint": "Delivery to {city} · pick as many days as you like",
       "day_chip_clear_aria": "Clear delivery-day filter",
@@ -713,12 +720,15 @@
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
-      "label": "Where are you?",
+      "label": "Where to?",
+      "delivery_panel_title": "City and delivery",
       "group_label": "Location for the business list",
-      "city": "Delivery to my city",
-      "city_set": "Delivery to {city}",
+      "city": "Choose a city",
+      "city_set": "{city}",
       "near_me": "Near me",
-      "searching": "Searching…"
+      "searching": "Finding location…",
+      "city_aria": "Choose a city for delivery",
+      "city_set_aria": "Delivery to {city}"
     },
     "seasonal": {
       "heading": "In season now"
@@ -735,6 +745,7 @@
       "all": "All favorites"
     },
     "cta": {
+      "community_count": "{count, number} local businesses on Mehamakor",
       "heading": "Have a business? Join us",
       "body_l1": "Mehamakor is the home of local food businesses in Israel.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
@@ -1041,7 +1052,6 @@
         "back": "Back to previous page",
         "tab_nav": "Quick profile navigation"
       },
-      "back_label": "← Back",
       "last_updated": "Last updated: {date}",
       "owner_bar": {
         "label": "This is your business page",
@@ -1303,6 +1313,11 @@
         "to_pickup": "Switch to pickup",
         "city": "City",
         "address": "Delivery address",
+        "delivery_city_only": "Availability and delivery fees are checked by city. Street-level confirmation is not available yet.",
+        "save_address_for_later": "Save this address for next time in this browser",
+        "use_saved_address": "Use my saved address",
+        "remove_saved_address": "Delete saved address",
+        "remove_saved_address_failed": "Could not delete the saved address. Please try again.",
         "name": "Full name",
         "phone": "Mobile phone",
         "phone_help": "We send a code and order updates to it on WhatsApp",
@@ -1652,6 +1667,7 @@
       "hero_subtitle": "Buy together and save — local products at a group price",
       "filter_city_label": "Filter by city",
       "filter_city_placeholder": "All cities",
+      "filter_status_label": "Group status",
       "status_open": "Open to join",
       "status_funded": "Reached the goal",
       "status_fulfilled": "Fulfilled",
@@ -1928,10 +1944,10 @@
       "show_area_list": "{count, plural, one {See the delivery area} other {See all delivery areas (# towns)}}",
       "show_less": "Show less",
       "checker": {
-        "label": "Do you deliver to me?",
+        "label": "Check delivery by city",
         "placeholder": "Type a city",
         "yes_nationwide": "Yes, nationwide delivery, including {city}",
-        "yes": "Yes, we deliver to {city}",
+        "yes": "The business lists {city} as a delivery area",
         "no": "Not delivering to {city} yet",
         "my_location": "My location"
       },
@@ -4538,6 +4554,8 @@
   },
   "modals": {
     "location": {
+      "clear_location": "Continue without a location filter",
+      "use_saved_city": "Delivery to {city}",
       "title": "Where are you?",
       "subtitle": "Pick a city or share your location — we'll show local businesses near you",
       "search_label": "Search city",
@@ -4583,9 +4601,9 @@
       }
     },
     "install_prompt": {
-      "aria_label": "Add to home screen",
+      "aria_label": "Add to Home Screen",
       "title": "Mehamakor on your home screen",
-      "ios_instructions": "Tap <share>Share</share> → <add>Add to Home Screen</add>",
+      "ios_instructions": "Open the website in Safari, tap <share>Share</share>, then choose <add>Add to Home Screen</add>.",
       "android_subtitle": "Add to home screen — app-like experience, no App Store",
       "android_cta": "Install",
       "dismiss_aria": "Close"
@@ -4783,6 +4801,7 @@
       "submit": "Search"
     },
     "discovery": {
+      "result_count": "{count, plural, one {1 business} other {# businesses}}",
       "found_count": "{count, plural, =0 {No businesses found} one {1 business found} other {{count} businesses found}}",
       "all_count": "{count, plural, one {The only business} other {All {count} businesses}}",
       "showing_count": "Showing {loaded} of {total} businesses",
@@ -4798,6 +4817,7 @@
     },
     "sort": {
       "label": "Sort:",
+      "short_label": "Sort",
       "aria_label": "Sort businesses",
       "newest": "Newest",
       "top_rated": "Top rated",
@@ -9134,6 +9154,7 @@
       "group_service": "How you get it",
       "group_ordering": "How to order",
       "apply": "Show {count} businesses",
+      "apply_no_count": "Show results",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
     }
@@ -9226,6 +9247,16 @@
     "input_placeholder": "Type a question…",
     "send_label": "Send question",
     "business": {
+      "find_label": "Search this business",
+      "find_ask": "Ask the AI assistant",
+      "find_global": "Search the whole site",
+      "find_placeholder": "Try: sourdough, delivery, or hours",
+      "find_no_results": "No match on this business page. You can ask the assistant.",
+      "find_delivery": "Delivery and pickup",
+      "find_location": "Location and directions",
+      "find_products": "Products",
+      "find_about": "About the business",
+      "find_hours": "Opening hours",
       "page_title": "Ask the AI assistant about {name}",
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
@@ -10194,7 +10225,7 @@
     "meat": "Meat & fish",
     "produce": "Fruit & vegetables",
     "dairy": "Dairy & eggs",
-    "bread": "Bakery & desserts",
+    "bread": "Bakery",
     "pantry": "Pantry",
     "care": "Care & home"
   },
@@ -10887,7 +10918,7 @@
       "then_us": "If that doesn't sort it out,",
       "us_only": "For help with this order,"
     },
-    "sent": "Request sent. {business_name} will confirm soon.",
+    "sent": "Request sent to {business_name}. Waiting for approval.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup": "Pickup on {day}, {from}–{until} · {address}",
@@ -10899,6 +10930,10 @@
     "requested_delivery_day": "You asked for delivery on {day}, time set with the business",
     "when_day": "{day}, time set with the business",
     "proposal": "The business suggests a change",
+    "proposal_pending": "The details aren’t final yet. If the proposal works for you, accept it here.",
+    "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
+    "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
+    "confirmed_pickup_guidance": "This is your scheduled pickup time. The order hasn't been marked ready yet.",
     "accept": "Works for me",
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",

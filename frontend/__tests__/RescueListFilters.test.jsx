@@ -13,6 +13,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { israelToday } from "@/lib/israel-date";
 
 const fetchOffers = vi.fn();
@@ -30,7 +31,16 @@ vi.mock("@/lib/use-israel-today", async (importOriginal) => {
   const actual = await importOriginal();
   return { ...actual, default: () => fakeDay ?? israelToday() };
 });
-vi.mock("@/components/CitySearch", () => ({ default: () => null }));
+vi.mock("@/components/CitySearch", () => ({ default: ({ value, onChange, onSubmit, onClear }) => (
+  <div>
+    <input data-testid="rescue-city-draft" value={value} onChange={(e) => onChange(e.target.value)} />
+    <button type="button" data-testid="rescue-city-suggestion" onClick={() => {
+      onChange("חיפה");
+      onSubmit("חיפה");
+    }}>חיפה</button>
+    <button type="button" data-testid="rescue-city-clear" onClick={() => { onChange(""); onClear(); }}>ניקוי יעד</button>
+  </div>
+) }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
     <a href={typeof href === "string" ? href : "#"} {...rest}>
@@ -76,6 +86,28 @@ const MANY = [
 beforeEach(() => {
   fetchOffers.mockReset();
   fakeDay = null;
+});
+
+it("a suggestion commits its complete city, and clear removes the committed city", async () => {
+  fetchOffers.mockResolvedValue([]);
+  render(<RescueList initialCity="תל אביב" />);
+  await screen.findByTestId("rescue-list-empty");
+  const before = fetchOffers.mock.calls.length;
+  fireEvent.change(screen.getByTestId("rescue-city-draft"), { target: { value: "חי" } });
+  expect(fetchOffers).toHaveBeenCalledTimes(before);
+  fireEvent.click(screen.getByTestId("rescue-city-suggestion"));
+  await waitFor(() => expect(fetchOffers.mock.lastCall[0]).toMatchObject({ city: "חיפה" }));
+  fireEvent.click(screen.getByTestId("rescue-city-clear"));
+  await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
+});
+
+it("keeps bag imagery compact without hiding pickup, price, or stock", async () => {
+  fetchOffers.mockResolvedValue([MANY[0]]);
+  render(<RescueList />);
+  expect(await screen.findByTestId("rescue-row-image")).toHaveAttribute("data-offer-media", "thumbnail");
+  expect(screen.getByTestId("rescue-row-pickup")).toHaveTextContent(he.rescue.row.pickup_label);
+  expect(screen.getByTestId("rescue-row-price")).toBeVisible();
+  expect(screen.getByTestId("rescue-row-stock")).toBeVisible();
 });
 
 describe("RescueList filters", () => {
@@ -162,5 +194,68 @@ describe("RescueList filters", () => {
     expect(screen.getByTestId("rescue-filters")).toBeTruthy();
     fireEvent.click(within(none).getByText(he.filters.sheet.clear));
     await screen.findByText("עסק 2");
+  });
+});
+
+
+function RescueHeaderProbe() {
+  const toolbar = useHeaderDiscoveryToolbar("/rescue");
+  return toolbar && (
+    <button id="test-header" aria-expanded={toolbar.open} aria-controls={toolbar.panelId}
+      onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
+      {toolbar.filterLabel}{toolbar.scopeLabel && ` · ${toolbar.scopeLabel}`}
+    </button>
+  );
+}
+
+describe("shared mobile Rescue toolbar", () => {
+  it.each([["zero", []], ["one", [MANY[0]]]])("%s offers: opens city in the header panel but hides sort and non-actionable filters", async (_label, offers) => {
+    fetchOffers.mockResolvedValue(offers);
+    render(<><RescueHeaderProbe /><RescueList /></>);
+    const trigger = await screen.findByRole("button", { name: he.filters.sheet.title });
+    fireEvent.click(trigger);
+    const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
+    expect(panel.id).toBe(trigger.getAttribute("aria-controls"));
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(within(panel).getByTestId("rescue-city-draft")).toBeTruthy();
+    expect(within(panel).queryByTestId("rescue-mobile-sort")).toBeNull();
+    fireEvent.click(within(panel).getByTestId("rescue-city-suggestion"));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBe("חיפה"));
+    await waitFor(() => expect(trigger.textContent).toContain("חיפה"));
+    fireEvent.click(within(panel).getByTestId("rescue-filters-clear"));
+    await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
+    await waitFor(() => expect(within(panel).getByTestId("rescue-filters-apply").disabled).toBe(false));
+    fireEvent.click(within(panel).getByTestId("rescue-filters-apply"));
+    await waitFor(() => expect(screen.queryByTestId("rescue-mobile-filters-sheet")).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("many offers: combines a valid city, meaningful day, type/diet and sort in one dialog", async () => {
+    const tomorrow = new Date(Date.parse(`${israelToday()}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    fetchOffers.mockResolvedValue([...MANY, { ...offer("4", { category_slug: "bread" }), date: tomorrow }]);
+    render(<><RescueHeaderProbe /><RescueList initialCity="חיפה" /></>);
+    await screen.findByText("עסק 4");
+    fireEvent.click(screen.getByRole("button", { name: `${he.filters.sheet.title} · חיפה` }));
+    const panel = await screen.findByTestId("rescue-mobile-filters-sheet");
+    const scope = within(panel);
+    expect(scope.getByTestId("rescue-city-draft").value).toBe("חיפה");
+    expect(scope.getByTestId("rescue-filters-day")).toBeTruthy();
+    expect(scope.getByTestId("rescue-filters-bakery")).toBeTruthy();
+    expect(scope.getByTestId("rescue-filters-kosher")).toBeTruthy();
+    fireEvent.change(scope.getByTestId("rescue-mobile-sort"), { target: { value: "cheap" } });
+    expect(screen.getByTestId("rescue-list-sort").value).toBe("cheap");
+    fireEvent.click(scope.getByTestId("rescue-filters-kosher"));
+    expect(screen.queryByText("עסק 2")).toBeNull();
+    fireEvent.click(scope.getByTestId("rescue-filters-clear"));
+    await screen.findByText("עסק 2");
+    expect(scope.getByTestId("rescue-mobile-sort").value).toBe("time");
+    expect(scope.getByTestId("rescue-city-draft").value).toBe("");
+  });
+
+  it("the home module never registers as /rescue", async () => {
+    fetchOffers.mockResolvedValue(MANY);
+    render(<><RescueHeaderProbe /><RescueList limit={3} /></>);
+    await screen.findByTestId("rescue-list-rows");
+    expect(document.getElementById("test-header")).toBeNull();
   });
 });

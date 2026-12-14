@@ -24,9 +24,11 @@ const at = (needle) => {
 };
 
 describe("business chat card placement", () => {
-  it("renders once, through the one question block", () => {
+  it("supplies the finder to the header, not as a second form in the content", () => {
     expect(src.match(/<BusinessQuestions\b/g)).toHaveLength(1);
     expect(src.match(/<BusinessChatPrompt\b/g)).toBeNull();
+    expect(src.match(/<BusinessQuickFind\b/g)).toHaveLength(1);
+    expect(at("scopedSearch:")).toBeLessThan(at("<BusinessQuickFind"));
   });
   it("«שאלות נפוצות» is not rendered apart from the block", () => {
     expect(src.match(/<WhatsAppQuestionChips\b/g)).toBeNull();

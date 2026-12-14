@@ -644,7 +644,7 @@
   "home": {
     "hero": {
       "title": "אוכל מקומי, במקום אחד",
-      "subtitle": "ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים",
+      "subtitle": "מזמינים ישירות מעסקים מקומיים, במשלוח או באיסוף עצמי.",
       "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
       "greeting": {
         "morning": "בוקר טוב",
@@ -662,6 +662,7 @@
       "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית"
     },
     "search": {
+      "delivery_scope": "משלוח ל{city}",
       "placeholder": "לחם מחמצת",
       "sr_label": "חיפוש בתי עסק וערים",
       "submit": "חיפוש",
@@ -681,8 +682,11 @@
       "cta_write": "לכתוב ל{name}"
     },
     "producers": {
+      "day_choose_city": "כדי לבדוק יום משלוח, בחרו עיר",
+      "clear_days_named": "הסרת סינון ימי משלוח: {days}",
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
+      "scoped_map_link": "הצגת התוצאות במפה",
       "filter_prefix": "מציג: עסקים עם",
       "counter": "מציגים {shown} מתוך {total}",
       "filter_showing": "מציג:",
@@ -698,6 +702,9 @@
       "all_businesses_count": "{count, plural, one {בית עסק אחד ←} two {שני בתי עסק ←} other {לכל # בתי העסק ←}}",
       "geo_chip": "בתי עסק בסביבה",
       "city_chip": "עסקים באזור {city}",
+      "delivery_filter_title": "משלוח",
+      "delivery_any_destination": "עסקים שמציעים משלוח",
+      "delivery_filter_clear": "ניקוי סינון משלוח",
       "day_chip_idle": "יום משלוח",
       "day_panel_hint": "משלוח ל{city} · אפשר לבחור כמה ימים",
       "day_chip_clear_aria": "ניקוי סינון ימי משלוח",
@@ -713,12 +720,15 @@
       "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
     },
     "location": {
-      "label": "איפה אתם?",
+      "label": "לאן?",
+      "delivery_panel_title": "עיר ומשלוח",
       "group_label": "מיקום לרשימת בתי העסק",
-      "city": "משלוח לעיר שלי",
-      "city_set": "משלוח ל{city}",
+      "city": "בחירת עיר",
+      "city_set": "{city}",
       "near_me": "קרוב אליי",
-      "searching": "בחיפוש…"
+      "searching": "מאתרים מיקום…",
+      "city_aria": "בחירת עיר למשלוח",
+      "city_set_aria": "משלוח ל{city}"
     },
     "seasonal": {
       "heading": "עכשיו בעונה"
@@ -735,6 +745,7 @@
       "all": "לכל המועדפים"
     },
     "cta": {
+      "community_count": "{count, number} בתי עסק מקומיים באתר",
       "heading": "יש לכם עסק? בואו אלינו",
       "body_l1": "מהמקור הוא הבית של בתי עסק מקומיים בישראל — כל עסק נבחר אישית.",
       "body_l2": "תקבלו עמוד משלכם: תמונות, סיפור, וקו ישיר ללקוחות.",
@@ -1041,7 +1052,6 @@
         "back": "חזרה לעמוד הקודם",
         "tab_nav": "ניווט מהיר בפרופיל"
       },
-      "back_label": "→ חזרה",
       "last_updated": "עודכן לאחרונה: {date}",
       "owner_bar": {
         "label": "זהו עמוד העסק שלכם",
@@ -1303,6 +1313,11 @@
         "to_pickup": "לעבור לאיסוף עצמי",
         "city": "עיר",
         "address": "כתובת למשלוח",
+        "delivery_city_only": "הזמינות ודמי המשלוח נבדקים לפי עיר. אין עדיין בדיקה לפי רחוב ומספר בית.",
+        "save_address_for_later": "שמירת הכתובת להזמנות הבאות בדפדפן הזה",
+        "use_saved_address": "שימוש בכתובת ששמרתי",
+        "remove_saved_address": "מחיקת הכתובת השמורה",
+        "remove_saved_address_failed": "לא הצלחנו למחוק את הכתובת. אפשר לנסות שוב.",
         "name": "שם מלא",
         "phone": "טלפון נייד",
         "phone_help": "נשלח אליו קוד ועדכונים על ההזמנה בוואטסאפ",
@@ -1652,6 +1667,7 @@
       "hero_subtitle": "קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי",
       "filter_city_label": "סננו לפי עיר",
       "filter_city_placeholder": "כל הערים",
+      "filter_status_label": "מצב הקבוצה",
       "status_open": "פתוחות להצטרפות",
       "status_funded": "הגיעו ליעד",
       "status_fulfilled": "הושלמו",
@@ -1928,10 +1944,10 @@
       "show_area_list": "{count, plural, one {לאזור המשלוח} two {לכל אזורי המשלוח (# יישובים)} other {לכל אזורי המשלוח (# יישובים)}}",
       "show_less": "הצגת פחות",
       "checker": {
-        "label": "יש משלוח אליי?",
+        "label": "בדיקת משלוח לפי עיר",
         "placeholder": "הקלידו עיר",
         "yes_nationwide": "כן, יש משלוחים לכל הארץ, כולל {city}",
-        "yes": "כן, מגיעים ל{city}",
+        "yes": "יש משלוחים ל{city} לפי אזורי העסק",
         "no": "עדיין לא מגיעים ל{city}",
         "my_location": "המיקום שלי"
       },
@@ -4538,6 +4554,8 @@
   },
   "modals": {
     "location": {
+      "clear_location": "המשך בלי סינון מיקום",
+      "use_saved_city": "משלוח ל{city}",
       "title": "מאיפה נתחיל?",
       "subtitle": "בחרו עיר או שתפו מיקום — ונציג בתי עסק מקומיים באזור שלכם",
       "search_label": "חיפוש עיר",
@@ -4583,9 +4601,9 @@
       }
     },
     "install_prompt": {
-      "aria_label": "הוסיפו לדף הבית",
+      "aria_label": "הוספה למסך הבית",
       "title": "מהמקור על הדף הבית",
-      "ios_instructions": "לחצו על <share>שתף</share> ← <add>הוסף למסך הבית</add>",
+      "ios_instructions": "פתחו את האתר ב־Safari, לחצו על <share>שיתוף</share> ובחרו <add>הוספה למסך הבית</add>.",
       "android_subtitle": "הוסיפו לדף הבית — חוויה כמו אפליקציה, בלי App Store",
       "android_cta": "הוסיפו",
       "dismiss_aria": "סגרו"
@@ -4780,6 +4798,7 @@
       "submit": "חיפוש"
     },
     "discovery": {
+      "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",
       "found_count": "{count, plural, =0 {לא נמצאו בתי עסק} one {נמצא בית עסק אחד} two {נמצאו {count} בתי עסק} other {נמצאו {count} בתי עסק}}",
       "all_count": "{count, plural, one {כל בית עסק} two {כל שני בתי העסק} other {כל {count} בתי העסק}}",
       "showing_count": "מוצגים {loaded} מתוך {total} בתי עסק",
@@ -4795,6 +4814,7 @@
     },
     "sort": {
       "label": "מיון:",
+      "short_label": "מיון",
       "aria_label": "מיון בתי עסק",
       "newest": "הצטרפו לאחרונה",
       "top_rated": "הכי מדורגים",
@@ -9127,6 +9147,7 @@
       "group_service": "איך מקבלים",
       "group_ordering": "איך מזמינים",
       "apply": "הצגת {count} בתי עסק",
+      "apply_no_count": "הצגת תוצאות",
       "clear": "ניקוי הכל",
       "group_offers": "מה קורה אצל בתי העסק"
     }
@@ -9219,6 +9240,16 @@
     "input_placeholder": "הקלידו שאלה…",
     "send_label": "שלחו שאלה",
     "business": {
+      "find_label": "חיפוש בעסק",
+      "find_ask": "שאלו את עוזרת ה־AI",
+      "find_global": "חיפוש בכל האתר",
+      "find_placeholder": "למשל: לחם כוסמין, משלוח או שעות",
+      "find_no_results": "לא נמצאה התאמה בעמוד העסק. אפשר לשאול את העוזרת.",
+      "find_delivery": "משלוח ואיסוף",
+      "find_location": "הגעה ומיקום",
+      "find_products": "מוצרים",
+      "find_about": "אודות העסק",
+      "find_hours": "שעות פתיחה",
       "page_title": "שאלו את עוזרת ה-AI על {name}",
       "page_other": "כתבו שאלה משלכם…",
       "ask_business": "לשאול את {name} ישירות",
@@ -10183,7 +10214,7 @@
     "meat": "בשר ודגים",
     "produce": "ירקות ופירות",
     "dairy": "חלב וביצים",
-    "bread": "מאפים וקינוחים",
+    "bread": "מאפים",
     "pantry": "מזווה",
     "care": "טיפוח ובית"
   },
@@ -10876,7 +10907,7 @@
       "then_us": "לא הסתדר מולם?",
       "us_only": "צריכים עזרה עם ההזמנה?"
     },
-    "sent": "הבקשה נשלחה. {business_name} יאשרו בקרוב.",
+    "sent": "הבקשה נשלחה ל{business_name} ומחכה לאישור.",
     "waiting": "נעדכן אתכם בהודעה ברגע שתהיה תשובה. אם לא תגיע תשובה עד {deadline}, הבקשה תתבטל.",
     "confirmed": "ההזמנה אושרה",
     "when_pickup": "איסוף ב{day}, {from}–{until} · {address}",
@@ -10888,6 +10919,10 @@
     "requested_delivery_day": "ביקשתם משלוח ב{day}, השעה תיקבע עם בית העסק",
     "when_day": "{day}, השעה תיקבע עם בית העסק",
     "proposal": "בית העסק מציע שינוי",
+    "proposal_pending": "השינוי עדיין לא אושר. אם ההצעה מתאימה לכם, אשרו אותה כאן.",
+    "proposed_pickup": "איסוף מוצע: {day}, {from}–{until}",
+    "proposed_delivery": "משלוח מוצע: {day}, {from}–{until}",
+    "confirmed_pickup_guidance": "זה המועד שנקבע לאיסוף. עדיין לא סומן שההזמנה מוכנה.",
     "accept": "מתאים לי",
     "cancel": "לבטל את ההזמנה",
     "ready": "ההזמנה מוכנה לאיסוף",

@@ -75,6 +75,7 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
   if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
   if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}{at}</p>;
+  if (kind.startsWith("proposed_")) return <p data-testid="order-proposed-time">{t(kind, values)}</p>;
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
   if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}</p>;
   return <p data-testid="order-when">{t("when_delivery", values)}</p>;
@@ -121,7 +122,7 @@ function Lines({ order }) {
 function Proposal({ order, busy, onAccept, onCancel }) {
   const t = useTranslations("order_status");
   const p = order.proposal;
-  const kind = order.fulfilment === "delivery" ? "when_delivery" : "when_pickup";
+  const kind = order.fulfilment === "delivery" ? "proposed_delivery" : "proposed_pickup";
   return (
     <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
       {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
@@ -287,6 +288,10 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {view.requested && order.slot_start && order.slot_end && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
+      {view.proposal && <p className="text-fg-muted" data-testid="order-proposal-pending">{t("proposal_pending")}</p>}
+      {order.status === "confirmed" && order.fulfilment === "pickup" && (
+        <p className="text-fg-muted" data-testid="order-confirmed-pickup">{t("confirmed_pickup_guidance")}</p>
+      )}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       {view.when && (
         <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
@@ -332,7 +337,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <PrepayButton link={order.prepay_link} timing={order.prepay_timing} code={order.pickup_code} testId="order-prepay" />
       )}
       {/* MEH-3755: the business page, its contact button, and nav to the pickup address. */}
-      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={view.when === "when_pickup" ? order.pickup_address : null} />
+      <OrderBusinessLinks producerId={order.producer_id} pickupAddress={order.status === "ready" && order.fulfilment === "pickup" ? order.pickup_navigation_address : null} />
       {/* MEH-4008: the seller's details again after the order — the link in the WhatsApp confirmation opens this page. */}
       {order.seller_id_number && (
         <div className="text-xs text-fg-muted">

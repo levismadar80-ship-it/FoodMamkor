@@ -49,18 +49,16 @@ export function ActiveFilterChip({ geoActive, cityActive, onClear }) {
   const ariaLabel = t("home.producers.clear_location_filter");
 
   return (
-    <div className="mb-6" aria-live="polite">
-      <Pressable
-        type="button"
-        onClick={onClear}
-        aria-label={ariaLabel}
-        data-testid="location-filter-chip"
-        className="inline-flex items-center gap-1.5 bg-green-50 text-primary ps-3 pe-2 py-1 rounded-full text-sm hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <MapPin size={14} weight="bold" aria-hidden="true" />
-        <span>{label}</span>
-        <X size={12} weight="bold" aria-hidden="true" />
-      </Pressable>
-    </div>
+    <Pressable
+      type="button"
+      onClick={onClear}
+      aria-label={ariaLabel}
+      data-testid="location-filter-chip"
+      className="inline-flex min-h-8 items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <MapPin size={14} weight="bold" aria-hidden="true" />
+      <span>{label}</span>
+      <X size={12} weight="bold" aria-hidden="true" />
+    </Pressable>
   );
 }

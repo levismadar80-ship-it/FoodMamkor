@@ -94,13 +94,15 @@ function filledPrimaryControls(container) {
 }
 
 describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
-  // MEH-3080 (Sapir 11/12, Airbnb): the search field moved to the header's
-  // search sheet; the hero keeps no field and no filled-primary control.
-  it("holds NO search field and NO filled-primary control (search is in the header)", () => {
+  // The mobile entry is a button with a filled magnifier, not a second field.
+  it("shows a single mobile entry and leaves the input in the shared dialog", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByRole("search")).toBeNull();
     expect(screen.queryByTestId("hero-search")).toBeNull();
-    expect(filledPrimaryControls(container)).toHaveLength(0);
+    const entry = screen.getByTestId("home-search-entry");
+    expect(filledPrimaryControls(container)).toEqual([entry.querySelector(".bg-action-primary")]);
+    expect(screen.getByTestId("home-search-example")).toHaveTextContent("לחם מחמצת");
+    expect(screen.getByTestId("home-search-example")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {
@@ -125,7 +127,7 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 
@@ -141,18 +143,9 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(container.querySelectorAll(".text-accent")).toHaveLength(0);
   });
 
-  // ADR-046 (Sapir 12/12): the one trust line, «בלי מתווך באמצע…», sits right
-  // under the value line, as plain text: no seal, no gold, no count.
-  it("puts the one trust line right under the value line, and nothing between them", () => {
-    const { container } = render(<HomeHero {...baseProps} />);
-    const value = screen.getByTestId("hero-value-line");
-    const trust = screen.getByTestId("trust-lead");
-    expect(container.querySelector("section").contains(trust)).toBe(true);
-    expect(trust.textContent).toBe(he.home.trust.lead);
-    expect(value.nextElementSibling).toBe(trust);
-    expect(trust.compareDocumentPosition(screen.getByTestId("hero-greeting")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByTestId("trust-count")).toBeNull();
-    expect(trust.querySelector("svg, img")).toBeNull();
+  it("leaves the repeated trust line, greeting and count out of the compact hero", () => {
+    render(<HomeHero {...baseProps} />);
+    for (const id of ["trust-lead", "trust-count", "hero-greeting"]) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it('no longer renders "איך זה עובד" in the hero zone', () => {
@@ -160,28 +153,17 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("איך זה עובד")).not.toBeInTheDocument();
   });
 
-  // MEH-3080 (11/12): the line that says what the site is comes right under
-  // the title; the greeting is a small tag AFTER it, not words before it.
-  it("says what the site is first, and the greeting after, all inside the hero section", () => {
+  it("centres one opening sentence after the title inside the hero", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     const section = container.querySelector("section");
     const title = screen.getByRole("heading", { level: 1 });
     const value = screen.getByTestId("hero-value-line");
-    const tag = screen.getByTestId("hero-greeting");
-    for (const el of [title, value, tag]) expect(section.contains(el)).toBe(true);
+    expect(section.contains(title)).toBe(true);
+    expect(section.contains(value)).toBe(true);
     expect(title.textContent).toBe("אוכל מקומי, במקום אחד");
     expect(value.textContent).toBe(he.home.hero.subtitle);
     expect(title.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(value.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The value line carries no greeting word.
-    for (const word of Object.values(he.home.hero.greeting)) expect(value.textContent).not.toContain(word);
-  });
-
-  it("keeps the title, the value line and the tag centred (Sapir 11/12)", () => {
-    render(<HomeHero {...baseProps} />);
-    const box = screen.getByTestId("hero-value-line").parentElement;
-    expect(box.className.split(/\s+/)).toContain("text-center");
-    expect(box.contains(screen.getByTestId("hero-greeting"))).toBe(true);
+    expect(value.parentElement).toHaveClass("text-center");
   });
 
   it("the header's search sheet wraps the field in a full pill with the one filled submit", () => {
@@ -349,4 +331,18 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();
     expect(container.querySelectorAll("a[href]")).toHaveLength(0);
   });
+});
+
+it("the shared sheet prefills the listing query and can edit or clear it locally", () => {
+  const onSearch = vi.fn();
+  const onClose = vi.fn();
+  render(<HeaderSearchSheet open fromProducers initialQuery="גבינה" onSearch={onSearch} onClose={onClose} />);
+  const input = screen.getByRole("combobox");
+  expect(input).toHaveValue("גבינה");
+  fireEvent.change(input, { target: { value: "דבש" } });
+  fireEvent.click(screen.getByTestId("hero-search-submit"));
+  expect(onSearch).toHaveBeenLastCalledWith("דבש");
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onSearch).toHaveBeenLastCalledWith("");
 });

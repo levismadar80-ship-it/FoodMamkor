@@ -23,6 +23,7 @@
  *   label: import("react").ReactNode,
  *   className?: string,
  *   textClassName?: string,
+ *   compactLabel?: string,
  *   children: import("react").ReactNode,
  *   [key: string]: any,
  * }} props
@@ -35,23 +36,25 @@ import { CaretDown } from "@phosphor-icons/react";
  *   label: import("react").ReactNode,
  *   className?: string,
  *   textClassName?: string,
+ *   compactLabel?: string,
  *   children: import("react").ReactNode,
  *   [key: string]: any,
  * } & import("react").RefAttributes<HTMLSelectElement>>}
  */
 const SortSelect = forwardRef(function SortSelect(
-  { label, className = "", textClassName = "", children, ...rest },
+  { label, compactLabel, className = "", textClassName = "", children, ...rest },
   ref,
 ) {
   const text = textClassName ? `${textClassName} ` : "";
   return (
-    <div className={`relative inline-flex items-center shrink-0 ${className}`.trim()}>
+    <div className={`relative inline-flex items-center shrink-0 ${compactLabel ? "max-md:min-h-touch max-md:rounded-full max-md:focus-within:ring-2 max-md:focus-within:ring-primary" : ""} ${className}`.trim()}>
       {/* Static label so the control reads as «מיון: <mode>»: the value alone
           looked like a caption, not a control. */}
-      <span className={`${text}text-fg-muted`} aria-hidden="true">{label}</span>
+      {compactLabel && <span className="inline-flex rounded-full border border-border bg-surface py-1.5 ps-3 pe-7 text-sm font-medium text-primary md:hidden" aria-hidden="true">{compactLabel}</span>}
+      <span className={`${text}text-fg-muted ${compactLabel ? "max-md:hidden" : ""}`} aria-hidden="true">{label}</span>
       <select
         ref={ref}
-        className={`appearance-none bg-transparent border-0 ${text}font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50`}
+        className={`appearance-none bg-transparent border-0 ${text}font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50 ${compactLabel ? "max-md:absolute max-md:inset-0 max-md:z-10 max-md:w-full max-md:opacity-0" : ""}`}
         {...rest}
       >
         {children}
@@ -60,7 +63,7 @@ const SortSelect = forwardRef(function SortSelect(
         size={14}
         weight="bold"
         aria-hidden="true"
-        className="pointer-events-none absolute end-1 text-primary"
+        className={`pointer-events-none absolute end-1 text-primary ${compactLabel ? "max-md:end-2" : ""}`}
       />
     </div>
   );
