@@ -29,13 +29,15 @@ import MapComponent from "@/components/MapComponent";
 
 const CLOUDINARY = "https://res.cloudinary.com/demo/image/upload/v1/hero.jpg";
 
-// The widths this ticket derived. Each is justified in a comment at its call
-// site; asserted here so a silent change to any of them fails loudly.
+// The widths delivered for the widths this ticket derived (each justified at
+// its call site). MEH-4190 (14/12): Cloudinary's strict transformations allow
+// only 320/640/1200/1920, so the call sites' 828 and 72 are delivered at the
+// smallest allowed width that covers them.
 const EXPECTED = {
-  producerCard: 828,
+  producerCard: 1200, // asked 828
   // MEH-3006: strip/grid card, widest box ~320px (md, W=1023) × DPR 2.
   recipeCard: 640,
-  mapMarker: 72,
+  mapMarker: 320, // asked 72
 };
 
 vi.mock("next-intl", () => ({

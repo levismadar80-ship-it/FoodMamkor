@@ -80,7 +80,7 @@ describe("MEH-2549 — cover", () => {
     await renderWith({ image_url: "https://res.cloudinary.com/demo/image/upload/v1/bread.jpg" });
     const bg = screen.getByTestId("experience-cover").style.backgroundImage;
     expect(bg).toContain("bread.jpg");
-    expect(bg).toContain("w_1280");
+    expect(bg).toContain("w_1200"); // MEH-4190: snapped to an allowed width
   });
 
   it("a photo URL with a quote or parenthesis stays inside one quoted url()", async () => {
