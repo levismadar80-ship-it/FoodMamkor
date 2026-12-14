@@ -1089,3 +1089,42 @@ test("the mobile Area picker is shared by the list and map, with category preser
   await expect.poll(() => params().getAll("category")).toEqual(categories);
   await expect.poll(() => params().get("pickup_points")).toBe("1");
 });
+
+test("map area action appears after zoom, keeps the keyword, and cannot replace delivery scope", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const keyword = "לחם";
+  const shell = page.getByTestId("map-mobile-shell");
+  const areaAction = shell.getByTestId("map-search-this-area");
+  const zoom = shell.getByRole("button", { name: "Zoom in", exact: true });
+  const scope = { q: keyword, category: "101", pickup_points: "1" };
+  await page.goto(`/map?${new URLSearchParams(scope)}`);
+  await expect(zoom).toBeVisible();
+  await expect(areaAction).toHaveCount(0);
+  for (let i = 0; i < 4; i++) {
+    await zoom.click();
+    await expect(shell.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  }
+  await expect(areaAction).toHaveText("הצגת תוצאות כאן");
+  await expect(areaAction.locator("svg")).toHaveCount(0);
+  const geo = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname === "/api/producers" && url.searchParams.has("radius_km");
+  });
+  await areaAction.click();
+  const result = new URL((await geo).url()).searchParams;
+  expect(result.get("q")).toBe(keyword);
+  expect(result.get("category")).toBe("101");
+  expect(result.get("pickup_points")).toBe("true");
+  await expect(areaAction).toHaveCount(0);
+
+  const delivery = new URLSearchParams({ q: keyword, city: "חיפה", city_intent: "delivery", has_delivery: "1" });
+  await page.goto(`/map?${delivery}`);
+  await expect(zoom).toBeVisible();
+  await zoom.click();
+  await expect(shell.locator(".leaflet-zoom-anim")).toHaveCount(0);
+  await expect(areaAction).toHaveCount(0);
+  await expect(page.getByTestId("header-discovery-location")).toContainText("חיפה");
+  expect(new URL(page.url()).searchParams.get("city")).toBe("חיפה");
+});

@@ -718,6 +718,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
   const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
   const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
+  const canSearchMapArea = !scopedDelivery && discoveryFulfillmentMode(filters.chipState) !== "delivery";
   const categoryIds = discovery.categoryIds.length
     ? discovery.categoryIds
     : chipStateToParams(filters.chipState, feed.categories).category ?? [];
@@ -962,8 +963,8 @@ export default function MapPage({ initialChipGate = null }) {
       focusedProducerId={focusedProducerId}
       showAllPickupPoints={filters.showAllPickupPoints}
       offerMarks={filters.offerMarks}
-      mapMoved={filters.mapMoved}
-      onSearchThisArea={sync.handleSearchThisArea}
+      mapMoved={canSearchMapArea && filters.mapMoved}
+      onSearchThisArea={canSearchMapArea ? sync.handleSearchThisArea : undefined}
       visibleProducers={filters.visibleProducers}
       allProducers={feed.allProducers}
       filtered={filters.hasActiveFilters}

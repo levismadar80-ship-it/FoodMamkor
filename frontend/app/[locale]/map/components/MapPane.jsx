@@ -6,7 +6,6 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
   Leaf,
-  MagnifyingGlass,
   MapTrifold,
   NavigationArrow,
   SquaresFour,
@@ -161,11 +160,10 @@ export default function MapPane({
           an empty wrapper harmless, but harmless is not absent -- a full-width
           transparent element across the top of the pane is something a future
           hit-test or a11y sweep would still have to reason about. */}
-      {mapMoved && (
+      {mapMoved && onSearchThisArea && (
         <div className="absolute top-4 inset-x-0 z-map-controls px-4 flex flex-col items-center gap-2 pointer-events-none">
           <div className="pointer-events-auto">
             <Pressable type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className="bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary">
-                <MagnifyingGlass size={16} weight="bold" className="text-primary" />
                 {t("map.pane.search_this_area")}
               </Pressable>
           </div>
