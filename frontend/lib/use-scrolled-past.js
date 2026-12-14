@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
  * @returns {[(el: Element | null) => void, boolean]} a callback ref for the
  *   element, and true once its bottom is above the header's bottom.
  */
-export function useScrolledPast(extraTop = 0, { mobileToolbar = false } = {}) {
+export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance = 0 } = {}) {
   const [el, setEl] = useState(/** @type {Element | null} */ (null));
   const [past, setPast] = useState(false);
   useEffect(() => {
@@ -29,7 +29,7 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false } = {}) {
     const watch = () => {
       watcher?.disconnect();
       const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-      const topInset = headerHeight + (mobileToolbar && mobile?.matches ? 0 : extraTop);
+      const topInset = headerHeight + (mobileToolbar && mobile?.matches ? 0 : extraTop) + clearance;
       watcher = new IntersectionObserver(
         ([entry]) => {
           const top = entry.rootBounds ? entry.rootBounds.top : topInset;
@@ -44,6 +44,6 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false } = {}) {
     mobile?.addEventListener?.("change", watch);
     watch();
     return () => { watcher?.disconnect(); resize?.disconnect(); mobile?.removeEventListener?.("change", watch); };
-  }, [el, extraTop, mobileToolbar]);
+  }, [el, extraTop, mobileToolbar, clearance]);
   return [setEl, past];
 }

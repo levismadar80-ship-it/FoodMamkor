@@ -77,9 +77,9 @@ export default function HomeClient({
     recentlyViewed, recentlyViewedSettled, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
     visibleProducers, hasMore, producersTotal,
-    statsProducersCount, communityProducersCount,
+    communityProducersCount,
     featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
-    handleNearMe, handleSurprise, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
+    handleNearMe, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
     // MEH-1684: `scrollToProducers` is no longer destructured here — the hero's
     // filled "גלו בתי עסק" button was its only consumer on this page and the
     // search pill replaced it. The helper itself still lives in use-home-page
@@ -153,8 +153,6 @@ export default function HomeClient({
         onCategorySelect={handleCategorySelect}
         onClearLocation={handleClearLocation}
         onLoadMore={handleLoadMore}
-        onSurprise={handleSurprise}
-        hasProducers={statsProducersCount > 0}
         initialChipGate={initialChipGate}
         catalogSeed={initialCatalogWhole ? initialProducers : null}
         initialCategoryIds={initialCategoryIds}

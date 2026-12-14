@@ -12,13 +12,6 @@ import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 vi.mock("@/components/EnSearchNotice", () => ({ default: () => null }));
 
 
-// MEH-1476 — "הפתיעו אותי" surprise-me button relocated from the hero to the
-// producers-grid end (was MEH-1288/MEH-1369, a text link beside "how it works").
-// It now sits near "load more" as a secondary outline pill:
-//  A) the hero no longer renders it (only near-me + how-it-works remain)
-//  B) the grid renders it only when hasProducers (empty catalog → no button)
-//  C) clicking it calls onSurprise (navigate to a random approved producer)
-
 vi.mock("next-intl", () => ({
   useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k),
 }));
@@ -90,22 +83,20 @@ describe("HomeHero (MEH-1476 — surprise-me removed)", () => {
   });
 });
 
-describe("HomeProducersGrid surprise-me button (MEH-1476)", () => {
-  it("renders the button at the grid end when hasProducers is true", () => {
-    render(<HomeProducersGrid {...gridProps} />);
-    expect(screen.getByText("home.hero.surprise_me")).toBeInTheDocument();
-  });
-
-  it("does NOT render the button when hasProducers is false (empty catalog)", () => {
-    render(<HomeProducersGrid {...gridProps} hasProducers={false} />);
+describe("Home producers footer", () => {
+  it("only offers the next batch, with the compact button and the actual remaining count", () => {
+    const onLoadMore = vi.fn();
+    const items = [{ id: "p1", name: "מאפייה" }];
+    render(<HomeProducersGrid {...gridProps} onLoadMore={onLoadMore} producers={items}
+      visibleCount={8} visibleProducers={items} producersTotal={13} hasMore />);
+    const footer = screen.getByTestId("home-results-more");
+    const button = screen.getByRole("button", { name: 'home.producers.load_more:{"count":5}' });
+    expect(footer).toContainElement(button);
+    expect(button).toHaveAttribute("data-show-more", "compact");
     expect(screen.queryByText("home.hero.surprise_me")).not.toBeInTheDocument();
-  });
-
-  it("calls onSurprise on click", () => {
-    const onSurprise = vi.fn();
-    render(<HomeProducersGrid {...gridProps} onSurprise={onSurprise} />);
-    fireEvent.click(screen.getByText("home.hero.surprise_me"));
-    expect(onSurprise).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("recommend-link-home")).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(onLoadMore).toHaveBeenCalledOnce();
   });
 });
 

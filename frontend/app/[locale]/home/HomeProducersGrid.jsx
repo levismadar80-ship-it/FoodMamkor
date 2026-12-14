@@ -41,7 +41,7 @@ import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget"; // MEH-3080: the «show more» step
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
-import ShowMore, { SHOW_MORE_BLOCK_CLASSES } from "@/components/ui/ShowMore";
+import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
 
@@ -100,16 +100,12 @@ function deliveryDaysForCity(producer, city) {
  *
  * All state ownership stays in useHomePage; this component is purely
  * presentational and emits its callbacks (onChipNavigate / onClearCategory
- * / onLoadMore / onSurprise).
+ * / onLoadMore).
  *
  * MEH-1774: the attribute chip row is NAVIGATION, not filtering — a tap
  * deep-links to /producers with that attribute applied, so attribute filtering
  * has one canonical home instead of two drifting ones. Category / city /
  * delivery-day / "קרוב אליי" still filter this grid in place, unchanged.
- *
- * MEH-1476: owns the "הפתיעו אותי" surprise-me button at the grid end (moved
- * from the hero, MEH-1288/MEH-1369). onSurprise = use-home-page handleSurprise
- * (GET /producers/random); render-gated on hasProducers.
  */
 
 export function HomeProducersGrid({
@@ -150,8 +146,6 @@ export function HomeProducersGrid({
   onCategorySelect,
   onClearLocation,
   onLoadMore,
-  onSurprise,
-  hasProducers,
   geoActive,
   cityActive,
   // MEH-1645: active day refinement + its handler (day row + empty-state CTA).
@@ -317,7 +311,22 @@ export function HomeProducersGrid({
   // Mobile chrome already owns the filters. Do not count its hidden backup row when
   // deciding if the photo tiles have actually cleared the visible header.
   const [tilesRef, tilesPassed] = useScrolledPast(filterHeight, { mobileToolbar: unifiedMobile });
-  const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed;
+  const [compactRail, setCompactRail] = useState(/** @type {HTMLDivElement | null} */ (null));
+  const [railHeight, setRailHeight] = useState(0);
+  useEffect(() => {
+    if (!compactRail || typeof ResizeObserver === "undefined") return;
+    const measure = () => setRailHeight(compactRail.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(compactRail);
+    return () => observer.disconnect();
+  }, [compactRail]);
+  const [resultsEndRef, resultsEndPassed] = useScrolledPast(filterHeight, {
+    mobileToolbar: unifiedMobile, clearance: railHeight,
+  });
+  // Only the results own the sticky rail. Observe a marker after the list,
+  // not the lazy map, so expanding results or going back up reopens the same range.
+  const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed && !resultsEndPassed;
   const allFilters = deliveryPanel === "all";
   const dayOptions = filterSheetOpen && deliveryPanel && (
     <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
@@ -494,6 +503,7 @@ export function HomeProducersGrid({
             : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
           <div
             data-testid="home-category-row"
+            ref={setCompactRail}
             data-home-category-overlay=""
             data-shown={showCompactCategories ? "true" : "false"}
             inert={!showCompactCategories}
@@ -719,10 +729,10 @@ export function HomeProducersGrid({
             </div>
           )}
           {hasMore && (
-            <div className="mt-8">
+            <div className="mt-5 flex justify-center" data-testid="home-results-more">
               {/* MEH-1387: one expansion max — at the cap (reached by clicking
                   or restored from sessionStorage) the button becomes a link to
-                  the full /producers listing, same outline-pill style. */}
+                  the full /producers listing, with the same compact button style. */}
               {/* MEH-3080: both say how many. The button names the cards it adds;
                   the link keeps the supported scope so the full listing
                   continues the same search. GPS stays private to the map/home. */}
@@ -730,15 +740,15 @@ export function HomeProducersGrid({
                 <Link
                   href={scopedListHref}
                   data-testid="home-full-results-link"
-                  className={SHOW_MORE_BLOCK_CLASSES}
+                  className={SHOW_MORE_COMPACT_CLASSES}
                 >
                   {unfiltered
                     ? t("home.producers.all_businesses_count", { count: producersTotal })
                     : t("home.producers.all_businesses")}
                 </Link>
               ) : (
-                // MEH-3052: the shared ShowMore (block).
                 <ShowMore
+                  size="compact"
                   onClick={onLoadMore}
                   label={t("home.producers.load_more", {
                     count: Math.min(visibleCount + HOME_FIRST_PAGE, LOAD_MORE_CAP, producersTotal) - visibleCount,
@@ -747,47 +757,13 @@ export function HomeProducersGrid({
               )}
             </div>
           )}
-          {/* MEH-1476: surprise-me relocated here from the hero (was
-              MEH-1288/MEH-1369). Full-catalog random producer via onSurprise
-              (use-home-page handleSurprise → GET /producers/random); gated on
-              hasProducers. Rendered as a TEXT LINK (same weight/classes as the
-              hero "how it works" link) — deliberately LIGHTER than the
-              "עוד בתי עסק" pill above so the two never read as equal-weight twin
-              actions (the MEH-1369 anti-pattern Sapir caught 22/07). `inline-block
-              px-4 py-3` keeps the tap target ≥44px via padding, not font size.
-              Reuses t("home.hero.surprise_me"). */}
-          {hasProducers && (
-            <div className="text-center mt-3">
-              <Pressable
-                type="button"
-                onClick={onSurprise}
-                className="inline-block px-4 py-3 text-primary hover:text-primary-dark underline underline-offset-4 text-sm transition-colors duration-base ease-quart focus-ring rounded"
-              >
-                {t("home.hero.surprise_me")}
-              </Pressable>
-            </div>
-          )}
-          {/* MEH-2827 PR 4: one quiet line after the list — no card, no button —
-              so the way to /recommend is not only the footer. Last in the
-              section, under «הפתיעו אותי» (Sapir 13/11): the two browse actions
-              stay together, the contribution ask comes after browsing. */}
-          {producers.length > 0 && (
-            <p className="mt-8 text-center text-sm text-fg-muted" data-testid="home-recommend-line">
-              {t("recommend.title")}{" "}
-              <Link
-                href="/recommend"
-                data-testid="recommend-link-home"
-                className="inline-flex items-center gap-1 min-h-touch text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {t("nav.footer.recommend")}
-                <ArrowLeft size={16} className="ltr:rotate-180" aria-hidden="true" />
-              </Link>
-            </p>
-          )}
         </div>
       )}
       {/* Fewer than four businesses: the band follows the list. */}
       {!bandInGrid && !bandInSkeleton && afterFirstRow && <div className="mt-8">{afterFirstRow}</div>}
+      <div className="relative" aria-hidden="true">
+        <div ref={resultsEndRef} className="absolute inset-x-0 bottom-0 h-px pointer-events-none" data-testid="home-results-end" />
+      </div>
     </section>
   );
 }

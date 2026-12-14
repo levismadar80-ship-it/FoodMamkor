@@ -697,7 +697,7 @@
       "empty_subtext_category": "Try another category, or clear the filter to see all businesses",
       "clear_category_cta": "Clear the filter",
       "explore_map": "Explore on map",
-      "load_more": "{count, plural, one {Show one more business} other {Show # more businesses}}",
+      "load_more": "{count, plural, one {1 more business} other {# more businesses}}",
       "all_businesses": "All businesses →",
       "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",

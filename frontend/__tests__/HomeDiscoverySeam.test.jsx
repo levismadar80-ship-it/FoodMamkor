@@ -45,8 +45,8 @@ vi.mock("@/components/ChipScrollRow", () => ({
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
-const { scrollState } = vi.hoisted(() => ({ scrollState: { past: false } }));
-vi.mock("@/lib/use-scrolled-past", () => ({ useScrolledPast: () => [() => {}, scrollState.past] }));
+const { scrollState } = vi.hoisted(() => ({ scrollState: { past: false, end: false } }));
+vi.mock("@/lib/use-scrolled-past", () => ({ useScrolledPast: (_height, options) => [() => {}, "clearance" in options ? scrollState.end : scrollState.past] }));
 
 const baseProps = {
   producers: [{ id: 1 }],
@@ -109,7 +109,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.queryByTestId("home-map-link")).not.toBeInTheDocument();
   });
 
-  it("restores compact categories only after the photo tiles pass the header", () => {
+  it("keeps compact categories only between the photo tiles and the end of results", () => {
     const onCategorySelect = vi.fn();
     const view = <HomeProducersGrid {...baseProps} filters={withCategory} onCategorySelect={onCategorySelect} />;
     const { rerender } = render(view);
@@ -128,8 +128,17 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
       expect(dairy).toHaveAttribute("aria-pressed", "true");
       fireEvent.click(bar.querySelector('[data-key="bread"]'));
       expect(onCategorySelect).toHaveBeenCalledWith(["3", "4", "5"]);
+      scrollState.end = true;
+      rerender(<HomeProducersGrid {...view.props} />);
+      expect(bar).toHaveAttribute("inert");
+      expect(bar).toHaveAttribute("data-shown", "false");
+      scrollState.end = false;
+      rerender(<HomeProducersGrid {...view.props} />);
+      expect(bar).not.toHaveAttribute("inert");
+      expect(bar).toHaveAttribute("data-shown", "true");
     } finally {
       scrollState.past = false;
+      scrollState.end = false;
     }
   });
 
