@@ -193,7 +193,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     <section data-testid="rescue-list" className="space-y-4">
       {heading}
 
-      <div className={unified ? "hidden md:block" : undefined}>{cityField()}</div>
+      <div data-discovery-fallback={!limit ? "rescue" : undefined} className={unified ? "hidden md:block" : undefined}>{cityField()}</div>
       {unified && (
         <RescueFilterSheet
           counts={counts ?? {}}
@@ -225,7 +225,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         />
       )}
 
-      {unified && selectedCount > 0 && (
+      {!limit && selectedCount > 0 && (
         <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
           {committedCity && <AppliedFilterPill label={committedCity} onRemove={() => commitCity("")} testId="rescue-active-city" />}
           {[...filters].map((key) => (
@@ -285,7 +285,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         // The «סינון» button beside «מיון» (Sapir 04/12/2026, like Too Good To
         // Go): the list's two controls on one line. Drawn from the loaded
         // list, not the filtered one, so a choice that empties it keeps both.
-        <div className={`${unified ? "hidden md:flex" : "flex"} items-end gap-2`}>
+        <div data-discovery-fallback={!limit ? "rescue" : undefined} className={`${unified ? "hidden md:flex" : "flex"} items-end gap-2`}>
           {/* MEH-3704: one bag has nothing to sort, so the control appears
               from two. The same «מיון» a buyer knows from Too Good To Go and
               Wolt: a short list, the server's order first. */}

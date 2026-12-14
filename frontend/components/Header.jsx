@@ -371,6 +371,7 @@ export default function Header() {
         // form that recording shows surviving, so the header is one too.
         // Inferred from one recording, not verified on an iPhone yet
         // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
+        data-discovery-chrome-route={pathname}
         data-home-search-header={fromHome ? "" : undefined}
         className="sticky top-0 z-header pointer-events-none bg-background"
       >

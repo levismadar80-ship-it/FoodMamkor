@@ -361,13 +361,13 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
-        <div className={connected ? "hidden md:block" : undefined}>
+        <div data-discovery-fallback="group-buys" className={connected ? "hidden md:block" : undefined}>
           <div className="flex items-center gap-2 md:gap-3">
             {renderCitySearch("group-buys-city", "flex-1 md:max-w-xs")}
           </div>
           <div className="pt-3 mb-3" data-testid="group-buys-desktop-status">{renderStatus()}</div>
         </div>
-        {connected && (city || statusFilter !== "open") && (
+        {(city || statusFilter !== "open") && (
           <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
             {city && <AppliedFilterPill label={city} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
             {statusFilter !== "open" && <AppliedFilterPill label={t(`status_${statusFilter}`)} onRemove={() => setStatusFilter("open")} testId="group-buys-active-status" />}

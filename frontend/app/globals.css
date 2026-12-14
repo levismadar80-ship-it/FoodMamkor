@@ -1532,7 +1532,12 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   /* On the home route the hero/compact header already owns mobile filters.
      Decide on first paint, not after the client toolbar registers: the
      duplicate row otherwise disappears during hydration, moving the grid. */
-  body:has([data-home-search-header]) [data-home-filter-fallback] {
+  body:has([data-home-search-header]) [data-home-filter-fallback],
+  body:has([data-discovery-chrome-route="/producers"]) [data-discovery-fallback="producers"],
+  body:has([data-discovery-chrome-route="/events"], [data-discovery-chrome-route="/experiences"]) [data-discovery-fallback="whats-on"],
+  body:has([data-discovery-chrome-route="/group-buys"]) [data-discovery-fallback="group-buys"],
+  body:has([data-discovery-chrome-route="/rescue"]) [data-discovery-fallback="rescue"],
+  body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
     display: none;
   }
   body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header]
@@ -1541,6 +1546,12 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   }
 }
 
+
+/* The directory's duplicate search is owned by the global Header at every
+   breakpoint. Keep native GET search when Javascript never starts. */
+html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {
+  display: none;
+}
 
 /* The compact home categories overlay the results instead of inserting a
    fresh row into the page at the scroll boundary. Animate only the paint. */

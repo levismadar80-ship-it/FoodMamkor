@@ -509,7 +509,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   const discoveryToolbar = !datasetEmpty && (
           <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-3 md:pt-4" data-testid="events-discovery-toolbar">
-              <div className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
+              <div data-discovery-fallback="whats-on" className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
                 {renderCity("events-city")}
               </div>
               {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
@@ -552,7 +552,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
               </div>
           {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
           {showChipRow && (
-            <div className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
+            <div data-discovery-fallback="whats-on" className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
               <ChipScrollRow
                 variant="category"
                 // MEH-4605: the row holds the date chips too (MEH-3118), so
@@ -596,7 +596,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           because it is the only way back. */}
       {!datasetEmpty && (
         <>
-          {mobileFilters.connected && (city || appliedChips.length > 0) && (
+          {(city || appliedChips.length > 0) && (
             <div className="max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 md:hidden" data-testid="events-applied-filters">
               {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
               {appliedChips.map((chip) => (

@@ -976,6 +976,7 @@ export default function ProducersClient({
       {!headerConnected && <form
         role="search"
         onSubmit={handleSearchSubmit}
+        data-discovery-search-fallback=""
         data-testid="producers-search-form"
         className="flex items-center gap-2 mb-3"
       >
@@ -1090,7 +1091,7 @@ export default function ProducersClient({
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
-        <div className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
+        <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
           <Pressable
             type="button"
             onClick={(event) => { event.currentTarget.focus(); setSheetOpen((v) => !v); }}

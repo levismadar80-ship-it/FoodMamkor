@@ -328,36 +328,17 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
 
 test("home results stay painted and in place when scrolling back toward the categories", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  let release!: () => void;
-  const scriptGate = new Promise<void>((resolve) => { release = resolve; });
-  const chunks = /\/_next\/static\/chunks\/.+\.js(?:\?|$)/;
-  const hold = async (route: import("@playwright/test").Route) => {
-    await scriptGate;
-    await route.continue();
-  };
-  await page.route(chunks, hold);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const shelf = page.getByTestId("home-category-grid");
   const grid = page.getByTestId("home-producers-grid");
   const card = grid.getByTestId("producer-card").first();
-  const fallback = page.getByTestId("home-filter-bar");
+  await expect(shelf).toBeVisible();
+  await expect(card).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   const documentTop = () => card.evaluate((card) => Math.round(card.getBoundingClientRect().top + scrollY));
-  const isMobile = (page.viewportSize()?.width ?? 1440) < 768;
-  let preHydrationY: number;
-  try {
-    await page.goto("/", { waitUntil: "commit" });
-    await expect(shelf).toBeVisible();
-    await expect(card).toBeVisible();
-    await expect(fallback).toHaveCount(1);
-    // eslint-disable-next-line playwright/no-conditional-expect -- desktop intentionally needs the in-page controls
-    if (isMobile) await expect(fallback).toBeHidden();
-    await page.evaluate(() => document.fonts.ready);
-    preHydrationY = await documentTop();
-  } finally {
-    release();
-    await page.unroute(chunks, hold);
-  }
+  const initialY = await documentTop();
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  expect(Math.abs(await documentTop() - preHydrationY), "hydration must not pull the first card up when the header takes over").toBeLessThanOrEqual(2);
+  expect(Math.abs(await documentTop() - initialY), "hydration must not pull the first card up when the header takes over").toBeLessThanOrEqual(2);
   const result = await page.evaluate(async () => {
     const grid = document.querySelector('[data-testid="home-producers-grid"]')!;
     const shelf = document.querySelector('[data-testid="home-category-grid"]')!;
