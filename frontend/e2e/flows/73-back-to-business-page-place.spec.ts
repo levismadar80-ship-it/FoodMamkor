@@ -61,6 +61,12 @@ test("Back from an event returns to the same place on the business page", async 
     .toBeGreaterThan(-1);
   const before = await page.evaluate(() => Math.round(window.scrollY));
   expect(before, "the event link must sit far enough down for the check to mean anything").toBeGreaterThan(MIN_START_Y);
+  // What the reader sees is where the card sits on the screen. Read that, not
+  // only scrollY: Chrome's scroll anchoring can change scrollY to keep the
+  // view still, and a page that grew above the card can keep scrollY and move
+  // the view.
+  const topOf = () => link.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const beforeTop = await topOf();
 
   await link.click();
   await page.waitForURL((u) => u.pathname.endsWith(`/events/${eventId}`));
@@ -69,9 +75,9 @@ test("Back from an event returns to the same place on the business page", async 
   await page.goBack();
   await page.waitForURL((u) => u.pathname.endsWith(`/${slug}`));
 
-  const offBy = () => page.evaluate((y) => Math.abs(Math.round(window.scrollY) - y), before);
-  await expect.poll(offBy, { message: `scrollY after Back vs ${before}`, timeout: 5_000 }).toBeLessThanOrEqual(TOLERANCE_PX);
+  const offBy = async () => Math.abs((await topOf()) - beforeTop);
+  await expect.poll(offBy, { message: `the event card's top after Back vs ${beforeTop} px`, timeout: 5_000 }).toBeLessThanOrEqual(TOLERANCE_PX);
   // A second later it is still there: nothing that loads after Back moves her.
   await page.waitForTimeout(1_000);
-  expect(await offBy(), `scrollY one second after Back vs ${before}`).toBeLessThanOrEqual(TOLERANCE_PX);
+  expect(await offBy(), `the event card's top one second after Back vs ${beforeTop} px`).toBeLessThanOrEqual(TOLERANCE_PX);
 });
