@@ -8,6 +8,7 @@ from app.routers import (
     admin_draft_merge,
     admin_owned_merge,
     admin_experiences,
+    admin_ai_visibility,
     admin_checklist,
     admin_extra,
     admin_kashrut,
@@ -405,6 +406,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(alerts.router)
     _include_admin_kashrut_and_campaigns(app)
     app.include_router(admin_checklist.router)
+    app.include_router(admin_ai_visibility.router)  # AI-visibility test
     app.include_router(health.router)
     app.include_router(system.router)
     app.include_router(holiday_mode.router)
