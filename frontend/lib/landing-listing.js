@@ -106,7 +106,7 @@ export async function categoryTotals(categories) {
   return Object.fromEntries(rows.map((c, i) => [String(c?.id), totals[i]]));
 }
 
-/** The category list. Throws on failure: no page can resolve without it. */
+/** The category list. Throws on failure: the category and cell pages cannot resolve without it (the region page catches it, chips only). */
 export async function fetchLandingCategories() {
   const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: 300 } });
   if (!res.ok) {

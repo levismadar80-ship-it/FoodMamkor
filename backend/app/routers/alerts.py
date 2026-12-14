@@ -20,7 +20,7 @@ from __future__ import annotations
 from typing import cast
 import logging
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -216,29 +216,53 @@ def _pref_on(value: bool | None) -> bool:
 
 # MEH-1338: frequency cap — at most one message per (user, producer, channel)
 # in a rolling 24h window (a producer adding 5 products in a row sends ONE
-# message per channel, not 5). alert_type is not part of the cap key. Blocked
+# message per channel, not 5). alert_type is not part of this 24h key (but see
+# _TYPE_CAP_WINDOWS below for new_rescue's own week). Blocked
 # alerts are dropped in v1 — a digest is a follow-up.
 _CAP_WINDOW = timedelta(hours=24)
+# «טוב שנשאר» (Sapir 13/12): a follower hears about a business's rescue bags
+# and leftover items at most once a week, on top of the 24h cap above. Keyed
+# on the alert type, so a new product the same week still gets through.
+_TYPE_CAP_WINDOWS = {"new_rescue": timedelta(days=7)}
 _CHANNEL_PUSH = "push"
 _CHANNEL_WHATSAPP = "whatsapp"
 
 
-def _recently_sent(db: Session, user_id: UUID, producer_id: UUID, channel: str) -> bool:
-    """True if `channel` already delivered to (user, producer) within 24h."""
-    cutoff = utc_now() - _CAP_WINDOW
-    return cast(
-        bool,
-        db.query(
-            db.query(AlertLog)
-            .filter(
-                AlertLog.user_id == user_id,
-                AlertLog.producer_id == producer_id,
-                AlertLog.channel == channel,
-                AlertLog.sent_at >= cutoff,
-            )
-            .exists()
-        ).scalar(),
+def _recently_sent(
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    alert_type: str | None = None,
+) -> bool:
+    """True if `channel` already delivered to (user, producer) within 24h, or,
+    for an alert type with its own longer window (`_TYPE_CAP_WINDOWS`), an
+    alert of that type within that window."""
+    if _sent_since(db, user_id, producer_id, channel, utc_now() - _CAP_WINDOW):
+        return True
+    window = _TYPE_CAP_WINDOWS.get(alert_type or "")
+    return window is not None and _sent_since(
+        db, user_id, producer_id, channel, utc_now() - window, alert_type
     )
+
+
+def _sent_since(  # noqa: PLR0913 — the cap key, one argument per column
+    db: Session,
+    user_id: UUID,
+    producer_id: UUID,
+    channel: str,
+    cutoff: datetime,
+    alert_type: str | None = None,
+) -> bool:
+    query = db.query(AlertLog).filter(
+        AlertLog.user_id == user_id,
+        AlertLog.producer_id == producer_id,
+        AlertLog.channel == channel,
+        AlertLog.sent_at >= cutoff,
+    )
+    if alert_type is not None:
+        query = query.filter(AlertLog.alert_type == alert_type)
+    return cast(bool, db.query(query.exists()).scalar())
 
 
 def _record_alert_send(
@@ -469,6 +493,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             alert.user_id,  # type: ignore[arg-type]
             producer_id,
             _CHANNEL_PUSH,
+            alert_type,
         ):
             try:
                 send_push_notification(
@@ -492,6 +517,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             alert.user_id,  # type: ignore[arg-type]
             producer_id,
             _CHANNEL_WHATSAPP,
+            alert_type,
         ):
             try:
                 # MEH-1329: business-initiated favorite alerts must go out as the
