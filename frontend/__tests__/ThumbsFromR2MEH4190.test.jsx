@@ -42,6 +42,6 @@ describe("stored photos come from the R2 copy (MEH-4190)", () => {
     const { container } = render(<ProductStampLine product={product} variant="sheet" />);
     const all = srcs(container);
     expect(all).toEqual([`${R2_IMAGE_HOST}/o/w320/v1700000000/mehamakor/owner.jpg`]);
-    expect(all.some((s) => s.startsWith("https://res.cloudinary.com"))).toBe(false);
+    expect(all.some((s) => new URL(s).hostname === "res.cloudinary.com")).toBe(false);
   });
 });
