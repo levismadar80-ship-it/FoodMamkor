@@ -219,3 +219,44 @@ describe("MEH-1685 AC3 — suggestion cap", () => {
     expect(push).toHaveBeenCalledWith("/lachmaniot");
   });
 });
+
+describe("typed search submit", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setViewport({ desktop: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  it("submits a broad query instead of opening the first suggestion", async () => {
+    const input = await typeQuery("לחם");
+    expect(options().length).toBeGreaterThan(0);
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+    fireEvent.mouseEnter(rowFor("לחם מחמצת"));
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith("/producers?q=" + encodeURIComponent("לחם"));
+  });
+
+  it("opens the only exact business name", async () => {
+    const input = await typeQuery("לחם מחמצת");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith("/lechem");
+  });
+
+  it("does not allow an old result to win during the next query's debounce", async () => {
+    const input = await typeQuery("לחם מחמצת");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.change(input, { target: { value: "מארז" } });
+    expect(within(screen.getByTestId("hero-search-dropdown")).queryByRole("option")).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(push).toHaveBeenCalledExactlyOnceWith("/producers?q=" + encodeURIComponent("מארז"));
+  });
+
+  it("still opens a clicked suggestion", async () => {
+    await typeQuery("לחם");
+    fireEvent.mouseDown(rowFor("לחם מחמצת"));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/lechem");
+  });
+});
