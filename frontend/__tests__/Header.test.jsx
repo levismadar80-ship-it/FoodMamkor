@@ -313,7 +313,7 @@ describe("Header", () => {
       // Order in the DOM = order on the grid: logo cell, search, account.
       const cells = [...nav.children];
       expect(cells).toHaveLength(3);
-      expect(cells[1]).toBe(screen.getByTestId("header-search"));
+      expect(cells[1]).toContainElement(screen.getByTestId("header-search"));
     });
 
     it("does NOT render a מהשכן link (route removed pre-launch, MEH-598)", () => {

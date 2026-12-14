@@ -1,6 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+
+type ScopedSearch = (actions: { close: () => void; searchSite: (query: string) => void }) => ReactNode;
 
 type Toolbar = {
   route: string;
@@ -9,6 +12,9 @@ type Toolbar = {
   open?: boolean;
   onOpen?: () => void;
   searchQuery?: string;
+  searchLabel?: string;
+  scopedSearch?: ScopedSearch;
+  askBusiness?: () => void;
   onSearch?: (query: string) => void;
   count?: number;
   panelId?: string;
@@ -28,20 +34,26 @@ function subscribe(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, enabled = true }: Toolbar) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const search = useRef(onSearch);
+  const scope = useRef(scopedSearch);
+  const ask = useRef(askBusiness);
+  const hasAsk = Boolean(askBusiness);
+  const hasScope = Boolean(scopedSearch);
   const hasFilter = Boolean(onOpen);
   const hasSearch = Boolean(onSearch);
-  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; }, [onOpen, onSearch]);
+  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; scope.current = scopedSearch; ask.current = askBusiness; }, [onOpen, onSearch, scopedSearch, askBusiness]);
   useLayoutEffect(() => {
     if (!enabled) return;
     const key = owner.current;
     entries.set(route, {
       owner: key,
       data: {
-        route, scopeLabel, filterLabel, open, count, panelId, searchQuery,
+        route, scopeLabel, filterLabel, open, count, panelId, searchQuery, searchLabel,
+        askBusiness: hasAsk ? () => ask.current?.() : undefined,
+        scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
         onOpen: hasFilter ? () => action.current?.() : undefined,
         onSearch: hasSearch ? (query) => search.current?.(query) : undefined,
       },
@@ -53,7 +65,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open
         publish();
       }
     };
-  }, [route, scopeLabel, filterLabel, open, count, panelId, searchQuery, hasFilter, hasSearch, enabled]);
+  }, [route, scopeLabel, filterLabel, open, count, panelId, searchQuery, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, enabled]);
   return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 

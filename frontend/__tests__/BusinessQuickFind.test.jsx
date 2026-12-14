@@ -46,4 +46,23 @@ describe("business quick find", () => {
     expect(screen.getByTestId("business-find-ask")).toBeVisible();
     expect(screen.queryByRole("button", { name: "find_products" })).toBeNull();
   });
+
+  it("only suggests the assistant for a typed miss, and can carry the query to site search", () => {
+    const onAsk = vi.fn();
+    const searchSite = vi.fn();
+    render(<BusinessQuickFind producer={{ id: "my", name: "המאפייה", products: [flour] }}
+      prompts={[]} flags={{ products: true }} onProduct={vi.fn()} onAsk={onAsk} searchSite={searchSite} />);
+    const input = screen.getByTestId("business-find-input");
+    expect(screen.queryByTestId("business-find-ask")).toBeNull();
+    fireEvent.change(input, { target: { value: "כוסמין" } });
+    expect(screen.getByRole("button", { name: "לחם כוסמין" })).toBeVisible();
+    expect(screen.queryByTestId("business-find-ask")).toBeNull();
+    fireEvent.change(input, { target: { value: "מתי פתוח בשישי?" } });
+    expect(onAsk).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("business-find-global"));
+    expect(searchSite).toHaveBeenCalledExactlyOnceWith("מתי פתוח בשישי?");
+    expect(onAsk).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("business-find-ask"));
+    expect(onAsk).toHaveBeenCalledExactlyOnceWith("מתי פתוח בשישי?");
+  });
 });

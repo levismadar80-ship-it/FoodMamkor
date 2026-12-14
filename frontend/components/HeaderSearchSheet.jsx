@@ -5,7 +5,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
@@ -15,6 +15,7 @@ import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
@@ -34,10 +35,12 @@ import IconButton from "@/components/ui/IconButton";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, onSearch?: (query: string) => void }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, onSearch }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, onSearch, scopedSearch }) {
   const t = useTranslations();
+  const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
+  const businessMode = Boolean(scopedSearch && siteQuery === null);
   const ref = useRef(null);
   useDialogFocus(ref, open);
   useDialogEscape(open, onClose);
@@ -93,36 +96,42 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-label={t("home.hero.search_area_label")}
+        aria-label={businessMode ? t("chat.business.find_label") : t("home.hero.search_area_label")}
         data-testid="header-search-sheet"
-        className="h-dvh overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl"
+        className={`overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl ${businessMode ? "max-h-dvh rounded-b-xl pb-3 shadow-xl" : "h-dvh"}`}
       >
-        <div role="search" className="flex items-start gap-2">
-          <div className="relative flex-1 min-w-0">
-            <HeroSearch
-              placeholder={t("home.search.placeholder")}
-              placeholders={placeholders}
-              srLabel={t("home.search.sr_label")}
-              className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
-              takeFocus
-              showEmptyGuide
-              initialValue={initialQuery}
-              onSearch={onSearch}
-              resultsHref={resultsHref}
-            />
+        <div className="flex items-start gap-2">
+          <div className="relative flex-1 min-w-0" role={businessMode ? undefined : "search"}>
+            {businessMode ? scopedSearch?.({ close: onClose, searchSite: setSiteQuery }) : (
+              <HeroSearch
+                placeholder={t("home.search.placeholder")}
+                placeholders={placeholders}
+                srLabel={t("home.search.sr_label")}
+                className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
+                takeFocus
+                showEmptyGuide
+                initialValue={siteQuery ?? initialQuery}
+                onSearch={onSearch}
+                resultsHref={resultsHref}
+              />
+            )}
           </div>
-          <IconButton
-            onClick={onClose}
-            label={t("common.aria.close")}
+          <IconButton onClick={onClose} label={t("common.aria.close")}
             className="mt-1 shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
-            data-testid="header-search-sheet-close"
-          >
+            data-testid="header-search-sheet-close">
             <X size={24} weight="regular" aria-hidden="true" />
           </IconButton>
         </div>
+        {!businessMode && scopedSearch && <Pressable type="button" onClick={() => {
+          setSiteQuery(null);
+          requestAnimationFrame(() => ref.current?.querySelector("[data-autofocus]")?.focus());
+        }}
+          className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="header-search-business-again">
+          {t("chat.business.find_label")}
+        </Pressable>}
         {scopeLabel && <p className="mt-2 text-sm text-fg-muted" data-testid="header-search-delivery-scope">{scopeLabel}</p>}
         {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
-        <EnSearchNotice className="mt-3 px-2 text-fg-muted" />
+        {!businessMode && <EnSearchNotice className="mt-3 px-2 text-fg-muted" />}
       </div>
     </div>,
     document.body

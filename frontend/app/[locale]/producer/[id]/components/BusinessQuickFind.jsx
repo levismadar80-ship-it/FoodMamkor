@@ -18,11 +18,11 @@ export function matchBusinessFind(query, products, topics) {
   };
 }
 
-export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts, flags }) {
+export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts, flags, searchSite, onSection }) {
   const t = useTranslations("chat.business");
   const tRoot = useTranslations();
   const [query, setQuery] = useState("");
-  const [engaged, setEngaged] = useState(false);
+  const [engaged, setEngaged] = useState(Boolean(searchSite));
   const label = t("find_label");
   const topics = [
     flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: [t("find_delivery"), ...((producer.delivery_areas ?? []).map((area) => area.city))] },
@@ -39,7 +39,8 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   };
   const openTopic = (topic) => {
     setEngaged(false);
-    document.getElementById(topic.id)?.scrollIntoView({ block: "start" });
+    if (onSection) onSection(topic.id);
+    else document.getElementById(topic.id)?.scrollIntoView({ block: "start" });
   };
   const ask = (question) => {
     setEngaged(false);
@@ -47,10 +48,10 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   };
   return (
     <form role="search" aria-label={`${label} · ${producer.name}`} data-testid="business-quick-find"
-      className="relative max-w-lg my-5"
+      className={searchSite ? "relative min-w-0" : "relative max-w-lg my-5"}
       onFocus={() => setEngaged(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setEngaged(false); }}
-      onKeyDown={(event) => { if (event.key === "Escape") { setEngaged(false); event.stopPropagation(); } }}
+      onKeyDown={(event) => { if (!searchSite && event.key === "Escape") { setEngaged(false); event.stopPropagation(); } }}
       onSubmit={(event) => {
         event.preventDefault();
         setEngaged(true);
@@ -60,7 +61,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
       }}>
       <div className="flex min-h-touch items-center gap-2 rounded-lg border border-border bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
         <MagnifyingGlass size={18} className="shrink-0 text-primary" aria-hidden="true" />
-        <input type="search" aria-label={label} placeholder={label}
+        <input type="search" aria-label={label} placeholder={label} data-autofocus={searchSite ? "" : undefined}
           data-testid="business-find-input" value={query} maxLength={500} autoComplete="off" enterKeyHint="search"
           onChange={(event) => { setQuery(event.target.value); setEngaged(true); }}
           className="min-w-0 flex-1 bg-transparent py-2 text-base text-text focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
@@ -84,7 +85,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
                 className="w-full min-h-touch py-2 text-start text-sm font-medium text-primary">{topic.label}</Pressable>
             </li>)}
           </ul>}
-          {!typed && prompts.length > 0 && (
+          {!searchSite && !typed && prompts.length > 0 && (
             <ul className="flex flex-wrap gap-x-3 gap-y-1">
               {prompts.map(({ id, values }) => {
                 const question = t(`prompts.${id}`, values);
@@ -93,12 +94,16 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
               })}
             </ul>
           )}
-          <Pressable type="button" onClick={() => ask(typed || undefined)} data-testid="business-find-ask"
+          {(!searchSite || (typed && multiple === 0)) && <Pressable type="button" onClick={() => ask(typed || undefined)} data-testid="business-find-ask" aria-haspopup="dialog"
             className="inline-flex min-h-touch items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline">
             <Sparkle size={15} aria-hidden="true" /> {t("find_ask")}
-          </Pressable>
+          </Pressable>}
         </div>
       )}
+      {searchSite && <Pressable type="button" onClick={() => searchSite(typed)}
+        className="min-h-touch text-sm text-primary underline underline-offset-4" data-testid="business-find-global">
+        {t("find_global")}
+      </Pressable>}
     </form>
   );
 }

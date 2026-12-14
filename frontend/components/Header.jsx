@@ -27,7 +27,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { Faders, MagnifyingGlass } from "@phosphor-icons/react";
+import { Faders, MagnifyingGlass, Sparkle } from "@phosphor-icons/react";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -167,6 +167,16 @@ export default function Header() {
   // admin, owner tools and authentication retain their own established shell.
   const compactMobileBrand = !/^\/(?:admin|producer\/dashboard|login|register|account)(?:\/|$)/.test(pathname || "/");
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
+  const searchLabel = mobileToolbar?.searchLabel;
+  const assistantButton = mobileToolbar?.askBusiness ? (
+    <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
+      title={t("chat.business.find_ask")}
+      onClick={(event) => { event.currentTarget.focus(); mobileToolbar.askBusiness?.(); }}
+      className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
+      data-testid="header-business-assistant">
+      <Sparkle size={19} aria-hidden="true" />
+    </Pressable>
+  ) : null;
   // A hub's city narrows its offers, not the separate global business search.
   const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
@@ -489,15 +499,18 @@ export default function Header() {
               hold. A field with its label at the start and the brand's filled
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
+          <div className="hidden min-w-0 items-center gap-2 md:flex">
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
-            aria-label={t("home.search.sr_label")}
+            aria-label={searchLabel ?? t("home.search.sr_label")}
             aria-haspopup="dialog"
-            className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
+            className={`flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
           >
-            <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+            <SearchPillContent label={searchLabel ?? t("home.search.sr_label")} iconEnd />
           </Pressable>
+            {assistantButton}
+          </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
@@ -555,13 +568,14 @@ export default function Header() {
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={[t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
+              aria-label={[searchLabel ?? t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
               aria-haspopup="dialog"
               className={`md:hidden flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
               data-testid="header-search-mobile"
             >
-              <SearchPillContent label={t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
+              <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
             </Pressable>
+            {assistantButton && <div className="md:hidden">{assistantButton}</div>}
             {mobileToolbar?.onOpen && (
               <Pressable type="button" aria-haspopup="dialog" aria-controls={mobileToolbar.panelId ?? "filter-sheet-panel"}
                 aria-expanded={mobileToolbar.open}
@@ -585,6 +599,7 @@ export default function Header() {
     {searchOpen && (
       <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
         initialQuery={mobileToolbar?.searchQuery}
+        scopedSearch={mobileToolbar?.scopedSearch}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
         onClose={() => setSearchOpen(false)} />
     )}

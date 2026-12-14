@@ -2,7 +2,7 @@
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
+import { Link as LocaleLink, usePathname } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -18,7 +18,9 @@ import { formatEventDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
 import PartnerStoresLine from "@/components/PartnerStoresLine";
-import BusinessChatPrompt from "./BusinessChatPrompt";
+import { useBusinessChatEntry } from "./BusinessChatPrompt";
+import BusinessQuickFind from "./BusinessQuickFind";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import BusinessQuestions from "./BusinessQuestions";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
@@ -183,6 +185,7 @@ export default function ProducerSections({
   const productsSectionRef = useRef(/** @type {HTMLElement | null} */ (null));
   const t = useTranslations();
   const locale = useLocale();
+  const route = usePathname();
   const finderEnabled = !usePreviewMode() && producer.status === "approved";
   // MEH-1938 chunk 5a: the one point that stands for "where the business is"
   // (the is_primary row or null) — gates the location section and centres the
@@ -328,6 +331,31 @@ export default function ProducerSections({
     setProductQuery("");
     setOpenIndex(index);
   };
+  const assistant = useBusinessChatEntry(producer, finderEnabled ? signatureProduct : null);
+  useMobileDiscoveryToolbar({
+    route: route ?? "/",
+    enabled: Boolean(route && finderEnabled),
+    searchLabel: finderEnabled ? t("chat.business.find_label") : undefined,
+    askBusiness: () => assistant.open(),
+    scopedSearch: ({ close, searchSite }) => {
+      const afterClose = (action) => {
+        close();
+        // Let the first focus trap release before opening a product/chat dialog.
+        requestAnimationFrame(action);
+      };
+      return <BusinessQuickFind key={producer.id} producer={producer}
+        onProduct={(item) => afterClose(() => openFoundProduct(item))}
+        onAsk={(question) => afterClose(() => assistant.open(question))}
+        onSection={(id) => afterClose(() => document.getElementById(id)?.scrollIntoView({ block: "start" }))}
+        searchSite={searchSite} prompts={[]}
+        flags={{
+          delivery: hasDeliverySection(producer) || hasPartnerStores(producer),
+          location: hasLocation || !!storeHours,
+          products: (producer.products?.length ?? 0) > 0 || hasSignature,
+          about: !!producer.description,
+        }} />;
+    },
+  });
   // Stable identities on purpose: ProductSheet's modal effect depends on
   // `onClose`, and that effect moves focus and re-captures the
   // previously-focused element every time it runs. An inline arrow would hand
@@ -421,16 +449,6 @@ export default function ProducerSections({
       {/* MEH-4569: «עדכונים מבית העסק» — the newest update above the products,
           older ones folded. Self-gates: nothing when there are none. */}
       <ProducerPosts posts={producer.posts} />
-
-      {finderEnabled && <BusinessChatPrompt producer={producer} signatureProduct={signatureProduct} finder={{
-        onProduct: openFoundProduct,
-        flags: {
-          delivery: hasDeliverySection(producer) || hasPartnerStores(producer),
-          location: hasLocation || !!storeHours,
-          products: (producer.products?.length ?? 0) > 0 || hasSignature,
-          about: !!producer.description,
-        },
-      }} />}
 
       {/* Products (premium only) + the signature product at the top.
           MEH-1146 chunk B: the section also renders when only the signature
