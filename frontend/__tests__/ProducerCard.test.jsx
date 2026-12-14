@@ -36,7 +36,7 @@ vi.mock("next-intl", () => ({
       "fulfillment.arranged": "בתיאום מראש",
       "fulfillment.partner_stores": "נמכר בחנויות",
       "filter_axes.site_orders.label": "הזמנה במהמקור",
-      "contact_cta.card_order_whatsapp": heMessages.contact_cta.card_order_whatsapp,
+      "contact_cta.card_whatsapp_contact": heMessages.contact_cta.card_whatsapp_contact,
       "contact_cta.card_order_website": heMessages.contact_cta.card_order_website,
       // MEH-1547: +N overflow disclosure aria.
       "producer.card.badges.overflow_aria": `הצגת עוד ${values.count} תגיות`,
@@ -784,12 +784,21 @@ describe("ProducerCard — Phase B anatomy", () => {
   });
 
   it.each([
-    ["הזמנה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
+    ["פנייה בוואטסאפ", { primary_contact_method: "whatsapp", phone: "0501234567" }],
     ["הזמנה באתר העסק", { primary_contact_method: "external_order", website: "https://example.com", external_order_form: "https://example.com/order" }],
   ])("labels the home card: %s", (label, fields) => {
     render(<ProducerCard producer={{ ...minimalProducer, ...fields }} referrer="home" />);
     expect(screen.getByTestId("card-external-orders")).toHaveTextContent(label);
     expect(screen.getByTestId("card-fulfillment")).toHaveTextContent("בתיאום מראש");
+  });
+
+  it("describes generic WhatsApp as contact, not an order", () => {
+    render(<ProducerCard producer={{
+      ...minimalProducer, name: "TboniBos", primary_contact_method: "whatsapp", phone: "0501234567",
+    }} referrer="home" />);
+    const channel = screen.getByTestId("card-external-orders");
+    expect(channel).toHaveTextContent(/^פנייה בוואטסאפ$/);
+    expect(channel).not.toHaveTextContent(/הזמנה/);
   });
 
   it.each([
