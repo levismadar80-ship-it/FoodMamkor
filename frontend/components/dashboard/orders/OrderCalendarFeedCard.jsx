@@ -37,7 +37,7 @@ function FreshLink({ url }) {
     <div className="space-y-2" data-testid="orders-feed-link">
       <p className="text-sm font-semibold text-text">{t("link_label")}</p>
       {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
-      <p dir="ltr" className="break-all rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
+      <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="orders-feed-copy">
           {t("copy")}

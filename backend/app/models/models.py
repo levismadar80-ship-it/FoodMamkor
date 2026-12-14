@@ -1495,7 +1495,6 @@ import app.models.product_order_repeats  # noqa: E402,F401  MEH-3933: a buyer's 
 import app.models.product_restock  # noqa: E402,F401  MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests
 import app.models.product_order_notes  # noqa: E402,F401  MEH-4038: a business's private note on a customer
 import app.models.product_order_payments  # noqa: E402,F401  MEH-3962: a business's log of what a buyer paid on an order
-import app.models.product_order_feeds  # noqa: E402,F401  MEH-3962: a business's private calendar link
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
 import app.models.social_posts  # noqa: E402,F401  MEH-3325: the queue of brand posts about new businesses

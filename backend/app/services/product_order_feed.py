@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.market import MARKET
 from app.models.product_order_feeds import ProducerOrderFeed
 from app.models.product_orders import ProductOrder
 from app.services.one_time_secret import new_token, token_hash
@@ -179,7 +180,7 @@ def build_calendar(db: Session, producer_id: object, name: str) -> str:
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         f"X-WR-CALNAME:{_escape(_no_links(name))}",
-        "X-WR-TIMEZONE:Asia/Jerusalem",
+        f"X-WR-TIMEZONE:{MARKET.time_zone}",
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
         "X-PUBLISHED-TTL:PT1H",
     ]
