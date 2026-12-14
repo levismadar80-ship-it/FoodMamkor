@@ -163,10 +163,8 @@ export default function Header() {
   const locale = useLocale();
   const pathname = usePathname();
   const fromHome = pathname === "/";
-  // The public Header had drifted because its compact presentation was
-  // conditional on home. Use the same mobile chrome on public routes;
-  // admin, owner tools and authentication retain their own established shell.
-  const compactMobileBrand = !/^\/(?:admin|producer\/dashboard|login|register|account)(?:\/|$)/.test(pathname || "/");
+  // One mobile shell. Routes can supply search scope and optional actions,
+  // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
@@ -387,10 +385,7 @@ export default function Header() {
         <div
           ref={headerRef}
           data-chrome-track=""
-          className={[
-            "relative flex flex-col items-center pointer-events-none md:px-0 md:pb-0 md:pt-0",
-            compactMobileBrand ? "px-4 py-2" : "px-5 sm:px-6 pb-2 pt-4",
-          ].join(" ")}
+          className="relative flex flex-col items-center px-4 py-2 pointer-events-none md:px-0 md:pb-0 md:pt-0"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -426,7 +421,7 @@ export default function Header() {
             // pill holds just the logo and the search circle, which shrink to
             // fit, and wrapping there split them onto two lines at 200%.
             "pointer-events-auto w-full justify-between flex items-center",
-            compactMobileBrand ? "max-w-none" : "max-w-[92vw] rounded-full border",
+            "max-w-none",
             // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): from md the pill
             // becomes a full-width bar — three columns, logo · search · account,
             // the search in the centre column so it sits on the page's axis.
@@ -461,7 +456,6 @@ export default function Header() {
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
             "bg-background border-border md:shadow-none md:py-3",
-            compactMobileBrand ? "" : "shadow-lg py-1.5",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -475,16 +469,14 @@ export default function Header() {
             // Only on the narrowest phones: the full search label needs
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
-            compactMobileBrand
-              ? "gap-2 md:gap-8 md:px-8 lg:px-12"
-              : "gap-8 px-6 max-[359px]:gap-2 md:px-8 lg:px-12",
+            "gap-2 md:gap-8 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex items-center md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`logo-glow shrink-0 inline-flex items-center min-h-touch ${compactMobileBrand ? "w-11 justify-center md:w-auto" : ""}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-11 justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -493,17 +485,13 @@ export default function Header() {
                   lockup is decorative. MEH-4380: the lockup follows the site
                   language — Hebrew images on /he (light + MEH-4353 dark),
                   seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              {compactMobileBrand && (
-                <span className="inline-flex md:hidden" data-testid="header-home-mobile-symbol">
-                  <SeedMark className="theme-light-only" />
-                  <SeedMark variant="dark" className="theme-dark-only" />
-                </span>
-              )}
-              {compactMobileBrand ? (
-                <span className="hidden md:inline-flex" data-testid="header-home-desktop-lockup">
-                  <LogoLockup locale={locale} width={111} height={42} />
-                </span>
-              ) : <LogoLockup locale={locale} width={111} height={42} priority />}
+              <span className="inline-flex md:hidden" data-testid="header-home-mobile-symbol">
+                <SeedMark className="theme-light-only" />
+                <SeedMark variant="dark" className="theme-dark-only" />
+              </span>
+              <span className="hidden md:inline-flex" data-testid="header-home-desktop-lockup">
+                <LogoLockup locale={locale} width={111} height={42} />
+              </span>
             </Link>
           </div>
 
@@ -581,18 +569,18 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <div className={`md:hidden flex min-w-0 flex-1 items-center ${compactMobileBrand ? "h-11 rounded-full border border-border bg-surface" : "gap-1.5"}`}
+            <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
               data-mobile-discovery-cluster="">
               <Pressable
                 onClick={(e) => openSearch(e.currentTarget)}
                 aria-label={[searchLabel ?? t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
                 aria-haspopup="dialog"
-                className={`flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
+                className={`flex flex-1 ${COMPACT_SEARCH_CLASS}`}
                 data-testid="header-search-mobile"
               >
-                <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
+                <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet context={mobileSearchScope} />
               </Pressable>
-              <DiscoveryFilterButton toolbar={mobileToolbar} embedded={compactMobileBrand} reserve={reserveFilter} />
+              <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
             </div>
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
           </div>
@@ -973,10 +961,6 @@ const DESKTOP_SEARCH_CLASS =
 const COMPACT_SEARCH_CLASS =
   "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
   "ps-4 pe-3 focus-ring text-text";
-
-const SEARCH_PILL_CLASS =
-  "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
-  "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
 /** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
 function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {

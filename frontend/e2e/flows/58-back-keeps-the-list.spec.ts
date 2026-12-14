@@ -495,3 +495,24 @@ test("directory keeps one map and sort action in reach as the results scroll", a
   await expect(page.getByTestId("producers-map-link")).toHaveCount(1);
   await expect(page.getByTestId("producers-sort")).toHaveCount(1);
 });
+
+
+test("login and registration keep the shared mobile search and flower geometry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const sizes = [];
+  for (const route of ["/about", "/login", "/register"]) {
+    await page.goto(route, { waitUntil: "domcontentloaded" });
+    const chrome = page.locator("[data-chrome-track]");
+    const flower = chrome.getByTestId("header-home-mobile-symbol");
+    await expect(flower).toBeVisible();
+    await expect(chrome.getByTestId("header-home-desktop-lockup")).toBeHidden();
+    const search = chrome.getByTestId("header-search-mobile");
+    await expect(search).toBeVisible();
+    sizes.push((await chrome.boundingBox())!.height);
+    const before = (await search.boundingBox())!.width;
+    await page.evaluate(() => scrollTo({ top: 360, behavior: "instant" }));
+    expect((await search.boundingBox())!.width).toBeCloseTo(before, 0);
+  }
+  expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+});

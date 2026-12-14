@@ -346,7 +346,7 @@ export function HomeFeaturedProducer({ featured }) {
 }
 
 /**
- * CTA — the closing business band. Static, prop-free.
+ * CTA — the closing business band.
  * MEH-2824: the shared full-green ClosingCtaBand (was MEH-1041's cream surface
  * + green pill). It is the last section before the footer (HomeClient.jsx), so
  * it ends the page on the brand green like /join. Copy unchanged except the
@@ -359,11 +359,16 @@ export function HomeCTA({ communityProducersCount = null }) {
   return (
     <ClosingCtaBand
       data-testid="home-cta"
-      title={t("home.cta.heading")}
-      body={[t("home.cta.body_l1"), t("home.cta.body_l2"), t("home.cta.body_l3")]}
+      title={t("nav.business_question")}
+      body={[
+        communityProducersCount != null && communityProducersCount > 0
+          ? t("home.cta.body_with_count", { count: communityProducersCount })
+          : t("home.cta.body_l1"),
+        t("home.cta.body_l2"),
+        t("home.cta.body_l3"),
+      ]}
       ctaHref="/join"
       ctaLabel={t("join.cta")}
-      meta={communityProducersCount == null ? undefined : t("home.cta.community_count", { count: communityProducersCount })}
     />
   );
 }

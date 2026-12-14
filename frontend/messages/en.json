@@ -17,6 +17,7 @@
     "login": "Sign In",
     "register": "Sign up",
     "add_business": "Add Your Business",
+    "business_question": "Run a food business?",
     "mobile_label": "Mobile navigation",
     "profile": "Profile",
     "account": "Account",
@@ -745,8 +746,7 @@
       "all": "All favorites"
     },
     "cta": {
-      "community_count": "{count, number} local businesses on Mehamakor",
-      "heading": "Have a business? Join us",
+      "body_with_count": "{count, plural, one {One local business has already found a home on Mehamakor.} other {# local businesses have already found a home on Mehamakor.}}",
       "body_l1": "Mehamakor is the home of local food businesses in Israel.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
       "body_l3": "We'd love to meet."
@@ -4432,7 +4432,6 @@
         "label": "Our criteria"
       }
     },
-    "biz_strip_lead": "Run a food business?",
     "biz_strip": "Common questions about joining",
     "exit": {
       "story": "Meet the businesses",

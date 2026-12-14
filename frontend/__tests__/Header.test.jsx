@@ -186,7 +186,7 @@ describe("Header", () => {
     }
     pathnameRef.current = "/register";
     rerender(<Header />);
-    expect(screen.queryByTestId("header-home-mobile-symbol")).not.toBeInTheDocument();
+    expect(screen.getByTestId("header-home-mobile-symbol")).toBeInTheDocument();
   });
 
   it("shows active route scope without stopping a one-tap search or leaking map state", async () => {
@@ -304,6 +304,20 @@ describe("Header", () => {
       expect(hrefs).not.toContain("/about");
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
     });
+
+    it.each(["/", "/about", "/login", "/register", "/account", "/producer/dashboard", "/admin"])(
+      "uses the same compact phone chrome on %s",
+      (path) => {
+        pathnameRef.current = path;
+        const { container } = render(<Header />);
+        const nav = container.querySelector("nav");
+        expect(nav).toHaveClass("w-full", "max-w-none");
+        expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
+        expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
+        expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+        expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
+      },
+    );
 
     it("on desktop the bar is a three-column grid with the search in the centre column (MEH-3080)", () => {
       const { container } = render(<Header />);
@@ -623,40 +637,25 @@ describe("Header", () => {
   });
 });
 
-// MEH-1072: pill geometry is FIXED (gap-8 end-cap, gap-9 lead-group) at
-// every scroll position — the MEH-899 rest-wide→compact width switching
-// (gap-14/px-11/gap-11 at rest) is retired. MEH-1103 recalibrated the fixed
-// end-cap constant px-4 → px-6; the invariant under test is unchanged
-// (geometry is scroll-independent, no width snap). Rendered on /about
-// (non-homepage) so the homepage trust strip never mounts.
-describe("Header fixed pill geometry (MEH-1072)", () => {
+// The lock on geometry applies to the single mobile shell on every route.
+describe("Header fixed mobile geometry", () => {
   beforeEach(() => {
     userRef.current = null;
     pathnameRef.current = "/login";
     setScrollY(0);
   });
 
-  it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
+  it("keeps the same dimensions on the login page at rest and after scrolling", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.classList).toContain("gap-8");
-    expect(nav.classList).toContain("max-[359px]:gap-2");
-    expect(nav.className).toMatch(/px-6/);
-    // The retired MEH-899 rest-wide classes must NOT appear.
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
-  });
-
-  it("keeps gap-8 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
-    const { container } = render(<Header />);
+    const chrome = container.querySelector("[data-chrome-track]");
+    const classes = nav.className;
+    expect(nav).toHaveClass("gap-2", "w-full", "max-w-none");
+    expect(chrome).toHaveClass("px-4", "py-2");
+    expect(nav).not.toHaveClass("shadow-lg", "rounded-full", "gap-14", "px-11");
     setScrollY(120);
     fireEvent.scroll(window);
-    const nav = container.querySelector("nav");
-    expect(nav.classList).toContain("gap-8");
-    expect(nav.classList).toContain("max-[359px]:gap-2");
-    expect(nav.className).toMatch(/px-6/);
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
+    expect(nav.className).toBe(classes);
   });
 
   // MEH-1072's lead-group gap-9 (logo ↔ links) went with the links (MEH-3080).
