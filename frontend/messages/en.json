@@ -10581,7 +10581,7 @@
   "pricing": {
     "link_full": "See the full price list",
     "preview": {
-      "launch": "The page is free, with no time limit. During the launch period, orders through the site and every tool are free too.",
+      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and if they ever cost anything, we will tell you in writing {noticeDays} days ahead.",
       "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
     },
     "link_short": "Price list",

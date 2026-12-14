@@ -51,10 +51,12 @@ beforeEach(() => {
 });
 
 describe("draft preview price line", () => {
-  it("in the launch phase says orders are free too, and links the price list", async () => {
+  it("in the launch phase gives the facts-sheet price answer, and links the price list", async () => {
     wrap(<DraftPreviewClient token="aaa.bbb.ccc" />);
     const line = await screen.findByTestId("draft-preview-price");
-    expect(line).toHaveTextContent(he.pricing.preview.launch);
+    expect(line).toHaveTextContent(he.pricing.preview.launch.split("{")[0]);
+    expect(line.textContent).not.toContain("{noticeDays}");
+    expect(line.textContent).toMatch(/נודיע \d+ יום מראש/);
     expect(within(line).getByRole("link", { name: he.pricing.link_full })).toHaveAttribute(
       "href",
       expect.stringContaining("/join/pricing"),
@@ -65,7 +67,7 @@ describe("draft preview price line", () => {
     phase = "billing";
     wrap(<DraftPreviewClient token="aaa.bbb.ccc" />);
     const line = await screen.findByTestId("draft-preview-price");
-    expect(line).not.toHaveTextContent(he.pricing.preview.launch);
+    expect(line).not.toHaveTextContent(he.pricing.preview.launch.split("{")[0]);
     expect(line.textContent).not.toContain("{threshold}");
     expect(line.textContent).toMatch(/\d ₪/);
   });
