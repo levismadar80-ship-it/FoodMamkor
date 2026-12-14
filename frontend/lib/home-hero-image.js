@@ -55,8 +55,10 @@ export const HERO_PHONE_SRCSET = `${HERO_PHONE_1X} 1x, ${HERO_PHONE_175X} 1.75x,
 // the phone range. MEH-4519 item 2 gave them a centred 4:3 crop instead, a
 // two-step Cloudinary chain that R2 does not store, so every visit on most
 // phones still downloaded the hero from Cloudinary (the free plan's credits).
-// In a box no wider than 4:3, CSS cover of the 16:9 copy shows the same centre
-// 4:3; the cost is the unseen sides, downloaded from R2, which is free.
+// In a box no wider than 4:3, CSS cover of the 16:9 copy shows its centre 4:3.
+// The copy is centre-cropped (image_mirror.py, not g_auto), so the frame can sit
+// a little higher or lower than the old chain's, as it already does at 421px and
+// up since MEH-4190. The unseen sides are downloaded from R2, which is free.
 
 /**
  * The media query the hero layer's phone class compiles to (Tailwind 3
