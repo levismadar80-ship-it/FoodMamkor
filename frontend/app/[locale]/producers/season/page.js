@@ -26,6 +26,7 @@ import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
 import RecipeCard from "@/components/public/RecipeCard";
 import Breadcrumb from "@/components/Breadcrumb";
+import BackLink from "@/components/ui/BackLink";
 import PageTitle from "@/components/ui/PageTitle";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { API_URL } from "@/lib/env";
@@ -143,12 +144,10 @@ export default async function SeasonHubPage({ params, searchParams }) {
         <SectionHeading id="season-businesses">{t("businesses_heading")}</SectionHeading>
         <p className="mt-2 max-w-3xl text-sm text-fg-muted">{t("businesses_note")}</p>
         {items.length === 0 ? (
-          <p className="mt-6 max-w-3xl text-base text-fg" data-testid="season-empty">
-            {t("businesses_empty")}{" "}
-            <Link href="/producers" className="font-semibold text-primary underline underline-offset-4">
-              {tP("back_to_hub")}
-            </Link>
-          </p>
+          <div className="mt-6 max-w-3xl" data-testid="season-empty">
+            <p className="text-base text-fg">{t("businesses_empty")}</p>
+            <BackLink className="mt-3" href="/producers" label={tP("back_to_hub")} />
+          </div>
         ) : (
           <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
             {items.map((p) => (

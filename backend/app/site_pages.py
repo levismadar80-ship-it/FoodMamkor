@@ -102,6 +102,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/newsletter/unsubscribe": _FLOW,
     "/owner-invite": _FLOW,
     "/producers": "the directory list; the assistant sends visitors to /map",
+    "/producers/season": "the in-season hub (MEH-4406), linked from the home seasonal section and the holiday pages; the assistant sends visitors to /map",
     "/register/organizer": "event organizers are outside the assistant's knowledge",
     "/reset-password": _FLOW,
     "/settings": "the signed-in visitor's own settings, reached from the header",
