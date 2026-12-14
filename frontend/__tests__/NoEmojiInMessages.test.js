@@ -47,14 +47,12 @@ const EMOJI = /\p{Extended_Pictographic}/u;
 // the string leaves the site (wa.me / navigator.share / clipboard caption),
 // it is never rendered as UI chrome.
 // MEH-3668 (Sapir 22/11): the last six outbound payloads (share, outreach,
-// claim-link, story caption) lost their emoji, except the green heart in the
-// short outreach message, which Sapir kept («הלב הירוק אפשר להשאיר»). A new
+// claim-link, story caption) lost their emoji. The last one, the green heart
+// in the short outreach message, went on 13/12 (MEH-4378): her rule of 01/12
+// is no emoji in any message sent for her (docs/STANDING_RULES.md «No emoji, ever»). A new
 // entry here needs Sapir's word, not a justification line.
-const EXEMPT_KEYS = {
-  "admin.outreach.wa_templates.short_body":
-    "Outreach WhatsApp short template (admin/outreach → wa.me prefill), sent to the prospect. Sapir kept its 💚 (22/11, MEH-3668).",
-};
-const EXPECTED_EMOJI_KEYS = Object.keys(EXEMPT_KEYS).length; // 1
+const EXEMPT_KEYS = {};
+const EXPECTED_EMOJI_KEYS = Object.keys(EXEMPT_KEYS).length; // 0
 
 function collectEmojiKeys(node, prefix = "", acc = []) {
   if (typeof node === "string") {
@@ -100,8 +98,8 @@ describe("MEH-1661 Emoji LOCK — messages files", () => {
           offenders,
           `Un-exempted emoji in ${file}:\n${offenders.join("\n")}\n` +
             "UI strings must not carry emoji (MEH-1661 / Emoji LOCK v2). " +
-            "If this key is a genuine outbound-message payload, add it to " +
-            "EXEMPT_KEYS with a one-line justification."
+            "Remove the emoji. An exemption needs Sapir's explicit word " +
+            "(docs/STANDING_RULES.md «No emoji, ever»)."
         ).toEqual([]);
       });
 

@@ -453,6 +453,10 @@ def business_view(  # noqa: PLR0913 — a list prefetches counts and payments on
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,
+        # MEH-2109: the AI app a buyer sent it from (Claude, ChatGPT…), so the
+        # board says so. Stored since the customer MCP shipped, shown nowhere
+        # until the staging run of 13/12.
+        "via_app": order.via_app,
         # Refs MEH-3962: her orders with this business, this one included; the
         # card tags a repeat customer. 0 when the phone was erased.
         "customer_orders": counts.get(str(order.customer_phone), 0),
