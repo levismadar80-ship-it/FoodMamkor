@@ -252,8 +252,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     if (!urlReady) return; // MEH-2984: one request, with the URL's filters
     // MEH-2863: the same tab and filters again = this page was kept alive and
     // shown again (Back). The list on screen is the one she left: refresh it
-    // quietly instead of swapping it for the skeleton.
-    if (shownAgain(`${tab}|${city}|${categories.join(",")}`) && rowsTab === tab) {
+    // quietly instead of swapping it for the skeleton. Not after a failed
+    // load: then nothing real is on screen, and a quiet load would swap the
+    // error for a false «nothing here» (MEH-2396).
+    if (shownAgain(`${tab}|${city}|${categories.join(",")}`) && rowsTab === tab && !loadError) {
       load({ quiet: true });
       return;
     }
