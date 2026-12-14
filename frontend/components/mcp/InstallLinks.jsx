@@ -1,4 +1,8 @@
 // @ts-check
+// MEH-3200: a client module, because buttonLook() lives in the client
+// ui/Button module and a server component may not call it (the /he/mcp
+// prerender failed on #6542).
+"use client";
 /**
  * Module:   InstallLinks
  * Purpose:  «הוספה ל-Cursor» / «הוספה ל-VS Code» on the /mcp docs page: one
