@@ -90,6 +90,25 @@ def test_one_business_never_fills_the_row(client, db):
     assert len(cards) <= CARDS_MAX
 
 
+def test_a_name_match_comes_before_a_description_match(client, db):
+    # Real case, production 14/12/2026: «גבינה» listed picnic boxes whose
+    # description mentions cheese pastries before the cheeses.
+    caterer = _shop(db, "ארוחות קטנות")
+    dairy = _shop(db, "משק בורוכוב")
+    _product(
+        db,
+        caterer,
+        "מארז איריס, מארז פיקניק ל-4 אנשים",
+        description="שש לחמניות, ארבעה מאפי גבינה וירק",
+    )
+    _product(db, dairy, "צפתית, גבינה מלוחה")
+
+    names = [c["name"] for c in _cards(client, "גבינה")]
+
+    # Alphabetical order alone would put «מארז» before «צפתית».
+    assert names == ["צפתית, גבינה מלוחה", "מארז איריס, מארז פיקניק ל-4 אנשים"]
+
+
 def test_drafts_and_pending_businesses_are_left_out(client, db):
     pending = make_producer(db, name="עסק ממתין", status="pending")
     shown = _shop(db, "עסק מאושר")

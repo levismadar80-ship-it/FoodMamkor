@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, not_, or_, select, true
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product
@@ -117,8 +117,20 @@ def matching_products(
     )
     if business_ids is not None:
         query = query.filter(Product.producer_id.in_(select(business_ids.c.id)))
+    # Exact name first, then products whose NAME holds every word, then the
+    # ones that match only in the description: on 14/12 «גבינה» on production
+    # put picnic boxes («…ארבעה מאפי גבינה…» in the description) beside cheeses.
+    name_holds_words = (
+        and_(*token_conditions(list(parsed.text_words), [Product.name]))
+        if parsed.text_words
+        else true()
+    )
     return (
-        query.order_by((Product.name != q_clean), Product.name.asc()).limit(limit).all()
+        query.order_by(
+            (Product.name != q_clean), not_(name_holds_words), Product.name.asc()
+        )
+        .limit(limit)
+        .all()
     )
 
 

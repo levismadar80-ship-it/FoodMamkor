@@ -3147,9 +3147,10 @@ GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), 
 `GET /search/products` reads the same product match as the `products` group of
 `GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
 all, and retries a miss the same way (other keyboard layout, spelling, one word less)
-unless `as_typed`. `can_add` is true only when the business takes site orders
+unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
+then a match in the description only. `can_add` is true only when the business takes site orders
 (`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
-priced, in stock, not alcohol, not weighed, and has no size and no option group: one
+priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
 tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
