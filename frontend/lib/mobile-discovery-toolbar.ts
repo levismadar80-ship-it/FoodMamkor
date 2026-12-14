@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type Toolbar = {
   route: string;
@@ -72,4 +72,28 @@ export function useHeaderDiscoveryToolbar(route: string) {
     };
   }, [route]);
   return useSyncExternalStore(subscribe, () => entries.get(route)?.data ?? null, () => null);
+}
+
+/** Open a registered filter panel for the current route only. A desktop
+ * resize dismisses the mobile sheet so its focus trap cannot outlive it. */
+export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen">) {
+  const { route, enabled = true } = options;
+  const [openRoute, setOpenRoute] = useState<string | null>(null);
+  const open = enabled && openRoute === route;
+  const onOpen = useCallback(() => setOpenRoute(route), [route]);
+  const onClose = useCallback(() => setOpenRoute(null), []);
+  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
+  useEffect(() => {
+    if (!open) {
+      if (openRoute !== null) onClose();
+      return;
+    }
+    if (!connected) return;
+    const desktop = window.matchMedia?.("(min-width: 768px)");
+    if (desktop?.matches) onClose();
+    const dismiss = (event: MediaQueryListEvent) => { if (event.matches) onClose(); };
+    desktop?.addEventListener?.("change", dismiss);
+    return () => desktop?.removeEventListener?.("change", dismiss);
+  }, [open, openRoute, connected, onClose]);
+  return { connected, open, onClose };
 }

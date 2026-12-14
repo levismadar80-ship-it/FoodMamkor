@@ -70,7 +70,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "catego
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "product_price"],
+  "(whats-on)": ["common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "kashrut", "map", "map_category_chips", "product_price"],
   "/": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "[slug]": [
     "badges",

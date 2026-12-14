@@ -8,11 +8,20 @@ import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
 
-export function LocationCityShortcuts({ onPick, savedCity = null, includeSaved = false, desktopWrap = false, className = "", testId = undefined }) {
+/** Suggest a few cities from this feed, not an unrelated fixed list. */
+export function scopedCityShortcuts(candidates, savedCity) {
+  const candidatesWithSaved = [savedCity, ...candidates];
+  const distinct = [...new Set(candidatesWithSaved
+    .map((city) => typeof city === "string" ? city.trim() : "").filter(Boolean))];
+  return distinct.slice(0, 3).map((canonical) => ({ key: null, canonical }));
+}
+
+export function LocationCityShortcuts({ onPick, savedCity = null, includeSaved = false, desktopWrap = false, className = "", testId = undefined, cities = undefined }) {
   const t = useTranslations("modals.location");
-  const quickCities = includeSaved && savedCity && !POPULAR_LOCATION_CITIES.some(({ canonical }) => canonical === savedCity)
+  const quickCities = cities ?? (includeSaved && savedCity && !POPULAR_LOCATION_CITIES.some(({ canonical }) => canonical === savedCity)
     ? [{ key: null, canonical: savedCity }, ...POPULAR_LOCATION_CITIES.slice(0, 3)]
-    : POPULAR_LOCATION_CITIES;
+    : POPULAR_LOCATION_CITIES);
+  if (!quickCities.length) return null;
   return (
     <div className={`grid grid-cols-2 gap-2 ${desktopWrap ? "sm:flex sm:flex-wrap" : ""} ${className}`} data-testid={testId}>
       {quickCities.map(({ key, canonical }) => (

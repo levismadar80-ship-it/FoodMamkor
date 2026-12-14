@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import BagRow from "@/components/rescue/BagRow";
 import HubAlertHint from "@/components/HubAlertHint";
 import EmptyState from "@/components/ui/EmptyState";
@@ -204,7 +205,11 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
               setCity(committedCity);
               setMobileOpen(false);
             },
-            city: cityField(true),
+            city: <div className="space-y-2">
+              {cityField(true)}
+              {!city && <LocationCityShortcuts onPick={commitCity}
+                cities={scopedCityShortcuts((shown ?? []).map((offer) => offer.producer?.city), initialCity)} />}
+            </div>,
             sort: sortable ? sortField(true) : null,
             dirty: Boolean(selectedCount || city !== committedCity),
             loading: offers === null,

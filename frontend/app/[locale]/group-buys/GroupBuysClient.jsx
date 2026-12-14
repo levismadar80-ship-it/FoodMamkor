@@ -15,8 +15,9 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import CitySearch from "@/components/CitySearch";
+import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import FilterSheet from "@/components/FilterSheet";
-import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserCity } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
@@ -229,31 +230,25 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // paint (staging, iPhone, 25/11).
   const { city: savedCity } = useUserCity();
   const [statusFilter, setStatusFilter] = useState("open");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const openFilters = useCallback(() => setFiltersOpen(true), []);
+  const { connected, open: filtersOpen, onClose: dismissFilters } = useMobileDiscoveryPanel({
+    route: "/group-buys",
+    scopeLabel: city || undefined,
+    filterLabel: tFilters("button"),
+    count: Number(Boolean(city)) + Number(statusFilter !== "open"),
+  });
   const closeFilters = useCallback(() => {
-    setFiltersOpen(false);
+    dismissFilters();
     setCityDraft(city);
-  }, [city]);
+  }, [city, dismissFilters]);
+  const wasFiltersOpen = useRef(false);
+  useEffect(() => {
+    if (wasFiltersOpen.current && !filtersOpen) setCityDraft(city);
+    wasFiltersOpen.current = filtersOpen;
+  }, [filtersOpen, city]);
   const resetFilters = () => {
     submitCity("");
     setStatusFilter("open");
   };
-  const connected = useMobileDiscoveryToolbar({
-    route: "/group-buys",
-    scopeLabel: city || undefined,
-    filterLabel: tFilters("button"),
-    open: filtersOpen,
-    onOpen: openFilters,
-    count: Number(Boolean(city)) + Number(statusFilter !== "open"),
-  });
-  useEffect(() => {
-    if (!filtersOpen) return;
-    const desktop = window.matchMedia?.("(min-width: 768px)");
-    const closeOnDesktop = (event) => { if (event.matches) closeFilters(); };
-    desktop?.addEventListener?.("change", closeOnDesktop);
-    return () => desktop?.removeEventListener?.("change", closeOnDesktop);
-  }, [filtersOpen, closeFilters]);
   const statusKeys = useMemo(() => ({ [statusFilter]: true }), [statusFilter]);
   // MEH-3128: rows per status tab for this city — a tab with 0 is not drawn.
   // null = unknown (loading or failed) → every tab, as before.
@@ -395,6 +390,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
               }}
             >
               {renderCitySearch("group-buys-city-mobile")}
+              {!cityDraft && <LocationCityShortcuts onPick={submitCity}
+                cities={scopedCityShortcuts(!loading && !error ? items.map((offer) => offer.city) : [], savedCity)} />}
               {renderStatus()}
             </div>
           }

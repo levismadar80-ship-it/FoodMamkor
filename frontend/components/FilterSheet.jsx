@@ -336,6 +336,50 @@ export default function FilterSheet({
     );
   };
 
+  // A lone diet option is a switch like delivery/pickup; multiple
+  // options keep the compact comparison grid. Both preserve aria-checked.
+  const renderSwitchRow = (chip, subtext = null, describedBy = undefined) => {
+    const active = !!chipState[chip.key];
+    const icon = chipIcon(chip.key);
+    return (
+      <Pressable
+        type="button"
+        role="switch"
+        aria-checked={active}
+        // MEH-4237: the name is the label alone; the explanation
+        // below is the description, not part of the name.
+        aria-label={chip.label}
+        aria-describedby={subtext ? `chip-subtext-${chip.key}` : describedBy}
+        // MEH-1862: same locator ChipScrollRow's consumers already
+        // query (docs/E2E-LOCATORS.md).
+        data-testid={`chip-${chip.key}`}
+        onClick={() => onToggleChip(chip.key)}
+        className="flex w-full items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
+            {icon && <span aria-hidden="true">{icon}</span>}
+            {chip.label}
+          </span>
+          {/* MEH-4237: the explanation is printed under the label
+              instead of behind an ⓘ (Booking, Airbnb and Wolt
+              show it in place). Same string chipSubtext() always
+              resolved (MEH-1507); has_delivery still has none. */}
+          {subtext && (
+            <span
+              id={`chip-subtext-${chip.key}`}
+              data-testid={`chip-subtext-${chip.key}`}
+              className="text-xs font-normal text-fg-muted"
+            >
+              {subtext}
+            </span>
+          )}
+        </span>
+        <SwitchTrack on={active} focusRing={false} />
+      </Pressable>
+    );
+  };
+
   const overlay = (
     <div>
       {/* Backdrop — dimmed scrim on mobile, invisible click-away layer on
@@ -453,7 +497,7 @@ export default function FilterSheet({
                     never sit orphaned above the 100% pair alone. */}
                 {dietAnyProduct.length > 0 && (
                   <div>
-                    <p className="text-xs text-fg-muted m-0 mb-1 lg:mb-0.5">
+                    <p id="filter-diet-scope" className="text-xs text-fg-muted m-0 mb-1 lg:mb-0.5">
                       {t("filters.sheet.diet_scope")}
                     </p>
                     {/* MEH-2169 — the diet axes return to the MEH-1478 2-col pill GRID
@@ -471,9 +515,11 @@ export default function FilterSheet({
                        across the sheet; only the visual form differs between the two
                        groups. Icon (aria-hidden) + label centred, label stays the
                        accessible name; data-testid preserved per docs/E2E-LOCATORS.md. */}
-                    <div className="grid grid-cols-2 gap-1.5 lg:gap-1">
-                      {dietAnyProduct.map((chip) => renderDietPill(chip))}
-                    </div>
+                    {dietAnyProduct.length === 1
+                      ? renderSwitchRow(dietAnyProduct[0], null, "filter-diet-scope")
+                      : <div className="grid grid-cols-2 gap-1.5 lg:gap-1">
+                          {dietAnyProduct.map((chip) => renderDietPill(chip))}
+                        </div>}
                   </div>
                 )}
                 {dietDeclared.length > 0 && (
@@ -527,51 +573,10 @@ export default function FilterSheet({
             <div className="divide-y divide-border">
               {groupChips.map((chip) => {
                 const active = !!chipState[chip.key];
-                const icon = chipIcon(chip.key);
                 const subtext = chipSubtext(chip, withBadgeCopy);
                 return (
-                  // MEH-4237 (Sapir 3/12): the ⓘ beside each row (MEH-2169) is
-                  // gone. The explanation is printed under the label, inside the
-                  // one switch button, so the whole row is still one 44px target
-                  // and there is no second button to nest. aria-label keeps the
-                  // accessible name to the label; aria-describedby reads the
-                  // explanation after it.
                   <div key={chip.key}>
-                    <Pressable
-                      type="button"
-                      role="switch"
-                      aria-checked={active}
-                      // MEH-4237: the name is the label alone; the explanation
-                      // below is the description, not part of the name.
-                      aria-label={chip.label}
-                      aria-describedby={subtext ? `chip-subtext-${chip.key}` : undefined}
-                      // MEH-1862: same locator ChipScrollRow's consumers already
-                      // query (docs/E2E-LOCATORS.md).
-                      data-testid={`chip-${chip.key}`}
-                      onClick={() => onToggleChip(chip.key)}
-                      className="flex w-full items-center justify-between gap-3 min-h-touch lg:min-h-[36px] py-1.5 lg:py-1 text-start rounded-md hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
-                    >
-                      <span className="flex min-w-0 flex-col">
-                        <span className="flex items-center gap-2 text-sm lg:text-sm font-medium text-text">
-                          {icon && <span aria-hidden="true">{icon}</span>}
-                          {chip.label}
-                        </span>
-                        {/* MEH-4237: the explanation is printed under the label
-                            instead of behind an ⓘ (Booking, Airbnb and Wolt
-                            show it in place). Same string chipSubtext() always
-                            resolved (MEH-1507); has_delivery still has none. */}
-                        {subtext && (
-                          <span
-                            id={`chip-subtext-${chip.key}`}
-                            data-testid={`chip-subtext-${chip.key}`}
-                            className="text-xs font-normal text-fg-muted"
-                          >
-                            {subtext}
-                          </span>
-                        )}
-                      </span>
-                      <SwitchTrack on={active} focusRing={false} />
-                    </Pressable>
+                    {renderSwitchRow(chip, subtext)}
                     {/* MEH-4379: the refinements of this row («מהדרין ומעלה»,
                         «חלבי · בשרי · פרווה» under «כשרות מאומתת»), shown only
                         while the row is on. Closed: nothing renders, so the

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import FilterSheet from "@/components/FilterSheet";
+import { TOGGLE_CHIPS } from "@/lib/map-chips";
 
 // MEH-1075 / MEH-1423 / MEH-1478 / MEH-1507 / MEH-2169: FilterSheet — the grouped
 // filter surface mounted by /map and /producers.
@@ -505,5 +506,32 @@ describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
     expect(screen.getByTestId("chip-kashrut_dairy").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByTestId("chip-kosher_mehadrin"));
     expect(props.onToggleChip).toHaveBeenCalledWith("kosher_mehadrin");
+  });
+});
+
+describe("diet filters with gated options", () => {
+  const gated = (...keys) => TOGGLE_CHIPS.filter((chip) => keys.includes(chip.key));
+
+  it("omits the section when there are no options", () => {
+    renderSheet({ chips: [] });
+    expect(screen.queryByText("filters.sheet.group_diet")).not.toBeInTheDocument();
+  });
+
+  it("uses a neutral switch row, not a second primary button, for one option", () => {
+    const { props } = renderSheet({ chips: gated("vegan"), chipState: { vegan: true } });
+    const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
+    expect(vegan).toHaveClass("w-full");
+    expect(vegan).not.toHaveClass("bg-primary");
+    expect(vegan).toHaveAccessibleDescription("filters.sheet.diet_scope");
+    expect(vegan).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(vegan);
+    expect(props.onToggleChip).toHaveBeenCalledWith("vegan");
+  });
+
+  it("retains the compact grid when there are several options", () => {
+    renderSheet({ chips: gated("vegan", "gluten_free") });
+    const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
+    expect(vegan.parentElement).toHaveClass("grid-cols-2");
+    expect(vegan).toHaveAttribute("aria-checked", "false");
   });
 });
