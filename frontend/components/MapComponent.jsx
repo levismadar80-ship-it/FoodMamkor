@@ -371,7 +371,7 @@ function createSingleBusinessClusterIcon(producer, markerCount) {
         min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;
         border-radius:9px;background:${COLOR.primary};border:2px solid #fff;
         display:flex;align-items:center;justify-content:center;
-        font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;
+        font-family:var(--font-ui-preview,'DM Sans',sans-serif);font-size:11px;font-weight:600;
         line-height:1;color:#fff;pointer-events:none;
       ">${markerCount}</div>
     </div>`;
@@ -894,7 +894,7 @@ export default function MapComponent({
             <div style="
               background:${COLOR.primary};color:#fff;border-radius:50%;
               width:40px;height:40px;display:flex;align-items:center;
-              justify-content:center;font-family:'DM Sans',sans-serif;
+              justify-content:center;font-family:var(--font-ui-preview,'DM Sans',sans-serif);
               font-size:13px;font-weight:600;border:2px solid #fff;
               box-shadow:0 2px 10px rgba(46,104,83,0.35);
             ">${count}</div>`,

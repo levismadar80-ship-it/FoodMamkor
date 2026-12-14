@@ -50,6 +50,14 @@ import { NavSupplyProvider } from "@/lib/nav-supply-context";
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
 
+// Isolate this typography experiment to the private preview branch.
+const typographyPreview =
+  process.env.VERCEL_ENV !== "production" && (
+    process.env.MEHAMAKOR_TYPOGRAPHY_PREVIEW === "rubik" ||
+    (process.env.VERCEL_ENV === "preview" &&
+      process.env.VERCEL_GIT_COMMIT_REF === "preview/mobile-home-search-polished")
+  );
+
 // MEH-1831 / MEH-2029: the four brand typefaces are self-hosted from .woff2
 // files committed in this repo, and the build makes no network request for
 // them. The loader lives in app/fonts.js — next/font calls have to sit in a
@@ -277,7 +285,9 @@ export default async function LocaleLayout({ children, params }) {
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to
     // <html> before React hydrates it (MEH-2233). It covers <html>'s own
     // attributes only, not its children.
-    <html lang={locale} dir={dir} className={FONT_VARIABLES} suppressHydrationWarning>
+    <html lang={locale} dir={dir} className={FONT_VARIABLES}
+      data-typography-preview={typographyPreview ? "rubik" : undefined}
+      suppressHydrationWarning>
       <head>
         {/* MEH-2233: localStorage facts on <html> before the first paint, so
             the cookie banner and the login form can be in the server HTML. */}
