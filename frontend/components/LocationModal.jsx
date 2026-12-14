@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -88,12 +89,11 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
     closeRef.current?.focus();
     if (document.activeElement !== closeRef.current) panelRef.current?.focus();
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = acquireScrollLock(document.body);
 
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
     };
   }, [open, onClose]);
 

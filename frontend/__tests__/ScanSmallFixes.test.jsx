@@ -47,11 +47,12 @@ describe("class fixes (source)", () => {
   const card = src("components/ProducerCard.jsx");
   // The name-plate padding check moved to ProducerCard.test.jsx as a render
   // test (MEH-3894, MEH-3531: a broken source-text test is replaced).
-  it("the heart has a border + small shadow; size and position unchanged", () => {
-    expect(card).toMatch(/absolute top-2 end-2 sm:top-3 sm:end-3 z-10 w-\[34px\] h-\[34px\] sm:w-11 sm:h-11 bg-background\/90 hover:bg-background border border-border shadow-sm rounded-full/);
+  it("the heart delegates to the shared, photo-aware action", () => {
+    expect(card).toMatch(/<CardHeart[^>]*onPhoto=/);
+    expect(src("components/CardHeart.jsx")).toContain("BUSINESS_ACTION_BUTTON");
   });
   it("below sm the rating stacks under the name; sm+ side by side; the name keeps line-clamp-2", () => {
-    expect(card).toMatch(/grid grid-cols-1 gap-y-0\.5 sm:grid-cols-\[1fr_auto\] sm:gap-3 items-baseline/);
+    expect(card).toMatch(/grid grid-cols-1 gap-y-0\.5 sm:grid-cols-\[minmax\(0,1fr\)_auto\] sm:gap-3 items-baseline/);
     expect(card).toMatch(/justify-self-start sm:justify-self-auto/);
     expect(card).toMatch(/leading-snug line-clamp-2/);
   });

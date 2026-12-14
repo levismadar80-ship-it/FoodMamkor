@@ -5,6 +5,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -48,11 +49,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
   // The page behind a modal does not scroll (same as ui/Dialog.jsx).
   useEffect(() => {
     if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return acquireScrollLock(document.body);
   }, [open]);
   const placeholders = useSearchExamples(t);
   if (!open) return null;

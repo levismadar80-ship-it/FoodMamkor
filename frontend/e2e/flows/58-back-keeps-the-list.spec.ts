@@ -580,3 +580,52 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   // eslint-disable-next-line playwright/no-conditional-expect -- a full-document restore is covered by the visible-width assertions above
   if (frame) expect(JSON.parse(frame)).toEqual({ route: "/", width });
 });
+
+test("Back and Forward between list and map keep filters, not transient sheets", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers?has_delivery=1&pickup_points=1");
+  const listFilters = page.getByTestId("producers-active-refinements").filter({ visible: true });
+  const mapFilters = page.getByTestId("map-active-filter-tags").filter({ visible: true });
+  const delivery = '[data-filter-key="has_delivery"]';
+  const pickup = '[data-filter-key="pickup_points"]';
+  const chrome = (route: string) => page.locator(`[data-discovery-chrome-route="${route}"]`);
+  await expect(listFilters.locator(delivery)).toBeVisible();
+  await expect(listFilters.locator(pickup)).toBeVisible();
+  await page.getByTestId("producers-map-link").click();
+  await expect(chrome("/map")).toBeAttached();
+  await expect(mapFilters.locator(delivery)).toBeVisible();
+  await expect(mapFilters.locator(pickup)).toBeVisible();
+  await page.getByTestId("header-search-mobile").click();
+  await expect(page.getByTestId("header-search-sheet")).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(chrome("/producers")).toBeAttached();
+  await expect(page.getByTestId("header-search-sheet")).toBeHidden();
+  await expect(listFilters.locator(delivery)).toBeVisible();
+  await expect(listFilters.locator(pickup)).toBeVisible();
+  await page.goForward({ waitUntil: "commit" });
+  await expect(chrome("/map")).toBeAttached();
+  await expect(page.getByTestId("header-search-sheet")).toBeHidden();
+  await expect(mapFilters.locator(delivery)).toBeVisible();
+  await expect(mapFilters.locator(pickup)).toBeVisible();
+
+  // The map and filter dialog both lock the same root scroll container.
+  await page.getByTestId("header-discovery-filters").click();
+  const apply = page.getByTestId("filter-sheet-apply-footer").filter({ visible: true });
+  await expect(apply).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(chrome("/producers")).toBeAttached();
+  await expect(apply).toBeHidden();
+  await expect.poll(() => page.evaluate(() => ({
+    root: document.documentElement.style.overflow,
+    body: document.body.style.overflow,
+  }))).not.toEqual(expect.objectContaining({ root: "hidden" }));
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await expect(listFilters.locator(delivery)).toBeVisible();
+  await expect(listFilters.locator(pickup)).toBeVisible();
+  await page.goForward({ waitUntil: "commit" });
+  await expect(chrome("/map")).toBeAttached();
+  await expect(apply).toBeHidden();
+  await expect(mapFilters.locator(delivery)).toBeVisible();
+  await expect(mapFilters.locator(pickup)).toBeVisible();
+});

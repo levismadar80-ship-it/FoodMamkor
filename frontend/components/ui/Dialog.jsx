@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useRef } from "react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 
@@ -68,11 +69,7 @@ export default function Dialog({
   // The page behind a modal does not scroll (same as Radix / Headless UI).
   useEffect(() => {
     if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    return acquireScrollLock(document.body);
   }, [open]);
   if (!open) return null;
 

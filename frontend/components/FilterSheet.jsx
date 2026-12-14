@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -246,13 +247,17 @@ export default function FilterSheet({
   // restored on close. Desktop's anchored panel leaves the page alone.
   useEffect(() => {
     if (!open || window.matchMedia("(min-width: 1024px)").matches) return undefined;
-    const root = document.documentElement;
-    const prev = root.style.overflow;
-    root.style.overflow = "hidden";
-    return () => {
-      root.style.overflow = prev;
-    };
+    return acquireScrollLock(document.documentElement);
   }, [open]);
+
+  // History should restore the filters, not a temporary sheet that was open
+  // on the page we left. Keep the dismiss behavior identical on every route.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onHistory = () => onClose();
+    window.addEventListener("popstate", onHistory);
+    return () => window.removeEventListener("popstate", onHistory);
+  }, [open, onClose]);
 
   // MEH-4237: the desktop panel's class cap (600px, or the viewport less
   // 220px) assumes the trigger sits near the top. On /map it sits lower, and a

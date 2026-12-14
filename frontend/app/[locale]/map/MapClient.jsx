@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
@@ -201,22 +202,16 @@ export default function MapPage({ initialChipGate = null }) {
   // document behind the sheet. That is the left-hand RTL scrollbar and the
   // clipped chip row in the 21/08 captures.
   //
-  // Saves and restores the EXACT prior inline values rather than assuming they
-  // were empty — another effect or a future modal may own them, and clearing to
-  // "" would silently take that ownership away on unmount. Empty string is the
-  // correct restore for "there was no inline value", which is what
-  // `style.overflow` reads as when unset, so the round-trip is faithful either
-  // way.
+  // Ownership is shared with dialogs: leaving the map releases only its
+  // own locks, even when the browser tears down the filter sheet separately.
   useEffect(() => {
     const root = document.documentElement;
     const { body } = document;
-    const prevRoot = root.style.overflow;
-    const prevBody = body.style.overflow;
-    root.style.overflow = "hidden";
-    body.style.overflow = "hidden";
+    const releaseRoot = acquireScrollLock(root);
+    const releaseBody = acquireScrollLock(body);
     return () => {
-      root.style.overflow = prevRoot;
-      body.style.overflow = prevBody;
+      releaseBody();
+      releaseRoot();
     };
   }, []);
 
