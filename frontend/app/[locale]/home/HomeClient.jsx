@@ -69,6 +69,7 @@ export default function HomeClient({
   initialChipGate = null,
   initialWhatsOn = null,
   initialHolidayShelf = null,
+  locale = "he",
 }) {
   const {
     producers, regionFallback, categories, filters, chips,
@@ -109,7 +110,7 @@ export default function HomeClient({
     <div>
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
-      <HomeHero />
+      <HomeHero locale={locale} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}

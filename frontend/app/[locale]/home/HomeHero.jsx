@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
@@ -171,9 +171,8 @@ export const HERO_END_ID = "home-hero-end";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-export function HomeHero() {
+export function HomeHero({ locale = "he" } = {}) {
   const t = useTranslations();
-  const locale = useLocale();
   const searchEntryLabel = locale === "he" ? "חפשו מוצר או בית עסק" : "Search for a product or business";
   const heroSearchRef = useRef(null);
   useEffect(() => {
