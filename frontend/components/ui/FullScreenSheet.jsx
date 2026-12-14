@@ -61,14 +61,9 @@ export default function FullScreenSheet({ open, onClose, className = "", label, 
       document.body.style.overflow = "hidden";
     }
     const onKey = (e) => {
-      if (e.key !== "Escape" || openSheets.at(-1) !== me) return;
-      // A modal opened on top of this sheet (the location window from the
-      // search, later in <body>) takes Esc itself.
-      const panel = ref.current;
-      const onTop = Array.from(document.querySelectorAll('[aria-modal="true"]')).some(
-        (el) => panel && el !== panel && panel.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
-      );
-      if (!onTop) closeRef.current();
+      // The location window that opens over this sheet stops its own Esc
+      // (LocationModal.jsx), so a key press that arrives here is this sheet's.
+      if (e.key === "Escape" && openSheets.at(-1) === me) closeRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {

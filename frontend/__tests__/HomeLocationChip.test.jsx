@@ -61,4 +61,15 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     expect(onSelectCity).toHaveBeenCalledWith("חיפה");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("Esc closes the window and does not reach a sheet listening on window under it", () => {
+    const below = vi.fn();
+    window.addEventListener("keydown", below);
+    render(<HomeLocationChip {...base} />);
+    fireEvent.click(chip());
+    fireEvent.keyDown(document, { key: "Escape" });
+    window.removeEventListener("keydown", below);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(below).not.toHaveBeenCalled();
+  });
 });

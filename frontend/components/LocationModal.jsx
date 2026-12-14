@@ -69,7 +69,10 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape") { onClose(); return; }
+      // Esc closes this window only: it can open over the header's search
+      // sheet (Sapir 14/12), whose own Esc listener on window must not see
+      // the same key press and close too.
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); return; }
       if (e.key !== "Tab") return;
 
       // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
