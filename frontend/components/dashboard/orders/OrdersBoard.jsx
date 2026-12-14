@@ -112,9 +112,9 @@ function KindFilter({ kinds, value, onChange }) {
 
 /**
  * The open list's site orders and tool items, by the kind picked.
- * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, ended: boolean }} props
+ * @param {{ orders: any[], tools: any[], kind: string, onChanged: (order: any) => void, payLink: string | null, ended: boolean, handOver?: boolean }} props
  */
-function MixedList({ orders, tools, kind, onChanged, payLink, ended }) {
+function MixedList({ orders, tools, kind, onChanged, payLink, ended, handOver = false }) {
   const shownOrders = kind === "all" || kind === "order" ? orders : [];
   const shownTools = tools.filter((item) => kind === "all" || item.kind === kind);
   return (
@@ -123,7 +123,7 @@ function MixedList({ orders, tools, kind, onChanged, payLink, ended }) {
         <OrderCard key={order.id} order={order} onChanged={onChanged} payLink={payLink} />
       ))}
       {shownTools.map((item) => (
-        <ToolItemCard key={item.key} item={item} ended={ended} />
+        <ToolItemCard key={item.key} item={item} ended={ended} handOver={handOver} />
       ))}
     </ul>
   );
@@ -164,10 +164,12 @@ function useOpenAddedOrder(lists, setCurrent) {
  * MEH-4199: `payLink` — the business's prepay link, for each card's payment
  * reminder (null = none, or a staff view that doesn't read the business).
  * MEH-4464: `tools` — the group buys and bags of «היום» and «הסתיימו»
- * (lib/owner-tool-items.js toolLists); none for staff.
- * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] } }} props
+ * (lib/owner-tool-items.js toolLists).
+ * MEH-4461: `handOver` — the staff view: each group buy and bag shows its
+ * codes with «נמסר» in place, instead of a link to the owner's screen.
+ * @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: { today: any[], done: any[] }, handOver?: boolean }} props
  */
-export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS }) {
+export default function OrdersBoard({ orders, onChanged, payLink = null, tools = NO_TOOLS, handOver = false }) {
   const t = useTranslations("dashboard.producer.orders");
   const lists = groupOrders(orders);
   const owed = owedOrders(orders);
@@ -199,7 +201,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
         <OrderSearchResults search={search} onChanged={onChanged} payLink={payLink} />
       ) : (
         <BoardLists
-          {...{ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink }}
+          {...{ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, handOver }}
           onToggleOwed={() => setOwedOnly(!filtering)}
         />
       )}
@@ -213,10 +215,10 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
  *   counted: Record<string, any[]>, owed: any[], filtering: boolean, current: string,
  *   pick: (key: string) => void, shown: any[], shownTools: any[], kinds: string[],
  *   shownKind: string, setKind: (kind: string) => void, onChanged: (order: any) => void,
- *   payLink: string | null, onToggleOwed: () => void,
+ *   payLink: string | null, onToggleOwed: () => void, handOver?: boolean,
  * }} props
  */
-function BoardLists({ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, onToggleOwed }) {
+function BoardLists({ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, onToggleOwed, handOver = false }) {
   const t = useTranslations("dashboard.producer.orders");
   return (
     <>
@@ -233,7 +235,7 @@ function BoardLists({ counted, owed, filtering, current, pick, shown, shownTools
             {shown.length + shownTools.length === 0 ? (
               <p className="text-sm text-fg-muted py-6 text-center" data-testid="orders-empty-list">{t("empty_list")}</p>
             ) : (
-              <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} ended={current === "done"} />
+              <MixedList orders={shown} tools={shownTools} kind={shownKind} onChanged={onChanged} payLink={payLink} ended={current === "done"} handOver={handOver} />
             )}
           </div>
         </>

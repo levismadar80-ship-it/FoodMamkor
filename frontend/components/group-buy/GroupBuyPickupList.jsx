@@ -11,7 +11,7 @@
  *           (MEH-1651), like the rescue dashboard. The rules live in
  *           backend/app/services/group_buy_no_show.py.
  * Related:  app/[locale]/producer/dashboard/rescue/ (the same marks for bags)
- * History:  MEH-3735 (creation)
+ * History:  MEH-3735 (creation); MEH-4461 (allowNoShow: order staff hand over only)
  */
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -26,8 +26,8 @@ import { detailToMessage } from "@/lib/errors";
 /** @type {Record<string, string>} */
 const HINT_BY_STATE = { wait: "after_pickup", no_window: "no_window", closed: "closed" };
 
-/** @param {{ gb: { id: string } }} props */
-export default function GroupBuyPickupList({ gb }) {
+/** @param {{ gb: { id: string }, allowNoShow?: boolean }} props  allowNoShow: false for order staff, who hand over only (MEH-4461) */
+export default function GroupBuyPickupList({ gb, allowNoShow = true }) {
   const t = useTranslations("group_buys.dashboard.pickups");
   const tSettings = useTranslations("group_buys.dashboard.settings");
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
@@ -109,9 +109,11 @@ export default function GroupBuyPickupList({ gb }) {
                         <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} data-testid="group-buy-pickup-handed">
                           {tStatus("handed")}
                         </Button>
-                        <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} data-testid="group-buy-pickup-no-show">
-                          {tStatus("no_show")}
-                        </Button>
+                        {allowNoShow && (
+                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} data-testid="group-buy-pickup-no-show">
+                            {tStatus("no_show")}
+                          </Button>
+                        )}
                       </>
                     )}
                   </span>
