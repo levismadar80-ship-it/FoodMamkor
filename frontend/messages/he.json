@@ -7105,7 +7105,7 @@
         },
         "ai_visibility": {
           "title": "איך הצ׳אטים עונים עליכם",
-          "intro": "{count, plural, one {שאלנו את Gemini ואת Claude שאלה אחת שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).} other {שאלנו את Gemini ואת Claude # שאלות שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).}}",
+          "intro": "{count, plural, one {שאלנו את Gemini ואת Claude שאלה אחת שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).} two {שאלנו את Gemini ואת Claude שתי שאלות שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).} other {שאלנו את Gemini ואת Claude # שאלות שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).}}",
           "model": {
             "gemini": "Gemini הזכיר אתכם ב-",
             "claude": "Claude הזכיר אתכם ב-"
