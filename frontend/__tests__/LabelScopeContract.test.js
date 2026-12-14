@@ -239,14 +239,14 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       in_season_fruit: {
         key: "in_season_fruit",
         label: "בעונה",
-        tooltip: "עכשיו העונה של חלק מהפירות ברשימת המוצרים של בית העסק. כדאי לשאול מה יש כרגע.",
+        tooltip: "חלק מהפירות של בית העסק בעונה עכשיו. כדאי לשאול את בית העסק מה יש כרגע.",
         color: "muted",
         aboutHref: null,
       },
       in_season_veg: {
         key: "in_season_veg",
         label: "בעונה",
-        tooltip: "עכשיו העונה של חלק מהירקות ברשימת המוצרים של בית העסק. כדאי לשאול מה יש כרגע.",
+        tooltip: "חלק מהירקות של בית העסק בעונה עכשיו. כדאי לשאול את בית העסק מה יש כרגע.",
         color: "muted",
         aboutHref: null,
       },

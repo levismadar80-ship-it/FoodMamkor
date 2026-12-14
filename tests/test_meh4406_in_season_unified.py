@@ -167,3 +167,36 @@ def test_crop_kind_reads_the_month_and_the_kind():
     assert crop_kind("תותים", 7) is None
     assert crop_kind("ארטישוק ירושלמי", 3) == "veg"
     assert crop_kind("עגבניות שרי", 7) is None  # grown all year: no badge
+
+
+def test_a_crop_in_the_description_counts_when_no_product_is_listed(
+    db, client, monkeypatch
+):
+    # Real shape (משתלת אוהד, 14/12): no product list, crops in the description.
+    _freeze(monkeypatch, DECEMBER)
+    p = _in_category(db, name="משתלת הפרי", slug="fruit")
+    p.description = "בימים אלה במקרר: פג׳ויה, אבוקדו, פומלה ולימונים."
+    db.commit()
+    assert "משתלת הפרי" in _names(client, {"in_season": "true"})
+    assert _row(client, "משתלת הפרי")["in_season"] == "fruit"
+
+
+def test_a_word_that_is_also_a_crop_does_not_count_in_the_description(
+    db, client, monkeypatch
+):
+    # «מלון» is a melon and a hotel; in July only a product name may say melon.
+    _freeze(monkeypatch, date(2026, 7, 5))
+    p = _in_category(db, name="פירות המלון", slug="fruit")
+    p.description = "המשק נמצא ליד המלון בקיבוץ."
+    db.commit()
+    assert "פירות המלון" not in _names(client, {"in_season": "true"})
+    assert _row(client, "פירות המלון")["in_season"] is None
+
+
+def test_crop_kind_in_a_description_skips_words_that_are_also_names():
+    from app.services.produce_season import crop_kind
+
+    assert crop_kind("ליד המלון", 7, description=True) is None
+    assert crop_kind("מלון כתום", 7) == "fruit"
+    assert crop_kind("תמר מגדלת ירקות", 9, description=True) is None
+    assert crop_kind("בתותים משתמשים בהדברה ביולוגית", 12, description=True) == "fruit"

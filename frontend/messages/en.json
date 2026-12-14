@@ -9280,7 +9280,7 @@
     "heading": "What's in season now",
     "intro": "Honey, new olive oil and other produce of the month, recipes from the season, and when each holiday falls.",
     "businesses_heading": "What you can buy now",
-    "businesses_note": "Our team marked some of these businesses because they have seasonal produce now. The others sell something whose season is now: honey in August and September, olive oil from November to January, and fruit and vegetables in season by the business's own product list.",
+    "businesses_note": "Our team marked some of these businesses because they have seasonal produce now. The others sell something whose season is now: honey in August and September, olive oil from November to January, or fruit and vegetables in season, going by what the business wrote on its page.",
     "businesses_empty": "No businesses have seasonal produce right now.",
     "holidays_heading": "Coming holidays",
     "owners_text": "Customers look for holiday products a few weeks ahead. Our guide says what to prepare for each holiday and when to start.",
@@ -10011,11 +10011,11 @@
     },
     "in_season_fruit": {
       "label": "In season",
-      "tooltip": "Some of the fruit on this business's product list is in season now. Ask what they have at the moment."
+      "tooltip": "Some of this business's fruit is in season now. Ask the business what they have at the moment."
     },
     "in_season_veg": {
       "label": "In season",
-      "tooltip": "Some of the vegetables on this business's product list are in season now. Ask what they have at the moment."
+      "tooltip": "Some of this business's vegetables are in season now. Ask the business what they have at the moment."
     },
     "in_season_honey": {
       "label": "In season",

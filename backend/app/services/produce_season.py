@@ -9,7 +9,7 @@ Does NOT: hold the oil and honey seasons, which follow the category alone
           (cert_badges.SEASON_MONTHS), or the editor's mark (in_season_until).
 Related:  backend/app/services/cert_badges.py (attach_in_season,
           in_season_now_clause) · frontend/lib/badges.js (in_season_produce).
-History:  MEH-4406 (creation).
+History:  MEH-4406 (creation; the description too, after the live-site check).
 """
 
 from __future__ import annotations
@@ -30,9 +30,8 @@ PRODUCE_SLUGS = ("veg", "fruit")
 VEG_STEMS = frozenset({"ארטישוק", "אספרגוס", "תירס", "דלעת"})
 
 # MEH-4406: Israeli harvest months, by a stem of the crop's Hebrew name as an
-# owner writes it in a product name. Product names only: a stem like «תמר» or
-# «משמש» is also a first name or a verb in a description. Apples are left out,
-# they are in cold storage and on sale all year.
+# owner writes it in a product name or the business description. Apples are
+# left out, they are in cold storage and on sale all year.
 CROP_MONTHS: tuple[tuple[tuple[str, ...], frozenset[int]], ...] = (
     (("תות",), frozenset({12, 1, 2, 3, 4})),
     (("רימון", "רימונ"), frozenset({9, 10, 11})),
@@ -59,9 +58,21 @@ CROP_MONTHS: tuple[tuple[tuple[str, ...], frozenset[int]], ...] = (
 )
 
 
+# Stems that are also ordinary words or names («תמר», «משמש» = serves, «מלון»
+# = hotel, «ענבל»): read in product names only, never in the description.
+# Measured 14/12 on the live site: of 11 fruit or vegetable businesses, most
+# list no products and name their crops only in the description (משתלת אוהד:
+# «אבוקדו», «פומלה»; משק פורר: «תותים»), so product names alone missed them.
+NAME_ONLY_STEMS = frozenset({"תמר", "משמש", "מלון", "ענב"})
+
+
 def stems_in_season(month: int) -> list[str]:
     """Every crop stem whose harvest month this is."""
     return [s for stems, months in CROP_MONTHS if month in months for s in stems]
+
+
+def _description_stems(month: int) -> list[str]:
+    return [s for s in stems_in_season(month) if s not in NAME_ONLY_STEMS]
 
 
 def name_in_season(name: str, month: int) -> bool:
@@ -74,10 +85,12 @@ def _is_produce(p: Any) -> bool:
     return any(s in slugs for s in PRODUCE_SLUGS)
 
 
-def crop_kind(name: str, month: int) -> str | None:
-    """ "veg" or "fruit" for the first in-season crop a product name names, or
-    None when it names none."""
-    for stem in stems_in_season(month):
+def crop_kind(name: str, month: int, *, description: bool = False) -> str | None:
+    """ "veg" or "fruit" for the first in-season crop a product name (or, with
+    description=True, a business description) names, or None when it names
+    none."""
+    stems = _description_stems(month) if description else stems_in_season(month)
+    for stem in stems:
         if stem in name:
             return "veg" if stem in VEG_STEMS else "fruit"
     return None
@@ -87,9 +100,10 @@ def produce_in_season(
     db: Session, producers: Iterable[Any], month: int
 ) -> dict[Any, str]:
     """For each fruit or vegetable business on this page with a product in
-    season this month, the category of that crop ("fruit" first). One query
-    for the whole page."""
-    ids = [p.id for p in producers if _is_produce(p)]
+    season this month (by product name, or by its own description), the
+    category of that crop ("fruit" first). One query for the products."""
+    produce = [p for p in producers if _is_produce(p)]
+    ids = [p.id for p in produce]
     stems = stems_in_season(month)
     if not ids or not stems:
         return {}
@@ -103,10 +117,17 @@ def produce_in_season(
         .all()
     )
     found: dict[Any, str] = {}
-    for producer_id, name in rows:
-        kind = crop_kind(str(name), month)
+
+    def _keep(producer_id: Any, kind: str | None) -> None:
         if kind and found.get(producer_id) != "fruit":
             found[producer_id] = kind
+
+    for producer_id, name in rows:
+        _keep(producer_id, crop_kind(str(name), month))
+    for p in produce:
+        text = getattr(p, "description", None)
+        if text:
+            _keep(p.id, crop_kind(str(text), month, description=True))
     return found
 
 
@@ -116,6 +137,8 @@ def produce_in_season_clause(month: int) -> Any:
     stems = stems_in_season(month)
     if not stems:
         return None
-    return Producer.categories.any(
-        Category.slug.in_(PRODUCE_SLUGS)
-    ) & Producer.products.any(or_(*(Product.name.contains(s) for s in stems)))
+    in_text = [Producer.products.any(or_(*(Product.name.contains(s) for s in stems)))]
+    safe = _description_stems(month)
+    if safe:
+        in_text.append(or_(*(Producer.description.contains(s) for s in safe)))
+    return Producer.categories.any(Category.slug.in_(PRODUCE_SLUGS)) & or_(*in_text)

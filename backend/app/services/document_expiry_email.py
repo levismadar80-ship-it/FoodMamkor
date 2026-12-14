@@ -58,11 +58,13 @@ DOCS = {
     "license": {
         "name": "רישיון העסק",
         "badge": "התג «מאומת»",
+        "new": "הרישיון החדש",
         "anchor": "license",
     },
     "kashrut": {
         "name": "תעודת הכשרות",
         "badge": "תג הכשרות",
+        "new": "התעודה החדשה",
         "anchor": "kashrut",
     },
 }
@@ -70,8 +72,8 @@ SUBJECT = "{doc} של {business} בתוקף עד {date}"
 BODY = (
     "שלום {business},\n\n"
     "לפי מה שרשום אצלנו, {doc} בתוקף עד {date}.\n"
-    "כשהתאריך עובר, {badge} יורד מהעמוד מעצמו. "
-    "כדי שיישאר, העלו את המסמך החדש כאן:\n{link}\n\n"
+    "אחרי התאריך הזה, {badge} יורד מהעמוד מעצמו. "
+    "כדי שיישאר, העלו כאן את {new}:\n{link}\n\n"
     "צוות מהמקור"
 )
 
@@ -90,6 +92,7 @@ def build_email(kind: str, business: str, expires: date) -> tuple[str, str]:
         doc=doc["name"],
         date=_date_text(expires),
         badge=doc["badge"],
+        new=doc["new"],
         link=link,
     )
     return subject, body
