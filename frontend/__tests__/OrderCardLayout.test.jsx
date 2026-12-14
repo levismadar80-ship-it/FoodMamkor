@@ -85,6 +85,17 @@ describe("status pill and the meta line", () => {
     );
   });
 
+  // MEH-2109: an order an AI app sent on the customer's behalf names the app.
+  it("an order sent through an AI app names the app; a site order does not", () => {
+    renderCard({ status: "pending", via_app: "Claude" });
+    expect(screen.getByTestId("order-meta").textContent).toBe(O.via_app_badge.replace("{app}", "Claude"));
+  });
+
+  it("no app: no via-app fact", () => {
+    renderCard({ status: "pending", via_app: null });
+    expect(screen.queryByTestId("order-via-app")).toBeNull();
+  });
+
   it("an ended order: a quiet pill", () => {
     renderCard({ status: "cancelled" });
     expect(screen.getByTestId("order-status").className).toContain("bg-surface-card");

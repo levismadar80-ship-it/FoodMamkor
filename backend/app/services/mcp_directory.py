@@ -110,6 +110,10 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "verification": card.verification_tier,
         # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).
         "image": first_image(card.images) or card.logo_url,
+        # The fullscreen map's pin: the point the site's own map shows (the
+        # primary producer_locations row), null without one.
+        "lat": round(card.lat, 5) if card.lat is not None else None,
+        "lng": round(card.lng, 5) if card.lng is not None else None,
         **summary_extra(card),
     }
 

@@ -268,23 +268,6 @@ export const NAV_ITEMS = Object.freeze([
     },
   },
   {
-    id: "register",
-    kind: "link",
-    href: "/register",
-    surfaces: {
-      header: {
-        labelKey: "nav.register",
-        audience: "guest",
-        // Header.jsx:200-201 — exact match OR a "/register/" segment prefix.
-        // Deliberately not a bare startsWith: a producer slug may legally
-        // begin with those letters (MEH-1971).
-        suppressOnRoute: ["/register", "/register/"],
-      },
-    },
-    only: "desktop",
-    note: "Desktop only — no mobile shell offers consumer registration (MEH-1964).",
-  },
-  {
     id: "registerProducer",
     kind: "link",
     href: "/register/producer",
