@@ -13,6 +13,7 @@
 // __tests__/ClientParamPageRendersPerRequestGuard.test.js fails on a client
 // [param] page with no such layout above it.
 import { connection } from "next/server";
+
 export default async function PerRequestLayout({ children }) {
   await connection();
   return children;
