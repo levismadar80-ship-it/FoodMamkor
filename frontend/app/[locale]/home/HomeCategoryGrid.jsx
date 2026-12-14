@@ -31,7 +31,7 @@ export const HomeCategoryGrid = forwardRef(
           <div className={`flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
             <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
             {/* A horizontal shelf may hide cards even when it contains every category. */}
-            <Pressable type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
+            <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
               className="group focus-ring inline-flex min-h-11 shrink-0 items-center rounded-full text-primary"
               data-testid="home-all-categories">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-surface px-2.5 py-1.5 text-sm font-semibold group-hover:border-primary group-hover:bg-primary/5">
