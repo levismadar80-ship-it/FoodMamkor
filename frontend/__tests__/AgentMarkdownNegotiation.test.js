@@ -130,7 +130,7 @@ describe("the new twins", () => {
     const { res, body } = await twin("mcp");
     expect(res.status).toBe(200);
     expect(body.startsWith(`# ${he.mcp_docs.heading}\n`)).toBe(true);
-    expect(body).toContain(`## ${he.mcp_docs.sections.limits.title}`);
+    expect(body).toContain(`## ${he.mcp_docs.sections.technical.title}`);
     expect(body).toContain("- `search_businesses`: ");
     expect(body).toContain("https://mehamakor.co.il/api/mcp\n");
     expect(body).toContain("https://mehamakor.co.il/api/mcp/owner");

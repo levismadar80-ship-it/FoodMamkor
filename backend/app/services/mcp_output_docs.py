@@ -89,6 +89,9 @@ _BUSINESS_CARD: Docs = {
         "null: neither."
     ),
     "image": "A photo or logo URL.",
+    # 13/12: the fullscreen map's pin (services/mcp_apps_view.html).
+    "lat": "Latitude of the point the site's map shows for it; null without one.",
+    "lng": "Longitude of that point; null without one.",
     # 08/12: the marks the search page filters by (services/mcp_business_out).
     "diet": (
         "Diet marks at least one of its products carries: gluten_free, "
@@ -495,6 +498,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].end_time": "End time; null when not set.",
         "results[].city": "Town.",
         "results[].place": "The place, as written.",
+        "results[].lat": "Latitude of the event's own point; null when it has none.",
+        "results[].lng": "Longitude of that point; null when it has none.",
         "results[].price_ils": "Entry price in shekels; 0 when free; null when the price is given on request.",
         "results[].price_on_request": "True when the business gives the price only when asked; send the customer to the business, never say it is free.",
         "results[].spots_left": "Places left; null when the event has no limit.",
@@ -563,6 +568,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].pickup.end": "Pickup until.",
         "results[].pickup.city": "Town.",
         "results[].pickup.address": "Address.",
+        "results[].lat": "Latitude of the pickup point, only when the business marked it exact; else null.",
+        "results[].lng": "Longitude of that point; null with lat.",
         "results[].typical_items": "What is usually inside, as written.",
         "results[].allergens": "Allergens the business declared; null: not declared, []: none.",
         **_business_link("results[].business"),
@@ -591,6 +598,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "send_order": _customer_write(
         {
             "business": "The business it goes to.",
+            "already_sent": (
+                "True when this confirmation had already sent the order: "
+                "nothing new went out; tell her its status."
+            ),
             "customer_name": "Her name, from her account.",
             "fulfilment": "pickup or delivery.",
             "slot_start": "The time she picked.",

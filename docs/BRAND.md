@@ -90,7 +90,7 @@ The **tagline** is specced for: the footer's «לבתי עסק» group (the bran
 
 - ❌ UI / ICU / brand-guidance / editorial surfaces → 0 emojis
 - ❌ Email subject + body, and every server-sent notification → 0 emojis (Sapir 22/11, MEH-3668). `scripts/checks/no-emoji-backend-guard.sh` blocks a new one in `backend/app`; the ones left in emails are frozen in its baseline until the open email PRs land and they are removed. Model text (the chat reply, the AI description and review-reply drafts) is stripped of emoji by `ai_text.strip_emoji` before it reaches anyone (MEH-3668).
-- ❌ WhatsApp outbound + share strings → no emoji either (Sapir 22/11, MEH-3668): the link card WhatsApp builds from the page's Open Graph tags carries the picture, and the text reads like a person wrote it («גיליתי את {title} במהמקור, שווה להציץ»). **One exception:** the 💚 in the short outreach message (`admin.outreach.wa_templates.short_body`), which Sapir kept («הלב הירוק אפשר להשאיר»). It is the only entry in `EXEMPT_KEYS` in `NoEmojiInMessages.test.js`. The Meta-approved templates (`whatsapp_templates.py`) carry none.
+- ❌ WhatsApp outbound + share strings → no emoji either (Sapir 22/11, MEH-3668): the link card WhatsApp builds from the page's Open Graph tags carries the picture, and the text reads like a person wrote it («גיליתי את {title} במהמקור, שווה להציץ»). No exception: the 💚 kept in the short outreach message on 22/11 was removed on 13/12/2026 (MEH-4378), under Sapir's rule of 01/12 «No emoji, ever» (`docs/STANDING_RULES.md`). `EXEMPT_KEYS` in `NoEmojiInMessages.test.js` is empty. The Meta-approved templates (`whatsapp_templates.py`) carry none.
 
 ## 4 · Voice (full rules in ADR-014, refined by ADR-024, reader address set by ADR-037)
 

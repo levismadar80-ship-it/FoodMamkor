@@ -19,7 +19,7 @@
  *           the reader opened no longer existed and she landed ~750 px away
  *           (staging, 25/11, 3 of 3 runs).
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { consumeHistoryReturn } from "@/lib/route-memory";
 import { restoreScrollTo } from "@/lib/restore-scroll";
 
@@ -32,6 +32,8 @@ const RESTORE_TOLERANCE_PX = 100;
 const MAX_AGE_MS = 30 * 60 * 1000;
 /** Frames to wait for the restored rows to make the page tall enough. */
 const REACH_WAIT_FRAMES = 120;
+// Layout effects do not run on the server; on the client they run before paint.
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * @typedef {{ items: any[], nextPage: number, hasMore: boolean, total: number }} ListPages
@@ -51,17 +53,47 @@ export function useListReturn({ key, enabled, pages, restore }) {
     latest.current = { enabled, pages, restore };
   });
   const ran = useRef(false);
+  /** The offset to restore, set on a history return until the commit that
+   *  renders the restored rows (or the timeout below) takes it. */
+  const pendingY = useRef(/** @type {number | null} */ (null));
+  const cancelWait = useRef(/** @type {(() => void) | null} */ (null));
 
-  useEffect(() => {
+  // MEH-4605: both steps are layout effects, as on the home page (MEH-3983).
+  // They used to run in a useEffect and requestAnimationFrame, so the list
+  // painted once at the browser's restore (on an iPhone, clamped by the
+  // shorter page being left) and jumped a frame later. restore() sets state
+  // from a layout effect, which React renders before the browser paints; the
+  // effect after it scrolls in that same frame.
+  // DO NOT move these back to useEffect / requestAnimationFrame.
+  useIsomorphicLayoutEffect(() => {
     // consumeHistoryReturn() consumes module state; StrictMode runs this twice.
     if (ran.current) return;
     ran.current = true;
     if (!consumeHistoryReturn()) return;
     const saved = readSaved(key);
     if (!saved) return;
+    pendingY.current = saved.y;
     latest.current.restore(saved.pages);
-    return scrollWhenReachable(key, saved.y);
+    // No commit made the offset reachable (restore changed nothing, or the
+    // rows are still too short): wait for it frame by frame, as before.
+    const timer = setTimeout(() => {
+      if (pendingY.current === null) return;
+      const y = pendingY.current;
+      pendingY.current = null;
+      cancelWait.current = scrollWhenReachable(key, y);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      cancelWait.current?.();
+    };
   }, [key]);
+
+  useIsomorphicLayoutEffect(() => {
+    const y = pendingY.current;
+    if (y === null || !reachable(y)) return;
+    pendingY.current = null;
+    if (Math.abs(window.scrollY - y) > RESTORE_TOLERANCE_PX) restoreScrollTo(key, y);
+  });
 
   useEffect(() => {
     const stash = () => writeSaved(key, latest.current);
@@ -118,6 +150,11 @@ function readSaved(key) {
   }
 }
 
+/** True when the page is tall enough to scroll to `y`. @param {number} y */
+function reachable(y) {
+  return document.documentElement.scrollHeight - window.innerHeight >= y;
+}
+
 /** Scroll to `y` once the restored rows make it reachable; leave a correct
  *  native restore alone (overriding it moved the card, MEH-2714). Gives up
  *  when the reader scrolls or taps herself, or the list unmounts.
@@ -131,8 +168,7 @@ function scrollWhenReachable(/** @type {string} */ key, /** @type {number} */ y)
     for (const ev of INPUT) window.removeEventListener(ev, cancel, true);
   };
   const tick = () => {
-    const reachable = document.documentElement.scrollHeight - window.innerHeight >= y;
-    if (reachable || frames++ >= REACH_WAIT_FRAMES) {
+    if (reachable(y) || frames++ >= REACH_WAIT_FRAMES) {
       cancel();
       if (Math.abs(window.scrollY - y) > RESTORE_TOLERANCE_PX) restoreScrollTo(key, y);
       return;
