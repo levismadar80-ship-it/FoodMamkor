@@ -195,15 +195,24 @@ export function playSaveBloom(target, opts = {}) {
   if (!target || !canAnimate()) return null;
   const name = opts.variant && opts.variant in DRAW ? opts.variant : SAVE_BLOOM_VARIANTS[nextIndex++ % SAVE_BLOOM_VARIANTS.length];
   const c = T[name];
-  const { box, svg } = stage(target, c.size);
-  pop(target);
-  const anims = [...DRAW[name](svg), fade(svg, c.ms, c.fadeFrom ?? T.fadeFrom)];
-  const done = () => box.remove();
-  // A tab in the background can hold animations; the timer clears the stage anyway.
-  const timer = setTimeout(done, c.ms + T.fallbackMs);
-  Promise.all(anims.map((a) => a.finished)).then(() => {
-    clearTimeout(timer);
-    done();
-  }, done);
+  let box = null;
+  try {
+    const made = stage(target, c.size);
+    box = made.box;
+    const svg = made.svg;
+    pop(target);
+    const anims = [...DRAW[name](svg), fade(svg, c.ms, c.fadeFrom ?? T.fadeFrom)];
+    const done = () => box.remove();
+    // A tab in the background can hold animations; the timer clears the stage anyway.
+    const timer = setTimeout(done, c.ms + T.fallbackMs);
+    Promise.all(anims.map((a) => a.finished)).then(() => {
+      clearTimeout(timer);
+      done();
+    }, done);
+  } catch {
+    // Decoration only: a failure here must never stop the save that follows it.
+    box?.remove();
+    return null;
+  }
   return name;
 }

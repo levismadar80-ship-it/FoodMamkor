@@ -102,4 +102,14 @@ describe("playSaveBloom", () => {
     expect(playSaveBloom(null)).toBeNull();
     expect(document.querySelector("[data-save-bloom-layer]")).toBeNull();
   });
+
+  it("a failure inside the animation returns null, never throws, and leaves no stage behind", async () => {
+    const { playSaveBloom } = await freshModule();
+    Element.prototype.animate = function boom() {
+      throw new Error("animate failed");
+    };
+    expect(() => playSaveBloom(heartButton())).not.toThrow();
+    expect(playSaveBloom(heartButton())).toBeNull();
+    expect(document.querySelector("[data-save-bloom-stage]")).toBeNull();
+  });
 });

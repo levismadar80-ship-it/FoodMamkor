@@ -605,7 +605,11 @@ layer, not UI colours. Source of truth in code: `frontend/lib/brand-seeds.js`
 
 **The logo vs a single seed**
 - **The logo (the five-seed bloom):** never rotated, recoloured, rearranged or
-  distorted.
+  distorted. One exception, Sapir 07/12/2026: the save moment (`lib/save-bloom.js`,
+  MEH-4638) is an animation of the five seeds, so its variants may fan, rotate
+  (the `ring` variant turns the whole bloom 150°) and play the seeds out of logo
+  order. Rule 3 does not apply to it. It is decoration, `aria-hidden`, off under
+  reduced motion, and the saved heart itself stays green (MEH-643).
 - **Supergraphic:** the logo may be enlarged and cropped in a corner — no
   rotation, no mirroring, no tiling as a pattern, at least 3 seeds visible;
   text over it keeps valid contrast.
@@ -615,7 +619,7 @@ layer, not UI colours. Source of truth in code: `frontend/lib/brand-seeds.js`
 **Where it appears (approved 08/11):** imageless business masthead
 (supergraphic on sand) · section break in long-form pages (small bloom) ·
 /about/process steps (a seed per step) · reviewer initials (a soft seed tint,
-fixed per name) · success moments (bloom + seeds opening out) · footer seed row
+fixed per name) · success moments (bloom + seeds opening out) · the heart save on a card or a business page (`lib/save-bloom.js`) · footer seed row
 (on-dark) · no-photo card plate (name + one seed, colour fixed per business) ·
 missing recipe/product/event image (same rule) · 404 and every «not found»
 page (the full logo, small).
