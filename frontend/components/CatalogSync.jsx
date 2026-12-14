@@ -338,12 +338,14 @@ export default function CatalogSync({ onSynced, hidden = false }) {
 
       <fieldset className="space-y-1">
         <legend className="text-sm text-text mb-1">{t("source_label")}</legend>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
         <Checkbox radio name="catalog-source" checked={source === "sheet"} onChange={() => { setSource("sheet"); setFieldError(""); }}>
           {t("source_sheet")}
         </Checkbox>
         <Checkbox radio name="catalog-source" checked={source === "csv"} onChange={() => { setSource("csv"); setFieldError(""); }}>
           {t("source_csv")}
         </Checkbox>
+        </div>
       </fieldset>
 
       {source === "sheet" ? (
