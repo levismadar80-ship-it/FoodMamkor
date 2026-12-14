@@ -30,10 +30,10 @@ import serverConstants from "@/lib/server-constants.json";
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
 const OTHER = "other";
 
-/** @typedef {{ kind: "bag" | "item", productId: string, name: string, description: string, imageUrl: string, reason: string }} RescueItem */
+/** @typedef {{ kind: "bag" | "item", productId: string, name: string, description: string, imageUrl: string, reason: string, regularPrice: string }} RescueItem */
 
 /** @type {RescueItem} */
-export const EMPTY_ITEM = { kind: "bag", productId: OTHER, name: "", description: "", imageUrl: "", reason: "" };
+export const EMPTY_ITEM = { kind: "bag", productId: OTHER, name: "", description: "", imageUrl: "", reason: "", regularPrice: "" };
 
 /**
  * The POST fields for the item half of the form. A bag sends none: its reason
@@ -51,6 +51,12 @@ export function itemPayload(item) {
     ...(!fromList && item.name.trim() ? { item_name: item.name.trim() } : {}),
     ...(item.description.trim() ? { item_description: item.description.trim() } : {}),
     ...(item.imageUrl ? { item_image_url: item.imageUrl } : {}),
+    // «טוב שנשאר»: the regular price of an item that is not on the list. The
+    // server keeps it only above the price asked; a listed product's own
+    // regular price is copied by the server instead.
+    ...(!fromList && Number(item.regularPrice) > 0
+      ? { value_min_agorot: Math.round(Number(item.regularPrice) * 100) }
+      : {}),
   };
 }
 
@@ -135,6 +141,21 @@ export default function RescueItemFields({ value, onChange }) {
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />
+          <p className="text-xs text-fg-muted" data-testid="rescue-publish-personal-text-note">
+            {t("personal_text_note")}
+          </p>
+          {!fromList && (
+            <Input
+              label={t("regular_price")}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              value={value.regularPrice}
+              onChange={(e) => set({ regularPrice: e.target.value })}
+              helperText={t("regular_price_helper")}
+              data-testid="rescue-publish-regular-price"
+            />
+          )}
           <div className="font-body-sm text-sm">
             <span className="block">{t("image")}</span>
             {value.imageUrl ? (

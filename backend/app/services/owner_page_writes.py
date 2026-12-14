@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner page tools PR)
 """
 Module:   owner_page_writes
-Purpose:  The owner's product create/update and availability (pause,
+Purpose:  The owner's product create/update/delete and availability (pause,
           vacation) saves, as functions both the dashboard routes and the
           owner MCP tools call, so an AI app saves exactly what the
           dashboard saves: same checks, same AI review, same alerts.
@@ -11,11 +11,13 @@ Does NOT: route, rate-limit or authenticate (routers/producer_me.py and
           services/mcp_owner_page_writes.py do), or save the business card
           (services/producer_owner_update.py update_owner_producer).
 Related:  routers/producer_me.py create_my_product / update_my_product /
-          set_availability_state · services/owner_products.py (the lookup
+          delete_my_product / set_availability_state · services/owner_products.py (the lookup
           and the row rules) · services/mcp_owner_page_writes.py.
 History:  moved verbatim from routers/producer_me.py for the owner MCP page
           tools (08/12/2026, refs MEH-2109). One change: set_owner_availability
           takes the producer, and the 404 for a missing one stays in the router.
+          delete_owner_product moved the same way (13/12/2026, owner MCP
+          delete_product).
 """
 
 from datetime import datetime, timezone
@@ -39,7 +41,12 @@ from app.services.availability_validation import (
     validate_transition,
 )
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
-from app.services.owner_products import apply_product_update, not_owner_removed
+from app.services.owner_products import (
+    apply_product_update,
+    not_owner_removed,
+    remove_synced_product,
+    synced_from_live_source,
+)
 from app.services.packaging_stamp import refresh_stamp_status, stamp_snapshot
 from app.services.producer_owner_update import _test_cause
 from app.services.product_tags import sync_owner_tags, tag_columns
@@ -172,3 +179,32 @@ def set_owner_availability(
         if producer.vacation_until
         else None,
     }
+
+
+def delete_owner_product(db: Session, product: Product) -> bool:
+    """Remove the owner's product and commit. True when the row was deleted;
+    False when a connected source still sends it, so it is only hidden (a
+    deleted row would come back as a new draft on the next sync, ADR-044 §7).
+    The caller has already checked the product is hers (own_product_or_404)."""
+    if synced_from_live_source(db, product):
+        remove_synced_product(product)
+        db.commit()
+        return False
+
+    # MEH-375 (YF-2): capture image_url BEFORE db.delete; destroy after
+    # commit per the external-cleanup rule. Truthy guard skips the
+    # logger spam for products that never had an image.
+    old_image_url = product.image_url
+
+    db.delete(product)
+    db.commit()
+
+    if old_image_url:
+        from app.cloudinary_utils import destroy_image
+
+        destroy_image(
+            old_image_url,  # type: ignore[arg-type, unused-ignore]
+            context="producer_me.delete_my_product image",
+            db=db,  # MEH-3247
+        )
+    return True

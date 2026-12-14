@@ -213,7 +213,8 @@ class TestHomeProductsIsNotMounted:
 class TestHealthMustStayUnlimited:
     """The green row of the audit table, defended.
 
-    `railway.json:8` sets `healthcheckPath: /health`. Railway probes it
+    Railway's healthcheck (`.railway/railway.ts`; `/health` until MEH-1905,
+    `/health/readiness` since) probes it
     frequently; a 429 there is a failed healthcheck, i.e. a **restart loop in
     production**. This test exists so a future "protect every public endpoint"
     sweep cannot quietly take the platform down — the naive reading of

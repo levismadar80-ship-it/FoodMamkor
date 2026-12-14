@@ -298,7 +298,7 @@ graph LR
     HolidayOwner[GET·POST /producers/me/holiday-hours<br/>👤 owner, MEH-4568] -->|special_hours| ProducersTable
 
     ContactForm[/contact page form] --> Contact[POST /contact<br/>🌐 5/hour per IP<br/>persists to contact_messages +<br/>SMTP email to CONTACT_EMAIL,<br/>fail-open on SMTP errors]
-    RecommendForm[/recommend page form] --> BizSuggestion[POST /business-suggestions<br/>🌐 5/hour per IP<br/>MEH-2633 · outreach_leads row, source=community<br/>response is ALWAYS ok:true — no id, no echo<br/>honeypot filled → 201, nothing stored<br/>duplicate → note appended, no second row<br/>own_business=true (?mine=1) → source=self_request, phone required,<br/>email + Facebook + extra links into notes]
+    RecommendForm[/recommend page form] --> BizSuggestion[POST /business-suggestions<br/>🌐 5/hour per IP<br/>MEH-2633 · outreach_leads row, source=community<br/>response is ALWAYS ok:true — no id, no echo<br/>honeypot filled → 201, nothing stored<br/>duplicate → note appended, no second row<br/>own_business=true (?mine=1) → source=self_request, phone required,<br/>email + Facebook + extra links into notes<br/>MEH-4399: city optional; photo_urls ≤3 from<br/>POST /upload/request-photo (🌐 10/hour, no login) into notes]
 
     Chat[ChatWidget.jsx floating button] --> ChatQA[POST /chat/qa<br/>🌐 Anthropic Haiku<br/>fail-open if ANTHROPIC_API_KEY unset]
     ChatQA --> ChatRouter[chat_intent_router<br/>Haiku structured output: db_query | freeform]
