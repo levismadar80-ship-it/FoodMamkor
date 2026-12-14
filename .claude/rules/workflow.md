@@ -746,7 +746,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     `docs/release/whats-new-pending.md` line («מה חדש»), the FAQ, the /about
     block «מה אפשר לעשות כאן» (customers, `components/about/WhatYouCanDo.jsx`),
     the footer or an email; or `Announced: n/a — <reason>`.
-    `scripts/checks/announced-guard.sh` (Repo guards, blocking from PR #6455)
+    `scripts/checks/announced-guard.sh` (Repo guards, blocking from PR #6557)
     fails without it; whether the place is right, the rule-5a reviewer reads.
     Precedent: standing orders, deposits, staff accounts, restock alerts and
     the weekly summary shipped, every PR declared «Whats-new: none» or tier
