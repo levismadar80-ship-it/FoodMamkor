@@ -2,7 +2,6 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
-import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -580,12 +579,14 @@ export function HomeProducersGrid({
               banner, this) and taught a feature nobody had asked for yet. The
               grid no longer receives `showNewUserHint`; the hint state in
               use-home-page.js is now unread (cleanup = MEH-3167 follow-up). */}
-          <div className={`grid auto-rows-fr grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4 ${bandInGrid ? "grid-rows-[repeat(2,minmax(0,1fr))_auto] lg:grid-rows-[minmax(0,1fr)_auto]" : ""}`} data-testid="home-producers-grid">
+          {/* Content rows stretch their own cards, not every earlier row.
+              Appending a tall row must not move cards the reader already saw.
+              Result cards are visible immediately; only decorative sections
+              may replay a reveal when an observer or the route remounts. */}
+          <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4" data-testid="home-producers-grid">
             {visibleProducers.map((p, idx) => (
               <Fragment key={p.id}>
-                <FadeInSection className="h-full" amount={0.1} duration={0.5} delay={(idx % 4) * 0.08}>
-                  <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
-                </FadeInSection>
+                <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
                 {/* MEH-3080 (11/12): the trust band follows the first four
                     businesses: one row from lg, two rows of two on a phone.
                     By DOM position, never by CSS placement (VisualOrderGuard),
@@ -640,7 +641,7 @@ export function HomeProducersGrid({
                     })}
               </h3>
               <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
-                {regionFallback.producers.map((p, idx) => {
+                {regionFallback.producers.map((p) => {
                   /* MEH-2198: these cards already ARE the near-matches — same
                      city, other days — but carried no day info. The caption
                      says which days, and ONLY when a day filter is what zeroed
@@ -653,7 +654,7 @@ export function HomeProducersGrid({
                     <ProducerCard producer={p} referrer="home" imageDecoding={skipReveal ? "sync" : undefined} />
                   );
                   return (
-                    <FadeInSection
+                    <div
                       key={p.id}
                       /* ProducerCard's own root is `h-full` (ProducerCard.jsx:306),
                          so a caption added as a plain sibling here is pushed OUTSIDE
@@ -663,9 +664,6 @@ export function HomeProducersGrid({
                          its own space inside the cell. The uncaptioned cell keeps the
                          exact markup it had before this ticket. */
                       className={captionDays === null ? "h-full" : "h-full flex flex-col"}
-                      amount={0.1}
-                      duration={0.5}
-                      delay={(idx % 4) * 0.08}
                     >
                       {captionDays === null ? (
                         card
@@ -684,7 +682,7 @@ export function HomeProducersGrid({
                           </p>
                         </>
                       )}
-                    </FadeInSection>
+                    </div>
                   );
                 })}
               </div>

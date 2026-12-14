@@ -325,3 +325,46 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
     });
   }
 });
+
+test("home results stay painted and in place when scrolling back toward the categories", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/");
+  const shelf = page.getByTestId("home-category-grid");
+  const grid = page.getByTestId("home-producers-grid");
+  await expect(shelf).toBeVisible();
+  await expect(grid.getByTestId("producer-card").first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const result = await page.evaluate(async () => {
+    const grid = document.querySelector('[data-testid="home-producers-grid"]')!;
+    const shelf = document.querySelector('[data-testid="home-category-grid"]')!;
+    const card = grid.querySelector('[data-testid="producer-card"]')!;
+    const rail = document.querySelector('[data-home-category-overlay]');
+    const seam = shelf.getBoundingClientRect().bottom + scrollY;
+    const painted = () => {
+      for (let node: Element | null = card; node && node !== grid; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (Number(style.opacity) < 0.99 || style.visibility !== "visible") return false;
+      }
+      return true;
+    };
+    const frames = [];
+    for (const y of [Math.max(0, seam - 270), seam + 120, seam + 12, Math.max(0, seam - 270)]) {
+      scrollTo({ top: y, behavior: "instant" });
+      for (let i = 0; i < 6; i++) {
+        await new Promise(requestAnimationFrame);
+        frames.push({
+          docY: Math.round(card.getBoundingClientRect().top + scrollY),
+          same: card.isConnected && grid.querySelector('[data-testid="producer-card"]') === card,
+          painted: painted(),
+          rail: rail?.getAttribute("data-shown") ?? null,
+        });
+      }
+    }
+    return { frames, compactExpected: !!rail && matchMedia("(max-width: 1023px)").matches };
+  });
+  expect(result.frames.every((frame) => frame.same && frame.painted), "cards never unmount or replay an entrance while scrolling").toBe(true);
+  const positions = result.frames.map((frame) => frame.docY);
+  expect(Math.max(...positions) - Math.min(...positions), "compact category switch must not move the card in the document").toBeLessThanOrEqual(2);
+  // eslint-disable-next-line playwright/no-conditional-expect -- the compact shelf deliberately does not exist on desktop
+  if (result.compactExpected) expect(new Set(result.frames.map((frame) => frame.rail))).toEqual(new Set(["true", "false"]));
+});
