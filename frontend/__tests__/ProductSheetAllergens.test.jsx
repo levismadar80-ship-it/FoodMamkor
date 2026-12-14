@@ -155,10 +155,10 @@ describe("ProductSheet — ingredients + allergens (MEH-2662 · MEH-3439)", () =
     expect(screen.queryByText(/pineapple/)).toBeNull();
   });
 
-  // MEH-3445: «אין במוצר אלרגנים מהרשימה» — a declaration, not a gap.
+  // MEH-3445: «לפי בית העסק, אין במוצר אף אחד מהאלרגנים הנפוצים» — a declaration, not a gap.
   it("declared none: the «אין» line + declaration line, no «לא ציין»", () => {
     renderSheet({ no_allergens: true });
-    expect(screen.getByTestId("product-sheet-allergens-none")).toHaveTextContent("אין במוצר אלרגנים מהרשימה");
+    expect(screen.getByTestId("product-sheet-allergens-none")).toHaveTextContent("לפי בית העסק, אין במוצר אף אחד מהאלרגנים הנפוצים");
     expect(screen.queryByTestId("product-sheet-allergens-undeclared")).toBeNull();
     expect(screen.getByTestId("product-sheet-facts-declared")).toBeInTheDocument();
   });

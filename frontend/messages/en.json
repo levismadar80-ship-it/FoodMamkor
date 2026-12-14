@@ -1111,7 +1111,7 @@
             "allergens_heading": "Allergens",
             "contains": "Contains: {list}",
             "may_contain": "May contain: {list}",
-            "no_allergens": "None of the listed allergens",
+            "no_allergens": "According to the business, none of the common allergens",
             "storage_heading": "Storage and shelf life",
             "declared_by_business": "As declared by the business",
             "packaging_stamp": "On the package: supervised by {supervisor}",
@@ -1165,7 +1165,7 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
-        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
+        "availability_confirmed": "The business confirmed this is up to date · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"
@@ -1453,7 +1453,7 @@
       "card_delivery_sr": "Delivery"
     },
     "extra_hours": {
-      "heading": "More hours",
+      "heading": "Hours by service",
       "kinds": {
         "self_service": "Self-service fridge",
         "kitchen": "Kitchen",
@@ -4917,7 +4917,7 @@
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
     "invite_title_on_page": "How was it?",
-    "invite_hint": "Every review here follows a real contact with the business",
+    "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
     "contact_first_toast": "To write a review, first contact the business with one of the buttons here.",
@@ -5154,7 +5154,7 @@
       "remove_aria": "Remove from favorites",
       "inline_label": "Save",
       "quiet_label": "Save",
-      "login_prompt_message": "To save businesses you love — sign in",
+      "login_prompt_message": "To save businesses you love, sign in",
       "login_prompt_message_saved_item": "To save to your favorites — sign in"
     }
   },
@@ -5253,7 +5253,7 @@
       "source_line": "I found you on Mehamakor",
       "delivery_to_city": "Delivery to {city}?",
       "ordering_q": "How do I order?",
-      "delivery_nationwide": "Yes! We deliver nationwide",
+      "delivery_nationwide": "Yes, we deliver nationwide",
       "delivery_nationwide_except": "Nationwide delivery, except: {cities}",
       "delivery_areas": "Delivery to: {cities}",
       "delivery_areas_more": "Delivery to: {cities} + {count} more",
