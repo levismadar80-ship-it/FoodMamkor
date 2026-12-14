@@ -496,7 +496,7 @@ export default function Header() {
               )}
               {fromHome && compactMobileBrand && (
                 <span className="hidden" data-home-brand-wordmark="">
-                  <LogoLockup locale={locale} width={104} height={38} />
+                  <LogoLockup locale={locale} width={106} height={40} />
                 </span>
               )}
               {compactMobileBrand ? (
@@ -581,17 +581,20 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <Pressable
-              onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={[searchLabel ?? t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
-              aria-haspopup="dialog"
-              className={`md:hidden flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
-              data-testid="header-search-mobile"
-            >
-              <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
-            </Pressable>
+            <div className={`md:hidden flex min-w-0 flex-1 items-center ${compactMobileBrand ? "h-11 rounded-full border border-border bg-surface" : "gap-1.5"}`}
+              data-mobile-discovery-cluster="">
+              <Pressable
+                onClick={(e) => openSearch(e.currentTarget)}
+                aria-label={[searchLabel ?? t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
+                aria-haspopup="dialog"
+                className={`flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
+                data-testid="header-search-mobile"
+              >
+                <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
+              </Pressable>
+              <DiscoveryFilterButton toolbar={mobileToolbar} embedded={compactMobileBrand} />
+            </div>
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
-            <DiscoveryFilterButton toolbar={mobileToolbar} className="md:hidden" />
           </div>
         </nav>
       </div>
@@ -967,8 +970,8 @@ const DESKTOP_SEARCH_CLASS =
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
 const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-3 h-11 rounded-full border border-border bg-surface " +
-  "px-4 focus-ring text-text hover:border-primary/40 transition-colors duration-fast ease-quart";
+  "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
+  "ps-4 pe-3 focus-ring text-text";
 
 const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +

@@ -1521,17 +1521,14 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
 /* Toggle only the duplicate entry; never resize or repaint the header band. */
 @media (width < 768px) {
   body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header]
-    :is([data-testid="header-search-mobile"], [data-testid="header-discovery-filters"]):not(:focus-visible) {
+    [data-mobile-discovery-cluster]:not(:has(:focus-visible)) {
     visibility: hidden;
   }
   body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-home-brand] {
     position: absolute;
     width: max-content;
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-  }
-  html[dir="rtl"] body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-home-brand] {
-    transform: translateX(50%);
+    inset-inline: 0;
+    margin-inline: auto;
   }
   body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-home-brand-wordmark] {
     display: inline-flex;
