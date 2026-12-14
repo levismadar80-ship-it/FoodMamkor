@@ -2,6 +2,7 @@
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
 import { test, expect } from "../_cloudinary-stub";
+import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
@@ -55,6 +56,7 @@ import {
   box,
   inside,
   hitTestIsSelf,
+  hitTestCulprit,
   tapMarker,
   tapMarkerShowsCard,
   installGeo,
@@ -149,7 +151,12 @@ test.describe("manual › map city search width + dropdown z-index", () => {
     const o = await box(lastOption);
     const c = await box(mapCanvas(shell));
     expect(o.y + o.height > c.y && o.y < c.y + c.height, "control: the last option must lie over the map").toBe(true);
-    expect(await hitTestIsSelf(lastOption), "the option over the tiles is painted on top of them").toBe(true);
+    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only): red here
+    // as a bare «false». Not reproduced (the map needs the local backend), so
+    // the list must stop moving before the hit test, and a red names what was
+    // painted over the option.
+    await layoutSettled(lastOption);
+    expect(await hitTestCulprit(lastOption), "the option over the tiles is painted on top of them").toBe("");
   });
 });
 

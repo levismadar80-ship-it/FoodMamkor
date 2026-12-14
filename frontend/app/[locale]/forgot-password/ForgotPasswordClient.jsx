@@ -7,6 +7,7 @@ import AuthSplitLayout from "@/components/auth/AuthSplitLayout";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import Input from "@/components/ui/Input";
+import EmailAddress from "@/components/ui/EmailAddress";
 import CollectionNotice from "@/components/CollectionNotice";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import Button from "@/components/ui/Button";
@@ -60,10 +61,10 @@ export default function ForgotPasswordClient() {
                 copy ends «צרו קשר:» and needs what follows the colon. */}
             <Link
               href="/contact"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
+              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
               dir="ltr"
             >
-              {CONTACT_EMAIL}
+              <EmailAddress email={CONTACT_EMAIL} />
             </Link>
           </p>
         </div>

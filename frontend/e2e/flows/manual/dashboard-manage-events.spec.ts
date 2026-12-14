@@ -178,6 +178,10 @@ async function menuItems(page: Page, r: Locator, title: string) {
     if (!(await panel.isVisible())) await menu(r, title).click();
     await expect(panel.getByRole("menuitem").first()).toBeVisible({ timeout: 2_000 });
     names = await panel.getByRole("menuitem").allTextContents();
+    // Train 12 / #6463 (13/12, mobile): the panel closed between the visible
+    // check and the read, so the read came back []. An empty read is a closed
+    // menu, not an answer: open it again.
+    expect(names, `menu items of ${title}`).not.toHaveLength(0);
   }).toPass({ timeout: 20_000 });
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
