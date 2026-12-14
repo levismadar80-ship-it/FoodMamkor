@@ -10,6 +10,8 @@ Related:  backend/app/services/product_order_outbox.py (on_status, _compose),
 History:  MEH-4066 (creation)
 """
 
+import re
+
 from app.models.product_orders import ProductOrderItem
 from app.services import product_order_outbox as outbox
 from app.services.email_layout import text_to_html
@@ -91,7 +93,7 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
     assert body.startswith(
         f"ההזמנה שלכם נשלחה ל{shop.producer.name} ומחכה לאישור שלהם."
     )
-    assert "מה הזמנתם:\n2 × חלה\n1 × עוגיות קראנץ׳ · קופסה של 12\n" in body
+    assert re.search(r"מה הזמנתם:\n2 × חלה · [\d.]+ ₪\n1 × עוגיות קראנץ׳ · קופסה של 12 · [\d.]+ ₪\n", body)
     assert "לתשלום 56 ₪. התשלום נעשה ישירות מול בית העסק." in body
     # On its own line, so the email frame turns it into a button.
     assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
@@ -131,7 +133,7 @@ def test_the_confirmation_email_lists_each_item(db, monkeypatch):
     owe_now(db, order, "confirmed", "email")
     outbox.dispatch_due(db)
     body = wire.mail[0][2]
-    assert "מה הזמנתם:\n2 × חלה\n" in body
+    assert "מה הזמנתם:\n2 × חלה · " in body  # + the line price (13/12)
     assert "המוכר:" in body  # MEH-4008's seller line is still there
 
 

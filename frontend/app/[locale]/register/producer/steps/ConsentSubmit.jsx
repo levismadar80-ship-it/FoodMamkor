@@ -15,6 +15,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
+import EmailAddress from "@/components/ui/EmailAddress";
 import Pressable from "@/components/ui/Pressable";
 import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 
@@ -155,12 +156,12 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           email: (_chunks) => (
             <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
-              // whitespace-nowrap, not break-all: break-all split the address after its
-              // first letter at 390 (Sapir 22/11). It fits one line on a phone.
-              className="text-primary underline whitespace-nowrap"
+              // ui/EmailAddress, not break-all: break-all split the address after
+              // its first letter at 390 (Sapir 22/11). It breaks only before «@».
+              className="text-primary underline"
               dir="ltr"
             >
-              {CONTACT_EMAIL}
+              <EmailAddress email={CONTACT_EMAIL} />
             </ExternalLink>
           ),
         })}

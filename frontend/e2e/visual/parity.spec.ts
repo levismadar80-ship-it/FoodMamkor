@@ -9,6 +9,7 @@ import { judgeFonts } from "./font-gate";
 // (frontend/__tests__/CopyGate.test.js), so the tested logic and the live logic
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
+import { expectElementShot } from "./element-shot";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -759,8 +760,8 @@ test.describe("Visual parity — MEH-991", () => {
       });
     });
     await page.goto("/");
-    // MEH-3209: same #main-content scope as "home trust band" above, so a
-    // transient second page tree cannot double the rows counted below.
+    // MEH-3209: Scope to #main-content so a transient second page tree
+    // cannot double the rows counted below.
     const main = page.locator("#main-content");
     const section = main.locator('[data-testid="home-whats-on"]');
     // MEH-2961: scroll FIRST, assert the count SECOND. The strip asks its four
@@ -831,7 +832,7 @@ test.describe("Visual parity — MEH-991", () => {
       }).observe(document.body, { childList: true, subtree: true });
     });
     await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(section).toHaveScreenshot("home-whats-on.png", SHOT);
+    await expectElementShot(section, "home-whats-on.png", SHOT);
   });
 
   // MEH-1440 (2026-07-22): the /map chrome changed when the toggle-chip
@@ -1245,9 +1246,7 @@ test.describe("Visual parity — MEH-991", () => {
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);
-    await expect(page.locator("#section-faq")).toHaveScreenshot("producer-detail-disclosure-open.png", {
-      ...SHOT,
-    });
+    await expectElementShot(page.locator("#section-faq"), "producer-detail-disclosure-open.png", { ...SHOT });
   });
 
   // MEH-2803 — ELEMENT shots of the «שעות» section, desktop + mobile, both
@@ -1289,7 +1288,7 @@ test.describe("Visual parity — MEH-991", () => {
         }
       });
       await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-      await expect(hours).toHaveScreenshot(`${name}.png`, SHOT);
+      await expectElementShot(hours, `${name}.png`, SHOT);
     });
   }
 
