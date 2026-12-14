@@ -94,6 +94,7 @@ function FilterChipsBarLayout({
   singleRow = false,
   connected = false,
   mobileCitySearch = null,
+  scopeDetails = null,
   sheetOpen,
   toggleSheet,
   closeSheet,
@@ -228,7 +229,7 @@ function FilterChipsBarLayout({
       onToggleChip={onSheetToggleChip}
       resultCount={resultCount}
       onClearAll={clearSheetFilters}
-      beforeGroups={singleRow ? mobileCitySearch : null}
+      beforeGroups={<>{singleRow && mobileCitySearch}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.
       align="start"

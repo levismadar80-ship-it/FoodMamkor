@@ -10,7 +10,8 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
-import { homeSearchDeliveryScope, scopedHomeSearchHref } from "@/lib/filter-url";
+import { chipsFromQuery, discoveryListHref, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
@@ -33,9 +34,9 @@ import IconButton from "@/components/ui/IconButton";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false }) {
   const t = useTranslations();
   const ref = useRef(null);
   useDialogFocus(ref, open);
@@ -60,11 +61,19 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false }) {
     [t]
   );
   if (!open) return null;
-  const scope = fromHome ? homeSearchDeliveryScope(window.location.search) : null;
-  const resultsHref = scope?.city || scope?.delivery ? (query) => scopedHomeSearchHref(query, scope) : undefined;
+  const search = new URLSearchParams(window.location.search);
+  const mapScope = fromMap ? readDiscoveryScope(search, { nearby: true }) : null;
+  const homeScope = fromHome ? readHomeSearchScope(search) : null;
+  const compatibleMapScope = mapScope && mapScope.intent !== "nearby" ? mapScope : null;
+  const scope = homeScope ?? compatibleMapScope;
+  const resultsHref = compatibleMapScope
+    ? (query) => discoveryListHref({ ...compatibleMapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
+    : homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length)
+      ? (query) => scopedHomeSearchHref(query, homeScope)
+      : undefined;
   const scopeLabel = scope?.city
     ? t("home.search.delivery_scope", { city: scope.city }) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
-    : scope?.delivery ? t("home.producers.delivery_any_destination") : null;
+    : homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
 
   return createPortal(
     <div

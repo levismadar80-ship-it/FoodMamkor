@@ -82,6 +82,7 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
           {geoError && <InlineMessage ref={geoNoticeRef} tabIndex={-1}>{geoError}</InlineMessage>}
           <CitySearch id="home-filter-city" label={location("city")} openOnFocus={false}
             value={query ?? city ?? ""} onChange={(value) => { setQuery(value); setGeoError(""); }} onSubmit={selectCity} />
+          {!city && <p className="text-sm text-muted" data-testid="home-delivery-day-city-hint">{t("day_choose_city")}</p>}
           {(!city || query === "") && !query?.trim() && (
             <div className="grid grid-cols-2 gap-2" data-testid="home-city-shortcuts">
               {quickCities.map(({ key, canonical }) => (

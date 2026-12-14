@@ -7,11 +7,13 @@ describe("home search retains supported delivery scope", () => {
     for (const day of ["חמישי", "שישי", "שישי", "not-a-day"]) home.append("day", day);
     const url = new URL(scopedHomeSearchHref("לחם מחמצת", homeSearchDeliveryScope(home)), "https://local.example");
     expect(url.pathname).toBe("/producers");
-    expect([...url.searchParams]).toEqual([
+    expect([...url.searchParams]).toEqual(expect.arrayContaining([
       ["q", "לחם מחמצת"], ["city", "חיפה"], ["delivery_days", "חמישי"], ["delivery_days", "שישי"],
-    ]);
+    ]));
+    expect(url.searchParams.size).toBe(4);
   });
   it("keeps general delivery without inventing a city or saving days without city", () => {
-    expect(scopedHomeSearchHref("bread", homeSearchDeliveryScope("delivery=1&day=שישי"))).toBe("/producers?q=bread&has_delivery=1");
+    const url = new URL(scopedHomeSearchHref("bread", homeSearchDeliveryScope("delivery=1&day=שישי")), "https://example.test");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ q: "bread", has_delivery: "1" });
   });
 });

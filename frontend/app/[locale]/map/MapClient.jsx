@@ -6,12 +6,14 @@ import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import { DeliveryDayRow } from "@/components/DeliveryDayRow";
+import { Link } from "@/i18n/navigation";
 import LocationModal from "@/components/LocationModal";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
-import { chipsFromQuery } from "@/lib/filter-url";
+import { chipsFromQuery, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
 import { geocodeCity } from "@/lib/places";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
@@ -38,6 +40,8 @@ import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
 import SortSelect from "@/components/ui/SortSelect";
 import IconButton from "@/components/ui/IconButton";
+
+const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -735,12 +739,50 @@ export default function MapPage({ initialChipGate = null }) {
     filters.setActiveCategoryNames(null);
     filters.setCommittedBounds(null);
     filters.setCityFilter("");
-    feed.loadProducers();
+    filters.updateDiscovery({ city: "", intent: "", days: [], text: "", orderDate: "", categoryIds: [] }, true);
   };
 
   // MEH-2506 / MEH-2769: each shell passes its origin tag in, so it shares one row
   // with the active-filter tags instead of opening a row of its own.
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
+  const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
+  const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
+  const scopedList = (!filters.urlCity || scopedDelivery)
+    && (scopedDelivery || discovery.text || discovery.orderDate || discovery.categoryIds.length);
+  const matchingCategoryIds = discovery.categoryIds.length
+    ? discovery.categoryIds
+    : chipStateToParams(filters.chipState, feed.categories).category ?? [];
+  const listHref = scopedList ? discoveryListHref({
+    ...discovery,
+    city: filters.urlCity,
+    intent: scopedDelivery ? "delivery" : "",
+    categoryIds: Array.isArray(matchingCategoryIds) ? matchingCategoryIds : [matchingCategoryIds],
+  }, filters.chipState) : null;
+  const scopeDetails = (
+    <>
+      {filters.chipState.has_delivery && !filters.urlCity && (
+        <p className="text-sm text-muted" data-testid="map-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>
+      )}
+      {scopedDelivery && <DeliveryDayRow cityActive={filters.urlCity}
+        daysActive={discovery.days} onSelectDay={filters.selectDeliveryDay}
+        onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
+      {discovery.text && (
+        <button type="button" aria-label={t("map.filter.aria.remove", { label: discovery.text })} data-testid="map-clear-search-text" onClick={() => filters.updateDiscovery({ text: "" })}
+          className="flex min-h-11 max-w-full items-center gap-2 text-sm text-text break-all">
+          <X size={16} className="shrink-0" aria-hidden="true" /> {t("home.hero.search_area_label")}: {discovery.text}
+        </button>
+      )}
+      {discovery.orderDate && (
+        <button type="button" aria-label={t("map.filter.aria.remove", { label: discovery.orderDate })} data-testid="map-clear-order-date" onClick={() => filters.updateDiscovery({ orderDate: "" })}
+          className="flex min-h-11 items-center gap-2 text-sm text-text">
+          <X size={16} aria-hidden="true" /> <bdi>{discovery.orderDate}</bdi>
+        </button>
+      )}
+      {listHref && <Link href={listHref} prefetch={false} data-testid="map-matching-list" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary">
+        <Rows size={16} aria-hidden="true" /> {t("producers.title.search_results")}
+      </Link>}
+    </>
+  );
   const renderFilterChipsBar = (originTag = null, singleRow = false) => (
     <FilterChipsBar
       visibleCategoryChips={filters.visibleCategoryChips}
@@ -756,7 +798,11 @@ export default function MapPage({ initialChipGate = null }) {
       cityFilter={filters.cityFilter}
       originTag={originTag}
       singleRow={singleRow}
-      scopeLabel={singleRow ? filters.urlCity || (userLoc?.source === SOURCE_CITY ? userLoc.city : undefined) : undefined}
+      scopeLabel={singleRow ? [
+        scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : filters.urlCity || (userLoc?.source === SOURCE_CITY ? userLoc.city : ""),
+        ...discovery.days, discovery.text,
+      ].filter(Boolean).join(" · ") : undefined}
+      scopeDetails={scopeDetails}
       mobileCitySearch={singleRow ? (
         <div
           className="mb-4"
@@ -770,7 +816,7 @@ export default function MapPage({ initialChipGate = null }) {
             }
           }}
         >
-          <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+          <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
         </div>
       ) : null}
     />
@@ -1030,7 +1076,7 @@ export default function MapPage({ initialChipGate = null }) {
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>

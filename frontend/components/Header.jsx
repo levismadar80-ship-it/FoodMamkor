@@ -578,7 +578,7 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open fromHome={fromHome} onClose={() => setSearchOpen(false)} />
+      <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} onClose={() => setSearchOpen(false)} />
     )}
     </>
   );

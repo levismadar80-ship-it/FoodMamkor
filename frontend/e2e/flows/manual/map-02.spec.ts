@@ -653,3 +653,50 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
     expect(catalog.seen[0].searchParams.get("delivery_city")).toBeNull();
   });
 });
+
+test("mobile: keyword, exact category and delivery days survive list → map → list and reload", async ({ page }, info) => {
+  mobileOnly(info, "covers the unified mobile filter sheet");
+  test.setTimeout(90_000);
+  await stubExternal(page);
+  const catalog = await mockCatalog(page);
+  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category: String(CAT_MEAT.id) });
+  query.append("delivery_days", "חמישי");
+  query.append("delivery_days", "שישי");
+  const matches = (u: URL) =>
+    u.searchParams.get("delivery_city") === "חיפה"
+    && u.searchParams.get("q") === "לחם מחמצת"
+    && u.searchParams.getAll("category").includes(String(CAT_MEAT.id))
+    && ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day))
+    && !u.searchParams.has("near_city");
+  await page.goto(`/producers?${query}`);
+  await expect.poll(() => catalog.seen.some(matches)).toBe(true);
+  const beforeMap = catalog.seen.length;
+  await page.getByTestId("producers-map-link").click();
+  await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
+  await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
+  await expect(page.getByTestId("header-discovery-scope")).toContainText("לחם מחמצת");
+  const beforeReload = catalog.seen.length;
+  await page.reload();
+  await expect.poll(() => catalog.seen.slice(beforeReload).some(matches)).toBe(true);
+  await filtersButton(shellOf(page, info)).click();
+  await expect(sheetPanel(page)).toBeVisible();
+  const beforeList = catalog.seen.length;
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
+  await expect.poll(() => catalog.seen.slice(beforeList).some(matches)).toBe(true);
+});
+
+test("mobile: clearing a delivery city removes its days but keeps the keyword", async ({ page }, info) => {
+  mobileOnly(info, "covers the delivery location inside the filter sheet");
+  const q = new URLSearchParams({ city: "חיפה", city_intent: "delivery", delivery_days: "שישי", q: "לחם" });
+  const { shell, catalog } = await gotoWithCatalog(page, info, `/map?${q}`);
+  await filtersButton(shell).click();
+  await expect(sheetPanel(page)).toBeVisible();
+  const seen = catalog.seen.length;
+  await sheetPanel(page).getByRole("button", { name: he.search.city_search.clear_aria }).click();
+  await expect.poll(() => catalog.seen.slice(seen).some((u) =>
+    u.searchParams.get("q") === "לחם" && !u.searchParams.has("delivery_days") && !u.searchParams.has("delivery_city"),
+  )).toBe(true);
+  await expect.poll(() => new URL(page.url()).searchParams.has("delivery_days")).toBe(false);
+  await expect(sheetPanel(page).locator('[data-testid^="delivery-day-chip"]')).toHaveCount(0);
+});

@@ -317,7 +317,13 @@ export const CORE_SUBTREES = {
   auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
   // MEH-3080: the header's search sheet (HeaderSearchSheet) is on every page.
   common: ["aria.close"],
-  home: ["hero.search_area_label", "search"],
+  home: [
+    "hero.search_area_label", "search", "producers.delivery_any_destination",
+    // The same delivery-day control is used in home, list and map. Keep its
+    // few labels available without shipping the whole home catalog to map.
+    "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",
+    "producers.day_chip_clear_aria", "producers.day_panel_hint", "producers.day_option_aria",
+  ],
   join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "faq.a_revenue", "guide_link"],
   privacy: ["collection_notice"],
   terms: ["sections.pricing"],

@@ -5,7 +5,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
-import { producersToMapQuery } from "@/lib/filter-url";
+import { producersToMapQuery, readDiscoveryScope, discoveryApiScope } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
 import Breadcrumb from "@/components/Breadcrumb";
@@ -89,13 +89,7 @@ function initChipsFromParams(searchParams) {
 }
 
 function initDaysFromParams(searchParams) {
-  if (!searchParams.get("city") || initOrderDate(searchParams)) return []; // MEH-4074: a date hides the days
-  const raw = searchParams.getAll("delivery_days");
-  const legacy = searchParams.get("delivery_day");
-  const values = raw.length ? raw : legacy ? [legacy] : [];
-  return values
-    .filter((d, i, a) => DELIVERY_DAYS.includes(d) && a.indexOf(d) === i)
-    .slice(0, DELIVERY_DAYS.length);
+  return readDiscoveryScope(searchParams).days;
 }
 
 export default function ProducersClient({
@@ -342,15 +336,11 @@ export default function ProducersClient({
   const filterReqRef = useRef(0);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
     const params = buildChipParams(chipState);
-    if (city) params.delivery_city = city;
-    // MEH-1825: same precondition as syncUrl — delivery_day is only sent with
-    // a delivery_city (MEH-1645 same-row EXISTS semantics).
-    if (city && dayFilterRef.current.length) params.delivery_days = dayFilterRef.current;
-    if (orderDateRef.current) params.order_date = orderDateRef.current; // MEH-4074
-    if (q) params.q = q;
+    Object.assign(params, discoveryApiScope({
+      city, intent: "delivery", days: dayFilterRef.current, orderDate: orderDateRef.current,
+      text: q, categoryIds: category,
+    }));
     if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
-    // MEH-1465: pass the whole array — api serializes it as repeated ?category=.
-    if (category?.length) params.category = category;
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
@@ -920,7 +910,10 @@ export default function ProducersClient({
   // lib/use-category-chips.js, which home's sticky row shares.
   const categoryRowState = useCategoryChips({ categories, visibleCategories, selected: categoryFilter });
   const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
-  const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
+  const mapHref = `/map${producersToMapQuery({
+    chips, categoryKeys: [...activeCategoryKeys],
+    scope: { city: cityFilter || "", intent: "delivery", days: dayFilters, orderDate, text: searchQ, categoryIds: categoryFilter },
+  })}`;
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -958,8 +951,7 @@ export default function ProducersClient({
       {/* MEH-2598: «הצגה במפה» as on home — the list and the map are two views
           of one search, so the active attribute chips ride along
           (lib/filter-url). MEH-3075: the category groups and the city ride too
-          (producersToMapQuery); search text stays behind — /map has no
-          free-text search. */}
+          (producersToMapQuery), as do the committed text and weekdays. */}
       <div className="flex items-center justify-between gap-3 mb-6">
         <PageTitle kind="page">
           {searchQ ? (

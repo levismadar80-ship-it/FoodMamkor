@@ -332,7 +332,8 @@ export function HomeProducersGrid({
   const unfiltered =
     filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
   const mapHref = `/map${producersToMapQuery({
-    chips, categoryKeys: categoryRow.activeKeys, city: cityActive || "",
+    chips, categoryKeys: categoryRow.activeKeys,
+    scope: { city: cityActive || "", intent: "delivery", days: daysActive, categoryIds: filters.category },
   })}`;
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // keeping the disclosure out of the toolbar layout. State, not a
@@ -553,7 +554,7 @@ export function HomeProducersGrid({
           data-testid="home-map-link"
           className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} aria-hidden="true" />
-          {t(!unfiltered && !geoActive && daysActive.length === 0 ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+          {t(!unfiltered && !geoActive ? "home.producers.scoped_map_link" : "home.producers.map_link")}
         </Link>
       </div>
 

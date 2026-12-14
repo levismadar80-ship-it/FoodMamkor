@@ -84,7 +84,7 @@ function cityKey(name) {
 }
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
 
-/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null, openOnFocus?: boolean }} props */
+/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onClear?: () => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null, openOnFocus?: boolean }} props */
 export default function CitySearch({
   value,
   onChange,
@@ -93,6 +93,7 @@ export default function CitySearch({
   labelVisible = false,
   id,
   onSubmit,
+  onClear,
   onKnownChange,
   useBackend = true,
   className = "",
@@ -271,6 +272,7 @@ export default function CitySearch({
 
   const handleClear = () => {
     emit("", false);
+    onClear?.();
     setHighlight(0);
     inputRef.current?.focus();
   };
