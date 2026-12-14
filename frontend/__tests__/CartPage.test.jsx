@@ -25,6 +25,7 @@ import {
   GetProducerProducersProducerIdGetResponse as BusinessSchema,
 } from "@/lib/generated/api.zod";
 import { addToSavedCart, listSavedCarts, saveCart, SAVED_CART_MAX_AGE_MS } from "@/lib/order-cart-saved";
+import { lineKey } from "@/lib/product-variants";
 import CartClient from "@/app/[locale]/cart/CartClient";
 import HeaderCartLink from "@/components/HeaderCartLink";
 import { contractRow, uuidFor } from "./helpers/contract-row";
@@ -105,6 +106,52 @@ describe("/cart", () => {
     act(() => within(card).getByTestId("order-minus").click());
     await waitFor(() => expect(listSavedCarts()).toEqual([]));
     expect(await screen.findByText(he.cart.empty_title)).toBeTruthy();
+  });
+
+  it("shares the daily product cap across siblings in the cart stepper", async () => {
+    const small = uuidFor("small");
+    const large = uuidFor("large");
+    const variants = [small, large].map((id) => ({
+      id, name: id, price_agorot: 2800, price_is_estimate: false, in_stock: true,
+    }));
+    const slot = {
+      start: "2026-12-15T10:00:00+02:00", end: "2026-12-15T11:00:00+02:00",
+      fulfilment: "pickup", alcohol_ok: false,
+    };
+    const data = {
+      ...menu(BAKERY, [{ ...product(BREAD, "חלה", 2800), variants }]),
+      slots: [slot],
+      stock: [{ day: "2026-12-15", product_id: BREAD, left: 2 }],
+    };
+    const read = vi.mocked(api.get).getMockImplementation();
+    vi.mocked(api.get).mockImplementation(async (path) =>
+      path === `/producers/${BAKERY}/order-menu` ? { data } : read(path));
+    saveCart(BAKERY, { [lineKey(BREAD, small)]: 1, [lineKey(BREAD, large)]: 1 });
+    show(<CartClient />);
+    const buttons = await screen.findAllByTestId("order-plus");
+    expect(buttons).toHaveLength(2);
+    buttons.forEach((button) => expect(button).toBeDisabled());
+  });
+
+  it("keeps the cart after a temporary menu error and restores checkout on retry", async () => {
+    const read = vi.mocked(api.get).getMockImplementation();
+    let failed = false;
+    vi.mocked(api.get).mockImplementation(async (path) => {
+      if (path === `/producers/${BAKERY}/order-menu` && !failed) {
+        failed = true;
+        throw Object.assign(new Error("503"), { response: { status: 503 } });
+      }
+      return read(path);
+    });
+    saveCart(BAKERY, { [BREAD]: 1 });
+    show(<CartClient />);
+    const card = within(await screen.findByTestId("cart-business"));
+    const retry = await card.findByRole("button", { name: he.error.retry });
+    expect(card.queryByTestId("cart-not-orderable")).toBeNull();
+    expect(card.queryByTestId("cart-continue")).toBeNull();
+    expect(listSavedCarts()[0].picks).toEqual({ [BREAD]: 1 });
+    act(() => retry.click());
+    expect(await card.findByTestId("cart-continue")).toBeTruthy();
   });
 
   it("the minimum: how much is missing below it, nothing once it is reached", async () => {

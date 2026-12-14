@@ -15,7 +15,7 @@
  *           page (OrderSheet), which checks everything again. Prices here use
  *           the same rules as the business page's bar (lib/order-cart.js).
  * States:   loading (skeleton) · the business no longer takes site orders
- *           (the menu read fails: a line and «לרוקן» only) · every line gone
+ *           (menu returns 404) · temporary menu error with retry · every line gone
  *           from the menu (same) · some lines gone (a note) · all orderable.
  * History:  MEH-4069 follow-up 14/12/2026 (the cart page; photos, the
  *           stepper and the minimum after Sapir's «תחקור», same day)
@@ -30,17 +30,15 @@ import Button, { buttonLook } from "@/components/ui/Button";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useOrderBusiness } from "@/app/[locale]/order/[id]/OrderBusinessLinks";
 import { GetOrderMenuProducersProducerIdOrderMenuGetResponse } from "@/lib/generated/api.zod";
-import { keepOrderable, pickedLine, setQty } from "@/lib/order-cart";
+import { keepOrderable, pickedLine, setQty, withDailyStock } from "@/lib/order-cart";
 import { clearSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { formatAgorot } from "@/lib/money";
 import { producerPath } from "@/lib/producer-path";
 import { useApi } from "@/lib/use-api";
 
-// Rule 19: a menu that does not parse is no menu.
-const parseMenu = (/** @type {unknown} */ data) => {
-  const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(data);
-  return parsed.success ? parsed.data : null;
-};
+function parseMenu(/** @type {unknown} */ data) {
+  return withDailyStock(GetOrderMenuProducersProducerIdOrderMenuGetResponse.parse(data));
+}
 
 /**
  * The lines of a cart that can still be ordered, priced as the business
@@ -66,10 +64,11 @@ function cartLines(picks, menu) {
 export default function CartBusinessCard({ producerId, picks }) {
   const t = useTranslations("cart");
   const tShare = useTranslations("share");
+  const tError = useTranslations("error");
   const { data: producer } = useOrderBusiness(producerId);
-  const menuRead = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
-  const menu = menuRead.data ?? null;
-  const loading = menuRead.isLoading;
+  const { data, error, isLoading, isValidating, mutate } = useApi(`/producers/${producerId}/order-menu`, { transform: parseMenu, view: "cart-menu" });
+  const menu = error ? null : data;
+  const retryableError = error && error.response?.status !== 404;
   const href = producer ? producerPath(producer) : null;
   const name = producer?.name ?? tShare("wa_message_business_fallback");
   const priced = menu ? cartLines(picks, menu) : null;
@@ -86,10 +85,17 @@ export default function CartBusinessCard({ producerId, picks }) {
         )}
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div aria-busy="true" className="space-y-2">
           <SkeletonBlock className="block h-5 w-3/4" />
           <SkeletonBlock className="block h-5 w-1/2" />
+        </div>
+      ) : retryableError ? (
+        <div className="space-y-2">
+          <p role="status" className="text-base text-fg-muted">{tError("generic")}</p>
+          <Button variant="text" size="sm" disabled={isValidating} onClick={() => void mutate()}>
+            {tError("retry")}
+          </Button>
         </div>
       ) : usable && priced ? (
         <>

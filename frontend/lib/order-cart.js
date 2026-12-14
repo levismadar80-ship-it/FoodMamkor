@@ -64,7 +64,7 @@ async function readMenu(read) {
   try {
     const { data } = await read();
     const parsed = GetOrderMenuProducersProducerIdOrderMenuGetResponse.safeParse(data);
-    return parsed.success ? withLeft(parsed.data) : null;
+    return parsed.success ? withDailyStock(parsed.data) : null;
   } catch {
     return null;
   }
@@ -76,7 +76,7 @@ async function readMenu(read) {
  * @param {OrderMenu} menu
  * @returns {OrderMenu}
  */
-function withLeft(menu) {
+export function withDailyStock(menu) {
   return {
     ...menu,
     products: menu.products.map((p) => ({
