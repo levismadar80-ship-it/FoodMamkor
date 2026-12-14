@@ -136,6 +136,16 @@ function keptTotal(response, rows) {
   return Math.max(rows.length, total - (sent - rows.length));
 }
 
+/** @param {{ delivery_city: string, delivery_days?: string[], cityIntent?: string }} filters */
+function homeLocationParams(filters) {
+  if (!filters.delivery_city) return {};
+  if (filters.cityIntent === "nearby") return { near_city: filters.delivery_city };
+  return {
+    delivery_city: filters.delivery_city,
+    ...(filters.delivery_days?.length ? { delivery_days: filters.delivery_days } : {}),
+  };
+}
+
 function readHomeUrl(search) {
   const p = new URLSearchParams(search);
   // Map and directory write the canonical key; old home links still use
@@ -148,14 +158,14 @@ function readHomeUrl(search) {
     category: p.getAll("category").filter(Boolean),
     delivery_city: p.get("city") || "",
     has_delivery: initChips.has_delivery,
+    cityIntent: readDiscoveryScope(p).intent || "delivery",
     // Shared reader accepts both canonical delivery_days and home's day.
     delivery_days: readDiscoveryScope(p).days,
   };
   const initParams = {};
   Object.assign(initParams, categoryParams(initFilters));
-  if (initFilters.delivery_city) initParams.delivery_city = initFilters.delivery_city;
+  Object.assign(initParams, homeLocationParams(initFilters));
   // MEH-2036: repeated bare keys via api.js's paramsSerializer.
-  if (initFilters.delivery_days.length) initParams.delivery_days = initFilters.delivery_days;
   Object.assign(initParams, buildChipParams(initChips));
   return { initFilters, initChips, initParams };
 }
@@ -256,7 +266,7 @@ export function useHomePage({
   // MEH-2036: now `delivery_days`, an ARRAY (multi-select OR). Every invariant
   // above is unchanged — the set still cannot exist without a city and still
   // falls with it; only its cardinality widened.
-  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [] });
+  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [], cityIntent: "delivery" });
   // MEH-23 — persist visibleCount + scrollY across navigations so the
   // "Load more" expansion isn't lost when a user opens a producer and
   // returns via the back button. Read on mount only; subsequent changes
@@ -538,6 +548,7 @@ export function useHomePage({
     const p = new URLSearchParams();
     f.category.forEach((id) => p.append("category", id)); // MEH-3080: repeated keys
     if (f.delivery_city) p.set("city", f.delivery_city);
+    if (f.delivery_city && f.cityIntent === "nearby") p.set("city_intent", "nearby");
     // MEH-1645: day serialized only beside its city (never a day-only URL).
     // MEH-2036: append (not set) so the set round-trips as repeated ?day= keys
     // — the same shape the hydration above reads with getAll.
@@ -633,7 +644,7 @@ export function useHomePage({
   useEffect(() => {
     const city = filters.delivery_city;
     if (producersLoading) return;
-    if (!city || producers.length > 0) {
+    if (!city || filters.cityIntent === "nearby" || producers.length > 0) {
       setRegionFallback(null);
       return;
     }
@@ -649,7 +660,7 @@ export function useHomePage({
     return () => {
       cancelled = true;
     };
-  }, [producers, producersLoading, filters.delivery_city]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [producers, producersLoading, filters.delivery_city, filters.cityIntent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sapir 11/12: the home category tiles filter in place again, through
   // handleCategorySelect (HomeCategoryGrid.jsx, inside HomeProducersGrid). The
@@ -800,20 +811,20 @@ export function useHomePage({
   // exclusive) city filter, stash {lat,lng} for the chip, refresh the URL
   // (lat/lng are intentionally NOT persisted — over-engineering guard), and
   // scroll to the grid.
-  const applyGeoFilter = ({ lat, lng }) => {
+  const applyGeoFilter = ({ lat, lng }, scroll = true) => {
     // MEH-1645: the day rides the city filter — geo mode clears both.
     const newFilters = { ...filters, delivery_city: "", delivery_days: [] };
     setFilters(newFilters);
     setGeoFilter({ lat, lng });
     updateURL(newFilters);
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
   // A fresh, explicit near-me choice is not a saved delivery destination.
   // The dialog owns cancellation: late GPS callbacks must not override a city
   // chosen while waiting or change filters after the user dismisses the sheet.
-  /** @param {{ signal?: AbortSignal }} [options] */
-  const handleNearMe = ({ signal } = {}) => {
+  /** @param {{ signal?: AbortSignal, scroll?: boolean }} [options] */
+  const handleNearMe = ({ signal, scroll = true } = {}) => {
     if (signal?.aborted) return Promise.resolve("cancelled");
     // Preserve the legacy behavior for entry points without an inline picker.
     if (!signal && geoFilter) {
@@ -822,7 +833,7 @@ export function useHomePage({
     }
     const cached = !signal && getUserLocation();
     if (cached) {
-      applyGeoFilter(cached);
+      applyGeoFilter(cached, scroll);
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
       return Promise.resolve("ok");
     }
@@ -862,7 +873,7 @@ export function useHomePage({
             const lat = roundCoord(latitude);
             const lng = roundCoord(longitude);
             setUserLocation(lat, lng);
-            applyGeoFilter({ lat, lng });
+            applyGeoFilter({ lat, lng }, scroll);
             loadProducersGeo(lat, lng, chips, { allowExpansion: true });
             resolve("ok");
           },
@@ -875,25 +886,20 @@ export function useHomePage({
     });
   };
 
-  const handleCitySelected = (city, { scroll = true } = {}) => {
+  const handleCitySelected = (city, { scroll = true, intent = "delivery" } = {}) => {
     setUserCity(city);
     // MEH-1269: an explicit city choice exits geo mode (chip swaps geo → city).
     setGeoFilter(null);
     // MEH-1282: a city choice supersedes the empty-near-me notice.
     setGeoEmptyNotice(false);
-    const newFilters = { ...filters, delivery_city: city };
+    const newFilters = { ...filters, delivery_city: city, cityIntent: intent, delivery_days: intent === "nearby" ? [] : filters.delivery_days };
     setFilters(newFilters);
     updateURL(newFilters);
     // MEH-1645: an active day refinement survives a city switch — it is an
     // explicit choice, visible in the chip, and re-applies to the new city.
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080: a city keeps the category
-      delivery_city: city,
-      // MEH-2036: axios serializes an array as repeated bare keys
-      // (api.js:11 paramsSerializer indexes:null) — the shape FastAPI's list
-      // Query needs. Omitted entirely when empty so no `?delivery_days=` with
-      // no value ever reaches the API.
-      ...(newFilters.delivery_days.length ? { delivery_days: newFilters.delivery_days } : {}),
+      ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
     if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
@@ -922,14 +928,13 @@ export function useHomePage({
     const next = current.includes(day)
       ? current.filter((d) => d !== day)
       : normalizeDays([...current, day]);
-    const newFilters = { ...filters, delivery_days: next };
+    const newFilters = { ...filters, delivery_days: next, cityIntent: "delivery" };
     setFilters(newFilters);
     updateURL(newFilters);
     trackEvent("delivery_days_filter", { count: next.length });
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080
-      delivery_city: newFilters.delivery_city,
-      ...(next.length ? { delivery_days: next } : {}),
+      ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
   };
@@ -953,7 +958,7 @@ export function useHomePage({
     // wondering which sibling is right.
     loadProducers({
       ...categoryParams(newFilters), // MEH-3080
-      delivery_city: newFilters.delivery_city,
+      ...homeLocationParams(newFilters),
       ...buildChipParams(chips),
     });
   };
@@ -1052,12 +1057,7 @@ export function useHomePage({
     // touching one axis must not silently drop the others).
     const params = buildChipParams(next);
     Object.assign(params, categoryParams(activeFilters));
-    if (activeFilters.delivery_city) {
-      params.delivery_city = activeFilters.delivery_city;
-      // MEH-2036: repeated bare keys via api.js's paramsSerializer; omitted
-      // entirely when empty so no valueless `?delivery_days=` reaches the API.
-      if (activeFilters.delivery_days?.length) params.delivery_days = activeFilters.delivery_days;
-    }
+    Object.assign(params, homeLocationParams(activeFilters));
     // MEH-2180: the gap the comment above describes, closed. An active geo
     // filter is carried through the geo fetch instead of being dropped on the
     // floor — `next` goes in as an argument because `setChips(next)` above has
@@ -1068,6 +1068,15 @@ export function useHomePage({
       return;
     }
     loadProducers(params);
+  };
+
+  /** @param {"all" | "delivery" | "pickup" | "both"} mode */
+  const handleFulfillmentChange = (mode) => {
+    const delivery = mode === "delivery" || mode === "both";
+    const pickup = mode === "pickup" || mode === "both";
+    const nextFilters = { ...filters, cityIntent: delivery ? "delivery" : "nearby", delivery_days: delivery ? filters.delivery_days : [] };
+    setFilters(nextFilters);
+    applyChips({ ...chips, has_delivery: delivery, pickup_points: pickup }, nextFilters);
   };
 
   // MEH-4379: through applyAxisToggle, so × on «כשרות מאומתת» also clears
@@ -1092,11 +1101,13 @@ export function useHomePage({
   // wiping them from a panel that does not show them would be a destructive
   // surprise. Mirrors ProducersClient.clearAttributeChips (:427) and
   // useMapFilters.js:234, both of which reset their toggles and nothing else.
-  /** @param {boolean | "other"} [resetDays] */
+  /** @param {boolean | "other" | "advanced"} [resetDays] */
   const handleClearChips = (resetDays = false) => {
-    const nextFilters = resetDays === true ? { ...filters, delivery_days: [] } : filters;
+    const nextFilters = resetDays === true || resetDays === "advanced" ? { ...filters, delivery_days: [] } : filters;
     if (nextFilters !== filters) setFilters(nextFilters);
-    const nextChips = resetDays === "other"
+    const nextChips = resetDays === "advanced"
+      ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery, pickup_points: chips.pickup_points }
+      : resetDays === "other"
       ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery }
       : CHIPS_DEFAULT;
     applyChips(nextChips, nextFilters);
@@ -1135,10 +1146,7 @@ export function useHomePage({
     }
     /** @type {Record<string, any>} */
     const params = { ...buildChipParams(chips), ...categoryParams(newFilters) };
-    if (newFilters.delivery_city) {
-      params.delivery_city = newFilters.delivery_city;
-      if (newFilters.delivery_days?.length) params.delivery_days = newFilters.delivery_days;
-    }
+    Object.assign(params, homeLocationParams(newFilters));
     loadProducers(params);
   };
   /** @param {string[]} ids the selection after the tap (lib/use-category-chips.js nextSelection) */
@@ -1261,6 +1269,7 @@ export function useHomePage({
     navigateToChip,
     handleRemoveChip,
     handleToggleChip,
+    handleFulfillmentChange,
     handleClearChips,
     handleClearDelivery,
     closeFilterSheet,

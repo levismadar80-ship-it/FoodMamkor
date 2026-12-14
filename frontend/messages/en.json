@@ -722,6 +722,13 @@
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
+      "choose_locality": "Choose a town",
+      "fulfillment_mode": "How to get it",
+      "fulfillment_all": "All",
+      "fulfillment_delivery": "Delivery",
+      "fulfillment_pickup": "Pickup",
+      "fulfillment_both": "Delivery or pickup",
+      "try_pickup": "Check pickup in {city}",
       "label": "Where to?",
       "delivery_panel_title": "City and delivery",
       "group_label": "Location for the business list",

@@ -70,7 +70,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
       ? (query) => scopedHomeSearchHref(query, homeScope)
       : undefined;
   const scopeLabel = scope?.city
-    ? t("home.search.delivery_scope", { city: scope.city }) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
+    ? (scope.intent === "nearby" ? scope.city : t("home.search.delivery_scope", { city: scope.city })) + (scope.days.length ? ` · ${scope.days.join(" · ")}` : "")
     : homeScope?.delivery ? t("home.producers.delivery_any_destination") : null;
 
   return createPortal(

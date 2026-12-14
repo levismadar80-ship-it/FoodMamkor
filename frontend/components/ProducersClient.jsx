@@ -128,6 +128,7 @@ export default function ProducersClient({
   // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
   const catalogSnapshot = useCatalogSnapshot();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") || null);
+  const cityIntent = useRef(readDiscoveryScope(searchParams).intent || "delivery");
   // MEH-1825: delivery-day axis. Two guards on hydration, both from the
   // acceptance criteria: an unknown ?delivery_day= value is dropped against
   // the DELIVERY_DAYS whitelist (so a hand-edited URL never reaches the API
@@ -295,6 +296,7 @@ export default function ProducersClient({
         if (chipState[chip.key]) params.set(chip.key, "1");
       }
       if (city) params.set("city", city);
+      if (city && cityIntent.current === "nearby" && !chipState.has_delivery) params.set("city_intent", "nearby");
       // MEH-1825: the day rides the URL only alongside a city — the same
       // precondition the ghost row states, enforced here so a shared link can
       // never carry a day that the page would then ignore on load.
@@ -336,7 +338,7 @@ export default function ProducersClient({
   const fetchFiltered = useCallback((chipState, city, q, category) => {
     const params = buildChipParams(chipState);
     Object.assign(params, discoveryApiScope({
-      city, intent: "delivery", days: dayFilterRef.current, orderDate: orderDateRef.current,
+      city, intent: chipState.has_delivery ? "delivery" : cityIntent.current, days: dayFilterRef.current, orderDate: orderDateRef.current,
       text: q, categoryIds: category,
     }));
     if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
@@ -388,6 +390,7 @@ export default function ProducersClient({
       const sp = new URLSearchParams(window.location.search);
       const nextChips = initChipsFromParams(sp);
       const nextCity = sp.get("city") || null;
+      cityIntent.current = readDiscoveryScope(sp).intent || "delivery";
       const nextDays = initDaysFromParams(sp);
       const nextQ = sp.get("q") || "";
       const nextCategory = sp.getAll("category");
@@ -691,6 +694,7 @@ export default function ProducersClient({
   };
 
   const handleCitySelected = (city) => {
+    if (!cityFilter) cityIntent.current = chips.pickup_points && !chips.has_delivery ? "nearby" : "delivery";
     setLocationModalOpen(false);
     setCityFilter(city);
     setUserCity(city);
@@ -717,6 +721,7 @@ export default function ProducersClient({
     const next = current.includes(day)
       ? current.filter((d) => d !== day)
       : [...current, day].slice(0, DELIVERY_DAYS.length);
+    cityIntent.current = "delivery";
     dayFilterRef.current = next;
     setDayFilters(next);
     syncUrl(chips, cityFilter, searchQ, categoryFilter);
@@ -919,7 +924,7 @@ export default function ProducersClient({
   const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({
     chips, categoryKeys: [...activeCategoryKeys],
-    scope: { city: cityFilter || "", intent: "delivery", days: dayFilters, orderDate, text: searchQ, categoryIds: categoryFilter },
+    scope: { city: cityFilter || "", intent: chips.has_delivery ? "delivery" : cityIntent.current, days: dayFilters, orderDate, text: searchQ, categoryIds: categoryFilter },
   })}`;
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;

@@ -138,6 +138,7 @@ export function HomeProducersGrid({
   onToggleChip,
   onClearChips,
   onClearDelivery,
+  onFulfillmentChange,
   filterSheetOpen,
   onToggleFilterSheet,
   onCloseFilterSheet,
@@ -229,11 +230,11 @@ export function HomeProducersGrid({
 
   // One source for the taxonomy: keep the full sheet, and promote the
   // smaller home subset from the same gated definitions.
-  const [deliveryPanel, setDeliveryPanel] = useState(/** @type {boolean | "all"} */ (false));
+  const [deliveryPanel, setDeliveryPanel] = useState(/** @type {boolean | "all" | "advanced"} */ (false));
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
   const deliveryChips = cityActive ? [] : sheetChips.filter((chip) => chip.key === "has_delivery");
   const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery");
-  const openFilterPanel = (/** @type {boolean | "all"} */ delivery) => {
+  const openFilterPanel = (/** @type {boolean | "all" | "advanced"} */ delivery) => {
     setDeliveryPanel(delivery);
     onToggleFilterSheet?.();
   };
@@ -306,7 +307,8 @@ export function HomeProducersGrid({
     : geoActive ? t("home.location.near_me") : undefined;
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
-    onOpen: () => openFilterPanel("all"), count: tagChips.length,
+    onOpen: () => openFilterPanel("advanced"),
+    count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
   });
   // Mobile chrome already owns the filters. Do not count its hidden backup row when
   // deciding if the photo tiles have actually cleared the visible header.
@@ -328,7 +330,8 @@ export function HomeProducersGrid({
   // not the lazy map, so expanding results or going back up reopens the same range.
   const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed && !resultsEndPassed;
   const allFilters = deliveryPanel === "all";
-  const dayOptions = filterSheetOpen && deliveryPanel && (
+  const advanced = deliveryPanel === "advanced";
+  const dayOptions = filterSheetOpen && deliveryPanel && !advanced && (
     <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
       onSelectDay={onSelectDay} onClearDays={onClearDays} combined
       onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
@@ -339,7 +342,7 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
-  const transferableScope = { city: cityActive || "", intent: "delivery", days: daysActive, categoryIds: filters.category };
+  const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, categoryIds: filters.category };
   const scopedListHref = discoveryListHref(transferableScope, chips);
   const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
@@ -416,7 +419,7 @@ export function HomeProducersGrid({
           onPickCity={() => openFilterPanel(true)} combined
           detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
           daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
-          scopeLabel={cityActive ? t("home.search.delivery_scope", { city: cityActive }) : undefined}
+          scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityActive : t("home.search.delivery_scope", { city: cityActive })) : undefined}
           expanded={Boolean(filterSheetOpen && deliveryPanel)} />}
         <div className="relative shrink-0">
           <Pressable
@@ -445,7 +448,7 @@ export function HomeProducersGrid({
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
-            chips={allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
+            chips={advanced ? generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery") : allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
             title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
             clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
@@ -453,8 +456,10 @@ export function HomeProducersGrid({
             // The live client-side count, matching what the counter above the
             // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
             resultCount={producersLoading ? null : producersTotal}
-            onClearAll={allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
-            beforeGroups={allFilters && dayOptions}
+            onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
+            beforeGroups={advanced && cityActive && !chips.pickup_points ? (
+              <DiscoveryLocationFilters city={cityActive} days={daysActive} onSelectDay={onSelectDay} onClearDays={onClearDays} />
+            ) : allFilters && dayOptions}
             serviceExtra={!allFilters && dayOptions}
             align="end"
           />
@@ -485,7 +490,7 @@ export function HomeProducersGrid({
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
         hrefFor={(key) => discoveryListHref({
-          city: cityActive || "", intent: "delivery", days: daysActive,
+          city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive,
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
         }, chips)}
       />
@@ -499,7 +504,7 @@ export function HomeProducersGrid({
         <div
           data-testid="home-category-sticky"
           className={`${unifiedMobile
-            ? "max-md:top-[var(--chrome-top,64px)] md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"
+            ? "hidden md:block md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"
             : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
           <div
             data-testid="home-category-row"
@@ -613,6 +618,14 @@ export function HomeProducersGrid({
                   {t("home.producers.day_empty_clear_cta")}
                 </Pressable>
               </p>
+            </div>
+          )}
+          {!producers.length && !producersLoading && cityActive && chips.has_delivery && !chips.pickup_points && onFulfillmentChange && (
+            <div className="mb-4 flex justify-center">
+              <Pressable type="button" onClick={() => onFulfillmentChange("pickup")}
+                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">
+                {t("home.location.try_pickup", { city: cityActive })}
+              </Pressable>
             </div>
           )}
           {/* MEH-1487: region fallback — when a city filter returned 0 but the

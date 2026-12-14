@@ -122,7 +122,8 @@ const orderDateValue = (value) => {
 export function readDiscoveryScope(query, { nearby = false } = {}) {
   const get = (name) => getAll(query, name)[0] ?? "";
   const city = normalizeCity(get(CITY_PARAM));
-  const intent = city ? (nearby && get("city_intent") !== "delivery" && !isOn(get("has_delivery")) ? "nearby" : "delivery") : "";
+  const marker = get("city_intent");
+  const intent = city ? ((marker === "nearby" || (nearby && marker !== "delivery")) && !isOn(get("has_delivery")) && !isOn(get("delivery")) ? "nearby" : "delivery") : "";
   const orderDate = orderDateValue(get("order_date"));
   const canonicalDays = getAll(query, "delivery_days");
   const homeDays = getAll(query, "day");
@@ -147,6 +148,7 @@ export function discoveryApiScope({ city, intent, days, orderDate, text, categor
 export function writeDiscoveryScope(params, scope, { map = false } = {}) {
   for (const key of ["city", "city_intent", "day", "delivery_day", "delivery_days", "order_date", "q", "category"]) params.delete(key);
   if (scope.city) params.set("city", scope.city);
+  if (!map && scope.intent === "nearby" && scope.city) params.set("city_intent", "nearby");
   if (map && scope.intent === "delivery" && scope.city && scope.explicitDelivery !== false) params.set("city_intent", "delivery");
   if (scope.intent === "delivery" && scope.city && !scope.orderDate) {
     for (const day of scope.days ?? []) params.append("delivery_days", day);
@@ -174,7 +176,7 @@ export function homeSearchDeliveryScope(search) {
 export function scopedHomeSearchHref(query, scope) {
   const params = new URLSearchParams(chipsToQuery(scope.chips ?? {}).replace(/^\?/, ""));
   if (!scope.city && scope.delivery) params.set("has_delivery", "1");
-  writeDiscoveryScope(params, { ...scope, intent: "delivery", text: query });
+  writeDiscoveryScope(params, { ...scope, intent: scope.intent || "delivery", text: query });
   return `/producers?${params.toString()}`;
 }
 

@@ -675,10 +675,15 @@ test("opening the full map from the home preview restores the map section on Bac
   await link.scrollIntoViewIfNeeded();
   await expect(previewMap).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => true));
-  const initialY = await page.evaluate(() => scrollY);
   const initialHeight = (await previewMap.boundingBox())!.height;
-  expect(initialY).toBeGreaterThan(0);
+  // Capture where the user actually clicked, after the browser’s focus or
+  // Playwright’s automatic scroll-to-target can move the viewport.
+  await link.evaluate(el => el.addEventListener("click", () => {
+    sessionStorage.setItem("qa-minimap-exit-y", String(scrollY));
+  }, { once: true, capture: true }));
   await link.click();
+  const initialY = await page.evaluate(() => Number(sessionStorage.getItem("qa-minimap-exit-y")));
+  expect(initialY).toBeGreaterThan(0);
   await expect(page).toHaveURL(/\/map(?:\?|$)/);
   await expect(fullMap).toBeVisible();
   await page.goBack({ waitUntil: "commit" });
@@ -714,4 +719,60 @@ test("group-buy navigation restores the listing header and usable help on Back",
   await expect(summary).toBeVisible();
   await expect(help).not.toHaveAttribute("open", "");
   expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
+});
+
+test("opening the second experience restores that card and the correct header on Back", async ({ page }) => {
+  // The staging demo seed has three public, dated experiences. Do not test the
+  // first card as a fallback: this covers the second card’s route and position.
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/experiences", { waitUntil: "domcontentloaded" });
+  const rows = page.locator('main a[href^="/experiences/"]').filter({
+    has: page.getByRole("heading", { level: 3 }),
+    visible: true,
+  });
+  const second = rows.nth(1);
+  await expect(second).toBeVisible();
+  const href = (await second.getAttribute("href"))!;
+  const title = await second.getByRole("heading", { level: 3 }).innerText();
+  await second.scrollIntoViewIfNeeded();
+  await second.evaluate(el => el.addEventListener("click", () => {
+    sessionStorage.setItem("qa-experience-exit-y", String(scrollY));
+  }, { once: true, capture: true }));
+  await second.click();
+  await expect(page.getByTestId("experience-detail")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(href);
+  const y = await page.evaluate(() => Number(sessionStorage.getItem("qa-experience-exit-y")));
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/experiences"]')).toBeAttached();
+  await expect(second).toHaveAttribute("href", href);
+  await expect(second.getByRole("heading", { level: 3 })).toHaveText(title);
+  await expect.poll(async () => Math.abs(await page.evaluate(() => scrollY) - y)).toBeLessThan(8);
+  await page.goForward({ waitUntil: "commit" });
+  await expect(page.getByTestId("experience-detail")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(href);
+});
+
+test("home Back works independently for each side of the second card row", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
+  for (const index of [2, 3]) {
+    const card = cards.nth(index);
+    const heading = card.getByRole("heading", { level: 3 });
+    await expect(heading).toBeVisible();
+    const name = await heading.innerText();
+    await heading.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const start = await card.boundingBox();
+    expect(start).not.toBeNull();
+    await heading.click();
+    await expect(page.getByTestId("producer-detail-root")).toBeVisible();
+    await page.goBack({ waitUntil: "commit" });
+    await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
+    await expect(heading).toHaveText(name);
+    await expect.poll(async () => Math.abs((await card.boundingBox())!.y - start!.y)).toBeLessThan(8);
+    await expect(card.getByTestId("producer-card-media")).toBeVisible();
+  }
 });

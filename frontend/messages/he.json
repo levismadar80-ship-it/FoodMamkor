@@ -722,6 +722,13 @@
       "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
     },
     "location": {
+      "choose_locality": "בחרו יישוב",
+      "fulfillment_mode": "אופן קבלה",
+      "fulfillment_all": "הכול",
+      "fulfillment_delivery": "משלוח",
+      "fulfillment_pickup": "איסוף עצמי",
+      "fulfillment_both": "משלוח או איסוף",
+      "try_pickup": "בדקו איסוף עצמי ב{city}",
       "label": "לאן?",
       "delivery_panel_title": "עיר ומשלוח",
       "group_label": "מיקום לרשימת בתי העסק",

@@ -352,3 +352,22 @@ it("the shared sheet prefills the listing query and can edit or clear it locally
   fireEvent.keyDown(input, { key: "Enter" });
   expect(onSearch).toHaveBeenLastCalledWith("");
 });
+
+it("puts one optional place and fulfillment control before the primary search", () => {
+  const onPick = vi.fn(), onMode = vi.fn();
+  const { rerender } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick, onMode }} />);
+  const place = screen.getByRole("button", { name: "בחרו יישוב" });
+  const search = screen.getByTestId("home-search-entry");
+  expect(place.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(place).toHaveAttribute("aria-haspopup", "dialog");
+  expect(onPick).not.toHaveBeenCalled();
+  fireEvent.click(place);
+  expect(onPick).toHaveBeenCalledTimes(1);
+  const mode = screen.getByRole("combobox", { name: "אופן קבלה" });
+  expect(mode).toHaveValue("all");
+  fireEvent.change(mode, { target: { value: "pickup" } });
+  expect(onMode).toHaveBeenCalledWith("pickup");
+  rerender(<HomeHero discoveryEntry={{ city: "חיפה", fulfillment: "pickup", onPick, onMode }} />);
+  expect(screen.getByRole("button", { name: "חיפה" })).toBeInTheDocument();
+  expect(mode).toHaveValue("pickup");
+});

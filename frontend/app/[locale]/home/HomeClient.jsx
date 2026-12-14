@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useRef } from "react";
 import LocationModal from "@/components/LocationModal";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
@@ -89,10 +90,12 @@ export default function HomeClient({
     // consumer on this page. The handler itself is kept in use-home-page (see
     // the note beside its export there); only the prop pass-through went, the
     // same way MEH-1684 dropped `scrollToProducers` from this list.
-    handleRemoveChip, handleToggleChip, handleClearChips, handleClearDelivery,
+    handleRemoveChip, handleToggleChip, handleFulfillmentChange, handleClearChips, handleClearDelivery,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
+  const fromHero = useRef(false);
+  const fulfillment = chips.has_delivery && chips.pickup_points ? "both" : chips.has_delivery ? "delivery" : chips.pickup_points ? "pickup" : "all";
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
 
@@ -110,15 +113,16 @@ export default function HomeClient({
     <div>
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
-      <HomeHero locale={locale} />
+      <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
+        onPick: () => { fromHero.current = true; setLocationModalOpen(true); }, onMode: handleFulfillmentChange }} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}
       <LocationModal
         open={locationModalOpen}
-        onClose={() => setLocationModalOpen(false)}
-        onSelectCity={handleCitySelected}
-        onNearMe={handleNearMe}
+        onClose={() => { fromHero.current = false; setLocationModalOpen(false); }}
+        onSelectCity={(city) => handleCitySelected(city, fromHero.current ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
+        onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero.current })}
         savedCity={userCity}
         onClearLocation={cityActive || geoActive ? handleClearLocation : undefined}
       />
@@ -146,6 +150,7 @@ export default function HomeClient({
         onToggleChip={handleToggleChip}
         onClearChips={handleClearChips}
         onClearDelivery={handleClearDelivery}
+        onFulfillmentChange={handleFulfillmentChange}
         filterSheetOpen={filterSheetOpen}
         onToggleFilterSheet={toggleFilterSheet}
         onCloseFilterSheet={closeFilterSheet}

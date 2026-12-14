@@ -74,3 +74,13 @@ describe("one committed search in list and map", () => {
     expect(new URLSearchParams(window.location.search).has("city_intent")).toBe(false);
   });
 });
+
+it("carries the selected pickup town from Home search to the list and map without inventing a delivery promise", () => {
+  const home = readHomeSearchScope("city=חיפה&city_intent=nearby&pickup_points=1");
+  const link = new URL(scopedHomeSearchHref("לחם", home), "https://fixture.invalid");
+  expect(link.searchParams.get("pickup_points")).toBe("1");
+  expect(readDiscoveryScope(link.searchParams)).toMatchObject({ city: "חיפה", intent: "nearby" });
+  expect(discoveryApiScope(readDiscoveryScope(link.searchParams))).toEqual({ near_city: "חיפה", q: "לחם" });
+  expect(mapScope(producersToMapQuery({ scope: home, chips: home.chips }))).toMatchObject({ city: "חיפה", intent: "nearby" });
+  expect(readDiscoveryScope(new URLSearchParams("city=חיפה&delivery=1"))).toMatchObject({ intent: "delivery" });
+});
