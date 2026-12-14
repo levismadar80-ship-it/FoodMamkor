@@ -158,6 +158,8 @@ def business_markers(producer: Any) -> dict[str, Any]:
     }
 
 
+_MIN_NAME = 5
+
 _LIST_LINE = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+(.*)$")
 _LEAD_NAME = re.compile(r"^\*\*(.+?)\*\*|^([^:–\-(]{2,50})\s*[:–\-(]")
 
@@ -201,7 +203,9 @@ def analyze_answer(
     ][:8]
     name = markers["name"]
     text_norm = _fold_name(text)
-    named = bool(name) and name in text_norm
+    # A short name («דבש») matches ordinary words: then only the business's
+    # own web address among the sources counts.
+    named = len(name) >= _MIN_NAME and name in text_norm
     cited = False
     for s in src:
         url = s["url"].lower()
@@ -258,6 +262,7 @@ def summarize_answers(
     said, competitors, sources, mehamakor_cited}) into the card's numbers.
     A failed call (ok False) counts in no rate."""
     per_model: dict[str, dict[str, Any]] = {}
+    brand_ids = {q["id"] for q in questions if q["kind"] == "brand"}
     for model in MODELS:
         rows = [r for r in results if r.get("model") == model and r.get("ok")]
         if not rows:
@@ -269,8 +274,8 @@ def summarize_answers(
             "mentioned": len(hits),
             # Questions (not answers) this model named the business in at
             # least once: the card shows «X מתוך N», N = questions asked.
-            "questions_hit": len({r.get("question_id") for r in hits}),
-            "questions": len({r.get("question_id") for r in rows}),
+            "questions_hit": len({r.get("question_id") for r in hits} - brand_ids),
+            "questions": len({r.get("question_id") for r in rows} - brand_ids),
             "rate_pct": round(100 * len(hits) / len(rows)),
             "avg_position": round(sum(positions) / len(positions), 1)
             if positions
@@ -312,6 +317,11 @@ def summarize_answers(
         "top_sources": [d for d, _ in domains.most_common(5)],
         "mehamakor_cited": sum(1 for r in ok_rows if r.get("mehamakor_cited")),
         "answers": len(ok_rows),
-        "questions_hit": sum(1 for q in by_q if q["mentioned"] > 0),
+        # Brand questions name the business in the prompt, so an answer that
+        # repeats the name proves nothing: «X מתוך N» counts the others only.
+        "questions_hit": sum(
+            1 for q in by_q if q["kind"] != "brand" and q["mentioned"] > 0
+        ),
+        "questions_counted": sum(1 for q in by_q if q["kind"] != "brand"),
         "gaps": [q["id"][2:] for q in questions if q["kind"] == "gap"],
     }

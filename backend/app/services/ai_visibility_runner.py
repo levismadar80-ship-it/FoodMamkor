@@ -170,6 +170,9 @@ def _claude() -> Any:
         _claude_client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
             http_client=anthropic.DefaultHttpxClient(timeout=_TIMEOUT_SECONDS),
+            # No silent SDK retries: each retry is a billed call the hard
+            # limit would not count.
+            max_retries=0,
         )
     return _claude_client
 
@@ -308,6 +311,7 @@ def run_one(
         run.status = "done"
     except Exception as exc:  # noqa: BLE001
         logger.exception("[AI-VIS] run failed for %s", producer.id)
+        db.rollback()
         run.status = "failed"
         run.error = str(exc)[:300]
     run.finished_at = utc_now()

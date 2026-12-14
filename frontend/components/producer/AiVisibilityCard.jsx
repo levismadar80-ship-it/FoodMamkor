@@ -43,6 +43,7 @@ const Model = z.object({ questions_hit: Count, questions: Count });
 const Question = z.object({
   id: z.string().max(40),
   text: z.string().max(200),
+  kind: z.string().max(20).catch(""),
   mentioned: Count,
   said: z.string().max(300).catch(""),
 });
@@ -50,6 +51,7 @@ const Summary = z.object({
   models: z.record(z.string(), Model.passthrough()).catch({}),
   questions: z.array(Question.passthrough()).catch([]),
   questions_hit: Count.catch(0),
+  questions_counted: Count.catch(0),
   previous_questions_hit: Count.nullable().catch(null),
   top_competitors: z.array(z.string().max(60)).catch([]),
   answers: Count.catch(0),
@@ -67,7 +69,11 @@ export default function AiVisibilityCard({ visibility }) {
   const parsed = Summary.safeParse(visibility);
   if (!parsed.success || parsed.data.answers === 0) return null;
   const summary = parsed.data;
-  const total = summary.questions.length;
+  // Brand questions name the business in the prompt, so they are not counted.
+  const counted = summary.questions.filter(
+    (question) => question.kind !== "brand",
+  );
+  const total = summary.questions_counted || counted.length;
   const models = MODELS.flatMap((name) => {
     const row = pick(summary.models, name);
     return row ? [{ name, hit: row.questions_hit, of: row.questions }] : [];
@@ -76,8 +82,8 @@ export default function AiVisibilityCard({ visibility }) {
     summary.previous_questions_hit === null
       ? null
       : summary.questions_hit - summary.previous_questions_hit;
-  const hit = summary.questions.find((question) => question.mentioned > 0);
-  const miss = summary.questions.find((question) => question.mentioned === 0);
+  const hit = counted.find((question) => question.mentioned > 0);
+  const miss = counted.find((question) => question.mentioned === 0);
   const steps = summary.gaps
     .filter((gap) => STEP_KEYS.includes(gap))
     .slice(0, MAX_STEPS);

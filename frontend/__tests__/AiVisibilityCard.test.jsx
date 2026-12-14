@@ -53,6 +53,7 @@ const summary = (over = {}) => ({
     },
   ],
   questions_hit: 1,
+  questions_counted: 2,
   previous_questions_hit: 0,
   top_competitors: ["מאפיית הכרמל"],
   top_sources: ["example.co.il"],
@@ -86,7 +87,7 @@ describe("AiVisibilityCard", () => {
     ).toContain("לחם מצוין");
     expect(
       screen.getByTestId("insights-ai-visibility-miss").textContent,
-    ).toContain("דנה");
+    ).toContain("כשר");
     expect(
       screen.getByTestId("insights-ai-visibility-competitors").textContent,
     ).toContain("מאפיית הכרמל");
