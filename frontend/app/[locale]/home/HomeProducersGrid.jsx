@@ -400,7 +400,7 @@ export function HomeProducersGrid({
         ref={tilesRef}
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
-        onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
+        onClear={(key) => onCategorySelect(categoryRow.nextSelection(key))}
       />
 
       {locationControl}

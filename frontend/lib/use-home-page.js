@@ -1154,7 +1154,9 @@ export function useHomePage({
   };
   /** @param {string[]} ids the selection after the tap (lib/use-category-chips.js nextSelection) */
   const handleCategorySelect = (ids) => {
-    trackEvent("home_category_filter", { category: ids });
+    if (ids.some((id) => !filters.category.includes(id))) {
+      trackEvent("home_category_filter", { category: ids });
+    }
     applyCategory(ids);
   };
   const handleClearCategory = () => applyCategory([]);

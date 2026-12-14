@@ -80,7 +80,7 @@ frontend/app/sitemap.js	faq	FAQ	frontend/messages/he.json → join.faq.a_google,
 frontend/app/*/producers/*	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how (town and food-type pages)
 backend/app/routers/reviews.py	faq	FAQ	frontend/messages/he.json → about_business.faq.reviews
 backend/app/routers/favorites.py	faq	FAQ	frontend/messages/he.json → about_business.faq.repeat_customers
-backend/app/routers/producer_me_locations.py	faq	FAQ	frontend/messages/he.json → join.faq.a_home, a_branches
+backend/app/routers/producer_me_locations.py	faq	FAQ	frontend/messages/he.json → about_business.faq.home, branches
 backend/app/services/vacation_state.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time
 backend/app/services/submission_confirmation.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time, join.how (the review promise)
 backend/app/services/trust_tier.py	faq	FAQ	frontend/messages/he.json → about_business.faq.reviews, about.consumer

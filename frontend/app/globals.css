@@ -205,6 +205,29 @@ html[dir="rtl"] {
   color-scheme: dark;
 }
 
+/* Theme switch fade (lib/theme-choice.js applyThemeChoice, Sapir 07/12/2026):
+   a pick in the theme picker repaints inside a view transition, so the page,
+   logo included, fades across instead of jumping. The browser's own
+   crossfade, a little slower. Never runs under reduced motion (the script
+   skips the transition), and a browser without the API just switches. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
+/* Brand touches on the browser's own controls (Sapir 07/12/2026): selected
+   text gets a light tint of the brand green instead of the system blue, the
+   text cursor is green, and native checkboxes, radios and range sliders take
+   the green. The text keeps its own colour on the tint, so contrast does not
+   change. Ink variables, so dark mode gets its lighter green (theme-colors.js). */
+::selection {
+  background-color: rgb(var(--ink-primary) / 0.22);
+}
+:root {
+  caret-color: rgb(var(--ink-primary));
+  accent-color: rgb(var(--color-primary));
+}
+
 /* MEH-4353: an element that exists in one theme only (the header logo has a
    light-ground and a dark-ground file). Same selectors as the colour blocks
    in theme-colors.js. */
@@ -1415,6 +1438,34 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   .nav-progress {
     animation: nav-progress-still 1ms linear 500ms forwards;
   }
+}
+
+/* Reading progress (components/ReadingProgress.jsx, Sapir 07/12/2026): a line
+   that grows from the inline start as the reader scrolls through the article
+   it sits in. Its timeline is the article's own view timeline, from the moment
+   the article's top reaches the top of the screen to the moment its end
+   reaches the bottom, so the line is full where the text ends, not at the
+   footer. It is hidden when scroll-driven animation is unsupported or the
+   reader has asked for reduced motion. */
+.reading-progress {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    article:has(> .reading-progress) {
+      view-timeline: --reading block;
+    }
+    .reading-progress {
+      display: block;
+      inline-size: 0;
+      animation: reading-progress-grow linear both;
+      animation-timeline: --reading;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+@keyframes reading-progress-grow {
+  to { inline-size: 100%; }
 }
 
 /* Copy buttons (components/ui/CopyLabel.jsx, Sapir 07/12/2026): the check that

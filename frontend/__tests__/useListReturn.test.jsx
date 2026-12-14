@@ -1,7 +1,8 @@
 // MEH-3810: lib/use-list-return.js — Back from a card brings back the loaded
 // pages of an infinite-scroll list (the /producers bug: page 2 was lost and the
 // reader landed ~750 px from the card she opened).
-import { render, fireEvent, cleanup } from "@testing-library/react";
+import { render, fireEvent, cleanup, act } from "@testing-library/react";
+import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let historyReturn = false;
@@ -89,13 +90,15 @@ describe("useListReturn (MEH-3810)", () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
   });
 
-  it("MEH-4167: a scroll from code is counted with the list and the distance; a correct native restore sends nothing", () => {
+  it("MEH-4167: a scroll from code is counted with the list and the distance; a correct native restore sends nothing", async () => {
     vi.mocked(trackEvent).mockClear();
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
     const stash = { search: "", y: 900, at: Date.now(), pages: { items: [{ id: "p25" }], nextPage: 3, hasMore: true, total: 60 } };
     window.sessionStorage.setItem(KEY, JSON.stringify(stash));
     historyReturn = true;
     render(<List items={[]} />);
+    // Nothing rendered made 900 reachable: the frame-by-frame wait takes over.
+    await act(() => new Promise((r) => setTimeout(r, 0)));
     expect(window.scrollTo).toHaveBeenCalledWith(0, 900);
     expect(trackEvent).toHaveBeenCalledWith("list_restore_scroll", { list: "test", delta_px: 900 });
 
@@ -105,6 +108,29 @@ describe("useListReturn (MEH-3810)", () => {
     window.sessionStorage.setItem(KEY, JSON.stringify(stash));
     historyReturn = true;
     render(<List items={[]} />);
+    await act(() => new Promise((r) => setTimeout(r, 0)));
     expect(trackEvent).not.toHaveBeenCalled();
+  });
+
+  // MEH-4605: on an iPhone the list painted once at the browser's own restore,
+  // then jumped a frame later. The scroll now lands in the commit that renders
+  // the restored rows, before paint, with no animation frame in between.
+  it("MEH-4605: the restored rows and the scroll reach the screen in the same frame", () => {
+    vi.mocked(window.requestAnimationFrame).mockImplementation(() => 0); // no frame ever runs
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 800, configurable: true });
+    const stash = { search: "", y: 900, at: Date.now(), pages: { items: [{ id: "p1" }, { id: "p25" }], nextPage: 3, hasMore: true, total: 60 } };
+    window.sessionStorage.setItem(KEY, JSON.stringify(stash));
+    historyReturn = true;
+    function Restoring() {
+      const [items, setItems] = useState([]);
+      // The page is tall enough only once the restored rows are rendered.
+      Object.defineProperty(document.documentElement, "scrollHeight", { value: items.length ? 3000 : 800, configurable: true });
+      useListReturn({ key: "test", enabled: true, pages: { items, nextPage: 2, hasMore: true, total: 60 }, restore: (p) => setItems(p.items) });
+      return <ul>{items.map((i) => <li key={i.id}>{i.id}</li>)}</ul>;
+    }
+    const { getByText } = render(<Restoring />);
+    expect(getByText("p25")).toBeTruthy();
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 900);
   });
 });

@@ -226,10 +226,12 @@ function OrderMeta({ order }) {
     ),
     // MEH-4200: the business added it itself; the site sends it nothing.
     order.source === "owner" && <span key="manual" data-testid="order-manual-badge">{t("manual_badge")}</span>,
+    // MEH-2109: sent from an AI assistant (the customer MCP), named by the app.
+    order.via_app && <span key="via-app" data-testid="order-via-app">{t("via_app_badge", { app: order.via_app })}</span>,
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return (
-    <p className="text-xs text-fg-muted" data-testid="order-meta">
+    <p className="text-xs text-fg-muted break-words" data-testid="order-meta">
       {parts.flatMap((part, index) => (index === 0 ? [part] : [<span key={`sep-${index}`} aria-hidden="true"> · </span>, part]))}
     </p>
   );
