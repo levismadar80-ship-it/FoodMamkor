@@ -28,6 +28,7 @@ from app.services import (
     product_options,
     product_variants,
 )
+from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.product_order_menu import (
     menu_product_clause,
     offered_slots,
@@ -64,6 +65,7 @@ def menu_product(
         else None,
         "variants": product_variants.menu_variants(product, low, high, weighed),
         "option_groups": product_options.dish_groups(product),  # MEH-4572
+        "ships": bool(product.ships),  # MEH-4293
     }
 
 
@@ -116,4 +118,16 @@ def menu_body(
         "pickup_points": order_places.menu_points(db, producer.id, slots),
         # MEH-4561: pickup hours with no place to pick up from (her preview).
         "pickup_needs_place": pickup_needs_place(db, producer, row),
+        "shipping": _shipping_terms(row),  # MEH-4293
+    }
+
+
+def _shipping_terms(row: ProducerOrderSettings) -> dict[str, Any] | None:
+    """MEH-4293 stage 0: what the sheet tells a buyer about shipping."""
+    if not shipping.offers_shipping(row):
+        return None
+    return {
+        "fee_agorot": int(row.shipping_fee_agorot),
+        "free_above_agorot": row.shipping_free_above_agorot,
+        "transit_days": row.shipping_transit_days,
     }

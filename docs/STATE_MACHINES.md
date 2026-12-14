@@ -60,7 +60,9 @@ when the line has moved.
   `change_proposed` carrying a total (422 without one) that the buyer accepts.
   MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
-  asks; a delivery goes from `confirmed` straight to `handed`.
+  asks; a delivery goes from `confirmed` straight to `handed`. MEH-4293: the
+  same for a parcel (`fulfilment = shipping`, «משלוח לכל הארץ»): «handed» is
+  the day she sent it.
   Paid mark (MEH-3962): `product_orders.paid_at`, a timestamp beside the
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any

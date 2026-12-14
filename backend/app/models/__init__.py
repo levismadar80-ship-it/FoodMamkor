@@ -63,6 +63,7 @@ from app.models.analytics import (  # noqa: E402
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
     PRODUCT_ORDER_FULFILMENTS,
+    WINDOW_FULFILMENTS,
     PRODUCT_ORDER_PAYMENT_STATUSES,
     PRODUCT_ORDER_STATUSES,
     PRODUCT_PRICE_UNITS,
@@ -175,6 +176,7 @@ __all__ = [
     "ProductOrderPhoneCode",
     "PRODUCT_ORDER_STATUSES",
     "PRODUCT_ORDER_FULFILMENTS",
+    "WINDOW_FULFILMENTS",
     "PRODUCT_ORDER_PAYMENT_STATUSES",
     "PRODUCT_ORDER_ACTORS",
     "PRODUCT_PRICE_UNITS",

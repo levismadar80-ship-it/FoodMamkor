@@ -207,6 +207,7 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        boolean ships "MEH-4293: can go in a nationwide parcel, default false"
         int cost_materials_agorot "MEH-3962: unit cost, materials + packaging, owner-only, CHECK 0..1M (agorot)"
         int cost_labour_agorot "MEH-3962: unit cost, her own work, owner-only, CHECK 0..1M (agorot)"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
@@ -230,6 +231,10 @@ erDiagram
         int horizon_days "MEH-4012: 14..60, default 14"
         boolean custom_requests "MEH-4390: takes custom requests, default false"
         int custom_lead_days "MEH-4390: 1..30, default 3"
+        boolean shipping_enabled "MEH-4293: sends nationwide by post/courier, default false"
+        int shipping_fee_agorot "MEH-4293: nullable, >= 0 (0 = free); required while shipping_enabled"
+        int shipping_free_above_agorot "MEH-4293: nullable, > 0"
+        smallint shipping_transit_days "MEH-4293: nullable, 1..14, shown to the buyer"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at

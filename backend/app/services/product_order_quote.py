@@ -25,6 +25,7 @@ from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn, OrderQuoteOut
 from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.services import product_order_delivery as delivery
+from app.services import product_order_shipping as shipping  # MEH-4293
 from app.services.product_order_create import (
     BELOW_MINIMUM_DETAIL,
     MAX_ORDER_TOTAL_AGOROT,
@@ -75,6 +76,10 @@ def quote_order(
     if not for_owner and minimum is not None and subtotal < int(minimum):
         raise _conflict(BELOW_MINIMUM_DETAIL)
     fee = 0
+    if body.fulfilment == "shipping":
+        # MEH-4293 stage 0: the same refusal and fee as the order route.
+        shipping.refuse_unshippable(db, [line.product_id for line in lines])
+        fee = shipping.fee(row, subtotal)
     if body.fulfilment == "delivery":
         city = canonical_city(body.delivery_city) or ""
         try:

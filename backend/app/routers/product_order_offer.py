@@ -47,6 +47,7 @@ from app.routers.product_orders import (
     require_product_orders_enabled,
 )
 from app.schemas.product_order_offer import (
+    BULK_FIELDS,
     MyProductsOrderingOut,
     OrderMenuOut,
     PrepListOut,
@@ -247,6 +248,7 @@ def _my_products(db: Session, producer_id: Any) -> list[dict[str, Any]]:
             "contains_alcohol": p.contains_alcohol,
             "daily_limit": p.daily_limit,
             "lead_days": p.lead_days,
+            "ships": bool(p.ships),  # MEH-4293
             "variants": p.variants,
         }
         for p in rows
@@ -283,9 +285,7 @@ def patch_products_ordering(
     )
     if len(products) != len(wanted):
         raise _product_not_found()
-    fields = body.model_dump(
-        include={"is_orderable", "in_stock", "lead_days"}, exclude_unset=True
-    )
+    fields = body.model_dump(include=set(BULK_FIELDS), exclude_unset=True)
     needs_price: list[Any] = []
     for product in products:
         change = dict(fields)

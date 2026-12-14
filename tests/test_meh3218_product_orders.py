@@ -234,7 +234,9 @@ def test_revision_check_literals_match_the_model_tuples():
     # tests/test_meh3474_pack_unit.py pins the newest revision to the tuple.
     assert quoted(units.group(1)) == PRODUCT_PRICE_UNITS[:3]
     for values, needle in (
-        (PRODUCT_ORDER_FULFILMENTS, "fulfilment IN ("),
+        # MEH-4293 added «shipping» in e5c1a7f3b9d4: this revision's literal
+        # is the original pair; tests/test_meh4293_shipping.py pins the newest.
+        (PRODUCT_ORDER_FULFILMENTS[:2], "fulfilment IN ("),
         (PRODUCT_ORDER_PAYMENT_STATUSES, "payment_status IN ("),
         (PRODUCT_ORDER_ACTORS, "actor IN ("),
     ):
