@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, X } from "@phosphor-icons/react";
+import { Crosshair, Truck, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
@@ -16,14 +16,30 @@ import MapContourMark from "@/components/ui/MapContourMark";
 // City keys → HE values are the API/canonical names (Hebrew). Display labels
 // resolve via t(`modals.location.popular_cities.${key}`) so /en/ shows the
 // transliterated form ("Tel Aviv", "Jerusalem", etc.).
-export const POPULAR_CITIES = [
+const POPULAR_CITIES = [
   { key: "tel_aviv", canonical: "תל אביב-יפו" },
   { key: "jerusalem", canonical: "ירושלים" },
   { key: "haifa", canonical: "חיפה" },
   { key: "beersheba", canonical: "באר שבע" },
 ];
 
-export default function LocationModal({ open, onClose, onSelectCity }) {
+/**
+ * The one location window («מאיפה נתחיל?»): the home page's location chip,
+ * the delivery-day path and /map all open it (Sapir 14/12: one window, no
+ * second screen that asks the same thing).
+ *
+ * @param {{
+ *   open: boolean,
+ *   onClose: () => void,
+ *   onSelectCity: (city: string) => void,
+ *   onNearMe?: (opts: { inPlace: true }) => Promise<"ok" | "denied" | "failed"> | void,
+ *   savedCity?: { city: string, label: string } | null,
+ * }} props
+ *   onNearMe: when given, «קרוב אליי» runs it (the home list by distance)
+ *   in place of turning the position into a city. savedCity: the city kept on
+ *   this device, offered as one tap.
+ */
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity = null }) {
   const t = useTranslations("modals.location");
   const [searchValue, setSearchValue] = useState("");
   const [geoLoading, setGeoLoading] = useState(false);
@@ -129,6 +145,18 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   // with the delivery checker. It keeps the GPS fix before the reverse
   // geocode (MEH-1192 R1) and sends Nominatim the rounded point (MEH-3219).
   const handleGeo = async () => {
+    if (onNearMe) {
+      setGeoError("");
+      setGeoLoading(true);
+      const result = await onNearMe({ inPlace: true });
+      if (!result || result === "ok") {
+        setGeoLoading(false);
+        onClose();
+      } else {
+        showGeoError(result === "denied" ? t("geo_denied") : t("geo_failure"));
+      }
+      return;
+    }
     if (!canLocate()) return;
     setGeoError("");
     setGeoLoading(true);
@@ -229,6 +257,18 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           </InlineMessage>
         )}
 
+        {savedCity && (
+          <Button
+            type="button"
+            onClick={() => handleCityPick(savedCity.city)}
+            variant="outlined" className="w-full mb-4"
+            data-testid="location-modal-saved-city"
+          >
+            <Truck size={18} weight="bold" aria-hidden="true" />
+            <span className="min-w-0 truncate">{savedCity.label}</span>
+          </Button>
+        )}
+
         {/* MEH-910: 2×2 grid on mobile balances the 4 city chips (was
             flex-wrap → 3 + 1 orphan at 390px); sm:flex restores the
             desktop single-row layout unchanged. */}
@@ -258,6 +298,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           onClick={handleGeo}
           disabled={geoLoading}
           variant="outlined" className="w-full mb-3"
+          data-testid="location-modal-near-me"
         >
           {geoLoading ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
           {geoLoading ? t("geo_loading") : t("geo_button")}

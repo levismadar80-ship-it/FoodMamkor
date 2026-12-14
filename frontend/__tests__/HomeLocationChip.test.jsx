@@ -4,7 +4,7 @@ import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
 
 // Sapir 13/12 (decision card, option ג): the home page's location question is
 // one segment at the start of the search. The chip says where the list is
-// (or asks «איפה אתם?») and opens HomeLocationSheet (Sapir 14/12).
+// (or asks «איפה אתם?») and opens the one location window, LocationModal (Sapir 14/12).
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data: [] })) } }));
 
@@ -37,15 +37,28 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     expect(chip()).toHaveTextContent("home.location.searching");
   });
 
-  it("opens the location sheet; a choice runs it and closes the sheet", async () => {
+  it("opens the existing location window; «קרוב אליי» runs the page's handler and closes it", async () => {
     const onNearMe = vi.fn(() => Promise.resolve("ok"));
     render(<HomeLocationChip {...base} onNearMe={onNearMe} />);
-    expect(screen.queryByTestId("home-location-panel")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(chip());
     expect(chip()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByTestId("home-location-panel")).toContainElement(screen.getByTestId("home-location-near-me"));
-    await act(async () => fireEvent.click(screen.getByTestId("home-location-near-me")));
-    expect(onNearMe).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId("home-location-panel")).toBeNull();
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("location-modal-near-me"));
+    expect(screen.getByText("modals.location.title")).toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByTestId("location-modal-near-me")));
+    expect(onNearMe).toHaveBeenCalledWith({ inPlace: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a denied location stays in the window and says so; the saved city is one tap", async () => {
+    const onNearMe = vi.fn(() => Promise.resolve("denied"));
+    const onSelectCity = vi.fn();
+    render(<HomeLocationChip {...base} onNearMe={onNearMe} onSelectCity={onSelectCity} userCity="חיפה" />);
+    fireEvent.click(chip());
+    await act(async () => fireEvent.click(screen.getByTestId("location-modal-near-me")));
+    expect(screen.getByRole("dialog")).toHaveTextContent("modals.location.geo_denied");
+    fireEvent.click(screen.getByTestId("location-modal-saved-city"));
+    expect(onSelectCity).toHaveBeenCalledWith("חיפה");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

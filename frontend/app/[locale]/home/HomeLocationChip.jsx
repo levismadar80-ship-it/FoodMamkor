@@ -4,14 +4,14 @@
  * Purpose:  The home page's location question as ONE segment at the start
  *           of the search (Sapir 13/12, option א): it says where the list is
  *           («קרוב אליי» / «משלוח לחיפה»), or asks «איפה אתם?», and opens
- *           HomeLocationSheet (Sapir 14/12: one screen, not two buttons at
- *           the bottom). The hero's search and, once it scrolls
+ *           the site's one location window, LocationModal («מאיפה נתחיל?»,
+ *           Sapir 14/12: «זה כבר קיים, למה ליצור כפילויות»). The hero's search and, once it scrolls
  *           away, the header's search both carry it.
- * Touches:  nothing itself. The sheet runs the page's handlers, unchanged
+ * Touches:  nothing itself. The window runs the page's handlers, unchanged
  *           (use-home-page).
  * Does NOT: clear a location (the ActiveFilterChip under the filter row does)
- *           or keep state beyond the sheet being open.
- * Related:  HomeLocationSheet.jsx,
+ *           or keep state beyond the window being open.
+ * Related:  components/LocationModal.jsx,
  *           HomeHero.jsx and components/Header.jsx (where it is drawn),
  *           lib/home-location-store.js (how the header gets it).
  * History:  Sapir 13/12 decision cards: the location row under the hero
@@ -22,9 +22,10 @@
 import { CaretDown, Crosshair, MapPin, Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { createPortal } from "react-dom";
+import LocationModal from "@/components/LocationModal";
 import Pressable from "@/components/ui/Pressable";
 import { homeLocationLabel } from "@/lib/home-location-store";
-import HomeLocationSheet from "./HomeLocationSheet";
 
 // A segment at the START of a search pill (Airbnb's «Where»): no border of
 // its own, a divider toward the field, lit text while a location is in use.
@@ -57,6 +58,7 @@ export default function HomeLocationChip({ look = "segment", ...props }) {
   const { key, values } = homeLocationLabel(props);
   const Icon = ICONS[key];
   const active = Boolean(props.geoActive || props.cityActive);
+  const saved = props.cityActive || props.userCity;
   return (
     <>
       <Pressable
@@ -71,8 +73,21 @@ export default function HomeLocationChip({ look = "segment", ...props }) {
         <span className="truncate min-w-0">{t(key, values)}</span>
         <CaretDown size={12} weight="bold" aria-hidden="true" />
       </Pressable>
-      {/* Mounted only while open, so its city list is not fetched on load. */}
-      {open && <HomeLocationSheet open onClose={() => setOpen(false)} {...props} />}
+      {/* Mounted only while open, so its city list is not fetched on load.
+          Portalled to <body>: the chip also lives in the header's search
+          sheet, and a fixed overlay inside it would be trapped under it
+          (rtl.md «Modal overlays are portalled»). */}
+      {open &&
+        createPortal(
+          <LocationModal
+            open
+            onClose={() => setOpen(false)}
+            onSelectCity={props.onSelectCity}
+            onNearMe={props.onNearMe}
+            savedCity={saved ? { city: String(saved), label: t("city_set", { city: String(saved) }) } : null}
+          />,
+          document.body,
+        )}
     </>
   );
 }

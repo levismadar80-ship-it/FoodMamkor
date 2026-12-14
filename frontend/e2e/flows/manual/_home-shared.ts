@@ -159,8 +159,8 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
  *           `hero-search-history` (inside `header-search-sheet` since
- *           MEH-3080) · `home-location-chip` (Sapir 13/12) · `home-location-near-me` ·
- *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
+ *           MEH-3080) · `home-location-chip` (Sapir 13/12) · `location-modal-near-me` ·
+ *           `location-modal-saved-city` (the one location window, Sapir 14/12) ·
  *           `trust-lead` (in the hero, ADR-046) · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
@@ -855,7 +855,7 @@ export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // pos
 // Sapir 13/12: «איפה אתם?» is a chip at the start of the hero's search; its
 // panel (a sheet on phones, portalled to <body>) holds the two choices.
 export const locationChip = (page: Page) => scope(page).getByTestId("home-location-chip");
-export const nearMe = (page: Page) => page.getByTestId("home-location-near-me");
+export const nearMe = (page: Page) => page.getByTestId("location-modal-near-me");
 /** Open the hero's location chip, when its panel is not open yet. */
 export async function openLocation(page: Page): Promise<void> {
   if (await nearMe(page).isVisible()) return;

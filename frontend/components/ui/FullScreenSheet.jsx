@@ -4,12 +4,12 @@
  * Purpose:  The shell of a sheet that fills a phone screen and is a panel
  *           under the top edge from md (Airbnb's search and «Where»): portal
  *           to <body>, scrim that closes on a tap outside the panel from md,
- *           focus trap, Esc and a locked page behind it. A sheet opened from
- *           inside another (the location screen from the search) takes Esc
+ *           focus trap, Esc and a locked page behind it. A modal opened from
+ *           inside it (the location window from the search) takes Esc
  *           and Tab; the page unlocks when the last one closes.
  * Does NOT: draw a heading or a close button (each sheet places its own), or
  *           decide the panel's width and padding from md (`className`).
- * Related:  components/HeaderSearchSheet.jsx, app/[locale]/home/HomeLocationSheet.jsx,
+ * Related:  components/HeaderSearchSheet.jsx, components/LocationModal.jsx (opens over it),
  *           hooks/useDialogFocus.js (the modal contract), ui/Dialog.jsx (the
  *           centred dialog).
  * History:  Sapir 14/12 (shared when the home location screen took the
@@ -49,7 +49,9 @@ export default function FullScreenSheet({ open, onClose, className = "", label, 
   // Esc closes the newest sheet only, and the page behind stays locked until
   // the last sheet closes (same lock as ui/Dialog.jsx).
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     if (!open) return undefined;
     const me = {};
@@ -59,7 +61,14 @@ export default function FullScreenSheet({ open, onClose, className = "", label, 
       document.body.style.overflow = "hidden";
     }
     const onKey = (e) => {
-      if (e.key === "Escape" && openSheets.at(-1) === me) closeRef.current();
+      if (e.key !== "Escape" || openSheets.at(-1) !== me) return;
+      // A modal opened on top of this sheet (the location window from the
+      // search, later in <body>) takes Esc itself.
+      const panel = ref.current;
+      const onTop = Array.from(document.querySelectorAll('[aria-modal="true"]')).some(
+        (el) => panel && el !== panel && panel.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      if (!onTop) closeRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => {

@@ -5,7 +5,7 @@
  *           screen (MEH-1430's LocationModal texture), shared by the two
  *           screens that ask where the visitor is.
  * Does NOT: take clicks or reach a screen reader (decorative only).
- * Related:  components/LocationModal.jsx, app/[locale]/home/HomeLocationSheet.jsx.
+ * Related:  components/LocationModal.jsx.
  * History:  MEH-1430 (drawn in LocationModal); Sapir 14/12 (moved here when
  *           the home location screen took it too).
  */

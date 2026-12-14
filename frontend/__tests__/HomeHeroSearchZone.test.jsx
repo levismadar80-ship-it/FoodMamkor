@@ -130,9 +130,9 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
 
 describe("MEH-1684 — the zone speaks one affordance language", () => {
   // MEH-3080 (11/12): the page asked for a location three times (two hero
-  // chips and a timed banner). It asks once, in HomeLocationSheet, which
+  // chips and a timed banner). It asks once, in LocationModal, which
   // ADR-046 (12/12) places right under the hero (HomeSectionOrderAdr.test.js
-  // holds that order; HomeLocationSheet.test.jsx the choices' wiring).
+  // holds that order; HomeLocationChip.test.jsx the choices' wiring).
   // Absence pinned here so a second ask cannot creep into the hero itself.
   // Sapir 13/12 (decision card, option א): «איפה אתם?» sits inside the
   // search, at its start, as on Airbnb («Where»); the same pair goes up to

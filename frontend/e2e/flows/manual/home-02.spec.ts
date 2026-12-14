@@ -304,20 +304,24 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await installGeo(page, 1);
     await gotoWithFeed(page);
     await pressNearMe(page);
-    await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toBeVisible(FIRST_PAINT);
+    const modal = page.getByRole("dialog", { name: LOC_MODAL.title });
+    await expect(modal).toBeVisible(FIRST_PAINT);
+    await expect(modal.getByText(LOC_MODAL.geo_denied)).toBeVisible();
     await expect(page.getByText(HERO.geo_failure, { exact: true })).toHaveCount(0);
   });
 
-  // MT:1269:5 — a TECHNICAL failure (code 2) toasts and leaves the grid alone.
-  test("a technical geolocation failure toasts and does not change the grid", async ({ page }) => {
+  // MT:1269:5 — a TECHNICAL failure (code 2) is said inside the location
+  //   window (Sapir 14/12: the one window stays open and offers a city) and
+  //   leaves the grid alone.
+  test("a technical geolocation failure is said in the location window and does not change the grid", async ({ page }) => {
     await installGeo(page, 2);
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     await pressNearMe(page);
-    await expect(page.getByText(HERO.geo_failure)).toBeVisible(FIRST_PAINT);
+    const modal = page.getByRole("dialog", { name: LOC_MODAL.title });
+    await expect(modal.getByText(LOC_MODAL.geo_failure)).toBeVisible(FIRST_PAINT);
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
-    await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
   });
 
   // MT:1269:6 — the empty-grid guard: nothing at 15 km ⇒ ONE automatic retry at
@@ -392,9 +396,9 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     });
     await gotoWithFeed(page);
     await pressNearMe(page);
-    // The panel closed on the tap; the chip itself says it is looking.
+    // The window stays open while the browser looks, and the chip behind it
+    // says so too.
     await expect(locationChip(page)).toContainText(LOCATION.searching, FIRST_PAINT);
-    await openLocation(page);
     const busy = nearMe(page);
     await expect(busy).toHaveText(LOCATION.searching, FIRST_PAINT);
     await expect(busy).toBeDisabled();

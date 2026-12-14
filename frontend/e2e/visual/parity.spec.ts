@@ -668,8 +668,10 @@ test.describe("Visual parity — MEH-991", () => {
     // the row keeps a named copy assertion rather than losing one.
     // MEH-3080 (first screen): the hero chips were removed; the near-me button
     // now lives in the one location control, so the guard follows it there.
+    // Sapir 14/12: «קרוב אליי» is inside the one location window now, so the
+    // guard names what the page itself draws: the location chip's label.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.location.near_me");
+    await expectCopy(page, "home.location.label");
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
