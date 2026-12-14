@@ -39,6 +39,7 @@ export default function BagCodesList({ orders }) {
       const res = await api.post(`/rescue/orders/${row.id}/handed`);
       setRows((all) => all.map((r) => (r.id === row.id ? { ...r, status: "handed", handed_at: res.data?.handed_at ?? r.handed_at } : r)));
     } catch (error_) {
+      // REUSES: group_buys.dashboard.settings.failed — the generic «לא הצלחנו לשמור».
       setError(detailToMessage(error_.response?.data?.detail) || tSettings("failed"));
     } finally {
       setBusy("");
@@ -52,11 +53,11 @@ export default function BagCodesList({ orders }) {
       <ul className="divide-y divide-border">
         {sorted.map((row) => (
           <li key={row.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="bag-code-row">
-            <span className="font-mono text-base tabular-nums" dir="ltr">{row.pickup_code}</span>
+            <span id={`bag-code-${row.id}`} className="font-mono text-base tabular-nums" dir="ltr">{row.pickup_code}</span>
             <span className="text-sm text-fg-muted tabular-nums" dir="ltr">×{row.qty}</span>
             <span className="ms-auto">
               {row.status === "reserved" ? (
-                <Button size="sm" variant="primary" disabled={busy === row.id} onClick={() => handOver(row)} data-testid="bag-code-handed">
+                <Button size="sm" variant="primary" disabled={busy === row.id} onClick={() => handOver(row)} aria-describedby={`bag-code-${row.id}`} data-testid="bag-code-handed">
                   {tStatus("handed")}
                 </Button>
               ) : (

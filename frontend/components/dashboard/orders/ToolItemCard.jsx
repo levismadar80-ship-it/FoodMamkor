@@ -40,13 +40,15 @@ function GroupBuyBody({ gb, ended, at }) {
   );
 }
 
-/** @param {{ bag: any, ended: boolean }} props */
-function BagBody({ bag, ended }) {
+/** @param {{ bag: any, ended: boolean, handOver?: boolean }} props
+ * handOver: staff cannot read the offer, so its total is unknown; the codes
+ * below are the count (MEH-4461). */
+function BagBody({ bag, ended, handOver = false }) {
   const t = useTranslations("dashboard.producer.orders.tools");
   const reserved = ended ? bag.reserved : bag.qty_total - bag.qty_left;
   return (
     <>
-      <p className="text-text">{t("bags_reserved", { reserved, total: bag.qty_total })}</p>
+      {!handOver && <p className="text-text">{t("bags_reserved", { reserved, total: bag.qty_total })}</p>}
       <p className="text-sm text-fg-muted">
         {ended ? t("bags_done", { handed: bag.handed, no_show: bag.no_show }) : t("pickup_at", { time: hhmm(bag.pickup_start) })}
       </p>
@@ -69,8 +71,8 @@ export default function ToolItemCard({ item, ended = false, handOver = false }) 
         <Badge>{gb ? tKind("group_buy") : tKind("rescue")}</Badge>
       </div>
       {ended && item.at && <p className="text-xs text-fg-muted">{dayLabel(item.at, locale)}</p>}
-      {gb ? <GroupBuyBody gb={item.data} ended={ended} at={item.at} /> : <BagBody bag={item.data} ended={ended} />}
-      {handOver && gb && <GroupBuyPickupList gb={item.data} allowNoShow={false} />}
+      {gb ? <GroupBuyBody gb={item.data} ended={ended} at={item.at} /> : <BagBody bag={item.data} ended={ended} handOver={handOver} />}
+      {handOver && gb && <GroupBuyPickupList gb={item.data} allowNoShow={false} defaultOpen />}
       {handOver && !gb && <BagCodesList orders={item.data.orders ?? []} />}
       {!handOver && (
         <Link href={href} className="inline-block text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm" data-testid="tool-card-link">

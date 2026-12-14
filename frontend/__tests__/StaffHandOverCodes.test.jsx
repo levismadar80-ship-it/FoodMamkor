@@ -64,7 +64,7 @@ describe("loadStaffToolItems", () => {
 });
 
 describe("the staff board (handOver)", () => {
-  const board = (rows, handOver = true) =>
+  const board = (rows, handOver = true) => {
     wrap(
       <OrdersBoard
         orders={[]}
@@ -72,13 +72,17 @@ describe("the staff board (handOver)", () => {
         tools={toolLists({ groupBuys: [], bagsToday: bagsFromReservations(rows, TODAY), bagsHistory: [] }, NOW)}
         handOver={handOver}
       />,
-    ) && fireEvent.click(screen.getByTestId("orders-tab-today"));
+    );
+    fireEvent.click(screen.getByTestId("orders-tab-today"));
+  };
 
   it("one code, reserved: «נמסר» posts to the bag's handed route and the row turns «נמסר»", async () => {
     apiMock.post.mockResolvedValue({ data: { id: "r-1", status: "handed", handed_at: "2026-12-14T15:10:00Z" } });
     board([res(1)]);
     const card = screen.getByTestId("tool-card-bag");
     expect(within(card).getByText("1001")).toBeTruthy();
+    // Staff can't read the offer's total, so no «X מתוך Y» line.
+    expect(card.textContent).not.toContain("מתוך");
     expect(within(card).queryByTestId("tool-card-link")).toBeNull();
     expect(within(card).queryByText(S.no_show)).toBeNull();
     fireEvent.click(within(card).getByTestId("bag-code-handed"));
@@ -99,7 +103,7 @@ describe("the staff board (handOver)", () => {
     apiMock.post.mockRejectedValue({ response: { data: { detail: "nope" } } });
     board([res(1)]);
     fireEvent.click(screen.getByTestId("bag-code-handed"));
-    expect(await screen.findByText(/nope|לא הצלחנו/)).toBeTruthy();
+    expect(await screen.findByText("nope")).toBeTruthy();
     expect(screen.getByTestId("bag-code-handed")).toBeTruthy();
   });
 
@@ -108,5 +112,21 @@ describe("the staff board (handOver)", () => {
     const card = screen.getByTestId("tool-card-bag");
     expect(within(card).getByTestId("tool-card-link")).toBeTruthy();
     expect(within(card).queryByText("1001")).toBeNull();
+    expect(card.textContent).toContain("מתוך");
+  });
+});
+
+describe("loadStaffToolItems with bags off", () => {
+  it("reads no bag route and returns no bag", async () => {
+    const { rescueBagsEnabled } = await import("@/lib/rescue");
+    rescueBagsEnabled.mockReturnValueOnce(false);
+    apiMock.get.mockResolvedValue({ data: [] });
+    const tools = await loadStaffToolItems(NOW);
+    expect(apiMock.get.mock.calls.map((c) => c[0])).toEqual(["/producers/me/group-buys"]);
+    expect(tools.bagsToday).toEqual([]);
+  });
+  it("a refused bag read (403) leaves an empty list, not a failure", async () => {
+    apiMock.get.mockImplementation((url) => (url.includes("rescue") ? Promise.reject({ response: { status: 403 } }) : Promise.resolve({ data: [] })));
+    expect((await loadStaffToolItems(NOW)).bagsToday).toEqual([]);
   });
 });

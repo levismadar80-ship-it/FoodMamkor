@@ -13,7 +13,7 @@
  * Related:  app/[locale]/producer/dashboard/rescue/ (the same marks for bags)
  * History:  MEH-3735 (creation); MEH-4461 (allowNoShow: order staff hand over only)
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatPrice } from "@/lib/utils";
 import Button from "@/components/ui/Button";
@@ -26,13 +26,18 @@ import { detailToMessage } from "@/lib/errors";
 /** @type {Record<string, string>} */
 const HINT_BY_STATE = { wait: "after_pickup", no_window: "no_window", closed: "closed" };
 
-/** @param {{ gb: { id: string }, allowNoShow?: boolean }} props  allowNoShow: false for order staff, who hand over only (MEH-4461) */
-export default function GroupBuyPickupList({ gb, allowNoShow = true }) {
+/**
+ * @param {{ gb: { id: string }, allowNoShow?: boolean, defaultOpen?: boolean }} props
+ * allowNoShow: false for order staff, who hand over only (MEH-4461).
+ * defaultOpen: the codes show (and load) at once — the staff view, where the
+ * codes are the whole card (MEH-4461).
+ */
+export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen = false }) {
   const t = useTranslations("group_buys.dashboard.pickups");
   const tSettings = useTranslations("group_buys.dashboard.settings");
   // REUSES: rescue.dashboard.status — the same «נמסר» / «לא הגיע» words as rescue bags.
   const tStatus = useTranslations("rescue.dashboard.status");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState(/** @type {any} */ (null));
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -48,6 +53,11 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true }) {
       setError(detailToMessage(error_.response?.data?.detail) || tSettings("failed"));
     }
   }, [gb.id, tSettings]);
+
+  // defaultOpen: load once on mount, as a tap on the toggle would.
+  useEffect(() => {
+    if (defaultOpen) load(false);
+  }, [defaultOpen, load]);
 
   const toggle = () => {
     const next = !open;
@@ -93,7 +103,7 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true }) {
             <ul className="divide-y divide-border">
               {data.pickups.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center gap-3 py-2" data-testid="group-buy-pickup-row">
-                  <span className="font-mono text-base tabular-nums" dir="ltr">{p.pickup_code || "—"}</span>
+                  <span id={`gb-code-${p.id}`} className="font-mono text-base tabular-nums" dir="ltr">{p.pickup_code || "—"}</span>
                   <span className="text-sm text-fg-muted tabular-nums" dir="ltr">×{p.quantity}</span>
                   {/* MEH-4446: what one unit of this order costs, once the price is final. */}
                   {p.unit_price !== null && p.unit_price !== undefined && (
@@ -106,11 +116,11 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true }) {
                     {p.no_show_at && <span className="text-sm text-danger-700">{tStatus("no_show")}</span>}
                     {data.can_mark && !p.handed_at && !p.no_show_at && (
                       <>
-                        <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} data-testid="group-buy-pickup-handed">
+                        <Button size="sm" variant="primary" disabled={busy === p.id} onClick={() => markAs(p.id, "handed")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-handed">
                           {tStatus("handed")}
                         </Button>
                         {allowNoShow && (
-                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} data-testid="group-buy-pickup-no-show">
+                          <Button size="sm" variant="outlined" disabled={busy === p.id} onClick={() => markAs(p.id, "no-show")} aria-describedby={`gb-code-${p.id}`} data-testid="group-buy-pickup-no-show">
                             {tStatus("no_show")}
                           </Button>
                         )}
