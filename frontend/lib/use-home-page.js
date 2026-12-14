@@ -37,7 +37,7 @@ import { useRouter as useLocaleRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
-import { consumeHistoryReturn, useShownAgain } from "@/lib/route-memory";
+import { consumeHistoryReturn, isListDepartureClick, useShownAgain } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
 import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
@@ -532,12 +532,9 @@ export function useHomePage({
     // itself, capture phase, before the router moves anything. Not on unmount:
     // by then the router may already have scrolled for the next page (measured
     // 645 written for a reader who left at 1145).
-    // Links only: a chip, menu or load-more click is not a position the reader
-    // leaves from.
+    // Bare business-card taps also navigate; chips, save and load-more do not.
     const stashOnLink = (e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (a && a.target !== "_blank") stash();
+      if (isListDepartureClick(e)) stash();
     };
     document.addEventListener("click", stashOnLink, true);
     return () => {

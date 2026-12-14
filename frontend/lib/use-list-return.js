@@ -20,7 +20,7 @@
  *           (staging, 25/11, 3 of 3 runs).
  */
 import { useEffect, useRef } from "react";
-import { consumeHistoryReturn } from "@/lib/route-memory";
+import { consumeHistoryReturn, isListDepartureClick } from "@/lib/route-memory";
 import { restoreScrollTo } from "@/lib/restore-scroll";
 
 const PREFIX = "list-return:";
@@ -72,9 +72,7 @@ export function useListReturn({ key, enabled, pages, restore, rememberFirstPage 
     // A client-side navigation never fires pagehide: stash on the link click
     // itself, capture phase, before the router moves anything (use-home-page.js).
     const onClick = (/** @type {MouseEvent} */ e) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (a && /** @type {HTMLAnchorElement} */ (a).target !== "_blank") stash();
+      if (isListDepartureClick(e)) stash();
     };
     // popstate: Back/Forward away from the list fires before the router
     // renders the next route, so the offset is still the list's.

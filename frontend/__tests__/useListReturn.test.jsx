@@ -5,7 +5,7 @@ import { render, fireEvent, cleanup } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let historyReturn = false;
-vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => historyReturn }));
+vi.mock("@/lib/route-memory", async (importOriginal) => ({ ...(await importOriginal()), consumeHistoryReturn: () => historyReturn }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import { trackEvent } from "@/lib/analytics";
 
@@ -15,7 +15,7 @@ const KEY = "list-return:test";
 
 function List({ enabled = true, items = [{ id: "p25" }], restore = () => {}, rememberFirstPage = false }) {
   useListReturn({ key: "test", enabled, rememberFirstPage, pages: { items, nextPage: 3, hasMore: true, total: 60 }, restore });
-  return <a href="/producer/p25">card</a>;
+  return <article data-testid="producer-card"><a href="/producer/p25">card</a><span>card body</span><button>save</button></article>;
 }
 
 beforeEach(() => {
@@ -76,6 +76,14 @@ describe("useListReturn (MEH-3810)", () => {
     window.history.replaceState(null, "", "/business");
     window.dispatchEvent(new PopStateEvent("popstate"));
     expect(JSON.parse(window.sessionStorage.getItem(KEY)).href).toBe("/producers?has_delivery=1");
+  });
+
+  it("remembers a bare card tap but not its save button", () => {
+    const { getByText } = render(<List />);
+    fireEvent.click(getByText("save"));
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    fireEvent.click(getByText("card body"));
+    expect(JSON.parse(window.sessionStorage.getItem(KEY)).pages.items).toEqual([{ id: "p25" }]);
   });
 
   it("a fresh arrival (a link, not Back) starts the list over", () => {
