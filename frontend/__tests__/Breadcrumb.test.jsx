@@ -91,12 +91,10 @@ describe("Breadcrumb — the phone rule lives in the component", () => {
     expect(classesOf(nav)).toEqual(expect.arrayContaining(["hidden", "lg:block", "mb-4"]));
   });
 
-  it("arrival from a page of the site: one «→ חזרה», phone only", () => {
+  it("arrival from a page of the site: no duplicate «→ חזרה»", () => {
     setCameFromSite(true);
     render(<Breadcrumb items={ITEMS} />);
-    const backs = screen.getAllByTestId("history-back");
-    expect(backs).toHaveLength(1);
-    expect(classesOf(backs[0])).toContain("lg:hidden");
+    expect(screen.queryByTestId("history-back")).toBeNull();
   });
 
   it("direct arrival (WhatsApp, Google): no «→ חזרה» at all", () => {

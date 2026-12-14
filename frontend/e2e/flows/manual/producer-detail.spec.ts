@@ -461,33 +461,16 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     await expect(block.getByTestId("back-to-map")).toHaveCount(0);
   });
 
-  test("arrival from inside the site: «→ חזרה» on the phone (and it goes back), nothing new on desktop", async ({
-    page,
-  }, testInfo) => {
+  test("arrival from inside the site: no duplicate in-page Back", async ({ page }, testInfo) => {
     const list = await catalog(page);
-    const target = list[0];
-    // A page of the site first, so one is behind the business page.
     await page.goto("/producers");
-    const root = await openProducer(page, target.id);
+    const root = await openProducer(page, list[0].id);
     const block = root.getByTestId("producer-breadcrumb-block");
-    await expect(block).toHaveCount(1, FIRST_PAINT);
-    const back = block.getByTestId("history-back");
-
-    if (isDesktop(testInfo)) {
-      // Desktop unchanged: the breadcrumb shows and the back button does not.
-      await expect(block.locator("nav")).toBeVisible();
-      // Mounted (a page of the site IS behind) but hidden by lg:hidden — the
-      // count makes this cell prove the hiding, not just an absence.
-      await expect(back).toHaveCount(1);
-      await expect(back).toBeHidden();
-      return;
-    }
-    await expect(block.locator("nav")).toBeHidden();
-    await expect(back).toBeVisible();
-    await expect(back).toHaveText(DETAIL_HE.back_label);
-    await expect(back).toHaveAccessibleName(DETAIL_HE.aria.back);
-    await back.click();
-    await expect(page).toHaveURL(/\/producers(?:[?#]|$)/);
+    await expect(block.getByTestId("history-back")).toHaveCount(0);
+    if (isDesktop(testInfo)) await expect(block.locator("nav")).toBeVisible();
+    else await expect(block.locator("nav")).toBeHidden();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/producers$/);
   });
 
   // MT:MEH-815:2 — שם פעם אחת בלבד: h1 ב-masthead; לא חוזר ב-ProducerHeader.

@@ -49,7 +49,7 @@ function RegisteredMobileBar({ scopeLabel, openSheet, ...props }) {
     scopeLabel,
     open: props.sheetOpen,
     onOpen: openSheet,
-    count: props.activeFilterTags.length,
+    count: props.activeFilterTags.length + SERVICE_CHIP_KEYS.filter((key) => props.chipState[key]).length,
   });
   const { closeSheet, sheetOpen } = props;
   // FilterSheet is portaled on phone; don't leave it open on a resize to the
@@ -95,6 +95,7 @@ function FilterChipsBarLayout({
   connected = false,
   mobileCitySearch = null,
   scopeDetails = null,
+  matchingListLink = null,
   sheetOpen,
   toggleSheet,
   closeSheet,
@@ -144,15 +145,18 @@ function FilterChipsBarLayout({
       trailingActive={!!trailing && !!litServiceKey}
     />
   );
+  const activeTags = singleRow && connected
+    ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
+    : activeFilterTags;
   const tagStrip = (inRow) =>
-    activeFilterTags.length > 0 && (
+    (activeTags.length > 0 || matchingListLink) && (
       <div
         dir="rtl"
         data-testid="map-active-filter-tags"
         className={`${inRow ? "" : "mt-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
       >
-        {activeFilterTags.map(withChipCopy).map((tag) => (
+        {activeTags.map(withChipCopy).map((tag) => (
           // MEH-825: ≥44px hit area via the transparent button (min-h-touch
           // + -my-2.5 keeps the visible row compact); the visible pill is the
           // inner span (~24px, AA floor).
@@ -164,6 +168,7 @@ function FilterChipsBarLayout({
             // so every removable tag is a toggle-off.
             onClick={() => onToggleChipClick(tag.key)}
             data-testid="map-active-filter-tag"
+            data-filter-key={tag.key}
             aria-label={t("map.filter.aria.remove", { label: tag.label })}
             className="group inline-flex items-center min-h-touch -my-2.5"
           >
@@ -173,14 +178,15 @@ function FilterChipsBarLayout({
             </span>
           </Pressable>
         ))}
-        <Pressable
+        {matchingListLink}
+        {activeTags.length > 0 && <Pressable
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
           className="inline-flex items-center min-h-touch -my-2.5 text-primary text-2xs no-underline hover:opacity-80 transition"
         >
           {t("map.filter.clear_all")}
-        </Pressable>
+        </Pressable>}
       </div>
     );
 
@@ -246,16 +252,17 @@ function FilterChipsBarLayout({
   useEffect(() => {
     const prev = new Set(prevLitRef.current ? prevLitRef.current.split(",") : []);
     prevLitRef.current = litServiceKey;
-    if (!singleRow || !litServiceKey) return;
+    if (!singleRow || !litServiceKey || connected) return;
     const fresh = litServiceKey.split(",").find((k) => !prev.has(k));
     if (!fresh) return;
     const el = rowRef.current?.querySelector(`[data-testid="map-service-chip-${fresh}"]`);
     el?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
-  }, [litServiceKey, singleRow]);
+  }, [connected, litServiceKey, singleRow]);
   // MEH-3062: the service chips at the END of the phone row's scroller, after a
   // hairline that separates the two kinds of filter. No hairline when the gated
   // list carries no service chip.
-  const hasServiceChips = (visibleToggleChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
+  const serviceRailChips = connected ? (visibleToggleChips ?? []).filter((chip) => !chipState[chip.key]) : visibleToggleChips;
+  const hasServiceChips = (serviceRailChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
   const serviceTrail = hasServiceChips ? (
     <>
       <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border" />
@@ -264,7 +271,7 @@ function FilterChipsBarLayout({
           the attribute rows' name). */}
       <div role="group" aria-label={t("map.chip_scroll.attribute_aria")} className="flex shrink-0 gap-2">
         <PromotedServiceChips
-          chips={visibleToggleChips}
+          chips={serviceRailChips}
           chipState={chipState}
           onToggle={onToggleChipClick}
           testIdPrefix="map-service-chip"

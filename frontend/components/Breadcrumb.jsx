@@ -4,44 +4,13 @@
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
-import HistoryBackLink from "@/components/HistoryBackLink";
 
-/**
- * Module:   Breadcrumb
- * Purpose:  RTL breadcrumb trail on a computer; on a phone, the shared
- *           «→ חזרה» (HistoryBackLink) in its place (MEH-4603).
- *
- * RTL-friendly breadcrumb trail.
- *
- * Usage:
- *   <Breadcrumb items={[
- *     { href: "/", label: "בית" },
- *     { href: "/events", label: "אירועים" },
- *     { label: event.title },  // last item = current page, no href
- *   ]} />
- *
- * The phone rule lives HERE, not in each page (Sapir 11/12: «/producers»
- * still showed «בית › כל בתי העסק» on a phone because the rule of MEH-2989 /
- * MEH-3019 had been written into four pages one by one, and eight others never
- * got it). So:
- *   - the trail is desktop only (`hidden lg:block`), always. On a phone every
- *     crumb repeats something already on screen (logo, bottom nav, the h1);
- *   - a phone gets the shared «→ חזרה» (HistoryBackLink, `lg:hidden`) in its
- *     place, shown only when a page of the site is behind this one.
- * A page that already renders its own back control (the business page with
- * its «חזרה למפה» logic, event / experience / group-buy pages whose «→ חזרה»
- * shows on every width) passes `phoneBack={false}`, so there is never two.
- * `className` reaches only the `<nav>`; the phone back link is not moved by it.
- * Big sites: NN/g (mobile: show the last level or two, Best Buy links only the
- * parent); eBay's design system collapses every parent on small web screens;
- * native apps use a back action, not a trail.
- *
+/** Desktop hierarchy; mobile uses the system Back and the site's navigation.
  * @param {{ items?: { href?: string, label: string }[], className?: string, phoneBack?: boolean }} props
  */
 export default function Breadcrumb({
   items = [],
   className = "",
-  phoneBack = true,
 }) {
   const t = useTranslations("common.breadcrumb");
   const intent = useIntentPrefetch();
@@ -49,7 +18,6 @@ export default function Breadcrumb({
 
   return (
     <>
-      {phoneBack && <HistoryBackLink className="lg:hidden mb-2" />}
       <nav
         aria-label={t("aria")}
         data-testid="breadcrumb-nav"

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 
 // MEH-1174 — homepage discovery seam:
@@ -218,4 +219,18 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
       screen.queryByRole("button", { name: /home\.producers\.clear_filter/ }),
     ).not.toBeInTheDocument();
   });
+});
+
+it("passes the active home selection to the full list without copying a device location", () => {
+  render(<HomeProducersGrid {...baseProps} hasMore visibleCount={LOAD_MORE_CAP}
+    filters={withCategory} cityActive="חיפה" daysActive={["שישי"]} chips={{ has_delivery: true, pickup_points: true }} />);
+  const href = screen.getByTestId("home-full-results-link").getAttribute("href");
+  const url = new URL(href, "https://local.example");
+  expect(url.pathname).toBe("/producers");
+  expect(url.searchParams.get("has_delivery")).toBe("1");
+  expect(url.searchParams.get("pickup_points")).toBe("1");
+  expect(url.searchParams.get("city")).toBe("חיפה");
+  expect(url.searchParams.get("delivery_days")).toBe("שישי");
+  expect(url.searchParams.getAll("category")).toEqual(["3"]);
+  expect(url.searchParams.has("lat")).toBe(false);
 });

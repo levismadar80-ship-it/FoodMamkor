@@ -10,7 +10,6 @@ import { categoryLabel } from "@/lib/category-label";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 
 import Breadcrumb from "@/components/Breadcrumb";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import ImageGallery from "@/components/ImageGallery";
 import ProducerUpdatesButton from "@/components/ProducerUpdatesButton";
 // MEH-1306: owner-only per-section pencil (self-gating, 0 DOM non-owner).
@@ -57,10 +56,6 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * Refactored in MEH-407 Phase 2.1 — body lives across hooks/, lib/,
  * components/. This file is now compose-only.
  *
- * `hideHistoryBack`: the caller already shows its own way back above the
- * page (the owner's order preview, «→ הזמנות»), so the phone's «→ חזרה»
- * would be a second back link (MEH-3777).
- *
  * `activitiesFixed` (MEH-4181): the draft preview hands its own lists in
  * `initialActivities` and the public reads must not replace them — /events
  * leaves a draft's events out, so the refresh would empty the section.
@@ -81,9 +76,9 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * id, read on the server ([slug]/page.js), so the category links name the
  * category page when it exists; null → /producers?category=<id>.
  *
- * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
+ * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -235,25 +230,9 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           otherwise), in-flow, above the fold. Self-gates on ownership; a
           non-owner viewer gets 0 DOM, so there is no reserved space / CLS. */}
       <OwnerEditBar producer={producer} />
-      {/* MEH-1146 chunk B removed a "→ חזרה" button because the breadcrumb
-          covered the way back. MEH-3019 (Sapir 13/11): on a phone every crumb
-          repeats something already on screen (logo + bottom nav, the category
-          link in the facts line, the h1), so the breadcrumb is desktop only and
-          the phone gets the shared «→ חזרה» instead — shown only when a page of
-          the site is behind this one, and not beside «חזרה למפה» (same place).
-          Desktop is unchanged. The BreadcrumbList JSON-LD (lib/seo.js) does not
-          read this render. Margins sit on the children, so a direct arrival on
-          a phone leaves no empty gap above the gallery. */}
-      {/* MEH-3944: data-map-replaces-back — before paint, globals.css hides
-          the server copy of «→ חזרה» here when the URL says ?from=map, as the
-          line below does after the read. */}
-      <div className="lg:mb-4 lg:relative" data-testid="producer-breadcrumb-block" data-map-replaces-back="">
-        {fromMap !== true && !hideHistoryBack && <HistoryBackLink className="lg:hidden mb-2" />}
+      {/* Preserve hierarchy on desktop and the distinct return-to-map action. */}
+      <div className="lg:mb-4 lg:relative" data-testid="producer-breadcrumb-block">
         <Breadcrumb
-          // MEH-3836: room at the line's end for «חזרה למפה», always, so a
-          // long name never runs under it and the link never re-wraps the line.
-          // Desktop-only is the component's own rule; the phone's «→ חזרה» is
-          // the line above (it knows about ?from=map), so not the component's.
           className="lg:pe-40"
           phoneBack={false}
           items={[

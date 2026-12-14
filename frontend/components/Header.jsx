@@ -256,6 +256,12 @@ export default function Header() {
     opener?.focus();
     setSearchOpen(true);
   };
+  const openVisibleSearch = (/** @type {HTMLElement | null} */ opener) => {
+    if (!mobileToolbar?.onOpenScopedSearch) return openSearch(opener);
+    opener?.focus();
+    mobileToolbar.onOpenScopedSearch(() => openSearch(opener));
+  };
+  const searchLabel = mobileToolbar?.searchLabel;
   // Fetch the sheet's chunk once the browser is idle, so the first tap opens
   // it in the same task and iOS raises the keyboard on the focused field
   // (focus() outside the tap's task does not open it).
@@ -268,7 +274,7 @@ export default function Header() {
     const id = window.setTimeout(load, 2000);
     return () => window.clearTimeout(id);
   }, []);
-  const openSearchFromKey = useEffectEvent(() => openSearch(null));
+  const openSearchFromKey = useEffectEvent(() => openVisibleSearch(null));
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
@@ -490,13 +496,13 @@ export default function Header() {
               magnifier at the end (Airbnb's header search). It opens the same
               HeaderSearchSheet. */}
           <Pressable
-            onClick={(e) => openSearch(e.currentTarget)}
-            aria-label={t("home.search.sr_label")}
+            onClick={(e) => openVisibleSearch(e.currentTarget)}
+            aria-label={searchLabel ?? t("home.search.sr_label")}
             aria-haspopup="dialog"
             className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
           >
-            <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+            <SearchPillContent label={searchLabel ?? t("home.search.sr_label")} iconEnd />
           </Pressable>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
@@ -554,13 +560,13 @@ export default function Header() {
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
-              onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={[t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
+              onClick={(e) => openVisibleSearch(e.currentTarget)}
+              aria-label={[searchLabel ?? t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
               aria-haspopup="dialog"
               className={`md:hidden flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
               data-testid="header-search-mobile"
             >
-              <SearchPillContent label={t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
+              <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
             </Pressable>
             {mobileToolbar?.onOpen && (
               <Pressable type="button" aria-haspopup="dialog" aria-controls={mobileToolbar.panelId ?? "filter-sheet-panel"}

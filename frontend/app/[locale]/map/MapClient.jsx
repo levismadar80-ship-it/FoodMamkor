@@ -15,6 +15,7 @@ import { haversineKm } from "@/lib/distance";
 import { defaultsForKeys } from "@/lib/filter-taxonomy";
 import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
 import { chipsFromQuery, discoveryListHref, readDiscoveryScope } from "@/lib/filter-url";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { readMapSelection, writeMapSelection } from "@/lib/map-view-state";
 import { geocodeCity } from "@/lib/places";
 import { mapPinPoints, producerPoints } from "@/lib/producer-points";
@@ -748,16 +749,22 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-3062: the phone shell passes singleRow — categories join the service rail.
   const discovery = filters.discovery ?? EMPTY_DISCOVERY_SCOPE;
   const scopedDelivery = Boolean(filters.urlCity && (filters.chipState.has_delivery || discovery.intent === "delivery"));
-  const scopedList = (!filters.urlCity || scopedDelivery)
-    && (scopedDelivery || discovery.text || discovery.orderDate || discovery.categoryIds.length);
-  const matchingCategoryIds = discovery.categoryIds.length
+  const categoryIds = discovery.categoryIds.length
     ? discovery.categoryIds
     : chipStateToParams(filters.chipState, feed.categories).category ?? [];
+  const matchingCategoryIds = Array.isArray(categoryIds) ? categoryIds : [categoryIds];
+  // Don't label a link "matching results" when the list cannot represent
+  // a map-only layer, an area search, or a device location.
+  const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
+    filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
+    && !FILTER_AXES[key]?.surfaces?.includes("producers"));
+  const scopedList = (!filters.urlCity || scopedDelivery) && !hasMapOnlyAxis
+    && (scopedDelivery || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
   const listHref = scopedList ? discoveryListHref({
     ...discovery,
     city: filters.urlCity,
     intent: scopedDelivery ? "delivery" : "",
-    categoryIds: Array.isArray(matchingCategoryIds) ? matchingCategoryIds : [matchingCategoryIds],
+    categoryIds: matchingCategoryIds,
   }, filters.chipState) : null;
   const scopeDetails = (singleRow) => (
     <>
@@ -779,11 +786,12 @@ export default function MapPage({ initialChipGate = null }) {
           <X size={16} aria-hidden="true" /> <bdi>{discovery.orderDate}</bdi>
         </button>
       )}
-      {listHref && <Link href={listHref} prefetch={false} data-testid="map-matching-list" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary">
-        <Rows size={16} aria-hidden="true" /> {t("producers.title.search_results")}
-      </Link>}
+
     </>
   );
+  const matchingListLink = listHref && <Link href={listHref} prefetch={false} data-testid="map-matching-list" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary">
+        <Rows size={16} aria-hidden="true" /> {t("producers.title.search_results")}
+      </Link>;
   const renderFilterChipsBar = (originTag = null, singleRow = false) => (
     <FilterChipsBar
       visibleCategoryChips={filters.visibleCategoryChips}
@@ -804,6 +812,7 @@ export default function MapPage({ initialChipGate = null }) {
         ...discovery.days, discovery.text,
       ].filter(Boolean).join(" · ") : undefined}
       scopeDetails={scopeDetails(singleRow)}
+      matchingListLink={matchingListLink}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
           city={filters.urlCity} days={discovery.days} savedCity={userCityCtx.city}

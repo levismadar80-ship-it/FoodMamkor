@@ -1672,6 +1672,7 @@
       "hero_subtitle": "קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי",
       "filter_city_label": "סננו לפי עיר",
       "filter_city_placeholder": "כל הערים",
+      "filter_status_label": "מצב הקבוצה",
       "status_open": "פתוחות להצטרפות",
       "status_funded": "הגיעו ליעד",
       "status_fulfilled": "הושלמו",
@@ -4605,9 +4606,9 @@
       }
     },
     "install_prompt": {
-      "aria_label": "הוסיפו לדף הבית",
+      "aria_label": "הוספה למסך הבית",
       "title": "מהמקור על הדף הבית",
-      "ios_instructions": "לחצו על <share>שתף</share> ← <add>הוסף למסך הבית</add>",
+      "ios_instructions": "פתחו את האתר ב־Safari, לחצו על <share>שיתוף</share> ובחרו <add>הוספה למסך הבית</add>.",
       "android_subtitle": "הוסיפו לדף הבית — חוויה כמו אפליקציה, בלי App Store",
       "android_cta": "הוסיפו",
       "dismiss_aria": "סגרו"
@@ -9224,6 +9225,16 @@
     "input_placeholder": "הקלידו שאלה…",
     "send_label": "שלחו שאלה",
     "business": {
+      "find_label": "חיפוש ושאלות על העסק",
+      "find_ask": "שאלו את עוזרת ה־AI",
+      "find_global": "חיפוש בכל האתר",
+      "find_placeholder": "למשל: לחם כוסמין, משלוח או שעות",
+      "find_no_results": "לא נמצאה התאמה בעמוד העסק. אפשר לשאול את העוזרת.",
+      "find_delivery": "משלוח ואיסוף",
+      "find_location": "הגעה ומיקום",
+      "find_products": "מוצרים",
+      "find_about": "אודות העסק",
+      "find_hours": "שעות פתיחה",
       "page_title": "שאלו את עוזרת ה-AI על {name}",
       "page_other": "כתבו שאלה משלכם…",
       "ask_business": "לשאול את {name} ישירות",

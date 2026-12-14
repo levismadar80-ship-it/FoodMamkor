@@ -22,7 +22,6 @@ import { formatTimeRange } from "@/lib/time-range";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import Breadcrumb from "@/components/Breadcrumb";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import ShareButton from "@/components/ShareButton";
 import SaveButton from "@/components/SaveButton";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
@@ -217,7 +216,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
           {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there
               is one inside the site. MEH-2989: the breadcrumb below is desktop
               only — on a phone it repeated «חזרה» and the «אירועים» tab. */}
-          <HistoryBackLink />
           <Breadcrumb
             items={[
               { href: "/", label: t("breadcrumb_home") },

@@ -10,6 +10,7 @@ import { businessChatHandoff } from "@/lib/business-chat-handoff";
 import { usePreviewMode } from "@/lib/preview-mode";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
+import BusinessQuickFind from "./BusinessQuickFind";
 
 // The panel's own field has the same cap (components/ChatWidget.jsx input).
 const CHAT_MAX_CHARS = 500;
@@ -37,9 +38,9 @@ const CHAT_MAX_CHARS = 500;
  *
  * Rendered by BusinessQuestions, right under «שאלות נפוצות» (MEH-4410).
  *
- * @param {{ producer: any, signatureProduct?: any, className?: string }} props
+ * @param {{ producer: any, signatureProduct?: any, className?: string, finder?: { onProduct: (item: any) => void, flags: Record<string, boolean> } | null }} props
  */
-export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8" }) {
+export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8", finder = null }) {
   const t = useTranslations("chat.business");
   const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
@@ -55,6 +56,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null, 
     sourceLine: tWa("source_line"),
   });
   const open = (ask) => openBusinessChat({ id: producer.id, name, prompts, ask, handoff });
+  if (finder) return <BusinessQuickFind key={producer.id} producer={producer} onProduct={finder.onProduct} flags={finder.flags} onAsk={open} prompts={prompts} />;
   return (
     <section
       data-testid="business-chat-prompt"

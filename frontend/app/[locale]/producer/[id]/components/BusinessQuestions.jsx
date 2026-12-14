@@ -29,14 +29,15 @@ import BusinessChatPrompt from "./BusinessChatPrompt";
  * assistant only → the box, as before; FAQ only (preview, not approved) →
  * the FAQ section; neither → nothing.
  *
- * @param {{ producer: any, signatureProduct?: any }} props
+ * @param {{ producer: any, signatureProduct?: any, finder?: { onProduct: (item: any) => void, flags: Record<string, boolean> } | null }} props
  */
-export default function BusinessQuestions({ producer, signatureProduct = null }) {
+export default function BusinessQuestions({ producer, signatureProduct = null, finder = null }) {
   return (
     <>
       <WhatsAppQuestionChips producer={producer} />
       <BusinessChatPrompt
         producer={producer}
+        finder={finder}
         signatureProduct={signatureProduct}
         className="mt-8 [#section-faq+&]:mt-4"
       />

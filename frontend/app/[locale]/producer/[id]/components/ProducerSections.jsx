@@ -47,6 +47,7 @@ import { shekelsText } from "@/lib/product-orders";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
 import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
 import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
+import { usePreviewMode } from "@/lib/preview-mode";
 import { POPULAR_MIN, SEARCH_FROM, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
@@ -181,6 +182,7 @@ export default function ProducerSections({
   const productsSectionRef = useRef(/** @type {HTMLElement | null} */ (null));
   const t = useTranslations();
   const locale = useLocale();
+  const finderEnabled = !usePreviewMode() && producer.status === "approved";
   // MEH-1938 chunk 5a: the one point that stands for "where the business is"
   // (the is_primary row or null) — gates the location section and centres the
   // MiniMap. Computed once so both read the same answer.
@@ -275,7 +277,7 @@ export default function ProducerSections({
   const popular = popularProducts(gridAll, producer.popular_product_ids);
   const showPopular = popular.length >= POPULAR_MIN;
   const showChips = showGroupChips || showPopular;
-  const showSearch = gridAll.length >= SEARCH_FROM;
+  const showSearch = !finderEnabled && gridAll.length >= SEARCH_FROM;
   const gridProducts = visibleProducts(gridAll, {
     active: showChips ? activeGroup : null,
     popular,
@@ -316,6 +318,14 @@ export default function ProducerSections({
     // list). If it ever happens the list moved under an open sheet, and closing
     // beats silently showing whatever now sits at position 0.
     setOpenIndex(i >= 0 ? i : null);
+  };
+  const openFoundProduct = (product) => {
+    const catalogue = signatureProduct ? [signatureProduct, ...gridAll] : gridAll;
+    const index = catalogue.findIndex((item) => item.id === product.id);
+    if (index < 0) return;
+    setActiveGroup(null);
+    setProductQuery("");
+    setOpenIndex(index);
   };
   // Stable identities on purpose: ProductSheet's modal effect depends on
   // `onClose`, and that effect moves focus and re-captures the
@@ -756,7 +766,15 @@ export default function ProducerSections({
           (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
           it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
           holds the order. */}
-      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
+      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} finder={finderEnabled ? {
+        onProduct: openFoundProduct,
+        flags: {
+          delivery: hasDeliverySection(producer) || hasPartnerStores(producer),
+          location: hasLocation || !!storeHours,
+          products: (producer.products?.length ?? 0) > 0 || hasSignature,
+          about: !!producer.description,
+        },
+      } : null} />
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state

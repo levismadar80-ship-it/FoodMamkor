@@ -23,7 +23,7 @@ export function LocationCityShortcuts({ onPick, savedCity = null, includeSaved =
     : POPULAR_LOCATION_CITIES);
   if (!quickCities.length) return null;
   return (
-    <div className={`grid grid-cols-2 gap-2 ${desktopWrap ? "sm:flex sm:flex-wrap" : ""} ${className}`} data-testid={testId}>
+    <div className={`${cities ? "flex flex-wrap" : "grid grid-cols-2"} gap-2 ${desktopWrap ? "sm:flex sm:flex-wrap" : ""} ${className}`} data-testid={testId}>
       {quickCities.map(({ key, canonical }) => (
         <Pressable key={canonical} type="button" onClick={() => onPick(canonical)}
           className="min-h-touch min-w-0 rounded-lg border border-accent/40 bg-background-alt px-3 py-2 text-sm font-medium text-gold-deep hover:border-primary hover:bg-primary hover:text-white focus-ring [overflow-wrap:anywhere]">

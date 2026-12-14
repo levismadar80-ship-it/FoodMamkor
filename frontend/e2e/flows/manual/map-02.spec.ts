@@ -678,8 +678,6 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   const beforeReload = catalog.seen.length;
   await page.reload();
   await expect.poll(() => catalog.seen.slice(beforeReload).some(matches)).toBe(true);
-  await filtersButton(shellOf(page, info)).click();
-  await expect(sheetPanel(page)).toBeVisible();
   const beforeList = catalog.seen.length;
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();
   await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
@@ -699,4 +697,30 @@ test("mobile: clearing a delivery city removes its days but keeps the keyword", 
   )).toBe(true);
   await expect.poll(() => new URL(page.url()).searchParams.has("delivery_days")).toBe(false);
   await expect(sheetPanel(page).locator('[data-testid^="delivery-day-chip"]')).toHaveCount(0);
+});
+
+test("mobile: applied delivery stays visible across list and map, then can be removed without reopening filters", async ({ page }, info) => {
+  mobileOnly(info, "covers the shared mobile filter entry and visible applied filters");
+  await stubExternal(page);
+  const catalog = await mockCatalog(page);
+  await page.goto("/producers");
+  const headerFilter = page.getByTestId("header-discovery-filters").filter({ visible: true });
+  await headerFilter.click();
+  const sheet = page.locator("#filter-sheet-panel");
+  await sheet.getByTestId("chip-has_delivery").click();
+  await expect(sheet.getByTestId("chip-has_delivery")).toHaveAttribute("aria-checked", "true");
+  await sheet.locator('[data-testid="filter-sheet-apply-footer"] button').first().click();
+  const delivery = page.getByTestId("producers-active-filter-has_delivery");
+  await expect(delivery).toBeVisible();
+  await expect.poll(() => catalog.seen.some((url) => url.searchParams.get("has_delivery") === "true")).toBe(true);
+  await page.getByTestId("producers-map-link").click();
+  const activeOnMap = page.locator('[data-testid="map-active-filter-tag"][data-filter-key="has_delivery"]').filter({ visible: true });
+  await expect(activeOnMap).toHaveCount(1);
+  await page.getByTestId("map-matching-list").filter({ visible: true }).click();
+  await expect(delivery).toBeVisible();
+  await page.reload();
+  await expect(delivery).toBeVisible();
+  await delivery.click();
+  await expect(delivery).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.has("has_delivery")).toBe(false);
 });

@@ -17,6 +17,7 @@ import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progre
 import CitySearch from "@/components/CitySearch";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import FilterSheet from "@/components/FilterSheet";
+import FilterSheetSection from "@/components/FilterSheetSection";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserCity } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
@@ -379,8 +380,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           onToggleChip={setStatusFilter}
           onClearAll={resetFilters}
           beforeGroups={
-            <div className="space-y-3 py-2"
-              role="presentation"
+            <div role="presentation"
               onKeyDown={(event) => {
                 // Dismiss the city list first; the next Escape closes the sheet.
                 if (event.key === "Escape" && event.target instanceof HTMLInputElement
@@ -389,10 +389,14 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
                 }
               }}
             >
-              {renderCitySearch("group-buys-city-mobile")}
-              {!cityDraft && <LocationCityShortcuts onPick={submitCity}
-                cities={scopedCityShortcuts(!loading && !error ? items.map((offer) => offer.city) : [], savedCity)} />}
-              {renderStatus()}
+              <FilterSheetSection title={tHub("filter_city_label")}>
+                {renderCitySearch("group-buys-city-mobile")}
+                {!cityDraft && <LocationCityShortcuts onPick={submitCity}
+                  cities={scopedCityShortcuts(!loading && !error ? items.map((offer) => offer.city) : [], savedCity)} />}
+              </FilterSheetSection>
+              <FilterSheetSection title={t("filter_status_label")}>
+                {renderStatus()}
+              </FilterSheetSection>
             </div>
           }
         />

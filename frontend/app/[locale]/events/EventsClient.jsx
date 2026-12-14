@@ -21,6 +21,7 @@ import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
 import { formatEventDate } from "@/lib/format-date";
 import CitySearch from "@/components/CitySearch";
+import FilterSheetSection from "@/components/FilterSheetSection";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import { useUserCity } from "@/lib/use-user-city";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
@@ -533,8 +534,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       {!datasetEmpty && (
         <>
           {/* Toolbar — city search + list/calendar view toggle */}
-          <div className="max-w-5xl mx-auto px-4 pt-4">
-            <div className="flex items-center gap-2 md:gap-3">
+          <div className="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center gap-2 md:gap-3" data-testid="events-discovery-toolbar">
               <div className={`flex-1 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
                 {renderCity("events-city")}
               </div>
@@ -550,7 +550,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   data-tab-value="list"
                   aria-selected={view === "list"}
                   tabIndex={view === "list" ? 0 : -1}
-                  // Label is icon-only on mobile (hidden sm:inline); keep a stable
+                  // Label is icon-only on mobile (hidden md:inline); keep a stable
                   // accessible name on every viewport (MEH-134 — a11y + E2E locator).
                   aria-label={t("view_list")}
                   onClick={() => setView("list")}
@@ -559,7 +559,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   }`}
                 >
                   <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
-                  <span className="hidden sm:inline">{t("view_list")}</span>
+                  <span className="hidden md:inline">{t("view_list")}</span>
                 </Pressable>
                 <Pressable
                   role="tab"
@@ -573,15 +573,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   }`}
                 >
                   <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
-                  <span className="hidden sm:inline">{t("view_calendar")}</span>
+                  <span className="hidden md:inline">{t("view_calendar")}</span>
                 </Pressable>
               </div>
-            </div>
-          </div>
-
-          {/* Category chips — shared ChipScrollRow (rounded-md, MEH-764). */}
+          {/* Phone: categories scroll beside the view switch rather than using a nearly empty row. */}
           {showChipRow && (
-            <div className="max-w-5xl mx-auto px-4 pt-3">
+            <div className={mobileFilters.connected ? "min-w-0 flex-1 md:basis-full" : "basis-full min-w-0"}>
               <ChipScrollRow
                 variant="category"
                 // MEH-4605: the row holds the date chips too (MEH-3118), so
@@ -591,6 +588,16 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}
               />
+            </div>
+          )}
+          </div>
+          {mobileFilters.connected && city && (
+            <div className="max-w-5xl mx-auto px-4 md:hidden">
+              <Pressable type="button" onClick={() => setCity("")} aria-label={`${tFilters("sheet.clear")} ${city}`}
+                data-testid="events-active-city"
+                className="min-h-touch inline-flex items-center gap-2 text-sm text-primary">
+                <span aria-hidden="true">×</span>{city}
+              </Pressable>
             </div>
           )}
         </>
@@ -604,11 +611,11 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         onToggleChip={() => {}}
         onClearAll={resetFilters}
         resultCount={null}
-        beforeGroups={<div className="space-y-2 py-2">
+        beforeGroups={<FilterSheetSection title={t("filter_city_label")}>
           {renderCity("events-city-mobile")}
           {!city && <LocationCityShortcuts onPick={setCity}
             cities={scopedCityShortcuts(rowsTab === tab && !busy && !loadError ? events.map((row) => row.city) : [], savedCity)} />}
-        </div>}
+        </FilterSheetSection>}
       />}
 
       {/* Feed */}

@@ -109,6 +109,7 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const tGlobal = useTranslations();
   const tNav = useTranslations("nav");
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
@@ -269,12 +270,10 @@ export default function ProducersClient({
     pages: { items: appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => { setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total); },
   });
-  // MEH-2598: the promoted service trio shows its own on/off state in the row,
-  // so it is not repeated as a removable tag nor counted on «סינון» — the
-  // same split home (tagChips) and /map (activeFilterTags) make.
-  const activeChipDefs = CHIPS_CONFIG.filter(
-    (c) => chips[c.key] && !SERVICE_CHIP_KEYS.includes(c.key),
-  );
+  // A selected service can sit off-screen in the category rail on a phone.
+  // Keep it in the visible summary; the desktop quick control stays put.
+  const activeChipDefs = CHIPS_CONFIG.filter((chip) => chips[chip.key]);
+  const activeNonServiceCount = activeChipDefs.filter((chip) => !SERVICE_CHIP_KEYS.includes(chip.key)).length;
 
   const syncUrl = useCallback(
     // MEH-1081: category rides the same URL sync as chips/city/q.
@@ -1102,8 +1101,8 @@ export default function ProducersClient({
           >
             <Faders size={16} aria-hidden="true" />
             {t("filters.filter_label")}
-            {activeAttributeCount > 0 && (
-              <span className="numeric">{` · ${activeAttributeCount}`}</span>
+            {activeNonServiceCount > 0 && (
+              <span className="numeric">{` · ${activeNonServiceCount}`}</span>
             )}
           </Pressable>
           <FilterSheet
@@ -1166,6 +1165,7 @@ export default function ProducersClient({
           chipState={chips}
           onToggle={toggleChip}
           testIdPrefix="producers-promoted-chip"
+          activeElsewhereClass="hidden md:inline-flex"
         />
         {/* The city chip keeps ChipScrollRow (roving tab stop, toolbar
             semantics, toggle visuals); one chip never overflows its own
@@ -1222,7 +1222,7 @@ export default function ProducersClient({
             </SortSelect>
           </div>
           {showFilterSummary && (
-            <div className="flex flex-wrap items-center gap-2" data-testid="producers-active-refinements">
+            <div className="flex flex-wrap items-center gap-2 empty:hidden" data-testid="producers-active-refinements" aria-live="polite">
               {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
                   mirrored as a removable tag on /producers — its exit affordance is
                   the "הכל" chip or re-tapping the coloured category chip. Only
@@ -1233,7 +1233,9 @@ export default function ProducersClient({
                   key={chip.key}
                   type="button"
                   onClick={() => toggleChip(chip.key)}
-                  className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
+                  aria-label={tGlobal("map.filter.aria.remove", { label: chip.label })}
+                  data-testid={`producers-active-filter-${chip.key}`}
+                  className={`items-center gap-1 min-h-touch bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${SERVICE_CHIP_KEYS.includes(chip.key) ? "inline-flex md:hidden" : "inline-flex"}`}
                 >
                   <span aria-hidden="true" className="text-2xs font-bold">×</span>
                   {chip.label}

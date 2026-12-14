@@ -328,9 +328,10 @@ export function HomeProducersGrid({
   // its total is the number of businesses /producers lists.
   const unfiltered =
     filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
+  const transferableScope = { city: cityActive || "", intent: "delivery", days: daysActive, categoryIds: filters.category };
+  const scopedListHref = discoveryListHref(transferableScope, chips);
   const scopedMapHref = `/map${producersToMapQuery({
-    chips, categoryKeys: categoryRow.activeKeys,
-    scope: { city: cityActive || "", intent: "delivery", days: daysActive, categoryIds: filters.category },
+    chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
   })}`;
   const mapKeepsScope = !geoActive && scopedMapHref !== "/map";
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
@@ -697,7 +698,7 @@ export function HomeProducersGrid({
                 </Button>
               ) : (
                 <Link
-                  href="/map"
+                  href={geoActive ? "/map" : scopedMapHref}
                   className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-full hover:bg-primary-dark transition font-medium"
                 >
                   {t("home.producers.explore_map")}
@@ -723,12 +724,12 @@ export function HomeProducersGrid({
                   or restored from sessionStorage) the button becomes a link to
                   the full /producers listing, same outline-pill style. */}
               {/* MEH-3080: both say how many. The button names the cards it adds;
-                  the link names the whole list it opens, and only on the
-                  unfiltered grid: under a filter it opens all of /producers,
-                  which is not the number on the counter. */}
+                  the link keeps the supported scope so the full listing
+                  continues the same search. GPS stays private to the map/home. */}
               {visibleCount >= LOAD_MORE_CAP ? (
                 <Link
-                  href="/producers"
+                  href={scopedListHref}
+                  data-testid="home-full-results-link"
                   className={SHOW_MORE_BLOCK_CLASSES}
                 >
                   {unfiltered

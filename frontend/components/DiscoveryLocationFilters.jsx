@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import CitySearch from "@/components/CitySearch";
+import FilterSheetSection from "@/components/FilterSheetSection";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
@@ -78,9 +79,8 @@ export default function DiscoveryLocationFilters({ city, days, onSelectDay, onCl
         if (event.key === "Escape" && event.target instanceof HTMLInputElement
           && event.target.getAttribute("aria-expanded") === "true") event.stopPropagation();
       }}>
-      {showHeading && <h3 className="mt-3 text-sm font-medium text-text">{t("home.location.delivery_panel_title")}</h3>}
       {combined && (
-        <div className="space-y-2 py-2">
+        <FilterSheetSection title={showHeading ? t("home.location.delivery_panel_title") : null}>
           {geoError && <InlineMessage ref={geoNoticeRef} tabIndex={-1}>{geoError}</InlineMessage>}
           <CitySearch id={cityInputId} label={t("home.location.city")} openOnFocus={false}
             onClear={() => { setQuery(null); setGeoError(""); onClearCity?.(); }}
@@ -99,7 +99,7 @@ export default function DiscoveryLocationFilters({ city, days, onSelectDay, onCl
               label={t("home.location.near_me")} testId="home-delivery-near-me" />
           )}
           {showDays && !city && <p className="pt-1 text-sm text-muted" data-testid="home-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>}
-        </div>
+        </FilterSheetSection>
       )}
       {showDays && (!combined || city) && (
         <DeliveryDayRow cityActive={city} daysActive={days} onClearDays={onClearDays}

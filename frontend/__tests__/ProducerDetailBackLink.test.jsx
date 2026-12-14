@@ -74,11 +74,9 @@ describe("business page: breadcrumb on desktop, «→ חזרה» on a phone (MEH
     expect(block.queryByTestId("back-to-map")).toBeNull();
   });
 
-  it("arrival from inside the site: «→ חזרה», phone only (desktop shows none)", () => {
+  it("arrival from inside the site: no generic «→ חזרה»", () => {
     const block = arrive({ canGoBack: true });
-    const back = block.getByTestId("history-back");
-    expect(back.textContent).toBe("back_label");
-    expect(phoneOnly(back)).toBe(true);
+    expect(block.queryByTestId("history-back")).toBeNull();
   });
 
   it("arrival from the map: «חזרה למפה» on both screens, and no «→ חזרה» beside it", () => {

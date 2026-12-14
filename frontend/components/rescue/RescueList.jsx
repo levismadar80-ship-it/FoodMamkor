@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import FilterSheetSection from "@/components/FilterSheetSection";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import BagRow from "@/components/rescue/BagRow";
 import HubAlertHint from "@/components/HubAlertHint";
@@ -165,7 +166,6 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
       onSubmit={commitCity}
       onClear={() => commitCity("")}
       label={tHub("filter_city_label")}
-      labelVisible={panel}
       placeholder={tHub("filter_city_placeholder")}
       id={panel ? "rescue-city-mobile" : "rescue-city"}
       className={panel ? "" : "md:max-w-xs"}
@@ -205,11 +205,11 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
               setCity(committedCity);
               setMobileOpen(false);
             },
-            city: <div className="space-y-2">
+            city: <FilterSheetSection title={tHub("filter_city_label")}>
               {cityField(true)}
               {!city && <LocationCityShortcuts onPick={commitCity}
                 cities={scopedCityShortcuts((shown ?? []).map((offer) => offer.producer?.city), initialCity)} />}
-            </div>,
+            </FilterSheetSection>,
             sort: sortable ? sortField(true) : null,
             dirty: Boolean(selectedCount || city !== committedCity),
             loading: offers === null,

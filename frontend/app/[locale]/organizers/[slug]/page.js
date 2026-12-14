@@ -34,7 +34,6 @@ import { OrganizerPageSchema } from "@/lib/schemas";
 // channel icons — instead of this page's own button-and-pills copy.
 import { contactHref } from "@/lib/contact-method";
 import ContactCard from "@/app/[locale]/producer/[id]/components/ContactCard";
-import HistoryBackLink from "@/components/HistoryBackLink";
 import ShareButton from "@/components/ShareButton";
 import GalleryViewAllButton from "@/components/GalleryViewAllButton";
 import OwnerCard from "@/app/[locale]/producer/[id]/components/OwnerCard";
@@ -231,7 +230,6 @@ export default async function OrganizerPage(props) {
           {/* MEH-3005: «→ חזרה» to the page the visitor came from, where the
               event and workshop pages put it — under the cover, above the
               name. Renders nothing on a direct arrival, so no reserved row. */}
-          <HistoryBackLink className="-mb-2" />
           <PageTitle kind="page">{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">

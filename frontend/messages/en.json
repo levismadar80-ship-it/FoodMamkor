@@ -1672,6 +1672,7 @@
       "hero_subtitle": "Buy together and save — local products at a group price",
       "filter_city_label": "Filter by city",
       "filter_city_placeholder": "All cities",
+      "filter_status_label": "Group status",
       "status_open": "Open to join",
       "status_funded": "Reached the goal",
       "status_fulfilled": "Fulfilled",
@@ -4605,9 +4606,9 @@
       }
     },
     "install_prompt": {
-      "aria_label": "Add to home screen",
+      "aria_label": "Add to Home Screen",
       "title": "Mehamakor on your home screen",
-      "ios_instructions": "Tap <share>Share</share> → <add>Add to Home Screen</add>",
+      "ios_instructions": "Open the website in Safari, tap <share>Share</share>, then choose <add>Add to Home Screen</add>.",
       "android_subtitle": "Add to home screen — app-like experience, no App Store",
       "android_cta": "Install",
       "dismiss_aria": "Close"
@@ -9231,6 +9232,16 @@
     "input_placeholder": "Type a question…",
     "send_label": "Send question",
     "business": {
+      "find_label": "Search or ask about this business",
+      "find_ask": "Ask the AI assistant",
+      "find_global": "Search the whole site",
+      "find_placeholder": "Try: sourdough, delivery, or hours",
+      "find_no_results": "No match on this business page. You can ask the assistant.",
+      "find_delivery": "Delivery and pickup",
+      "find_location": "Location and directions",
+      "find_products": "Products",
+      "find_about": "About the business",
+      "find_hours": "Opening hours",
       "page_title": "Ask the AI assistant about {name}",
       "page_other": "Write your own question…",
       "ask_business": "Ask {name} directly",
