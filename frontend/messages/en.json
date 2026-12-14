@@ -8345,7 +8345,7 @@
       },
       "staff": {
         "heading": "Order team",
-        "intro": "You can add up to {max} people to handle orders. They see only the orders tab, including the phone and address of whoever ordered.",
+        "intro": "You can add up to {max} people to handle orders. They see only the orders tab, including the phone and address of whoever ordered. When a customer comes to collect a surprise bag or a group-buy order, they check the pickup code and mark it “Handed over”.",
         "email_label": "Email address of the person joining",
         "invite": "Send a join link",
         "sent": "We sent a join link to {email}. It is valid for 7 days.",
@@ -10708,7 +10708,7 @@
     "more_title": "Who else can get your orders",
     "more_lead": "Someone helps you with orders? There are three ways, depending on what they need to do.",
     "more_staff_title": "A team member who answers orders",
-    "more_staff_body": "Invite them under «Tools», in the «Order team» card, up to {maxStaff} people. They sign in with their own account, see the orders and can confirm them. They don't see the business settings.",
+    "more_staff_body": "Add up to {maxStaff} people under «Tools», in the «Order team» card. They sign in with their own account, see the orders, confirm and cancel them and mark them paid, but can't change the business settings. For surprise bags and group buys they see only today's pickup codes and can mark “Handed over” when a customer comes to collect. For bags and group buys, only you mark that a customer didn't come or has paid.",
     "more_copy_title": "A copy of every order by WhatsApp or email",
     "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. A copy gives no access to the site: you or a team member confirm the order.",
     "more_courier_title": "A courier or delivery company",
