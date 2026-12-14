@@ -458,8 +458,13 @@ test("mobile card keeps one description row across home, business and Back", asy
   await expect(context.getByTestId("location-line")).toBeHidden();
   await expect(tagged.getByTestId("card-description")).toBeHidden();
   const published = (await description.innerText()).trim();
-  const height = await context.evaluate(el => el.getBoundingClientRect().height);
-  expect(height).toBeLessThanOrEqual(22);
+  const dimensions = await context.evaluate(el => {
+    const row = el.getBoundingClientRect();
+    const card = el.closest('[data-testid="producer-card"]')!.getBoundingClientRect();
+    return { height: row.height, fits: row.left >= card.left && row.right <= card.right };
+  });
+  expect(dimensions.height).toBeLessThanOrEqual(22);
+  expect(dimensions.fits).toBe(true);
   const heading = tagged.getByRole("heading", { level: 3 });
   const name = await heading.innerText();
   await heading.click();

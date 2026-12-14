@@ -357,7 +357,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       className={[
         // Soft corners unify the photo and card without adding a shadow.
         // MEH-991 (CARD-22): pressed feedback per v4 spec — opacity .95 + scale .98.
-        "bg-surface-card overflow-hidden border flex flex-col h-full rounded-xl group transition-colors duration-base ease-quart active:opacity-95 active:scale-[0.98]",
+        "bg-surface-card min-w-0 overflow-hidden border flex flex-col grid-cols-1 h-full rounded-xl group transition-colors duration-base ease-quart active:opacity-95 active:scale-[0.98]",
         active ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
@@ -637,8 +637,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
       {/* Identity then practical details, without empty rows to force
           two neighboring cards' metadata onto the same baseline. */}
-      <div ref={cardBodyRef} className="p-3 sm:p-4 flex flex-col flex-1 gap-2" data-testid="card-body">
-        <div className="flex flex-col gap-1" data-testid="card-identity">
+      <div ref={cardBodyRef} className="min-w-0 p-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-2" data-testid="card-body">
+        <div className="min-w-0 flex flex-col gap-1" data-testid="card-identity">
         {/* MEH-2837: below sm the rating sits UNDER the name (stacked) — side
             by side in a 2-column grid at 390 it cut names early («חוות ערוגו…»).
             sm and up unchanged. */}
