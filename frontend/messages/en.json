@@ -11633,15 +11633,15 @@
       },
       "who": {
         "q": "Who am I buying from?",
-        "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means someone on the team checked a licence or exemption document the business showed. If the licence expiry we recorded has passed, the badge comes off."
+        "a": "Directly from the business. Mehamakor does not buy or sell anything, it connects you. Someone on the team checks every business before it goes on the site. The «Verified» badge means someone on the team checked a licence or exemption document the business showed. When the expiry date we recorded from that document passes, the badge comes off by itself."
       },
       "sold_out": {
         "q": "What if a product has sold out?",
-        "a": "At businesses that take orders on the site and manage daily stock, the page says how many are left when only a few remain. Next to a product the business marked as sold out you can tap «Notify me». You need to be signed in, and we email you when it is back. Most businesses approve every order themselves; some confirm automatically up to a number they set for each time slot."
+        "a": "At some businesses that take orders on the site, the page says how many are left when only a few units of a product remain. Next to a product the business marked as sold out you can tap «Notify me». You need to be signed in, and when the business brings the product back we email you."
       },
       "my_area": {
         "q": "There are no businesses near me. What now?",
-        "a": "The map shows the businesses nearest to you, and some of them deliver. Know a good business nearby? Tell us through «Recommend a business» at the bottom of this page."
+        "a": "The map shows which businesses are near you, and some of them deliver to your city. Know a good business nearby? Tap the «Recommend a business» link at the bottom of this page and tell us about it."
       }
     }
   }

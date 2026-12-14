@@ -80,25 +80,25 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.who.a": {
-    sha: "e766ee1d7c2e",
+    sha: "50bf1a28c4ab",
     claims: [
       { says: "a business is public only after approval", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
       { says: "the «מאומת» badge drops when the recorded licence expiry has passed", check: "pytest:tests/test_meh2520_verification_honesty.py::test_lapsed_licence_drops_the_verified_badge" },
     ],
   },
   "shopper_faq.items.sold_out.a": {
-    sha: "ad79ccd9e5f8",
+    sha: "deaf5e1a9193",
     claims: [
       { says: "«נשארו» shows only when few are left", check: () => LOW_STOCK_AT >= 1 && LOW_STOCK_AT <= 5 },
       { says: "many left: no line", check: "vitest:__tests__/DailyStock.test.jsx::many left: no line yet" },
       { says: "«לעדכן אותי» needs a signed-in account", check: "pytest:tests/test_meh4000_restock_requests.py::test_signed_out_is_401" },
       { says: "an email goes out when it is back", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
-      { says: "some businesses confirm automatically, up to a cap per slot", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_auto_confirm_fills_a_slot_up_to_the_cap_and_no_further" },
     ],
   },
   "shopper_faq.items.my_area.a": {
-    sha: "7f91fc2a4779",
+    sha: "0a3eeacb465d",
     claims: [
+      { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "משלוח לעיר שלי" },
       { says: "with none near you, the map shows the nearest ones", check: "vitest:__tests__/MapBottomSheetEmptyStates.test.jsx::near-me-empty renders a persistent notice above the rows" },
       { says: "some businesses deliver, and the page says where", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-1305 A: 2+ distinct days group under day headers" },
       { says: "«המליצו על בית עסק» is in the footer of /about", check: "vitest:__tests__/FooterNavGroups.test.jsx::groups the links: 'גלו' (what to find) · 'עלינו' (who we are) · 'לבתי עסק'" },
