@@ -201,8 +201,12 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   useEffect(() => {
     // MEH-2863: /map kept alive and shown again (Back from a business page):
     // the list and the snapshot are still here, so no new load and no
-    // skeleton over the list she left.
-    if (shownAgain("mount")) return;
+    // skeleton over the list she left. Only when a list is really held: a
+    // first load that failed (or was dropped while hidden) loads again.
+    if (shownAgain("mount") && allProducers.length > 0 && !loadError) {
+      if (!categories.length) api.get("/categories").then((r) => setCategories(r.data)).catch(() => {});
+      return;
+    }
     // MEH-2598: /map?has_delivery=1… (from the list's «הצגה במפה») — the
     // snapshot stays unfiltered; the filtered list follows it. Read from
     // window.location on mount (client only), not from the server page's
