@@ -64,7 +64,9 @@ def test_a_draft_whose_link_is_30_days_old_is_one_check_line(db, mail):
     p = _draft(db, "מאפיית הדגמה", DUE)
     assert admin_digest.send_morning_digest(db, now=NOW) == 1
     body = _body(mail)
-    assert "כדאי לבדוק\n- עמודים מוכנים שקישור התצוגה שלהם נוצר לפני 30 יום" in body
+    assert (
+        "כדאי לבדוק\n- עמודים מוכנים שעוד אין להם בעלים, וקישור התצוגה האחרון" in body
+    )
     assert f"מאפיית הדגמה {SITE}/admin/producers/{p.id}/edit" in body
     # nothing deleted
     db.expire_all()

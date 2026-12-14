@@ -77,6 +77,6 @@ def reminder_lines(db: Session, *, now: datetime | None = None) -> list[str]:
     )
     # DRAFT COPY: awaits Sapir's word-for-word OK (workflow rule 22).
     return [
-        "עמודים מוכנים שקישור התצוגה שלהם נוצר לפני 30 יום ועוד לא חוברו "
-        f"לבעלים (אפשר לפנות שוב או לשאול אם למחוק): {names}"
+        "עמודים מוכנים שעוד אין להם בעלים, וקישור התצוגה האחרון שלהם "
+        f"נוצר לפני 30 ימים (אפשר לפנות שוב או לשאול אם למחוק): {names}"
     ]
