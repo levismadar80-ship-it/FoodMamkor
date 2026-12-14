@@ -131,6 +131,7 @@ duplicate	2	השדה שמשנה הכל בפרופיל — איך לכתוב או
 duplicate	2	השליחה לא הצליחה. נסו שוב.
 duplicate	2	השם המסחרי:
 duplicate	2	השמירה לא הצליחה — בדקו את החיבור ונסו שוב.
+duplicate	2	השעות נשמרו
 duplicate	2	התג הוסר
 duplicate	2	התחברו
 duplicate	2	התקשרו
@@ -248,7 +249,6 @@ duplicate	2	מידע על מצב חופשה
 duplicate	2	מיון בתי עסק
 duplicate	2	מיון:
 duplicate	2	מיקום על המפה
-duplicate	2	ממתין לאישור
 duplicate	2	ממתינות
 duplicate	2	ממתינים
 duplicate	2	מנות
@@ -429,6 +429,7 @@ duplicate	3	מחיר התחלתי
 duplicate	3	מחירון לבתי עסק
 duplicate	3	מכירים בית עסק שצריך להיות כאן?
 duplicate	3	ממתין
+duplicate	3	ממתין לאישור
 duplicate	3	מספר טלפון לא תקין
 duplicate	3	מספר רישיון ייצור (משרד הבריאות)
 duplicate	3	מעלה תמונה…
