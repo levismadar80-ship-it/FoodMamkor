@@ -674,7 +674,7 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   await page.getByTestId("producers-map-link").click();
   await expect.poll(() => catalog.seen.slice(beforeMap).some(matches)).toBe(true);
   await expect(page.getByTestId("header-discovery-scope")).toContainText("שישי");
-  await expect(page.getByTestId("header-discovery-scope")).toContainText("לחם מחמצת");
+  await expect(page.getByTestId("header-search-mobile")).toContainText("לחם מחמצת");
   const beforeReload = catalog.seen.length;
   await page.reload();
   await expect.poll(() => catalog.seen.slice(beforeReload).some(matches)).toBe(true);

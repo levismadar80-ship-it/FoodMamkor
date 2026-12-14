@@ -41,12 +41,12 @@ export default function FilterChipsBar(props) {
     : <FilterChipsBarLayout {...props} {...sheetProps} />;
 }
 
-function RegisteredMobileBar({ scopeLabel, openSheet, ...props }) {
+function RegisteredMobileBar({ scopeLabel, searchQuery, onSearch, openSheet, ...props }) {
   const tFilters = useTranslations("filters");
   const connected = useMobileDiscoveryToolbar({
     route: "/map",
     filterLabel: tFilters("button"),
-    scopeLabel,
+    scopeLabel, searchQuery, onSearch,
     open: props.sheetOpen,
     onOpen: openSheet,
     count: props.activeFilterTags.length + SERVICE_CHIP_KEYS.filter((key) => props.chipState[key]).length,

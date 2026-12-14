@@ -56,16 +56,17 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
   const search = new URLSearchParams(window.location.search);
   const mapScope = fromMap ? readDiscoveryScope(search, { nearby: true }) : null;
   const homeScope = fromHome ? readHomeSearchScope(search) : null;
-  const compatibleMapScope = mapScope && mapScope.intent !== "nearby" ? mapScope : null;
-  const scope = homeScope ?? compatibleMapScope;
+  const scope = homeScope ?? mapScope;
+  const urlQuery = (fromMap || fromProducers) ? readDiscoveryScope(search).text : undefined;
   const resultsHref = fromProducers ? (query) => {
     const params = new URLSearchParams(search);
     params.delete("focus");
+    params.delete("page");
     if (query) params.set("q", query);
     else params.delete("q");
     return params.size ? `/producers?${params}` : "/producers";
-  } : compatibleMapScope
-    ? (query) => discoveryListHref({ ...compatibleMapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
+  } : mapScope
+    ? (query) => discoveryListHref({ ...mapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
     : homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length)
       ? (query) => scopedHomeSearchHref(query, homeScope)
       : undefined;
@@ -99,7 +100,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
                 takeFocus
                 showEmptyGuide
-                initialValue={siteQuery ?? initialQuery}
+                initialValue={siteQuery ?? initialQuery ?? urlQuery}
                 onDraftChange={onDraftChange}
                 onSearch={onSearch}
                 resultsHref={resultsHref}

@@ -89,6 +89,7 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
@@ -241,8 +242,11 @@ describe("Header", () => {
         return null;
       }
       render(<><Header /><ListingSearch /></>);
-      const buttons = screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" });
-      for (const b of buttons) expect(b).toHaveAttribute("aria-haspopup", "dialog");
+      const buttons = screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים · גבינה" });
+      for (const b of buttons) {
+        expect(b).toHaveAttribute("aria-haspopup", "dialog");
+        expect(b).toHaveTextContent("גבינה");
+      }
       fireEvent.click(buttons[1]);
       expect(await screen.findByTestId("mock-search-sheet")).toHaveTextContent("גבינה");
       fireEvent.click(screen.getByRole("button", { name: "בדיקת חיפוש מקומי" }));

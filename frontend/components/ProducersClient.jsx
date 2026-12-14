@@ -900,16 +900,6 @@ export default function ProducersClient({
   // Attribute filters only — the badge must not count the city chip, which
   // sits outside the sheet and carries its own visible active state.
   const activeAttributeCount = activeChipDefs.length;
-  // On phones the same header as home opens this route's one existing sheet.
-  // Keep the anchored trigger on larger screens and as a standalone fallback.
-  const headerConnected = useMobileDiscoveryToolbar({
-    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
-    scopeLabel: cityFilter ? [cityFilter, ...dayFilters].join(" · ") : undefined,
-    filterLabel: t("filters.filter_label"),
-    onOpen: () => setSheetOpen(true),
-    open: sheetOpen,
-    count: activeAttributeCount,
-  });
   const catalogFullyLoaded = !hasMore;
   const visibleCategories = categories.filter(
     (c) =>
@@ -926,6 +916,16 @@ export default function ProducersClient({
     chips, categoryKeys: [...activeCategoryKeys],
     scope: { city: cityFilter || "", intent: chips.has_delivery ? "delivery" : cityIntent.current, days: dayFilters, orderDate, text: searchQ, categoryIds: categoryFilter },
   })}`;
+  // On phones the same header as home opens this route's one existing sheet.
+  // Keep the anchored trigger on larger screens and as a standalone fallback.
+  const headerConnected = useMobileDiscoveryToolbar({
+    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: searchQ ? mapHref : undefined,
+    scopeLabel: cityFilter ? [cityFilter, ...dayFilters].join(" · ") : undefined,
+    filterLabel: t("filters.filter_label"),
+    onOpen: () => setSheetOpen(true),
+    open: sheetOpen,
+    count: activeAttributeCount,
+  });
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =

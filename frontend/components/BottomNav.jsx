@@ -19,6 +19,7 @@ import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Compass, MapTrifold, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
+import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
 import AccountSheet from "@/components/AccountSheet";
@@ -96,6 +97,7 @@ function NavGlyph({ Icon, selected, route = false }) {
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const scopedMapHref = useDiscoveryToolbarState(pathname || "/")?.mapHref;
   const { user, logout } = useAuth();
   const intent = useIntentPrefetch(); // MEH-3628
   const t = useTranslations();
@@ -358,6 +360,7 @@ export default function BottomNav() {
           )}
           {destinations.map((tab) => {
             const active = isActive(tab.href);
+            const href = tab.id === "map" && scopedMapHref ? scopedMapHref : tab.href;
             const Icon = tab.Icon;
             const selected = active && !sheetOpen;
             return (
@@ -366,10 +369,10 @@ export default function BottomNav() {
                 className="relative flex-1 flex"
               >
                 <Link prefetch={false}
-                  href={tab.href}
+                  href={href}
                   // MEH-3628: load the page from the first touch (Sapir 21/11);
                   // not the tab already open.
-                  {...(active ? {} : intent(tab.href))}
+                  {...(active ? {} : intent(href))}
                   className={tabCls(selected)}
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}

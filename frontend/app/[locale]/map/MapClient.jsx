@@ -741,14 +741,19 @@ export default function MapPage({ initialChipGate = null }) {
   const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
     filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
     && !FILTER_AXES[key]?.surfaces?.includes("producers"));
-  const scopedList = (!filters.urlCity || scopedDelivery) && !hasMapOnlyAxis && !filters.committedBounds
+  const scopedList = (!filters.urlCity || scopedDelivery || Boolean(discovery.text)) && !hasMapOnlyAxis && !filters.committedBounds
     && (scopedDelivery || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
-  const listHref = scopedList ? discoveryListHref({
+  // A hand-drawn map area or map-only layer cannot be copied to the
+  // directory. Keep the text anyway and label the link as a plain list.
+  const listChips = Object.fromEntries(Object.entries(filters.chipState).filter(
+    ([key, active]) => active === true && FILTER_AXES[key]?.surfaces?.includes("producers"),
+  ));
+  const listHref = scopedList || discovery.text ? discoveryListHref({
     ...discovery,
     city: filters.urlCity,
-    intent: scopedDelivery ? "delivery" : "",
+    intent: scopedDelivery ? "delivery" : filters.urlCity ? "nearby" : "",
     categoryIds: matchingCategoryIds,
-  }, filters.chipState) : null;
+  }, listChips) : null;
   const scopeDetails = (singleRow) => (
     <>
       {!singleRow && filters.chipState.has_delivery && !filters.urlCity && (
@@ -773,7 +778,7 @@ export default function MapPage({ initialChipGate = null }) {
     </>
   );
   const matchingListLink = listHref && <DiscoveryMapLink
-    href={listHref} view="list" label={t("map.applied.open_matching_list")} testId="map-matching-list" />;
+    href={listHref} view="list" label={t(scopedList ? "map.applied.open_matching_list" : "map.applied.list_view")} testId="map-matching-list" />;
   const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {filters.urlCity && <AppliedFilterPill
       label={scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : t("map.applied.near_city", { city: filters.urlCity })}
@@ -801,9 +806,11 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
+      searchQuery={singleRow ? discovery.text : undefined}
+      onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
       scopeLabel={singleRow ? [
         scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : filters.urlCity || (userLoc?.source === SOURCE_CITY ? userLoc.city : ""),
-        ...discovery.days, discovery.text,
+        ...discovery.days,
       ].filter(Boolean).join(" · ") : undefined}
       scopeDetails={scopeDetails(singleRow)}
       matchingListLink={matchingListLink}

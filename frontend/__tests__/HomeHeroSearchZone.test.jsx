@@ -370,3 +370,15 @@ it("opens the place and fulfillment dialog from a single summary before search",
   expect(screen.getByRole("button", { name: /חיפה/ })).toContainElement(summary);
   expect(summary.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 });
+
+it.each(["/producers", "/map"])("restores the committed query from %s before the toolbar registers", (path) => {
+  const current = window.location.href;
+  const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", city_intent: "nearby" });
+  try {
+    window.history.replaceState(null, "", `${path}?${query}`);
+    render(<HeaderSearchSheet open fromProducers={path === "/producers"} fromMap={path === "/map"} onClose={() => {}} />);
+    expect(screen.getByRole("combobox")).toHaveValue("לחם מחמצת");
+  } finally {
+    window.history.replaceState(null, "", current);
+  }
+});

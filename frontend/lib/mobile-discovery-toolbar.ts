@@ -14,6 +14,7 @@ type Toolbar = {
   open?: boolean;
   onOpen?: () => void;
   searchQuery?: string;
+  mapHref?: string;
   searchLabel?: string;
   scopedSearch?: ScopedSearch;
   askBusiness?: () => void;
@@ -36,7 +37,7 @@ function subscribe(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const place = useRef(onLocation);
@@ -55,7 +56,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
     entries.set(route, {
       owner: key,
       data: {
-        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, searchLabel,
+        route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel,
         onLocation: hasLocation ? () => place.current?.() : undefined,
         askBusiness: hasAsk ? () => ask.current?.() : undefined,
         scopedSearch: hasScope ? (actions) => scope.current?.(actions) : undefined,
@@ -70,7 +71,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
         publish();
       }
     };
-  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
+  }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
   return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 

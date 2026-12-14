@@ -172,7 +172,9 @@ export default function Header() {
   const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
   const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
   // The header action stays short while the search sheet names its business scope.
-  const visibleSearchLabel = mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel;
+  const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
+  const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel);
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
       title={t("chat.business.find_ask")}
@@ -508,7 +510,7 @@ export default function Header() {
           <div className="hidden min-w-0 items-center gap-2 md:flex">
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
-            aria-label={searchLabel ?? t("home.search.sr_label")}
+            aria-label={searchActionLabel}
             aria-haspopup="dialog"
             className={`flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
@@ -585,7 +587,7 @@ export default function Header() {
               )}
               <Pressable
                 onClick={(e) => openSearch(e.currentTarget)}
-                aria-label={[searchLabel ?? t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
+                aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
                 aria-haspopup="dialog"
                 className={`flex flex-1 ${COMPACT_SEARCH_CLASS}`}
                 data-testid="header-search-mobile"
