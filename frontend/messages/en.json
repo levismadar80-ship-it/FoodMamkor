@@ -5419,7 +5419,7 @@
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
       "step2_title": "Complete your page",
       "step2_text": "In the dashboard you add a photo and one product, verify your phone and email, then press «Send for review».",
-      "step3_title": "A check before going live",
+      "step3_title": "We check before your page goes live",
       "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Within 3 business days of sending it, your business is on the site.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you — WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
@@ -5434,9 +5434,9 @@
     "faq": {
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
-      "q_price": "Who sets the price?",
+      "q_price": "Who sets the product prices?",
       "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
-      "a_price": "You do. The price on your page is yours.",
+      "a_price": "You do. You set the prices on your page and can change them any time from your dashboard.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
@@ -5444,13 +5444,13 @@
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every business also appears on the page for its town and the page for its type of food<tip></tip>. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
-      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page by itself.",
+      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in Google Sheets updates on your page by itself.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
       "q_home": "Working from home. Will my address show on the site?",
-      "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
+      "a_home": "No, unless you choose to show it. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches. Do we need a page for each?",
       "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
     },
@@ -5468,9 +5468,9 @@
     "features": {
       "eyebrow": "What you get",
       "heading": "Fill in your details once. Your page works for you.",
-      "shelf_aria": "Sections",
+      "shelf_aria": "Kinds of tools",
       "more": "All {n} tools",
-      "panel_hint": "This section's tools are shown below",
+      "panel_hint": "Tap to see this group's tools below",
       "pause": "Pause video",
       "play": "Play video",
       "sample_label": "Sample business",
@@ -5486,9 +5486,9 @@
     "closing": {
       "heading": "Join the local businesses already here",
       "line": "One link with everything people need to know about you: for your Instagram bio, your WhatsApp status, and anyone who asks.",
-      "question": "A question first?"
+      "question": "Have a question before you join?"
     },
-    "meta_line": "Free to join · about 3 minutes · live within 3 business days",
+    "meta_line": "Free to join · about 3 minutes to sign up · live within 3 business days of sending it for review",
     "guide_link": "How orders work",
     "guide_links": {
       "rescue_bags": "How to sell surprise bags",
@@ -5500,7 +5500,7 @@
       "direct_title": "Customers contact you directly",
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
-      "one_place_text": "Orders, delivery and reviews, managed from one dashboard. Everything is free during the launch."
+      "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
     }
   },
   "about_business": {
@@ -5520,7 +5520,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost — and what happens when you start charging?",
-        "a": "Your page is free. Some tools, such as orders through the site, carry a fee. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
+        "a": "Your page is free. A fee applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the page, for free. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If everything is free — how does Mehamakor make money?",
@@ -5552,7 +5552,7 @@
       },
       "time": {
         "q": "How much time and effort does this take from me?",
-        "a": "Signing up takes about 3 minutes, and our team reviews and approves your business within 3 business days. After that the page works for you: it automatically answers \"do you deliver to me?\" and \"how do I order?\", and if wording is hard for you — there's a tool that writes your business description with you. An updated photo once a week is enough, and when you need a break — there's vacation mode."
+        "a": "Signing up takes about 3 minutes. Once you complete your page and send it for review, our team checks and approves it within 3 business days. From then on the page works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break there's vacation mode."
       },
       "difference": {
         "q": "How is this different from Instagram or delivery apps — and who's behind it?",
@@ -10590,7 +10590,7 @@
       "sub_fit": "A fit for a business with many paid bookings.",
       "sub_example": "The subscription pays off in any month your commissions without it would reach ₪{breakEvenFees} or more.",
       "fee_fit": "A fit for a business that is starting out or has few bookings.",
-      "fee_note": "You pay only for a month in which paid bookings reached ₪{threshold}.",
+      "fee_note": "In a month when your paid orders through the site reach ₪{threshold}, you pay a fee on that month's orders. In other months you pay nothing.",
       "fee_example": "For example: on a ₪{examplePrice} booking, the fee is ₪{exampleFee} and you keep ₪{exampleKeep}.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
@@ -10601,7 +10601,7 @@
       "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
       "stay_title": "Just the page",
       "stay_price": "Free",
-      "stay_body": "No paid tools and nothing to pay. Your page stays on the site, as it is today.",
+      "stay_body": "Your page stays on the site, for free. Paid orders and bookings through the site close, and customers keep contacting you directly.",
       "cta": "Join, free"
     }
   },
