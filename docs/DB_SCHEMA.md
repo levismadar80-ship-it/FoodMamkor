@@ -221,6 +221,7 @@
 **Indexes**
 
 - `ix_alert_log_cap_lookup` (user_id, producer_id, channel, sent_at)
+- `ix_alert_log_producer_id` (producer_id)
 
 ### `billable_events`
 
@@ -303,6 +304,7 @@
 
 **Indexes**
 
+- `ix_catalog_connections_consented_by` (consented_by)
 - `uq_catalog_connections_primary` UNIQUE (producer_id) WHERE `is_primary AND status <> 'revoked'`
 
 ### `catalog_sync_runs`
@@ -412,6 +414,10 @@
 | `order_cutoff_day` | `VARCHAR(10)` | yes |  |  | business |
 | `order_cutoff_time` | `VARCHAR(5)` | yes |  |  | business |
 
+**Indexes**
+
+- `ix_delivery_areas_producer_id` (producer_id)
+
 ### `delivery_waitlist`
 
 | column | type | null | default | key | privacy |
@@ -436,6 +442,7 @@
 
 - `ix_delivery_waitlist_email_host_sent` (email, host_confirm_sent_at)
 - `ix_delivery_waitlist_producer_city` (producer_id, city_key)
+- `ix_delivery_waitlist_user_id` (user_id)
 
 ### `email_events`
 
@@ -517,6 +524,10 @@
 
 - `events_price_on_request_check`: `NOT price_on_request OR COALESCE(price, 0) = 0`
 
+**Indexes**
+
+- `ix_events_producer_id` (producer_id)
+
 ### `experiences`
 
 | column | type | null | default | key | privacy |
@@ -562,6 +573,10 @@
 
 - `experiences_price_on_request_check`: `NOT price_on_request OR COALESCE(price_per_person, 0) = 0`
 
+**Indexes**
+
+- `ix_experiences_host_user_id` (host_user_id)
+
 ### `favorite_alerts`
 
 | column | type | null | default | key | privacy |
@@ -585,6 +600,10 @@
 
 - `uq_favorite_alert_per_producer`: (user_id, producer_id)
 
+**Indexes**
+
+- `ix_favorite_alerts_producer_id` (producer_id)
+
 ### `favorites`
 
 | column | type | null | default | key | privacy |
@@ -592,6 +611,10 @@
 | `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | cookies |
 | `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | cookies |
+
+**Indexes**
+
+- `ix_favorites_producer_id` (producer_id)
 
 ### `group_buy_commits`
 
@@ -712,6 +735,10 @@
 
 - `ck_holiday_campaigns_status`: `status IN ('draft', 'approved', 'sending', 'sent', 'cancelled')`
 
+**Indexes**
+
+- `ix_holiday_campaigns_approved_by` (approved_by)
+
 ### `holiday_hours_reminders`
 
 | column | type | null | default | key | privacy |
@@ -739,6 +766,11 @@
 
 - `uq_one_rating_per_click`: (click_id)
 
+**Indexes**
+
+- `ix_home_product_ratings_home_product_id` (home_product_id)
+- `ix_home_product_ratings_user_id` (user_id)
+
 ### `home_product_whatsapp_clicks`
 
 | column | type | null | default | key | privacy |
@@ -754,6 +786,11 @@
 **UNIQUE**
 
 - (rating_token)
+
+**Indexes**
+
+- `ix_home_product_whatsapp_clicks_home_product_id` (home_product_id)
+- `ix_home_product_whatsapp_clicks_user_id` (user_id)
 
 ### `home_products`
 
@@ -789,6 +826,10 @@
 | `moderation_reason` | `TEXT` | yes |  |  | ugc |
 | `moderation_suggestion` | `TEXT` | yes |  |  | ugc |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | ugc |
+
+**Indexes**
+
+- `ix_home_products_user_id` (user_id)
 
 ### `inbound_messages`
 
@@ -831,6 +872,7 @@
 **Indexes**
 
 - `ix_kashrut_badge_requests_producer_id` (producer_id)
+- `ix_kashrut_badge_requests_reviewed_by` (reviewed_by)
 
 ### `newsletter_subscribers`
 
@@ -1000,6 +1042,10 @@
 | `category_id` | `INTEGER` | NOT NULL |  | PK<br>FK → `categories.id` ON DELETE CASCADE | business |
 | `position` | `INTEGER` | NOT NULL | server: `'0'` |  | business |
 
+**Indexes**
+
+- `ix_producer_categories_category_id` (category_id)
+
 ### `producer_contact_clicks`
 
 | column | type | null | default | key | privacy |
@@ -1113,6 +1159,7 @@
 
 **Indexes**
 
+- `ix_producer_offers_producer_id` (producer_id)
 - `uq_producer_offers_active_per_producer` UNIQUE (producer_id) WHERE `is_active`
 
 ### `producer_order_destinations`
@@ -1337,6 +1384,10 @@
 
 - `uq_one_review_per_producer_per_user`: (producer_id, user_id)
 
+**Indexes**
+
+- `ix_producer_reviews_user_id` (user_id)
+
 ### `producer_search_terms_monthly`
 
 | column | type | null | default | key | privacy |
@@ -1374,7 +1425,9 @@
 
 **Indexes**
 
+- `ix_producer_staff_invited_by` (invited_by)
 - `ix_producer_staff_producer_id` (producer_id)
+- `ix_producer_staff_user_id` (user_id)
 - `uq_producer_staff_active_user` UNIQUE (user_id) WHERE `status = 'active'`
 - `uq_producer_staff_live_email` UNIQUE (producer_id, lower(invited_email)) WHERE `status IN ('pending', 'active')`
 - `uq_producer_staff_token_hash` UNIQUE (token_hash) WHERE `token_hash IS NOT NULL`
@@ -1572,7 +1625,9 @@
 - `idx_producers_created_at` (created_at)
 - `idx_producers_name` USING `gin` (to_tsvector('simple', name))
 - `ix_producers_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
+- `ix_producers_owner_invite_created_by` (owner_invite_created_by)
 - `ix_producers_owner_invite_token_hash` (owner_invite_token_hash)
+- `ix_producers_top_product_id` (top_product_id)
 
 ### `product_option_groups`
 
@@ -1659,6 +1714,7 @@
 
 **Indexes**
 
+- `ix_product_order_events_actor_user_id` (actor_user_id)
 - `ix_product_order_events_order_id` (order_id)
 
 ### `product_order_items`
@@ -1795,7 +1851,9 @@
 **Indexes**
 
 - `ix_product_order_repeats_phone` (customer_phone)
+- `ix_product_order_repeats_pickup_location_id` (pickup_location_id)
 - `ix_product_order_repeats_producer_state` (producer_id, state)
+- `ix_product_order_repeats_user_id` (user_id)
 
 ### `product_orders`
 
@@ -2000,7 +2058,9 @@
 **Indexes**
 
 - `idx_products_dietary` (producer_id) WHERE `is_gluten_free OR is_vegan OR is_vegetarian OR is_lactose_free OR is_no_added_sugar OR is_low_carb`
+- `ix_products_connection_id` (connection_id)
 - `ix_products_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
+- `ix_products_producer_id` (producer_id)
 - `ix_products_source_producer_id` (source_producer_id)
 - `uq_products_connection_external` UNIQUE (connection_id, external_id) WHERE `connection_id IS NOT NULL AND external_id IS NOT NULL`
 
@@ -2071,6 +2131,9 @@
 
 **Indexes**
 
+- `ix_reports_producer_id` (producer_id)
+- `ix_reports_reporter_id` (reporter_id)
+- `ix_reports_resolved_by` (resolved_by)
 - `uq_report_business` UNIQUE (reporter_id, producer_id) WHERE `target_kind = 'business'`
 - `uq_report_event` UNIQUE (event_id, reporter_id) WHERE `event_id IS NOT NULL`
 - `uq_report_experience` UNIQUE (experience_id, reporter_id) WHERE `experience_id IS NOT NULL`
@@ -2162,6 +2225,7 @@
 
 **Indexes**
 
+- `ix_rescue_orders_handed_by` (handed_by)
 - `ix_rescue_orders_user_id` (user_id)
 
 ### `rescue_reviews`
@@ -2286,6 +2350,7 @@
 
 **Indexes**
 
+- `ix_share_links_created_by` (created_by)
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
 
@@ -2394,5 +2459,6 @@
 
 - `ix_users_email_verify_token` (email_verify_token)
 - `ix_users_last_active_at` (last_active_at)
+- `ix_users_producer_id` (producer_id)
 - `ix_users_reset_token` (reset_token)
 <!-- END GENERATED -->
