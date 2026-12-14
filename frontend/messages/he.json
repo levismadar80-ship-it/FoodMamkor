@@ -8290,6 +8290,7 @@
         "manual_added": "ההזמנה נוספה לרשימה.",
         "manual_link_text": "שלום {name}, רשמנו את ההזמנה שלכם. כל הפרטים כאן:\n{link}",
         "manual_badge": "נוספה ידנית",
+        "via_app_badge": "הוזמנה דרך עוזר AI ‏({app})",
         "calendar": {
           "mode_label": "איך להציג את ההזמנות",
           "mode_status": "לפי מצב",

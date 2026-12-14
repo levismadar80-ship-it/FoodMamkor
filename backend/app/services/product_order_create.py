@@ -127,6 +127,10 @@ CODE_USED_DETAIL = phone_codes.CODE_WRONG_DETAIL
 class Created:
     order: ProductOrder
     status_token: str
+    # MEH-2109: True when this call found the order its key had already made
+    # and sent nothing new. Decided under the phone lock, so two concurrent
+    # retries cannot both read «new».
+    replayed: bool = False
 
 
 def status_token_for(idempotency_key: str) -> str:
@@ -606,7 +610,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     phone_codes.lock_phone(db, phone)
     replay = _replayed(db, body, phone)
     if replay is not None:
-        return Created(replay, token)
+        return Created(replay, token, replayed=True)
     # Nothing is written before this line: a wrong code commits its own try.
     # MEH-3680: a logged-in buyer ordering to her own verified phone already
     # proved it; everyone else proves it with a code, as before.
