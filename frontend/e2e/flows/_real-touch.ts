@@ -143,9 +143,18 @@ async function domDrag(page: Page, from: { x: number; y: number }, dy: number): 
       const el = document.elementFromPoint(x, y);
       if (!el) throw new Error(`nothing under (${x}, ${y})`);
       const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
-      // Touch/TouchEvent constructors are missing in some builds; pointer
-      // events alone still reach every pointer handler.
-      const canTouch = typeof Touch === "function" && typeof TouchEvent === "function";
+      // Touch/TouchEvent constructors are missing in some builds, and Linux
+      // WebKit has them as functions that throw «Illegal constructor» (the
+      // webkit-iphone13 run of 70-drag-on-card-scrolls failed on that). So try
+      // one; pointer events alone still reach every pointer handler.
+      const canTouch = (() => {
+        try {
+          new TouchEvent("touchstart", { touches: [new Touch({ identifier: 0, target: el, clientX: x, clientY: y })] });
+          return true;
+        } catch {
+          return false;
+        }
+      })();
       const touch = (cy: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: cy });
       const fire = (type: string, cy: number, ended = false) => {
         const t = canTouch ? touch(cy) : null;

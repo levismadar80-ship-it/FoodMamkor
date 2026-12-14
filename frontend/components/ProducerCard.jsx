@@ -30,6 +30,7 @@ import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import { cardBadges, badgeCount } from "@/lib/badges";
+import { playSaveBloom } from "@/lib/save-bloom";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
 import { deriveAvailability } from "@/lib/availability";
@@ -90,6 +91,7 @@ function CardHeart({ producer, onCountChange }) {
     if (!user) {
       if (guestSaved) return; // one-shot for guests per session
       setGuestSaved(true);
+      playSaveBloom(e.currentTarget);
       enqueueFavoriteOnLogin(producer.id);
       const nextPath =
         typeof window !== "undefined"
@@ -106,6 +108,8 @@ function CardHeart({ producer, onCountChange }) {
     }
 
     const next = !favorited;
+    // Seeds open from the heart on a save only; an unsave stays quiet.
+    if (next) playSaveBloom(e.currentTarget);
     setFavorited(next);
     setFavoritedLocal(producer.id, next);
     onCountChange?.(next ? 1 : -1);
