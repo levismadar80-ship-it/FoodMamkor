@@ -134,6 +134,16 @@ def test_deploy_catalog_shows_pr_only_cancellation() -> None:
     assert cat.parse_workflow(cat.WORKFLOWS / "deploy.yml").cancels_older == "רק ב-PR"
 
 
+def test_deploy_concurrency_is_shared_only_by_same_pr() -> None:
+    workflow = (cat.WORKFLOWS / "deploy.yml").read_text(encoding="utf-8")
+    block = workflow.split("\nconcurrency:\n", 1)[1].split("\n\n", 1)[0]
+    group, cancel = block.splitlines()
+    assert "github.event_name == 'pull_request'" in group
+    assert "format('deploy-pr-{0}', github.event.pull_request.number)" in group
+    assert "format('deploy-{0}', github.run_id)" in group
+    assert cancel.strip() == "cancel-in-progress: ${{ github.event_name == 'pull_request' }}"
+
+
 # ── test layers (MEH-4248) ──────────────────────────────────────────────────
 
 
