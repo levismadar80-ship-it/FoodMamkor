@@ -1111,7 +1111,7 @@
             "allergens_heading": "Allergens",
             "contains": "Contains: {list}",
             "may_contain": "May contain: {list}",
-            "no_allergens": "According to the business, none of the common allergens",
+            "no_allergens": "None of the 15 main allergens",
             "storage_heading": "Storage and shelf life",
             "declared_by_business": "As declared by the business",
             "packaging_stamp": "On the package: supervised by {supervisor}",
@@ -1165,7 +1165,7 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
-        "availability_confirmed": "The business confirmed this is up to date · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
+        "availability_confirmed": "The business confirmed its availability is current · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"
@@ -1453,7 +1453,7 @@
       "card_delivery_sr": "Delivery"
     },
     "extra_hours": {
-      "heading": "Hours by service",
+      "heading": "More hours",
       "kinds": {
         "self_service": "Self-service fridge",
         "kitchen": "Kitchen",
