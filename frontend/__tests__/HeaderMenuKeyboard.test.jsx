@@ -37,7 +37,6 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next-intl", () => {
   const DICT = {
-    "nav.explore": "גלו",
     "nav.map": "מפה",
     "nav.about": "אודות",
     "nav.login": "כניסה",
@@ -327,5 +326,26 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     fireEvent.keyDown(document.activeElement, { key: "ArrowUp" });
     expect(document.activeElement).toHaveAttribute("role", "menuitemradio");
     expect(document.activeElement).toHaveTextContent("אוטומטי");
+  });
+
+  // MEH-4467: these two resets moved from effects into render; pinned here.
+  it("closes when the route changes", () => {
+    const view = render(<Header />);
+    openWith("ArrowDown");
+    expect(menu()).toBeInTheDocument();
+    pathnameRef.current = "/map";
+    view.rerender(<Header />);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("a reopened menu starts its roving stop at the first item", () => {
+    render(<Header />);
+    openWith("ArrowDown");
+    fireEvent.keyDown(document.activeElement, { key: "ArrowDown" });
+    expect(tabIndexes()[1]).toBe("0");
+    fireEvent.keyDown(document.activeElement, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(trigger());
+    expect(tabIndexes()[0]).toBe("0");
   });
 });

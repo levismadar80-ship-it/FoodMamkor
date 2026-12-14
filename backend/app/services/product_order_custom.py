@@ -35,7 +35,6 @@ from app.services.hebrew_calendar import is_rest_day
 from app.services.one_time_secret import token_hash
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.product_order_create import (
-    CODE_USED_DETAIL,
     KEY_REUSED_DETAIL,
     NOT_FOUND_DETAIL,
     RESTING_DETAIL,
@@ -43,6 +42,7 @@ from app.services.product_order_create import (
     _check_business_room,
     _check_buyer,
     _conflict,
+    spend_code,
     _creator,
     _locked_business,
     _refuse_own_business,
@@ -234,10 +234,6 @@ def create_custom_request(
         db.rollback()
         raise _conflict(KEY_REUSED_DETAIL) from clash
     record_created(db, order, _creator(user, None))
-    if code_row is not None and not phone_codes.consume(db, code_row):
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
-        )
+    spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token)

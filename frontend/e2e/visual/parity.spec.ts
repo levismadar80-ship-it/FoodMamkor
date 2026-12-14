@@ -9,6 +9,7 @@ import { judgeFonts } from "./font-gate";
 // (frontend/__tests__/CopyGate.test.js), so the tested logic and the live logic
 // cannot drift apart.
 import { copyTarget, type Messages } from "./copy-gate";
+import { expectElementShot } from "./element-shot";
 
 // MEH-1497: fixed producer-detail payload for the network-mocked shot (below).
 // Read from disk (not `import ... json`) so it works regardless of the spec
@@ -46,7 +47,7 @@ const PRODUCER_DETAIL_RE = /\/api\/producers\/[0-9a-f-]{36}(?:\?|$)/;
 // block had ever been in a pixel. Two fixtures = producer-detail.json plus hours:
 //   · DIFFERENT — the demo seed (seed_demo_business.py): Sun–Thu 7:00–14:00 both
 //     sides, Friday split for orders (6:30–10:00, 11:00–13:00) vs 6:30–13:00 to
-//     visit, store hours typed in Hebrew → TWO labelled sets.
+//     visit, store hours typed in Hebrew → ONE two-column table (design pass 09/12).
 //   · IDENTICAL — Sun–Thu 7:00–14:00 both sides (store hours in Hebrew, H:MM,
 //     en-dashes) → ONE «הזמנות וביקור במקום» set.
 const PRODUCER_HOURS_DIFFERENT_FIXTURE = fs.readFileSync(
@@ -73,6 +74,12 @@ const MAP_PRODUCERS_FIXTURE = fs.readFileSync(
 // already churned this baseline once (MEH-1440), and the category table is in
 // active motion (MEH-1530 seed rekey merged, MEH-1456 chunk 3 pending). Partial
 // mocking would reopen this ticket within a week.
+// MEH-4467: chips and pins match by `slug` only now. The fixtures carry the
+// slugs that reproduce this baseline exactly as it was captured (when rows
+// still matched by name): rows 5/6 (honey, oil) of the CATEGORY list stay
+// slug-less, because the pantry chip matched by slug only and was hidden then.
+// Giving them slugs shows the pantry chip, a baseline change of its own. The
+// producers' own rows all carry their slug (their pins were styled by name).
 const MAP_CATEGORIES_FIXTURE = fs.readFileSync(
   path.join(__dirname, "fixtures", "map-categories.json"),
   "utf-8"
@@ -127,12 +134,10 @@ const RESCUE_OFFERS_RE = /\/api\/rescue\/offers(?:\?[^#]*)?$/;
 // pin. Anchored at `$`/`?` so `/experiences/count` and `/experiences/<id>`
 // (both matched elsewhere) are left alone.
 const EXPERIENCES_LIST_RE = /\/api\/experiences(?:\?[^#]*)?$/;
-// MEH-2804: the home trust band reads GET /stats — LIVE staging counts
-// («31 בתי עסק», «18 קטגוריות» on 07/11), so every home frame moved whenever the
-// data did, and a regen baked today's numbers into the baseline. Pinned for
-// every frame, ABOVE TRUST_COUNT_THRESHOLD (25) so the band's count line (MEH-2804
-// follow-up: sentence + «31 בתי עסק שהצטרפו עד היום») is what the shots hold; the
-// numbers are noise, the layout is the subject.
+// MEH-2804: GET /stats returns LIVE staging counts («31 בתי עסק», «18 קטגוריות»
+// on 07/11), so a frame that shows one moved whenever the data did. Pinned for
+// every frame; the numbers are noise, the layout is the subject. (The home trust
+// band's count line and its element shot left with ADR-046, 12/12.)
 const STATS_RE = /\/api\/stats(?:\?[^#]*)?$/;
 const PINNED_STATS = JSON.stringify({ producers_count: 31, categories_count: 18 });
 
@@ -651,12 +656,9 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // Scoped to the hero's role="search" card — the header mounts a second
-    // (hidden) HeroSearch instance, so the bare testid is ambiguous under
-    // strict mode.
-    await expect(
-      page.getByRole("search").locator('[data-testid="hero-search"]')
-    ).toBeVisible({ timeout: 20_000 });
+    // MEH-3080: the hero has no chips any more; the one location control
+    // above the business list is the first block the server renders after it.
+    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -665,8 +667,10 @@ test.describe("Visual parity — MEH-991", () => {
     // green). MEH-2634 deleted that row's `chips_prefix` label, so the guard
     // moved to `near_me` — the first chip in the same row, still rendered, so
     // the row keeps a named copy assertion rather than losing one.
+    // MEH-3080 (first screen): the hero chips were removed; the near-me button
+    // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.hero.near_me");
+    await expectCopy(page, "home.location.near_me");
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
       // Live data: featured grid + events preview + homepage mini-map.
@@ -676,39 +680,6 @@ test.describe("Visual parity — MEH-991", () => {
         page.locator('[data-testid="producer-card"]'),
       ],
     });
-  });
-
-  // MEH-2804 follow-up (07/11) — the home trust band as an ELEMENT shot,
-  // desktop + mobile: the locked sentence, and under it the count line
-  // («31 בתי עסק שהצטרפו עד היום», /stats pinned in preparePage). The #4143
-  // fact row this shot first froze was rejected. Named "home …" so
-  // vrt-regen:home reaches it. Same fixed/sticky hiding as the events shot.
-  test("home trust band", async ({ page }) => {
-    await preparePage(page);
-    // MEH-4164: `domcontentloaded`, not the default `load`. The band is gated
-    // below on its own count and on settle(); `load` also waits for every
-    // image and third-party script of the whole home page, and once on CI
-    // that never came within the 30 s test budget (page.goto timeout, run
-    // 46882184244, 3.0 s on retry). settle() waits for the fonts.
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    // MEH-3209: scoped to #main-content. During the page-transition window a
-    // second copy of the page tree exists briefly OUTSIDE the landmark (the
-    // MEH-1792 shape, _home-shared.ts:201-209), and a page-wide locator then
-    // resolved to two bands, one aria-busy (run 43628535416). Not `.first()`:
-    // a real permanent double-mount inside the landmark must still fail.
-    const main = page.locator("#main-content");
-    const band = main.locator('[data-testid="home-trust-band"]');
-    await expect(band.locator('[data-testid="trust-count"]')).toBeVisible({ timeout: 20_000 });
-    await band.scrollIntoViewIfNeeded();
-    await settle(page);
-    await page.evaluate(() => {
-      for (const el of Array.from(document.querySelectorAll("body *"))) {
-        const pos = getComputedStyle(el).position;
-        if (pos === "fixed" || pos === "sticky") el.setAttribute("data-vrt-hide", "");
-      }
-    });
-    await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(band).toHaveScreenshot("home-trust-band.png", SHOT);
   });
 
   // MEH-2859 — the «מה קורה אצל בתי העסק» strip as an ELEMENT shot, desktop +
@@ -789,8 +760,8 @@ test.describe("Visual parity — MEH-991", () => {
       });
     });
     await page.goto("/");
-    // MEH-3209: same #main-content scope as "home trust band" above, so a
-    // transient second page tree cannot double the rows counted below.
+    // MEH-3209: Scope to #main-content so a transient second page tree
+    // cannot double the rows counted below.
     const main = page.locator("#main-content");
     const section = main.locator('[data-testid="home-whats-on"]');
     // MEH-2961: scroll FIRST, assert the count SECOND. The strip asks its four
@@ -861,7 +832,7 @@ test.describe("Visual parity — MEH-991", () => {
       }).observe(document.body, { childList: true, subtree: true });
     });
     await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-    await expect(section).toHaveScreenshot("home-whats-on.png", SHOT);
+    await expectElementShot(section, "home-whats-on.png", SHOT);
   });
 
   // MEH-1440 (2026-07-22): the /map chrome changed when the toggle-chip
@@ -1275,9 +1246,7 @@ test.describe("Visual parity — MEH-991", () => {
     const answer = page.locator('[data-testid="quick-answer-content"]:visible').first();
     await answer.waitFor({ timeout: 5_000 });
     await settle(page);
-    await expect(page.locator("#section-faq")).toHaveScreenshot("producer-detail-disclosure-open.png", {
-      ...SHOT,
-    });
+    await expectElementShot(page.locator("#section-faq"), "producer-detail-disclosure-open.png", { ...SHOT });
   });
 
   // MEH-2803 — ELEMENT shots of the «שעות» section, desktop + mobile, both
@@ -1285,9 +1254,11 @@ test.describe("Visual parity — MEH-991", () => {
   // "producer-detail-hours-*" so vrt-regen:producer-detail (--grep
   // producer.detail) reaches them. The OpeningHours «היום» row reads the frozen
   // VRT clock (Wed), so it is deterministic. Existing producer shots untouched.
-  for (const [name, fixture, sets] of [
-    ["producer-detail-hours-different", PRODUCER_HOURS_DIFFERENT_FIXTURE, 2],
-    ["producer-detail-hours-identical", PRODUCER_HOURS_IDENTICAL_FIXTURE, 1],
+  // Design pass 09/12: two sets that differ render as ONE table
+  // (`hours-table`), so the "different" shot waits for the table.
+  for (const [name, fixture, ready] of [
+    ["producer-detail-hours-different", PRODUCER_HOURS_DIFFERENT_FIXTURE, '[data-testid="hours-table"]'],
+    ["producer-detail-hours-identical", PRODUCER_HOURS_IDENTICAL_FIXTURE, '[data-testid="hours-set"]'],
   ] as const) {
     test(name, async ({ page }) => {
       await preparePage(page);
@@ -1304,8 +1275,8 @@ test.describe("Visual parity — MEH-991", () => {
       await page.goto(`/producer/${borrowedId}?preview=1`);
       const hours = page.locator('[data-testid="producer-hours"]');
       // The fixture reaches the page through the CLIENT re-fetch, so wait for
-      // the section to show the fixture's set count, not merely to exist.
-      await expect(hours.locator('[data-testid="hours-set"]')).toHaveCount(sets, { timeout: 20_000 });
+      // the section to show the fixture's layout, not merely to exist.
+      await expect(hours.locator(ready)).toHaveCount(1, { timeout: 20_000 });
       await hours.scrollIntoViewIfNeeded();
       await settle(page);
       // Same reason as "home upcoming events": hide fixed/sticky chrome (header,
@@ -1317,7 +1288,7 @@ test.describe("Visual parity — MEH-991", () => {
         }
       });
       await page.addStyleTag({ content: "[data-vrt-hide]{opacity:0 !important}" });
-      await expect(hours).toHaveScreenshot(`${name}.png`, SHOT);
+      await expectElementShot(hours, `${name}.png`, SHOT);
     });
   }
 

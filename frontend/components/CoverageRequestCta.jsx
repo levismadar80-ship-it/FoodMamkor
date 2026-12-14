@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { normalizePhone, getWhatsAppHref } from "@/lib/utils";
 import { pingWhatsAppBeacon } from "@/lib/contact-tracking";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   CoverageRequestCta
@@ -58,10 +59,9 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
 
   return (
     <p data-testid="coverage-request-cta">
-      <a
+      <ExternalLink
         href={href}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         onClick={() => pingWhatsAppBeacon(producer?.id, value)}
         data-testid="coverage-request-link"
         aria-describedby={describedBy}
@@ -69,7 +69,7 @@ export default function CoverageRequestCta({ producer = null, city = "", describ
       >
         <ChatCircle size={16} weight="regular" className="flex-shrink-0" aria-hidden="true" />
         {t("coverage_cta.known_city")}
-      </a>
+      </ExternalLink>
     </p>
   );
 }

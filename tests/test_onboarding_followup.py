@@ -29,7 +29,9 @@ def sent_log(monkeypatch):
     Each call appends (to, subject, body)."""
     captured: list[tuple[str, str, str]] = []
 
-    def fake_send_email(to, subject, body, html=None, test_cause=False, kind=None):
+    def fake_send_email(
+        to, subject, body, html=None, test_cause=False, kind=None, headers=None
+    ):
         captured.append((to, subject, body))
 
     monkeypatch.setattr(onboarding_followup, "send_email", fake_send_email)
@@ -77,6 +79,17 @@ def _make_producer_user(
     return producer, user
 
 
+
+def _earlier_steps_sent(db, producer, *, through: int = 4, days_ago: int = 3) -> None:
+    """Stamp steps 2..`through` as sent `days_ago` days ago, so the next step
+    is due (notifications audit 10/12: steps go one at a time, in order, at
+    least STEP_GAP apart)."""
+    when = datetime.now(timezone.utc) - timedelta(days=days_ago)
+    for step in range(2, through + 1):
+        setattr(producer, f"email_followup_{step}_sent_at", when)
+    db.commit()
+
+
 def test_step2_due_after_two_days(db, sent_log):
     """A 2-day-old producer with no follow-up sent yet → step 2 fires once."""
     producer, user = _make_producer_user(db, days_old=2)
@@ -121,10 +134,11 @@ def test_step5_variant_a_for_licensed_approved(db, sent_log):
         status="approved",
         license_number="12345",
     )
+    _earlier_steps_sent(db, producer)
 
     counts = onboarding_followup.send_due_followups(db)
 
-    # Producer is 30 days old → ALL four steps fire (2, 3, 4, AND 5).
+    # Steps 2-4 went out earlier; this run owes step 5 only.
     # The point of this test is the Email-5 subject, not the count shape.
     assert counts[5] == 1
     # Pull the step-5 send out of the log (any send whose subject matches).
@@ -152,22 +166,24 @@ def test_step5_variant_b_for_approved_unlicensed(db, sent_log):
       b) status=approved, license='   ' (whitespace) → variant B (normalised)
     """
     # (a) approved but no license
-    _make_producer_user(
+    no_license, _ = _make_producer_user(
         db,
         days_old=30,
         status="approved",
         license_number=None,
         email_local="no_license",
     )
+    _earlier_steps_sent(db, no_license)
     # (b) approved but whitespace-only license — same as no license per
     # license_validation.py:30 _normalize_license convention.
-    _make_producer_user(
+    ws_license, _ = _make_producer_user(
         db,
         days_old=30,
         status="approved",
         license_number="   ",
         email_local="ws_license",
     )
+    _earlier_steps_sent(db, ws_license)
 
     counts = onboarding_followup.send_due_followups(db)
 
@@ -209,18 +225,20 @@ def test_only_approved_status_enters_sequence(db, sent_log, status):
     """One case per Producer.status value: approved is a candidate, every
     other value is not.
 
-    Uses a 30-day-old producer so ALL FOUR steps are simultaneously due —
-    an ineligible status must be filtered out of every step, not just step 2.
+    Uses a 30-day-old producer so ALL FOUR windows are open — an ineligible
+    status must be filtered out of every step, not just step 2. An eligible
+    one gets step 2 only: one email a day, in order (notifications audit
+    10/12).
     """
     _make_producer_user(db, days_old=30, status=status, email_local=f"st_{status}")
 
     counts = onboarding_followup.send_due_followups(db)
 
     if status in _ELIGIBLE_STATUSES:
-        assert counts == {2: 1, 3: 1, 4: 1, 5: 1}, (
-            f"status={status!r} is eligible — all four steps should fire"
+        assert counts == {2: 1, 3: 0, 4: 0, 5: 0}, (
+            f"status={status!r} is eligible — step 2 alone should fire"
         )
-        assert len(sent_log) == 4
+        assert len(sent_log) == 1
     else:
         assert counts == {2: 0, 3: 0, 4: 0, 5: 0}, (
             f"status={status!r} must NOT enter the onboarding sequence"
@@ -253,7 +271,9 @@ def test_ineligible_status_leaves_sent_columns_null(db, sent_log, status):
         producer.email_followup_5_sent_at,
     ]
     if status in _ELIGIBLE_STATUSES:
-        assert all(s is not None for s in stamps)
+        # Only the step that went out is stamped; 3-5 wait for later runs.
+        assert stamps[0] is not None
+        assert all(s is None for s in stamps[1:])
     else:
         assert all(s is None for s in stamps), (
             f"status={status!r} was filtered out but still got stamped"
@@ -287,8 +307,9 @@ def test_approval_mid_sequence_resumes_from_step_two(db, sent_log):
     """A producer pending on day 30, then approved, starts at step 2.
 
     Documents the intended consequence of gating on CURRENT status: the wait
-    windows are measured from created_at, so a late-approved producer becomes
-    due for all four steps at once rather than losing them.
+    windows are measured from created_at, so a late-approved producer is past
+    all four. Notifications audit 10/12: she still gets them one at a time —
+    step 2 now, nothing more in the same run or the next day.
     """
     producer, _user = _make_producer_user(
         db, days_old=30, status="pending", email_local="late_approval"
@@ -300,8 +321,14 @@ def test_approval_mid_sequence_resumes_from_step_two(db, sent_log):
     producer.status = "approved"
     db.commit()
 
-    assert onboarding_followup.send_due_followups(db) == {2: 1, 3: 1, 4: 1, 5: 1}
-    assert len(sent_log) == 4
+    assert onboarding_followup.send_due_followups(db) == {2: 1, 3: 0, 4: 0, 5: 0}
+    assert len(sent_log) == 1
+    # Run again (the next day's tick, step 2 stamped < STEP_GAP ago): nothing.
+    assert onboarding_followup.send_due_followups(db) == {2: 0, 3: 0, 4: 0, 5: 0}
+    # Two days on, step 3 — and only step 3.
+    producer.email_followup_2_sent_at = datetime.now(timezone.utc) - timedelta(days=2, hours=1)
+    db.commit()
+    assert onboarding_followup.send_due_followups(db) == {2: 0, 3: 1, 4: 0, 5: 0}
 
 
 def test_organizer_never_enters_the_product_sequence(db, sent_log):

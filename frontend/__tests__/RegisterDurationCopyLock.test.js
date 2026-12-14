@@ -24,8 +24,9 @@
  *
  * This asserts the KEYS, not a count of matches. A count over the whole file
  * would go green the moment an unrelated guide mentions ten minutes — and two
- * of them do (`guides.business_story.body.b10`, `guides.customer_messages.body.b29`;
- * a third, the photo guide's «5 דקות», left with the shortened guide, MEH-4039),
+ * of them did (`guides.business_story.body.b10`, `guides.customer_messages.body.b29`,
+ * both gone with the 9/12/2026 guide rewrite; a third, the photo guide's «5 דקות»,
+ * left with the shortened guide, MEH-4039; the WhatsApp guide's «כעשר דקות» stays),
  * which is exactly why the ruling said to leave anything describing something
  * other than the registration form alone.
  */
@@ -84,8 +85,9 @@ describe("registration duration copy is one number (MEH-2185)", () => {
     // The ruling's negative half. If a future sweep "tidies" these, this reds —
     // they describe writing a description and answering a message, not the registration form.
     const untouched = [
-      ["guides.business_story.body.b10", "10 דקות"],
-      ["guides.customer_messages.body.b29", "10 דקות"],
+      // 9/12/2026: the two «10 דקות» guide lines left with the guide rewrite;
+      // the WhatsApp guide's setup time is the one left to protect.
+      ["guides.whatsapp_replies.subtitle", "כעשר דקות"],
     ];
     for (const [path, figure] of untouched) {
       // The figure itself, not "some number" — a sweep that rewrote these to

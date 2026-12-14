@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
+import Select from "@/components/ui/Select";
 
 /** Below this many cities a per-row select is quicker than a bulk step. */
 const MIN_CITIES_FOR_BULK = 2;
@@ -57,12 +58,11 @@ export default function DeliveryBulkDay({ cities, onApply }) {
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select inline size="xs"
           value={day}
           onChange={(e) => setDay(e.target.value)}
           aria-label={t("bulk_label")}
           data-testid="delivery-bulk-day-select"
-          className="border border-border rounded-sm px-2 py-1 text-sm bg-surface focus-ring"
         >
           <option value="">{t("day_arranged")}</option>
           {DELIVERY_DAYS.map((d) => (
@@ -70,7 +70,7 @@ export default function DeliveryBulkDay({ cities, onApply }) {
               {d}
             </option>
           ))}
-        </select>
+        </Select>
         <Button
           size="sm"
           variant="outlined"

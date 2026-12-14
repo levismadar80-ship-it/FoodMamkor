@@ -19,6 +19,8 @@ import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Select from "@/components/ui/Select";
+import IconButton from "@/components/ui/IconButton";
 
 /** @typedef {{ id: string, name: string }} Product */
 /** @typedef {{ id: string|null, name: string, product_ids: string[] }} Suggested */
@@ -98,9 +100,9 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
                   className="flex-1 min-w-0 min-h-touch"
                 />
               )}
-              <button type="button" aria-label={t("group_delete_aria", { name: g.name })} onClick={() => drop(g.key)} className={ICON_BTN}>
+              <IconButton type="button" label={t("group_delete_aria", { name: g.name })} onClick={() => drop(g.key)} className={ICON_BTN}>
                 <Trash size={18} aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
             <ul className="divide-y divide-border border-y border-border">
               {inPreview.filter((p) => placed[p.id] === g.key).map((p) => (
@@ -156,17 +158,17 @@ function SuggestedRow({ product, groups, value, onChange, t }) {
     <li className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
       <span className="basis-full sm:basis-auto sm:flex-1 min-w-0 text-sm text-text line-clamp-2">{product.name}</span>
       <label htmlFor={id} className="sr-only">{t("product_group_label", { name: product.name })}</label>
-      <select
+      <Select inline size="xs"
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full sm:w-36 shrink-0 min-h-touch text-sm border border-border rounded-sm px-2 bg-surface-card focus-ring truncate"
+        className="w-full sm:w-36 shrink-0 min-h-touch truncate"
       >
         <option value="">{t("product_group_none")}</option>
         {groups.map((g) => (
           <option key={g.key} value={g.key}>{g.name.trim() || g.original}</option>
         ))}
-      </select>
+      </Select>
     </li>
   );
 }

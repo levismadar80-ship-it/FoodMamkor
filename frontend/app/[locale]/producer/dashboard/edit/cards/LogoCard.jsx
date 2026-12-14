@@ -19,6 +19,7 @@ import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ profile: any, onSave: (patch: object) => void }} props */
 export function LogoCard({ profile, onSave }) {
@@ -102,14 +103,14 @@ export function LogoCard({ profile, onSave }) {
             <span aria-live="polite">{busy ? t("uploading") : logoUrl ? t("replace_cta") : t("cta")}</span>
           </label>
           {logoUrl && !busy && (
-            <button
+            <Pressable
               type="button"
               onClick={remove}
               className="text-xs text-fg-muted hover:text-text underline"
               data-testid="logo-remove"
             >
               {t("remove_cta")}
-            </button>
+            </Pressable>
           )}
         </div>
       </div>

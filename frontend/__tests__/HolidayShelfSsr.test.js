@@ -32,7 +32,7 @@ describe("fetchHolidayShelfSeed", () => {
     expect(seed).toMatchObject({ key: "chanuka", upcoming: true, href: "/producers?category=19", rows: [] });
     expect(serverFirstJson.mock.calls.map(([path]) => path)).toEqual([
       "/categories",
-      "/producers?category=19&limit=5",
+      "/producers?category=19&limit=20",
       "/producers?q=%D7%A9%D7%9E%D7%9F+%D7%96%D7%99%D7%AA&limit=20",
     ]);
   });

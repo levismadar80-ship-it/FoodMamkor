@@ -443,6 +443,22 @@ class ProductOrderReadyV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderTomorrowV2(WhatsAppTemplate):
+    """To the buyer, the day before (MEH-4343): no cancel invitation, and the
+    pickup address in `fulfilment`. Replaces ProductOrderTomorrowV1.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_tomorrow_v2"
+    meta_category: ClassVar[str] = "UTILITY"
+    business_name: str
+    fulfilment: str
+    starts: str
+    ends: str
+    link: str
+
+
 class ProductOrderCustomV1(WhatsAppTemplate):
     """To the business: a custom request («משהו שלא ברשימה?») waits for a price.
 
@@ -473,3 +489,18 @@ class ProductOrderTomorrowV1(WhatsAppTemplate):
     starts: str
     ends: str
     link: str
+
+
+class OwnerEmailFailingV1(WhatsAppTemplate):
+    """To the business owner, once per business per 24 h, when email to her
+    account bounces, is marked as spam or is suppressed (Refs MEH-4259).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    UTILITY: it is about the recipient's own account (notifications.md).
+    """
+
+    name: ClassVar[str] = "owner_email_failing_v1"
+    # Not yet submitted to Meta (09/12/2026): set to what WhatsApp Manager
+    # shows once it is approved.
+    meta_category: ClassVar[str] = "UTILITY"
+    producer_name: str

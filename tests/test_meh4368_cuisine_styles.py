@@ -140,28 +140,28 @@ class TestMerges:
         from app.services.draft_merge_policy import copy_fields
 
         draft, hers = self._pair(db, ["asian"], [])
-        copy_fields(draft, hers, her_delivery=False, her_pickup=False)
+        copy_fields(draft, hers, her_delivery=False, her_pickup=False, stands=False)
         assert draft.cuisine_styles == ["asian"]
 
     def test_draft_merge_her_list_wins(self, db):
         from app.services.draft_merge_policy import copy_fields
 
         draft, hers = self._pair(db, ["asian"], ["italian"])
-        copy_fields(draft, hers, her_delivery=False, her_pickup=False)
+        copy_fields(draft, hers, her_delivery=False, her_pickup=False, stands=False)
         assert draft.cuisine_styles == ["italian"]
 
     def test_owned_merge_fills_an_empty_list(self, db):
         from app.services.owned_merge_policy import copy_owned_fields
 
         keep, other = self._pair(db, [], ["yemenite"])
-        copy_owned_fields(keep, other, delivery=False, pickup=False)
+        copy_owned_fields(keep, other, delivery=False, pickup=False, stands=False)
         assert keep.cuisine_styles == ["yemenite"]
 
     def test_owned_merge_never_overwrites(self, db):
         from app.services.owned_merge_policy import copy_owned_fields
 
         keep, other = self._pair(db, ["mizrahi"], ["yemenite"])
-        copy_owned_fields(keep, other, delivery=False, pickup=False)
+        copy_owned_fields(keep, other, delivery=False, pickup=False, stands=False)
         assert keep.cuisine_styles == ["mizrahi"]
 
 

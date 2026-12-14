@@ -28,14 +28,16 @@ const base = {
 };
 
 describe("CONTACT_METHODS", () => {
-  it("exposes the seven supported methods", () => {
+  it("exposes the eight supported methods", () => {
     // MEH-296: instagram/facebook/external_order added to the original four.
+    // MEH-4564: the table-booking link.
     expect(CONTACT_METHODS.map((m) => m.key).sort()).toEqual([
       "email",
       "external_order",
       "facebook",
       "instagram",
       "phone",
+      "reservation",
       "website",
       "whatsapp",
     ]);
@@ -260,5 +262,26 @@ describe("MEH-4147 a link back to Mehamakor is never a contact channel", () => {
   it("an outside site is kept", () => {
     expect(contactHref("website", { website: "magbena.co.il" })).toBe("https://magbena.co.il");
     expect(contactHref("external_order", { external_order_form: "https://mypips.app/x" })).toBe("https://mypips.app/x");
+  });
+});
+
+// MEH-4564: the table-booking link is a contact channel like the order form.
+describe("reservation (MEH-4564)", () => {
+  const BOOKING = "https://ontopo.com/he/il/page/123";
+  it("builds an https href from the booking link, and none without one", () => {
+    expect(contactHref("reservation", { reservation_url: BOOKING })).toBe(BOOKING);
+    expect(contactHref("reservation", { reservation_url: "tabitisrael.co.il/x" })).toBe("https://tabitisrael.co.il/x");
+    expect(contactHref("reservation", {})).toBeNull();
+  });
+  it("drops a booking link that points back at Mehamakor", () => {
+    expect(contactHref("reservation", { reservation_url: "https://mehamakor.co.il/he/x" })).toBeNull();
+  });
+  it("the main button reads «להזמנת מקום» when the booking link is the chosen channel", () => {
+    const p = { primary_contact_method: "reservation", reservation_url: BOOKING };
+    expect(getPrimaryContactLabel(p, tHe)).toBe("להזמנת מקום");
+  });
+  it("a declared booking button with no link falls back to the WhatsApp number", () => {
+    const p = { primary_contact_method: "reservation", phone: "0521234567" };
+    expect(getPrimaryContactLabel(p, tHe)).toBe(getPrimaryContactLabel({ primary_contact_method: "whatsapp", phone: "0521234567" }, tHe));
   });
 });

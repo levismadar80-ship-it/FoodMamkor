@@ -17,7 +17,7 @@ import {
   ListCustomerMessagesProducersMeProductOrdersCustomerMessagesGetResponse,
 } from "@/lib/generated/api.zod";
 
-/** @typedef {{ name: string, phone: string, order_count: number, last_order_at: string, note?: string | null }} Customer */
+/** @typedef {{ name: string, phone: string, order_count: number, total_agorot?: number, last_order_at: string, note?: string | null }} Customer */
 
 /** @returns {Promise<Customer[]>} */
 export async function loadCustomers() {
@@ -40,6 +40,7 @@ export async function loadCustomerMessages() {
 }
 
 export const REPEAT_FROM = 2;
+const AGOROT = 100;
 
 // MEH-3561: a buyer types her own name, so a cell that starts with = + - @
 // (or a tab / CR) would run as a formula when the business opens the file.
@@ -59,7 +60,8 @@ export function csvCell(/** @type {string | number} */ value) {
  * @param {(iso: string) => string} date  formats the last-order date
  */
 export function customersCsv(customers, headers, date) {
-  const rows = customers.map((c) => [c.name, localPhone(c.phone), c.order_count, date(c.last_order_at)]);
+  // Refs MEH-3962: the sum in whole shekels, as a number a spreadsheet adds up.
+  const rows = customers.map((c) => [c.name, localPhone(c.phone), c.order_count, date(c.last_order_at), (c.total_agorot ?? 0) / AGOROT]);
   // The BOM makes Excel read the Hebrew as UTF-8.
   return "﻿" + [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
 }

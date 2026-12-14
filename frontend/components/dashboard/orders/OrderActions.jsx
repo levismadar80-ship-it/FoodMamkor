@@ -77,6 +77,11 @@ export function buttonsFor(order, now) {
   }
 }
 
+// Design pass 10/12: cancelling ends the order, so it is not one more pill
+// beside the next step. A quieter text button in the danger tone, at the end
+// of the row; its dialog still asks first.
+const CANCEL_CLASS = "!text-danger-700 hover:!text-danger-800";
+
 /** @param {{ open: string|null, order: any, slots: any[], close: () => void, done: (order: any) => void }} props */
 function OpenDialog({ open, order, slots, close, done }) {
   const common = { order, onClose: close, onDone: done };
@@ -130,7 +135,8 @@ export default function OrderActions({ order, onChanged }) {
           <Button
             key={button.key}
             size="sm"
-            variant={button.primary ? "primary" : "outlined"}
+            variant={button.primary ? "primary" : button.key === "cancel" ? "text" : "outlined"}
+            className={button.key === "cancel" ? CANCEL_CLASS : undefined}
             loading={busy === button.key}
             onClick={() => press(button)}
             data-testid={`order-action-${button.key}`}

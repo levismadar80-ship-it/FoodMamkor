@@ -13,8 +13,9 @@ require judgment (not mechanical enforcement). Mechanical patterns live in
 
 Orchestrator claims (from claude.ai or training data) CAN be wrong.
 When Phase 0 grep/cat disagrees with orchestrator's claim → orchestrator
-is wrong by default. STOP, surface disagreement, wait for Sapir to verify
-against the real source.
+is wrong by default. Stop acting on the claim, work from the real source,
+and report the disagreement with file:line evidence in the card or PR. Do
+not wait for Sapir to verify it first (ADR-032).
 
 Proven 4x in 2026-05 (PR #808, #812, #815, MEH-689).
 
@@ -22,8 +23,8 @@ Proven 4x in 2026-05 (PR #808, #812, #815, MEH-689).
 
 When generic repo-cleanliness Stop hook conflicts with explicit task
 constraints (e.g., "Forbidden: stage/commit files X"), CC defers to
-explicit spec. Document conflict in wait-gate summary so orchestrator
-verifies. Never silently bypass.
+explicit spec. Document the conflict in the task summary so the orchestrator
+can check it. Never silently bypass.
 
 Proven MEH-689 Stage 2A2.
 

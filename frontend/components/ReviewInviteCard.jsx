@@ -6,6 +6,7 @@ import { ShieldCheck, Star, User } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { showToast } from "@/lib/toast";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ReviewInviteCard
@@ -97,13 +98,13 @@ function InviteStar({ value, lit, mode, producerId, ariaLabel, onHover, onPick, 
   };
   if (mode === "write") {
     return (
-      <button type="button" aria-pressed={pressed} onClick={() => onPick(value)} {...common}>
+      <Pressable type="button" aria-pressed={pressed} onClick={() => onPick(value)} {...common}>
         {icon}
-      </button>
+      </Pressable>
     );
   }
   return (
-    <button
+    <Pressable
       type="button"
       onClick={() => {
         saveDraftStars(producerId, value);
@@ -112,7 +113,7 @@ function InviteStar({ value, lit, mode, producerId, ariaLabel, onHover, onPick, 
       {...common}
     >
       {icon}
-    </button>
+    </Pressable>
   );
 }
 

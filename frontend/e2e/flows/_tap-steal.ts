@@ -111,6 +111,14 @@ export async function findTapSteals(page: Page, maxScroll = 15000): Promise<TapS
         for (let x = 3; x < vw; x += STEP) {
           const c = document.elementFromPoint(x, y)?.closest(CTL);
           if (!c) continue;
+          // Hit-testing snaps to device pixels (2.75 on Pixel 5), so a point
+          // up to a pixel outside a box can still return it: on a business
+          // page whose product rows share an edge at y = 228.64, y = 228 hit
+          // the row below, whose box starts at 228.64 (spec 71, 10/12). Two
+          // controls that only touch are not a steal; a real steal is a point
+          // inside the control's own box that it does not draw.
+          const box = c.getBoundingClientRect();
+          if (x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
           const rs = drawnRects(c);
           if (!rs.length || rs.some((r) => inside(x, y, r))) continue;
           const el = c as HTMLElement;

@@ -34,7 +34,7 @@ from app.services import product_order_phone as phone_codes
 from app.services import product_order_views as views
 from app.services.product_order_views import BUYER_VIEW_AFTER_CLOSE, mask_phone
 from app.utils.clock import utc_now
-from tests.conftest import auth_header, make_producer, make_user
+from tests.conftest import add_main_address, auth_header, make_producer, make_user
 
 REPO = Path(__file__).resolve().parents[1]
 APP = REPO / "backend" / "app"
@@ -71,7 +71,7 @@ def sent(monkeypatch):
 
 
 class Shop:
-    def __init__(self, db, **settings):
+    def __init__(self, db, *, home=True, **settings):
         self.producer = make_producer(db, name=f"מאפייה {uuid.uuid4().hex[:6]}")
         self.owner = make_user(
             db, role="producer", email=f"o{uuid.uuid4().hex[:8]}@example.com"
@@ -114,6 +114,10 @@ class Shop:
                         fulfilment=fulfilment,
                     )
                 )
+        # MEH-4561: a pickup slot with no point is picked up at the main
+        # address, so the menu offers pickup only with one (home=False: none).
+        if home:
+            add_main_address(db, self.producer, commit=False)
         db.commit()
         self.id = str(self.producer.id)
         self.headers = auth_header(self.owner)

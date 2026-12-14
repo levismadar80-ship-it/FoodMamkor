@@ -107,6 +107,17 @@ describe("OwnerAttentionCard (MEH-3108)", () => {
     }
   });
 
+  // MEH-4467 persona walkthrough: a workshop host (T8) with no products was
+  // told «עוד אין מוצרים בעמוד» while her checklist marked the offering done.
+  it("0 products but a workshop: no menu row", () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <OwnerAttentionCard attention={{ ...none, products: 0 }} hasWorkshops />
+      </NextIntlClientProvider>,
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
   // MEH-3445: products whose sheet says «בית העסק לא ציין אלרגנים».
   it("1 unmarked product: singular row, links to the products group", () => {
     renderCard({ ...none, products: 1, products_no_allergens: 1 });

@@ -29,6 +29,7 @@ from app.schemas.page_fill import PageDraft
 from app.schemas.schemas import _ALLOWED_CONTACT_METHODS
 from app.services import ai_budget, ai_text
 from app.services.description_writer import _TERMS
+from app.services.hebrew_numbers import digitize
 from app.services.menu_reader import _get_client  # REUSES: one Anthropic client
 
 logger = logging.getLogger(__name__)
@@ -143,8 +144,10 @@ def _phone(value: object, source: str) -> str | None:
 
 
 def _numbers(source: str) -> set[int]:
-    """Stand-alone 1–2 digit numbers: «8 עד 18», «08:30»; not pieces of a phone."""
-    return {int(n) for n in re.findall(r"(?<!\d)\d{1,2}(?!\d)", source)}
+    """Stand-alone 1–2 digit numbers: «8 עד 18», «08:30»; not pieces of a phone.
+    Hours in words count too («משמונה עד ארבע», «שמונה וחצי» → 8, 4, 30)."""
+    text = source + "\n" + digitize(source, strict=True, clock=True)
+    return {int(n) for n in re.findall(r"(?<!\d)\d{1,2}(?!\d)", text)}
 
 
 def _range_backed(open_: str, close: str, numbers: set[int]) -> bool:

@@ -75,11 +75,17 @@ function minOf(a, b) {
 export function shortOn(menu, picks, day) {
   /** @type {Map<string, number>} */
   const perProduct = new Map();
+  /** @type {Map<string, number>} MEH-4572: one size over its add-on lines */
+  const perVariant = new Map();
   for (const [key, qty] of Object.entries(picks)) {
     const { productId, variantId } = splitKey(key);
     perProduct.set(productId, (perProduct.get(productId) ?? 0) + qty);
-    const vLeft = variantId ? leftOn(menu, { day, productId, variantId }) : null;
-    if (vLeft !== null && qty > vLeft) return { productId, variantId: variantId ?? null, left: vLeft };
+    if (variantId) perVariant.set(lineKey(productId, variantId), (perVariant.get(lineKey(productId, variantId)) ?? 0) + qty);
+  }
+  for (const [vKey, qty] of perVariant) {
+    const { productId, variantId } = splitKey(vKey);
+    const vLeft = leftOn(menu, { day, productId, variantId: /** @type {string} */ (variantId) });
+    if (vLeft !== null && qty > vLeft) return { productId, variantId, left: vLeft };
   }
   for (const [productId, qty] of perProduct) {
     const left = leftOn(menu, { day, productId });
@@ -138,9 +144,10 @@ export function shortName(short, byId) {
  * @param {{ picks: Record<string, number>, onChange: (key: string, qty: number) => void, onClose: () => void }} cart
  */
 export function removeShort(short, { picks, onChange, onClose }) {
-  const keys = short.variantId
-    ? [lineKey(short.productId, short.variantId)]
-    : Object.keys(picks).filter((k) => splitKey(k).productId === short.productId);
+  const keys = Object.keys(picks).filter((k) => {
+    const { productId, variantId } = splitKey(k);
+    return productId === short.productId && (!short.variantId || variantId === short.variantId);
+  });
   keys.forEach((k) => onChange(k, 0));
   if (keys.length >= Object.keys(picks).length) onClose();
 }

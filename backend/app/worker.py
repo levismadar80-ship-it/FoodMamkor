@@ -13,7 +13,7 @@ Does NOT: serve HTTP, run migrations (the web service's boot does), or run the
           is live. Running both at once is safe — the rows are taken with
           SKIP LOCKED — just redundant.
 Related:  app/startup.py `_run_email_outbox_job`, `_run_product_order_jobs`;
-          railway.worker.json; docs/DEPLOYMENT.md «Outbox worker».
+          .railway/railway.ts (outboxWorker); docs/DEPLOYMENT.md «Outbox worker».
 History:  MEH-3535 (creation)
 """
 

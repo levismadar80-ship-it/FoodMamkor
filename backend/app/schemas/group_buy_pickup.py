@@ -7,6 +7,7 @@ History:  MEH-3735 (creation)
 """
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -17,6 +18,11 @@ class GroupBuyPickupOut(BaseModel):
     id: UUID
     pickup_code: str | None = None
     quantity: int
+    # MEH-4439: what one unit costs this order (the big-buyer price when the
+    # order reached it), so the business knows what each code owes. Set by
+    # list_pickups only once payment is open (the price is final then); None
+    # before that and on the single-row mark responses.
+    unit_price: Decimal | None = None
     handed_at: datetime | None = None
     no_show_at: datetime | None = None
 

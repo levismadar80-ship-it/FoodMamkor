@@ -178,6 +178,17 @@ describe("chips point only at pages that pass", () => {
     expect(chipLinks(ui, "region-only-chips-regions").every((l) => l.href.startsWith("/producers/region/"))).toBe(true);
     expect(chipLinks(ui, "region-only-chips-regions").map((l) => l.key)).not.toContain("sharon");
   });
+
+  it("region page: a failed category list drops only the category chips, the page still renders", async () => {
+    route((href) => (href.includes(encodeURIComponent("נתניה")) || href.includes(SHARON_TOWN) ? 8 : 2));
+    const base = serverFetch.getMockImplementation();
+    serverFetch.mockImplementation((url) =>
+      String(url).includes("/categories") ? Promise.resolve(fail(503)) : base(url),
+    );
+    const ui = await RegionOnlyLandingPage({ params: Promise.resolve(REGION_PARAMS) });
+    expect(chipLinks(ui, "region-only-chips-categories")).toEqual([]);
+    expect(ui.props.items).toHaveLength(8);
+  });
 });
 
 describe("JSON-LD", () => {

@@ -15,10 +15,12 @@
  * History:  MEH-2887 (creation).
  */
 
+import { MARKET } from "./site-region.js"; // MEH-4443
+
 const PRODUCTION_TRACES_SAMPLE_RATE = 0.1;
 const NON_PRODUCTION_TRACES_SAMPLE_RATE = 0.01;
 
-const PRODUCTION_HOSTS = new Set(["mehamakor.co.il", "www.mehamakor.co.il"]);
+const PRODUCTION_HOSTS = new Set([MARKET.siteDomain, `www.${MARKET.siteDomain}`]);
 
 /** Browser: decide by the hostname the page was served from. */
 export function clientTracesSampleRate(hostname) {

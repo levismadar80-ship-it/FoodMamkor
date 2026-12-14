@@ -20,7 +20,7 @@
  *           → move to a group in one write, or to the top / end of the
  *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx)
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp, DotsSixVertical, Trash } from "@phosphor-icons/react";
@@ -30,13 +30,18 @@ import { showToast } from "@/lib/toast";
 import { orderProducts } from "@/lib/product-display-order";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
 import Checkbox from "@/components/ui/Checkbox";
+import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
-/** @typedef {{ id: string, name: string }} Group */
+/** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null }} Group */
 
 const ICON_BTN =
   "inline-flex items-center justify-center w-11 h-11 rounded-sm text-fg-muted hover:text-text hover:bg-black/5 disabled:opacity-50 disabled:pointer-events-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -195,10 +200,17 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   /** Same key the backend matches group names by (strip + casefold). @param {string} n */
   const nameKey = (n) => n.trim().toLocaleLowerCase();
 
-  /** @param {{ id?: string, name: string }[]} next */
-  const saveGroups = async (next) => {
+  /**
+   * The whole list goes on every write. A group's serving hours (MEH-4572)
+   * go only for `hoursFor`: the server keeps hours a group is sent without,
+   * so a rename from a stale tab never clears hours set elsewhere.
+   * @param {{ id?: string, name: string, hours?: Group["hours"] }[]} next
+   * @param {string | null} [hoursFor]
+   */
+  const saveGroups = async (next, hoursFor = null) => {
+    const groups = next.map(({ hours, ...g }) => (hoursFor && g.id === hoursFor ? { ...g, hours: hours ?? null } : g));
     try {
-      const r = await api.put(`${basePath}/product-groups`, { groups: next });
+      const r = await api.put(`${basePath}/product-groups`, { groups });
       setGroups(r.data);
       onGroupsChange?.();
       return /** @type {Group[]} */ (r.data);
@@ -354,7 +366,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
   if (!open) {
     return (
       <div className="mb-4" data-testid="product-organizer">
-        <button
+        <Pressable
           type="button"
           data-testid="product-organizer-open"
           aria-expanded="false"
@@ -363,7 +375,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
           className="inline-flex items-center min-h-touch text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {t("open_cta")}
-        </button>
+        </Pressable>
         <p className="text-xs text-fg-muted mt-1">{t("open_hint")}</p>
       </div>
     );
@@ -375,7 +387,7 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
       className="mb-4 max-w-2xl border border-border rounded-md p-4 space-y-6 bg-surface-card"
       data-testid="product-organizer"
     >
-      <GroupsEditor groups={groups} onSave={(next) => { setUndo(null); return saveGroups(next); }} onDelete={deleteGroup} t={t} />
+      <GroupsEditor groups={groups} onSave={(next, hoursFor) => { setUndo(null); return saveGroups(next, hoursFor); }} onDelete={deleteGroup} t={t} />
 
       <ProductGroupSuggest
         basePath={basePath}
@@ -444,16 +456,21 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
         </div>
       </section>
 
-      <button
-        type="button"
-        data-testid="product-organizer-done"
-        aria-expanded="true"
-        aria-controls="product-organizer-panel"
-        onClick={() => setOpen(false)}
-        className="inline-flex items-center min-h-touch text-sm text-primary border border-primary/30 rounded-sm px-4 hover:bg-primary/5 transition"
-      >
-        {t("done_cta")}
-      </button>
+      {/* MEH-4606: the same action as «סגירת התוספות» in the add-ons panel,
+          in the same shape (a pill, full width on a phone). */}
+      <ActionRow>
+        <Button
+          type="button"
+          variant="outlined"
+          size="sm"
+          data-testid="product-organizer-done"
+          aria-expanded="true"
+          aria-controls="product-organizer-panel"
+          onClick={() => setOpen(false)}
+        >
+          {t("done_cta")}
+        </Button>
+      </ActionRow>
     </div>
   );
 }
@@ -487,14 +504,14 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
         aria-label={t("select_aria", { name: product.name })}
       >
       </Checkbox>
-      <button
+      <IconButton
         type="button"
-        aria-label={t("drag_aria", { name: product.name })}
+        label={t("drag_aria", { name: product.name })}
         onPointerDown={(e) => controls.start(e)}
         className={`${ICON_BTN} cursor-grab touch-none hidden sm:inline-flex`}
       >
         <DotsSixVertical size={20} aria-hidden="true" />
-      </button>
+      </IconButton>
       <Thumb url={product.image_url} />
       {/* At 375 a single line leaves the name no room once the checkbox, the
           thumbnail, the select and two 44px arrows are in it: the row wraps,
@@ -507,13 +524,13 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
             <label htmlFor={selectId} className="sr-only">
               {t("product_group_label", { name: product.name })}
             </label>
-            <select
+            <Select inline size="xs"
               id={selectId}
               data-testid="product-group-select"
               value={product.group_id || ""}
               onChange={(e) => onAssign(product.id, e.target.value)}
               title={groups.find((g) => g.id === product.group_id)?.name || t("product_group_none")}
-              className="flex-1 min-w-0 sm:flex-none sm:w-48 truncate min-h-touch text-sm border border-border rounded-sm px-2 bg-surface-card focus-ring"
+              className="flex-1 min-w-0 sm:flex-none sm:w-48 truncate min-h-touch"
             >
               <option value="">{t("product_group_none")}</option>
               {groups.map((g) => (
@@ -521,30 +538,30 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         <span className="flex items-center ms-auto">
-          <button
+          <IconButton
             type="button"
             data-testid="product-move-up"
-            aria-label={t("move_up_aria", { name: product.name })}
+            label={t("move_up_aria", { name: product.name })}
             disabled={index === 0}
             onClick={() => onMove(index, index - 1)}
             className={ICON_BTN}
           >
             <ArrowUp size={18} aria-hidden="true" />
-          </button>
-          <button
+          </IconButton>
+          <IconButton
             type="button"
             data-testid="product-move-down"
-            aria-label={t("move_down_aria", { name: product.name })}
+            label={t("move_down_aria", { name: product.name })}
             disabled={index === last}
             onClick={() => onMove(index, index + 1)}
             className={ICON_BTN}
           >
             <ArrowDown size={18} aria-hidden="true" />
-          </button>
+          </IconButton>
         </span>
       </span>
     </Reorder.Item>
@@ -588,18 +605,18 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
       {groups.length > 0 && (
         <>
           <label htmlFor="move-selected-group" className="sr-only">{t("move_to_group")}</label>
-          <select
+          <Select inline size="xs"
             id="move-selected-group"
             value="__"
             onChange={(e) => onMove(e.target.value)}
-            className="min-h-touch max-w-[12rem] truncate text-sm border border-border rounded-sm px-2 bg-surface-card focus-ring"
+            className="min-h-touch max-w-[12rem] truncate"
           >
             <option value="__" disabled>{t("move_to_group")}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>{g.name}</option>
             ))}
             <option value="">{t("product_group_none")}</option>
-          </select>
+          </Select>
         </>
       )}
       <Button type="button" size="sm" variant="ghost" onClick={() => onEdge("top")}>{t("move_top")}</Button>
@@ -612,7 +629,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
 /**
  * @param {{
  *   groups: Group[],
- *   onSave: (next: { id?: string, name: string }[]) => Promise<Group[] | null>,
+ *   onSave: (next: { id?: string, name: string, hours?: Group["hours"] }[], hoursFor?: string) => Promise<Group[] | null>,
  *   onDelete: (id: string) => void,
  *   t: (k: string, v?: any) => string,
  * }} props
@@ -639,6 +656,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
   };
   /** @param {number} from @param {number} to */
   const reorder = (from, to) => onSave(move(groups, from, to));
+  /** MEH-4572 chunk D @param {string} id @param {Group["hours"]} hours */
+  const setHours = (id, hours) => onSave(groups.map((g) => (g.id === id ? { ...g, hours } : g)), id);
 
   return (
     <section aria-labelledby="product-groups-heading" data-testid="product-groups-editor">
@@ -653,7 +672,8 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
       ) : (
         <ul className="divide-y divide-border border-y border-border mb-3">
           {groups.map((g, i) => (
-            <li key={g.id} className="flex items-center gap-2 py-2" data-testid="product-group-row">
+            <li key={g.id} className="py-2" data-testid="product-group-row">
+              <div className="flex items-center gap-2">
               <Input inline size="xs"
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
@@ -663,33 +683,35 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 onBlur={(e) => rename(g.id, e.target.value)}
                 className="flex-1 min-w-0 min-h-touch"
               />
-              <button
+              <IconButton
                 type="button"
-                aria-label={t("move_up_aria", { name: g.name })}
+                label={t("move_up_aria", { name: g.name })}
                 disabled={i === 0}
                 onClick={() => reorder(i, i - 1)}
                 className={ICON_BTN}
               >
                 <ArrowUp size={18} aria-hidden="true" />
-              </button>
-              <button
+              </IconButton>
+              <IconButton
                 type="button"
-                aria-label={t("move_down_aria", { name: g.name })}
+                label={t("move_down_aria", { name: g.name })}
                 disabled={i === groups.length - 1}
                 onClick={() => reorder(i, i + 1)}
                 className={ICON_BTN}
               >
                 <ArrowDown size={18} aria-hidden="true" />
-              </button>
-              <button
+              </IconButton>
+              <IconButton
                 type="button"
                 data-testid="product-group-delete"
-                aria-label={t("group_delete_aria", { name: g.name })}
+                label={t("group_delete_aria", { name: g.name })}
                 onClick={() => onDelete(g.id)}
                 className={ICON_BTN}
               >
                 <Trash size={18} aria-hidden="true" />
-              </button>
+              </IconButton>
+              </div>
+              <GroupHours group={g} onSave={(hours) => setHours(g.id, hours)} t={t} />
             </li>
           ))}
         </ul>
@@ -709,15 +731,85 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
             className="w-full min-h-touch"
           />
         </span>
-        <button
+        <Button
           type="submit"
+          variant="outlined"
+          size="sm"
           data-testid="product-group-add"
           disabled={!draft.trim()}
-          className="shrink-0 min-h-touch text-sm text-primary border border-primary/30 rounded-sm px-4 hover:bg-primary/5 transition disabled:opacity-50"
+          className="shrink-0"
         >
           {t("group_add_cta")}
-        </button>
+        </Button>
       </form>
     </section>
+  );
+}
+
+/**
+ * MEH-4572 chunk D: the hours a group's dishes are served («ארוחת בוקר»
+ * 08:00–12:00). In a site order its dishes take only a time that starts
+ * inside them. Closed, it is one line that says the hours or «כל היום».
+ * @param {{ group: Group, onSave: (hours: Group["hours"]) => Promise<Group[] | null>, t: (k: string, v?: any) => string }} props
+ */
+function GroupHours({ group, onSave, t }) {
+  const [open, setOpen] = useState(false);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const opener = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const panelId = useId();
+  const bad = Boolean(start && end && start >= end);
+  const close = () => {
+    setOpen(false);
+    opener.current?.focus();
+  };
+  /** @param {Group["hours"]} hours */
+  const save = async (hours) => {
+    if (await onSave(hours)) close();
+  };
+  const toggle = () => {
+    if (open) return close();
+    setStart(group.hours?.start ?? "");
+    setEnd(group.hours?.end ?? "");
+    setOpen(true);
+  };
+  return (
+    <div>
+      <Pressable
+        ref={opener}
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        aria-label={t("group_hours_aria", { name: group.name })}
+        className="min-h-touch text-xs text-fg-muted hover:text-primary"
+        data-testid="product-group-hours-open"
+      >
+        {group.hours ? t("group_hours_set", { start: group.hours.start, end: group.hours.end }) : t("group_hours_none")}
+      </Pressable>
+      {open && (
+        <div id={panelId} className="flex flex-col gap-2 pt-1" data-testid="product-group-hours">
+          <p className="text-xs text-fg-muted">{t("group_hours_help")}</p>
+          <div className="flex flex-wrap gap-3">
+            <TimeOfDaySelect optional label={t("group_hours_from")} ariaLabel={`${t("group_hours_from")} · ${group.name}`} value={start} onChange={setStart} testId="product-group-hours-from" />
+            <TimeOfDaySelect optional label={t("group_hours_to")} ariaLabel={`${t("group_hours_to")} · ${group.name}`} value={end} onChange={setEnd} testId="product-group-hours-to" />
+          </div>
+          {bad && <InlineMessage tone="error">{t("group_hours_bad")}</InlineMessage>}
+          <ActionRow>
+            <Button type="button" size="sm" disabled={!start || !end || bad} onClick={() => save({ start, end })} data-testid="product-group-hours-save">
+              {t("group_hours_save")}
+            </Button>
+            {group.hours && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => save(null)} data-testid="product-group-hours-clear">
+                {t("group_hours_clear")}
+              </Button>
+            )}
+            <Button type="button" size="sm" variant="ghost" onClick={close}>
+              {t("group_hours_cancel")}
+            </Button>
+          </ActionRow>
+        </div>
+      )}
+    </div>
   );
 }

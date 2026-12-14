@@ -3,6 +3,7 @@
 
 import { MapPin, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * ActiveFilterChip — dismissible location-filter chip shown above the
@@ -49,7 +50,7 @@ export function ActiveFilterChip({ geoActive, cityActive, onClear }) {
 
   return (
     <div className="mb-6" aria-live="polite">
-      <button
+      <Pressable
         type="button"
         onClick={onClear}
         aria-label={ariaLabel}
@@ -59,7 +60,7 @@ export function ActiveFilterChip({ geoActive, cityActive, onClear }) {
         <MapPin size={14} weight="bold" aria-hidden="true" />
         <span>{label}</span>
         <X size={12} weight="bold" aria-hidden="true" />
-      </button>
+      </Pressable>
     </div>
   );
 }

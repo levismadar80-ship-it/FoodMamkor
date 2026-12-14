@@ -17,7 +17,7 @@ import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 
-const BAKERY = { id: "cat-bakery", name: "לחמים ואפייה" };
+const BAKERY = { id: "cat-bakery", name: "לחמים ואפייה", slug: "bread" };
 // MEH-3076: the counts are per legend row, i.e. per group ("bread").
 
 // demo-delivery-pickup shape: Producer.lat/lng NULL, one pickup row.

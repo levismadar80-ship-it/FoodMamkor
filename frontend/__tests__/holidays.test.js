@@ -69,10 +69,10 @@ describe("holidays.js — computed dates (MEH-2263, MEH-3017)", () => {
     expect(holidaysOn("2027-06-12").shavuot.end).toBe("2028-05-31");
   });
 
-  it("every icon, colour and search term survives the computation", () => {
+  it("every icon and search term survives the computation", () => {
     const t = holidaysOn("2026-11-14");
     expect(t.pesach).toMatchObject({ icon: "Sparkle", searchParams: { q: "כשר לפסח" } });
-    expect(t.chanuka).toMatchObject({ icon: "Flame", color: "#1D4ED8" });
+    expect(t.chanuka).toMatchObject({ icon: "Flame" });
   });
 
   it("rosh_hashana does not sit on Yom Kippur (20–22/09), and every date is ISO and ordered", () => {

@@ -201,6 +201,7 @@ favorite_alerts.notify_new_event	cookies	a user's alert settings for a business 
 favorite_alerts.notify_new_group_buy	cookies	a user's alert settings for a business they saved
 favorite_alerts.notify_new_product	cookies	a user's alert settings for a business they saved
 favorite_alerts.notify_new_recipe	cookies	a user's alert settings for a business they saved
+favorite_alerts.notify_new_post	cookies	a user's alert settings for a business they saved
 favorite_alerts.notify_new_rescue	cookies	a user's alert settings for a business they saved
 favorite_alerts.producer_id	cookies	a user's alert settings for a business they saved
 favorite_alerts.push_subscription	technical	browser push endpoint
@@ -230,6 +231,8 @@ group_buys.deadline	business	a group buy a business publishes
 group_buys.delivery_note	business	a group buy a business publishes
 group_buys.description	business	a group buy a business publishes
 group_buys.final_price_per_unit	business	a group buy a business publishes
+group_buys.bulk_min_units	business	a group buy a business publishes
+group_buys.bulk_price_per_unit	business	a group buy a business publishes
 group_buys.fulfillment_note	business	a group buy a business publishes
 group_buys.funded_notified_at	business	a group buy a business publishes
 group_buys.id	business	a group buy a business publishes
@@ -263,6 +266,12 @@ holiday_campaigns.send_at	not-personal	the site's own campaign text and schedule
 holiday_campaigns.sent_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.status	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 holiday_campaigns.subject	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_hours_reminders.created_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.opted_out_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.producer_id	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.season	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.sent_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
+holiday_hours_reminders.updated_at	business	a business page: which holiday season the owner was asked about, and the reminder's off switch (MEH-4568)
 home_product_ratings.click_id	ugc	a rating of a neighbour's home product
 home_product_ratings.comment	ugc	a rating of a neighbour's home product
 home_product_ratings.created_at	ugc	a rating of a neighbour's home product
@@ -351,11 +360,12 @@ outreach_leads.prefill_token	outreach	a business that has not joined, from publi
 outreach_leads.prefill_token_expires_at	outreach	a business that has not joined, from public sources
 outreach_leads.source	outreach	a business that has not joined, from public sources
 outreach_leads.status	outreach	a business that has not joined, from public sources
+outreach_leads.status_changed_at	outreach	a business that has not joined, from public sources
 outreach_leads.suggested_by_email	identity	email of the user who suggested the business
 outreach_leads.suggested_by_name	identity	name of the user who suggested the business
 outreach_leads.suggester_thanked_at	outreach	a business that has not joined, from public sources
 outreach_leads.suggester_wants_update	outreach	a business that has not joined, from public sources
-outreach_leads.suggestion_reason	outreach	a business that has not joined, from public sources
+outreach_leads.suggestion_reason	identity	free text the suggester wrote; erased with their name and email (MEH-2638)
 outreach_leads.updated_at	outreach	a business that has not joined, from public sources
 outreach_leads.website	outreach	a business that has not joined, from public sources
 phone_otp_tokens.attempts	technical	a one-time code that verifies a business phone
@@ -398,6 +408,7 @@ producer_locations.order_cutoff_time	business	a business's branch or pickup poin
 producer_locations.phone	business	a business's branch or pickup point
 producer_locations.pickup_days	business	a business's branch or pickup point
 producer_locations.pickup_note	business	a business's branch or pickup point
+producer_locations.place_features	business	a business's branch or pickup point
 producer_locations.producer_id	business	a business's branch or pickup point
 producer_locations.rescue_schedule	business	a business's branch or pickup point
 producer_locations.updated_at	business	a business's branch or pickup point
@@ -455,6 +466,13 @@ producer_page_views.referrer	cookies	a view of a business page
 producer_page_views.viewer_ip_hash	technical	hashed IP address
 producer_recipe_products.product_id	business	a recipe-to-product link
 producer_recipe_products.recipe_id	business	a recipe-to-product link
+producer_posts.body	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
+producer_posts.created_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
+producer_posts.expires_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
+producer_posts.id	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
+producer_posts.image_url	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
+producer_posts.producer_id	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
+producer_posts.updated_at	business	an update a business publishes on its page; deleted 90 days after it expires (MEH-4569)
 producer_recipes.cook_time_min	business	a recipe a business publishes
 producer_recipes.created_at	business	a recipe a business publishes
 producer_recipes.description	business	a recipe a business publishes
@@ -523,6 +541,7 @@ producers.coverage_cta_enabled	business	a business page
 producers.created_at	business	a business page
 producers.cuisine_styles	business	a business page (MEH-4368: «סגנון מטבח»)
 producers.custom_questions	business	a business page
+producers.dismissed_hints	business	dashboard tips the owner hid (MEH-4463), no personal data
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page
 producers.delivery_cities	business	a business page
@@ -530,6 +549,7 @@ producers.delivery_days_max	business	a business page
 producers.delivery_days_min	business	a business page
 producers.delivery_excluded_cities	business	a business page
 producers.partner_stores	business	a business page (MEH-3977: other stores that sell its products)
+producers.sells_at_markets	business	a business page (MEH-4423: sells at a market stand)
 producers.delivery_fee	business	a business page
 producers.delivery_min_order	business	a business page
 producers.delivery_nationwide	business	a business page
@@ -542,6 +562,7 @@ producers.email_followup_5_sent_at	business	a business page
 producers.email_pending_nudge_sent_at	business	a business page
 producers.established_year	business	a business page
 producers.external_order_form	business	a business page
+producers.reservation_url	business	a business page
 producers.facebook	business	a business page
 producers.farmer_declaration_version	business	a business page
 producers.farmer_declared_at	business	a business page
@@ -561,6 +582,7 @@ producers.is_recommended	business	a business page
 producers.is_test	business	a business page
 producers.kashrut_badges	business	a business page
 producers.kashrut_dairy	business	a business page
+producers.kashrut_none_declared_at	business	the owner said: no kashrut certificate (filter, AI answers)
 producers.kashrut_expires_at	business	a business page
 producers.kashrut_verified_at	business	a business page
 producers.kind	business	a business page
@@ -600,6 +622,7 @@ producers.price_range	business	a business page
 producers.primary_contact_method	business	a business page
 producers.producer_license_number	business	a business page
 producers.product_groups	business	a business page
+producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271)
 producers.recommended_at	business	a business page
 producers.recommended_note	business	a business page
 producers.referral_source	business	a business page
@@ -620,6 +643,7 @@ producers.secondary_phone_label	business	a business page
 producers.short_description	business	a business page
 producers.slug	business	a business page
 producers.special_hours	business	a business page
+producers.extra_hours	business	a business page
 producers.status	business	a business page
 producers.story_card_url	business	a business page
 producers.submitted_for_review_at	business	a business page
@@ -627,6 +651,7 @@ producers.top_product_id	business	a business page
 producers.top_product_name	business	a business page
 producers.updated_at	business	a business page
 producers.vacation_until	business	a business page
+producers.opening_date	business	a business page
 producers.vegan_scope	business	a business page
 producers.vegetarian_scope	business	a business page
 producers.verification_doc_type	business	a business page
@@ -634,6 +659,8 @@ producers.verified_at	business	a business page
 producers.website	business	a business page
 producers.weekly_summary_opt_out	business	a business page
 producers.weekly_summary_sent_at	business	a business page
+producers.email_opt_outs	business	the email categories the business stopped from a «להפסקת…» link
+producers.kashrut_reminder_sent_at	business	when the kashrut-expiry WhatsApp last went to the business
 producers.whatsapp_group	business	a business page
 product_order_events.actor	orders	a status change on an order
 product_order_events.actor_user_id	orders	a status change on an order
@@ -647,12 +674,15 @@ product_order_items.contains_alcohol	orders	a line in an order
 product_order_items.id	orders	a line in an order
 product_order_items.name	orders	a line in an order
 product_order_items.note	orders	the buyer's note on one dish (e.g. no cilantro); cleared when she deletes her account
+product_order_items.options	orders	a line in an order
 product_order_items.order_id	orders	a line in an order
 product_order_items.price_is_estimate	orders	a line in an order
 product_order_items.price_unit	orders	a line in an order
 product_order_items.product_id	orders	a line in an order
 product_order_items.qty	orders	a line in an order
 product_order_items.unit_price_agorot	orders	a line in an order
+product_order_items.unit_labour_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
+product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
 product_order_notifications.attempts	orders	a notification about an order
@@ -715,6 +745,21 @@ product_tags.created_at	business	a diet tag on a product a business lists
 product_tags.id	business	a diet tag on a product a business lists
 product_tags.product_id	business	a diet tag on a product a business lists
 product_tags.source	business	who set the diet tag: the business, the team, a suggestion, or unknown; a fixed value
+product_option_groups.created_at	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.id	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.max_per_option	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.max_select	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.min_select	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.name	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.options	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.position	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.producer_id	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_groups.updated_at	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_links.created_at	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.group_id	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.position	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.product_id	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.updated_at	business	which of a business's dishes use an add-on group (MEH-4572)
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
@@ -842,6 +887,13 @@ retired_slugs.producer_id	business	an old address of a business page
 retired_slugs.reason	business	an old address of a business page
 retired_slugs.retired_at	business	an old address of a business page
 retired_slugs.slug	business	an old address of a business page
+review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 saved_items.created_at	cookies	an item a user saved
 saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
@@ -935,6 +987,14 @@ producer_customer_notes.producer_id	orders	the business that wrote the note
 producer_customer_notes.phone	orders	the customer's phone the note is about, as on her orders
 producer_customer_notes.note	orders	what the business wrote about the customer (e.g. an allergy); never shown to the buyer
 producer_customer_notes.updated_at	orders	when the business last changed the note
+product_order_payments.id	orders	a payment a business logged on an order (MEH-3962)
+product_order_payments.order_id	orders	the order the payment belongs to
+product_order_payments.amount_agorot	orders	how much the buyer paid the business on that order
+product_order_payments.method	orders	how the buyer paid (bit, cash, …), as the business logged it
+product_order_payments.paid_on	orders	the day the business says it got the money
+product_order_payments.created_at	orders	when the business logged the payment
+product_order_payments.updated_at	orders	when the payment row last changed
+product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
@@ -970,6 +1030,7 @@ product_orders.time_coordinated	orders	an order from a business
 product_orders.handover_start	orders	an order from a business
 product_orders.handover_end	orders	an order from a business
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
+product_orders.channel	orders	the link a buyer's site order came through (QR, WhatsApp, Instagram, Facebook), part of her order record (MEH-4575)
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
 catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
 catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)
@@ -999,13 +1060,75 @@ catalog_sync_runs.truncated	not-personal	one run of a catalog sync: counts and o
 catalog_sync_runs.snapshot_hash	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 catalog_sync_runs.error	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 products.connection_id	business	a product a business lists: where it was synced from (MEH-4422)
+products.cost_materials_agorot	business	what one unit costs the business in materials and packaging; owner-only, never public
+products.cost_labour_agorot	business	what one unit of the owner's own work is worth to her; for a sole trader financial data about a person, so classed with the business's own data; owner-only, never public
 products.external_id	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
 product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
+producer_order_destinations.id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.producer_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.channel	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.address	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.label	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.step	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.pickup_location_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.staff_id	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.verified_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.failures	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.paused_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.removed_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.created_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.updated_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+product_order_destination_deliveries.id	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.order_id	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.destination_id	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.kind	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.outcome	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.send_after	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.attempts	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.last_error	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.sent_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.created_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.updated_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+producer_order_destinations.verify_hash	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.verify_expires_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.pause_reason	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 agent_usage_daily.day	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.server	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data
+producer_agent_daily.producer_id	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_agent_daily.created_at	not-personal	row creation time for business-level AI usage counts, no person or request data
+producer_agent_daily.day	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_agent_daily.updated_at	not-personal	row update time for business-level AI usage counts, no person or request data
+producer_agent_daily.kind	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_agent_daily.family	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producer_agent_daily.calls	not-personal	daily count of AI assistants showing or opening a business, no person or request data
+producers.social_consent_at	business	when the owner agreed to a post on Mehamakor's Instagram/Facebook (MEH-3325; written by register, claim, the dashboard switch and the admin switch, MEH-3326; cleared on owner detach)
+producers.social_consent_source	business	where that consent was given: register, claim, dashboard or WhatsApp via admin (MEH-3325, MEH-3326)
+social_posts.id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.producer_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.status	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.scheduled_for	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.image_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.caption	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.consent_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.collaborator	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.published_via	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.external_post_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.post_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.published_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.error	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.created_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.updated_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+producer_search_terms_monthly.producer_id	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.month	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.term	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.shown	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.clicked	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
+producer_search_terms_monthly.created_at	not-personal	row creation time for business-level monthly search aggregates, no individual visitor data
+producer_search_terms_monthly.updated_at	not-personal	row update time for business-level monthly search aggregates, no individual visitor data

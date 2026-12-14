@@ -16,6 +16,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { suggestEmail } from "@/lib/email-typo";
+import Pressable from "@/components/ui/Pressable";
 
 // Longer than a tap (pointer-down → pointer-up), short enough to read as
 // "right after leaving the field".
@@ -67,7 +68,7 @@ export default function EmailTypoHint({ fieldId, value, onAccept, className = ""
         t.rich("email_typo", {
           email: suggestion,
           fix: (chunks) => (
-            <button
+            <Pressable
               type="button"
               dir="ltr"
               className="font-semibold text-primary underline underline-offset-2 focus-ring rounded-sm"
@@ -75,7 +76,7 @@ export default function EmailTypoHint({ fieldId, value, onAccept, className = ""
               data-testid="email-typo-fix"
             >
               {chunks}
-            </button>
+            </Pressable>
           ),
         })}
     </p>

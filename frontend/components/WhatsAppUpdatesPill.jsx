@@ -4,6 +4,7 @@
 import { ArrowUpLeft, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { trackContactClick } from "@/lib/contact-tracking";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   WhatsAppUpdatesPill
@@ -41,10 +42,9 @@ export default function WhatsAppUpdatesPill({ producer, className = "" }) {
   const href = whatsappUpdatesHref(producer);
   if (!href) return null;
   return (
-    <a
+    <ExternalLink
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       data-testid="whatsapp-updates-pill"
       onClick={() => trackContactClick(producer.id, "whatsapp_group")}
       className={`${PILL} ${className}`}
@@ -53,6 +53,6 @@ export default function WhatsAppUpdatesPill({ producer, className = "" }) {
       <WhatsappLogo size={18} weight="fill" className="text-whatsapp shrink-0" aria-hidden="true" />
       {t("full")}
       <ArrowUpLeft size={16} className="text-fg-muted shrink-0" aria-hidden="true" />
-    </a>
+    </ExternalLink>
   );
 }

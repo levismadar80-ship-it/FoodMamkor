@@ -40,18 +40,15 @@ from app.services.whatsapp_templates import (
     ProducerWelcomeV2,
 )
 from app.utils.pii import mask_phone
+from app.utils.phone import whatsapp_destination
 
 T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
 
-def _normalize_il_phone(phone: str) -> str:
-    """Strip hyphens/whitespace; prepend +972 if local 0… format."""
-    phone = phone.replace("-", "").strip()
-    if not phone.startswith("+"):
-        phone = "+972" + phone.lstrip("0")
-    return phone
+# MEH-4449: one helper for every WhatsApp send (utils/phone.py).
+_normalize_il_phone = whatsapp_destination
 
 
 def _skip_test_cause(notifier: str, result: T) -> T:

@@ -25,11 +25,16 @@ If any answer is new, `/privacy` gets a line in the same PR (Hebrew copy through
 22), and the line reads `Privacy: /privacy updated — <where>`. Otherwise
 `Privacy: n/a — <reason>`.
 
+For question 3, how long each table is kept is in
+[`docs/data/retention.tsv`](../data/retention.tsv); a new table without a row
+there fails `tests/test_table_rules.py` (MEH-4460). A window `/privacy` promises
+must match its row.
+
 ## Known gaps
 
 Rows marked `pending:<card>` in `recipients.tsv` are recipients the page does not
-name yet (web push, YouTube video embeds and the Have I Been Pwned password
-check, MEH-4214). Rows marked `off:<card>` are code that production does not run:
+name yet (none since MEH-4214 named web push, YouTube and Have I Been Pwned,
+09/12/2026). Rows marked `off:<card>` are code that production does not run:
 Apple sign-in is built but not offered (Sapir 08/12/2026), so the page does not
 name Apple; whoever switches it on names Apple on /privacy in the same PR.
 Both kinds count toward one ceiling, and their number only goes down.

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { ShoppingCart } from "@phosphor-icons/react";
@@ -15,12 +15,15 @@ import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
 
 // Status class map; labels resolved via t() in render
 const STATUS_CLS = {
-  open: "bg-blue-50 text-blue-700",
+  open: "bg-gold-on-dark/30 text-gold-deep",
   funded: "bg-green-50 text-primary",
-  cancelled: "bg-gray-100 text-gray-500",
+  cancelled: "bg-background-alt text-fg-muted",
   fulfilled: "bg-green-50 text-primary",
 };
 
@@ -29,25 +32,22 @@ const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
 export default function AdminGroupBuysPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
-  const [items, setItems] = useState(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [updating, setUpdating] = useState(null);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter]);
-
-  const load = async () => {
-    try {
-      const params = statusFilter ? { status: statusFilter } : {};
-      const r = await api.get("/admin/group-buys", { params });
-      setItems(r.data);
-    } catch (err) {
-      setError(detailToMessage(err.response?.data?.detail) || t("group_buys.load_error"));
-    }
-  };
+  // MEH-4467: the list is a cached read (useAdminList), not a load() that an
+  // effect calls. keepPreviousData: a filter change keeps the rows on screen
+  // until the new answer arrives, as the effect version did.
+  const list = useAdminList("/admin/group-buys", {
+    params: statusFilter ? { status: statusFilter } : {},
+    keepPreviousData: true,
+  });
+  /** @type {any[] | null} null = no answer yet (skeleton) */
+  const items = list.data === undefined ? null : list.rows;
+  const loadErrorText = list.error
+    ? detailToMessage(list.error.response?.data?.detail) || t("group_buys.load_error")
+    : "";
+  const load = list.reload;
 
   const updateStatus = async (gb, newStatus) => {
     setUpdating(gb.id);
@@ -79,15 +79,15 @@ export default function AdminGroupBuysPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <BackLink href="/admin" label={t("common.back_to_dashboard")} />
-          <h1 className="font-headline-md text-2xl font-bold text-text mt-1">
+          <PageTitle kind="tool" className="mt-1">
             {t("group_buys.title")}
-          </h1>
+          </PageTitle>
         </div>
       </div>
 
-      {error && (
+      {(error || loadErrorText) && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md px-4 py-3 mb-4 text-sm">
-          {error}
+          {error || loadErrorText}
         </div>
       )}
 
@@ -95,7 +95,7 @@ export default function AdminGroupBuysPage() {
       <div className="flex gap-2 mb-6 flex-wrap">
         <button
           onClick={() => setStatusFilter("")}
-          className={`px-4 py-1.5 rounded-full text-sm border transition ${
+          className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
             !statusFilter ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
           }`}
         >
@@ -105,7 +105,7 @@ export default function AdminGroupBuysPage() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-4 py-1.5 rounded-full text-sm border transition ${
+            className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
               statusFilter === s ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
             }`}
           >
@@ -124,7 +124,7 @@ export default function AdminGroupBuysPage() {
       ) : (
         <div className="space-y-4">
           {items.map((gb) => {
-            const cls = STATUS_CLS[gb.status] || "bg-gray-100 text-gray-600";
+            const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
             const pct = Math.min(100, Math.round((gb.commits_count / gb.min_participants) * 100));
             return (
               <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">
@@ -156,20 +156,20 @@ export default function AdminGroupBuysPage() {
                     <span className="text-xs text-fg-muted me-2">{t("group_buys.change_status")}</span>
                   )}
                   {(ADMIN_NEXT_STATUSES[gb.status] || []).map((opt) => (
-                    <button
+                    <Pressable
                       key={opt}
                       data-testid={`gb-move-${opt}`}
                       onClick={() => updateStatus(gb, opt)}
                       disabled={updating === gb.id}
-                      className="text-xs border border-border px-3 py-1 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
+                      className="min-h-touch md:min-h-8 text-xs border border-border px-3 py-1 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
                     >
                       {statusLabel(opt)}
-                    </button>
+                    </Pressable>
                   ))}
                   <Link
                     href={`/group-buys/${gb.id}?preview=1`}
                     target="_blank"
-                    className="text-xs text-primary hover:underline ms-auto"
+                    className="tap-area text-xs text-primary hover:underline ms-auto"
                   >
                     {t("group_buys.view_page")}
                   </Link>

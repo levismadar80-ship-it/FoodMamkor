@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { LocationInputSchema } from "@/lib/schemas";
+import { LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
 
 // MEH-1421 (MEH-1388 chunk 4a): the Rule-19 payload guard LocationsEditor
 // safeParse's before every POST/PUT to /producers/me/locations. Bounds mirror
@@ -46,5 +48,26 @@ describe("LocationInputSchema (MEH-1421)", () => {
   it("rejects an invalid precision", () => {
     const r = LocationInputSchema.safeParse({ ...valid, location_precision: "fuzzy" });
     expect(r.success).toBe(false);
+  });
+});
+
+// MEH-3158: the schema's hand-written messages are message keys, translated by
+// LocationsEditor from settings.locations.form.errors. A key the schema emits
+// with no entry in a locale would show the raw key in the form.
+describe("LocationInputSchema error keys (MEH-3158)", () => {
+  const base = { kind: "pickup", lat: null, lng: null };
+  const firstMessage = (payload) => LocationInputSchema.safeParse(payload).error?.issues[0].message;
+
+  it("emits a listed key for a bad kind, latitude and longitude", () => {
+    expect(firstMessage({ ...base, kind: "shop" })).toBe("kind_required");
+    expect(firstMessage({ ...base, lat: 200 })).toBe("lat_invalid");
+    expect(firstMessage({ ...base, lng: -200 })).toBe("lng_invalid");
+  });
+
+  it("every listed key has a message in he.json and en.json", () => {
+    for (const key of LOCATION_INPUT_ERROR_KEYS) {
+      expect(he.settings.locations.form.errors[key], `he ${key}`).toBeTruthy();
+      expect(en.settings.locations.form.errors[key], `en ${key}`).toBeTruthy();
+    }
   });
 });

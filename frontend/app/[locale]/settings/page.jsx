@@ -30,7 +30,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import ButtonSpinner from "@/components/ButtonSpinner";
+import PageTitle from "@/components/ui/PageTitle";
+import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
+import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
+import Pressable from "@/components/ui/Pressable";
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -124,9 +129,9 @@ function SettingsPageBody() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="font-headline-lg text-3xl font-bold text-text mb-6">
+      <PageTitle kind="tool" className="mb-6">
         {tCommon("page_heading")}
-      </h1>
+      </PageTitle>
 
       {/* Tab bar — MEH-4375: the shared pill row (ui/PillTabs), which keeps
           MEH-2199's keyboard layer (hooks/useTabsKeyboard.js). */}
@@ -330,6 +335,8 @@ export function ProfileTab() {
             {t("field_city_hint")}
           </p>
         </div>
+        {/* Refs MEH-4259: our emails to this address bounce (every account). */}
+        <EmailBouncedBanner onSettings />
         <div>
           <Input
             id="profile-email"
@@ -340,11 +347,15 @@ export function ProfileTab() {
             disabled
             dir="ltr"
           />
-          <p className="text-xs text-fg-muted mt-1 text-right">
-            {isOAuth
-              ? t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })
-              : t("email_change_hint")}
-          </p>
+          {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
+              «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
+          {isOAuth ? (
+            <p className="text-xs text-fg-muted mt-1 text-right">
+              {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
+            </p>
+          ) : (
+            <EmailChangeForm />
+          )}
         </div>
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix
             label passes as a node and the hint folds into helperText (wired to
@@ -405,6 +416,7 @@ function SecurityTab() {
   return (
     <div className="space-y-6">
       <PasswordChangeCard isOAuth={isOAuth} />
+      <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />
     </div>
@@ -595,32 +607,32 @@ function LogoutAllDevicesCard() {
       </p>
 
       {!confirming ? (
-        <button
+        <Pressable
           type="button"
           onClick={() => setConfirming(true)}
           className="border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
         >
           {t("heading")}
-        </button>
+        </Pressable>
       ) : (
         <div className="rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
           <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
           <div className="flex gap-2">
-            <button
+            <Pressable
               type="button"
               onClick={handleLogout}
               disabled={loading}
               className="bg-warning-500 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-600 transition disabled:opacity-50"
             >
               {loading ? t("confirm_submitting") : t("confirm_submit")}
-            </button>
-            <button
+            </Pressable>
+            <Pressable
               type="button"
               onClick={() => setConfirming(false)}
               className="px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
             >
               {tCommon("cancel")}
-            </button>
+            </Pressable>
           </div>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>

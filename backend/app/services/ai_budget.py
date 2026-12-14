@@ -30,7 +30,7 @@ from app.utils.clock import israel_today
 
 logger = logging.getLogger(__name__)
 
-Tier = Literal["fast", "menu"]
+Tier = Literal["fast", "menu", "search"]
 
 # MEH-3498: calls per Israel day, per tier. Module constants, not Settings
 # fields: a Settings field becomes an env var, and the card adds none.
@@ -38,7 +38,10 @@ Tier = Literal["fast", "menu"]
 # chat.py GLOBAL_DAILY_LIMIT) plus every owner suggestion route. "menu" =
 # AI_MENU_MODEL (Opus): the menu-photo reader and the product-group
 # suggester, many times the price per call.
-DAILY_LIMITS: dict[str, int] = {"fast": 3000, "menu": 200}
+# MEH-4341: "search" = the Haiku rewrite of a search that found nothing
+# (llm_query_fallback), 500 a day (Sapir 6/12, about 3 USD a month). Its
+# calls are fast-tier calls too, so they also count toward "fast".
+DAILY_LIMITS: dict[str, int] = {"fast": 3000, "menu": 200, "search": 500}
 ALERT_SHARE = 0.8
 NAMESPACE = "ai_budget"
 
@@ -95,4 +98,23 @@ def allow(tier: Tier) -> bool:
     if not allowed:
         # Info: the ERROR already went out at the last allowed call.
         logger.info("[ai-budget] %s tier refused, ceiling %d", tier, limit)
+    return allowed
+
+
+def allow_share(name: str, per_day: int) -> bool:
+    """Spend one call of one open route's own daily share (MEH-4457).
+
+    A route anyone may call checks this BEFORE `allow`, so a flood of it
+    stops at `per_day` and cannot drain the tier the chat and the owner
+    tools share. Same Israel-day key and the same fail-OPEN as `allow`.
+    """
+    item = parse_limit(f"{per_day}/day")
+    key = f"share:{name}:{israel_today().isoformat()}"
+    try:
+        allowed = bool(limiter._limiter.hit(item, NAMESPACE, key))
+    except Exception as e:  # noqa: BLE001 — the share is best-effort, logged
+        logger.warning("[ai-budget] share counter unavailable: %s", e)
+        return True
+    if not allowed:
+        logger.info("[ai-budget] %s share refused, %d a day", name, per_day)
     return allowed
