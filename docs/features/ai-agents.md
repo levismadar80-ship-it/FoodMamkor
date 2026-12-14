@@ -85,6 +85,7 @@
 * `tests/test_meh2109_more_assistants.py` — ‏Perplexity ו-Gemini מתחברים, השם בא מכתובת החזרה, ועוזר שלא ברשימה מגיע לסיכום היומי.
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.
 * `tests/test_owner_mcp_page.py` · `tests/test_owner_mcp_page_writes.py` — כלי העמוד: רק העמוד והמוצרים שלה, תצוגה ואז אישור, אסימון שמת כשהערך השתנה, בלי שדה מחוץ לרשימה.
+* `tests/test_meh2109_owner_mcp_write_parity.py` — כל שדה שלוח הבקרה שומר (`ProducerUpdate`, `ProductUpdate`) ניתן לעריכה בכלי העוזר, מופיע ב-`NOT_WRITABLE` עם סיבה, או ברשימת 14/12 הקפואה שרק מתקצרת.
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
 * `tests/test_meh2109_mcp_output_docs.py` + הבדיקה ב-`tests/conftest.py` — לכל שדה שכלי MCP מחזיר יש תיאור ב-`backend/app/services/mcp_output_docs.py` (ה-outputSchema), ושדה חדש בלי תיאור מפיל את הטסט שקרא לו. ‏`can_order_now` / `why_not` בתפריט. כל כלי רשימה מדפדף (`offset` / `next_offset`, `backend/app/services/mcp_paging.py`), וכל שדה כן/לא חדש צריך שאלה ב-`scripts/mcp/agent_questions.py`.
