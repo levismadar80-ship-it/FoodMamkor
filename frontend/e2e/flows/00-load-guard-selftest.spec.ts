@@ -228,6 +228,51 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(say([{ path: chunk, status: 404 }], [{ path: chunk, errorText: "net::ERR_ABORTED", status: 404 }])).toContain("failed: net::ERR_ABORTED, status 404");
   });
 
+  // 14/12 (CI runs 49203219464, 49203227333, WebKit, producer-detail.spec.ts:471):
+  // the old page's ChunkLoadError for a chunk WebKit cancelled before its
+  // request was ever reported, raised while the test's `goto` was under way.
+  test("a never-requested chunk's ChunkLoadError is excused only when the old page raised it on its way out", () => {
+    const chunk = "/_next/static/chunks/3gcttu1y6z72_.js";
+    const err = `pageerror: ChunkLoadError: Failed to load chunk ${chunk} from module 943331`;
+    const fails = (leavingErrors: string[], chunkRequests: { path: string; status: number | null }[] = []) =>
+      loadGuardFailures({ errors: [err], shifts: [], ready: [], failedRequests: [], chunkRequests, leavingErrors }, { browserName: "webkit", navigated: true }).length;
+    expect(fails([err])).toBe(0);
+    // Raised while the page was staying: a real failure.
+    expect(fails([])).toBe(1);
+    // The chunk was requested (a 404 is a missing file, a 502 a broken server): not excused.
+    expect(fails([err], [{ path: chunk, status: 404 }])).toBe(1);
+    expect(fails([err], [{ path: chunk, status: 502 }])).toBe(1);
+    // Another error raised on the way out is not excused by this rule.
+    const other = "pageerror: TypeError: x is undefined";
+    expect(loadGuardFailures({ errors: [other], shifts: [], ready: [], leavingErrors: [other] }, { browserName: "webkit", navigated: true })).toHaveLength(1);
+  });
+
+  test("the recorder marks the errors the old page raises while the next page is on its way, and only those", async ({ page }) => {
+    // The old page throws every 20 ms. The next page's request is held 400 ms,
+    // so some throws land before the goto and some while it is under way.
+    await servePage(`<script>let n = 0; setInterval(() => { n += 1; setTimeout(() => { throw new Error("tick " + n); }); }, 20);</script>`)({ page });
+    let held = false;
+    await page.route("**/__load-guard-selftest-next", async (route) => {
+      held = true;
+      await new Promise((r) => setTimeout(r, 400));
+      await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><html><body>next</body></html>" });
+    });
+    const state = await installLoadGuard(page);
+    await page.goto(SELFTEST);
+    await expect.poll(() => state.errors.length).toBeGreaterThan(2);
+    const before = state.errors.length;
+    expect(state.leavingErrors ?? []).toEqual([]);
+    await page.goto("/__load-guard-selftest-next");
+    expect(held).toBe(true);
+    const leaving = state.leavingErrors ?? [];
+    expect(leaving.length, "errors raised while the held navigation was under way").toBeGreaterThan(0);
+    expect(state.errors.slice(0, before).some((e) => leaving.includes(e)), "an error raised before the goto counts as leaving").toBe(false);
+    const after = state.errors.length;
+    await page.evaluate(() => setTimeout(() => { throw new Error("on the new page"); }));
+    await expect.poll(() => state.errors.length).toBeGreaterThan(after);
+    expect(leaving).not.toContain("pageerror: on the new page");
+  });
+
   const ABORTED_CHUNK = "/_next/static/chunks/__selftest-aborted.js";
   const MISSING_CHUNK = "/_next/static/chunks/__selftest-missing.js";
   async function loadChunks(page: import("@playwright/test").Page) {
