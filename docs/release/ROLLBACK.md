@@ -185,7 +185,7 @@ A production release can also be rolled back **automatically**: `post-deploy-che
 
 1. Write what was rolled back, when and why into the release record, under a «Rollback» heading.
 2. Open a card for the root cause.
-3. Run `docs/RELEASE_CHECKLIST.md` section ב's items **against production** (section ב is written for staging).
+3. Verify that production serves the rollback target, then use the read-only smoke checks in [release checklist §ו](../RELEASE_CHECKLIST.md) and check production monitoring. Reuse automated results only if they apply to the active rollback target. Check workflows that write data on staging (§ב).
 4. **When the fix ships:**
    - Vercel: **Promote** the fixed deployment by id. After an Instant Rollback nothing goes live on its own.
    - Railway: check that the fixed deployment is the active one and the variables are current.

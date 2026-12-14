@@ -111,9 +111,14 @@ jobs:
           # 1 = timed out: a warning, exactly as before. The timeout signal is
           # neither weakened nor strengthened; only the stale case is new.
           case "$rc" in
-            0) echo "the live build is this commit" ;;
-            2) exit 1 ;;
+            0)
+              echo 'target_status=confirmed' >> "$GITHUB_OUTPUT"
+              echo "the live build is this commit" ;;
+            2)
+              echo 'target_status=backend-mismatch' >> "$GITHUB_OUTPUT"
+              exit 1 ;;
             *)
+              echo 'target_status=timeout' >> "$GITHUB_OUTPUT"
               # 18/11 v1.5.6: Railway never deployed the merge to main and the
               # workflow's redeploy rebuilt the OLD build. On main a timeout
               # means production is not on the released commit: red, not a warning.
@@ -241,13 +246,38 @@ jobs:
           R_LH: ${{ steps.lighthouse.outcome }}
           R_RENDER: ${{ steps.render.outcome }}
           R_ROLLBACK: ${{ steps.rollback.outcome }}
+          TARGET_STATUS: ${{ steps.deploy.outputs.target_status }}
+          CHECK_SCOPE: ${{ steps.touched.outputs.touched }}
         run: |
+          case "$TARGET_STATUS" in
+            confirmed) target_note='Deployment verified by the live build check.' ;;
+            backend-mismatch) target_note='The live backend did not match the target or could not be verified.' ;;
+            timeout) target_note='Deployment not confirmed before timeout. The checks below may describe an earlier deployment.' ;;
+            *) target_note='Deployment identity was not verified in this run.' ;;
+          esac
+
+          {
+            echo '## Post-deploy verification'
+            printf '\n- Target: %s\n- Workflow commit: `%s`\n- Trigger: `%s`\n- %s\n' "$BASE_URL" "$GITHUB_SHA" "$GITHUB_EVENT_NAME" "$target_note"
+            if [ "$CHECK_SCOPE" = 'false' ]; then
+              echo '- No monitored files changed since the last successful push run.'
+            fi
+            printf '\n| Check | Result |\n| --- | --- |\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
           fail=0
-          for pair in "Deploy is this commit:$R_DEPLOY" "Production smoke:$R_SMOKE" "Broken links:$R_LINKS" "Security headers:$R_HEADERS" "Lighthouse budget:$R_LH" "Render check:$R_RENDER" "Rollback:$R_ROLLBACK"; do
+          for pair in "Live build verification:$R_DEPLOY" "Production smoke:$R_SMOKE" "Broken links:$R_LINKS" "Security headers:$R_HEADERS" "Lighthouse budget:$R_LH" "Render check:$R_RENDER" "Rollback:$R_ROLLBACK"; do
             name="${pair%%:*}"; res="${pair##*:}"
             case "$res" in
-              success|skipped) echo "  OK   $name: $res" ;;
-              *) echo "::error::$name: $res"; fail=1 ;;
+              success) echo "  OK   $name: $res"; result='Passed' ;;
+              skipped) echo "  SKIP $name"; result='Skipped' ;;
+              failure) echo "::error::$name: $res"; result='Failed'; fail=1 ;;
+              cancelled) echo "::error::$name: $res"; result='Cancelled'; fail=1 ;;
+              *) echo "::error::$name: no result"; result='No result'; fail=1 ;;
             esac
+            if [ "$name" = 'Live build verification' ] && [ "$TARGET_STATUS" = 'timeout' ] && [ "$res" = 'success' ]; then
+              result='Not confirmed (timeout)'
+            fi
+            printf '| %s | %s |\n' "$name" "$result" >> "$GITHUB_STEP_SUMMARY"
           done
-          exit $fail
+          exit "$fail"
