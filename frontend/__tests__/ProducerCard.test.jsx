@@ -464,12 +464,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(container.textContent).not.toMatch(/5\.0/);
   });
 
-  it("0 reviews: no count, the invisible slot holds the row; 3+: stars, no count line", () => {
+  it("0 reviews: no count or reserved row; 3+: stars, no count line", () => {
     const { unmount } = render(
       <ProducerCard producer={{ ...fullProducer, reviews_count: 0, avg_rating: 0 }} />,
     );
     expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
-    expect(screen.getByTestId("card-rating-slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("card-rating-slot")).not.toBeInTheDocument();
     unmount();
     render(<ProducerCard producer={fullProducer} />);
     expect(screen.getByTestId("card-rating")).toBeInTheDocument();
@@ -517,15 +517,12 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(screen.getByText(/רחובות/)).toBeInTheDocument();
   });
 
-  // MEH-2440: the PLACE leads — city above the name; the category moves down
-  // to the line under the name.
-  it("puts the city above the name and the category in the line below it", () => {
+  it("puts the name first, then the city and category, in the shared card", () => {
     render(<ProducerCard producer={fullProducer} />);
     const place = screen.getByTestId("card-place");
     expect(place.textContent).toBe("רחובות");
     const heading = screen.getByRole("heading", { level: 3, name: "חוות השקמה" });
-    // DOCUMENT_POSITION_FOLLOWING (4): the heading comes after the place line.
-    expect(place.compareDocumentPosition(heading) & 4).toBe(4);
+    expect(heading.compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const line = screen.getByTestId("location-line");
     expect(line.textContent).toContain("חלב וגבינות");
     expect(line.textContent).not.toContain("רחובות");

@@ -10,6 +10,7 @@ import { cssUrl } from "@/lib/css-url";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
+import OfferListMedia from "@/components/ui/OfferListMedia";
 import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
 import StruckPrice from "@/components/ui/StruckPrice";
 import RatingCompact from "@/components/ui/RatingCompact";
@@ -95,7 +96,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
 
       {/* Pickup rail — the events row's date rail, with the time as the numeral. */}
       <div
-        className="py-4 grid justify-items-center content-start gap-0.5"
+        className="py-3 sm:py-4 grid justify-items-center content-start gap-0.5"
         data-testid="rescue-row-pickup"
       >
         <span className="text-xs font-semibold text-fg-muted">{t("row.pickup_label")}</span>
@@ -114,8 +115,8 @@ export default function BagRow({ offer, headingTag = "h3" }) {
         )}
       </div>
 
-      <div className="py-4 ps-3 pe-4 min-w-0">
-        <Heading className="font-headline-md text-lg font-bold text-text leading-snug truncate" data-testid="rescue-row-name">
+      <div className="py-3 ps-2 pe-3 sm:py-4 sm:ps-3 sm:pe-4 min-w-0">
+        <Heading className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2 [overflow-wrap:anywhere]" data-testid="rescue-row-name">
           {itemName || producer.name}
         </Heading>
         {/* MEH-3823: two lines, not one — a single truncated line cut the
@@ -184,10 +185,10 @@ export default function BagRow({ offer, headingTag = "h3" }) {
       {/* MEH-4340: with a photo, the logo sits on its start-bottom corner (the
           corner facing the text); with no photo, the logo fills the tile in
           place of the basket, as ProducerCard shows a logo instead of the seed. */}
-      <div
+      <OfferListMedia variant="thumbnail"
         aria-hidden="true"
         data-testid="rescue-row-image"
-        className={`relative my-4 me-4 w-16 h-16 md:w-20 md:h-20 rounded-md bg-cover bg-center grid place-items-center ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
+        className={`bg-cover bg-center grid place-items-center ${image ? "bg-border" : logo ? "bg-surface border border-border" : "bg-green-50 text-primary"}`}
         style={thumbBg}
       >
         {image && logo && (
@@ -205,7 +206,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
           <Avatar src={logo} size={48} fit="contain" tone="none" decorative data-testid="rescue-row-logo" />
         )}
         {!image && !logo && <Basket size={24} weight="regular" />}
-      </div>
+      </OfferListMedia>
     </Link>
   );
 }

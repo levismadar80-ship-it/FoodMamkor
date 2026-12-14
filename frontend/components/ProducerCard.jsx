@@ -348,10 +348,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       onClick={handleRootClick}
       data-testid="producer-card"
       className={[
-        // MEH-643 (Assembly v2): flat surface-card, 1px border, sharp corners,
-        // NO shadow-lift on hover — hover = border color shift only.
+        // Soft corners unify the photo and card without adding a shadow.
         // MEH-991 (CARD-22): pressed feedback per v4 spec — opacity .95 + scale .98.
-        "bg-surface-card overflow-hidden border flex flex-col h-full rounded-none group transition-colors duration-base ease-quart active:opacity-95 active:scale-[0.98]",
+        "bg-surface-card overflow-hidden border flex flex-col h-full rounded-xl group transition-colors duration-base ease-quart active:opacity-95 active:scale-[0.98]",
         active ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
@@ -439,7 +438,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                     size={70}
                     rotate={-36}
                     highlight
-                    className="absolute -top-[60px] sm:-top-[46px] -start-[30px] pointer-events-none rtl:-scale-x-100"
+                    className="absolute -top-[60px] sm:-top-[46px] -start-[30px] opacity-35 pointer-events-none rtl:-scale-x-100"
                   />
                 )}
                 <span
@@ -627,33 +626,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
       </div>
 
-      {/* 10/12 (Sapir: «כרטיס בכל המצבים... ממש מבולגן»): two groups, not
-          nine equal rows. WHO (place, name, rating, category, description)
-          sits tight at the top; HOW (fulfillment, order line, offer, saves)
-          sits tight at the bottom (mt-auto). In a grid row a sparse card next
-          to a full one used to end in 100-190px of blank white under three
-          lines (measured 390/1280); now both cards' logistics share one
-          bottom edge and the space falls between the groups. */}
-      <div ref={cardBodyRef} className="p-4 flex flex-col flex-1 gap-3" data-testid="card-body">
+      {/* Identity then practical details, without empty rows to force
+          two neighboring cards' metadata onto the same baseline. */}
+      <div ref={cardBodyRef} className="p-3 sm:p-4 flex flex-col flex-1 gap-2" data-testid="card-body">
         <div className="flex flex-col gap-1" data-testid="card-identity">
-        {/* Eyebrow = PLACE (MEH-2440, Sapir 27/10): the city leads, in gold,
-            with the distance beside it — a directory of where food comes from
-            names the place first. The category moved to the line under the
-            name. MEH-1073 T10 / MEH-867: no uppercase, no letter-spacing. */}
-        {producer.city && (
-          <p className="text-xs font-semibold text-accent truncate flex items-center gap-1.5 min-w-0" data-testid="card-place">
-            <span className="truncate">
-              {producer.city}
-              {distanceLabel && (
-                <>
-                  {" · "}
-                  <span data-testid="distance-pill">{distanceLabel}</span>
-                </>
-              )}
-            </span>
-          </p>
-        )}
-
         {/* MEH-2837: below sm the rating sits UNDER the name (stacked) — side
             by side in a 2-column grid at 390 it cut names early («חוות ערוגו…»).
             sm and up unchanged. */}
@@ -676,8 +652,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             />
           )}
           {/* MEH-3080 (home research 11/12): one or two reviews → how many,
-              in the rating's own slot and text size, so a card with it, a card
-              with stars and a card with neither stay one height. No star and
+              in the rating's own text size. No star and
               no average: the count is a fact, an average of two is not
               (MEH-1243). Copy is the business page header's count. */}
           {reviewCountOnly > 0 && (
@@ -688,22 +663,21 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               {t("producer.detail.header.review_count", { count: reviewCountOnly })}
             </span>
           )}
-          {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
-              only (stacked under the name there; from sm it sits beside the
-              name and takes no height). The category line then sits at one
-              height across a phone grid row, as on the map card (MEH-1243),
-              and a Google rating can fill the slot later without a shift. An empty
-              line of the rating's text size: no star, no «0.0», even hidden. */}
-          {!hasRating && reviewCountOnly === 0 && (
-            <span
-              aria-hidden="true"
-              className="invisible sm:hidden text-sm"
-              data-testid="card-rating-slot"
-            >
-              {"\u00A0"}
-            </span>
-          )}
         </div>
+
+        {producer.city && (
+          <p className="text-xs font-medium text-fg-muted truncate flex items-center gap-1.5 min-w-0" data-testid="card-place">
+            <span className="truncate">
+              {producer.city}
+              {distanceLabel && (
+                <>
+                  {" · "}
+                  <span data-testid="distance-pill">{distanceLabel}</span>
+                </>
+              )}
+            </span>
+          </p>
+        )}
 
         {hasLocationText && (
         <p
@@ -757,7 +731,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-2" data-testid="card-logistics">
+        <div className="flex flex-col gap-1.5" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.

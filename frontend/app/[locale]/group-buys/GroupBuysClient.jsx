@@ -28,6 +28,7 @@ import HubAlertHint from "@/components/HubAlertHint";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import OfferListMedia from "@/components/ui/OfferListMedia";
 import { useNow } from "@/lib/use-israel-today";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 
@@ -68,8 +69,7 @@ function GroupBuyCard({ gb }) {
       data-testid="group-buy-card"
       className="group bg-surface rounded-lg border border-border overflow-hidden flex flex-col hover:border-primary transition focus-ring"
     >
-      <div data-testid="group-buy-card-image"
-        className="relative h-[clamp(8rem,40vw,10rem)] bg-green-50 overflow-hidden sm:h-auto sm:aspect-[16/9]">
+      <OfferListMedia variant="cover" data-testid="group-buy-card-image" className="bg-green-50">
         {showImg ? (
           <Image
             src={imgSrc}
@@ -98,7 +98,7 @@ function GroupBuyCard({ gb }) {
             {t("funded_banner")}
           </span>
         )}
-      </div>
+      </OfferListMedia>
 
       <div className="p-4 flex flex-col gap-2 flex-1">
         <p className="text-sm text-fg-muted">

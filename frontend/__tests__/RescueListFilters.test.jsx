@@ -101,6 +101,15 @@ it("a suggestion commits its complete city, and clear removes the committed city
   await waitFor(() => expect(fetchOffers.mock.lastCall[0].city).toBeUndefined());
 });
 
+it("keeps bag imagery compact without hiding pickup, price, or stock", async () => {
+  fetchOffers.mockResolvedValue([MANY[0]]);
+  render(<RescueList />);
+  expect(await screen.findByTestId("rescue-row-image")).toHaveAttribute("data-offer-media", "thumbnail");
+  expect(screen.getByTestId("rescue-row-pickup")).toHaveTextContent(he.rescue.row.pickup_label);
+  expect(screen.getByTestId("rescue-row-price")).toBeVisible();
+  expect(screen.getByTestId("rescue-row-stock")).toBeVisible();
+});
+
 describe("RescueList filters", () => {
   it("0 bags: no button, the empty state", async () => {
     fetchOffers.mockResolvedValue([]);
