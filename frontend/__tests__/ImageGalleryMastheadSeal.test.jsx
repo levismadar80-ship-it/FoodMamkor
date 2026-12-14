@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 
 // MEH-1358: the imageless Tinted Masthead verified seal must open the SAME
 // verification popover as the header seal (BadgeRow hero branch) — same copy
-// keys + "איך אנחנו מאמתים?" → /about/process (MEH-1840). Real ui/Popover
+// keys + "איך אנחנו מאמתות?" → /about/process (MEH-1840). Real ui/Popover
 // is used (BadgeRow.test precedent); next-intl mocked flat per convention.
 //
 // MEH-1843: the body key is now per-doc-type. This harness passes no doc type
@@ -24,7 +24,7 @@ vi.mock("next-intl", () => ({
       verified_popover_body_exemption: "בית העסק הציג אישור פטור מרישיון.",
       verified_popover_body_cosmetics:
         "בית העסק הציג מסמכי פעילות בתחום התמרוקים.",
-      verified_popover_link: "איך אנחנו מאמתים?",
+      verified_popover_link: "איך אנחנו מאמתות?",
     };
     return flat[key] ?? key;
   },
@@ -98,7 +98,7 @@ describe("ImageGallery masthead verified seal → verification popover (MEH-1358
     expect(pop).not.toHaveTextContent("ופועל ברישיון");
     // MEH-1840: retargeted to /about/process in lockstep with BadgeRow's popover.
     // Pinning the exact href is what keeps the two surfaces from diverging again.
-    const link = screen.getByRole("link", { name: /איך אנחנו מאמתים/ });
+    const link = screen.getByRole("link", { name: /איך אנחנו מאמתות/ });
     expect(link).toHaveAttribute("href", "/about/process");
   });
 
