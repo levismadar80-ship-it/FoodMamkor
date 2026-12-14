@@ -42,6 +42,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.market import MARKET
 from app.models.engagement import ProducerReview
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -52,6 +53,7 @@ from app.models.product_orders import (
 )
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services import email as email_service
+from app.services import email_layout
 from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.review_invite import review_invite_url
@@ -99,6 +101,13 @@ NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
 NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
 BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# Email-structure doc 13/12: the inbox line says the sum and the day, and the
+# first line says what is needed (Postmark / Litmus order-email practice).
+NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
+NEW_ORDER_OPENING = "הזמנה חדשה ממהמקור מחכה לאישור שלכם."
+NEW_ORDER_OPENING_BY = "הזמנה חדשה ממהמקור מחכה לאישור שלכם עד {deadline}."
+NEW_ORDER_AUTO_OPENING = "הזמנה חדשה ממהמקור אושרה אוטומטית. אין צורך לעשות כלום."
+BUSINESS_ITEMS_HEADING = "מה הוזמן:"
 # MEH-3691 (04/12): every email to the business opens with its own name.
 BUSINESS_SUBJECT = "{business_name}: {subject}"
 # MEH-3624: a service message about one order — no offer, no other business.
@@ -151,6 +160,9 @@ CUSTOM_RECEIVED_BODY = (
 )
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
+# Email-structure doc 13/12: each line's price, last, as the big shops' order
+# emails show it; «כ-» when the business marked the price as an estimate.
+ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
 ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
@@ -492,10 +504,19 @@ def _mail(  # noqa: PLR0913 — headers is the destination lane's (MEH-4429)
     test: bool,
     kind: str,
     headers: dict[str, str] | None = None,
+    html: str | None = None,
+    reply_to: str | None = None,
 ) -> Callable[[], str]:
     def send() -> str:
         return email_service.send_email_result(
-            to, subject, body, test_cause=test, kind=kind, headers=headers
+            to,
+            subject,
+            body,
+            html=html,
+            reply_to=reply_to,
+            test_cause=test,
+            kind=kind,
+            headers=headers,
         )
 
     return send
@@ -549,19 +570,43 @@ def _business_text(
             ends=_hhmm(_ends(order)),
             link=link,
         )
+        # Email-structure doc 13/12 (Sapir approved «לבנות»): one opening
+        # line, then the facts one per line and the items, which the email
+        # frame draws as a details card; the subject carries the sum and day.
+        total = shekels_text(_to_pay(order))
+        pending = str(order.status) == "pending"
+        if pending and isinstance(order.expires_at, datetime):
+            opening = NEW_ORDER_OPENING_BY.format(
+                deadline=f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
+            )
+        else:
+            opening = NEW_ORDER_OPENING if pending else NEW_ORDER_AUTO_OPENING
+        note = _no_links(str(order.note or ""))  # security review: no button
         body = (
-            f"הזמנה חדשה ממהמקור: {customer}, {count} פריטים, "
-            f"{shekels_text(_to_pay(order))} ₪, {_fulfilment_text(order, place)} "
-            f"ב{_day(order.slot_start)} {_hours_text(order)}. "
-            f"לאישור: {link}"
+            f"{opening}\n"
+            f"לקוח: {customer}\n"
+            # 13/12 (Sapir left it to me): the buyer's phone, as the owner's
+            # order screen shows it, so the business can call or WhatsApp
+            # her; a reply to the email reaches no one (noreply sender).
+            f"טלפון: {_no_links(str(order.customer_phone))}\n"
+            f"מועד: {_day(order.slot_start)}, {_hours_text(order)}\n"
+            f"אופן קבלה: {_fulfilment_text(order, place)}\n"
+            f"{items_block(order, BUSINESS_ITEMS_HEADING)}"
+            f"לתשלום: {total} {MARKET.currency_symbol}\n"
+            + (f"הערת הלקוח: {note}\n" if note else "")
+            + f"\n{'לאישור ההזמנה' if pending else 'לפרטי ההזמנה'}: {link}"
         )
-        if str(order.status) != "pending":
+        summary = NEW_ORDER_SUMMARY.format(
+            total=total,
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+        )
+        if not pending:
             # MEH-3296: confirmed on its own (the business's auto-confirm):
             # nothing waits for approval, so the email says so and the
             # WhatsApp template, whose text asks for approval, is not sent.
-            body = body.replace("לאישור:", "פרטים:")
-            return template, NEW_ORDER_AUTO_SUBJECT, body
-        return template, NEW_ORDER_SUBJECT, body
+            return template, f"{NEW_ORDER_AUTO_SUBJECT} · {summary}", body
+        return template, f"{NEW_ORDER_SUBJECT} · {summary}", body
     if kind == "business_reminder" and order.is_custom:
         deadline = f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
         body = CUSTOM_WAITING_BODY.format(deadline=deadline, link=link)
@@ -708,7 +753,7 @@ def _no_links(text: str) -> str:
     return " ".join(_LINK.sub("", text).split())
 
 
-def items_block(order: ProductOrder) -> str:
+def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     """MEH-4066: «מה הזמנתם:» and one line per item, as the order page shows
     them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
     lines = []
@@ -719,8 +764,28 @@ def items_block(order: ProductOrder) -> str:
         if item.options:  # MEH-4572
             names = ", ".join(_option_label(o) for o in item.options)
             line += ITEM_OPTIONS.format(options=names)
+        line += ITEM_PRICE.format(
+            approx="כ-" if item.price_is_estimate else "",
+            price=shekels_text(int(item.unit_price_agorot) * int(item.qty)),
+        )
         lines.append(line)
-    return "\n".join([ITEMS_HEADING, *lines]) + "\n" if lines else ""
+    return "\n".join([heading, *lines]) + "\n" if lines else ""
+
+
+def _item_images(order: ProductOrder) -> list[str | None]:
+    """Photos in items_block order, preserving a slot for each missing photo."""
+    from app.services.product_order_views import _line_image  # import cycle
+
+    return [_line_image(item) for item in order.items]
+
+
+def _order_html(subject: str, body: str, order: ProductOrder) -> str | None:
+    """The branded HTML part with item photos; None (send_email builds it
+    from the text) if anything here fails, so a photo never costs the email."""
+    try:
+        return email_layout.text_to_html(subject, body, _item_images(order))
+    except Exception:  # noqa: BLE001 — fail open, as email._branded_html does
+        return None
 
 
 def _received_email(
@@ -751,7 +816,16 @@ def _received_email(
         link=link,
     )
     subject = RECEIVED_SUBJECT.format(business_name=name)
-    return _Message(_mail(address, subject, body, test, "order_received"))
+    return _Message(
+        _mail(
+            address,
+            subject,
+            body,
+            test,
+            "order_received",
+            html=_order_html(subject, body, order),
+        )
+    )
 
 
 def _ready_email(
@@ -857,7 +931,16 @@ def _confirmed_email(
         seller=seller,
     )
     subject = CONFIRMED_SUBJECT.format(business_name=name)
-    return _Message(_mail(address, subject, body, test, "order_confirmed"))
+    return _Message(
+        _mail(
+            address,
+            subject,
+            body,
+            test,
+            "order_confirmed",
+            html=_order_html(subject, body, order),
+        )
+    )
 
 
 def _owner_mobile(owner: User | None) -> str | None:
@@ -944,8 +1027,21 @@ def _compose(
             subject = BUSINESS_SUBJECT.format(
                 business_name=producer.name, subject=subject
             )
+            # Email-structure doc 13/12: the item photos.
+            html = (
+                _order_html(subject, body, order) if row.kind == "new_order" else None
+            )
             return (
-                _Message(_mail(str(address), subject, body, test, f"order_{row.kind}"))
+                _Message(
+                    _mail(
+                        str(address),
+                        subject,
+                        body,
+                        test,
+                        f"order_{row.kind}",
+                        html=html,
+                    )
+                )
                 if address
                 else "no_address"
             )
