@@ -41,10 +41,8 @@ frontend/app/[locale]/admin/users/page.js	design-system/no-placeholder-as-label	
 frontend/app/[locale]/claim/ClaimClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disabled-inputs	1
-frontend/app/[locale]/events/EventsClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/forgot-password/ForgotPasswordClient.jsx	design-system/no-placeholder-as-label	1
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/group-buys/GroupBuysClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1

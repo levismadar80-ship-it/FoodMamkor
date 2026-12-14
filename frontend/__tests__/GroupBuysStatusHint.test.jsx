@@ -9,6 +9,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 const NS = "group_buys.list";
 vi.mock("next-intl", () => ({
@@ -25,7 +26,7 @@ const hint = () => screen.getByTestId("group-buys-status-hint").textContent;
 
 describe("the status hint under the filter chips", () => {
   it("explains the open tab by default", () => {
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     expect(hint()).toBe(`${NS}.status_hint_open`);
   });
 
@@ -34,7 +35,7 @@ describe("the status hint under the filter chips", () => {
     ["status_fulfilled", "status_hint_fulfilled"],
     ["status_open", "status_hint_open"],
   ])("switches with the %s chip", (chip, line) => {
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     // Start from another tab so switching back to «open» is a real change.
     fireEvent.click(screen.getByText(`${NS}.${chip === "status_open" ? "status_funded" : "status_open"}`));
     fireEvent.click(screen.getByText(`${NS}.${chip}`));
