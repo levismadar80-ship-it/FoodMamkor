@@ -94,7 +94,10 @@ export default async function SeasonHubPage({ params }) {
   ]);
   const [{ items, total }, recipes] = await Promise.all([fetchInSeason(), fetchRecipes()]);
   await connection();
-  const holidays = holidaysByNextDate(israelToday());
+  // Per request (connection() above), so the server never caches a day.
+  // eslint-disable-next-line no-restricted-syntax -- a server component after connection(): read once per request, never hydrated
+  const today = israelToday();
+  const holidays = holidaysByNextDate(today);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
