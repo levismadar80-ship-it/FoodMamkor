@@ -8,7 +8,7 @@ import { BOARD, addManualOrder, orderCardOf as cardOf } from "./_manual-order";
  *           against the real backend: the
  *           private note (MEH-4038), «שולם» and its undo with the «לא שולם»
  *           badge (MEH-3962), «מוכנה לאיסוף» and the history that names it
- *           (MEH-4033), «נמסר ללקוח» and a cancel to the done tab; the done
+ *           (MEH-4033), «נמסרה ללקוח» and a cancel to the done tab; the done
  *           tab is read after a reload, with the note and the paid mark.
  *           Every one of them had unit tests only; flows/57 covers «אישור».
  * Touches:  the PR run's own backend: /order-journey-demo and its owner
