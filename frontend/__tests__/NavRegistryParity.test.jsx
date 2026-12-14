@@ -536,13 +536,13 @@ describe("MEH-1703 — BottomNav matches the registry", () => {
   // the hub link arrives AND «אודות» leaves.
   // MEH-3125: only the events group takes «אודות»'s slot; the opportunities
   // group adds a tab and leaves «אודות» in place.
-  for (const [name, turnOn, hubHref, gate, aboutStays] of [
-    ["events", () => { eventsGateRef.current = true; }, "/events", "listing-supply", false],
-    ["experiences", () => { experiencesGateRef.current = true; }, "/experiences", "listing-supply", false],
-    ["group buys", () => { hubGateRefs.groupBuys = true; }, "/group-buys", "opportunity-supply", true],
-    ["surprise baskets", () => { hubGateRefs.rescue = true; }, "/rescue", "opportunity-supply", true],
+  for (const [name, turnOn, hubHref, gate] of [
+    ["events", () => { eventsGateRef.current = true; }, "/events", "listing-supply"],
+    ["experiences", () => { experiencesGateRef.current = true; }, "/experiences", "listing-supply"],
+    ["group buys", () => { hubGateRefs.groupBuys = true; }, "/group-buys", "opportunity-supply"],
+    ["surprise baskets", () => { hubGateRefs.rescue = true; }, "/rescue", "opportunity-supply"],
   ]) {
-    it(`bottomNav surface, ${name} alone clears ${gate} (about stays: ${aboutStays})`, () => {
+    it(`bottomNav surface, ${name} alone clears ${gate}`, () => {
       turnOn();
       userRef.current = null;
       const { container } = render(<BottomNav />);
@@ -553,7 +553,7 @@ describe("MEH-1703 — BottomNav matches the registry", () => {
       );
       const hrefs = rendered.map((l) => l.href);
       expect(hrefs.filter((h) => HUB_HREFS.includes(h))).toEqual([hubHref]);
-      expect(hrefs.includes("/about")).toBe(aboutStays);
+      expect(hrefs).not.toContain("/about");
     });
   }
 

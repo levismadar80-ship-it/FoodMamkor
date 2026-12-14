@@ -17,7 +17,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Basket, Compass, MapTrifold, Flower, CalendarBlank, User } from "@phosphor-icons/react";
+import { Basket, Compass, MapTrifold, CalendarBlank, User } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
@@ -56,24 +56,19 @@ const isOwnerDashboardRoute = (p) =>
 // lib/nav-registry.js). The registry supplies identity — which items exist,
 // their hrefs and their i18n keys — and this array supplies sequence.
 //
-// MEH-2965 (Sapir 12/11): the third slot is ONE slot with two tenants. While
-// any of the four date-bound types has supply it is «אירועים» → the hub;
-// otherwise it is «אודות», as before. Both ids are listed and the registry's
-// `dataGate` / `yieldsTo` pair (resolved in the component) decides which one
-// renders, so the pill never offers an empty hub.
-//
+// Events appear only when the date-bound hub has supply. About stays in the
+// footer, so empty inventory does not substitute an unrelated destination.
 // MEH-3125 (Sapir 14/11): «הזדמנויות» (group buys + rescue bags) is a fifth
 // tab of its own, present only while its group has supply. With both groups
 // in supply the pill is גלו · מפה · אירועים · הזדמנויות · חשבון — the
 // Apple / Material cap of five.
-const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "about", "opportunities"];
+const BOTTOM_NAV_ORDER = ["home", "map", "whatsOn", "opportunities"];
 // Icons stay shell-local for the same reason: the pill's 22px Phosphor set is
 // a rendering decision, not an identity one, and the Header uses none of them.
 const BOTTOM_NAV_ICONS = {
   home: Compass,
   map: MapTrifold,
   whatsOn: CalendarBlank,
-  about: Flower,
   opportunities: Basket,
 };
 // MEH-3125: which hub group each gated pill tab opens (lib/hub-landing.js).
@@ -112,13 +107,12 @@ export default function BottomNav() {
   // with every other consumer on the page, caches the answer per session and
   // starts from the answer the server rendered (MEH-4060), so on a hard load
   // the slot is right from the first frame. Only when the server had no answer
-  // do they start false and fail closed: the slot paints «אודות» first and
-  // swaps once the browser's read lands, rather than offering an empty hub.
+  // do they start false and fail closed, rather than offering an empty hub.
   const showEvents = useEventsNavGate();
   const showExperiences = useExperiencesNavGate();
   const showGroupBuys = useHubNavGate("groupBuys");
   const showRescue = useHubNavGate("rescue");
-  // MEH-3125: one gate per group. «אירועים» (and the «אודות» it displaces)
+  // MEH-3125: one gate per group. «אירועים»
   // answers to events + experiences only; «הזדמנויות» to the other two.
   const supply = { events: showEvents, experiences: showExperiences, groupBuys: showGroupBuys, rescue: showRescue };
   const gateOpen = {
