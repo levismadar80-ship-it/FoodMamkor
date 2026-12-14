@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from app.config import ai_fast_request_kwargs, settings
 from app.database import SessionLocal
 from app.models import AiVisibilityRun, Producer
+from app.services import ai_budget
 from app.services.ai_visibility import (
     analyze_answer,
     build_questions,
@@ -183,6 +184,11 @@ def ask_claude(question: str, city: str) -> tuple[str, list[dict[str, str]]]:
     location: dict[str, str] = {"type": "approximate", "country": "IL"}
     if city:
         location["city"] = city
+    # MEH-3498: the site-wide daily ceiling holds here too. When it is spent
+    # the test stops asking Claude (as at a 429), so it never takes the
+    # chat's and the owner tools' share of the day.
+    if not ai_budget.allow("fast"):
+        raise QuotaReached("site-wide ceiling")
     try:
         msg = _claude().messages.create(
             **ai_fast_request_kwargs(),

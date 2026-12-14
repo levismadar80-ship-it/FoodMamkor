@@ -360,6 +360,7 @@ EXEMPT_TABLES = {
     # unrolled day beneath it, for every producer, permanently. The seed writes
     # only at or below the watermark for that reason.
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
+    "ai_visibility_runs": "AI-visibility test (13/12): a row is the real Gemini and Claude answers of an admin-started run; do not fabricate AI answers about a business in the demo seed. The owner card is hidden when there is no run, and AiVisibilityCard.test.jsx renders it from a fixture",
     "producer_agent_daily": "MEH-4610 assistant usage is written only after real assistant requests; do not fabricate customer activity in the demo seed",
     "producer_search_terms_monthly": "MEH-4613 search terms are derived only from real visitor searches; do not fabricate customer queries in the demo seed",
     "producer_posts": "MEH-4569 owner-authored business updates; do not fabricate announcements or imply the demo business published them",

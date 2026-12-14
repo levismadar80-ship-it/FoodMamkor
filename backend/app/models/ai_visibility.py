@@ -43,4 +43,6 @@ class AiVisibilityRun(Base):
     claude_calls = Column(Integer, nullable=False, server_default="0", default=0)
     error = Column(String(300), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False, index=True)
+    # MEH-4460 base rule: every new table carries created_at and updated_at.
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
     finished_at = Column(DateTime, nullable=True)

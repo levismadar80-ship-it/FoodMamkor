@@ -192,3 +192,23 @@ def test_source_domain_matches_google_by_host_not_substring():
     # A host that only ends in the same letters is a site of its own.
     lookalike = {"url": "https://evilgoogle.com/x", "title": "C"}
     assert _source_domain(lookalike) == "evilgoogle.com"
+
+
+def test_claude_is_not_called_when_the_site_ceiling_is_spent(monkeypatch):
+    calls = []
+
+    class Client:
+        class messages:  # noqa: N801 — mirrors the SDK attribute
+            @staticmethod
+            def create(**kw):
+                calls.append(kw)
+
+    monkeypatch.setattr(runner, "_claude", lambda: Client)
+    monkeypatch.setattr(runner.ai_budget, "allow", lambda tier: False)
+    try:
+        runner.ask_claude("איפה קונים לחם בחיפה?", "חיפה")
+    except runner.QuotaReached:
+        pass
+    else:
+        raise AssertionError("a spent ceiling must stop the test asking Claude")
+    assert calls == []

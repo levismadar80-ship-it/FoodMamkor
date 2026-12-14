@@ -40,6 +40,18 @@ admin_recovery_codes.user_id	technical	an admin's hashed recovery codes
 admin_settings.key	not-personal	site-wide settings
 admin_settings.updated_at	not-personal	site-wide settings
 admin_settings.value	not-personal	site-wide settings
+ai_visibility_runs.claude_calls	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.created_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.error	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.finished_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.gemini_calls	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.id	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.producer_id	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.questions	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.results	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.status	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.summary	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
+ai_visibility_runs.updated_at	business	an AI-visibility test run of a business: the customer questions asked and what Gemini and Claude answered about the public business page; no visitor data
 alembic_lineage.recorded_at	not-personal	migration bookkeeping
 alembic_lineage.revision	not-personal	migration bookkeeping
 alert_log.alert_type	technical	log of the alerts a user was sent

@@ -37,6 +37,7 @@ def upgrade() -> None:
         sa.Column("claude_calls", sa.Integer(), server_default="0", nullable=False),
         sa.Column("error", sa.String(length=300), nullable=True),
         sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("finished_at", sa.DateTime(), nullable=True),
         sa.ForeignKeyConstraint(["producer_id"], ["producers.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
