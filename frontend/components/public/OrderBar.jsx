@@ -28,6 +28,7 @@ import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * @param {{
@@ -95,7 +96,7 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
   const variant = getCtaVariant(method, producer);
   const Icon = variant.Icon;
   return (
-    <a
+    <ExternalLink
       href={isPreview ? undefined : isWebsite ? withReferralParams(raw) : raw}
       {...(isPreview ? { "aria-disabled": "true", tabIndex: -1 } : {})}
       aria-label={getPrimaryContactLabel(producer, t)}
@@ -114,6 +115,6 @@ export function ContactCircle({ producer, className = "", testId = "contact-circ
       className={`pointer-events-auto shrink-0 w-12 h-12 flex items-center justify-center rounded-full bg-surface-card border border-action-primary text-action-primary focus-ring ${className}`}
     >
       <Icon size={20} aria-hidden="true" />
-    </a>
+    </ExternalLink>
   );
 }

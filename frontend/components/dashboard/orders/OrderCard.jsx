@@ -44,6 +44,7 @@ import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
 import OrderHistory from "./OrderHistory";  // MEH-4033
 import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
+import ExternalLink from "@/components/ui/ExternalLink";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
@@ -284,19 +285,18 @@ function ContactRow({ order }) {
   if (!order.customer_phone) return null;
   return (
     <div className="flex items-center gap-2">
-      <a href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
+      <ExternalLink href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
         <Phone size={20} aria-hidden="true" />
-      </a>
-      <a
+      </ExternalLink>
+      <ExternalLink
         href={getWhatsAppHref(order.customer_phone)}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         className={ROUND_ICON}
         data-testid="order-whatsapp"
       >
         <WhatsappLogo size={20} aria-hidden="true" />
         <span className="sr-only">{t("whatsapp")}</span>
-      </a>
+      </ExternalLink>
       <span dir="ltr" className="text-sm text-fg-muted">{localPhone(order.customer_phone)}</span>
     </div>
   );

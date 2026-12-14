@@ -22,6 +22,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import ExternalLink from "@/components/ui/ExternalLink";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 
@@ -941,15 +942,14 @@ export default function RescueTab() {
                 {tShare("trigger")}
               </button>
             )}
-            <a
+            <ExternalLink
               href={leftoverHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               data-testid="rescue-leftover-link"
               className="block text-center border border-primary text-primary py-2 rounded-full font-medium"
             >
               {t("leftover_link")}
-            </a>
+            </ExternalLink>
           </div>
           {donatedTotal > 0 ? (
             <p className="font-body-sm text-sm text-text" data-testid="rescue-leftover-done">

@@ -897,6 +897,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                  nothing to say, so nothing is rendered. */}
           <div className="md:col-span-2">
             <Field label={t("producers.form.fields.recommended_note")}>
+              {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field> wrapper, which is a <label> */}
               <Textarea
                 id="admin-producer-recommended-note"
                 value={form.recommended_note}

@@ -185,6 +185,7 @@ export function CustomQuestionsCard({
               setQuestions(updated);
             }}
             placeholder={t(`placeholder_${i + 1}`)}
+            aria-label={t("heading")}
             className="text-sm"
             dir="rtl"
           />

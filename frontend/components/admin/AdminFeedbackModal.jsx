@@ -48,10 +48,11 @@ export default function AdminFeedbackModal({
           {changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
         </h2>
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
-        <label className="block text-sm font-medium text-text mb-1">
+        <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
         </label>
         <Textarea inline size="sm"
+          id={`${titleId}-field`}
           value={feedback}
           onChange={(e) => onFeedback(e.target.value)}
           rows={5}
