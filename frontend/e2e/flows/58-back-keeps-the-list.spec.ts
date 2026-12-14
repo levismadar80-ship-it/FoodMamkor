@@ -557,8 +557,26 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   await expect(search).toBeVisible();
   await card.getByRole("heading").click();
   await expect(page.getByTestId("producer-header")).toBeVisible();
+  await page.evaluate(() => {
+    window.addEventListener("popstate", () => {
+      requestAnimationFrame(() => {
+        const chrome = document.querySelector("[data-discovery-chrome-route]");
+        const search = chrome?.querySelector('[data-testid="header-search-mobile"]');
+        document.documentElement.dataset.firstBackChrome = JSON.stringify({
+          route: chrome?.getAttribute("data-discovery-chrome-route"),
+          width: search?.getBoundingClientRect().width,
+        });
+      });
+    }, { once: true });
+  });
   await page.goBack({ waitUntil: "commit" });
+  await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
   await expect(search).toBeVisible();
   await expect(compact).toHaveAttribute("data-shown", "true");
   expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
+  // A WebKit full-document restore may not retain the listener from the
+  // departing document. When SPA history does retain it, also pin frame one.
+  const frame = await page.locator("html").getAttribute("data-first-back-chrome");
+  // eslint-disable-next-line playwright/no-conditional-expect -- a full-document restore is covered by the visible-width assertions above
+  if (frame) expect(JSON.parse(frame)).toEqual({ route: "/", width });
 });

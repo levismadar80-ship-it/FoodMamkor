@@ -30,6 +30,7 @@ import SeedMark from "@/components/brand/SeedMark";
 import { MagnifyingGlass, Sparkle } from "@phosphor-icons/react";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
@@ -161,7 +162,7 @@ export default function Header() {
   // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
   // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
-  const pathname = usePathname();
+  const pathname = useHistoryChromePath(usePathname());
   const fromHome = pathname === "/";
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
