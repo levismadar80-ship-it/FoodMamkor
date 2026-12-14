@@ -667,7 +667,7 @@ export function ProducerHoursSection({ producer }) {
 
   if (table) {
     return (
-      <section className="mt-12" data-testid="producer-hours">
+      <section id="section-business-hours" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="producer-hours">
         <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
         <HoursTable
           ordersMap={orderWindowAsHoursMap(orderWindow)}
@@ -682,7 +682,7 @@ export function ProducerHoursSection({ producer }) {
   }
 
   return (
-    <section className="mt-12" data-testid="producer-hours">
+    <section id="section-business-hours" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="producer-hours">
       <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
       <div className="space-y-3">
         {hasOrders && (

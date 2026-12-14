@@ -6,17 +6,8 @@ import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
-import { nameMatches } from "@/lib/name-matches";
-
-/** Deterministic matches only. Submitting a search never calls the assistant. */
-export function matchBusinessFind(query, products, topics) {
-  const term = query.trim();
-  if (!term) return { products: [], topics };
-  return {
-    products: products.filter((item) => [item.name, item.description].some((value) => nameMatches(value, term))).slice(0, 8),
-    topics: topics.filter((topic) => topic.terms.some((value) => nameMatches(value, term))),
-  };
-}
+import { matchBusinessFind } from "@/lib/business-find-keywords";
+export { matchBusinessFind } from "@/lib/business-find-keywords";
 
 export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts, flags, searchSite, onSection }) {
   const t = useTranslations("chat.business");
@@ -25,10 +16,17 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   const [engaged, setEngaged] = useState(Boolean(searchSite));
   const label = t("find_label");
   const topics = [
-    flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: [t("find_delivery"), ...((producer.delivery_areas ?? []).map((area) => area.city))] },
-    flags.location && { id: "section-location", label: t("find_location"), terms: [t("find_location"), producer.city, producer.address, t("find_hours")] },
+    flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: [
+      ...(producer.offers_delivery === true ? [
+        "משלוח", "משלוחים", "delivery",
+        ...((producer.delivery_areas ?? []).filter((area) => area?.city).map((area) => `משלוח ${area.city}`)),
+      ] : []),
+      ...(producer.pickup_points ? ["איסוף", "איסוף עצמי", "pickup"] : []),
+    ] },
+    flags.location && { id: "section-location", label: t("find_location"), terms: [t("find_location"), producer.city] },
+    flags.hours && { id: "section-business-hours", label: t("find_hours"), terms: [t("find_hours"), "שעות פתיחה", "opening hours"] },
     flags.products && { id: "section-products", label: t("find_products"), terms: [t("find_products")] },
-    flags.about && { id: "section-bio", label: t("find_about"), terms: [t("find_about"), producer.description] },
+    flags.about && { id: "section-bio", label: t("find_about"), terms: [t("find_about")] },
   ].filter(Boolean);
   const results = matchBusinessFind(query, producer.products ?? [], topics);
   const typed = query.trim();

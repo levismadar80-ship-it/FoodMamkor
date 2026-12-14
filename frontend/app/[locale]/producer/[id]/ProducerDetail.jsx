@@ -281,7 +281,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           video={producer.video} // MEH-339
           updatesButton={
             <ProducerUpdatesButton
-              variant="gallery"
+              variant="gallery" businessAction
               producerId={producer.id}
               onOpenAlerts={openAlerts}
               onChanged={remountPanel}

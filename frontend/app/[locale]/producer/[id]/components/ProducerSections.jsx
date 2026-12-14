@@ -350,7 +350,8 @@ export default function ProducerSections({
         searchSite={searchSite} prompts={[]}
         flags={{
           delivery: hasDeliverySection(producer) || hasPartnerStores(producer),
-          location: hasLocation || !!storeHours,
+          location: hasLocation,
+          hours: Boolean(storeHours),
           products: (producer.products?.length ?? 0) > 0 || hasSignature,
           about: !!producer.description,
         }} />;

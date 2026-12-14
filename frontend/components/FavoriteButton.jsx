@@ -26,6 +26,7 @@ import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
+  BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,
@@ -69,6 +70,7 @@ export default function FavoriteButton({
   producerName = "",
   variant = "default",
   onFavorited,
+  businessAction = false,
 }) {
   const t = useTranslations("favorites.button");
   // MEH-848: shared generic error copy (collapsed from favorites.button.error_generic).
@@ -190,7 +192,16 @@ export default function FavoriteButton({
       : "/";
 
   let button;
-  if (variant === "gallery") {
+  if (businessAction) {
+    const accessibleName = variant === "quiet" ? labelInName(t("quiet_label"), label) : label;
+    button = (
+      <Pressable type="submit" {...commonProps} aria-label={accessibleName}
+        title={accessibleName} className={BUSINESS_ACTION_BUTTON}>
+        <HeartStraight size={BUSINESS_ACTION_SIZE} weight={favorited ? "fill" : "regular"}
+          className={BUSINESS_ACTION_ICON} aria-hidden="true" />
+      </Pressable>
+    );
+  } else if (variant === "gallery") {
     button = (
       <Pressable type="submit"
         {...commonProps}

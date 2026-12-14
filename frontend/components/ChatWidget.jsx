@@ -583,18 +583,18 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               <BusinessChatAfterAnswer business={business} messages={messages} onAsk={(label) => sendMessage(label)} />
             )}
             {messages.length === 1 && !sending && (!business || (business.prompts || []).length > 0) && (
-              <div className="flex flex-col gap-2 pt-1">
+              <ul className="flex flex-col gap-2 pt-1" data-testid={business ? "business-chat-suggestions" : undefined}>
                 {(business
                   ? (business.prompts || []).map((p) => ({ id: p.id, label: tBusiness(`prompts.${p.id}`, p.values) }))
                   : SUGGESTED_PROMPT_IDS.map((id) => ({ id, label: t(`prompts.${id}`) }))
-                ).map(({ id, label }) => {
-                  return (
-                    <Pressable key={id} type="button" onClick={() => sendMessage(label, business ? undefined : id)}
-                      className="text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
+                ).map(({ id, label }) => (
+                  <li key={id}>
+                    <Pressable type="button" onClick={() => sendMessage(label, business ? undefined : id)}
+                      className="w-full text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
                     >{label}</Pressable>
-                  );
-                })}
-              </div>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
