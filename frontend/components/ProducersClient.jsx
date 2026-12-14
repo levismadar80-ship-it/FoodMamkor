@@ -110,7 +110,6 @@ export default function ProducersClient({
 }) {
   const t = useTranslations("producers");
   const tGlobal = useTranslations();
-  const tNav = useTranslations("nav");
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
 
@@ -1249,9 +1248,9 @@ export default function ProducersClient({
             <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
               {counterText}
             </span>
-            <DiscoveryMapLink href={mapHref} label={t("title.map_link")} shortLabel={tNav("map")} testId="producers-map-link" />
+            <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
             <SortSelect
-              label={t("sort.label")} compactLabel={t("sort.short_label")}
+              label={t("sort.label")}
                 value={effectiveSort}
                 onChange={handleSortChange}
                 disabled={geoSortPending}

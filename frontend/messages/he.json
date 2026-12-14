@@ -2027,6 +2027,8 @@
   },
   "map": {
     "applied": {
+      "list_view": "רשימה",
+      "open_matching_list": "הצגת התוצאות ברשימה",
       "near_city": "בסביבת {city}"
     },
     "client": {

@@ -6,9 +6,9 @@ import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
-import { Link } from "@/i18n/navigation";
 import LocationModal from "@/components/LocationModal";
 import MapBottomSheet, { HALF, PEEK } from "@/components/MapBottomSheet";
 import { haversineKm } from "@/lib/distance";
@@ -564,7 +564,7 @@ export default function MapPage({ initialChipGate = null }) {
           {ratingSortEnabled && (
             <option value="rating">{t("map.client.sort.top_rated")}</option>
           )}
-          <option value="newest">{t("map.client.sort.newest")}</option>
+          <option value="newest">{t("producers.sort.newest")}</option>
       </SortSelect>
   );
 
@@ -777,9 +777,8 @@ export default function MapPage({ initialChipGate = null }) {
 
     </>
   );
-  const matchingListLink = listHref && <Link href={listHref} prefetch={false} data-testid="map-matching-list" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary">
-        <Rows size={16} aria-hidden="true" /> {t("producers.title.search_results")}
-      </Link>;
+  const matchingListLink = listHref && <DiscoveryMapLink
+    href={listHref} view="list" label={t("map.applied.open_matching_list")} testId="map-matching-list" />;
   const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
     {filters.urlCity && <AppliedFilterPill
       label={scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : t("map.applied.near_city", { city: filters.urlCity })}
