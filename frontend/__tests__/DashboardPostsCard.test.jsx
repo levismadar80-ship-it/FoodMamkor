@@ -81,7 +81,13 @@ describe("PostsCard (MEH-4569)", () => {
     expect(api.post).toHaveBeenCalledWith("/producers/me/posts", { body: "פתחנו דוכן בשוק", image_url: null, days: 7 });
     expect(screen.getByTestId("posts-body").value).toBe("");
     expect(screen.getAllByTestId("posts-item")).toHaveLength(1);
-    expect(reportDirty).toHaveBeenLastCalledWith("posts", false);
+    // The clean report comes from a passive effect, which React runs in its
+    // own scheduler task after the commit that showed «posts-published». The
+    // findBy above returns once that DOM is there, with only a setTimeout(0)
+    // in between, so a loaded runner can read reportDirty before the effect
+    // (PR 6456, vitest 3/3, 13/12: last call was still ("posts", true)).
+    // Reproduced here by delaying React's scheduler 30 ms: red before, green now.
+    await waitFor(() => expect(reportDirty).toHaveBeenLastCalledWith("posts", false));
   });
 
   it("over 300 characters: publish is disabled", async () => {

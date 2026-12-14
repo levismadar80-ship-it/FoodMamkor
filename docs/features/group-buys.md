@@ -35,6 +35,7 @@
 **Flags.** אין.
 
 **טסטים**
+* `frontend/__tests__/MEH2863ReshowKeepsList.test.jsx` — «חזרה» ל-`/group-buys` עם סינון, כשהדף נשמר ברקע: הכרטיסים נשארים ומתרעננים בשקט, בלי שלד. אחרי טעינה שנכשלה מוצגת שוב הודעת השגיאה, לא «אין קבוצות» (MEH-2863).
 * `tests/test_group_buys_api.py` — ה-API.
 * `tests/test_meh0000_group_buys_query_count.py` — ספירת שאילתות: קבוצה אחת וארבע חייבות לעלות אותו מספר SELECT.
 * `tests/test_meh3609_my_group_buys.py` — `GET /users/me/group-buys` (MEH-3609). איך הקבוצות מוצגות ב«ההזמנות שלי»: `frontend/__tests__/MyOrdersPage.test.jsx` (MEH-3698).

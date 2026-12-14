@@ -73,13 +73,36 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
 
   // MEH-779: a malformed payload degrades to the same state as a network
   // failure — empty list + toast — so the map never crashes on bad data.
-  const handleLoadFailure = (reason) => {
-    if (unmounted.current) return;
-    if (leavingPage.current && isNetworkError(reason)) return;
-    console.error("[search-this-area] GET /producers failed:", reason);
+  const showLoadFailure = () => {
     setAllProducers([]);
     setLoadError(true);
+  };
+  const reportLoadFailure = (reason) => {
+    console.error("[search-this-area] GET /producers failed:", reason);
     showToast.error(t("map.errors.load_failed"));
+  };
+  // MEH-3908 (13/12): WebKit can hand us the cancelled request's "Network
+  // Error" before `beforeunload` / `pagehide` has set the flag (seen on the
+  // blocking iPhone run, auth.spec «/he», run 49130231654). So for a network
+  // error the list's error state is set at once (a page that is going away
+  // never shows it), but the log and the toast wait one short beat and read
+  // the flags again: a page that is going away never gets that beat (its
+  // timers die with it), or it has set `leavingPage` by then. HTTP errors and
+  // malformed payloads are not network errors and are reported at once.
+  const NETWORK_ERROR_GRACE_MS = 150;
+  const handleLoadFailure = (reason, isLatest = () => true) => {
+    if (unmounted.current) return;
+    if (!isNetworkError(reason)) {
+      showLoadFailure();
+      reportLoadFailure(reason);
+      return;
+    }
+    if (leavingPage.current) return;
+    showLoadFailure();
+    setTimeout(() => {
+      if (unmounted.current || leavingPage.current || !isLatest()) return;
+      reportLoadFailure(reason);
+    }, NETWORK_ERROR_GRACE_MS);
   };
 
   // MEH-2049: latest-wins. Every call takes a number; a response that is not
@@ -130,7 +153,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
       .catch((reason) => {
         if (snapshot) setSnapshotPending(false);
         if (!isLatest()) return;
-        handleLoadFailure(reason);
+        handleLoadFailure(reason, isLatest);
         // MEH-3908: leaving the page — the chained load would only be
         // cancelled too, and it would clear the leaving flag.
         if (leavingPage.current && isNetworkError(reason)) return;
@@ -172,7 +195,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
         setLoadError(false);
       })
       .catch((reason) => {
-        if (isLatest()) handleLoadFailure(reason);
+        if (isLatest()) handleLoadFailure(reason, isLatest);
       })
       .finally(() => {
         if (isLatest()) setLoading(false);
@@ -201,8 +224,12 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   useEffect(() => {
     // MEH-2863: /map kept alive and shown again (Back from a business page):
     // the list and the snapshot are still here, so no new load and no
-    // skeleton over the list she left.
-    if (shownAgain("mount")) return;
+    // skeleton over the list she left. Only when a list is really held: a
+    // first load that failed (or was dropped while hidden) loads again.
+    if (shownAgain("mount") && allProducers.length > 0 && !loadError) {
+      if (!categories.length) api.get("/categories").then((r) => setCategories(r.data)).catch(() => {});
+      return;
+    }
     // MEH-2598: /map?has_delivery=1… (from the list's «הצגה במפה») — the
     // snapshot stays unfiltered; the filtered list follows it. Read from
     // window.location on mount (client only), not from the server page's

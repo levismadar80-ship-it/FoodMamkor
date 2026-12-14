@@ -239,8 +239,9 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     const first = seed.current;
     seed.current = null; // one use only
     // MEH-2863: the same filters again = the page was kept alive and shown
-    // again (Back); the list on screen is hers, so no skeleton.
-    const again = shownAgain(`${city}|${statusFilter}`);
+    // again (Back); the list on screen is hers, so no skeleton. Not after a
+    // failed load: a quiet load would swap the error for the empty state.
+    const again = shownAgain(`${city}|${statusFilter}`) && !error;
     // MEH-2233: seeded → refresh without the skeleton and keep the seed on failure.
     load({ quiet: again || Boolean(first && !city && statusFilter === "open") });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,14 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles, GROUP_PHOTO } from "@/lib/home-categories";
 import { categoryGroupRow } from "@/lib/map-chips";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
+import { trackEvent } from "@/lib/analytics";
+
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 // Sapir 11/12 («כמו wolt»): home had two category rows with two sets
-// («בשר» beside «בשר ודגים»). Now the photo tiles ARE the filter, one tile per
-// department group of the chip row, and the chips appear in the sticky bar only
-// once the tiles have scrolled away.
+// («בשר» beside «בשר ודגים»). Now one row of photo tiles, one per department
+// group of the chip row; a tile opens the category page (ADR-046 row 5, 13/12),
+// and the chips appear in the sticky bar once the tiles have scrolled away.
 
 vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((k) => k, { has: () => false }) }));
 
@@ -46,41 +49,75 @@ describe("categoryTiles — the tiles are the chip row's groups", () => {
   });
 });
 
-describe("HomeCategoryGrid — tiles filter in place", () => {
+describe("HomeCategoryGrid — a tile opens its category page (ADR-046 row 5)", () => {
   const tiles = categoryTiles(row, chips);
 
   it("0 tiles renders nothing", () => {
-    const { container } = render(<HomeCategoryGrid tiles={[]} activeKeys={new Set()} onSelect={() => {}} />);
+    const { container } = render(<HomeCategoryGrid tiles={[]} activeKeys={new Set()} />);
     expect(container.firstChild).toBeNull();
   });
 
-  it("1 tile renders one button", () => {
-    render(<HomeCategoryGrid tiles={tiles.slice(0, 1)} activeKeys={new Set()} onSelect={() => {}} />);
+  it("1 tile renders one link", () => {
+    render(<HomeCategoryGrid tiles={tiles.slice(0, 1)} activeKeys={new Set()} />);
     expect(screen.getAllByTestId("home-category-card")).toHaveLength(1);
   });
 
-  it("a tap calls onSelect with the group key; no link away", () => {
-    const onSelect = vi.fn();
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} onSelect={onSelect} />);
+  it("every tile is a link to /producers with its group's ids, named by its caption", () => {
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} />);
     const cards = screen.getAllByTestId("home-category-card");
     expect(cards).toHaveLength(tiles.length);
-    for (const c of cards) expect(c.tagName).toBe("BUTTON");
-    fireEvent.click(cards[1]);
-    expect(onSelect).toHaveBeenCalledWith(tiles[1].key);
+    for (const c of cards) expect(c.tagName).toBe("A");
+    // meat folds fish in: one tile, both ids, the query /producers reads.
+    const meat = cards[tiles.findIndex((t) => t.key === row.find((g) => g.ids.includes("1"))?.key)];
+    expect(new URL(meat.getAttribute("href"), "https://x").searchParams.getAll("category").sort()).toEqual(
+      row.find((g) => g.ids.includes("1")).ids.map(String).sort(),
+    );
+    expect(cards[0].textContent).toContain(tiles[0].label);
   });
 
-  it("the lit group is aria-pressed and ringed; the rest are not", () => {
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} onSelect={() => {}} />);
+  it("records a tile pick with exactly the ids used in its link", () => {
+    vi.mocked(trackEvent).mockClear();
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} />);
+    const link = screen.getAllByTestId("home-category-card")[0];
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(trackEvent).toHaveBeenCalledWith("home_category_filter", {
+      category: new URL(link.href).searchParams.getAll("category"),
+    });
+  });
+
+  it("many tiles: each href carries exactly its own group's ids", () => {
+    for (const [i, g] of row.entries()) {
+      expect(new URL(tiles[i].href, "https://x").pathname).toBe("/producers");
+      expect(new URL(tiles[i].href, "https://x").searchParams.getAll("category")).toEqual(g.ids.map(String));
+    }
+  });
+
+  it("the lit group (a home ?category= URL) is ringed and is a pressed button that clears it; the rest stay links", () => {
+    const onClear = vi.fn();
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} onClear={onClear} />);
     const [first, second] = screen.getAllByTestId("home-category-card");
+    expect(first.getAttribute("data-active")).toBe("true");
+    expect(second.getAttribute("data-active")).toBe("false");
+    expect(first.tagName).toBe("BUTTON");
     expect(first.getAttribute("aria-pressed")).toBe("true");
-    expect(second.getAttribute("aria-pressed")).toBe("false");
+    expect(second.tagName).toBe("A");
+    fireEvent.click(first);
+    expect(onClear).toHaveBeenCalledWith(tiles[0].key);
     const [f1, f2] = screen.getAllByTestId("home-category-image-frame");
     expect(f1.className).toMatch(/ring-primary/);
     expect(f2.className).not.toMatch(/ring-primary/);
   });
 
+  it("the phone row leaves room above the tiles, so a lit ring is not cut off (Sapir 12/12)", () => {
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} />);
+    const cls = screen.getByTestId("home-category-grid").className.split(/\s+/);
+    expect(cls).toContain("overflow-x-auto");
+    expect(cls).toContain("pt-1");
+  });
+
   it("tiles are unframed rounded squares, one row on desktop", () => {
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} onSelect={() => {}} />);
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} />);
     const cls = screen.getByTestId("home-category-grid").className.split(/\s+/);
     expect(cls).toContain("md:grid-cols-6");
     expect(cls).toContain("lg:grid-cols-10");
