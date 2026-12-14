@@ -146,7 +146,7 @@ export default async function SeasonHubPage({ params }) {
               <li key={h.slug}>
                 <Link href={holidayPagePath(h.slug)} className="flex items-baseline justify-between gap-4 px-4 py-3 hover:bg-background-alt">
                   <span className="font-semibold text-fg">{tH(`${h.key}.name`)}</span>
-                  <span className="text-sm text-fg-muted">{formatDate(/** @type {string} */ (h.day), locale, "long")}</span>
+                  <span className="text-sm text-fg-muted">{formatDate(/** @type {string} */ (h.day), locale, String(h.day).slice(0, 4) === today.slice(0, 4) ? "long" : "longYear")}</span>
                 </Link>
               </li>
             ))}

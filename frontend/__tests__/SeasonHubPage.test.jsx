@@ -118,6 +118,15 @@ describe("season hub", () => {
     expect(html).toContain('href="/about/for-businesses/guides/seasonal-calendar"');
   });
 
+  it("a holiday in next year says the year; one this year does not (MEH-4406)", async () => {
+    backend({ total: 0 });
+    const html = await render();
+    const line = (slug) => html.slice(html.indexOf(`/producers/holiday/${slug}"`)).split("</li>")[0];
+    // On 04/12/2026 Hanukkah is still ahead this year; Purim is in 2027.
+    expect(line("hanukkah")).not.toMatch(/202\d/);
+    expect(line("purim")).toContain("2027");
+  });
+
   it("metadata points at the one evergreen URL", async () => {
     const meta = await generateMetadata(params);
     expect(JSON.stringify(meta)).toContain("/producers/season");
