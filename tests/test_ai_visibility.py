@@ -180,3 +180,15 @@ def test_run_stops_model_on_quota(monkeypatch):
         _FakeDB(), _producer(id="x"), repeats=3, models=["gemini"], sleep=lambda s: None
     )
     assert calls["n"] == 1 and run.gemini_calls == 1
+
+
+def test_source_domain_matches_google_by_host_not_substring():
+    from app.services.ai_visibility import _source_domain
+
+    # A Google redirect (exact host or a real subdomain) names the site in the title.
+    redirect = {"url": "https://vertexaisearch.cloud.google.com/x", "title": "A.co.il"}
+    assert _source_domain(redirect) == "a.co.il"
+    assert _source_domain({"url": "https://google.com/x", "title": "B"}) == "b"
+    # A host that only ends in the same letters is a site of its own.
+    lookalike = {"url": "https://evilgoogle.com/x", "title": "C"}
+    assert _source_domain(lookalike) == "evilgoogle.com"

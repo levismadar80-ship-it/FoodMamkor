@@ -247,7 +247,9 @@ def _source_domain(source: dict[str, str]) -> str:
     """Gemini cites through a Google redirect and names the site in the
     title; Claude cites the real address."""
     host = _host(source.get("url", ""))
-    if not host or "vertexaisearch" in host or host.endswith("google.com"):
+    # Exact host or a real subdomain (vertexaisearch.cloud.google.com), never
+    # a substring: «evilgoogle.com» is a site of its own (CodeQL).
+    if not host or host == "google.com" or host.endswith(".google.com"):
         return _short_text(source.get("title"), 80).lower()
     return host
 
