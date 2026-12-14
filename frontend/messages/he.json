@@ -4073,6 +4073,26 @@
       "dates": "פורסם {from}, מוצג עד {to}",
       "deleted": "העדכון נמחק",
       "delete_error": "המחיקה לא הצליחה"
+    },
+    "ai_visibility": {
+      "title": "בדיקת הופעה בצ׳אטים",
+      "intro": "שואלים את Gemini ואת Claude עד 10 שאלות של לקוחות על כל עסק, ובודקים אם העסק מוזכר. עד 10 עסקים בבדיקה. בדיקה לוקחת בערך חצי שעה, ואפשר לרענן את הדף כדי לראות התקדמות. התוצאה מופיעה רק בדף התובנות של בעל העסק.",
+      "slugs_label": "כתובות העסקים באתר (החלק שאחרי mehamakor.co.il/)",
+      "slugs_placeholder": "dana, kfar-cheese",
+      "repeats_label": "כמה פעמים לשאול כל שאלה בכל צ׳אט",
+      "start": "להתחיל בדיקה",
+      "started": "הבדיקה התחילה",
+      "start_error": "לא הצלחנו להתחיל את הבדיקה",
+      "load_error": "לא הצלחנו לטעון את הבדיקות",
+      "usage": "החודש: Gemini {gemini} מתוך {gemini_limit} שאלות, Claude {claude} מתוך {claude_limit} שאלות",
+      "no_keys": "אין מפתח של Gemini או של Claude בשרת, אז אי אפשר להריץ בדיקה.",
+      "status": {
+        "running": "רצה עכשיו",
+        "done": "הסתיימה",
+        "failed": "נכשלה"
+      },
+      "rates": "Gemini הזכיר ב-{gemini}, Claude ב-{claude}",
+      "calls": "{gemini} שאלות ל-Gemini, {claude} ל-Claude"
     }
   },
   "events": {

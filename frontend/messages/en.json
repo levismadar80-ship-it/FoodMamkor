@@ -4073,6 +4073,26 @@
       "dates": "Posted {from}, shown until {to}",
       "deleted": "Update deleted",
       "delete_error": "Couldn't delete it"
+    },
+    "ai_visibility": {
+      "title": "AI chat visibility test",
+      "intro": "Asks Gemini and Claude up to 10 customer questions about each business and checks whether it is named. Up to 10 businesses per run. A run takes about half an hour; refresh to follow it. The result shows only on the owner's insights page.",
+      "slugs_label": "Business page addresses (the part after mehamakor.co.il/)",
+      "slugs_placeholder": "dana, kfar-cheese",
+      "repeats_label": "Times to ask each question in each chat",
+      "start": "Start test",
+      "started": "The test started",
+      "start_error": "Could not start the test",
+      "load_error": "Could not load the tests",
+      "usage": "This month: Gemini {gemini} of {gemini_limit} questions, Claude {claude} of {claude_limit}",
+      "no_keys": "No Gemini or Claude key on the server, so a test cannot run.",
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed"
+      },
+      "rates": "Gemini named it in {gemini}, Claude in {claude}",
+      "calls": "{gemini} questions to Gemini, {claude} to Claude"
     }
   },
   "events": {
