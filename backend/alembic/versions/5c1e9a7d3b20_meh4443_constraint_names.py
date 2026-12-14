@@ -19,10 +19,15 @@ not by its old name, so a database whose names drifted (a `_fkey1` from an old
 re-create) is renamed all the same. A constraint already holding the new name
 is skipped, so the revision can run again after a partial run.
 
-Each rename is its own short transaction (autocommit block). RENAME CONSTRAINT
-changes only the catalog, but it takes a brief lock on the table; with
-env.py's lock_timeout of 5 s a busy table fails fast instead of queueing
-traffic behind it, and the next run finishes the rest.
+Before the first rename every one of the 229 lookups is checked: exactly one
+match, and its new name not already taken by another constraint or relation.
+Any problem stops the revision with the full list and nothing renamed.
+
+The renames of one table run in one DO block, one short transaction per table
+(autocommit block). RENAME CONSTRAINT changes only the catalog, but it takes a
+brief ACCESS EXCLUSIVE lock; with env.py's lock_timeout of 5 s a busy table
+fails fast instead of queueing traffic behind it, and the next run finishes
+the rest.
 
 Downgrade renames them back to the names Postgres had given them.
 
@@ -1596,39 +1601,79 @@ _FIND = text(
 )
 
 
+_NAME_TAKEN = text(
+    """
+    SELECT
+      EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+              WHERE n.nspname = current_schema() AND c.relname = :name)
+      OR EXISTS (SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+                 JOIN pg_namespace n ON n.oid = t.relnamespace
+                 WHERE n.nspname = current_schema() AND t.relname = :table
+                   AND c.conname = :name)
+    """
+)
+
+
+def _plan(bind, to_new: bool) -> dict[str, list[tuple[str, str]]]:
+    """Every rename this run needs, grouped by table, or one error listing every
+    problem. Nothing is renamed until the whole list checks out, so a drifted
+    database stops before the first change instead of half-way."""
+    by_table: dict[str, list[tuple[str, str]]] = {}
+    problems: list[str] = []
+    for table, kind, columns, referred, old, new in RENAMES:
+        target = new if to_new else old
+        found = (
+            bind.execute(
+                _FIND,
+                {
+                    "table": table,
+                    "kind": kind,
+                    "referred": referred,
+                    "columns": list(columns),
+                },
+            )
+            .scalars()
+            .all()
+        )
+        if len(found) != 1:
+            problems.append(
+                f"{table}: expected one {kind} constraint on {columns}, found {found}"
+            )
+            continue
+        if found[0] == target:
+            continue
+        if bind.execute(_NAME_TAKEN, {"name": target, "table": table}).scalar():
+            problems.append(
+                f"{table}: {found[0]} -> {target}, but {target} is already taken"
+            )
+            continue
+        by_table.setdefault(table, []).append((found[0], target))
+    if problems:
+        raise RuntimeError(
+            "constraint rename stopped before any change:\n  " + "\n  ".join(problems)
+        )
+    return by_table
+
+
 def _rename_all(to_new: bool) -> None:
     if op.get_context().as_sql:
         # Offline `--sql` (the squawk lint renders it): no catalog to search,
         # so the SQL names the constraints by the names a fresh history gives.
+        # Never meant to be run by hand (env.py, offline mode).
         for table, _kind, _columns, _referred, old, new in RENAMES:
             frm, to = (old, new) if to_new else (new, old)
             op.execute(f'ALTER TABLE "{table}" RENAME CONSTRAINT "{frm}" TO "{to}"')
         return
     with op.get_context().autocommit_block():
         bind = op.get_bind()
-        for table, kind, columns, referred, old, new in RENAMES:
-            target = new if to_new else old
-            found = (
-                bind.execute(
-                    _FIND,
-                    {
-                        "table": table,
-                        "kind": kind,
-                        "referred": referred,
-                        "columns": list(columns),
-                    },
-                )
-                .scalars()
-                .all()
+        # One DO block per table: its renames are one short transaction, so a
+        # hot table is locked once, not once per constraint.
+        for table, pairs in _plan(bind, to_new).items():
+            body = " ".join(
+                f'EXECUTE \'ALTER TABLE "{table}" RENAME CONSTRAINT "{frm}" TO "{to}"\';'
+                for frm, to in pairs
             )
-            if len(found) != 1:
-                raise RuntimeError(
-                    f"{table}: expected one {kind} constraint on {columns}, found {found}"
-                )
-            if found[0] != target:
-                op.execute(
-                    f'ALTER TABLE "{table}" RENAME CONSTRAINT "{found[0]}" TO "{target}"'
-                )
+            op.execute(f"DO $$ BEGIN {body} END $$")
 
 
 def upgrade() -> None:

@@ -106,6 +106,7 @@ LEGACY(YYYY-MM-DD, MEH-1234)
 | ~~`models.py:119`~~ | MEH-1855 | ~~`starting_price_label` — alias שהבעלות עליו **התהפכה**~~ — **הוסר (03/09, chunk 2, revision `9849fab1637a`)**: ה-contract בוצע, העמודה נמחקה והמרקר איתה. הדוגמה הראשונה בריפו של מרקר שהגיע ל-contract לפני התאריך שלו |
 | `models/catalog.py:45` | MEH-1857 | `products.price_range` — ה-follow-up שהוא מפנה אליו מעולם לא נפתח; מפנה לטיקט הזה עד שייפתח אחד אמיתי |
 | `alembic/versions/9494f32ec563_meh4443_bool_defaults_backfill.py` | MEH-4443 | Expand של 26 עמודות כן/לא (ברירת מחדל בשרת + מילוי NULL, 14/12). ה-Contract (`SET NOT NULL`, מריץ שוב את ה-UPDATE, מוציא את שורות `bool_null` מ-`tests/table_rules_exempt.txt`) עד 31/01/2027, שחרור אחרי ה-Expand |
+| `services/producer_approval.py` (`SLUG_UNIQUE_CONSTRAINTS`) | MEH-4443 | מקבל גם את השם הישן `producers_slug_key` עד ש-production מריץ את `5c1e9a7d3b20` (שינוי שמות האילוצים, 15/12). מוחקים את השם הישן עד 28/02/2027 |
 
 ### הרצה
 
@@ -383,4 +384,7 @@ def upgrade() -> None:
 
 מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 33 עמודות FK בלי אינדקס מלא (תוקנו ב-revision `d7528873d405`, 14/12), 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
 
-naming_convention ל-`uq`/`fk`/`ck`/`pk` עדיין לא ב-`Base.metadata` (יש רק `ix`). נמדד 8/12: הוספת `uq` גורמת ל-`alembic check` לזהות 17 אילוצי unique כ«הוסר + נוסף», ו-`fk`/`ck`/`pk` היו משנים שמות רק ב-create_all, כך שמיגרציה שמוחקת אילוץ לפי שם הייתה עוברת בטסטים ונכשלת ב-production. לכן זה יגיע כמיגרציה אחת שמשנה שמות (`ALTER TABLE … RENAME CONSTRAINT`) יחד עם ה-convention.
+**כלל שמות לאילוצים (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12).** ‏`NAMING_CONVENTION` ב-`backend/app/database.py`: ‏`pk_<טבלה>`, ‏`fk_<טבלה>_<עמודות>_<טבלת יעד>`, ‏`uq_<טבלה>_<עמודות>`, ‏`ix_` כמו קודם. אילוצי CHECK נקראים ביד ונשארו כמו שהם. ה-revision שינה את שמות 229 האילוצים הקיימים, כל אחד לפי מה שהוא (טבלה, סוג, עמודות, טבלת יעד) ולא לפי שמו הישן, ובודק את כולם לפני השינוי הראשון.
+
+* ‏`env.py` מעביר ל-Alembic את ה-metadata **כרשימה**, כדי שה-revisions הישנים ימשיכו ליצור את השמות של Postgres (אלה שיש ב-production ושמיגרציות מאוחרות מוחקות לפיהם). לכן `op.create_table` / `op.create_foreign_key` **לא** מקבלים את הכלל: כל PK, FK ו-unique ב-revision חדש נקרא בשם מפורש, או דרך `op.f(...)` שה-autogenerate כותב.
+* ‏`alembic check` משווה רק שמות unique. מי שבודק את כל השמות הוא `tests/test_meh4443_constraint_names.py`: מסד שעבר את כל ההיסטוריה עד head מול מסד מ-`create_all`.

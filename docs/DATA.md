@@ -275,6 +275,11 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > `is_recurring` (experiences), `grass_fed` / `has_delivery` / `organic_certified`
 > (producers) with 422. NOT NULL follows in a later revision.
 
+> **Constraint names (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12/2026).** Every primary key,
+> foreign key and unique constraint follows `NAMING_CONVENTION` (`backend/app/database.py`):
+> `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
+> say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
+
 ### Core
 
 ```sql
