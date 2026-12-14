@@ -80,14 +80,14 @@ export default function SearchProductRow({ query, asTyped = false }) {
  */
 function ProductCard({ card }) {
   const t = useTranslations("producers.product_results");
-  const [added, setAdded] = useState(false);
+  const [added, setAdded] = useState(0);
   const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
   const onAdd = () => {
     if (!addOneToSavedCart(String(card.producer_id), String(card.id))) {
       showToast.info(t("cart_full"));
       return;
     }
-    setAdded(true);
+    setAdded((n) => n + 1);
     showToast.success(t("added", { business: card.producer_name }), {
       action: { label: t("to_cart"), href },
     });
@@ -113,11 +113,11 @@ function ProductCard({ card }) {
             size="sm"
             className="w-full"
             onClick={onAdd}
-            aria-label={t("add_aria", { product: card.name })}
+            aria-label={added ? t("add_more_aria", { product: card.name }) : t("add_aria", { product: card.name })}
             leadingIcon={added ? <Check size={16} weight="bold" aria-hidden="true" /> : <ShoppingBagOpen size={16} aria-hidden="true" />}
             data-testid="search-product-add"
           >
-            {added ? t("in_cart") : t("add")}
+            {added ? t("in_cart", { count: added }) : t("add")}
           </Button>
         </div>
       )}

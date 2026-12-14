@@ -94,12 +94,14 @@ describe("SearchProductRow", () => {
     fireEvent.click(add);
     const saved = JSON.parse(localStorage.getItem(`meh_cart_${FARM}`));
     expect(saved.picks).toEqual({ [card().id]: 1 });
-    expect(add.textContent).toContain(T.in_cart);
+    expect(add.textContent).toContain("בסל: 1");
+    expect(add.getAttribute("aria-label")).toBe("הוספת עוד גבינת עיזים רכה לסל");
     expect(showToast.success).toHaveBeenCalledWith("נוסף לסל של חוות הגדי", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     fireEvent.click(add);
     expect(JSON.parse(localStorage.getItem(`meh_cart_${FARM}`)).picks).toEqual({ [card().id]: 2 });
+    expect(add.textContent).toContain("בסל: 2");
   });
 
   it("keeps what was already in the business's cart", async () => {

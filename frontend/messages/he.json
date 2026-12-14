@@ -4873,7 +4873,8 @@
       "business_in_city": "{business} · {city}",
       "add": "הוספה לסל",
       "add_aria": "הוספת {product} לסל",
-      "in_cart": "נוסף לסל",
+      "add_more_aria": "הוספת עוד {product} לסל",
+      "in_cart": "בסל: {count}",
       "added": "נוסף לסל של {business}",
       "to_cart": "לסל",
       "cart_full": "הסל של בית העסק הזה מלא. אפשר לשנות אותו בעמוד העסק."

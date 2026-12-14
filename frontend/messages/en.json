@@ -4876,7 +4876,8 @@
       "business_in_city": "{business} · {city}",
       "add": "Add to cart",
       "add_aria": "Add {product} to cart",
-      "in_cart": "Added",
+      "add_more_aria": "Add another {product} to cart",
+      "in_cart": "In cart: {count}",
       "added": "Added to {business}'s cart",
       "to_cart": "Cart",
       "cart_full": "This business's cart is full. You can change it on the business page."
