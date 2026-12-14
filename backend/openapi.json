@@ -2902,6 +2902,20 @@
         "title": "Body_upload_owner_photo_upload_owner_photo_post",
         "type": "object"
       },
+      "Body_upload_request_photo_upload_request_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_request_photo_upload_request_photo_post",
+        "type": "object"
+      },
       "Body_upload_review_photo_upload_review_photo_post": {
         "properties": {
           "file": {
@@ -3285,6 +3299,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "via_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via App"
           }
         },
         "required": [
@@ -3346,12 +3371,19 @@
         "type": "object"
       },
       "BusinessSuggestionCreate": {
-        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED. REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `instagram` / `suggester_name`\n/ `reason`, whose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
+        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED on a community suggestion; an own-business request\n  may leave it out (MEH-4399, `_require_one_contact`). REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `instagram` / `suggester_name`\n/ `reason`, whose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
         "properties": {
           "city": {
-            "maxLength": 100,
-            "title": "City",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
           },
           "company": {
             "anyOf": [
@@ -3436,6 +3468,14 @@
             ],
             "title": "Phone"
           },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Photo Urls",
+            "type": "array"
+          },
           "reason": {
             "anyOf": [
               {
@@ -3491,8 +3531,7 @@
           }
         },
         "required": [
-          "name",
-          "city"
+          "name"
         ],
         "title": "BusinessSuggestionCreate",
         "type": "object"
@@ -15757,6 +15796,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "via_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via App"
           }
         },
         "required": [
@@ -57150,6 +57200,46 @@
           }
         ],
         "summary": "Admin Upload Product Image",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/request-photo": {
+      "post": {
+        "description": "One photo for a sample-page request, before the request is sent.\n\nThe same cleaning as a review photo (size cap, magic bytes, EXIF and GPS\nout, HEIC to JPEG by Cloudinary), stored under a fresh UUID in the\nrequests folder. POST /business-suggestions accepts only URLs from there\n(request_photos.is_request_photo).",
+        "operationId": "upload_request_photo_upload_request_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_request_photo_upload_request_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Request Photo",
         "tags": [
           "upload"
         ]
