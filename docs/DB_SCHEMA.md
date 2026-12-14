@@ -162,7 +162,7 @@
 
 **UNIQUE**
 
-- (credential_id)
+- `uq_admin_passkeys_credential_id`: (credential_id)
 
 **Indexes**
 
@@ -347,7 +347,7 @@
 
 **UNIQUE**
 
-- (name)
+- `uq_categories_name`: (name)
 - `uq_categories_slug`: (slug)
 
 **Indexes**
@@ -384,7 +384,7 @@
 
 **UNIQUE**
 
-- (name_he)
+- `uq_cities_name_he`: (name_he)
 
 ### `contact_messages`
 
@@ -460,7 +460,7 @@
 
 **UNIQUE**
 
-- (svix_id)
+- `uq_email_events_svix_id`: (svix_id)
 
 **Indexes**
 
@@ -785,7 +785,7 @@
 
 **UNIQUE**
 
-- (rating_token)
+- `uq_home_product_whatsapp_clicks_rating_token`: (rating_token)
 
 **Indexes**
 
@@ -847,7 +847,7 @@
 
 **UNIQUE**
 
-- (meta_message_id)
+- `uq_inbound_messages_meta_message_id`: (meta_message_id)
 
 **Indexes**
 
@@ -886,7 +886,7 @@
 
 **UNIQUE**
 
-- (email)
+- `uq_newsletter_subscribers_email`: (email)
 
 ### `oauth_grants`
 
@@ -921,9 +921,9 @@
 
 **UNIQUE**
 
-- (access_token_hash)
-- (code_hash)
-- (refresh_token_hash)
+- `uq_oauth_grants_access_token_hash`: (access_token_hash)
+- `uq_oauth_grants_code_hash`: (code_hash)
+- `uq_oauth_grants_refresh_token_hash`: (refresh_token_hash)
 
 **Indexes**
 
@@ -948,7 +948,7 @@
 
 **UNIQUE**
 
-- (meta_message_id)
+- `uq_outbound_messages_meta_message_id`: (meta_message_id)
 
 **Indexes**
 
@@ -1617,7 +1617,7 @@
 
 **UNIQUE**
 
-- (slug)
+- `uq_producers_slug`: (slug)
 
 **Indexes**
 
@@ -2097,7 +2097,7 @@
 
 **UNIQUE**
 
-- (cancel_token)
+- `uq_registrations_cancel_token`: (cancel_token)
 
 **Indexes**
 
@@ -2346,7 +2346,7 @@
 
 **UNIQUE**
 
-- (code_hash)
+- `uq_share_links_code_hash`: (code_hash)
 
 **Indexes**
 
@@ -2451,9 +2451,9 @@
 
 **UNIQUE**
 
-- (apple_id)
-- (email)
-- (google_id)
+- `uq_users_apple_id`: (apple_id)
+- `uq_users_email`: (email)
+- `uq_users_google_id`: (google_id)
 
 **Indexes**
 

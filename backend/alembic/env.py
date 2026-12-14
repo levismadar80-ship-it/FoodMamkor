@@ -38,7 +38,16 @@ config.set_main_option("sqlalchemy.url", migration_database_url().replace("%", "
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-target_metadata = Base.metadata
+# MEH-4443 C4: handed to Alembic as a one-item LIST on purpose. Alembic gives
+# the MetaData that `op.create_table` & co. build the naming convention of
+# `target_metadata` only when it is a single MetaData (`hasattr(mt,
+# "naming_convention")` in alembic/operations/schemaobj.py). The revisions
+# written before the convention existed must keep producing the names Postgres
+# chose, which production has and which later revisions drop by name; with the
+# convention they produced other names and `upgrade` broke at a4c7d2f9e1b8.
+# `alembic check` and autogenerate accept a list and still see every model and
+# the names the convention gave them (autogenerate writes them as `op.f(...)`).
+target_metadata = [Base.metadata]
 
 # MEH-273: fixed 64-bit key for the migration advisory lock (run_migrations_online).
 # Any stable arbitrary bigint works — it just namespaces the lock to alembic runs
