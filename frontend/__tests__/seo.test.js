@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 import {
   buildTitle,
   buildDescription,
@@ -275,7 +276,9 @@ describe("buildJsonLd", () => {
 
   it("includes FULL images array (not just the first)", () => {
     const business = getBusiness(buildJsonLd(fullProducer));
-    expect(business.image).toEqual(fullProducer.images);
+    // MEH-4190: each one passes through optimizeCloudinary (our R2 copy, or a
+    // width-capped Cloudinary URL for another cloud), never the raw original.
+    expect(business.image).toEqual(fullProducer.images.map((u) => optimizeCloudinary(u)));
     expect(business.image.length).toBe(2);
   });
 
@@ -682,7 +685,7 @@ describe("MEH-2789 — hasOfferCatalog", () => {
   it("carries description and an absolute image only when present", () => {
     const [cheese, labneh] = getCatalog(withProducts).itemListElement;
     expect(cheese.itemOffered.description).toBe("מיושנת 60 יום");
-    expect(cheese.itemOffered.image).toBe("https://res.cloudinary.com/demo/image/upload/v1/cheese.jpg");
+    expect(cheese.itemOffered.image).toBe(optimizeCloudinary("https://res.cloudinary.com/demo/image/upload/v1/cheese.jpg")); // MEH-4190
     expect(labneh.itemOffered.description).toBeUndefined();
     expect(labneh.itemOffered.image).toBeUndefined();
   });
