@@ -75,6 +75,19 @@ describe("MEH-2472 — group buy detail", () => {
     expect(link.textContent).toContain("משק הגליל");
   });
 
+  // Sapir 12/12 (staging review): «מאת …» sat after every section, by the
+  // footer. It now comes with the title, before the details card. Red on the
+  // old placement: there the row FOLLOWS group-buy-details in the DOM.
+  it("the business row comes with the title, before the details card", async () => {
+    api.get.mockResolvedValue({ data: GB });
+    render(<GroupBuyDetailClient id="gb-1" />);
+    const row = await screen.findByTestId("group-buy-producer-link");
+    const title = screen.getByRole("heading", { level: 1, name: "ארגז חורף" });
+    const details = screen.getByTestId("group-buy-details");
+    expect(title.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("no product name → no line; no producer_id → the name stays text", async () => {
     api.get.mockResolvedValue({ data: { ...GB, product_name: null, producer_id: null } });
     render(<GroupBuyDetailClient id="gb-1" />);

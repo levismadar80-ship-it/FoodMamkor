@@ -127,8 +127,12 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
    origin/staging` per ticket before the first commit — the repo wins.
 4. **Plan before coding + interview mode.** Propose in plain text, wait for
    `go` — except a card worked from the queue, whose description is the
-   approved spec (ADR-032): no `go` is awaited for it. Ambiguous spec → 2–5
-   targeted questions first. Before a plan that references a Linear issue,
+   approved spec (ADR-032): no `go` is awaited for it. **When Sapir is away
+   (Sapir 13/12, MEH-4378):** the thread decides itself (research, what big
+   sites do) and goes ahead with every step that can be undone, then reports
+   what it did (STANDING_RULES «When she's asleep or away»); a step that
+   cannot be undone, and the HIGH-RISK chunk `go`, still wait for her.
+   Ambiguous spec → 2–5 targeted questions first. Before a plan that references a Linear issue,
    fetch the live description and name every spec-vs-plan gap ("Spec says X, plan proposes Y"); never drop a requirement
    silently.
 5a. **Adversarial review before every merge to staging.** The rule (fresh
@@ -197,9 +201,9 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
       no E2E run and no `E2E gate` at all (MEH-4226).
     - **`enable_auto_merge` on an armed PR is a silent no-op** keeping the old
       method: disable → enable → re-read the method.
-    - **`merge_pull_request` squash can land a merge commit** — read the landed
-      message.
-    - **Open docs-only PRs non-draft**; a stranded draft red needs a real push.
+    - **`merge_pull_request` squash can land a merge commit** (a manual merge,
+      outside the `merge-queue` path) — read the landed message.
+    - **Docs-only PRs open as drafts too (rule 46)**; a stranded draft red needs a real push.
 
 ---
 
@@ -216,8 +220,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
 6. **Guard tests (401/403/409) must send schema-valid payloads.** A 422 proves
    nothing; use the `valid_*_payload()` fixtures in `tests/conftest.py`.
 7. **Docs-only files still go through a feature branch + PR.** `staging` rejects
-   all direct pushes. CC merges to staging after its checks (ADR-032, rules 21
-   and 38–41); staging → main is Sapir's.
+   all direct pushes. CC queues it for staging after its checks (label
+   `merge-queue`, Mergify merges; ADR-032, rules 21 and 38–41); staging → main is Sapir's.
 8. **Never add new env vars without listing them explicitly** and waiting for
    confirmation.
 9. **Test dummy URLs must be real backend routes (matching method).** See
@@ -545,7 +549,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
       `Big sites: n/a — <reason>`. `scripts/checks/big-sites-guard.sh`
       (Repo guards, blocking) fails a PR touching
       `frontend/app` or `frontend/components` (tests excluded) without either.
-38. **A PR that changes what users see: CC self-merges it to staging after the
+38. **A PR that changes what users see: CC queues it for staging after the
     full self-check (Sapir 09/11, MEH-2860 — replaces MEH-2825's wait for
     «go merge» on staging merges).** The self-check, all five before the merge:
     (1) `CI gate` + `Deploy gate` green on the head; (2) one `[preview]` commit,
@@ -557,7 +561,12 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     the PR says so; (3) every reviewer / CI-bot comment newer than the last push
     answered; (4) a fresh reviewer subagent (rule 5a), every finding fixed or
     answered; (5) every Hebrew string diffed against the card's approved table.
-    Then squash-merge, confirm the staging deploy is green, and report (card ·
+    Then add the `merge-queue` label: Mergify squash-merges it when the
+    required checks are green (`.mergify.yml`, MEH-4440, STANDING_RULES
+    «Merge queue»). The label goes on last, after all five and rules 39–40:
+    Mergify reads only `CI gate`, `Deploy gate` and `Staging health`, never
+    the reviewer, the E2E quote or the screenshots. `do-not-merge` keeps a
+    PR out of the queue. Confirm the staging deploy is green, and report (card ·
     PR · what changed · screenshots · next item). "Changes what users see" = any
     rendered pixel or copy on any surface, `/admin` included; unsure → treat it
     as UI. **Still gated:** staging → main only on Sapir's «go merge» via

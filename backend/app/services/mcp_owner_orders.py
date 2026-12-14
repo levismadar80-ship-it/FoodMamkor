@@ -28,7 +28,7 @@ changes or after CONFIRM_TTL.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any, Callable
 from uuid import UUID
 
@@ -51,6 +51,7 @@ from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
 from app.services.product_order_state import Actor
 from app.utils.money import shekels_text
+from app.utils.clock import israel_iso
 
 logger = logging.getLogger(__name__)
 
@@ -110,13 +111,9 @@ def _shekels(agorot: Any) -> str | None:
 
 
 def _iso_time(value: Any) -> str | None:
-    """The columns are naive UTC; say so with an offset, so an agent never
-    reads 14:00 UTC as 14:00 in Israel (08/12, mcp_output_docs)."""
-    if value is None:
-        return None
-    if getattr(value, "tzinfo", None) is None and hasattr(value, "hour"):
-        value = value.replace(tzinfo=UTC)
-    return str(value.isoformat())
+    """Israel local time with its offset, so an agent reads 10:00 as 10:00
+    (MEH-2109: «08:00+00:00» was read aloud as 08:00, staging 13/12)."""
+    return israel_iso(value)
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:

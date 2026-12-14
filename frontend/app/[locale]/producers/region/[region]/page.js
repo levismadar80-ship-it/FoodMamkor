@@ -53,7 +53,12 @@ async function resolveRegionPage(regionKey) {
  * @param {string} regionKey
  */
 async function regionPageSiblings(regionKey) {
-  const categories = await fetchLandingCategories();
+  // MEH-4406: only the chips need the category list, so it fails open like
+  // siblingTotal: a /categories wobble drops the category chips, not the page.
+  const categories = await fetchLandingCategories().catch((error) => {
+    console.warn("[landing] category list failed — category chips omitted (fail-open):", error);
+    return [];
+  });
   const otherRegions = REGION_KEYS.filter((key) => key !== regionKey);
   const cities = regionCitiesQuery(regionKey);
   const [categoryTotals, regionTotals] = await Promise.all([
