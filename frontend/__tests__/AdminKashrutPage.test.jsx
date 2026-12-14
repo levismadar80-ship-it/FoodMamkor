@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { FreshSwr } from "./helpers/fresh-swr";
 import he from "../messages/he.json";
 import AdminKashrutPage from "@/app/[locale]/admin/kashrut/page";
 
@@ -79,12 +80,20 @@ const rejectPanel = () => screen.getByRole("heading", { name: K.reject_modal.tit
 const approvePanel = () => screen.getByRole("heading", { name: K.approve_modal.title }).parentElement;
 const revokePanel = () => screen.getByRole("heading", { name: K.revoke_modal.title }).parentElement;
 
+// MEH-4467: the queue is read through useUserApi (lib/use-admin-list.js):
+// an admin is signed in, and each render gets its own SWR cache.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
+
 async function renderWith(rows) {
   apiMock.state.rows = rows;
   render(
-    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <AdminKashrutPage />
-    </NextIntlClientProvider>,
+    <FreshSwr>
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <AdminKashrutPage />
+      </NextIntlClientProvider>
+    </FreshSwr>,
   );
   // Gate on the loading copy clearing, so a 0-row read below cannot be a
   // read taken during the fetch.

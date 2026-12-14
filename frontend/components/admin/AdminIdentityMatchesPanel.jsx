@@ -114,7 +114,7 @@ export default function AdminIdentityMatchesPanel({ producerId, status, onMerged
   const { state, load, busyId, merge } = useMatches({ producerId });
   const fills = FILL_STATUSES.includes(status);
   return (
-    <section data-testid="identity-matches-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
+    <section data-testid="identity-matches-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <Heading level={2} size={3} variant="sans" className="mb-2 text-primary">{t("title")}</Heading>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
       {state.phase === "idle" && (

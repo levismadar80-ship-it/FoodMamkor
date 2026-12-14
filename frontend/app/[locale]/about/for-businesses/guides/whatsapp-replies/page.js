@@ -35,25 +35,18 @@ const WA_HELP_QUICK_REPLIES = "https://faq.whatsapp.com/1791149784551042";
 const WA_FIRST_IMPRESSION = "https://whatsappbusiness.com/resources/resource-library/strong-first-impression-whatsapp-business-app/";
 
 const BLOCKS_STRUCTURE = [
-  { type: "h3", key: "b0" },
-  { type: "p", key: "b1" },
-  { type: "h3", key: "b2" },
-  { type: "p", key: "b3" },
-  { type: "blockquote", key: "b4" },
-  { type: "h3", key: "b5" },
-  { type: "p", key: "b6" },
-  { type: "blockquote", key: "b7" },
-  { type: "h3", key: "b8" },
-  { type: "p", key: "b9" },
-  { type: "ul", key: "b10", count: 5 },
-  { type: "h3", key: "b11" },
-  { type: "p", key: "b12" },
-  { type: "h3", key: "b13" },
-  { type: "p", key: "b14" },
-  // Sapir 7/12: link to WhatsApp's own guides.
-  { type: "p", key: "b15" },
-  { type: "link", key: "b16", href: WA_HELP_QUICK_REPLIES },
-  { type: "link", key: "b17", href: WA_FIRST_IMPRESSION },
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 5 },
+  { type: "h3", key: "s1" },
+  { type: "blockquote", key: "s2" },
+  { type: "h3", key: "s3" },
+  { type: "blockquote", key: "s4" },
+  { type: "h3", key: "s5" },
+  { type: "ul", key: "s6", count: 7 },
+  { type: "details", key: "s7", list: { type: "p", key: "s8" } },
+  { type: "p", key: "s9" },
+  { type: "link", key: "s10", href: WA_HELP_QUICK_REPLIES },
+  { type: "link", key: "s11", href: WA_FIRST_IMPRESSION },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "whatsapp-replies")?.readMinutes;

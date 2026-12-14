@@ -96,7 +96,9 @@ describe("MEH-3092 — form field look", () => {
     // Proves the walker sees bordered fields at all. Not a floor on how many
     // exist: hand-written fields move into ui/Input as MEH-3102 proceeds (62
     // were left after MEH-3146), and the look then has one owner to check.
-    expect(seen.fields, "corpus control: the walker sees bordered fields").toBeGreaterThan(20);
+    // 13 after MEH-4467's select/textarea codemod moved most of the rest into
+    // ui/Select and ui/Textarea; the self-test above proves the detector.
+    expect(seen.fields, "corpus control: the walker sees bordered fields").toBeGreaterThan(5);
     expect(offenders).toEqual([]);
   }, 60_000); // walks every file in app/ + components/; timed out at 5 s on a loaded CI shard
 });

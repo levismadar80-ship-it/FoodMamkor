@@ -33,14 +33,14 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-25 server jobs · 10 GitHub Actions schedules.
+27 server jobs · 10 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
 | id | פונקציה | תזמון | נרשמת רק אם | Sentry heartbeat | נרשמת ב | מה היא עושה |
 |---|---|---|---|---|---|---|
 | `meh_2283_analytics_rollup_daily` | `_run_analytics_rollup_job` | cron `30 1 * * *` (UTC) | תמיד | analytics-rollup-daily | backend/app/startup.py · register_scheduler_jobs | MEH-2079 chunk B2 (MEH-2283): daily APScheduler tick that rolls every pending Israel day of raw producer analytics into producer_analytics_daily — [watermark + 1 .. yesterday], never today, never a day that already has a row. |
-| `meh_2303_retention_purge_daily` | `_run_retention_purge_job` | cron `30 2 * * *` (UTC) | תמיד | retention-purge-daily | backend/app/startup.py · register_scheduler_jobs | MEH-2079 chunk C (MEH-2303): daily purge of raw analytics rows past the 90-day window that the roll-up already owns, and alert_log rows past 30 days. |
+| `meh_2303_retention_purge_daily` | `_run_retention_purge_job` | cron `30 2 * * *` (UTC) | תמיד | retention-purge-daily | backend/app/startup.py · register_scheduler_jobs | MEH-2079 chunk C (MEH-2303): daily purge of raw analytics rows past the 90-day window that the roll-up already owns, and alert_log rows past 30 days; also erases a suggester's details 180 days after the lead closes (MEH-2638). |
 | `meh_2756_rescue_codes_digest` | `_run_rescue_digest_job` | כל 5 minutes | `settings.rescue_bags_enabled and _digest_enabled()` (app.config.settings, app.services.rescue_digest.digest_enabled) | rescue-codes-digest | backend/app/startup.py · register_scheduler_jobs | MEH-2756: 5-min tick that sends each due rescue offer's pickup codes to the business at pickup_start. |
 | `meh_3079_weekly_owner_summary` | `_run_weekly_owner_summary_job` | cron `0 8 * * sun` (`WEEKLY_OWNER_SUMMARY_TZ`) | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) | weekly-owner-summary | backend/app/startup.py · _register_weekly_owner_summary | The scheduled Sunday run (MEH-3079); the catch-up calls _send_weekly_owner_summary directly with the missed fire time. |
 | `meh_3079_weekly_owner_summary_catchup` | `_send_weekly_owner_summary` | פעם אחת, אחרי עליית השרת | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) and `catchup_due(now)` (app.services.weekly_owner_summary.catchup_due) | — | backend/app/startup.py · _register_weekly_owner_summary | MEH-3079: Sunday-morning weekly summary email to business owners. |
@@ -57,11 +57,13 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3703_rescue_schedule_publish` | `_run_rescue_schedule_job` | cron `5 * * * *` (`RESCUE_SCHEDULE_TZ`) | `settings.rescue_bags_enabled` (app.config.settings) | rescue-schedule-publish-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-3703: publish today's and tomorrow's routine bags. |
 | `meh_3805_rescue_evening_reminder` | `_run_rescue_evening_reminder_job` | cron `0 20 * * *` (`RESCUE_REMINDER_TZ`) | `settings.rescue_bags_enabled` (app.config.settings) | rescue-evening-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3805: queue tomorrow's early-window reminders. |
 | `meh_3933_order_repeats` | `run_order_repeats` | cron `0 9-20 * * *` (`REPEAT_TZ`) | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | order-repeats-hourly | backend/app/services/product_order_repeat_job.py · register_order_repeats | One pass. |
+| `meh_3962_owner_orders_tomorrow` | `_run_owner_tomorrow_job` | cron `0 12,18,21 * * *` (`OWNER_TOMORROW_TZ`) | תמיד | owner-orders-tomorrow | backend/app/startup.py · register_scheduler_jobs | Fresh session per run; any exception is swallowed so the scheduler thread never dies. |
 | `meh_4089_identity_scan_nightly` | `_run_identity_scan_job` | cron `15 3 * * *` (UTC) | תמיד | identity-scan-nightly | backend/app/startup.py · register_scheduler_jobs | MEH-4089: compare every business with every other one and email the admin the pairs not reported before. |
 | `meh_4189_cloudinary_usage_alert` | `run_cloudinary_usage_check` | cron `0 9 * * *` (`ALERT_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | cloudinary-usage-daily | backend/app/services/cloudinary_usage_alert.py · register_cloudinary_usage_check | The daily job. |
 | `meh_4190_image_mirror_sweep` | `run_image_mirror_sweep` | cron `30 3 * * *` (`SWEEP_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-nightly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy up to 400 missing images to R2, delete orphan copies, check size. |
 | `meh_4210_holiday_campaigns` | `run_holiday_campaigns` | cron `5 10-19 * * *` (`CAMPAIGN_TZ`) | תמיד | holiday-campaigns-hourly | backend/app/services/holiday_campaigns_job.py · register_holiday_campaigns | — |
 | `meh_4369_semantic_refresh` | `_run_semantic_refresh_job` | כל 60 minutes | `settings.gemini_api_key` (app.config.settings) | semantic-refresh-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-4369: hourly re-embed of every business whose search document changed (services/semantic_search.py). |
+| `meh_4399_request_photo_purge` | `run_request_photo_purge` | cron `0 4 * * sun` (`PURGE_TZ`) | `is_production()` (app.services.outbound_guard.is_production) | request-photo-purge-weekly | backend/app/services/request_photo_purge.py · register_request_photo_purge | The weekly job. |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
 | `meh_539_onboarding_followups_daily` | `_run_followup_job` | cron `0 10 * * *` (UTC) | תמיד | onboarding-followups-daily | backend/app/startup.py · register_scheduler_jobs | MEH-539: daily APScheduler tick. |
 
@@ -73,7 +75,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `dependency-audit.yml` | Dependency Audit | `0 3 * * 1` | — |
 | `e2e.yml` | E2E Tests | `30 1 * * *` | nightly Chromium suite on staging (both modes); WebKit too when public |
 | `e2e.yml` | E2E Tests | `30 2 * * 0` | PRIVATE MODE only: WebKit shadow run, weekly (Sunday) |
-| `ios-safari-check.yml` | iOS Safari check (simulator) | `40 3 * * 1` | Monday 03:40 UTC |
+| `golden-path.yml` | Golden path | `0 4 * * 1` | — |
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
 | `pr-reconcile.yml` | PR reconcile (Linear) | `0 6 * * 0` | Sunday 06:00 UTC |

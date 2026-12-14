@@ -103,6 +103,9 @@ DEMO_PRODUCER = {
             {"open": "11:00", "close": "13:00"},
         ],
     },
+    # MEH-4563 — «שעות נוספות»: a 24/7 self-service fridge, so staging shows
+    # the hours-card row, the business-page block and the search-card line.
+    "extra_hours": [{"kind": "self_service", "always_open": True, "hours": None}],
     # MEH-1706 §2 item 4 — the badge array. The verified/expiry timestamps are
     # relative and therefore set on the Producer(...) call, not here.
     "kashrut_badges": ["badatz"],

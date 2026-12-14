@@ -28,6 +28,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
+import PageTitle from "@/components/ui/PageTitle";
 
 /** @param {any} data */
 function parseQueue(data) {
@@ -54,7 +55,7 @@ function VideoPreview({ video, title }) {
   }
   return (
     // eslint-disable-next-line design-system/no-html-anchor -- the business's Instagram / Facebook video, outside the site
-    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline break-all text-sm">
+    <a href={video.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline [overflow-wrap:anywhere] text-sm">
       {video.url}
     </a>
   );
@@ -101,7 +102,7 @@ function VideoRow({ row, onDone }) {
           <p className="text-sm font-semibold text-fg-muted">{t("live_label")}</p>
           {row.live ? (
             // eslint-disable-next-line design-system/no-html-anchor -- the video on the page now, outside the site
-            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline break-all text-sm">
+            <a href={row.live.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-primary underline [overflow-wrap:anywhere] text-sm">
               {row.live.url}
             </a>
           ) : (
@@ -150,7 +151,7 @@ export default function AdminVideosPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>
       </div>
       {error && <p className="text-sm text-error">{t("load_error")}</p>}

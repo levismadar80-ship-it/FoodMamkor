@@ -8,7 +8,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { CATEGORY_CHIPS, resolveCategoryIds, withResolvedIcons } from "@/lib/map-chips";
-import { CATEGORY_ICONS } from "@/lib/category-registry";
+import { resolveCategoryGlyph } from "@/lib/category-registry";
 
 const SRC = fs.readFileSync(
   path.resolve(__dirname, "../../backend/app/services/category_slug.py"),
@@ -17,7 +17,7 @@ const SRC = fs.readFileSync(
 const block = SRC.slice(SRC.indexOf("NAME_TO_SLUG = {"), SRC.indexOf("}", SRC.indexOf("NAME_TO_SLUG = {")));
 const CANON = [...block.matchAll(/"([^"]+)":\s*"([a-z_]+)"/g)].map((m) => ({ name: m[1], slug: m[2] }));
 const DB = CANON.map((c, i) => ({ id: i + 1, ...c }));
-const groups = CATEGORY_CHIPS.filter((c) => c.matches);
+const groups = CATEGORY_CHIPS.filter((c) => c.slugs);
 
 describe("MEH-2783 category groups cover the taxonomy", () => {
   it("control: the parser read the real table", () => {
@@ -35,13 +35,14 @@ describe("MEH-2783 category groups cover the taxonomy", () => {
 
   it("every group resolves to a real glyph once DB categories load", () => {
     for (const g of withResolvedIcons(groups, DB)) {
-      expect(CATEGORY_ICONS[g.iconName], g.key).toBeTruthy();
+      expect(g.glyphSlug, g.key).toBeTruthy();
+      expect(resolveCategoryGlyph(g.glyphSlug).isFallback, g.key).toBe(false);
     }
   });
 
   it("no DB row for an iconSlug → chip stays text-only", () => {
     const [pantry] = withResolvedIcons(groups.filter((g) => g.key === "pantry"), []);
-    expect(pantry.iconName).toBeUndefined();
+    expect(pantry.glyphSlug).toBeUndefined();
   });
 });
 
@@ -62,11 +63,11 @@ describe("MEH-2783 /producers row = the same groups", () => {
     expect(row).toEqual([{ key: "999", ids: ["999"], dbCategory: stray }]);
   });
 
-  it("an id matched by two groups (legacy name + slug) is offered once", async () => {
+  it("a row is grouped by its slug, never its name (MEH-4467)", async () => {
     const { categoryGroupRow } = await import("@/lib/map-chips");
-    const odd = { id: 777, name: "חלב", slug: "honey" }; // dairy by name, pantry by slug
+    const odd = { id: 777, name: "חלב", slug: "honey" }; // a dairy name, the honey slug
     const row = categoryGroupRow([odd], [odd]);
-    expect(row.filter((g) => g.ids.includes("777"))).toHaveLength(1);
+    expect(row.filter((g) => g.ids.includes("777")).map((g) => g.key)).toEqual(["pantry"]);
   });
 
   it("toggle: inactive → adds every id; partly active (deep link) → drops them all", async () => {

@@ -10,8 +10,8 @@ import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
-const HE_ALLERGY = "אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.";
-const EN_ALLERGY = "If you have a milk or egg allergy, please check directly with the business.";
+const HE_ALLERGY = "אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.";
+const EN_ALLERGY = "If you have a milk or egg allergy, please ask them directly.";
 
 describe("vegan badges carry the milk/egg allergy sentence (MEH-1508)", () => {
   it("he: exact approved strings", () => {

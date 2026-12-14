@@ -72,10 +72,21 @@ CUSTOMER = "customer"
 CUSTOMER_SCOPES = ("orders:read", "orders:write")
 MCP_CUSTOMER_PATH = "/api/mcp/customer"
 MAX_CUSTOMER_CONNECTIONS = 10
-_PATHS = {OWNER: MCP_OWNER_PATH, CUSTOMER: MCP_CUSTOMER_PATH}
+# Admin server (10/12/2026): Sapir's admin account. Shorter tokens than the
+# owner's: an admin connection is worth more to a thief.
+ADMIN = "admin"
+# admin:write joins in chunk 3, with the confirm-on-the-site step; until then
+# an admin connection can only read (Fable review 10/12, finding 6).
+ADMIN_SCOPES = ("admin:read", "admin:write")  # write: chunk 3a, drafts and leads only
+MCP_ADMIN_PATH = "/api/mcp/admin"
+MAX_ADMIN_CONNECTIONS = 2
+ADMIN_ACCESS_TTL = timedelta(minutes=15)
+ADMIN_REFRESH_TTL = timedelta(days=7)
+_PATHS = {OWNER: MCP_OWNER_PATH, CUSTOMER: MCP_CUSTOMER_PATH, ADMIN: MCP_ADMIN_PATH}
 _RESOURCE_NAMES = {
     OWNER: "Mehamakor — my business page",
     CUSTOMER: "Mehamakor — my orders",
+    ADMIN: "Mehamakor — admin",
 }
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -87,7 +98,33 @@ def customer_enabled() -> bool:
     return os.getenv("MCP_CUSTOMER_ENABLED", "").strip().lower() in _TRUTHY
 
 
+def admin_enabled() -> bool:
+    """The admin server's own switch (env MCP_ADMIN_ENABLED, off unless set).
+    Off: no admin connection can start, existing admin tokens answer 401 and
+    refresh fails, so turning it off ends every admin connection at once."""
+    return os.getenv("MCP_ADMIN_ENABLED", "").strip().lower() in _TRUTHY
+
+
+def end_admin_connections_if_off(db: Session) -> int:
+    """While the switch is off, delete every admin grant, so turning it on
+    again never brings an old connection back (Fable review 10/12, finding
+    1). Called at boot (startup.py: a change of MCP_ADMIN_ENABLED redeploys)
+    and by every refused admin request. Returns how many it ended."""
+    if admin_enabled():
+        return 0
+    ended = (
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.audience == ADMIN)
+        .delete(synchronize_session=False)
+    )
+    if ended:
+        db.commit()
+    return int(ended)
+
+
 def scopes_for(audience: str) -> tuple[str, ...]:
+    if audience == ADMIN:
+        return ADMIN_SCOPES
     return CUSTOMER_SCOPES if audience == CUSTOMER else SCOPES
 
 
@@ -140,7 +177,8 @@ def authorization_server_metadata() -> dict[str, Any]:
         "registration_endpoint": base + "/api/oauth/register",
         "revocation_endpoint": base + "/api/oauth/revoke",
         "scopes_supported": list(SCOPES)
-        + (list(CUSTOMER_SCOPES) if customer_enabled() else []),
+        + (list(CUSTOMER_SCOPES) if customer_enabled() else [])
+        + (list(ADMIN_SCOPES) if admin_enabled() else []),
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
         "token_endpoint_auth_methods_supported": ["none"],
@@ -165,6 +203,8 @@ def _audience_of(value: Any) -> str | None:
         return OWNER
     if customer_enabled() and _same_resource(value, CUSTOMER):
         return CUSTOMER
+    if admin_enabled() and _same_resource(value, ADMIN):
+        return ADMIN
     return None
 
 
@@ -286,6 +326,26 @@ def _approve_customer(db: Session, user: User, req: AuthorizeRequest) -> str:
     return _add_grant(db, user, req, producer_id=None)
 
 
+def _approve_admin(db: Session, user: User, req: AuthorizeRequest) -> str:
+    """The admin said yes: one connection per (admin, app), and at most
+    MAX_ADMIN_CONNECTIONS in all, least recently used out. The caller
+    (routers/oauth.py) already checked the role and the passkey."""
+    db.query(OAuthGrant).filter(
+        OAuthGrant.user_id == user.id,
+        OAuthGrant.audience == ADMIN,
+        OAuthGrant.client_id == req.client.client_id,
+    ).delete(synchronize_session=False)
+    grants = (
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.user_id == user.id, OAuthGrant.audience == ADMIN)
+        .order_by(func.coalesce(OAuthGrant.last_used_at, OAuthGrant.created_at).desc())
+        .all()
+    )
+    for grant in grants[MAX_ADMIN_CONNECTIONS - 1 :]:
+        db.delete(grant)
+    return _add_grant(db, user, req, producer_id=None)
+
+
 def _add_grant(db: Session, user: User, req: AuthorizeRequest, producer_id: Any) -> str:
     code = secrets.token_urlsafe(32)
     now = utc_now()
@@ -320,6 +380,8 @@ def approve(db: Session, user: User, req: AuthorizeRequest) -> str:
     db.query(User).filter(User.id == user.id).with_for_update().one()
     if req.audience == CUSTOMER:
         return _approve_customer(db, user, req)
+    if req.audience == ADMIN:
+        return _approve_admin(db, user, req)
     db.query(OAuthGrant).filter(
         OAuthGrant.user_id == user.id,
         OAuthGrant.audience == "owner",
@@ -344,16 +406,26 @@ def _issue_tokens(grant: OAuthGrant) -> dict[str, Any]:
     access = ACCESS_PREFIX + secrets.token_urlsafe(32)
     refresh = REFRESH_PREFIX + secrets.token_urlsafe(32)
     now = utc_now()
+    admin = grant.audience == ADMIN
+    access_ttl = ADMIN_ACCESS_TTL if admin else ACCESS_TTL
     grant.access_token_hash = token_hash(access)
-    grant.access_expires_at = now + ACCESS_TTL
+    grant.access_expires_at = now + access_ttl
     grant.previous_refresh_hash = grant.refresh_token_hash
     grant.refresh_token_hash = token_hash(refresh)
-    grant.refresh_expires_at = now + REFRESH_TTL
+    # An admin refresh token never outlives the first approval by more than
+    # ADMIN_REFRESH_TTL: rotation does not stretch it, so she approves again
+    # (with her passkey) at least once a week.
+    if admin and grant.refresh_expires_at is not None:
+        grant.refresh_expires_at = min(
+            grant.refresh_expires_at, now + ADMIN_REFRESH_TTL
+        )
+    else:
+        grant.refresh_expires_at = now + (ADMIN_REFRESH_TTL if admin else REFRESH_TTL)
     grant.refreshed_at = now
     return {
         "access_token": access,
         "token_type": "Bearer",
-        "expires_in": int(ACCESS_TTL.total_seconds()),
+        "expires_in": int(access_ttl.total_seconds()),
         "refresh_token": refresh,
         "scope": grant.scope,
     }
@@ -518,7 +590,30 @@ def _owner_problem(db: Session, grant: OAuthGrant) -> str | None:
     return None
 
 
+def _admin_problem(db: Session, grant: OAuthGrant) -> str | None:
+    """Why this connection may no longer act as the admin, or None: the
+    switch is off, the account is no longer an admin, or it has no passkey
+    any more (removing her passkeys ends every admin connection)."""
+    if not admin_enabled():
+        return "switched_off"
+    problem = _user_problem(db, grant)
+    if problem is not None:
+        return problem
+    user = db.get(User, grant.user_id)
+    if user is None or user.role != "admin":
+        return "not_admin"
+    # Imported here: admin_passkey imports app.auth, which this module must
+    # not pull in at import time.
+    from app.services.admin_passkey import requires_passkey
+
+    if not requires_passkey(db, user):
+        return "no_passkey"
+    return None
+
+
 def _grant_problem(db: Session, grant: OAuthGrant) -> str | None:
+    if grant.audience == ADMIN:
+        return _admin_problem(db, grant)
     if grant.audience == CUSTOMER:
         if not customer_enabled():
             return "switched_off"
@@ -605,7 +700,59 @@ def customer_session_for_token(
     return CustomerSession(grant, user)
 
 
+@dataclass(frozen=True)
+class AdminSession:
+    grant: OAuthGrant
+    user: User
+
+    def has_scope(self, scope: str) -> bool:
+        return scope in (self.grant.scope or "").split()
+
+
+def admin_session_for_token(db: Session, token: str | None) -> AdminSession | None:
+    """The admin session behind a bearer token, or None (→ 401). Only an
+    admin grant: an owner's or a customer's token never opens it, even on an
+    admin's own account."""
+    if not admin_enabled():
+        end_admin_connections_if_off(db)
+        return None
+    if not token or not token.startswith(ACCESS_PREFIX):
+        return None
+    grant = (
+        db.query(OAuthGrant)
+        .filter(
+            OAuthGrant.access_token_hash == token_hash(token),
+            OAuthGrant.audience == ADMIN,
+        )
+        .first()
+    )
+    now = utc_now()
+    if (
+        grant is None
+        or grant.access_expires_at is None
+        or grant.access_expires_at < now
+    ):
+        return None
+    if _admin_problem(db, grant) is not None:
+        db.delete(grant)
+        db.commit()
+        return None
+    user = db.get(User, grant.user_id)
+    if user is None:
+        return None
+    if grant.last_used_at is None or now - grant.last_used_at > LAST_USED_THROTTLE:
+        grant.last_used_at = now
+        db.commit()
+    return AdminSession(grant, user)
+
+
 __all__ = [
+    "ADMIN",
+    "ADMIN_SCOPES",
+    "end_admin_connections_if_off",
+    "AdminSession",
+    "admin_enabled",
+    "admin_session_for_token",
     "CUSTOMER",
     "CUSTOMER_SCOPES",
     "CustomerSession",

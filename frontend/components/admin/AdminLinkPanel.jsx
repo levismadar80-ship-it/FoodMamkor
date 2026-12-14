@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyOrThrow } from "@/lib/clipboard";
 import Input from "@/components/ui/Input";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /**
  * Module:   AdminLinkPanel
@@ -83,7 +84,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
   return (
     <section
       data-testid={`${testid}-panel`}
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
       <h2 className="font-semibold text-lg mb-2 text-primary">{t("title")}</h2>
       <p className="text-sm text-muted mb-4">{t("intro")}</p>
@@ -109,7 +110,7 @@ export default function AdminLinkPanel({ mint, t, testid }) {
               onClick={copy}
               variant="primary" size="sm"
             >
-              {copied ? t("copied") : t("copy")}
+              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
           </div>
           <p className="text-xs text-muted mt-2" data-testid={`${testid}-expires`}>

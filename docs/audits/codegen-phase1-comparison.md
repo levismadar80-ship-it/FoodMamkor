@@ -279,6 +279,8 @@ MEH-671).
 
 The chain has three links and they are **not** equally protected:
 
+> **Superseded 08/12/2026 (MEH-4440):** `lib/generated/` is no longer committed; it is made at install by `frontend/scripts/postinstall.mjs`, so the manifest and its hash check are gone. Tier A now fails if a generated file is committed again. Tiers B and C are unchanged.
+
 | link | check | runs in CI? |
 |---|---|---|
 | generated ↔ spec, both directions | **Tier A** — sha256 vs a committed manifest | ✅ **yes** |

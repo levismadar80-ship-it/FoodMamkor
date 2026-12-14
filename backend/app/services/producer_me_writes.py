@@ -341,8 +341,9 @@ def _lock_producer_updates(db: Session, producer_id: UUID) -> None:
     on that axis. What differs is the blast radius. A row lock blocks every
     concurrent writer of that row for the whole request — admin approve
     (`admin.py`), the OTP confirm (`routers/producer_me_review.py`), `producer_import.py`. This key is taken
-    in exactly one place, so the only thing it can block is another PUT on the
-    same producer, which is the pair that has to serialize for the ping to be
+    only by owner saves of one producer (this PUT and the owner MCP page tools,
+    `services/mcp_owner_page_writes.py`), so the only thing it can block is
+    another owner save on the same producer, which is the pair that has to serialize for the ping to be
     correct.
 
     MUST be taken BEFORE the producer is loaded. Taken after, the loser wakes

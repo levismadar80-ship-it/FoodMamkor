@@ -10,6 +10,7 @@ import PrepayButton from "@/components/ui/PrepayButton";
 
 import { bagDay, rescueCancelText, israelTime, shekels } from "@/lib/rescue";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   RescueConfirmation
@@ -200,7 +201,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       )}
 
       {onCancel && cancellable && !asking && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setAsking(true)}
           disabled={cancelling}
@@ -208,7 +209,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
           className="mt-4 font-body-sm text-sm text-fg-muted underline disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           {t("confirm.cancel")}
-        </button>
+        </Pressable>
       )}
     </div>
   );

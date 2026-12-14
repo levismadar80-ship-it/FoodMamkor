@@ -33,6 +33,24 @@ vulnerable patterns.
 Mehamakor stores skill content **once** under `.agents/skills/` and exposes
 it to the harness via symlinks under `.claude/skills/`.
 
+**A symlink only works where git writes real symlinks (11/12/2026).** On
+Windows without Developer Mode, `core.symlinks` is false and git writes each
+link as a text file holding its target, with no error; Claude Code then loads
+none of these skills, also with no error. That was the state of Sapir's PC
+from March to 11/12: local sessions had only `.claude/commands/`, cloud
+sessions (Linux) had everything. `node scripts/check-skill-links.mjs` names
+every broken link and prints the fix; `frontend/scripts/postinstall.mjs` runs
+it on each local npm install / dev / build, and
+`scripts/checks/skill-links-guard.sh` proves it goes red on a
+`core.symlinks=false` clone. CI cannot see the failure itself (Linux).
+
+**The four `mehamakor-*` skills also live in Sapir's claude.ai account (11/12/2026).**
+A cloud session loads both copies, and on 11/12 they differed in real rules
+(each had changes the other lacked). The repo copy is the source: change it
+here first, then propose the same text to the account copy.
+`bash scripts/check-account-skill-drift.sh` (cloud sessions only) names any
+shared skill whose two copies differ.
+
 | Path | Role | Git mode | Count |
 |---|---|---|---|
 | `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **85** |

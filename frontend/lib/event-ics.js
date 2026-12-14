@@ -16,6 +16,7 @@
 
 import { addressLine } from "./address-line";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 const ISRAEL_TZ = MARKET_TIME_ZONE;
 
@@ -33,7 +34,7 @@ const pad = (n) => String(n).padStart(2, "0");
 /** Minutes Asia/Jerusalem is ahead of UTC at the instant `utcMs`. */
 function israelOffsetMinutes(utcMs) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
+    dateTimeFormat("en-US", {
       timeZone: ISRAEL_TZ,
       hourCycle: "h23",
       year: "numeric",

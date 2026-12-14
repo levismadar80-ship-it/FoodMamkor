@@ -42,12 +42,14 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "lactose_free",
       "no_added_sugar",
       "grass_fed", // MEH-2767: one rule on every surface
+      "no_kashrut_certificate", // MEH-4476: owner statement, gated at 1
       // MEH-3824: the four offer switches, gated at 1 (gateMin)
       "rescue_today",
       "group_buy",
       "event",
       "experience",
       "site_orders", // MEH-4000: gated at 1 (gateMin), on takes_site_orders
+      "open_saturday", // MEH-4475: gated at 1 (gateMin), on open_saturday
       // MEH-4237: a badge switch with no business behind it is gated at 1 too
       // (prod 03/12: «מאומת» matched 0 businesses).
       "verified",

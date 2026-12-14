@@ -26,7 +26,7 @@ const HARVEST = { start: "2026-11-19", end: "2026-11-20" };
 const TEST_PACK = {
   datesOn: () => ({ zz_harvest: HARVEST }),
   eveDays: () => 1,
-  meta: { zz_harvest: { icon: "Leaf", searchParams: { q: "harvest" }, categorySlug: "fruit", color: "#15803D" } },
+  meta: { zz_harvest: { icon: "Leaf", searchParams: { q: "harvest" }, categorySlug: "fruit" } },
 };
 
 describe("the site pack (MEH-4351)", () => {

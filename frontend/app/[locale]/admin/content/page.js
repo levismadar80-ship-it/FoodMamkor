@@ -5,6 +5,7 @@ import Dialog from "@/components/ui/Dialog";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
 // double-submit hook — create/update/delete/page-save all lacked an
@@ -13,6 +14,9 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import PageTitle from "@/components/ui/PageTitle";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AdminContentPage() {
   const t = useTranslations("admin");
@@ -20,7 +24,7 @@ export default function AdminContentPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{t("content.title")}</h1>
+      <PageTitle kind="tool">{t("content.title")}</PageTitle>
 
       <div className="flex gap-2 flex-wrap">
         {[
@@ -28,7 +32,7 @@ export default function AdminContentPage() {
           { id: "about", label: t("content.tabs.about") },
           { id: "terms", label: t("content.tabs.terms") },
         ].map((s) => (
-          <button
+          <Pressable type="submit"
             key={s.id}
             onClick={() => setSection(s.id)}
             className={`px-3 py-1.5 rounded-md text-sm transition ${
@@ -36,7 +40,7 @@ export default function AdminContentPage() {
             }`}
           >
             {s.label}
-          </button>
+          </Pressable>
         ))}
       </div>
 
@@ -235,13 +239,13 @@ function CategoriesEditor() {
               >
                 {deleting ? t("content.categories.deleting") : t("content.categories.delete")}
               </Button>
-              <button data-autofocus
+              <Pressable type="submit" data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}
@@ -306,44 +310,60 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         </span>
       ) : (
         <>
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => onSave(cat.id, name)}
             disabled={!dirty || saving}
             data-testid={`category-save-${cat.id}`}
-            className="text-xs bg-primary text-white px-3 py-1 rounded-full disabled:opacity-50"
           >
             {t("content.categories.save")}
-          </button>
-          <button
+          </Button>
+          <Pressable type="submit"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
             className="text-xs text-danger-600"
           >
             {t("content.categories.delete")}
-          </button>
+          </Pressable>
         </>
       )}
     </li>
   );
 }
 
+// MEH-4467: the page is one cached read; the form below is keyed by the slug
+// and by whether the read has answered, so it starts from the loaded text
+// (an edit typed before the answer is replaced by it, as before) and a new
+// slug starts clean, with no effect copying the answer into state. Save
+// waits for the answer, so a save never remounts the form under its own
+// «saved» line. A read still in flight when the save lands is discarded by
+// SWR (a mutation wins over a request that started before it).
 function PageEditor({ slug }) {
+  const read = useUserApi(`/admin/pages/${slug}`, { dedupingInterval: 0 });
+  const answered = read.data !== undefined || Boolean(read.error);
+  return (
+    <PageEditorForm
+      key={`${slug}:${answered ? "answered" : "waiting"}`}
+      slug={slug}
+      initial={read.data}
+      ready={answered}
+      onSaved={(next) => read.mutate(next, { revalidate: false })}
+    />
+  );
+}
+
+function PageEditorForm({ slug, initial, ready, onSaved }) {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
-  const [page, setPage] = useState({ title: "", body: "" });
+  const [page, setPage] = useState({ title: initial?.title ?? "", body: initial?.body ?? "" });
   const [saved, setSaved] = useState(false);
   // MEH-1176 F4: hook-keyed busy state — the old try/finally had no catch,
   // so a failed save was silent; run() now surfaces the central error toast.
   const saving = isBusy(`page-save-${slug}`);
 
-  useEffect(() => {
-    setSaved(false);
-    api.get(`/admin/pages/${slug}`).then((r) => setPage(r.data));
-  }, [slug]);
-
   const save = () =>
     run(`page-save-${slug}`, async () => {
       await api.put(`/admin/pages/${slug}`, { title: page.title, body: page.body });
+      onSaved({ ...initial, title: page.title, body: page.body });
       setSaved(true);
     });
 
@@ -355,15 +375,15 @@ function PageEditor({ slug }) {
         placeholder={t("content.page_editor.title_placeholder")}
         className="w-full font-semibold"
       />
-      <textarea
+      <Textarea inline size="sm"
         value={page.body}
         onChange={(e) => { setPage({ ...page, body: e.target.value }); setSaved(false); }}
         placeholder={t("content.page_editor.body_placeholder")}
         rows={16}
-        className="w-full border border-border rounded-sm px-3 py-2 font-mono text-sm focus-ring"
+        className="w-full font-mono"
       />
       <div className="flex items-center gap-3">
-        <Button onClick={save} disabled={saving} variant="primary" size="sm">
+        <Button onClick={save} disabled={saving || !ready} variant="primary" size="sm">
           {saving ? t("content.page_editor.saving") : t("content.page_editor.save")}
         </Button>
         {saved && <span className="text-sm text-primary">{t("content.page_editor.saved")}</span>}

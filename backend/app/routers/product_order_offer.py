@@ -206,6 +206,7 @@ def _week(db: Session, producer_id: Any) -> dict[str, Any]:
             {"id": p.id, "label": p.label, "city": p.city}
             for p in order_places.pickup_points(db, producer_id)
         ],
+        "delivery_zones": sorted(zone_names(producer)),
     }
 
 
@@ -442,7 +443,8 @@ def get_my_prep_list(
 ) -> Any:
     """Daily stock: «מה להכין» — per Israel day from today for a week, how
     many of each product and variant are ordered (confirmed / still waiting),
-    with the limit. Counts only, no customer: staff read it too."""
+    with the limit, and the day's group buys and surprise bags (MEH-4462).
+    Counts only, no customer: staff read it too."""
     return {
         "days": product_daily_stock.prep_list(db, access.producer_id, israel_today())
     }

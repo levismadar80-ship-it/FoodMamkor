@@ -8,6 +8,8 @@ import { Certificate, StarOfDavid, X } from "@phosphor-icons/react";
 import { parseNaiveUtc } from "@/lib/dates";
 import { useNow } from "@/lib/use-israel-today";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 // Display-only metadata = none. Labels + tooltips resolve via
 // t(`kashrut.badges.${key}.label`/`tooltip`). The `code` axis is the
@@ -52,16 +54,16 @@ function CertModal({ src, expiryText, onClose, t }) {
   // per open, which is what MEH-2129's mount-only effect protected.
   return (
     <Dialog label={t("cert.dialog_label")} onClose={onClose} testId="kashrut-cert-modal" className="relative">
-        <button
+        <IconButton
           data-autofocus
           type="button"
           onClick={onClose}
-          aria-label={t("cert.close")}
+          label={t("cert.close")}
           data-testid="kashrut-cert-close"
           className="absolute top-3 end-3 w-11 h-11 rounded-full hover:bg-green-50 flex items-center justify-center text-fg-muted"
         >
           <X size={16} weight="bold" aria-hidden="true" />
-        </button>
+        </IconButton>
         {/* raw img: src is our own /kashrut-cert proxy route, not a Cloudinary
             URL — lib/cloudinary.js has nothing to transform, and the host is
             not in next.config.js images.remotePatterns (frozen this ticket). */}
@@ -202,7 +204,7 @@ export default function KashrutBadgeStrip({
               <span key={code} className="flex items-center gap-x-1.5">
                 {i > 0 && <span aria-hidden="true">·</span>}
                 {certCodes.has(code) ? (
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => setOpenCert(code)}
                     aria-haspopup="dialog"
@@ -214,7 +216,7 @@ export default function KashrutBadgeStrip({
                         did not say «tap to see the certificate» (Sapir 02/12).
                         The icon marks only labels that open one. */}
                     <Certificate size={14} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-                  </button>
+                  </Pressable>
                 ) : (
                   label
                 )}
@@ -251,7 +253,7 @@ export default function KashrutBadgeStrip({
 
         if (certCodes.has(code)) {
           return (
-            <button
+            <Pressable
               key={code}
               type="button"
               title={tooltip}
@@ -263,7 +265,7 @@ export default function KashrutBadgeStrip({
               {label}
               {/* MEH-4159: same no-hover signifier as the quiet line above. */}
               <Certificate size={12} aria-hidden="true" data-testid={`kashrut-cert-icon-${code}`} />
-            </button>
+            </Pressable>
           );
         }
 

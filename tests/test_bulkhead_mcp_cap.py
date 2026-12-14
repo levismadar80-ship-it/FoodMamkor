@@ -37,7 +37,9 @@ def _client(gate):
     )
 
 
-def test_hung_mcp_calls_leave_room_for_visitors():
+def test_hung_mcp_calls_leave_room_for_visitors(monkeypatch):
+    monkeypatch.setattr(db_bulkhead, "MCP_WAIT_SECONDS", 0.3)
+
     async def run():
         hang = asyncio.Event()
         gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT, wait_seconds=0.5)
@@ -45,14 +47,18 @@ def test_hung_mcp_calls_leave_room_for_visitors():
             mcp = [asyncio.create_task(c.get("/mcp")) for _ in range(LIMIT + 2)]
             await asyncio.sleep(0.1)
             visitor = await c.get("/producers")
-            shed = [t for t in mcp if t.done()]
+            # MEH-4560: over the cap a call waits for an MCP place, then is shed.
+            done, _ = await asyncio.wait(
+                mcp, timeout=3, return_when=asyncio.ALL_COMPLETED
+            )
+            shed = list(done)
             hang.set()
             await asyncio.gather(*mcp)
         return visitor, shed
 
     visitor, shed = asyncio.run(run())
     assert visitor.status_code == 200
-    # Over the MCP cap the extra calls are shed at once, not queued.
+    # Over the MCP cap the extra calls are shed once their wait runs out.
     assert len(shed) == LIMIT + 2 - db_bulkhead.MCP_MAX_IN_FLIGHT
     assert all(t.result().status_code == 503 for t in shed)
 
@@ -122,3 +128,46 @@ def test_a_call_cut_off_after_its_answer_started_is_not_answered_twice(monkeypat
 def test_a_small_gate_always_keeps_a_place_for_visitors():
     gate = DbBulkheadMiddleware(_app(asyncio.Event()), limit=2)
     assert gate.mcp_semaphore._value == 1
+
+
+def test_a_burst_of_quick_mcp_calls_all_get_through():
+    """MEH-4560: an AI assistant sends its tool calls in parallel. Measured on
+    production 10/12: 9 at once, 6 answered 503 in ~26 ms. Over the cap a quick
+    call waits for a place instead. Red on the old gate (3 of 6 got 503)."""
+
+    async def app(scope, receive, send):
+        await asyncio.sleep(0.05)  # one catalog read
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    async def run():
+        gate = DbBulkheadMiddleware(app, limit=LIMIT)
+        async with _client(gate) as c:
+            return await asyncio.gather(
+                *(c.post("/mcp", content=b"{}") for _ in range(6))
+            )
+
+    statuses = [r.status_code for r in asyncio.run(run())]
+    assert statuses == [200] * 6, statuses
+
+
+def test_a_flood_of_mcp_calls_is_shed_without_waiting(monkeypatch):
+    """MEH-4560: only MCP_MAX_WAITING calls may wait; the rest get 503 at once."""
+    monkeypatch.setattr(db_bulkhead, "MCP_WAIT_SECONDS", 2.0)
+    monkeypatch.setattr(db_bulkhead, "MCP_MAX_WAITING", 2)
+
+    async def run():
+        hang = asyncio.Event()
+        gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT)
+        async with _client(gate) as c:
+            calls = [asyncio.create_task(c.get("/mcp")) for _ in range(3 + 2 + 4)]
+            done, _ = await asyncio.wait(calls, timeout=1)
+            waiting = gate.mcp_waiting
+            hang.set()
+            await asyncio.gather(*calls)
+        return done, waiting
+
+    done, waiting = asyncio.run(run())
+    assert waiting == 2
+    assert len(done) == 4
+    assert all(t.result().status_code == 503 for t in done)

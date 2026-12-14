@@ -25,7 +25,7 @@ const ALLOWED = {
   "app/[locale]/producer/dashboard/group-buys/page.js": 1,
   "app/[locale]/producer/dashboard/insights/page.js": 1,
   "app/[locale]/producer/dashboard/offer/page.js": 1, // MEH-3785: the page's full-page load error
-  "app/[locale]/producer/dashboard/page.js": 4,
+  "app/[locale]/producer/dashboard/page.js": 3,
   // MEH-3749: the share section's full-page load error moved with it from
   // tools/page.js (2 → 1) to the share page — same node, same total.
   "app/[locale]/producer/dashboard/share/page.js": 1,
@@ -34,6 +34,9 @@ const ALLOWED = {
   "app/[locale]/register/producer/RegisterProducerClient.jsx": 1,
   "app/[locale]/registration/[token]/CancelRegistrationClient.jsx": 1,
   "app/[locale]/reset-password/ResetPasswordClient.jsx": 1,
+  // MEH-4467: the return-date field error (id + aria-describedby) moved with
+  // the availability card from producer/dashboard/page.js (4 → 3): same node.
+  "components/dashboard/AvailabilityStatusCard.jsx": 1,
   "components/ExperienceForm.jsx": 1,
   "components/ProductsSection.jsx": 1,
   "components/ReviewCardCanvas.jsx": 1,

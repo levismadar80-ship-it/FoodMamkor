@@ -119,6 +119,14 @@ describe("dashboard — «כמה כבר נרשמו»", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("/experiences/x-1", { participants_count: 6 }));
   });
 
+  // MEH-4467 persona walkthrough: a cancelled workshop read «מאושרת» and
+  // «מבוטל» side by side. Cancelled is the one status that matters to her.
+  it("a cancelled workshop shows one badge, «מבוטל»", async () => {
+    await dash([{ ...BASE, is_active: false }]);
+    expect(screen.getByText(M.badge_inactive)).toBeInTheDocument();
+    expect(screen.queryByText(M.status_approved)).toBeNull();
+  });
+
   it("a number above the cap is clamped to the cap", async () => {
     await dash([{ ...BASE, participants_count: 0 }]);
     api.put.mockResolvedValue({ data: { ...BASE, participants_count: 8, spots_left: 0 } });
@@ -149,6 +157,25 @@ describe("dashboard — «כמה כבר נרשמו»", () => {
   it("no site sign-ups and another method → no list", async () => {
     await dash([{ ...BASE, registration_method: "whatsapp", participants_count: 0, registered_count: 0 }]);
     expect(screen.queryByText(/נרשמו באתר/)).not.toBeInTheDocument();
+  });
+
+  // MEH-4451: the rule is the same on every row, so it is said once.
+  it("many rows with a field → the hint is rendered once, and every field points at it", async () => {
+    await dash([
+      { ...BASE, id: "x-1", title: "סדנה א" },
+      { ...BASE, id: "x-2", title: "סדנה ב" },
+      { ...BASE, id: "x-3", title: "סדנה ג" },
+    ]);
+    expect(screen.getAllByText(M.signed_up_hint)).toHaveLength(1);
+    const fields = screen.getAllByLabelText(M.signed_up_label);
+    expect(fields).toHaveLength(3);
+    const hintId = screen.getByTestId("experience-signup-hint").id;
+    for (const f of fields) expect(f.getAttribute("aria-describedby")).toBe(hintId);
+  });
+
+  it("rows without a field → no hint at all", async () => {
+    await dash([{ ...BASE, status: "pending" }, { ...BASE, id: "x-2", title: "סדנה ב", max_participants: null }]);
+    expect(screen.queryByText(M.signed_up_hint)).not.toBeInTheDocument();
   });
 
   it.each([

@@ -35,7 +35,7 @@ test.describe("Lightbox", () => {
     // business pickProducer lands on varies run to run since the PR backend
     // reseeds with fresh ids (MEH-2973). Same locator as
     // qa-meh1931-lightbox-visibility.mjs:237 [deleted probe, docs/media-archive.md].
-    const imageBtn = page.locator('[aria-label^="הגדלו תמונה"]:visible').first();
+    const imageBtn = page.locator('[aria-label^="הגדילו תמונה"]:visible').first();
     await expect(
       imageBtn,
       `no gallery image button on ${detailPath(producer)}, which the API reports as having ` +

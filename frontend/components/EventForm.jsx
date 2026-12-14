@@ -51,6 +51,9 @@ import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 const DEFAULTS = {
   title: "",
@@ -403,12 +406,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         />
 
         <Field id="description" label={t("field_description_label")} help={help("description")}>
-          <textarea
+          <Textarea inline size="sm"
             id="description"
             rows={4}
             value={form.description}
             onChange={update("description")}
-            className="input-base resize-none"
+            className="w-full resize-none"
             placeholder={t("field_description_full_placeholder")}
           />
         </Field>
@@ -555,11 +558,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </div>
 
         <Field id="category" label={t("field_category_label")} help={help("category")} required error={fieldErrors.category}>
-          <select
+          <Select inline size="sm" className="w-full"
             id="category"
             value={form.category}
             onChange={update("category")}
-            className="input-base"
             required
             aria-invalid={fieldErrors.category ? true : undefined}
             aria-describedby={fieldErrors.category ? "category-error" : undefined}
@@ -576,7 +578,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 {tCat(c.labelKey)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -657,7 +659,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 alt={t("image_label")}
                 className="w-24 h-24 object-cover rounded-sm border border-border"
               />
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
                 aria-label={t("image_remove_aria")}
@@ -665,7 +667,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               >
                 <X size={14} weight="bold" aria-hidden="true" />
                 {t("image_remove")}
-              </button>
+              </Pressable>
             </div>
           ) : (
             /* MEH-2031: `sr-only`, NOT `hidden`. `hidden` is display:none, which
@@ -760,22 +762,6 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           )}
         </div>
       </form>
-
-      <style jsx>{`
-        .input-base {
-          width: 100%;
-          background: white;
-          border: 1px solid #e5dfd3;
-          border-radius: 8px;
-          padding: 12px 16px;
-          outline: none;
-          transition: border-color 0.2s;
-        }
-        .input-base:focus {
-          border-color: #2e6853;
-          box-shadow: 0 0 0 3px rgba(46, 104, 83, 0.15);
-        }
-      `}</style>
     </>
   );
 }

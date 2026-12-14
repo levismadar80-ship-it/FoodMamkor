@@ -32,6 +32,7 @@ import BackLink from "@/components/ui/BackLink";
 import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -151,13 +152,13 @@ export default async function RegionLandingPage({ params }) {
   const siblings = await fetchServableSiblings(category, regionKey, categories);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">
       <Breadcrumb
         className="mb-4"
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}
       />
 
-      <h1 className="text-2xl font-bold text-fg md:text-3xl">{heading}</h1>
+      <PageTitle kind="page">{heading}</PageTitle>
       <p className="mt-3 text-base text-fg-muted" data-testid="region-count-line">
         {t("count_line", { count: total })}
       </p>
@@ -228,6 +229,6 @@ export default async function RegionLandingPage({ params }) {
       <p className="mt-10">
         <BackLink href="/producers" label={t("back_to_hub")} />
       </p>
-    </main>
+    </div>
   );
 }

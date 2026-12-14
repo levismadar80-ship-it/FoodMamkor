@@ -13,6 +13,7 @@ import { labelInName } from "@/lib/label-in-name";
 import Button from "@/components/ui/Button";
 import { shareOrCopyText } from "@/lib/share-link";
 import { showToast } from "@/lib/toast";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Variants (MEH-1334):
@@ -80,7 +81,7 @@ export default function ShareButton({
 
   if (variant === "overlay") {
     return (
-      <button
+      <Pressable
         onClick={handleShare}
         // MEH-3115: the shared photo-button anatomy (44px hit, 32px face).
         className={OVERLAY_ICON_BUTTON}
@@ -95,7 +96,7 @@ export default function ShareButton({
         <span className={OVERLAY_ICON_FACE}>
           <ShareNetwork size={OVERLAY_ICON_SIZE} className="text-text" aria-hidden="true" />
         </span>
-      </button>
+      </Pressable>
     );
   }
 
@@ -103,7 +104,7 @@ export default function ShareButton({
     // MEH-1334: header quiet-actions row — borderless icon + locked label
     // "שיתוף"; ≥44px hit-area via min-h + transparent padding (revision-2 #5).
     return (
-      <button
+      <Pressable
         onClick={handleShare}
         className="inline-flex items-center gap-1.5 min-h-touch py-2 text-sm font-medium text-text hover:text-primary rounded transition focus-visible:ring-2 focus-visible:ring-primary"
         title={t("copy_link")}
@@ -111,7 +112,7 @@ export default function ShareButton({
       >
         <ShareNetwork size={18} className="text-primary-dark" aria-hidden="true" />
         {t("quiet_label")}
-      </button>
+      </Pressable>
     );
   }
 
@@ -134,7 +135,7 @@ export default function ShareButton({
   }
 
   return (
-    <button
+    <Pressable
       onClick={handleShare}
       className="inline-flex items-center justify-center gap-2 bg-surface border border-border px-3 py-2 min-h-touch min-w-touch rounded-sm hover:bg-green-50 transition text-sm focus-visible:ring-2 focus-visible:ring-primary"
       title={t("copy_link")}
@@ -142,6 +143,6 @@ export default function ShareButton({
     >
       <ShareNetwork size={16} aria-hidden="true" />
       <span className="hidden sm:inline">{t("trigger")}</span>
-    </button>
+    </Pressable>
   );
 }

@@ -15,6 +15,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
 import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
@@ -52,7 +53,12 @@ async function resolveRegionPage(regionKey) {
  * @param {string} regionKey
  */
 async function regionPageSiblings(regionKey) {
-  const categories = await fetchLandingCategories();
+  // MEH-4406: only the chips need the category list, so it fails open like
+  // siblingTotal: a /categories wobble drops the category chips, not the page.
+  const categories = await fetchLandingCategories().catch((error) => {
+    console.warn("[landing] category list failed — category chips omitted (fail-open):", error);
+    return [];
+  });
   const otherRegions = REGION_KEYS.filter((key) => key !== regionKey);
   const cities = regionCitiesQuery(regionKey);
   const [categoryTotals, regionTotals] = await Promise.all([
@@ -76,7 +82,12 @@ export async function generateMetadata({ params }) {
   const tCell = await getTranslations({ locale, namespace: "region_pages" });
   const regionIn = tCell(`regions.${regionKey}`);
   const title = t("h1", { region_in: regionIn });
-  const description = t("meta_description", { count: resolved.total, region_in: regionIn });
+  // MEH-4459: the categories most common on the region's first listing page
+  // (PER_PAGE rows, the same rows the page shows); no second fetch.
+  const types = topCategoryList(resolved.items, locale);
+  const description = types
+    ? t("meta_description_types", { count: resolved.total, region_in: regionIn, types })
+    : t("meta_description", { count: resolved.total, region_in: regionIn });
   return landingMetadata({ title, description, path: regionOnlyPagePath(regionKey), locale });
 }
 

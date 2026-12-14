@@ -24,7 +24,8 @@ import {
   ListOffersRescueOffersGetResponse,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-constants.json";
-import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 /**
  * Whether the pilot is on for this build.
@@ -117,6 +118,19 @@ export function bagDay(date, today = israelToday()) {
   return eventWhen(date, today) === "tomorrow" ? "tomorrow" : "today";
 }
 
+/**
+ * The window and bags a routine puts up on a weekday: that weekday's own
+ * `day_hours` row, or the routine's line (mirrors `plan_for` in
+ * backend/app/schemas/rescue_schedule.py).
+ * @param {{ pickup_start: string, pickup_end: string, qty: number, day_hours?: { weekday: number, pickup_start: string, pickup_end: string, qty: number }[] }} schedule
+ * @param {number} bit the weekday's mask bit (Sunday 1 … Saturday 64)
+ */
+export function routinePlan(schedule, bit) {
+  const own = (schedule.day_hours || []).find((d) => d.weekday === bit);
+  const src = own || schedule;
+  return { pickup_start: src.pickup_start, pickup_end: src.pickup_end, qty: src.qty };
+}
+
 /** Walking minutes, the way the spec defines them: haversine × 1.3 at 5 km/h. */
 export function walkingMinutes(distanceKm) {
   if (typeof distanceKm !== "number" || !Number.isFinite(distanceKm)) return null;
@@ -156,7 +170,7 @@ export function israelTime(iso) {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("he-IL", {
+  return dateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

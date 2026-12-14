@@ -2,7 +2,7 @@
 // through the parse. z.object strips undeclared nested keys, so without the
 // declaration the business page never sees them (the MEH-2142 shape).
 import { describe, it, expect } from "vitest";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 
 const producer = {
   id: "p1",
@@ -13,16 +13,16 @@ const producer = {
   ],
 };
 
-describe("ProducerSchema keeps the pickup schedule (MEH-3512)", () => {
+describe("ProducerDetailSchema keeps the pickup schedule (MEH-3512)", () => {
   it("a point with days and a cutoff keeps all three after the parse", () => {
-    const [loc] = ProducerSchema.parse(producer).locations;
+    const [loc] = ProducerDetailSchema.parse(producer).locations;
     expect(loc.pickup_days).toEqual(["שלישי"]);
     expect(loc.order_cutoff_day).toBe("שני");
     expect(loc.order_cutoff_time).toBe("15:00");
   });
 
   it("a point without them still parses (renders as today)", () => {
-    const loc = ProducerSchema.parse(producer).locations[1];
+    const loc = ProducerDetailSchema.parse(producer).locations[1];
     expect(loc.pickup_days).toBeUndefined();
     expect(loc.order_cutoff_day).toBeUndefined();
   });
