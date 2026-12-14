@@ -23,7 +23,7 @@ vi.mock("@/lib/server-fetch", () => ({
 }));
 
 import { REGION_PAGE_MIN, RESERVED_CATEGORY_SLUGS, categoryHref } from "@/lib/region-pages";
-import { categoryTotals } from "@/lib/landing-listing";
+import { categoryTotals, fetchListing } from "@/lib/landing-listing";
 
 describe("categoryHref", () => {
   const dairy = { id: 12, slug: "dairy" };
@@ -78,10 +78,16 @@ describe("categoryTotals", () => {
     expect(url).toBe("https://api.example.test/producers?category=12&limit=1&offset=0");
   });
 
-  it("caches the count no longer than the category page does (60 s, not the chips' hour)", async () => {
+  // MEH-4637: the category page and its count share one cache: an hour under
+  // the "producers" tag, dropped together when a business changes.
+  it("caches the count exactly like the category page does (same lifetime, same tag)", async () => {
     serverFetch.mockResolvedValue(answer(7));
     await categoryTotals([{ id: 12, slug: "dairy" }]);
-    expect(serverFetch.mock.calls[0][1]).toEqual({ next: { revalidate: 60 } });
+    expect(serverFetch.mock.calls[0][1]).toEqual({ next: { revalidate: 3600, tags: ["producers"] } });
+    serverFetch.mockClear();
+    serverFetch.mockResolvedValue(answer(7));
+    await fetchListing("category=12", 1);
+    expect(serverFetch.mock.calls[0][1]).toEqual({ next: { revalidate: 3600, tags: ["producers"] } });
   });
 
   it("fails open to 0 on a failed read, never throws", async () => {

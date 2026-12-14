@@ -25,8 +25,10 @@ History:  MEH-3587 (creation; moved the frame here from
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator, Sequence
 from html import escape as html_escape
 
+from app.market import MARKET
 from app.services.email_branding import email_logo_html, email_signoff_html
 
 # The site palette (frontend/tailwind.tokens.json), same values the
@@ -67,7 +69,11 @@ _SIGNOFF = "צוות מהמקור"
 
 
 def frame(
-    heading: str, rows_html: str, button_html: str = "", footer_html: str = ""
+    heading: str,
+    rows_html: str,
+    button_html: str = "",
+    footer_html: str = "",
+    preheader: str = "",
 ) -> str:
     """The branded document. Every argument is already HTML.
 
@@ -86,7 +92,7 @@ def frame(
 <html dir="rtl" lang="he">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
 <body style="margin:0;padding:0;background:{PAGE_BG};direction:rtl;font-family:Arial,Helvetica,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{PAGE_BG};padding:24px 12px;direction:rtl;font-family:Arial,Helvetica,sans-serif;">
+{_preheader_html(preheader)}<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:{PAGE_BG};padding:24px 12px;direction:rtl;font-family:Arial,Helvetica,sans-serif;">
   <tr><td align="center">
     <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:520px;margin:0 auto;">
       <tr><td style="text-align:right;padding:0 4px 14px;">{email_logo_html()}</td></tr>
@@ -103,6 +109,108 @@ def frame(
 </table>
 </body>
 </html>"""
+
+
+# The line an inbox shows next to the subject (the «preheader»). Hidden in
+# the body; without it the inbox shows whatever text comes first. Litmus /
+# Postmark practice, MEH email-structure doc 13/12.
+PREHEADER_MAX = 110
+
+
+def _preheader_html(text: str) -> str:
+    text = " ".join((text or "").split())[:PREHEADER_MAX]
+    if not text:
+        return ""
+    return (
+        '<div style="display:none;max-height:0;overflow:hidden;opacity:0;'
+        f'mso-hide:all;font-size:1px;line-height:1px;color:{PAGE_BG};">'
+        f"{html_escape(text)}</div>\n"
+    )
+
+
+# The details card (email-structure doc 13/12): two or more lines in a row
+# shaped «תווית: ערך» and/or «2 × מוצר» are a summary, not a sentence, so they
+# are drawn as a table, one fact per row, like the order emails of the big
+# shops. A single such line stays text. The plain-text part is unchanged.
+FIELD_LABEL_MAX = 20
+_FIELD = re.compile(
+    r"^(?P<label>[^.!?:：\n]{2,%d})[:：]\s+(?P<value>\S.*)$" % FIELD_LABEL_MAX
+)
+_ITEM = re.compile(r"^\d+\s*×\s*\S")
+_TOTAL_LABELS = ("לתשלום", "סה״כ", 'סה"כ', "סך הכול", "סך הכל")
+CARD_BG = "#faf7f2"
+
+
+def _field(line: str) -> tuple[str, str] | None:
+    m = _FIELD.match(line)
+    if not m or _URL.search(line) or _SENTENCE_BREAK.search(m.group("label") + " "):
+        return None
+    return m.group("label").strip(), m.group("value").strip()
+
+
+_ITEM_PRICE = re.compile(
+    r"^(?P<what>.+) · (?P<price>(?:כ-)?[\d.,]+ "
+    + re.escape(MARKET.currency_symbol)
+    + r")$"
+)
+ITEM_IMAGE_SIZE = 48
+
+
+def _item_row(line: str, image: str | None) -> str:
+    """One item: its photo when the sender gave one (https only, decorative:
+    the name is right beside it, so alt=""), the name, and the line's price on
+    the far side. The words stay text, so a mail app that blocks images still
+    shows the whole list (email-structure doc 13/12)."""
+    m = _ITEM_PRICE.match(line)
+    what, price = (m.group("what"), m.group("price")) if m else (line, "")
+    pic = (
+        f'<td style="padding:6px 14px 6px 0;width:{ITEM_IMAGE_SIZE}px;vertical-align:middle;">'
+        f'<img src="{html_escape(image)}" width="{ITEM_IMAGE_SIZE}" height="{ITEM_IMAGE_SIZE}" alt="" '
+        f'style="display:block;border:0;border-radius:8px;object-fit:cover;"></td>'
+        if image and image.startswith("https://")
+        else ""
+    )
+    pad = "6px 10px" if pic else "6px 14px"
+    return (
+        '<tr><td colspan="2" style="padding:0;"><table width="100%" cellpadding="0" '
+        f'cellspacing="0" role="presentation"><tr>{pic}'
+        f'<td style="padding:{pad};font-size:15px;color:{TEXT};text-align:right;vertical-align:middle;">'
+        f"{html_escape(what)}</td>"
+        f'<td style="padding:6px 14px;font-size:15px;color:{TEXT};text-align:left;'
+        f'vertical-align:middle;white-space:nowrap;">{html_escape(price)}</td>'
+        "</tr></table></td></tr>"
+    )
+
+
+def _card_html(
+    entries: list[tuple[str, str | None, str]],
+    images: Iterator[str | None],
+) -> str:
+    rows = []
+    for kind, label, value in entries:
+        if kind == "section":
+            rows.append(
+                f'<tr><td colspan="2" style="padding:10px 14px 4px;font-size:13px;'
+                f'color:{MUTED};text-align:right;">{html_escape(value)}</td></tr>'
+            )
+        elif kind == "item":
+            rows.append(_item_row(value, next(images, None)))
+        else:
+            total = (label or "").startswith(_TOTAL_LABELS)
+            top = f"border-top:1px solid {CARD_BORDER};" if total else ""
+            weight = "font-weight:bold;" if total else ""
+            rows.append(
+                f'<tr><td style="padding:7px 14px;{top}font-size:13px;color:{MUTED};'
+                f'text-align:right;vertical-align:top;white-space:nowrap;width:1%;">'
+                f"{html_escape(label or '')}</td>"
+                f'<td style="padding:7px 14px;{top}{weight}font-size:15px;color:{TEXT};'
+                f'text-align:right;vertical-align:top;">{html_escape(value)}</td></tr>'
+            )
+    return (
+        '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
+        f'style="margin:0 0 16px;background:{CARD_BG};border:1px solid {CARD_BORDER};'
+        f'border-radius:10px;direction:rtl;">{"".join(rows)}</table>'
+    )
 
 
 def button(url: str, label: str, primary: bool = True) -> str:
@@ -207,9 +315,46 @@ def _actions(lines: list[str]) -> list[tuple[str, str | None, str]]:
             i += 1
         elif _URL.fullmatch(_split_url(line)[0] or "-"):
             out.append(("button", BARE_URL_LABEL, _split_url(line)[0]))
+        elif _ITEM.match(line):
+            out.append(("item", None, line))
+        elif line.endswith((":", "：")) and _ITEM.match(nxt) and _short_label(line):
+            out.append(("section", None, line.rstrip(":：").strip()))
+        elif (field := _field(line)) is not None:
+            out.append(("field", field[0], field[1]))
         else:
             out.append(("text", None, line))
         i += 1
+    return _lone_facts_as_text(out)
+
+
+_CARD_KINDS = ("field", "item", "section")
+
+
+def _lone_facts_as_text(
+    entries: list[tuple[str, str | None, str]],
+) -> list[tuple[str, str | None, str]]:
+    """Lone descriptive fields stay prose. Order items keep their row
+    formatting even in a one-item order."""
+    out: list[tuple[str, str | None, str]] = []
+    run: list[tuple[str, str | None, str]] = []
+
+    def close() -> None:
+        facts = sum(1 for k, _, _ in run if k in ("field", "item"))
+        if facts >= 2 or any(kind == "item" for kind, _, _ in run):
+            out.extend(run)
+        else:
+            for k, label, value in run:
+                text = f"{label}: {value}" if k == "field" else value
+                out.append(("text", None, text + (":" if k == "section" else "")))
+        run.clear()
+
+    for entry in entries:
+        if entry[0] in _CARD_KINDS:
+            run.append(entry)
+            continue
+        close()
+        out.append(entry)
+    close()
     return out
 
 
@@ -223,40 +368,73 @@ def _drop_signoff(paras: list[list[str]]) -> list[list[str]]:
     return paras[:-1] + ([last] if last else [])
 
 
-def text_to_html(subject: str, body: str) -> str:
+class _BodyRows:
+    """Collects the HTML rows of a plain-text body, one action at a time."""
+
+    def __init__(self, item_images: Sequence[str | None]) -> None:
+        self.rows: list[str] = []
+        self.text: list[str] = []
+        self.buttons: list[str] = []
+        self.card: list[tuple[str, str | None, str]] = []
+        self.first_text: list[str] = []
+        self.primary_used = False
+        self.images = iter(item_images)
+
+    def flush(self) -> None:
+        if self.card:
+            self.rows.append(_card_html(self.card, self.images))
+            self.card.clear()
+        if self.text:
+            self.rows.append(
+                '<p style="margin:0 0 14px;">' + "<br>".join(self.text) + "</p>"
+            )
+            self.text.clear()
+        if self.buttons:
+            self.rows.append(
+                '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
+                f'style="margin:0 0 14px;">{"".join(self.buttons)}</table>'
+            )
+            self.buttons.clear()
+
+    def add(self, kind: str, label: str | None, value: str) -> None:
+        if kind in _CARD_KINDS:
+            if self.text or self.buttons:
+                self.flush()
+            self.card.append((kind, label, value))
+            return
+        if self.card:
+            self.flush()
+        if kind == "text":
+            if self.buttons:
+                self.flush()
+            if not self.first_text:
+                self.first_text.append(value)
+            self.text.append(_inline(value))
+            return
+        label = label or BARE_URL_LABEL
+        primary = not self.primary_used and not _OPT_OUT.match(label)
+        self.primary_used = self.primary_used or primary
+        if self.text and not self.buttons:
+            self.flush()
+        self.buttons.append(button(value, label, primary=primary))
+
+
+def text_to_html(
+    subject: str, body: str, item_images: Sequence[str | None] = ()
+) -> str:
     """The branded HTML part for an email written as plain text.
 
     Paragraphs keep their order; a link line becomes a button where it stood,
-    so a button sits next to the sentence that introduced it.
+    so a button sits next to the sentence that introduced it. Item photos
+    follow the order of item rows, with None for each item without a photo.
     """
-    rows: list[str] = []
-    text: list[str] = []
-    buttons: list[str] = []
-    primary_used = False
-
-    def flush() -> None:
-        if text:
-            rows.append('<p style="margin:0 0 14px;">' + "<br>".join(text) + "</p>")
-            text.clear()
-        if buttons:
-            rows.append(
-                '<table width="100%" cellpadding="0" cellspacing="0" role="presentation" '
-                f'style="margin:0 0 14px;">{"".join(buttons)}</table>'
-            )
-            buttons.clear()
-
+    out = _BodyRows(item_images)
     for para in _drop_signoff(_paragraphs(body)):
         for kind, label, value in _actions(para):
-            if kind == "text":
-                if buttons:
-                    flush()
-                text.append(_inline(value))
-                continue
-            label = label or BARE_URL_LABEL
-            primary = not primary_used and not _OPT_OUT.match(label)
-            primary_used = primary_used or primary
-            if text and not buttons:
-                flush()
-            buttons.append(button(value, label, primary=primary))
-        flush()
-    return frame(html_escape(heading_from_subject(subject)), "".join(rows))
+            out.add(kind, label, value)
+        out.flush()
+    return frame(
+        html_escape(heading_from_subject(subject)),
+        "".join(out.rows),
+        preheader=_URL.sub("", out.first_text[0]) if out.first_text else "",
+    )

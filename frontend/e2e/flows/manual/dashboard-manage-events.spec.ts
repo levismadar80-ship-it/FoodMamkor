@@ -156,8 +156,21 @@ const row = (page: Page, title: string) =>
 
 // MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
 const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
+// 13/12 (run 49080524521 + PRs 6444/6446, mobile; reproduced locally 3 of
+// 20): the menu still closed. A probe at the empty read found no menu, focus
+// on <body> (so not Escape) and the page scrolled: the close was the
+// scroll handler. The scroll came from the click itself: when the ⋮ is not
+// clear of the sticky header, Playwright scrolls before clicking, and the
+// browser fires that scroll event a frame later, after the menu opened and
+// started listening. So the ⋮ is put in the middle of the screen first, and
+// the row is let settle, so the click has nothing to scroll.
+async function clickNeedsNoScroll(trigger: Locator) {
+  await trigger.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await layoutSettled(trigger);
+}
 async function pick(page: Page, r: Locator, title: string, item: string) {
   await hydrated(menu(r, title), `⋮ of ${title}`);
+  await clickNeedsNoScroll(menu(r, title));
   await menu(r, title).click();
   await page.getByRole("menuitem", { name: item }).click();
 }
@@ -171,13 +184,17 @@ async function menuItems(page: Page, r: Locator, title: string) {
   // click's own scroll-into-view of a lower row was still settling when the
   // panel mounted. Wait until the row stops moving (MEH-3449 helper), and if a
   // late scroll still closes it, open it again rather than read an empty menu.
-  await layoutSettled(menu(r, title));
+  await clickNeedsNoScroll(menu(r, title));
   const panel = page.getByRole("menu");
   let names: string[] = [];
   await expect(async () => {
     if (!(await panel.isVisible())) await menu(r, title).click();
     await expect(panel.getByRole("menuitem").first()).toBeVisible({ timeout: 2_000 });
     names = await panel.getByRole("menuitem").allTextContents();
+    // Train 12 / #6463 (13/12, mobile): the panel closed between the visible
+    // check and the read, so the read came back []. An empty read is a closed
+    // menu, not an answer: open it again.
+    expect(names, `menu items of ${title}`).not.toHaveLength(0);
   }).toPass({ timeout: 20_000 });
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
 import type { Route } from "@playwright/test";
 import { MONTH_SUMMARY_ZERO } from "../_month-summary-stub";
+import { openRowMenu } from "../_row-menu";
 // The seven Phase-1 items the stub serves (MEH-2954: test data, the product
 // reads them from the database).
 import { ADMIN_REVIEW_CHECKLIST_ITEMS } from "../_admin-review-checklist-items";
@@ -278,11 +279,8 @@ async function openQueue(page: Page): Promise<void> {
  * Pixel 5 profile: click → `aria-expanded="false"`, tap → `"true"`.
  */
 async function openKebab(page: Page, name: string): Promise<void> {
-  const btn = kebab(page, name);
-  await btn.scrollIntoViewIfNeeded();
-  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  // One open for every row menu; e2e/flows/_row-menu.ts says why each step is there.
+  await openRowMenu(kebab(page, name));
 }
 
 /** Opens the kebab and clicks «דחייה»; returns once the modal is up. */

@@ -29,7 +29,7 @@ meh-1603-merge-queue	dead	-	-	-	-
 meh-1868-knip-ratchet	applied	.github/workflows/pr-checks.yml	node ../scripts/checks/lint-ratchet.mjs --self-test	-	-
 meh-1868-mypy-ratchet	applied	.github/workflows/pr-checks.yml	scripts/mypy_baseline.py	-	-
 meh-1873-checkout-timeout	applied	.github/workflows/pr-checks.yml	timeout-minutes: 10	-	weak marker: the value is common in the file
-meh-1905-railway-healthcheck-path	applied	railway.json	/health/readiness	-	-
+meh-1905-railway-healthcheck-path	applied	.railway/railway.ts	/health/readiness	-	-
 meh-1907-cancelled-guard-f9	dead	-	-	-	wording of one error message only, no behaviour change; not applied (20/11)
 meh-1907-workflows-only-enforcement	applied	.github/workflows/pr-checks.yml	WORKFLOWS_TOUCHED: ${{ needs.changes.outputs.workflows }}	-	-
 meh-1910-ci-speedup	dead	-	-	-	PR-A/caches judged low value; other halves landed elsewhere
