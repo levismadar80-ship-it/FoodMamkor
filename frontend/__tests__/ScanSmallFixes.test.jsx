@@ -59,7 +59,8 @@ describe("class fixes (source)", () => {
   // The name-plate padding check moved to ProducerCard.test.jsx as a render
   // test (MEH-3894, MEH-3531: a broken source-text test is replaced).
   it("the heart delegates to the shared, photo-aware action", () => {
-    expect(card).toMatch(/<CardHeart[^>]*onPhoto=/);
+    expect(card).toMatch(/<BusinessCardActionSurface[\s\S]+<BusinessCardPhoto[\s\S]+<CardHeart/);
+    expect(src("components/CardHeart.jsx")).not.toContain("onPhoto");
     expect(src("components/CardHeart.jsx")).toContain("BUSINESS_ACTION_BUTTON");
   });
   it("below sm the rating stacks under the name; sm+ side by side; the name keeps line-clamp-2", () => {

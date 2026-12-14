@@ -15,6 +15,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   const [query, setQuery] = useState("");
   const [engaged, setEngaged] = useState(Boolean(searchSite));
   const label = t("find_label");
+  const scopedLabel = producer.name?.trim() ? t("find_at", { name: producer.name }) : label;
   const topics = [
     flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: [
       ...(producer.offers_delivery === true ? [
@@ -45,7 +46,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
     onAsk(question);
   };
   return (
-    <form role="search" aria-label={`${label} · ${producer.name}`} data-testid="business-quick-find"
+    <form role="search" aria-label={scopedLabel} data-testid="business-quick-find"
       className={searchSite ? "relative min-w-0" : "relative max-w-lg my-5"}
       onFocus={() => setEngaged(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setEngaged(false); }}
@@ -57,9 +58,14 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
         if (results.products[0]) openProduct(results.products[0]);
         else if (results.topics[0]) openTopic(results.topics[0]);
       }}>
+      {searchSite && (
+        <p className="mb-2 break-words text-sm font-semibold text-fg-muted" data-testid="business-find-scope">
+          {scopedLabel}
+        </p>
+      )}
       <div className="flex min-h-touch items-center gap-2 rounded-lg border border-border bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
         <MagnifyingGlass size={18} className="shrink-0 text-primary" aria-hidden="true" />
-        <input type="search" aria-label={label} placeholder={label} data-autofocus={searchSite ? "" : undefined}
+        <input type="search" aria-label={searchSite ? scopedLabel : label} placeholder={searchSite ? tRoot("nav.search_label") : label} data-autofocus={searchSite ? "" : undefined}
           data-testid="business-find-input" value={query} maxLength={500} autoComplete="off" enterKeyHint="search"
           onChange={(event) => { setQuery(event.target.value); setEngaged(true); }}
           className="min-w-0 flex-1 bg-transparent py-2 text-base text-text focus:outline-none [&::-webkit-search-cancel-button]:hidden" />

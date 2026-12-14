@@ -17,6 +17,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import ExternalLink from "@/components/ui/ExternalLink";
 import CardHeart from "@/components/CardHeart";
+import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
 
 /**
@@ -183,15 +184,16 @@ function HomeProducerStrip({
             {items.map((p) => {
             const href = producerPath(p);
             const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS.strip, width: 320 });
+            const onPhoto = Boolean(imgSrc && failedImgs[p.id] !== imgSrc);
             return (
-              <div key={p.id} className={`relative ${STRIP_CARD}`}>
+              <BusinessCardActionSurface key={p.id} className={`relative ${STRIP_CARD}`}>
                 <Link
                   href={href}
                   data-testid={testIds.card}
                   className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                 >
-                  <div className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
-                    {imgSrc && failedImgs[p.id] !== imgSrc ? (
+                  <BusinessCardPhoto className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image} hasPhoto={onPhoto}>
+                    {imgSrc && onPhoto ? (
                       <Image
                         src={imgSrc}
                         alt={p.name}
@@ -205,14 +207,14 @@ function HomeProducerStrip({
                         <Leaf size={32} aria-hidden="true" />
                       </div>
                     )}
-                  </div>
+                  </BusinessCardPhoto>
                   <div className="p-2.5">
                     <p className={`${STRIP_CARD_NAME} text-text`}>{p.name}</p>
                     <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
                   </div>
                 </Link>
                 <CardHeart producer={p} />
-              </div>
+              </BusinessCardActionSurface>
             );
             })}
           </div>

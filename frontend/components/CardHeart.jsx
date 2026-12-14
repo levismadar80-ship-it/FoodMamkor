@@ -22,7 +22,7 @@ import api from "@/lib/api";
  *   - Hidden when the viewer owns this producer.
  * MEH-643: green ink (NEVER red, MEH-636) — outline default, green fill saved.
  */
-export default function CardHeart({ producer, onCountChange = undefined, onPhoto = false }) {
+export default function CardHeart({ producer, onCountChange = undefined }) {
   const t = useTranslations();
   const { user } = useAuth();
   const [favorited, setFavorited] = useState(false);
@@ -101,7 +101,7 @@ export default function CardHeart({ producer, onCountChange = undefined, onPhoto
       aria-disabled={pending || undefined}
       title={t("producer.card.favorites.aria")}
       data-testid="card-heart"
-      data-photo={onPhoto || undefined}
+      data-card-heart=""
       className={`absolute top-2 end-2 sm:top-3 sm:end-3 z-10 ${BUSINESS_ACTION_BUTTON}`}
     >
       <BusinessHeartGlyph filled={filled} testId="card-heart-glyph" />

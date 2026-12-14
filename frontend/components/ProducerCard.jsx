@@ -47,6 +47,7 @@ import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { producerCardTagline } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
+import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 
 /**
  * @param {object} props
@@ -362,14 +363,14 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
     >
-      <div className="relative">
+      <BusinessCardActionSurface className="relative">
         {/* MEH-991 (CARD-23): inset ring — the card's overflow-hidden clips the
             outward .focus-ring box-shadow on this edge-flush link (ImageGallery.jsx:100 idiom). */}
         <Link
           href={producerHref}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          <div data-testid="producer-card-media" data-business-photo={imgSrc && !imgError ? "" : undefined} className="relative w-full aspect-[4/3] overflow-hidden bg-background">
+          <BusinessCardPhoto data-testid="producer-card-media" hasPhoto={Boolean(imgSrc && !imgError)} className="relative w-full aspect-[4/3] overflow-hidden bg-background">
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}
@@ -459,10 +460,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 </span>
               </div>
             )}
-          </div>
+          </BusinessCardPhoto>
         </Link>
 
-        <CardHeart producer={producer} onCountChange={bumpFavCount} onPhoto={Boolean(imgSrc && !imgError)} />
+        <CardHeart producer={producer} onCountChange={bumpFavCount} />
 
         {/* MEH-3508 (Sapir 20/11): the badges are back ON the photo, bottom-start,
             where they sat before MEH-3321 — under the name they pushed the card
@@ -633,7 +634,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </div>
         </div>
         )}
-      </div>
+      </BusinessCardActionSurface>
 
       {/* Identity then practical details, without empty rows to force
           two neighboring cards' metadata onto the same baseline. */}

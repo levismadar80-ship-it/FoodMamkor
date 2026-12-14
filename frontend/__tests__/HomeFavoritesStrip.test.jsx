@@ -27,7 +27,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
-  default: ({ alt, src }) => <img alt={alt} src={src} />,
+  default: ({ alt, src, onError }) => <img alt={alt} src={src} onError={onError} />,
 }));
 const apiGet = vi.fn();
 const apiDelete = vi.fn();
@@ -69,6 +69,24 @@ describe("HomeFavoritesStrip", () => {
     const all = screen.getByTestId("home-favorites-all");
     expect(all.getAttribute("href")).toBe("/favorites");
     expect(screen.getAllByTestId("home-favorites-card")[0].getAttribute("href")).toBe("/biz-1");
+  });
+
+  it.each([
+    [HomeRecentlyViewed, "home-recent-card", "home-recent-card-image"],
+    [HomeFavoritesStrip, "home-favorites-card", "home-favorites-card-image"],
+  ])("uses photo contrast only while the strip card has its photo", (Strip, cardId, imageId) => {
+    const withPhoto = { ...producer(1), images: ["https://example.com/photo.jpg"] };
+    const blank = producer(2);
+    render(<Strip items={[withPhoto, blank]} />);
+    const [photoCard, blankCard] = screen.getAllByTestId(cardId);
+    const photoHeart = within(photoCard.parentElement).getByTestId("card-heart");
+    const blankHeart = within(blankCard.parentElement).getByTestId("card-heart");
+    expect(photoHeart.closest("[data-card-action-surface]")).toContainElement(within(photoCard).getByTestId(imageId));
+    expect(within(photoCard).getByTestId(imageId)).toHaveAttribute("data-business-photo");
+    expect(blankHeart.closest("[data-card-action-surface]").querySelector("[data-business-photo]")).toBeNull();
+    fireEvent.error(within(photoCard).getByRole("img"));
+    expect(photoHeart.closest("[data-card-action-surface]").querySelector("[data-business-photo]")).toBeNull();
+    expect(within(photoCard).getByTestId(imageId)).not.toHaveAttribute("data-business-photo");
   });
 
   it.each([false, true])("shares favorites across rails without nesting the heart (delete fails: %s)", async (fails) => {

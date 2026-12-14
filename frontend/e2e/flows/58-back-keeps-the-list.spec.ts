@@ -652,5 +652,12 @@ test("mobile business controls do not peek out of the sticky header on scroll or
   await expect(actions).toBeHidden();
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await expect(actions).toBeVisible();
-  await expect(page.getByTestId("header-search-mobile")).toHaveText(/^חיפוש$/);
+  const search = page.getByTestId("header-search-mobile");
+  await expect(search).toHaveText(/^חיפוש$/);
+  if (await page.getByTestId("header-business-assistant").filter({ visible: true }).count()) {
+    await search.click();
+    // eslint-disable-next-line playwright/no-conditional-expect -- only approved businesses supply scoped search
+    await expect(page.getByTestId("business-find-scope")).toHaveText(/^חיפוש אצל .+/);
+    await page.getByTestId("header-search-sheet-close").click();
+  }
 });

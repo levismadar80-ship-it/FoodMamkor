@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import BusinessQuickFind, { matchBusinessFind } from "@/app/[locale]/producer/[id]/components/BusinessQuickFind";
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key, values) => key === "find_at" ? `חיפוש אצל ${values.name}` : key }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/my-bakery",
   Link: ({ href, children }) => <a href={href}>{children}</a>,
@@ -53,6 +53,8 @@ describe("business quick find", () => {
     render(<BusinessQuickFind producer={{ id: "my", name: "המאפייה", products: [flour] }}
       prompts={[]} flags={{ products: true }} onProduct={vi.fn()} onAsk={onAsk} searchSite={searchSite} />);
     const input = screen.getByTestId("business-find-input");
+    expect(screen.getByTestId("business-find-scope")).toHaveTextContent("חיפוש אצל המאפייה");
+    expect(input).toHaveAccessibleName("חיפוש אצל המאפייה");
     expect(screen.queryByTestId("business-find-ask")).toBeNull();
     fireEvent.change(input, { target: { value: "כוסמין" } });
     expect(screen.getByRole("button", { name: "לחם כוסמין" })).toBeVisible();

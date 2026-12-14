@@ -9248,6 +9248,7 @@
     "send_label": "שלחו שאלה",
     "business": {
       "find_label": "חיפוש בעסק",
+      "find_at": "חיפוש אצל {name}",
       "find_ask": "שאלו את עוזרת ה־AI",
       "find_global": "חיפוש בכל האתר",
       "find_placeholder": "למשל: לחם כוסמין, משלוח או שעות",

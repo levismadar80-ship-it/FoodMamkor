@@ -68,10 +68,10 @@ test("Hebrew mobile: heart ink stays visible and logistics do not float", async 
   await expect(heart).toBeVisible();
   const width = await heart.evaluate((button) => button.getBoundingClientRect().width);
   expect(width).toBeGreaterThanOrEqual(44);
-  const photoHeart = grid.locator('[data-testid="card-heart"][data-photo]').first();
+  const photoHeart = grid.locator('[data-card-action-surface]:has([data-business-photo]) [data-testid="card-heart"]').first();
   if (await photoHeart.count()) {
     const ink = photoHeart.getByTestId("card-heart-glyph").locator("[data-ink]");
-    await expect(ink).toHaveCSS("stroke", "rgb(46, 104, 83)");
+    await expect(ink).toHaveCSS("stroke", "rgb(255, 255, 255)");
     await expect(photoHeart.getByTestId("card-heart-glyph").locator("path")).toHaveCount(1);
   }
   const gap = await card.getByTestId("card-logistics").evaluate((box) => ({
