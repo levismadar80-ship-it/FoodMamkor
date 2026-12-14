@@ -23,6 +23,7 @@ const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API);
 const QUERY = "דמו להזמנה";
 
 test.describe("Search results: product row", () => {
+  // eslint-disable-next-line playwright/no-skipped-test -- gated on the E2E_API_URL env var (which backend the run has), which the product cannot move
   test.skip(!LOCAL_BACKEND, "needs the PR run's local backend (E2E_API_URL); staging has no business that takes orders");
 
   test("shows the matching products and adds one to its business's cart", async ({ page }) => {
