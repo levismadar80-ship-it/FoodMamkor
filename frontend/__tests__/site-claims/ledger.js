@@ -41,7 +41,7 @@ const slot = (fulfilment) => ({ fulfilment, start: "2026-12-20T09:00:00+02:00", 
 
 export const SITE_CLAIMS = {
   "shopper_faq.items.how.a": {
-    sha: "12db6ab18a07",
+    sha: "c78eb5ac3d8a",
     claims: [
       { says: "«קרוב אליי» is a search control", check: () => he.home.location.near_me === "קרוב אליי" },
       { says: "a city you want delivery to is a filter", check: () => he.home.location.city === "משלוח לעיר שלי" },
@@ -67,7 +67,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "shopper_faq.items.pickup.a": {
-    sha: "c70ce9e6c246",
+    sha: "47d0384739db",
     claims: [
       { says: "the page shows pickup only when the business set it", check: "vitest:__tests__/DeliveryBlock.test.jsx::shows the self-pickup line only when pickup_points is set" },
       { says: "a pickup-only business shows no delivery line", check: "vitest:__tests__/DeliveryBlock.test.jsx::MEH-2438: a pickup-only business gets no 'arranged delivery' line" },

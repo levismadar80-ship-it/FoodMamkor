@@ -254,3 +254,20 @@ describe("the community chip IS the TrustBadge tier-4 face", () => {
   });
 });
 
+
+// MEH-4406: /about passes the shopper FAQ (server HubFaq) in the `faq` slot.
+// The client page draws it only when given, so the slot itself is what fails
+// if the page stops rendering it.
+describe("/about shows the shopper FAQ it is given", () => {
+  it("renders the faq slot, and nothing in its place without one", () => {
+    const { unmount } = render(
+      <NextIntlClientProvider locale="he" messages={clientMessagesFor("about", he)}>
+        <AboutClient faq={<section id="faq" data-testid="hub-faq">שאלות</section>} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("hub-faq").id).toBe("faq");
+    unmount();
+    renderAbout();
+    expect(screen.queryByTestId("hub-faq")).toBeNull();
+  });
+});

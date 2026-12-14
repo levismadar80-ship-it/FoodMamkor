@@ -11621,7 +11621,7 @@
     "items": {
       "how": {
         "q": "How does Mehamakor work?",
-        "a": "Search by category, by «Near me» or by a city you want delivery to, and open a business page. The page shows who is behind it, what they make or grow, and how to get it. Some businesses take orders right on the page. The others have a button for the channel the business chose: WhatsApp, phone, email, Instagram, Facebook or its own website."
+        "a": "Search by category, by «Near me» or by a city you want delivery to, and open a business page. The page shows what the business offers and how to get it. Some businesses take orders right on the page. The others have a button for the channel the business chose: WhatsApp, phone, email, Instagram, Facebook or its own website."
       },
       "pay": {
         "q": "Do I pay through the site?",
@@ -11629,7 +11629,7 @@
       },
       "pickup": {
         "q": "Can I get delivery, or only pick up?",
-        "a": "Each business decides. If there is pickup, its page says where and when. If there is delivery, it says which cities and at what price. In an order on the site you choose among the ways the business offers, and usually a time too, before sending."
+        "a": "Each business decides. If there is pickup, its page says where. If there is delivery, it says which cities. In an order on the site you choose among the ways the business offers before sending."
       },
       "who": {
         "q": "Who am I buying from?",

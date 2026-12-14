@@ -50,6 +50,8 @@ function claimKeys(messages) {
 const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
+const UNBACKED_MAX = 1413;
+
 function readUnbacked() {
   const file = path.join(__dirname, "site-claims", "unbacked.txt");
   return new Map(
@@ -68,7 +70,7 @@ function refExists(ref) {
   const src = readFileSync(full, "utf8");
   const found =
     kind === "pytest"
-      ? new RegExp(`^def ${name}\\(`, "m").test(src)
+      ? new RegExp(`^(async )?def ${name}\\(`, "m").test(src)
       : src.includes(`it(${JSON.stringify(name)}`) || src.includes(`test(${JSON.stringify(name)}`);
   return found ? null : `${ref}: no test with that name`;
 }
@@ -93,6 +95,11 @@ describe("MEH-4406 · text that says what the site does is backed by code", () =
     });
     const gone = [...unbacked.keys(), ...Object.keys(SITE_CLAIMS)].filter((k) => !keys.includes(k));
     expect([...problems, ...gone.map((k) => `${k}: no such answer — delete its entry`)]).toEqual([]);
+  });
+
+  // The ratchet only shrinks: lower this number when a line leaves the file.
+  it("unbacked.txt does not grow", () => {
+    expect(unbacked.size).toBeLessThanOrEqual(UNBACKED_MAX);
   });
 
   it("an unbacked string that changes must move to the ledger", () => {
