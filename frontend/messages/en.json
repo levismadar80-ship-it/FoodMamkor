@@ -662,6 +662,7 @@
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
+      "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
       "sr_label": "Search businesses and cities",
       "submit": "Search",
@@ -701,6 +702,9 @@
       "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",
       "city_chip": "Businesses in {city}",
+      "delivery_filter_title": "Delivery",
+      "delivery_any_destination": "Businesses that offer delivery",
+      "delivery_filter_clear": "Clear delivery filter",
       "day_chip_idle": "Delivery day",
       "day_panel_hint": "Delivery to {city} · pick as many days as you like",
       "day_chip_clear_aria": "Clear delivery-day filter",

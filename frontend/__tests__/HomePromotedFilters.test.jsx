@@ -117,7 +117,7 @@ describe("compact home keeps refinements under the filter button", () => {
   it("shows no promoted chips, and counts active attribute refinements on the trigger", () => {
     render(<HomeProducersGrid {...props({ chips: { pickup_points: true, has_delivery: true } })} />);
     expect(promotedChips()).toHaveLength(0);
-    expect(screen.getByTestId("home-filters-button").textContent).toMatch(/· 2$/);
+    expect(screen.getByTestId("home-filters-button").textContent).toMatch(/· 1$/);
   });
 });
 
@@ -140,7 +140,7 @@ describe("MEH-2173 — the sheet", () => {
     for (const chip of CHIPS_CONFIG) {
       // Gated axes (zero-data catalog in this fixture) are hidden by design.
       // MEH-2767: read off the taxonomy's `gate` field — the one declaration.
-      if (FILTER_AXES[chip.key].gate) continue;
+      if (FILTER_AXES[chip.key].gate || chip.key === "has_delivery") continue;
       // MEH-4379: a refinement is reached through its parent (FilterSheet.test).
       if (FILTER_AXES[chip.key].parent) continue;
       expect(screen.getByTestId(`chip-${chip.key}`)).toBeTruthy();
@@ -151,18 +151,28 @@ describe("MEH-2173 — the sheet", () => {
     // MEH-2767: vegan is count-gated, so the catalog has to carry it.
     const vegan = producers.map((x) => ({ ...x, has_vegan_products: true }));
     const p = props({ filterSheetOpen: true, producers: vegan });
-    render(<HomeProducersGrid {...p} />);
+    const { rerender } = render(<HomeProducersGrid {...p} />);
     fireEvent.click(screen.getByTestId("chip-vegan"));
     expect(p.onToggleChip).toHaveBeenCalledWith("vegan");
     // And the promoted axis inside the sheet reaches the identical handler —
     // one state, so the surface chip and its twin switch cannot disagree.
+    expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
+    rerender(<HomeProducersGrid {...p} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-delivery-button"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
     fireEvent.click(screen.getByTestId("chip-has_delivery"));
     expect(p.onToggleChip).toHaveBeenCalledWith("has_delivery");
   });
 
   it("reflects active state inside the sheet for a promoted axis", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, chips: { has_delivery: true } })} />);
+    const p = props({ chips: { has_delivery: true } });
+    const { rerender } = render(<HomeProducersGrid {...p} />);
+    fireEvent.click(screen.getByTestId("home-delivery-button"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
     expect(screen.getByTestId("chip-has_delivery").getAttribute("aria-checked")).toBe("true");
+    rerender(<HomeProducersGrid {...p} filterSheetOpen cityActive="חיפה" />);
+    expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 });
 

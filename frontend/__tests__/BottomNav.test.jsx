@@ -265,6 +265,8 @@ describe("BottomNav", () => {
       expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
       const labelWrap = screen.getByText("מפה").parentElement;
       expect(labelWrap.className).toBe(before.label);
+      expect(labelWrap).toHaveClass("sr-only");
+      expect(screen.getByRole("link", { name: "מפה" })).toBeInTheDocument();
       expect(labelWrap.className).not.toMatch(/opacity-0|max-h-0/);
     } finally {
       raf.mockRestore();
@@ -368,12 +370,13 @@ describe("BottomNav", () => {
     const { rerender } = render(<BottomNav />);
     const map = screen.getByRole("link", { name: /מפה/ });
     const icon = map.querySelector("[data-bottom-nav-route-icon]");
-    expect(icon).toHaveClass("motion-safe:-translate-y-[2px]", "motion-safe:transition-transform");
-    expect(map).toHaveClass("motion-reduce:bg-primary/10");
+    expect(icon).toHaveClass("motion-safe:animate-[nav-icon-settle_240ms_ease-out]");
+    expect(map.querySelector("[data-bottom-nav-indicator]")).toHaveClass("motion-safe:animate-[nav-capsule-in_230ms_ease-out]");
     pathnameRef.current = "/";
     rerender(<BottomNav />);
     expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
-    expect(icon).toHaveClass("motion-safe:translate-y-0");
+    expect(icon).toHaveClass("motion-safe:group-active:scale-95");
+    expect(map.querySelector("[data-bottom-nav-indicator]")).toBeNull();
     expect(map).not.toHaveAttribute("aria-current");
   });
 

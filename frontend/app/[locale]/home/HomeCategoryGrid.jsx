@@ -18,8 +18,7 @@ import Pressable from "@/components/ui/Pressable";
  * category filter. Their set is the chip row's department groups
  * (useCategoryChips → categoryTiles in lib/home-categories.js), and a tap
  * filters the grid in place through the same handler the chips use; a second
- * tap clears it. The row scrolls with the content; it is not duplicated
- * above results on mobile.
+ * tap clears it. The row scrolls with the content; compact chips take over on mobile only after the photo row leaves view.
  *
  * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of 76px rounded
  * tiles, bled to the screen edges, four in view and the next peeking; from md

@@ -1091,10 +1091,20 @@ export function useHomePage({
   // wiping them from a panel that does not show them would be a destructive
   // surprise. Mirrors ProducersClient.clearAttributeChips (:427) and
   // useMapFilters.js:234, both of which reset their toggles and nothing else.
+  /** @param {boolean | "other"} [resetDays] */
   const handleClearChips = (resetDays = false) => {
     const nextFilters = resetDays === true ? { ...filters, delivery_days: [] } : filters;
     if (nextFilters !== filters) setFilters(nextFilters);
-    applyChips(CHIPS_DEFAULT, nextFilters);
+    const nextChips = resetDays === "other"
+      ? { ...CHIPS_DEFAULT, has_delivery: chips.has_delivery }
+      : CHIPS_DEFAULT;
+    applyChips(nextChips, nextFilters);
+  };
+
+  const handleClearDelivery = () => {
+    const nextFilters = { ...filters, delivery_days: [] };
+    setFilters(nextFilters);
+    applyChips({ ...chips, has_delivery: false }, nextFilters);
   };
 
   // MEH-2173: STABLE identity on purpose, carried over from /map and
@@ -1251,6 +1261,7 @@ export function useHomePage({
     handleRemoveChip,
     handleToggleChip,
     handleClearChips,
+    handleClearDelivery,
     closeFilterSheet,
     toggleFilterSheet,
     handleClearCategory,

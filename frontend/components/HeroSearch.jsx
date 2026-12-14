@@ -145,6 +145,7 @@ export default function HeroSearch({
   srLabel,
   className = "",
   takeFocus = false,
+  resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -323,13 +324,13 @@ export default function HeroSearch({
     setIsFocused(true);
   };
 
-  const submitRaw = (q = value.trim()) => {
+  const submitRaw = (q = value.trim(), unscoped = false) => {
     if (!q) return;
     const next = pushRecent(q);
     setRecentSearches(next);
     setValue(q);
     setIsOpen(false);
-    router.push(`/producers?q=${encodeURIComponent(q)}`);
+    router.push(unscoped ? `/producers?q=${encodeURIComponent(q)}` : resultsHref(q));
   };
 
   const navigate = (row) => {
@@ -340,7 +341,7 @@ export default function HeroSearch({
     } else if (row.kind === "category") {
       submitRaw(row.data.name);
     } else if (row.kind === "city") {
-      submitRaw(row.data);
+      submitRaw(row.data, true);
     }
   };
 
@@ -488,7 +489,7 @@ export default function HeroSearch({
               </p>
               <p className="mt-1 text-xs text-fg-muted">{t("no_results_hint")}</p>
               <Link
-                href={`/producers?q=${encodeURIComponent(trimmed)}`}
+                href={resultsHref(trimmed)}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
               >
                 {t("no_results_cta")}

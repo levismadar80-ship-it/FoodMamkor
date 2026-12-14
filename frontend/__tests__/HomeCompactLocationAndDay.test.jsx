@@ -28,6 +28,20 @@ describe("compact home location and day options", () => {
     expect(onPickCity).toHaveBeenCalledOnce();
   });
 
+  it("keeps two selected days visible and clears only the day filter", () => {
+    const onClearDays = vi.fn();
+    const view = (days) => wrap(<HomeDayFilter city="חיפה" days={days}
+      onSelectDay={() => {}} onClearDays={onClearDays} autoOpen />);
+    const { rerender } = render(view(["חמישי", "שישי"]));
+    expect(screen.getByTestId("delivery-day-pill-חמישי")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("delivery-day-clear"));
+    expect(onClearDays).toHaveBeenCalledOnce();
+    rerender(view([]));
+    expect(screen.getByTestId("delivery-day-panel-hint")).toHaveTextContent("חיפה");
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("selects a missing city inside the one filter dialog and then selects a day", () => {
     const onSelectCity = vi.fn();
     const onSelectDay = vi.fn();

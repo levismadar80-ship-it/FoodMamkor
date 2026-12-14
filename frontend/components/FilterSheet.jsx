@@ -170,6 +170,8 @@ export default function FilterSheet({
   onClearAll,
   beforeGroups = null,
   serviceExtra = null,
+  title = undefined,
+  clearLabel = undefined,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the
   // existing call site (FilterChipsBar.jsx:96) is unchanged.
   chips = TOGGLE_CHIPS,
@@ -389,7 +391,7 @@ export default function FilterSheet({
         </Pressable>
 
         <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
-          {t("filters.sheet.title")}
+          {title ?? t("filters.sheet.title")}
         </h2>
 
         {beforeGroups}
@@ -650,7 +652,7 @@ export default function FilterSheet({
             onClick={onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
-            {t("filters.sheet.clear")}
+            {clearLabel ?? t("filters.sheet.clear")}
           </Pressable>
         </div>
       </div>

@@ -88,7 +88,7 @@ export default function HomeClient({
     // consumer on this page. The handler itself is kept in use-home-page (see
     // the note beside its export there); only the prop pass-through went, the
     // same way MEH-1684 dropped `scrollToProducers` from this list.
-    handleRemoveChip, handleToggleChip, handleClearChips,
+    handleRemoveChip, handleToggleChip, handleClearChips, handleClearDelivery,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
@@ -144,6 +144,7 @@ export default function HomeClient({
         onRemoveChip={handleRemoveChip}
         onToggleChip={handleToggleChip}
         onClearChips={handleClearChips}
+        onClearDelivery={handleClearDelivery}
         filterSheetOpen={filterSheetOpen}
         onToggleFilterSheet={toggleFilterSheet}
         onCloseFilterSheet={closeFilterSheet}

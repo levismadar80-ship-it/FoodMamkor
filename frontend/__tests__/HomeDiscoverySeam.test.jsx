@@ -32,7 +32,7 @@ vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ chips, activeKeys, onChipClick }) => (
     <div data-testid="chip-row">
       {chips.map((c) => (
-        <button key={c.key} type="button" aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
+        <button key={c.key} data-key={c.key} type="button" aria-pressed={activeKeys.has(c.key)} onClick={() => onChipClick(c.key)}>
           {`chip:${c.label}`}
         </button>
       ))}
@@ -43,6 +43,9 @@ vi.mock("@/components/ChipScrollRow", () => ({
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
 // router. Stub it so next-intl's ESM createNavigation never loads under vitest.
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+
+const { scrollState } = vi.hoisted(() => ({ scrollState: { past: false } }));
+vi.mock("@/lib/use-scrolled-past", () => ({ useScrolledPast: () => [() => {}, scrollState.past] }));
 
 const baseProps = {
   producers: [{ id: 1 }],
@@ -98,6 +101,38 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
     expect(screen.getByTestId("home-filter-bar").className).not.toContain("sticky");
     expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+  });
+
+  it("restores compact categories only after the photo tiles pass the header", () => {
+    const onCategorySelect = vi.fn();
+    const view = <HomeProducersGrid {...baseProps} filters={withCategory} onCategorySelect={onCategorySelect} />;
+    const { rerender } = render(view);
+    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    try {
+      scrollState.past = true;
+      rerender(<HomeProducersGrid {...view.props} />);
+      const bar = screen.getByTestId("home-category-row");
+      expect(bar).toHaveClass("max-lg:sticky", "lg:hidden");
+      const dairy = bar.querySelector('[data-key="dairy"]');
+      expect(dairy).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(bar.querySelector('[data-key="bread"]'));
+      expect(onCategorySelect).toHaveBeenCalledWith(["3", "4", "5"]);
+    } finally {
+      scrollState.past = false;
+    }
+  });
+
+  it("keeps delivery out of the generic filter panel and opens a direct delivery panel", () => {
+    const props = { ...baseProps, filters: noCategory, onToggleFilterSheet: vi.fn(), cityActive: "חיפה" };
+    const { rerender } = render(<HomeProducersGrid {...props} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-filters-button"));
+    rerender(<HomeProducersGrid {...props} filterSheetOpen />);
+    expect(screen.queryByTestId("home-sheet-day")).not.toBeInTheDocument();
+    rerender(<HomeProducersGrid {...props} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-delivery-button"));
+    rerender(<HomeProducersGrid {...props} filterSheetOpen />);
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("home.producers.delivery_filter_title");
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 
   it("offers the scoped map for representable filters and keeps the generic label for weekday-only map limits", () => {

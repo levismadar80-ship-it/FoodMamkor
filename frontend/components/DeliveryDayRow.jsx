@@ -142,9 +142,9 @@ const sortByWeek = (days) =>
  * the host mounts, which is before any tap can open the panel. Both surfaces
  * pass both props.
  */
-export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDays, inRow = false, panelHost = null, largeTapTarget = false, sheetRow = false }) {
+export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDays, inRow = false, panelHost = null, largeTapTarget = false, sheetRow = false, autoOpen = false }) {
   const t = useTranslations();
-  const [open, setOpen] = useState(false);
+  const [expanded, setOpen] = useState(false);
   const chipRef = useRef(null);
   const rootRef = useRef(null);
   const panelRef = useRef(null);
@@ -154,6 +154,9 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   const panelId = `delivery-day-panel-${useId()}`;
 
   const hasCity = Boolean(cityActive);
+  const inlineDays = autoOpen && hasCity;
+  const open = inlineDays || expanded;
+  const DayControl = inlineDays ? "div" : Pressable;
   // MEH-2036: tolerate a null/undefined prop so a surface that has not yet
   // hydrated renders the idle chip rather than throwing on .length.
   // The `hasCity &&` guard preserves the MEH-1771 rule that a day is never
@@ -185,7 +188,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   // document listeners. No focus trap on purpose — this is a disclosure, not a
   // dialog, and trapping focus in it would be the heavier a11y contract.
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || inlineDays) return undefined;
     const onKeyDown = (e) => {
       if (e.key !== "Escape") return;
       setOpen(false);
@@ -202,7 +205,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onMouseDown);
     };
-  }, [open]);
+  }, [open, inlineDays]);
 
   const daysFull = selected.join(" · ");
   const chipLabel = !hasDays
@@ -276,12 +279,11 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
             the closed-state assertions in flows/27 and the component suite
             ("0 pills when closed") count 7 and pass only if they were weakened.
             That trades a dangling attribute for a weaker test. */}
-        <Pressable
-          ref={chipRef}
-          type="button"
-          onClick={handleChipClick}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
+        <DayControl
+          {...(!inlineDays && {
+            ref: chipRef, type: "button", onClick: handleChipClick,
+            "aria-expanded": open, "aria-controls": open ? panelId : undefined,
+          })}
           aria-label={sheetRow && hasDays ? `${t("home.producers.day_chip_idle")}: ${daysFull}` : chipAriaLabel}
           data-testid="delivery-day-chip"
           className={sheetRow
@@ -290,12 +292,12 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
         >
           <CalendarBlank size={14} weight="bold" aria-hidden="true" />
           <span className={sheetRow ? "min-w-0 flex-1" : undefined}>{sheetRow && hasDays ? <>{t("home.producers.day_chip_idle")}: {chipLabel}</> : chipLabel}</span>
-          {open ? (
+          {!inlineDays && (open ? (
             <CaretUp size={12} weight="bold" aria-hidden="true" />
           ) : (
             <CaretDown size={12} weight="bold" aria-hidden="true" />
-          )}
-        </Pressable>
+          ))}
+        </DayControl>
         {hasDays && (
           <IconButton
             type="button"

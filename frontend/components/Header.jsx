@@ -352,8 +352,8 @@ export default function Header() {
             events. pointer-events only, no visual/layout change. */}
         <div
           className={[
-            "relative flex flex-col items-center px-5 sm:px-6 pb-2 pointer-events-none md:px-0 md:pb-0",
-            "pt-4 md:pt-0",
+            "relative flex flex-col items-center pointer-events-none md:px-0 md:pb-0 md:pt-0",
+            compactHomeBrand ? "px-4 py-2" : "px-5 sm:px-6 pb-2 pt-4",
           ].join(" ")}
         >
         <nav
@@ -389,7 +389,8 @@ export default function Header() {
             // drops to a second line inside the pill. md+ only: below md the
             // pill holds just the logo and the search circle, which shrink to
             // fit, and wrapping there split them onto two lines at 200%.
-            "pointer-events-auto w-full justify-between max-w-[92vw] flex items-center rounded-full border",
+            "pointer-events-auto w-full justify-between flex items-center",
+            compactHomeBrand ? "max-w-none" : "max-w-[92vw] rounded-full border",
             // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): from md the pill
             // becomes a full-width bar — three columns, logo · search · account,
             // the search in the centre column so it sits on the page's axis.
@@ -423,7 +424,8 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border shadow-lg py-1.5 md:shadow-none md:py-3",
+            "bg-background border-border md:shadow-none md:py-3",
+            !compactHomeBrand && "shadow-lg py-1.5",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -438,7 +440,7 @@ export default function Header() {
             // 42px at 320px, and a 32px inter-group gap left it only 23px.
             // This is a static viewport rule, never a scroll transition.
             compactHomeBrand
-              ? "gap-2 px-3 md:gap-8 md:px-8 lg:px-12"
+              ? "gap-2 md:gap-8 md:px-8 lg:px-12"
               : "gap-8 px-6 max-[359px]:gap-2 md:px-8 lg:px-12",
           ].join(" ")}
         >
@@ -555,7 +557,7 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} />
+      <HeaderSearchSheet open fromHome={compactHomeBrand} onClose={() => setSearchOpen(false)} />
     )}
     </>
   );

@@ -657,7 +657,7 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › the home controls scroll normally on phones", () => {
   for (const width of [320, 390]) {
-    test(`at ${width}px unfiltered Map lives in nav and categories never stick over results`, async ({ page }, info) => {
+    test(`at ${width}px map stays in nav and compact categories appear only after scroll`, async ({ page }, info) => {
       mobileOnly(info, "the bottom navigation is a phone surface");
       await page.setViewportSize({ width, height: 844 });
       await gotoWithFeed(page);
@@ -670,6 +670,7 @@ test.describe("manual › the home controls scroll normally on phones", () => {
       const bar = scope(page).getByTestId("home-filter-bar");
       const tiles = scope(page).getByTestId("home-category-grid");
       await expect(tiles).toBeVisible(FIRST_PAINT);
+      await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
       await expect(bar).toHaveCSS("position", "static");
       await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
       const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
@@ -678,7 +679,8 @@ test.describe("manual › the home controls scroll normally on phones", () => {
       const yBefore = (await bar.boundingBox())!.y;
       await cards(page).last().scrollIntoViewIfNeeded();
       await expect.poll(async () => (await bar.boundingBox())!.y).toBeLessThan(yBefore - 60);
-      await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
+      await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
+      await expect(scope(page).getByTestId("home-category-row")).toHaveCSS("position", "sticky");
       await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);
     });
   }

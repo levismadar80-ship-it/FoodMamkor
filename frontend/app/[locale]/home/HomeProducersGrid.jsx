@@ -4,11 +4,12 @@
 import { Link } from "@/i18n/navigation";
 import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
-import { ArrowLeft, Faders, Info, Leaf, MapPin } from "@phosphor-icons/react";
+import { ArrowLeft, Faders, Info, Leaf, MapPin, Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
+import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useMemo, useState } from "react";
@@ -140,6 +141,7 @@ export function HomeProducersGrid({
   // toggle over one state, so the surface and the panel cannot disagree.
   onToggleChip,
   onClearChips,
+  onClearDelivery,
   filterSheetOpen,
   onToggleFilterSheet,
   onCloseFilterSheet,
@@ -234,7 +236,16 @@ export function HomeProducersGrid({
 
   // One source for the taxonomy: keep the full sheet, and promote the
   // smaller home subset from the same gated definitions.
+  const [deliveryPanel, setDeliveryPanel] = useState(false);
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
+  const deliveryChips = cityActive ? [] : sheetChips
+    .filter((chip) => chip.key === "has_delivery")
+    .map((chip) => ({ ...chip, label: t("home.producers.delivery_any_destination") }));
+  const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery");
+  const openFilterPanel = (delivery) => {
+    setDeliveryPanel(delivery);
+    onToggleFilterSheet?.();
+  };
 
   // MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): the category row of
   // /producers, from the same builder. A category is offered when the
@@ -258,7 +269,16 @@ export function HomeProducersGrid({
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
   const tiles = categoryTiles(categoryRow.row, categoryChips);
+  const [tilesRef, tilesPassed] = useScrolledPast();
   const showCategoryFallback = categories.length > 0 && tiles.length === 0;
+  const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed;
+  const selectCompactCategory = (key) => {
+    onCategorySelect(categoryRow.nextSelection(key));
+    if (showCompactCategories) {
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("home-discovery-start")?.scrollIntoView?.({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
+  };
   // MEH-2173: the applied-filter strip carries the NON-promoted active axes
   // only. A promoted axis shows its active state on its own chip, which is
   // still on screen — tagging it too would print the same filter twice in
@@ -280,7 +300,7 @@ export function HomeProducersGrid({
   // (MEH-2173): with a promoted chip lit beside it, «סינון · 1» read as one
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
-  const sheetOnlyCount = tagChips.length + (daysActive.length > 0 ? 1 : 0);
+  const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length;
   // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
   // its total is the number of businesses /producers lists.
   const unfiltered =
@@ -345,27 +365,35 @@ export function HomeProducersGrid({
           the sheet filtered in place would be the same axis behaving two ways
           on one row. One state (`chips`), one handler (`onToggleChip`), for
           the surface chips and the sheet alike. */}
-      {/* Only the site header sticks. Home controls and categories remain in
-          discovery flow; they never cover the first row or repeat on scroll. */}
+      {/* Search is the sole global sticky control. Compact categories take
+          over only after their photo tiles pass the header. */}
       <div
         className="mb-3"
         data-testid="home-filter-bar"
       >
       <div
-        className="-mt-1 flex min-w-0 items-center gap-2 py-1"
+        className="-mt-1 flex min-w-0 items-center gap-1.5 py-1 scroll-mt-[var(--chrome-top,64px)]"
+        id="home-discovery-start"
         data-testid="home-filter-row"
       >
         {locationControlProps ? <HomeLocationControl {...locationControlProps} /> : locationControl}
+        <Pressable type="button" onClick={() => openFilterPanel(true)}
+          aria-haspopup="dialog" aria-expanded={Boolean(filterSheetOpen && deliveryPanel)}
+          className={`inline-flex shrink-0 min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium ${cityActive || chips?.has_delivery ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-surface text-text"}`}
+          data-testid="home-delivery-button">
+          <Truck size={16} aria-hidden="true" />
+          {t("home.producers.delivery_filter_title")}
+        </Pressable>
         <div className="relative shrink-0">
           <Pressable
             type="button"
-            onClick={onToggleFilterSheet}
-            aria-expanded={filterSheetOpen}
+            onClick={() => openFilterPanel(false)}
+            aria-expanded={Boolean(filterSheetOpen && !deliveryPanel)}
             aria-controls="filter-sheet-panel"
             data-testid="home-filters-button"
             // REUSES: frontend/components/ProducersClient.jsx:775-787 — same
             // trigger, same inactive chip visuals, same inline count.
-            className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 max-[359px]:px-2.5 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary"
           >
             {/* `Faders`, not `FadersHorizontal` as the card's prose says: the
                 two shipped sheet triggers both use `Faders`
@@ -383,39 +411,38 @@ export function HomeProducersGrid({
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
-            chips={sheetChips}
+            chips={deliveryPanel ? deliveryChips : generalChips}
+            title={deliveryPanel ? t("home.producers.delivery_filter_title") : undefined}
+            clearLabel={deliveryPanel ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
             onToggleChip={onToggleChip}
             // The live client-side count, matching what the counter above the
             // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
             resultCount={producersLoading ? null : producersTotal}
-            onClearAll={() => onClearChips(true)}
-            serviceExtra={filterSheetOpen && (
+            onClearAll={deliveryPanel ? onClearDelivery : () => onClearChips("other")}
+            serviceExtra={filterSheetOpen && deliveryPanel && (
               <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
-                onSelectDay={onSelectDay} onClearDays={onClearDays} />
+                onSelectDay={onSelectDay} onClearDays={onClearDays} autoOpen />
             )}
             align="end"
           />
         </div>
       </div>
       </div>
-        {showCategoryFallback && (
-          <div className="-mx-4 min-w-0" data-testid="home-category-row">
-            <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow
-              variant="category"
-              chips={categoryChips}
-              activeKeys={categoryRow.activeKeys}
-              onChipClick={(key) => onCategorySelect(categoryRow.nextSelection(key))}
-              className="px-4"
-            />
-          </div>
-        )}
       <HomeCategoryGrid
+        ref={tilesRef}
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
         onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
       />
+      {(showCategoryFallback || showCompactCategories) && (
+        <div data-testid="home-category-row"
+          className={showCompactCategories ? "max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 bg-background py-1 lg:hidden" : "-mx-4 min-w-0"}>
+          <p className="sr-only">{t("producers.filters.category_label")}</p>
+          <ChipScrollRow variant="category" chips={categoryChips}
+            activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
+        </div>
+      )}
 
       {/* MEH-1174: single applied-filters summary row — the active category
           now lives here as a removable "× {name}" tag alongside the chip
