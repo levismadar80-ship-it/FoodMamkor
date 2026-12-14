@@ -24,6 +24,7 @@ import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
+import { playSaveBloom } from "@/lib/save-bloom";
 import {
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
@@ -86,7 +87,8 @@ export default function FavoriteButton({
     return watchFavorited(producerId, setFavorited);
   }, [user, producerId]);
 
-  const toggle = async () => {
+  // `e` is absent when the save is replayed after login: no seeds then.
+  const toggle = async (e) => {
     // Guest: open the login modal and stop — don't hit the API. The intent is
     // stored so the save completes automatically after sign-in (MEH-1334).
     if (!user) {
@@ -95,6 +97,8 @@ export default function FavoriteButton({
       return;
     }
     const next = !favorited;
+    // Seeds open from the heart on a save only; an unsave stays quiet.
+    if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
     // MEH-1325: optimistic — flip local state AND the shared cache before the
     // network round-trip so subscribed card hearts update immediately; revert

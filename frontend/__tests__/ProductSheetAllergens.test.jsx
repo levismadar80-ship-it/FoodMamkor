@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import he from "../messages/he.json";
+import serverConstants from "../lib/server-constants.json";
 
 /**
  * MEH-2662 chunk 3 — ingredients + allergens on the public product sheet.
@@ -155,12 +156,19 @@ describe("ProductSheet — ingredients + allergens (MEH-2662 · MEH-3439)", () =
     expect(screen.queryByText(/pineapple/)).toBeNull();
   });
 
-  // MEH-3445: «אין במוצר אלרגנים מהרשימה» — a declaration, not a gap.
+  // MEH-3445: «אין במוצר אף אחד מ־15 האלרגנים העיקריים» — a declaration, not a gap.
   it("declared none: the «אין» line + declaration line, no «לא ציין»", () => {
     renderSheet({ no_allergens: true });
-    expect(screen.getByTestId("product-sheet-allergens-none")).toHaveTextContent("אין במוצר אלרגנים מהרשימה");
+    expect(screen.getByTestId("product-sheet-allergens-none")).toHaveTextContent("אין במוצר אף אחד מ־15 האלרגנים העיקריים");
     expect(screen.queryByTestId("product-sheet-allergens-undeclared")).toBeNull();
     expect(screen.getByTestId("product-sheet-facts-declared")).toBeInTheDocument();
+  });
+
+  // The «אין» line names how many allergens the owner was asked about; it must
+  // match the server's list, or the line claims more (or less) than was checked.
+  it("the «אין» line's count is the server's allergen list", () => {
+    const { allergen_codes: codes } = serverConstants;
+    expect(he.producer.detail.sections.products.facts.no_allergens).toContain(`מ־${codes.length} `);
   });
 
   it("declared none next to a listed code: the code wins, no «אין» line", () => {
