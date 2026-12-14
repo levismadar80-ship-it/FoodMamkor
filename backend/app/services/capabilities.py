@@ -127,7 +127,7 @@ def require_paid_signup(  # noqa: PLR0913 — keyword-only pairs: now vs before
     was_running: bool = False,
     date: Any = None,
     was_date: Any = None,
-    on_request: Any = False,
+    on_request: Any,
     was_on_request: Any = False,
 ) -> None:
     """Ask only when this write OPENS a paid site sign-up: a new item, an edit

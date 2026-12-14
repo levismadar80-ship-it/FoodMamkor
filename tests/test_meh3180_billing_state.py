@@ -160,7 +160,13 @@ def test_an_edit_that_does_not_say_it_was_running_counts_as_not_running(monkeypa
         capabilities, "require_paid_tool", lambda db, pid, tool: asked.append(tool)
     )
     capabilities.require_paid_signup(
-        None, 1, price=100, method="site_form", was_price=100, was_method="site_form"
+        None,
+        1,
+        price=100,
+        method="site_form",
+        on_request=False,
+        was_price=100,
+        was_method="site_form",
     )
     assert asked == ["paid_signup"]
 
@@ -526,6 +532,43 @@ class TestWhatIsNeverClosed:
             headers=auth_header(owner),
         )
         assert r.status_code == 200, r.text
+
+    def test_an_open_on_request_event_can_still_be_edited(self, client, db, billing_on):
+        """MEH-4423: an open «מחיר בפנייה» site sign-up is an open paid item, so
+        what exists carries on (kills was_on_request ignored, `price or 1`)."""
+        owner = _owner(db, email="edit-q@example.com")
+        ev = _event(db, owner, price_on_request=True)
+        _set_state(db, _producer_of(db, owner), "unpaid")
+        r = client.put(
+            f"/events/{ev.id}", json={"title": "שם חדש"}, headers=auth_header(owner)
+        )
+        assert r.status_code == 200, r.text
+
+    def test_an_open_on_request_experience_can_still_be_edited(
+        self, client, db, billing_on
+    ):
+        owner = _owner(db, email="edit-qx@example.com")
+        ex = _experience(db, owner, price_on_request=True)
+        _set_state(db, _producer_of(db, owner), "page_only")
+        r = client.put(
+            f"/experiences/{ex.id}",
+            json={"title": "סדנת בישול טבעוני חדשה"},
+            headers=auth_header(owner),
+        )
+        assert r.status_code == 200, r.text
+
+    def test_naming_a_price_for_an_open_on_request_event_asks(
+        self, client, db, billing_on
+    ):
+        """«מחיר בפנייה» → a fixed price, even 1 ₪, opens new paid bookings at a
+        price never shown before, so it asks (kills `was_price or 1`)."""
+        owner = _owner(db, email="edit-q1@example.com")
+        ev = _event(db, owner, price_on_request=True)
+        _set_state(db, _producer_of(db, owner), "page_only")
+        r = client.put(
+            f"/events/{ev.id}", json={"price": 1}, headers=auth_header(owner)
+        )
+        assert r.status_code == 403, r.text
 
     @pytest.mark.parametrize(
         "change",
