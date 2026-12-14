@@ -641,7 +641,7 @@ describe("Header", () => {
 // MEH-1072: pill geometry is FIXED (gap-8 end-cap, gap-9 lead-group) at
 // every scroll position — the MEH-899 rest-wide→compact width switching
 // (gap-14/px-11/gap-11 at rest) is retired. MEH-1103 recalibrated the fixed
-// end-cap constant px-4 → px-6; the invariant under test is unchanged
+// end-cap constant px-4 → px-6 (px-4 again since the phone bar, Sapir 14/12); the invariant under test is unchanged
 // (geometry is scroll-independent, no width snap). Rendered on /about
 // (non-homepage) so the homepage trust strip never mounts.
 describe("Header fixed pill geometry (MEH-1072)", () => {
@@ -651,23 +651,23 @@ describe("Header fixed pill geometry (MEH-1072)", () => {
     setScrollY(0);
   });
 
-  it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
+  it("renders compact geometry (gap-8 px-4) on the nav pill at scrollY=0", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
     expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
+    expect(nav.className).toMatch(/px-4/);
     // The retired MEH-899 rest-wide classes must NOT appear.
     expect(nav.className).not.toMatch(/gap-14/);
     expect(nav.className).not.toMatch(/px-11/);
   });
 
-  it("keeps gap-8 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
+  it("keeps gap-8 px-4 after scrolling past 60px (geometry is scroll-independent)", () => {
     const { container } = render(<Header />);
     setScrollY(120);
     fireEvent.scroll(window);
     const nav = container.querySelector("nav");
     expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
+    expect(nav.className).toMatch(/px-4/);
     expect(nav.className).not.toMatch(/gap-14/);
     expect(nav.className).not.toMatch(/px-11/);
   });

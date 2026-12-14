@@ -368,8 +368,11 @@ export default function Header() {
             events. pointer-events only, no visual/layout change. */}
         <div
           className={[
-            "relative flex flex-col items-center px-5 sm:px-6 pb-2 pointer-events-none md:px-0 md:pb-0",
-            "pt-4 md:pt-0",
+            // Sapir 14/12 («מרגיש לי מיותר המסגרת»): on phones the header is a
+            // flat bar across the screen, as from md and as Airbnb, Wolt and
+            // Etsy draw theirs. The rounded floating pill with its shadow and
+            // the gutters around it (MEH-643) left.
+            "relative flex flex-col items-center pointer-events-none",
           ].join(" ")}
         >
         <nav
@@ -405,14 +408,14 @@ export default function Header() {
             // drops to a second line inside the pill. md+ only: below md the
             // pill holds just the logo and the search circle, which shrink to
             // fit, and wrapping there split them onto two lines at 200%.
-            "pointer-events-auto w-full justify-between max-w-[92vw] flex items-center rounded-full border",
+            "pointer-events-auto w-full justify-between flex items-center border-b",
             // MEH-3080 (Sapir 11/12, «כלום, כמו Wolt ו-Yelp»): from md the pill
             // becomes a full-width bar — three columns, logo · search · account,
             // the search in the centre column so it sits on the page's axis.
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:max-w-none md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6 md:rounded-none md:border-0 md:border-b",
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -439,7 +442,7 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border shadow-lg py-1.5 md:shadow-none md:py-3",
+            "bg-background border-border py-1.5 md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -450,7 +453,7 @@ export default function Header() {
             // MEH-4161 (one solid pill on every page).
             // MEH-1103: end-cap padding px-4 → px-6 (still FIXED geometry, not
             // animated — the MEH-1072 frozen-geometry lock is preserved).
-            "gap-8 px-6 md:px-8 lg:px-12",
+            "gap-8 px-4 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
