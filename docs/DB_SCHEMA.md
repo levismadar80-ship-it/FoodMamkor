@@ -277,10 +277,10 @@
 
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
-| `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | — missing — |
-| `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | — missing — |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | — missing — |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | — missing — |
+| `user_id` | `UUID` | NOT NULL |  | PK<br>FK → `users.id` ON DELETE CASCADE | identity |
+| `consent_version` | `VARCHAR(40)` | NOT NULL |  |  | identity |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | identity |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | identity |
 
 ### `catalog_connections`
 
@@ -2252,13 +2252,13 @@
 
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
-| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | — missing — |
-| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | — missing — |
-| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | — missing — |
-| `picks` | `JSONB` | NOT NULL |  |  | — missing — |
-| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | — missing — |
-| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | — missing — |
-| `reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `user_id` | `UUID` | NOT NULL |  | FK → `users.id` ON DELETE CASCADE | orders |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | orders |
+| `picks` | `JSONB` | NOT NULL |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
+| `reminded_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 
 **UNIQUE**
 
