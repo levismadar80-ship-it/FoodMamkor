@@ -209,10 +209,29 @@ describe("MEH-2173 — the applied-filter strip", () => {
     expect(promotedChips()).toHaveLength(0);
   });
 
+  it.each([
+    { geoActive: true },
+    { cityActive: "חיפה" },
+  ])("shows pickup and location as independently removable choices in one row: %j", (location) => {
+    const p = props({ ...location, chips: { pickup_points: true }, onClearLocation: vi.fn() });
+    render(<HomeProducersGrid {...p} />);
+    const summary = screen.getByTestId("home-active-filter-summary");
+    const pickup = screen.getByTestId("home-active-filter-pickup_points");
+    const area = screen.getByTestId("location-filter-chip");
+    expect(summary).toContainElement(pickup);
+    expect(summary).toContainElement(area);
+    fireEvent.click(pickup);
+    expect(p.onRemoveChip).toHaveBeenCalledWith("pickup_points");
+    expect(p.onClearLocation).not.toHaveBeenCalled();
+    fireEvent.click(area);
+    expect(p.onClearLocation).toHaveBeenCalledOnce();
+    expect(p.onRemoveChip).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves the summary absent when no filter is active", () => {
     render(<HomeProducersGrid {...props()} />);
     expect(tags()).toHaveLength(0);
-    expect(screen.queryByText("home.producers.filter_prefix")).toBeNull();
+    expect(screen.queryByTestId("home-active-filter-summary")).not.toBeInTheDocument();
   });
 });
 

@@ -411,6 +411,10 @@ async function gotoProducers(page: Page, path: string): Promise<void> {
   await expect(scope(page).getByTestId("producers-search-form")).toHaveCount(0, FIRST_PAINT);
 }
 
+function listingFilters(page: Page): Locator {
+  return page.locator(':is([data-testid="header-discovery-filters"],[data-testid="producers-filters-button"]):visible');
+}
+
 function headerSearch(page: Page): Locator {
   return page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible');
 }
@@ -474,14 +478,19 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   test("uses one header search and the localized filter controls in both locales", async ({ page }) => {
     await gotoFiltered(page);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_HE.filters.category_label);
-    await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_HE.filters.filter_label);
+    await expect(listingFilters(page)).toHaveCount(1);
+    await expect(listingFilters(page)).toHaveAccessibleName(new RegExp(P_HE.filters.filter_label, "i"));
+    await expect(scope(page).getByTestId("history-back")).toHaveCount(0);
+    if ((page.viewportSize()?.width ?? 1024) < 768) {
+      await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
+    }
     await expect(headerSearch(page)).toHaveCount(1);
     await expectSearchValue(page, "");
 
     // The ids were resolved by the gotoFiltered above (MEH-4408: never the seed's numbers).
     await gotoProducers(page, `/en/producers?${catQuery(CAT_MEAT)}`);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_EN.filters.category_label);
-    await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_EN.filters.filter_label);
+    await expect(listingFilters(page)).toHaveAccessibleName(new RegExp(P_EN.filters.filter_label, "i"));
   });
 
   // MT:MEH-1186:2 — no «צפית לאחרונה» strip on /producers (MEH-450): the
@@ -751,7 +760,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
   //   row), so its absence here is a real assertion, not an empty catalog.
   test("the filter sheet's diet group offers «מתאים לצמחונים» second, in the locked order, and no whole-business pill", async ({ page }) => {
     await gotoFiltered(page);
-    await scope(page).getByTestId("producers-filters-button").click();
+    await listingFilters(page).click();
     const panel = page.locator("#filter-sheet-panel");
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("heading", { level: 3, name: SHEET_HE.group_diet })).toHaveCount(1);
@@ -775,7 +784,7 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
     page,
   }) => {
     const { seen } = await gotoFiltered(page);
-    await scope(page).getByTestId("producers-filters-button").click();
+    await listingFilters(page).click();
     const panel = page.locator("#filter-sheet-panel");
     await panel.getByTestId("chip-vegetarian").click();
     await expect(panel.getByTestId("chip-vegetarian")).toHaveAttribute("aria-checked", "true");
@@ -790,13 +799,13 @@ test.describe("manual › vegetarian axis (MEH-1438)", () => {
     await page.reload();
     await expect(scope(page).getByTestId("producers-grid")).toBeVisible(FIRST_PAINT);
     expect(query(page).get("vegetarian")).toBe("1");
-    await expect(scope(page).getByTestId("producers-filters-button")).toContainText("1");
+    await expect(listingFilters(page)).toContainText("1");
     await expect
       .poll(() => seen.some((u) => u.searchParams.get("vegetarian") === "true"), {
         message: "the mount fetch after reload must carry vegetarian=true",
       })
       .toBe(true);
-    await scope(page).getByTestId("producers-filters-button").click();
+    await listingFilters(page).click();
     await expect(page.locator("#filter-sheet-panel").getByTestId("chip-vegetarian")).toHaveAttribute(
       "aria-checked",
       "true",

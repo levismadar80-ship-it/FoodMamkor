@@ -772,10 +772,6 @@ export default function ProducersClient({
     syncUrl(chips, cityFilter, term, categoryFilter);
     fetchFiltered(chips, cityFilter, term, categoryFilter);
   };
-  const headerOwnsSearch = useMobileDiscoveryToolbar({
-    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
-    scopeLabel: cityFilter || undefined,
-  });
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     // Use the hydrated input value, including input replay.
@@ -900,6 +896,16 @@ export default function ProducersClient({
   // Attribute filters only — the badge must not count the city chip, which
   // sits outside the sheet and carries its own visible active state.
   const activeAttributeCount = activeChipDefs.length;
+  // On phones the same header as home opens this route's one existing sheet.
+  // Keep the anchored trigger on larger screens and as a standalone fallback.
+  const headerConnected = useMobileDiscoveryToolbar({
+    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
+    scopeLabel: cityFilter || undefined,
+    filterLabel: t("filters.button"),
+    onOpen: () => setSheetOpen(true),
+    open: sheetOpen,
+    count: activeAttributeCount,
+  });
   const catalogFullyLoaded = !hasMore;
   const visibleCategories = categories.filter(
     (c) =>
@@ -949,6 +955,7 @@ export default function ProducersClient({
           ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }] : []),
         ]}
         className="mb-4"
+        phoneBack={false}
       />
       {/* MEH-2598: «הצגה במפה» as on home — the list and the map are two views
           of one search, so the active attribute chips ride along
@@ -980,7 +987,7 @@ export default function ProducersClient({
       </div>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
-      {!headerOwnsSearch && <form
+      {!headerConnected && <form
         role="search"
         onSubmit={handleSearchSubmit}
         data-testid="producers-search-form"
@@ -1095,17 +1102,13 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {/* Anchor wrapper — the sheet's lg+ panel positions off it (sticky is
-            positioned, so it anchors like `relative`); -start-4/-ms-4/ps-4
-            paint the gutter beside it so chips pass under it, as on home.
-            z-10 because, unlike home's chips, ChipScrollRow's root is
-            `relative`: a later positioned sibling would paint OVER the sticky
-            trigger while the rail scrolls. lg:z-auto keeps the lg+ anchored sheet
-            panel out of a z-10 stacking context, as it was before. */}
-        <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
+        {/* The phone sheet is portaled; when Header owns the mobile trigger
+            this wrapper consumes no rail space. On desktop it anchors the panel. */}
+        <div className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
           <Pressable
             type="button"
-            onClick={() => setSheetOpen((v) => !v)}
+            onClick={(event) => { event.currentTarget.focus(); setSheetOpen((v) => !v); }}
+            aria-haspopup="dialog"
             aria-expanded={sheetOpen}
             aria-controls="filter-sheet-panel"
             data-testid="producers-filters-button"

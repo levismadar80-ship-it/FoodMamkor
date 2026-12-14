@@ -472,35 +472,20 @@ export function HomeProducersGrid({
         </div>
       )}
 
-      {/* MEH-1174: single applied-filters summary row — the active category
-          now lives here as a removable "× {name}" tag alongside the chip
-          summary (replacing the old separate "מציג:" row). */}
-      {/* MEH-3080: the category is no longer a tag here — its chip in the
-          compact row is lit, as on /producers, and two marks for one
-          filter is what MEH-2173 removed for the promoted chips. */}
-      {(tagChips.length > 0 || daysActive.length > 0) && (
-        <div className="mb-6 flex flex-wrap items-center gap-2" aria-live="polite">
-          <span className="text-xs text-fg-muted">{t("home.producers.filter_prefix")}</span>
-          {/* MEH-2130: each active attribute is now a REMOVABLE tag, matching
-              /producers (ProducersClient.jsx) and /map (useMapFilters
-              activeFilterTags) — one applied-filter pattern across all three
-              discovery surfaces instead of two removable strips and one
-              read-only string. Before this, home joined the active labels into
-              a static "משלוח · טבעוני" span: a filter arriving from a shared
-              link was visible with no way to switch it off short of editing the
-              URL.
-              REUSES: frontend/components/ProducersClient.jsx — same pill
-              geometry, same leading "×" glyph (U+00D7, not an emoji), same
-              colours. The aria-label is the one addition: the /producers pill's
-              accessible name is just "× {label}", which does not say what the
-              button does. It reuses an existing key, so no new i18n twin. */}
-          {daysActive.length > 0 && (
-            <Pressable type="button" onClick={onClearDays} aria-label={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
-              className="min-h-touch px-3 border border-border rounded-md text-sm">
-              {daysActive.join(" · ")} ×
-            </Pressable>
-          )}
-          {tagChips.map(withChipCopy).map((chip) => (
+      {/* Location and fulfilment are independent filters, shown together in
+          one summary. Each pill only clears the choice it represents. Keep
+          the existing pre-hydration reserve for city-scoped deep links. */}
+      <div data-home-filter-hide data-home-filter-reserve>
+        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="home-active-filter-summary" aria-live="polite">
+            <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} onClear={onClearLocation} />
+            {daysActive.length > 0 && (
+              <Pressable type="button" onClick={onClearDays} aria-label={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
+                className="min-h-touch px-3 border border-border rounded-md text-sm">
+                {daysActive.join(" · ")} ×
+              </Pressable>
+            )}
+            {tagChips.map(withChipCopy).map((chip) => (
               <Pressable
                 key={chip.key}
                 type="button"
@@ -514,31 +499,14 @@ export function HomeProducersGrid({
                 // each button a distinct name. Caught by the CI reviewer.
                 aria-label={`${t("home.producers.clear_filter")} ${chip.label}`}
                 data-testid={`home-active-filter-${chip.key}`}
-                className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 min-h-8"
               >
                 <span aria-hidden="true" className="text-2xs font-bold">×</span>
                 {chip.label}
               </Pressable>
-          ))}
-        </div>
-      )}
-
-      {/* MEH-1269: dismissible location-filter chip (geo "קרוב אליי" or an
-          explicit city choice). Self-hides when no location filter is active.
-          MEH-2186: LOCATION-ONLY — the day value moved to the day chip (in the
-          filter row above since MEH-2537),
-          so `daysActive` is no longer passed here. It still reaches this
-          component for the empty-state CTA further down. */}
-      {/* MEH-3887: under html[data-home-filtered] (lib/home-filter-gate-inline.js)
-          the chip, the server's default list and every section after this one
-          are hidden, and the slot below holds one screen until the filtered
-          list lands. They come back as new boxes, which is not a layout shift. */}
-      <div data-home-filter-hide data-home-filter-reserve>
-        <ActiveFilterChip
-          geoActive={geoActive}
-          cityActive={cityActive}
-          onClear={onClearLocation}
-        />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* BottomNav offers the default map to every visitor below md. The
