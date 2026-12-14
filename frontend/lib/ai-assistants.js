@@ -18,9 +18,13 @@ export const AI_ASSISTANTS = Object.freeze([...names]);
 
 /**
  * The names as one phrase in the reader's language:
- * he «Claude,‏ ChatGPT,‏ Gemini ו-Perplexity», en "Claude, ChatGPT, Gemini and Perplexity".
+ * he «Claude, ‏ChatGPT, ‏Gemini ו-Perplexity», en "Claude, ChatGPT, Gemini, and Perplexity".
  * @param {string} locale
  */
 export function formatAiAssistants(locale) {
-  return listFormat(locale, { style: "long", type: "conjunction" }).format(AI_ASSISTANTS);
+  const text = listFormat(locale, { style: "long", type: "conjunction" }).format(AI_ASSISTANTS);
+  // In Hebrew the Latin names and their commas form one LTR run, so «Claude,
+  // ChatGPT, Gemini» would read Gemini first. A right-to-left mark after each
+  // comma breaks the run (the same ‏ the copy uses, e.g. «Claude, ‏ChatGPT»).
+  return locale === "he" ? text.replaceAll(", ", ", \u200F") : text;
 }
