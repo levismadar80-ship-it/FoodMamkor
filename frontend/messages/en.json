@@ -1499,6 +1499,7 @@
       },
       "save_success": "More hours saved",
       "no_days": "Pick at least one day, or mark it open 24 hours",
+      "fridge_open_card": "Fridge open",
       "open_now_card": {
         "self_service": "The fridge is open now",
         "kitchen": "The kitchen is open now",

@@ -104,11 +104,11 @@ describe("ProducerCard — «שעות נוספות» line (MEH-4563)", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 
-  it("Thursday 21:30, business closed, 24/7 fridge: says the fridge is open, then when orders open", () => {
+  it("Thursday 21:30, business closed, 24/7 fridge: shows the short fridge tag without order hours", () => {
     vi.setSystemTime(THU_2130_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: NURSERY_WINDOW, extra_hours: FRIDGE }} />);
     expect(EXTRA().textContent).toBe(
-      "producer.extra_hours.open_now_card.self_service · opens opening_hours.weekdays.sun 8:00",
+      "producer.extra_hours.fridge_open_card",
     );
     expect(screen.queryByTestId("card-order-window-closed")).toBeNull();
   });
@@ -116,7 +116,15 @@ describe("ProducerCard — «שעות נוספות» line (MEH-4563)", () => {
   it("no order hours at all: the fridge line alone", () => {
     vi.setSystemTime(THU_2130_ISRAEL);
     render(<ProducerCard producer={{ ...base, extra_hours: FRIDGE }} />);
-    expect(EXTRA().textContent).toBe("producer.extra_hours.open_now_card.self_service");
+    expect(EXTRA().textContent).toBe("producer.extra_hours.fridge_open_card");
+  });
+
+  it("other extra services still say when orders reopen", () => {
+    vi.setSystemTime(THU_2130_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: NURSERY_WINDOW, extra_hours: [{ ...FRIDGE[0], kind: "takeout" }] }} />);
+    expect(EXTRA().textContent).toBe(
+      "producer.extra_hours.open_now_card.takeout · opens opening_hours.weekdays.sun 8:00",
+    );
   });
 
   it("business open: its own line wins, no fridge line", () => {

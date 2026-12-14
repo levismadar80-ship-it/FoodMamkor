@@ -1277,6 +1277,14 @@ describe("ProducerCard — free-delivery threshold in the delivery row (MEH-2676
     expect(screen.queryByTestId("card-free-above")).not.toBeInTheDocument();
   });
 
+  it("leaves first-order promos to the business page without hiding delivery", () => {
+    render(
+      <ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: { ...freeOffer, offer_type: "first_order" } }} />,
+    );
+    expect(screen.queryByTestId("offer-chip")).not.toBeInTheDocument();
+    expect(screen.getByTestId("card-delivery-fee")).toHaveTextContent("20");
+  });
+
   it("keeps the chip for other offer types", () => {
     render(
       <ProducerCard producer={{ ...fullProducer, delivers: true, delivery_fee: 20, active_offer: { ...freeOffer, offer_type: "gift_above" } }} />,

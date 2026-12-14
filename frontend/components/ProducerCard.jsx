@@ -311,13 +311,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-4563: the business is closed but a service of its «שעות נוספות» is
   // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then after a dot when ORDERS
   // open again («ההזמנות נפתחות …»): nextChange is the order window's, so the
-  // line says orders, not «העסק». The whole closed line was three clauses,
+  // line says orders, not «העסק». For the fridge, keep only the short status
+  // here; reopening details still belong to the business page. Other extra
+  // services retain their existing scheduling copy. The whole closed line was three clauses,
   // four lines at 390. A pre-order business keeps its «הזמנה מראש» line, so
   // the card still says site orders are possible. Vacation already wins
   // inside openExtraService. Same render moment as the order line.
   const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
+  const fridgeOpen = extraOpen?.kind === "self_service";
   const reopenDay =
-    extraOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
+    extraOpen && !fridgeOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
       ? israelDayKey(orderLineStatus.nextChange)
       : null;
   const extraSecond = reopenDay
@@ -328,7 +331,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     : orderLineStatus?.branch?.startsWith("preorder")
       ? orderLineLabel
       : null;
-  const statusText = extraOpen
+  const statusText = fridgeOpen
+    ? t("producer.extra_hours.fridge_open_card")
+    : extraOpen
     ? [t(`producer.extra_hours.open_now_card.${extraOpen.kind}`), extraSecond].filter(Boolean).join(" · ")
     : orderLineLabel;
   const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
@@ -666,18 +671,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         </div>
 
         {(hasLocationText || producer.city) && (
-          <div className="flex min-w-0 items-center gap-1 text-xs font-medium text-fg-muted" data-testid="card-context">
+          <div className="min-w-0 text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
             {hasLocationText && (
-              <span className="min-w-0 truncate" data-testid="location-line">
+              <span data-testid="location-line">
                 {category}
                 {!producer.city && distanceLabel && (
                   <>{category ? " · " : null}<span data-testid="distance-pill">{distanceLabel}</span></>
                 )}
               </span>
             )}
-            {hasLocationText && producer.city && <span aria-hidden="true" className="shrink-0">·</span>}
+            {hasLocationText && producer.city && <span aria-hidden="true">{" · "}</span>}
             {producer.city && (
-              <span className="min-w-0 truncate" data-testid="card-place">
+              <span data-testid="card-place">
                 {producer.city}
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
@@ -742,12 +747,21 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </p>
         )}
 
+        {fridgeOpen && (
+          <p
+            className="self-start rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+            data-testid="card-extra-open"
+          >
+            {statusText}
+          </p>
+        )}
+
         {/* MEH-1880 + 09/12: one line whenever the business declares order
             hours, open or closed; no window, or vacation → no node. Decided
             from the render moment (useNow), so it is in the server HTML and
             never arrives after the paint. Copy and tone come from the
             business page's status mapper — zero new keys in either locale. */}
-        {statusText && (
+        {!fridgeOpen && statusText && (
           // Tone from the mapper: `text-primary` open, `text-muted` closed —
           // the colours the page header uses. No new colour token.
           //
@@ -778,7 +792,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             byte-identically to before — no wrapper, no gap, no flow change. */}
         {/* MEH-2676: a thresholded free-delivery offer renders in the
             delivery row below instead — one delivery item, amount visible. */}
-        {!freeAbove && <OfferBadge offer={producer.active_offer} variant="chip" />}
+        {/* First-order promos stay on the business page; delivery cost stays here. */}
+        {!freeAbove && producer.active_offer?.offer_type !== "first_order" && (
+          <OfferBadge offer={producer.active_offer} variant="chip" />
+        )}
         {/* /MEH-1823 */}
 
         {localFavCount >= 5 && (
