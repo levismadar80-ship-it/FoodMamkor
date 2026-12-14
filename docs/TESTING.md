@@ -83,12 +83,12 @@ card. What it does not cover is listed in the spec's header.
 - logged a `ChunkLoadError`, unless that same chunk's request failed with no
   response or mid-way through a 2xx body: WebKit cancels the chunks of a page
   the test leaves while it loads (MEH-3907). Also excused: a chunk no request
-  showed missing (never requested, or only answered 2xx, which can be the next
-  page's own request for it), when its error came while the test was already
+  showed missing (never requested, still open, or only answered 2xx or 304,
+  which can be the next page's own request for it), when its error came while the test was already
   taking the page elsewhere (main-frame navigation request sent, new page not
   yet committed). WebKit can cancel such a script before its request is
-  reported (14/12, producer-detail.spec.ts:471 and :557). A chunk that got a
-  404 still fails;
+  reported (14/12, producer-detail.spec.ts:471 and :557). A chunk with any other
+  answer (404, 5xx) still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
   load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
   so a `ChunkLoadError` now points at a chunk the page needs. Its message also
