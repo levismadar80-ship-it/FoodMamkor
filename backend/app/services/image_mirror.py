@@ -120,6 +120,20 @@ def mirror_key(ratio: str, width: int, path: str) -> str:
     return f"{ratio}/w{width}/{path}"
 
 
+def r2_image_url(url: str | None, ratio: str = "o", width: int = 1200) -> str | None:
+    """The img.<site> address of one stored copy, for a URL the backend hands
+    out (the MCP result card, MEH-4190). The same key frontend/lib/cloudinary.js
+    builds; a copy that is not written yet is a 302 back to Cloudinary from
+    the Worker. Anything that is not a plain image of our cloud is returned
+    unchanged."""
+    if ratio not in MIRROR_RATIOS or width not in MIRROR_WIDTHS:
+        raise ValueError(f"no stored copy is {ratio} at w{width}")
+    path = mirror_path(url) if url else None
+    if path is None:
+        return url
+    return f"https://img.{MARKET.site_domain}/{mirror_key(ratio, width, path)}"
+
+
 def done_key(path: str) -> str:
     return f"{DONE_PREFIX}/{path}"
 
