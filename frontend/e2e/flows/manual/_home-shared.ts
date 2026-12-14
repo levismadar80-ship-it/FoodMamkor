@@ -816,7 +816,7 @@ export async function settledBackgroundColor(l: Locator): Promise<string> {
 }
 
 export const promotedChip = (page: Page, key: string) => scope(page).getByTestId(`home-promoted-chip-${key}`);
-export const filtersButton = (page: Page) => page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-filters-button"]:visible');
+export const filtersButton = (page: Page) => page.locator('[data-testid="home-hero-filter-button"]:visible, [data-testid="header-discovery-filters"]:visible, [data-testid="home-filters-button"]:visible');
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
 export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
 // MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's

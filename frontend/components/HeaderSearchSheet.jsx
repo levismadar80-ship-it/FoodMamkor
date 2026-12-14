@@ -5,13 +5,14 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import { chipsFromQuery, discoveryListHref, readDiscoveryScope, readHomeSearchScope, scopedHomeSearchHref } from "@/lib/filter-url";
 import { FILTER_AXES } from "@/lib/filter-taxonomy";
+import { useSearchExamples } from "@/lib/use-search-examples";
 import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import IconButton from "@/components/ui/IconButton";
@@ -53,16 +54,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
       document.body.style.overflow = prev;
     };
   }, [open]);
-  // Memoised so HeroSearch's placeholder rotation is not re-armed every render.
-  const placeholders = useMemo(
-    () => [
-      t("home.search.placeholders.q1"),
-      t("home.search.placeholders.q2"),
-      t("home.search.placeholders.q3"),
-      t("home.search.placeholders.q4"),
-    ],
-    [t]
-  );
+  const placeholders = useSearchExamples(t);
   if (!open) return null;
   const search = new URLSearchParams(window.location.search);
   const mapScope = fromMap ? readDiscoveryScope(search, { nearby: true }) : null;

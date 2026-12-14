@@ -277,9 +277,7 @@ export function HomeProducersGrid({
     observer.observe(filterBand);
     return () => observer.disconnect();
   }, [filterBand]);
-  const [tilesRef, tilesPassed] = useScrolledPast(filterHeight);
   const showCategoryFallback = categories.length > 0 && tiles.length === 0;
-  const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed;
   const selectCompactCategory = (key) => {
     onCategorySelect(categoryRow.nextSelection(key));
     if (showCompactCategories) {
@@ -316,6 +314,10 @@ export function HomeProducersGrid({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
     onOpen: () => openFilterPanel("all"), count: tagChips.length,
   });
+  // Mobile chrome already owns the filters. Do not count its hidden backup row when
+  // deciding if the photo tiles have actually cleared the visible header.
+  const [tilesRef, tilesPassed] = useScrolledPast(filterHeight, { mobileToolbar: unifiedMobile });
+  const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed;
   const allFilters = deliveryPanel === "all";
   const dayOptions = filterSheetOpen && deliveryPanel && (
     <DiscoveryLocationFilters showHeading={allFilters} city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}

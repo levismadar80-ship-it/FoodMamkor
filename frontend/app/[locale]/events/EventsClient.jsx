@@ -493,6 +493,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       );
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
+  const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
 
   const renderCity = (id) => (
     <CitySearch
@@ -577,9 +578,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <span className="hidden md:inline">{t("view_calendar")}</span>
                 </Pressable>
               </div>
-          {/* Phone: categories scroll beside the view switch rather than using a nearly empty row. */}
+          {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
           {showChipRow && (
-            <div className={mobileFilters.connected ? "min-w-0 flex-1 md:basis-full" : "basis-full min-w-0"}>
+            <div className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0"}>
               <ChipScrollRow
                 variant="category"
                 // MEH-4605: the row holds the date chips too (MEH-3118), so
@@ -592,9 +593,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             </div>
           )}
           </div>
-          {mobileFilters.connected && city && (
-            <div className="max-w-5xl mx-auto px-4 md:hidden">
-              <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />
+          {mobileFilters.connected && (city || appliedChips.length > 0) && (
+            <div className="max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 md:hidden" data-testid="events-applied-filters">
+              {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}
+              {appliedChips.map((chip) => (
+                <AppliedFilterPill key={chip.key} label={chip.label} onRemove={() => onChipClick(chip.key)}
+                  testId={`events-active-${chip.key}`} />
+              ))}
             </div>
           )}
         </>
@@ -608,11 +613,25 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         onToggleChip={() => {}}
         onClearAll={resetFilters}
         resultCount={null}
-        beforeGroups={<FilterSheetSection title={t("filter_city_label")}>
+        beforeGroups={<>
+        <FilterSheetSection title={t("filter_city_label")}>
           {renderCity("events-city-mobile")}
           {!city && <LocationCityShortcuts onPick={setCity}
             cities={scopedCityShortcuts(rowsTab === tab && !busy && !loadError ? events.map((row) => row.city) : [], savedCity)} />}
+        </FilterSheetSection>
+        {showChipRow && <FilterSheetSection title={t("chips_aria")}>
+          <div className="flex flex-wrap gap-2" data-testid="events-sheet-refinements">
+            {gatedChips.filter((chip) => chip.key !== "all").map((chip) => {
+              const selected = activeChipKeys.has(chip.key);
+              return <Pressable key={chip.key} type="button" aria-pressed={selected}
+                className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
+                onClick={() => onChipClick(chip.key)}>
+                {chip.label}
+              </Pressable>;
+            })}
+          </div>
         </FilterSheetSection>}
+        </>}
       />}
 
       {/* Feed */}

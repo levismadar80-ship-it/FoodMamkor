@@ -241,7 +241,7 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
   const nearMe = (page: Page) => page.getByTestId("home-delivery-near-me");
-  const openDeliveryPanel = (page: Page) => page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-location-city"]:visible').click();
+  const openDeliveryPanel = (page: Page) => page.locator('[data-testid="home-hero-filter-button"]:visible, [data-testid="header-discovery-filters"]:visible, [data-testid="home-location-city"]:visible').click();
 
   // MT:1269:1 + MT:T11:1 — the button is in the one location control above
   //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
@@ -502,13 +502,18 @@ test.describe("manual › category shelf and full directory", () => {
     const shelf = scope(page).getByTestId("home-category-shelf");
     const trigger = scope(page).getByTestId("home-all-categories");
     await expect(shelf.getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
-    await expect(trigger).toBeVisible();
+    const hasMoreOptions = (await trigger.count()) > 0;
     expect(await shelf.getByTestId("home-all-categories").count()).toBe(0);
     expect(await shelf.evaluate((el) => ({
       row: new Set([...el.children].map((x) => x.getBoundingClientRect().top)).size,
       documentFits: document.documentElement.scrollWidth <= window.innerWidth + 1,
     }))).toEqual({ row: 1, documentFits: true });
 
+    if (!hasMoreOptions) {
+      // The short fixture fits in the photo shelf; don't open an identical directory.
+      await expect(trigger).toHaveCount(0);
+      return;
+    }
     await trigger.click();
     const directory = page.getByTestId("home-category-directory");
     const grid = directory.getByTestId("home-category-directory-grid");
@@ -659,16 +664,18 @@ test.describe("manual › search and discovery controls remain reachable on phon
       );
       await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
       const bar = page.getByRole("banner");
-      const tools = page.getByTestId("header-discovery-filters");
+      const tools = page.getByTestId("home-hero-filter-button");
+      const stickyTools = page.getByTestId("header-discovery-filters");
       const tiles = scope(page).getByTestId("home-category-grid");
       await expect(tiles).toBeVisible(FIRST_PAINT);
       await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
       await expect(bar).toHaveCSS("position", "sticky");
       await expect(scope(page).getByTestId("home-filter-row")).toBeHidden();
       await expect(tools).toBeVisible();
-      const search = page.getByTestId("header-search-mobile");
+      await expect(stickyTools).toBeHidden();
+      const search = page.getByTestId("home-search-entry");
       const [field, filter] = await Promise.all([search.boundingBox(), tools.boundingBox()]);
-      expect(Math.abs(field!.y - filter!.y)).toBeLessThan(2);
+      expect(Math.abs(field!.y + field!.height / 2 - filter!.y - filter!.height / 2)).toBeLessThan(2);
       await search.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.keyboard.press("Escape");
@@ -677,9 +684,9 @@ test.describe("manual › search and discovery controls remain reachable on phon
       const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
       await expect(map).toBeVisible(FIRST_PAINT);
       await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
-      const yBefore = (await tools.boundingBox())!.y;
       await cards(page).last().scrollIntoViewIfNeeded();
-      await expect.poll(async () => (await tools.boundingBox())!.y).toBeCloseTo(yBefore, 0);
+      await expect(stickyTools).toBeVisible();
+      await expect(page.getByTestId("header-search-mobile")).toBeVisible();
       await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
       const compact = scope(page).getByTestId("home-category-row");
       await expect(compact).toHaveCSS("position", "sticky");

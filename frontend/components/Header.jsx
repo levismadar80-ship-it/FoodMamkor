@@ -27,7 +27,8 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { Faders, MagnifyingGlass, Sparkle } from "@phosphor-icons/react";
+import { MagnifyingGlass, Sparkle } from "@phosphor-icons/react";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -590,21 +591,7 @@ export default function Header() {
               <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
             </Pressable>
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
-            {mobileToolbar?.onOpen && (
-              <Pressable type="button" aria-haspopup="dialog" aria-controls={mobileToolbar.panelId ?? "filter-sheet-panel"}
-                aria-expanded={mobileToolbar.open}
-                aria-label={[mobileToolbar.filterLabel, mobileToolbar.scopeLabel, mobileToolbar.count || ""].filter(Boolean).join(" · ")}
-                onClick={(event) => { event.currentTarget.focus(); mobileToolbar.onOpen?.(); }}
-                className="md:hidden relative flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring"
-                data-testid="header-discovery-filters">
-                <Faders size={20} aria-hidden="true" />
-                {Boolean(mobileToolbar.count) && (
-                  <span aria-hidden="true" className="absolute -end-0.5 -top-0.5 rounded-full bg-action-primary px-1 text-xs text-white numeric">
-                    {mobileToolbar.count}
-                  </span>
-                )}
-              </Pressable>
-            )}
+            <DiscoveryFilterButton toolbar={mobileToolbar} className="md:hidden" />
           </div>
         </nav>
       </div>

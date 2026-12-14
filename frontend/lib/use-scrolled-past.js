@@ -18,22 +18,32 @@ import { useEffect, useState } from "react";
  * @returns {[(el: Element | null) => void, boolean]} a callback ref for the
  *   element, and true once its bottom is above the header's bottom.
  */
-export function useScrolledPast(extraTop = 0) {
+export function useScrolledPast(extraTop = 0, { mobileToolbar = false } = {}) {
   const [el, setEl] = useState(/** @type {Element | null} */ (null));
   const [past, setPast] = useState(false);
   useEffect(() => {
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const chromeTop =
-      (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0) + extraTop;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        const top = entry.rootBounds ? entry.rootBounds.top : chromeTop;
-        setPast(!entry.isIntersecting && entry.boundingClientRect.bottom <= top);
-      },
-      { rootMargin: `-${chromeTop}px 0px 0px 0px` },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [el, extraTop]);
+    const header = document.querySelector("header.sticky");
+    const mobile = window.matchMedia?.("(max-width: 767px)");
+    let watcher;
+    const watch = () => {
+      watcher?.disconnect();
+      const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
+      const topInset = headerHeight + (mobileToolbar && mobile?.matches ? 0 : extraTop);
+      watcher = new IntersectionObserver(
+        ([entry]) => {
+          const top = entry.rootBounds ? entry.rootBounds.top : topInset;
+          setPast(!entry.isIntersecting && entry.boundingClientRect.bottom <= top);
+        },
+        { rootMargin: `-${topInset}px 0px 0px 0px` },
+      );
+      watcher.observe(el);
+    };
+    const resize = header && typeof ResizeObserver !== "undefined" ? new ResizeObserver(watch) : null;
+    if (resize && header) resize.observe(header);
+    mobile?.addEventListener?.("change", watch);
+    watch();
+    return () => { watcher?.disconnect(); resize?.disconnect(); mobile?.removeEventListener?.("change", watch); };
+  }, [el, extraTop, mobileToolbar]);
   return [setEl, past];
 }

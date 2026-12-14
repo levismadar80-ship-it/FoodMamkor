@@ -43,6 +43,12 @@ describe("categoryTiles — the tiles are the chip row's groups", () => {
     expect(tile.image).toBeNull();
   });
 
+  it("does not duplicate an uncategorized tile when the same source id repeats", () => {
+    const loose = { id: 99, slug: "mystery" };
+    const r = categoryGroupRow([...DB, loose], [...DB, loose, { ...loose, id: "99" }], {});
+    expect(r.filter((g) => g.key === "99")).toHaveLength(1);
+  });
+
   it("no categories → no tiles", () => {
     expect(categoryTiles(categoryGroupRow([], [], {}), [])).toEqual([]);
   });
@@ -87,13 +93,18 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     expect(caption).toHaveTextContent(label);
   });
 
-  it("puts the permanent directory control outside the one-row shelf", () => {
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
+  it("keeps the directory control outside the one-row shelf when it adds options", () => {
+    render(<HomeCategoryGrid tiles={[...tiles, { ...tiles[0], key: "extra" }]} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
     const shelf = screen.getByTestId("home-category-shelf");
     expect(shelf.className).toContain("overflow-x-auto");
     expect(shelf).not.toContainElement(screen.getByTestId("home-all-categories"));
     for (const f of screen.getAllByTestId("home-category-image-frame")) expect(f.className).toContain("aspect-square");
     for (const img of screen.getAllByTestId("home-category-image")) expect(img.getAttribute("alt")).toBe("");
+  });
+
+  it("does not repeat a complete shelf in a second directory", () => {
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
+    expect(screen.queryByTestId("home-all-categories")).toBeNull();
   });
 
   it("shows six featured cards but includes all catalog groups in the accessible directory", () => {

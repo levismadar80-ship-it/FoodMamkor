@@ -1,8 +1,11 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
+import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
+import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
+import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
@@ -175,6 +178,12 @@ export function HomeHero({ locale = "he" } = {}) {
   const t = useTranslations();
   const searchEntryLabel = locale === "he" ? "חפשו מוצר או בית עסק" : "Search for a product or business";
   const heroSearchRef = useRef(null);
+  const [inView, setInView] = useState(true);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const toolbar = useDiscoveryToolbarState("/");
+  const examples = useSearchExamples(t);
+  const example = useRotatingSearchExample(examples, { paused: !inView || searchFocused || toolbar?.open });
+
   useEffect(() => {
     const node = heroSearchRef.current;
     const header = document.querySelector('[data-home-search-header]');
@@ -184,7 +193,7 @@ export function HomeHero({ locale = "he" } = {}) {
       observer?.disconnect();
       const headerHeight = Math.round(header.getBoundingClientRect().height);
       observer = new IntersectionObserver(([{ isIntersecting }]) => {
-        node.dataset.searchInView = String(isIntersecting);
+        setInView(isIntersecting && window.matchMedia("(max-width: 767px)").matches);
       }, { rootMargin: `-${headerHeight}px 0px 0px 0px` });
       observer.observe(node);
     };
@@ -274,20 +283,27 @@ export function HomeHero({ locale = "he" } = {}) {
         <span id={HERO_END_ID} hidden />
       </div>
     </section>
-    <div ref={heroSearchRef} data-home-search-entry data-search-in-view="true"
-      className="relative z-[1] mx-auto -mt-5 mb-2 w-full max-w-md px-5 md:hidden">
+    <div ref={heroSearchRef} data-home-search-entry data-search-in-view={String(inView)}
+      className="relative z-[1] mx-auto -mt-5 mb-2 flex w-full max-w-md items-center gap-2 px-4 md:hidden">
       <Pressable
         type="button"
         aria-haspopup="dialog"
+        aria-label={searchEntryLabel}
+        onFocus={() => setSearchFocused(true)}
+        onBlur={() => setSearchFocused(false)}
         data-testid="home-search-entry"
         onClick={(event) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: event.currentTarget }))}
-        className="focus-ring flex min-h-12 w-full items-center justify-between gap-2 rounded-full border border-border bg-surface py-1 ps-4 pe-1.5 text-start text-sm font-medium text-text shadow-sm"
+        className="focus-ring flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 rounded-full border border-border bg-surface py-1 ps-4 pe-1.5 text-start text-sm font-medium text-text shadow-sm"
       >
-        {searchEntryLabel}
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{searchEntryLabel}</span>
+          <span aria-hidden="true" className="truncate text-xs font-normal text-fg-muted" data-testid="home-search-example">{example}</span>
+        </span>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-action-primary text-white">
           <MagnifyingGlass size={19} weight="bold" aria-hidden="true" />
         </span>
       </Pressable>
+      <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" />
     </div>
     </>
   );

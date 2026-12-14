@@ -69,6 +69,11 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open
   return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 
+/** Read the route's controls without claiming to be global chrome. */
+export function useDiscoveryToolbarState(route: string) {
+  return useSyncExternalStore(subscribe, () => entries.get(route)?.data ?? null, () => null);
+}
+
 export function useHeaderDiscoveryToolbar(route: string) {
   const owner = useRef({});
   useLayoutEffect(() => {
@@ -83,7 +88,7 @@ export function useHeaderDiscoveryToolbar(route: string) {
       publish();
     };
   }, [route]);
-  return useSyncExternalStore(subscribe, () => entries.get(route)?.data ?? null, () => null);
+  return useDiscoveryToolbarState(route);
 }
 
 /** Open a registered filter panel for the current route only. A desktop

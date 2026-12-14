@@ -99,7 +99,10 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByRole("search")).toBeNull();
     expect(screen.queryByTestId("hero-search")).toBeNull();
-    expect(filledPrimaryControls(container)).toEqual([screen.getByTestId("home-search-entry").querySelector("span")]);
+    const entry = screen.getByTestId("home-search-entry");
+    expect(filledPrimaryControls(container)).toEqual([entry.querySelector(".bg-action-primary")]);
+    expect(screen.getByTestId("home-search-example")).toHaveTextContent("לחם מחמצת");
+    expect(screen.getByTestId("home-search-example")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {
