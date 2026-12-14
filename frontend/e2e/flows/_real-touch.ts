@@ -143,9 +143,18 @@ async function domDrag(page: Page, from: { x: number; y: number }, dy: number): 
       const el = document.elementFromPoint(x, y);
       if (!el) throw new Error(`nothing under (${x}, ${y})`);
       const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
-      // Touch/TouchEvent constructors are missing in some builds; pointer
-      // events alone still reach every pointer handler.
-      const canTouch = typeof Touch === "function" && typeof TouchEvent === "function";
+      // Touch/TouchEvent constructors are missing in some builds, and Linux
+      // WebKit has them as functions that throw «Illegal constructor» (the
+      // webkit-iphone13 run of 70-drag-on-card-scrolls failed on that). So try
+      // one; pointer events alone still reach every pointer handler.
+      const canTouch = (() => {
+        try {
+          new TouchEvent("touchstart", { touches: [new Touch({ identifier: 0, target: el, clientX: x, clientY: y })] });
+          return true;
+        } catch {
+          return false;
+        }
+      })();
       const touch = (cy: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: cy });
       const fire = (type: string, cy: number, ended = false) => {
         const t = canTouch ? touch(cy) : null;
@@ -222,7 +231,8 @@ export function chromeBands(page: Page): Promise<ChromeBands> {
  * control (a button drawn over a button: the 200% text and landscape cases).
  * The page is walked one band at a time to `maxScroll`. A control covered by
  * fixed chrome only because it is scrolling under it is not reported: only
- * centres inside the measured band are checked.
+ * centres inside the measured band are checked. Nor is a control whose centre
+ * its own scroller clips (a pill scrolled out of a chip row).
  */
 export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 15_000): Promise<string[]> {
   return page.evaluate(
@@ -236,6 +246,27 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
         for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
           const pos = getComputedStyle(a).position;
           if (pos === "fixed" || pos === "sticky") return true;
+        }
+        return false;
+      };
+      // A control scrolled out of its own scroller (a chip row with
+      // overflow-x) is clipped there, not covered: its centre lies outside
+      // the scroller's box, and the hit test finds what is under the row
+      // (13/12, the section nav's last pill on a long business page).
+      const clipped = (el: Element, x: number, y: number) => {
+        // An ancestor clips a control only if it is, or contains, the
+        // control's containing block: never a fixed control, and for an
+        // absolute one only from its offsetParent up.
+        if (getComputedStyle(el).position === "fixed") return false;
+        let from: Element | null = el.parentElement;
+        if (getComputedStyle(el).position === "absolute") from = (el as HTMLElement).offsetParent;
+        for (let a = from; a && a !== document.body; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.position === "fixed") return false;
+          if (cs.display === "contents") continue;
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const r = a.getBoundingClientRect();
+          if (x < r.left || x > r.right || y < r.top || y > r.bottom) return true;
         }
         return false;
       };
@@ -268,6 +299,7 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
           const hit = document.elementFromPoint(x, y);
           const d = hit?.closest(CTL);
           if (!d || d === c || c.contains(d) || d.contains(c)) continue;
+          if (clipped(c, x, y)) continue;
           // A floating or stuck control (chat launcher, back-to-top, a sticky
           // chip row) over content that scrolls is the pattern: one more
           // scroll moves the content out. At the end of the page nothing can.

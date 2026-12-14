@@ -222,7 +222,7 @@ export default function AdminUsersPage() {
                 <>
                   <tr key={u.id} className={`border-t ${u.is_blocked ? "bg-danger-50" : ""}`}>
                     <td className="px-4 py-3 font-medium" data-cell="primary">{u.name}</td>
-                    <td className="px-4 py-3 text-muted text-xs break-all" data-label={t("users.columns.email")}>{u.email}</td>
+                    <td className="px-4 py-3 text-muted text-xs [overflow-wrap:anywhere]" data-label={t("users.columns.email")}>{u.email}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("users.columns.city")} data-empty={u.city ? undefined : ""}>{u.city || "—"}</td>
                     <td className="px-4 py-3" data-label={t("users.columns.role")}>
                       <div className="flex items-center gap-2 flex-wrap">

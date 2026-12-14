@@ -527,17 +527,21 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
       // Every tile the visible map holds is at the zoom this cell must end on.
       // Read the tiles, not the request log: the flight to the fix asks for z13
       // tiles in both cells before the far cell flies back.
+      // 13/12 (staging run 49052013199, iPhone/WebKit, first try only): this
+      // timed out as a bare «false». Not reproduced (the map needs the local
+      // backend), so the poll now returns the zooms it saw: a red says whether
+      // the camera stopped elsewhere, stopped between levels, or showed no tiles.
       await expect
         .poll(
           async () => {
             const zs = await mapCanvas(shell)
               .locator("img.leaflet-tile")
-              .evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1]));
-            return zs.length > 0 && zs.every((z) => z === String(zoom));
+              .evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1] ?? "?"));
+            return [...new Set(zs)].sort().join(",") || "no tiles";
           },
-          { message: `the camera must settle on zoom ${zoom}`, timeout: 10_000 },
+          { message: `the camera must settle on zoom ${zoom} (received: the zoom of every tile on the map)`, timeout: 10_000 },
         )
-        .toBe(true);
+        .toBe(String(zoom));
       expect(tiles.length, "control: the tile route must be recording").toBeGreaterThan(0);
       // Again after the camera settled: the near cell's real check (the
       // count before the poll is also 0 on the old code, mid-decision).

@@ -71,6 +71,7 @@ env:R2_IMAGES_SECRET_ACCESS_KEY	cloudflare	photo copies in R2
 env:RAILWAY_ENVIRONMENT	none	environment name
 env:RAILWAY_GIT_COMMIT_SHA	none	version label
 env:REFRESH_TOKEN_EXPIRE_DAYS	none	session length
+env:REVALIDATE_SECRET	none	asks the site to refresh cached business pages; sends only a tag name
 env:RESCUE_BAGS_CITIES	none	feature setting
 env:RESCUE_BAGS_ENABLED	none	feature switch
 env:RESCUE_DIGEST_ENABLED	none	feature switch
