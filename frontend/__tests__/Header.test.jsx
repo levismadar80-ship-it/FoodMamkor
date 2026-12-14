@@ -91,6 +91,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
   Basket: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -578,7 +579,9 @@ describe("Header", () => {
 // (gap-14/px-11/gap-11 at rest) is retired. MEH-1103 recalibrated the fixed
 // end-cap constant px-4 → px-6; the invariant under test is unchanged
 // (geometry is scroll-independent, no width snap). Rendered on /about
-// (non-homepage) so the homepage trust strip never mounts.
+// (non-homepage) so the homepage trust strip never mounts. MEH-4069 follow-up
+// (14/12) set the phone gap to gap-2 so the cart link and «חיפוש» both fit at
+// 360-390; the invariant (one fixed value at every scroll) is the same.
 describe("Header fixed pill geometry (MEH-1072)", () => {
   beforeEach(() => {
     userRef.current = null;
@@ -586,22 +589,22 @@ describe("Header fixed pill geometry (MEH-1072)", () => {
     setScrollY(0);
   });
 
-  it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
+  it("renders compact geometry (gap-2 px-6) on the nav pill at scrollY=0", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
+    expect(nav.className).toMatch(/(^| )gap-2( |$)/);
     expect(nav.className).toMatch(/px-6/);
     // The retired MEH-899 rest-wide classes must NOT appear.
     expect(nav.className).not.toMatch(/gap-14/);
     expect(nav.className).not.toMatch(/px-11/);
   });
 
-  it("keeps gap-8 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
+  it("keeps gap-2 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
     const { container } = render(<Header />);
     setScrollY(120);
     fireEvent.scroll(window);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
+    expect(nav.className).toMatch(/(^| )gap-2( |$)/);
     expect(nav.className).toMatch(/px-6/);
     expect(nav.className).not.toMatch(/gap-14/);
     expect(nav.className).not.toMatch(/px-11/);

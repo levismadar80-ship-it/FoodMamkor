@@ -34,6 +34,7 @@ import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
+import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
@@ -432,7 +433,11 @@ export default function Header() {
             // MEH-4161 (one solid pill on every page).
             // MEH-1103: end-cap padding px-4 → px-6 (still FIXED geometry, not
             // animated — the MEH-1072 frozen-geometry lock is preserved).
-            "gap-8 px-6 md:px-8 lg:px-12",
+            // MEH-4069 follow-up (14/12): gap-2 below md, where the row holds
+            // the logo, the cart link and the search pill; at gap-8 the cart
+            // squeezed «חיפוש» to «חיפו…» at 390 (measured). md+ is unchanged:
+            // the grid's md:gap-6 wins there, as before.
+            "gap-2 px-6 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
@@ -471,7 +476,11 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1.5 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
+            {/* MEH-4069 follow-up (14/12): «העגלות שלי». One element for both
+                sizes (frontend.md «One control, one element»): first in the
+                cluster from md, last in the row on a phone (order-last). */}
+            <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -903,7 +912,7 @@ const DESKTOP_SEARCH_CLASS =
 
 const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
-  "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+  "ps-1.5 pe-3 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
 /** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
 function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {

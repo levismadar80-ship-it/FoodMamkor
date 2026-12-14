@@ -97,6 +97,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/join/check": "the free presence check for business owners, linked from /join (MEH-4407); the assistant points to /join",
     "/messages": "the signed-in visitor's own inbox, reached from the header",
     "/my-group-buys": "the signed-in visitor's own group buys, reached from the header menu",
+    "/cart": "the carts saved in this browser, one per business, reached from the header",
     "/my-orders": "the signed-in buyer's own orders, reached from the header menu",
     "/newsletter/confirm": _FLOW,
     "/newsletter/unsubscribe": _FLOW,
