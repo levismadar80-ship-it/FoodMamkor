@@ -72,7 +72,8 @@ import { heAxisCopy } from "../_axis-label";
  *
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `producer-card`, `badge-overflow`, `badge-overflow-popover` (+
- *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window`,
+ *           `-backdrop`), `badge-tooltip-<key>`, `card-order-window` (+
+ *           `-closed`),
  *           `card-rating`, `location-line`, `producers-filters-button`,
  *           `chip-<key>`, `active-search-chip`. Added under this chunk
  *           (attribute-only, ProducersClient.jsx): `producers-search-form`,
@@ -1048,13 +1049,14 @@ test.describe("manual › overlay closes on scroll (MEH-1871)", () => {
 test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () => {
   // MT:MEH-1880:1 — open now → «פתוח להזמנות · עד HH:MM» with the CURRENT
   //   range's real close time (5:31, not the day's last 13:00).
-  // MT:MEH-1880:2 — closed now → no line, no reserved space, no «סגור».
+  // MT:MEH-1880:2 — closed now → no open line. Since 09/12 (Sapir's
+  //   decision card) the page's closed copy shows instead (card-order-window-closed).
   // MT:MEH-1880:3 — no window → no line.
   // MT:MEH-1880:4 — vacation with an open window → no line (vacation wins).
-  // MT:MEH-1880:5 — between two ranges of the same day → no line.
+  // MT:MEH-1880:5 — between two ranges of the same day → the closed line.
   // MT:MEH-1880:7 — the time is HH:MM, not reversed. DRIFT: the row quotes
   //   «05:31»; lib/time-format.js humanTime strips the leading zero → «5:31».
-  test("fixed clock 03:00 IL: the open card says «עד 5:31»; closed / windowless / vacation / between-ranges cards say nothing", async ({
+  test("fixed clock 03:00 IL: the open card says «עד 5:31»; the between-ranges card shows the closed line; windowless / vacation cards say nothing", async ({
     page,
   }) => {
     await gotoFiltered(page);
@@ -1064,9 +1066,15 @@ test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () 
     expect(EXPECTED_OPEN_LINE).toMatch(/\d{1,2}:\d{2}/);
     for (const p of [P_CLOSED_BETWEEN, P_NO_WINDOW, P_VACATION]) {
       const card = cardOf(page, p);
-      await expect(card.getByTestId("card-order-window"), `${p.name} must render no line`).toHaveCount(0);
+      await expect(card.getByTestId("card-order-window"), `${p.name} must render no open line`).toHaveCount(0);
       // The rest of the card is intact — the location line still renders.
       await expect(card.getByTestId("location-line")).toHaveCount(1);
+    }
+    // 09/12 (Sapir's decision card): a closed window shows the page's closed
+    // line instead of nothing; no window and vacation still show none.
+    await expect(cardOf(page, P_CLOSED_BETWEEN).getByTestId("card-order-window-closed")).toHaveCount(1);
+    for (const p of [P_NO_WINDOW, P_VACATION]) {
+      await expect(cardOf(page, p).getByTestId("card-order-window-closed")).toHaveCount(0);
     }
   });
 

@@ -61,7 +61,7 @@ describe("redactClaimPath", () => {
 
   // MEH-3975: the claim code rides on the verification link.
   it.each([
-    ["/verify-email?token=t&claim=Pk8VP2JpqGI3", "/verify-email?token=t&claim=[token]"],
+    ["/verify-email?token=t&claim=Pk8VP2JpqGI3", "/verify-email?token=[token]&claim=[token]"],
     ["/verify-email?claim=Pk8VP2JpqGI3&x=1", "/verify-email?claim=[token]&x=1"],
     ["/login?redirect=%2Fverify-email%3Fclaim%3DPk8VP2JpqGI3", "/login?redirect=%2Fverify-email%3Fclaim%3D[token]"],
   ])("redacts ?claim=<code>: %s", (input, expected) => {
@@ -83,6 +83,29 @@ describe("redactClaimPath", () => {
     "/login?redirect=%2Fclaim%2Fpage-0a1b2c3d.js",
   ])("leaves a route file URL alone: %s", (url) => {
     expect(redactClaimPath(url)).toBe(url);
+  });
+});
+
+describe("password-reset ?token= (MEH-4167)", () => {
+  const RESET = "Ab3_dE-9xYz.longResetToken42";
+  it("redacts the token query of the reset link, plain and encoded", () => {
+    expect(redactClaimPath(`https://mehamakor.co.il/he/reset-password?token=${RESET}`)).toBe(
+      "https://mehamakor.co.il/he/reset-password?token=[token]",
+    );
+    expect(redactClaimPath(`/he/reset-password?lang=he&token=${RESET}#x`)).toBe(
+      "/he/reset-password?lang=he&token=[token]#x",
+    );
+    expect(redactClaimPath(`/login?redirect=%2Freset-password%3Ftoken%3D${RESET}%26a%3D1`)).toBe(
+      "/login?redirect=%2Freset-password%3Ftoken%3D[token]%26a%3D1",
+    );
+  });
+  it("leaves other query keys that merely contain the word alone", () => {
+    const url = "/he/producers?csrf_token=1&tokens=2";
+    expect(redactClaimPath(url)).toBe(url);
+  });
+  it("redacts it inside a PostHog-shaped capture", () => {
+    const ev = { properties: { $current_url: `https://mehamakor.co.il/he/reset-password?token=${RESET}` } };
+    expect(JSON.stringify(scrubClaimTokens(ev))).not.toContain(RESET);
   });
 });
 

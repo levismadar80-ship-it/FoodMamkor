@@ -23,6 +23,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -95,15 +97,15 @@ function AssistForm({ t, assist }) {
         optional={t("optional")}
       />
 
-      <button
+      <Button variant="primary" size="sm"
         type="button"
         onClick={generate}
         disabled={!canGenerate || loading}
-        className="w-full bg-primary text-white py-2 rounded-full text-sm font-medium disabled:opacity-50 hover:bg-primary-dark transition flex items-center justify-center gap-2"
+        className="w-full"
       >
         <Sparkle size={16} weight="fill" aria-hidden="true" />
         {loading ? t("generating") : t("generate_cta")}
-      </button>
+      </Button>
       {!canGenerate && (
         <p className="text-2xs text-fg-muted text-center">{t("generate_hint_disabled")}</p>
       )}
@@ -247,17 +249,17 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           <label htmlFor={descId} className="text-sm font-medium">{t("desc_label")}</label>
           <span className="text-2xs text-fg-muted">{t("desc_where")}</span>
         </div>
-        <textarea
+        <Textarea
+          tone="tinted"
           value={description}
           // MEH-4014: DO NOT slice here. maxLength stops new input past DESC_MAX,
           // and a longer saved text stays whole: the owner can only shorten it.
           onChange={(e) => { setDescription(e.target.value); setSaved(false); }}
           id={descId}
           placeholder={t("desc_placeholder")}
-          className={`w-full rounded-sm px-3 py-2 text-sm resize-none h-48 transition-colors duration-500 focus-ring ${
-            highlight
-              ? "border border-primary bg-primary/10 ring-2 ring-primary/20"
-              : "border border-primary/30 bg-primary/5"
+          className={`resize-none h-48 !duration-500 ${
+            // The save flash outranks the tinted fill and border (MEH-4467).
+            highlight ? "!border-primary !bg-primary/10 ring-2 ring-primary/20" : ""
           }`}
           dir="auto"
           maxLength={DESC_MAX}
@@ -280,14 +282,14 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           }}
         />
       ) : (
-        <button
+        <Pressable
           type="button"
           onClick={() => setAssistOpen(true)}
           className="inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
         >
           <Sparkle size={16} weight="fill" aria-hidden="true" />
           {t("assist_cta")}
-        </button>
+        </Pressable>
       )}
 
       {/* Tagline → short_description (public card in search + listings). */}

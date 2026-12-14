@@ -26,7 +26,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-import { ProducerSchema, ProducerDetailSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { resolveStoreHours } from "@/lib/hours";
 import { buildJsonLd } from "@/lib/seo";
 
@@ -53,8 +53,8 @@ const payload = () => ({
 });
 
 describe("locations[] keeps opening_hours + phone through the parse", () => {
-  it("ProducerSchema preserves both", () => {
-    const parsed = ProducerSchema.parse(payload());
+  it("ProducerDetailSchema preserves both", () => {
+    const parsed = ProducerDetailSchema.parse(payload());
     expect(parsed.locations[0].opening_hours).toBe(HOURS);
     expect(parsed.locations[0].phone).toBe(PHONE);
   });

@@ -19,6 +19,7 @@ import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ review: { id: string, reply?: string | null, reply_ai_moderation_status?: string | null, user_name?: string | null, producer_name?: string | null }, onRemoved: (id: string) => void }} props
@@ -69,7 +70,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
         )}
       </div>
       <div className="text-muted text-xs whitespace-pre-line">{review.reply}</div>
-      <button
+      <Pressable
         type="button"
         onClick={() => setConfirming(true)}
         data-testid="review-remove-reply"
@@ -77,11 +78,11 @@ export default function AdminReviewReply({ review, onRemoved }) {
         // «הסירי תגובה» is not part of «הסירי את התגובה של…»); whose reply it is
         // moves to the description.
         aria-describedby={`reply-remove-desc-${review.id}`}
-        className="mt-1 inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-400/40"
+        className="mt-1 inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
       >
         <Trash size={14} aria-hidden="true" />
         {t("reviews.remove_reply")}
-      </button>
+      </Pressable>
       <span id={`reply-remove-desc-${review.id}`} className="sr-only">
         {t("reviews.remove_reply_aria", {
           user: review.user_name || t("reviews.default_user"),

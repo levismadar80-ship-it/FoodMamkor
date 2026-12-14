@@ -23,8 +23,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.market import MARKET
 from app.models import Producer
 from app.services.business_name_key import name_key as business_name_key
+from app.utils.phone import split_number
 
 _NON_DIGIT = re.compile(r"\D")
 # An Israeli number has 8 (landline) or 9 (mobile) digits after the trunk 0.
@@ -49,12 +51,16 @@ def phone_key(phone: str | None) -> str | None:
     "050-123-4567", "0501234567", "+972501234567", "00972501234567" and "972 50 123 4567" all
     give "501234567"; "04-8123456" and "+972 4 812 3456" both give "48123456".
     """
-    digits = _NON_DIGIT.sub("", phone or "")
-    if digits.startswith("00"):  # 00972… is the dial-out form of +972…
-        digits = digits[2:]
-    if digits.startswith("972"):
-        digits = digits[3:]
-    digits = digits.lstrip("0")
+    # MEH-4449: libphonenumber reads the notation (app/utils/phone.py); a
+    # number of the market keeps its national digits, a foreign one its
+    # calling code too, as before. Unparseable input falls back to the digits.
+    parts = split_number(phone)
+    if parts is None:
+        digits = _NON_DIGIT.sub("", phone or "").lstrip("0")
+    elif parts[0] == MARKET.phone_country_code:
+        digits = parts[1]
+    else:
+        digits = parts[0] + parts[1]
     return digits if len(digits) >= _MIN_NATIONAL_DIGITS else None
 
 

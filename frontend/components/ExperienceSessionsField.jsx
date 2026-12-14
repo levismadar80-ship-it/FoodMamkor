@@ -34,6 +34,8 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-3022: the server keeps at most 12 upcoming dates.
 export const SESSION_MAX = 12;
@@ -118,15 +120,15 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
             disabled={held(s)}
             className="w-36"
           />
-          <button
+          <IconButton
             type="button"
             onClick={() => remove(i)}
-            aria-label={label(keys.remove, i)}
+            label={label(keys.remove, i)}
             className="w-11 h-11 shrink-0 flex items-center justify-center rounded-md border border-border text-fg-muted hover:bg-background focus-ring"
             data-testid="experience-session-remove"
           >
             <X size={16} aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       ))}
       {course && error && (
@@ -144,7 +146,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
           {t(keys.max)}
         </p>
       ) : (
-        <button
+        <Pressable
           type="button"
           id={course && firstHalf < 0 ? incompleteId : undefined}
           onClick={() => onChange([...sessions, course ? { date: "", time: "" } : { date: "", time: "", participants_count: 0 }])}
@@ -153,7 +155,7 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
         >
           <Plus size={16} aria-hidden="true" />
           {t(keys.add)}
-        </button>
+        </Pressable>
       )}
       {asking !== null && (
         <Dialog onClose={() => setAsking(null)} labelledBy="session-remove-title" size="sm" className="space-y-4">

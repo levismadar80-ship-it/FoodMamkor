@@ -4,6 +4,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import ReportButton from "@/components/ReportButton";
 import AdminReportsPage from "@/app/[locale]/admin/reports/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+
 
 const auth = vi.hoisted(() => ({ user: { id: "u1" } }));
 vi.mock("@/lib/auth-context", () => ({
@@ -102,7 +105,7 @@ describe("Admin reports list names the item", () => {
 
   it("shows the kind, the title and a link to the item", async () => {
     apiMock.groups = group([report({ target_kind: "recipe", target_title: "עוגת שמרים", target_path: "/meshek/recipes/rec-1" })]);
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     const line = await screen.findByTestId("report-item");
     expect(line).toHaveTextContent("מתכון: עוגת שמרים");
     expect(screen.getByRole("link", { name: "עוגת שמרים" })).toHaveAttribute("href", expect.stringContaining("/meshek/recipes/rec-1"));
@@ -110,7 +113,7 @@ describe("Admin reports list names the item", () => {
 
   it("keeps the title of a deleted item, without a link", async () => {
     apiMock.groups = group([report({ target_kind: "event", target_title: "יום פתוח", target_path: null })]);
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     const line = await screen.findByTestId("report-item");
     expect(line).toHaveTextContent("אירוע: יום פתוח (הפריט נמחק)");
     expect(screen.queryByRole("link", { name: "יום פתוח" })).toBeNull();
@@ -118,7 +121,7 @@ describe("Admin reports list names the item", () => {
 
   it("a business report has no item line", async () => {
     apiMock.groups = group([report()]);
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("תוכן פוגעני")).toBeInTheDocument());
     expect(screen.queryByTestId("report-item")).toBeNull();
   });

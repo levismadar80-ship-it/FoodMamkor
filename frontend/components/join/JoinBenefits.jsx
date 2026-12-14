@@ -51,7 +51,7 @@ export default function JoinBenefits() {
         <Link
           href={JOIN_TOOLS_PATH}
           data-testid="join-tools-link"
-          className="inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="tap-area inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {tPricing("tools_link")}
           <ArrowLeft size={16} aria-hidden="true" />

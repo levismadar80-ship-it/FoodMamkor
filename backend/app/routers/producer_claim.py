@@ -79,6 +79,7 @@ from app.schemas.schemas import (
 # REUSES: the admin's product lookup scoped to the business in the path (IDOR:
 # another business's product is a 404). MEH-4286.
 from app.routers.admin_product_organize import _scoped_product
+from app.services.social_consent import consent_if_ticked
 from app.services.admin_producer_emails import (
     _producer_approved_body,
     _producer_approved_html,
@@ -609,6 +610,9 @@ def claim_producer(
     end_staff_membership(db, user.id, str(user.email))
     user.terms_accepted_at = now  # type: ignore[assignment]
     user.terms_version = TERMS_VERSION  # type: ignore[assignment]
+    # MEH-3326: a ticked «אפשר לפרסם…» box turns consent on; an unticked one
+    # leaves a consent the admin already recorded from WhatsApp as it is.
+    consent_if_ticked(db, producer, ticked=body.social_consent, source="claim")
     live = bool(producer.status == "approved")
     _spend_hand_over_links(producer, now, live=live)
     db.commit()
@@ -688,6 +692,9 @@ _OWNER_DECLARED_FLAGS = {
     "allergens",
     "may_contain",  # MEH-3439
     "storage_info",  # MEH-3444
+    # MEH-3962: what a unit costs her is hers alone; an admin draft never sets it.
+    "cost_materials_agorot",
+    "cost_labour_agorot",
     "gluten_detail",  # MEH-3442
     "nuts_detail",  # MEH-3442
     # MEH-4254: the package stamp is the business's own submission, reviewed later.
@@ -725,6 +732,27 @@ def _admin_products_editable(db: Session, producer_id: UUID) -> Producer:
     return producer
 
 
+def add_admin_product(db: Session, producer_id: UUID, data: ProductCreate) -> Product:
+    """Add one product to a page no account owns yet, and commit. The one
+    insert for the admin's product: this route and the admin MCP tool
+    (services/mcp_admin_draft_sections.py) both call it."""
+    producer = _admin_products_editable(db, producer_id)
+    enforce_cap(  # MEH-3022: the same cap the owner's create has
+        db.query(Product).filter(Product.producer_id == producer.id).count(),
+        "products",
+    )
+    # The diet flags are a self-declared claim (.claude/rules/labels.md): the
+    # owner asserts them, nobody at Mehamakor does. Dropped here, so a draft
+    # product starts with none and she sets them herself once the page is hers.
+    product = Product(
+        producer_id=producer.id, **data.model_dump(exclude=_OWNER_DECLARED_FLAGS)
+    )
+    db.add(product)
+    db.commit()
+    db.refresh(product)
+    return product
+
+
 @router.post(
     "/admin/producers/{producer_id}/products",
     response_model=ProductOut,
@@ -741,20 +769,7 @@ def admin_create_draft_product(
     # No new-product alert (producer_me.create_my_product fires one): a draft
     # is not public, and on a live page the admin is filling in a catalogue
     # on the business's behalf, not announcing a launch (MEH-4286).
-    producer = _admin_products_editable(db, producer_id)
-    enforce_cap(  # MEH-3022: the same cap the owner's create has
-        db.query(Product).filter(Product.producer_id == producer.id).count(),
-        "products",
-    )
-    # The diet flags are a self-declared claim (.claude/rules/labels.md): the
-    # owner asserts them, nobody at Mehamakor does. Dropped here, so a draft
-    # product starts with none and she sets them herself once the page is hers.
-    product = Product(
-        producer_id=producer.id, **data.model_dump(exclude=_OWNER_DECLARED_FLAGS)
-    )
-    db.add(product)
-    db.commit()
-    db.refresh(product)
+    product = add_admin_product(db, producer_id, data)
     logger.info(
         "producer_claim.draft_product_created",
         producer_id=str(producer_id),

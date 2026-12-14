@@ -10,10 +10,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("next-intl/middleware", () => ({
-  default: () => () => ({ headers: new Map(), __intl: true }),
+  default: () => () => ({ headers: new Headers(), __intl: true }),
 }));
 
-const rewrite = vi.fn((url, init) => ({ __rewrite: true, url, status: init?.status }));
+const rewrite = vi.fn((url, init) => ({ __rewrite: true, url, status: init?.status, headers: new Headers() }));
 const redirect = vi.fn((url, status) => ({ __redirect: true, url, status, headers: new Map() }));
 vi.mock("next/server", () => ({
   NextResponse: {

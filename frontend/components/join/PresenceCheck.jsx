@@ -23,6 +23,7 @@ import Heading from "@/components/ui/Heading";
 import PresenceResult from "@/components/join/PresenceResult";
 import { trackEvent } from "@/lib/analytics";
 import { QUESTIONS, scorePresence } from "@/lib/presence-check";
+import PageTitle from "@/components/ui/PageTitle";
 
 const INTRO = -1;
 
@@ -43,7 +44,7 @@ function Intro({ onStart }) {
   return (
     <div className="text-center" data-testid="presence-intro">
       <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-      <Heading level={1} variant="hero" className="mb-4 text-balance">{t("h1")}</Heading>
+      <PageTitle kind="hero" className="mb-4 text-balance">{t("h1")}</PageTitle>
       <p className="mx-auto mb-8 max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
       <Button size="lg" onClick={onStart} data-testid="presence-start">{t("start")}</Button>
     </div>

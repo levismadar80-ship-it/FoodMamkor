@@ -39,7 +39,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 export default function RescueSection({ producer }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  // «התפנה היום» is the home heading's own key (rescue.home.title, #6013);
+  // «טוב שנשאר» is the home heading's own key (rescue.home.title, #6013);
   // a second key with the same words fails messages-hygiene.
   const tHome = useTranslations("rescue.home");
   // MEH-4421: a business can have a bag and single items on the same day,
@@ -105,7 +105,7 @@ export default function RescueSection({ producer }) {
     <section
       id={RESCUE_SECTION_ID}
       data-testid="rescue-section"
-      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
     >
       <SectionHeading size="content">{onlyItems ? tHome("title") : t("section.title")}</SectionHeading>
       {/* MEH-3585: the shared OfferCard — the same card as the group buys under

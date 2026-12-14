@@ -21,6 +21,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import WhatsappBlockedSection from "@/components/admin/WhatsappBlockedSection";
+import PageTitle from "@/components/ui/PageTitle";
 
 const STATUS_COLORS = {
   failed: "bg-danger-100 text-danger-800",
@@ -47,7 +48,7 @@ export default function AdminWhatsappFailuresPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold">{t("whatsapp_failures.title")}</h1>
+        <PageTitle kind="tool">{t("whatsapp_failures.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("whatsapp_failures.subtitle")}</p>
       </div>
 
@@ -87,7 +88,7 @@ export default function AdminWhatsappFailuresPage() {
                   <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
                     <span
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[row.status] || "bg-gray-100 text-gray-700"
+                        STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                       }`}
                     >
                       {t(`whatsapp_failures.status.${row.status}`)}

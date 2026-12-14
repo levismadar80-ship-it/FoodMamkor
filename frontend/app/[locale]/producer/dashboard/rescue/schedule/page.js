@@ -3,9 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import RescueScheduleForm from "@/components/dashboard/RescueScheduleForm";
-import BackLink from "@/components/ui/BackLink";
-import Heading from "@/components/ui/Heading";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import PageHeader from "@/components/ui/PageHeader";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -28,9 +27,11 @@ export default async function RescueSchedulePage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="rescue-schedule-page">
-      <BackLink href="/producer/dashboard/rescue" label={tBack("back")} />
-      <Heading level={1} className="mt-1 mb-1">{tTool("label")}</Heading>
-      <p className="font-body-sm text-sm text-fg-muted mb-4">{t("lead")}</p>
+      <PageHeader
+        back={{ href: "/producer/dashboard/rescue", label: tBack("back") }}
+        title={tTool("label")}
+        description={t("lead")}
+      />
       <RescueScheduleForm />
     </div>
   );

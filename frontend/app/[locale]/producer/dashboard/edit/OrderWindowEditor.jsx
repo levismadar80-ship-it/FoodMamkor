@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -16,6 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -33,9 +35,11 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3475: `saveUrl` — the admin edit page mounts this against
 // PUT /admin/producers/{id}.
+/** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void, saveUrl?: string }} props */
 export default function OrderWindowEditor({
   profile,
   onSave,
@@ -50,17 +54,13 @@ export default function OrderWindowEditor({
   // Compare serialized payloads, not row arrays — two different row models can
   // mean the same stored value (a closed row's times are ignored).
   const seedPayload = useMemo(() => JSON.stringify(serializeOrderWindow(seedDays)), [seedDays]);
-  const [days, setDays] = useState(seedDays);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
   // Re-seed when the parent profile changes under us (another card's save
   // patched it). Keyed on the stored value, so an unrelated re-render can't
   // clobber in-progress edits.
-  useEffect(() => {
-    setDays(daysFromOrderWindow(seed));
-  }, [seed]);
+  const [days, setDays] = useSeededState(seed, () => daysFromOrderWindow(seed));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeOrderWindow(days);
   const dirty = JSON.stringify(current) !== seedPayload;
@@ -230,7 +230,7 @@ export default function OrderWindowEditor({
                   ))}
 
                   {canAddOrderRange(day) && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`order-window-add-range-${i}`}
@@ -238,7 +238,7 @@ export default function OrderWindowEditor({
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {t("add_range")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               ) : (
@@ -273,7 +273,7 @@ export default function OrderWindowEditor({
           {saving ? t("saving") : t("save_cta")}
         </Button>
         {dirty && (
-          <button
+          <Pressable
             type="button"
             onClick={revertChanges}
             disabled={saving}
@@ -281,10 +281,10 @@ export default function OrderWindowEditor({
             className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {t("revert_cta")}
-          </button>
+          </Pressable>
         )}
         {!isEmpty && (
-          <button
+          <Pressable
             type="button"
             onClick={clearAll}
             disabled={saving}
@@ -292,7 +292,7 @@ export default function OrderWindowEditor({
             className="text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >
             {t("clear_cta")}
-          </button>
+          </Pressable>
         )}
       </div>
 

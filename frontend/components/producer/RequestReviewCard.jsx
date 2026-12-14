@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import { copyOrThrow } from "@/lib/clipboard";
 import { Link } from "@/i18n/navigation";
 import { REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /**
  * Module:   RequestReviewCard
@@ -95,13 +96,13 @@ export default function RequestReviewCard() {
           disabled={!url}
           variant="primary" size="sm"
         >
-          {copied ? t("cta_copied") : t("cta")}
+          <CopyLabel copied={copied} label={t("cta")} copiedLabel={t("cta_copied")} />
         </Button>
       )}
       <Link
         href={REVIEWS_GUIDE_PATH}
         data-testid="request-review-guide-link"
-        className="block mt-3 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring w-fit"
+        className="flex items-center min-h-touch mt-1 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring w-fit"
       >
         {t("guide_link")}
       </Link>

@@ -38,6 +38,7 @@ from app.data.cities import STATIC_SPELLING_BY_KEY, canonical_city, city_key
 from app.limits import MAX_CITIES_PER_ZONE
 from app.services import ai_budget, ai_text, form_fill_windows
 from app.services.form_fill_windows import day_named, hour_stated
+from app.services.hebrew_numbers import digitize, hours_in
 from app.services.description_writer import _TERMS
 from app.services.menu_reader import (
     _block,
@@ -240,12 +241,18 @@ def _days_stated(value: int, source: str) -> bool:
 
 def _hours_stated(value: int, source: str) -> bool:
     """`value` minutes, written in hours: «2 שעות», «שעתיים», «חצי שעה»."""
-    if value % 60 == 0 and _number_by(value // 60, "שעה|שעות", source):
+    # The number before the hour word only: «בשעה 3» is a clock time (10/12).
+    if value % 60 == 0 and re.search(
+        rf"(?<![\d.]){value // 60}(?!\.?\d)\s*[-־]?\s*(?:שעה|שעות)(?![א-ת])", source
+    ):
+        return True
+    if value in {round(h * 60) for h in hours_in(source)}:  # «שעה ורבע» = 75
         return True
     text = source
     for words, minutes in _HOUR_WORDS.items():  # longest first, so «חצי שעה» wins
-        # A whole word, «שעה» or «לשעה», not «בשעה 9», which is a clock time.
-        pattern = rf"(?<![א-ת])[וכל]?{re.escape(words)}(?![א-ת])"
+        # A whole word, «שעה» or «כשעה», not «בשעה 9», a clock time, nor
+        # «60 לשעה», a rate (10/12).
+        pattern = rf"(?<![א-ת])[וכ]?{re.escape(words)}(?![א-ת])"
         if re.search(pattern, text):
             if minutes == value:
                 return True
@@ -270,9 +277,15 @@ def _int(value: object, field: dict[str, Any], source: str) -> int | None:
         return None
     if "allowed" in field and value not in field["allowed"]:
         return None  # e.g. a slot is 30, 60 or 120 minutes, nothing between
-    if "near" in field and not _near(value, field, source):
-        return None
-    return value if _stated(value, field, source) else None
+    # 10/12: «לשש מנות», «שלוש שעות», «מאה וחמישים ש״ח» are read as digits too.
+    # Words only ever add a backing: the digits' check runs first and unchanged.
+    strict = digitize(source, strict=True)
+    for text in (source, digitize(source)) if field.get("units") else (source, strict):
+        if ("near" not in field or _near(value, field, text)) and _stated(
+            value, field, text
+        ):
+            return value
+    return None
 
 
 def _enum(value: object, field: dict[str, Any]) -> str | None:

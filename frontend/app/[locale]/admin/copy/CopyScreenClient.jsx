@@ -20,6 +20,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import EmptyState from "@/components/ui/EmptyState";
 import { filterCopy } from "./copy-filter";
+import PageTitle from "@/components/ui/PageTitle";
 
 const SCREENS_SHOWN = 6;
 
@@ -83,7 +84,7 @@ function GroupBlock({ group, all, open }) {
             <li key={r.key} className="px-4 py-2 flex flex-col gap-0.5">
               <span
                 dir="ltr"
-                className="font-mono text-xs text-muted break-all text-end"
+                className="font-mono text-xs text-muted [overflow-wrap:anywhere] text-end"
               >
                 {r.key}
               </span>
@@ -117,7 +118,7 @@ export default function CopyScreenClient({ messages, index }) {
   return (
     <div className="space-y-5">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="text-muted">{t("intro")}</p>
       </header>
       <div className="flex flex-col gap-3 md:flex-row">

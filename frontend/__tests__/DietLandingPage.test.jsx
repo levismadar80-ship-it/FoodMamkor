@@ -34,6 +34,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("@/lib/env", () => ({
   SITE_URL: "https://mehamakor.co.il",
@@ -68,11 +69,20 @@ vi.mock("@/components/Breadcrumb", () => ({ default: () => null }));
 // the normal array for every other spec.
 const rawFaqOverride = vi.hoisted(() => ({ value: undefined }));
 
+const HE_MESSAGES = vi.hoisted(() => require("../messages/he.json"));
+
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
   getTranslations: async () => {
-    const t = (key, params) =>
-      params?.label ? `${key}:${params.label}` : `t:${key}`;
+    const t = (key, params) => {
+      if (params?.types) return `${key}:${params.types}`; // MEH-4459
+      return params?.label ? `${key}:${params.label}` : `t:${key}`;
+    };
+    // MEH-4459: the real messages decide which pages carry a `_types` variant.
+    t.has = (key) => {
+      const [, page, field] = key.match(/^pages\.(\w+)\.(\w+)$/) ?? [];
+      return Boolean(page && HE_MESSAGES.diet_pages.pages[page]?.[field]);
+    };
     t.raw = (key) =>
       key.endsWith(".faq")
         ? rawFaqOverride.value !== undefined
@@ -177,6 +187,31 @@ describe("MEH-1935 config — lib/diet-pages", () => {
   it("has no un-backed slug left in the config", () => {
     const pending = DIET_PAGES.filter((p) => !p.backed).map((p) => p.slug);
     expect(pending).toEqual([]);
+  });
+});
+
+describe("MEH-4459 — the text names the listed businesses' categories", () => {
+  const row = (...slugs) => ({ categories: slugs.map((slug) => ({ slug })) });
+  const rows = [row("oil", "ferments"), row("oil"), row("bread"), row("ferments"), row("dairy")];
+
+  it("builds the meta description and intro from the listed rows", async () => {
+    serverFetch.mockResolvedValue(listing(DIET_PAGE_MIN, rows));
+    const m = await meta("vegan");
+    expect(m.description).toBe("pages.vegan.meta_description_types:מותססים וכבושים, שמנים, לחמים ואפייה, חלב וגבינות");
+    const html = renderToStaticMarkup(
+      await DietLandingPage({ params: Promise.resolve({ dietSlug: "vegan", locale: "he" }) }),
+    );
+    expect(html).toContain("pages.vegan.intro_types:מותססים וכבושים, שמנים, לחמים ואפייה, חלב וגבינות");
+  });
+
+  it("falls back to the plain text when no listed row has a category", async () => {
+    serverFetch.mockResolvedValue(listing(DIET_PAGE_MIN, [{}, {}]));
+    expect((await meta("vegan")).description).toBe("t:pages.vegan.meta_description");
+  });
+
+  it("keeps the no-added-sugar editorial copy, which has no _types variant", async () => {
+    serverFetch.mockResolvedValue(listing(DIET_PAGE_MIN, rows));
+    expect((await meta("no-added-sugar")).description).toBe("t:pages.no_added_sugar.meta_description");
   });
 });
 

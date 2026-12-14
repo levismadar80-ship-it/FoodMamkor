@@ -40,6 +40,9 @@ const ROWS = [
 ];
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+// The add CTA at the end of the list (components/HostAddCta.jsx) reads the
+// session; it is not the subject here.
+vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
 // The shell is not the subject; it only has to hand back the tab switch.
 vi.mock("@/components/HubShell", () => ({
   default: ({ onSelect }) => (
@@ -51,8 +54,8 @@ vi.mock("@/lib/format-date", () => ({ formatEventDate: () => "" }));
 vi.mock("@/components/CalendarView", () => ({ default: () => null }));
 vi.mock("@/components/CitySearch", () => ({ default: () => null }));
 vi.mock("@/components/ChipScrollRow", () => ({
-  default: ({ chips, activeKeys, onChipClick }) => (
-    <div data-testid="chip-row">
+  default: ({ chips, activeKeys, onChipClick, ariaLabel }) => (
+    <div data-testid="chip-row" aria-label={ariaLabel}>
       {chips.map((c) => (
         <button
           key={c.key}
@@ -194,5 +197,14 @@ describe("the chips on the list", () => {
     await waitFor(() => expect(screen.getByText("events.list.no_results_cta")).toBeTruthy());
     expect(chip("when:today")).not.toBeNull(); // the way back is still there
     expect(chip("when:today").dataset.active).toBe("true");
+  });
+
+  // MEH-4605 (finding 9, «תווית סינון באירועים»): the row holds the date
+  // shortcuts and the categories, and was named «סינון לפי קטגוריה» only.
+  it("the row is named for both dates and categories", async () => {
+    await mount();
+    expect(chip("when:today")).not.toBeNull();
+    expect(screen.getByTestId("chip-row")).toHaveAttribute("aria-label", "events.list.chips_aria");
+    expect(he.events.list.chips_aria).toBe("סינון לפי מועד וקטגוריה");
   });
 });

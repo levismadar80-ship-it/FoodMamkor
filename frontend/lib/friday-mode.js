@@ -3,6 +3,7 @@
 // Pure function, no async. Uses Intl for correct DST handling; the zone is the
 // market's (lib/site-region.js, MEH-4444).
 import { MARKET_TIME_ZONE } from "@/lib/site-region";
+import { dateTimeFormat } from "@/lib/intl-cache";  // MEH-4167: one formatter per options
 
 export function isFridayMode() {
   try {
@@ -14,7 +15,7 @@ export function isFridayMode() {
     // localStorage unavailable (private mode, SSR context)
   }
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = dateTimeFormat("en-US", {
       timeZone: MARKET_TIME_ZONE,
       weekday: "short",
       hour: "2-digit",

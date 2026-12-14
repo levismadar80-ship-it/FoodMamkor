@@ -104,7 +104,7 @@ export default function AdminBusinessExperiencesPanel({ producerId, hasOwner = n
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-6 my-6" data-testid="admin-business-experiences">
+    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-experiences">
       <SectionHeading>{t("title")}</SectionHeading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
       {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}

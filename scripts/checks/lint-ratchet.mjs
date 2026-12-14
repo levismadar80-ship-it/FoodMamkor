@@ -37,6 +37,9 @@
  *   node scripts/checks/lint-ratchet.mjs --update-baseline --allow-increase
  *   node scripts/checks/lint-ratchet.mjs --self-test       # prove the comparator discriminates
  *   node scripts/checks/lint-ratchet.mjs --knip-json <path> # compare against a captured run
+ *
+ * ZERO (MEH-4489, 09/12/2026): the baseline is 0. A live run that finds nothing
+ * passes only after its control (runKnipControl) proves Knip really scanned.
  */
 
 import { execFileSync } from "node:child_process";
@@ -207,7 +210,7 @@ const parseBaselineIfPresent = () =>
  * Running Knip
  * ------------------------------------------------------------------ */
 
-function runKnip() {
+function runKnip(extraArgs = []) {
   // Invoke the installed binary directly rather than through `npx`. npx's flag
   // semantics changed between npm 6 and 7+ (`--no-install` became `--no`), and
   // an unrecognised flag can be forwarded to the wrapped command. Resolving the
@@ -224,7 +227,7 @@ function runKnip() {
   try {
     // Knip exits 1 when it finds issues — that is its normal reporting path,
     // NOT a failure of this script. Only unparseable output is a real failure.
-    stdout = execFileSync(knipBin, ["--reporter", "json"], {
+    stdout = execFileSync(knipBin, ["--reporter", "json", ...extraArgs], {
       cwd: FRONTEND_DIR,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
@@ -243,6 +246,37 @@ function runKnip() {
     return JSON.parse(stdout);
   } catch {
     throw new Error(`knip stdout was not valid JSON:\n${stdout.slice(0, 2000)}`);
+  }
+}
+
+/**
+ * MEH-4489: the control for a zero-finding run. The baseline reached 0 on
+ * 09/12/2026, so "Knip found nothing" is now the expected answer, and on its own
+ * it still cannot be told apart from "Knip scanned nothing". The control runs
+ * the same knip.json with its ignoreIssues removed: the generated API client
+ * alone has hundreds of unused exports by design, so a run that really scanned
+ * the project reports them. Zero there means the scan is broken, and the gate
+ * fails. Returns the control's finding count, which must be over
+ * CONTROL_MIN: the generated client alone has ~1,900, so a scan that missed it
+ * cannot pass on the two small ignores.
+ */
+const CONTROL_MIN = 1000;
+
+function runKnipControl() {
+  const cfg = JSON.parse(readFileSync(join(FRONTEND_DIR, "knip.json"), "utf8"));
+  delete cfg.ignoreIssues;
+  // A per-run name, so two runs on one checkout never share it; the pattern is
+  // gitignored in case a killed run leaves one behind.
+  const name = `.knip-control-${process.pid}-${Date.now()}.json`;
+  const ctrlPath = join(FRONTEND_DIR, name);
+  writeFileSync(ctrlPath, JSON.stringify(cfg));
+  try {
+    // --no-gitignore: lib/generated/ is gitignored since MEH-4440 (made at install),
+    // and knip skips gitignored files, so without it the control never sees the
+    // generated client it counts on.
+    return total(aggregate(runKnip(["--config", name, "--no-gitignore"])));
+  } finally {
+    rmSync(ctrlPath, { force: true });
   }
 }
 
@@ -316,7 +350,9 @@ function selfTest() {
     // row is gone, so they cannot agree with it. Each must be ABSENT from the
     // baseline — a key here that is back in the baseline fails below.
     // MEH-3161 (14/11/2026): lib/places.js lost its unused export.
-    const PAID_DOWN = new Set(["lib/places.js\texports"]);
+    // MEH-4489 (08/12/2026): lib/env.server.js is in knip.json ignoreIssues
+    // (an intentionally empty server-only destination, MEH-464).
+    const PAID_DOWN = new Set(["lib/places.js\texports", "lib/env.server.js\tfiles"]);
     check(
       "real-payload/paid-down-keys-are-gone",
       bl.size === 0 || [...PAID_DOWN].every((k) => !bl.has(k)),
@@ -434,8 +470,12 @@ function selfTest() {
   //
   // The payloads are reconstructed FROM the committed baseline, so this runs
   // against the real file the real gate reads — not a fixture of my invention.
+  // MEH-4489: the baseline can be empty now (0 findings since 09/12/2026). The
+  // file must still exist; with no pair to bump, the dirty payload adds one
+  // finding on a probe key, and the clean (empty) payload passes with
+  // --allow-empty because a --knip-json run has no live control to run.
   const liveBaseline = parseBaselineIfPresent();
-  if (liveBaseline.size === 0) {
+  if (!existsSync(BASELINE_PATH)) {
     check("gate-wiring/baseline-present", false, `no baseline at ${BASELINE_PATH}`);
   } else {
     const payloadFrom = (counts) => ({
@@ -451,11 +491,11 @@ function selfTest() {
     writeFileSync(cleanPath, JSON.stringify(payloadFrom(liveBaseline)));
 
     const bumped = new Map(liveBaseline);
-    const firstKey = [...bumped.keys()].sort()[0];
-    bumped.set(firstKey, bumped.get(firstKey) + 1);
+    const firstKey = [...bumped.keys()].sort()[0] ?? "lib/self-test-probe.js\texports";
+    bumped.set(firstKey, (bumped.get(firstKey) ?? 0) + 1);
     writeFileSync(dirtyPath, JSON.stringify(payloadFrom(bumped)));
 
-    const argv = (p) => ["node", "lint-ratchet.mjs", "--knip-json", p];
+    const argv = (p) => ["node", "lint-ratchet.mjs", "--knip-json", p, ...(liveBaseline.size === 0 ? ["--allow-empty"] : [])];
     let cleanCode, dirtyCode;
     // Silence BOTH channels: the dirty run deliberately reports violations on
     // stderr, which would otherwise interleave "1 NEW finding(s) above
@@ -566,14 +606,24 @@ function main(argv) {
   // invites --update-baseline, which would collapse the baseline to empty and
   // silently retire the ratchet. Treat it as suspicious, with an explicit
   // escape hatch rather than a silent default (same shape as --allow-increase).
-  if (payload.issues.length === 0 && !args.has("--allow-empty")) {
+  // A live zero is checked by its control (runKnipControl) instead of the
+  // flag: with the baseline at 0 it is the normal answer.
+  let controlPassed = false;
+  if (payload.issues.length === 0 && jsonFlagIdx === -1 && !args.has("--allow-empty")) {
+    const n = runKnipControl();
+    console.log(`Knip control (knip.json without ignoreIssues): ${n} finding(s), needs > ${CONTROL_MIN}.`);
+    controlPassed = n > CONTROL_MIN;
+  }
+  if (payload.issues.length === 0 && !args.has("--allow-empty") && !controlPassed) {
     console.error(
       `Knip reported ZERO issues. Refusing to treat that as a result.\n\n` +
         `"Nothing found" and "nothing was scanned" produce identical output here, and the\n` +
         `second is far more likely: a broken knip.json, an entry glob matching no files, or\n` +
         `an incomplete npm ci. Against the current baseline (${total(parseBaselineIfPresent())} finding(s)) this would\n` +
         `otherwise report a clean sweep of improvements and pass.\n\n` +
-        `If the codebase genuinely has zero Knip findings, rerun with --allow-empty.`,
+        `A live run checks a zero with a control (knip.json without ignoreIssues) and\n` +
+        `accepts it only when the control reports more than ${CONTROL_MIN} findings; it did not.\n` +
+        `--allow-empty skips the control (only for --knip-json payloads and the self-test).`,
     );
     return 2;
   }

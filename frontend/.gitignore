@@ -52,3 +52,8 @@ public/sw.js.map
 public/workbox-*.js
 public/workbox-*.js.map
 public/worker-*.js
+
+# MEH-4440: made at install by scripts/postinstall.mjs (orval, from
+# ../backend/openapi.json). Not committed, so two PRs cannot conflict on it.
+lib/generated/
+.knip-control-*.json

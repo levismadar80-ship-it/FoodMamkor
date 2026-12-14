@@ -133,9 +133,9 @@ def send_business_refund_email(
         f"שריון של {_bags(m.qty)} בוטל עכשיו (קוד האיסוף {m.pickup_code}).\n"
         + (
             # MEH-3897: the business marked it paid, so no «אם».
-            "סימנת שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
+            "סימנתם שהמקדמה התקבלה, ולכן צריך להחזיר אותה באותה דרך שבה שולמה.\n\n"
             if paid and deposit
-            else f"סימנת שהתשלום מראש התקבל, ולכן צריך להחזיר {shekels_text(m.total_agorot)} ₪ "
+            else f"סימנתם שהתשלום מראש התקבל, ולכן צריך להחזיר {shekels_text(m.total_agorot)} ₪ "
             "באותה דרך שבה שולם.\n\n"
             if paid
             # A deposit's size is the business's, not ours: no amount.

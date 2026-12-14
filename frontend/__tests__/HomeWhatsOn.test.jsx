@@ -743,18 +743,18 @@ describe("HomeWhatsOn — what one row says", () => {
     expect(all.getAttribute("href")).toBe("/events");
   });
 
-  it("carries the eyebrow + 32×1px gold rule + heading of the «קטגוריות» section", async () => {
+  it("carries the eyebrow + 32×1px gold rule + heading of the other home rows", async () => {
     const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
     await renderNear(HomeWhatsOn);
     await waitFor(() => expect(screen.getByTestId("home-whats-on")).toBeTruthy());
     expect(screen.getByText("קרוב לבית")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeTruthy();
-    // Read the token off the «קטגוריות» grid rather than restating it, so a
-    // change there reds here instead of the two drifting apart.
+    // Read the token off the holiday shelf (the «קטגוריות» section that
+    // used to own it is gone, Sapir 11/12) rather than restating it.
     const read = (f) => fs.readFileSync(path.resolve(__dirname, "..", f), "utf8");
     const rule = /<span className="inline-block (w-8 h-px bg-accent)" aria-hidden="true" \/>/;
-    const grid = read("app/[locale]/home/HomeCategoryGrid.jsx").match(rule);
-    expect(grid, "control: the categories grid still has the gold rule").toBeTruthy();
+    const grid = read("app/[locale]/home/HomeHolidayShelf.jsx").match(rule);
+    expect(grid, "control: the holiday shelf still has the gold rule").toBeTruthy();
     expect(read("components/HomeWhatsOn.jsx")).toContain(grid[1]);
   });
 });
@@ -762,7 +762,7 @@ describe("HomeWhatsOn — what one row says", () => {
 describe("HomeWhatsOn — it is what the home page renders, in the old strip's place", () => {
   // MEH-4110: «HomeClient renders it after the businesses grid» was a read of
   // the source text; it now renders HomeClient, in
-  // HomeTrustBandCountGate.test.jsx («sits after the businesses grid»).
+  // HomeClientSections.test.jsx («sits after the businesses grid»).
   it("the replaced component no longer exists in the tree", () => {
     expect(fs.existsSync(path.resolve(__dirname, "../app/[locale]/home/UpcomingEventsPreview.jsx"))).toBe(false);
   });

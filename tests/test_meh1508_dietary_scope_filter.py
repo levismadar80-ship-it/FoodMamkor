@@ -134,27 +134,20 @@ def test_the_declaration_does_not_leak_into_the_other_catalog_axes(client, db):
 
 def test_each_scope_column_drives_only_its_own_axis(client, db):
     """vegetarian_scope='all' must not satisfy ?vegan=true. The reverse
-    direction is a separate, open product question — see the test below."""
+    direction holds: see the test below."""
     _scoped(db, name="צמחוני בלבד", vegetarian_scope="all")
     assert "צמחוני בלבד" not in _names(client, {"vegan": "true"})
 
 
-def test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter(client, db):
-    """PINS THE SPEC AS WRITTEN, AND FLAGS IT AS A QUESTION.
-
-    Logically a 100%-vegan business is 100% vegetarian, and this file's
-    neighbour `test_vegan_product_implies_vegetarian` makes exactly that
-    inference at the PRODUCT level (MEH-1438). The card's chunk-3 spec maps
-    each axis to its own column and does not extend it to the business level,
-    so that is what ships — deciding otherwise is a product call, not a code
-    tidy-up, and rule 24 keeps it out of this chunk.
-
-    This test exists so the asymmetry is a recorded decision rather than an
-    oversight nobody notices. If Sapir rules the other way, this is the test
-    to invert, and its failure will name the reason.
-    """
+def test_vegan_scope_all_satisfies_the_vegetarian_filter(client, db):
+    """A 100%-vegan business is 100% vegetarian: the product level already
+    infers it (MEH-1438), and Sapir ruled the business level the same way
+    on 08/12/2026 (MEH-4459). Both vegetarian chips and both halves."""
     _scoped(db, name="טבעוני מלא", vegan_scope="all")
-    assert "טבעוני מלא" not in _names(client, {"vegetarian": "true"})
+    assert "טבעוני מלא" in _names(client, {"vegetarian": "true"})
+    assert "טבעוני מלא" not in _names(client, {"vegetarian": "false"})
+    assert "טבעוני מלא" in _names(client, {"vegetarian_all": "true"})
+    assert "טבעוני מלא" not in _names(client, {"vegetarian_all": "false"})
 
 
 # --------------------------------------------------------------------------

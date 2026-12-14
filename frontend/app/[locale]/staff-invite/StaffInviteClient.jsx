@@ -98,7 +98,15 @@ export default function StaffInviteClient({ tokenFromPath = null }) {
     return <BrandLoader label={tA11y("loading")} testId="staff-invite-loading" />;
   }
   if (!token || preview?.status === "gone") {
-    return <StatusPage testid="staff-invite-invalid" icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} />;
+    return (
+      <StatusPage
+        testid="staff-invite-invalid"
+        icon={LinkBreak}
+        title={t("invalid_title")}
+        body={t("invalid_body")}
+        primary={{ href: "/", label: t("home") }}
+      />
+    );
   }
 
   const sentTo =

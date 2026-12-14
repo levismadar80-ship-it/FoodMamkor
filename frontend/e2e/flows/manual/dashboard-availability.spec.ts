@@ -105,34 +105,37 @@ async function openOverview(page: Page) {
     .toBeVisible({ timeout: 15_000 });
 }
 
-const pauseSwitch = (page: Page) => page.getByRole("switch", { name: "בהפסקה" });
+// MEH-4467: a status line and a named button replaced the bare switch.
+const pauseButton = (page: Page) => page.getByRole("button", { name: "יציאה להפסקה" });
+const resumeButton = (page: Page) => page.getByRole("button", { name: "חזרה לקבל הזמנות" });
 const dateInput = (page: Page) => page.getByLabel("חזרה ב:");
 const saveVacation = (page: Page) => page.getByRole("button", { name: "שמרו" });
 const futureIso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-const REQUIRED_DATE = "בחרו תאריך חזרה כדי לעבור להפסקה";
+const REQUIRED_DATE = "בחרו תאריך חזרה, או סמנו שעוד אין תאריך";
 
 async function expectPaused(page: Page, on: boolean) {
-  await expect(pauseSwitch(page)).toHaveAttribute("aria-checked", on ? "true" : "false");
+  await expect(page.getByTestId("availability-status")).toContainText(on ? "בהפסקה" : "פתוח להזמנות");
 }
 
-// MT:MEH-291:1 · MEH-2759 — one availability card, one «בהפסקה» switch, no radios.
-test("the card shows one enabled «בהפסקה» switch, off, and no radios", async ({ page }) => {
+// MT:MEH-291:1 · MEH-2759 · MEH-4467 — one availability card: the status, one «יציאה להפסקה» button, no switch, no radios.
+test("the card shows «פתוח להזמנות» and one enabled «יציאה להפסקה» button, no switch, no radios", async ({ page }) => {
   await stubDashboard(page, { availability_state: "accepting_orders", vacation_until: null });
   await openOverview(page);
-  await expect(pauseSwitch(page)).toBeVisible();
-  await expect(pauseSwitch(page)).toBeEnabled();
+  await expect(pauseButton(page)).toBeVisible();
+  await expect(pauseButton(page)).toBeEnabled();
   await expectPaused(page, false);
+  await expect(page.getByTestId("availability-card").getByRole("switch")).toHaveCount(0);
   await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("radiogroup")).toHaveCount(0);
 });
 
-// MT:MEH-291:5 — turning the switch on reveals the mini-form BEFORE any save; nothing leaves the browser.
-test("turning «בהפסקה» on reveals the return-date input and «שמרו» without posting", async ({ page }) => {
+// MT:MEH-291:5 — «יציאה להפסקה» reveals the mini-form BEFORE any save; the status stays open and nothing leaves the browser.
+test("«יציאה להפסקה» reveals the return-date input and «שמרו» without posting", async ({ page }) => {
   const posts: Rec[] = [];
   await stubDashboard(page, { availability_state: "accepting_orders", vacation_until: null }, posts);
   await openOverview(page);
-  await pauseSwitch(page).click();
-  await expectPaused(page, true);
+  await pauseButton(page).click();
+  await expectPaused(page, false);
   await expect(dateInput(page)).toBeVisible();
   await expect(dateInput(page)).toHaveValue("");
   await expect(saveVacation(page)).toBeVisible();
@@ -140,7 +143,13 @@ test("turning «בהפסקה» on reveals the return-date input and «שמרו»
   // above a click→request round-trip, so a healthy run pays it only here, on the
   // "it did not happen" answer — the shape .claude/rules/testing.md prescribes.
   const posted = await expect.poll(() => posts.length, { timeout: 2_000 }).toBeGreaterThan(0).then(() => true).catch(() => false);
-  expect(posted, "turning the switch on must not POST — «שמרו» is the only writer").toBe(false);
+  expect(posted, "«יציאה להפסקה» must not POST — «שמרו» is the only writer").toBe(false);
+  // MEH-4467: «ביטול» closes the form and leaves the business open.
+  await page.getByTestId("availability-pause-cancel").click();
+  await expect(dateInput(page)).toHaveCount(0);
+  await expect(pauseButton(page)).toBeVisible();
+  await expectPaused(page, false);
+  expect(posts).toEqual([]);
 });
 
 // MT:MEH-291:6 — «שמרו» with no date: the inline error, and still no POST.
@@ -148,7 +157,7 @@ test("«שמרו» with an empty date shows the inline error and posts nothing",
   const posts: Rec[] = [];
   await stubDashboard(page, { availability_state: "accepting_orders", vacation_until: null }, posts);
   await openOverview(page);
-  await pauseSwitch(page).click();
+  await pauseButton(page).click();
   await saveVacation(page).click();
   await expect(page.getByRole("alert").filter({ hasText: REQUIRED_DATE })).toBeVisible();
   await expect(dateInput(page)).toHaveAttribute("aria-invalid", "true");
@@ -162,7 +171,7 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   const until = futureIso(10);
   await stubDashboard(page, { availability_state: "accepting_orders", vacation_until: null }, posts);
   await openOverview(page);
-  await pauseSwitch(page).click();
+  await pauseButton(page).click();
   await dateInput(page).fill(until);
   await saveVacation(page).click();
   await expect(page.getByText(`נשמר — בהפסקה עד ${until}`)).toBeVisible();
@@ -174,14 +183,14 @@ test("a future date + «שמרו» posts state and date, and a reload re-seeds b
   await expect(dateInput(page)).toHaveValue(until);
 });
 
-// MT:MEH-291:8 — turning the switch off resumes and clears the vacation date.
-test("turning «בהפסקה» off posts accepting_orders and clears the return date", async ({ page }) => {
+// MT:MEH-291:8 — «חזרה לקבל הזמנות» resumes and clears the vacation date.
+test("«חזרה לקבל הזמנות» posts accepting_orders and clears the return date", async ({ page }) => {
   const posts: Rec[] = [];
   await stubDashboard(page, { availability_state: "on_vacation", vacation_until: futureIso(5) }, posts);
   await openOverview(page);
   await expectPaused(page, true);
   await expect(dateInput(page)).not.toHaveValue("");
-  await pauseSwitch(page).click();
+  await resumeButton(page).click();
   await expectPaused(page, false);
   await expect(page.getByText("מצב הזמינות עודכן")).toBeVisible();
   expect(posts.map((p) => p.body)).toEqual([{ state: "accepting_orders" }]);
