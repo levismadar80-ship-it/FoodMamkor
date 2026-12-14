@@ -19,6 +19,7 @@
  *           the clock).
  * History:  MEH-4406 (creation, 14/12/2026).
  */
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -38,11 +39,16 @@ export const instant = false;
 
 const SEASON_PAGE_PATH = "/producers/season";
 const PER_PAGE = 24;
+// A page number past this is junk in the URL, not a reader paging (honey in
+// September is the biggest season, a few dozen businesses).
+const MAX_PAGE = 50;
 const GUIDE_PATH = "/about/for-businesses/guides/seasonal-calendar";
 
 /** MEH-1754: only an answer may read as "none in season"; a fault throws. */
-async function fetchInSeason() {
-  const res = await serverFetch(`${API_URL}/producers?in_season=true&limit=${PER_PAGE}&offset=0`, {
+/** @param {number} page 1-based */
+async function fetchInSeason(page) {
+  const offset = (page - 1) * PER_PAGE;
+  const res = await serverFetch(`${API_URL}/producers?in_season=true&limit=${PER_PAGE}&offset=${offset}`, {
     next: { revalidate: 300 },
   });
   const rawTotal = res.headers.get("x-total-count");
@@ -80,19 +86,47 @@ export async function generateMetadata({ params }) {
   });
 }
 
-export default async function SeasonHubPage({ params }) {
+/** @param {unknown} raw `?page=` as the URL gave it */
+function pageFrom(raw) {
+  const n = Number.parseInt(String(raw ?? ""), 10);
+  return Number.isFinite(n) && n >= 1 && n <= MAX_PAGE ? n : 1;
+}
+
+/** MEH-4406 (review of #6505): a season with more than one page of
+ *  businesses gets plain links to the next and previous page, so none is cut
+ *  off. Server-rendered links, so a crawler follows them too.
+ *  @param {{ page: number, hasNext: boolean, t: (key: string) => string }} props */
+function SeasonPager({ page, hasNext, t }) {
+  if (page <= 1 && !hasNext) return null;
+  /** @param {number} n */
+  const href = (n) => (n <= 1 ? SEASON_PAGE_PATH : `${SEASON_PAGE_PATH}?page=${n}`);
+  const cls = "font-semibold text-primary underline underline-offset-4";
+  return (
+    <nav aria-label={t("aria_label")} className="mt-4 flex items-center justify-between gap-3" data-testid="season-pager">
+      {page > 1 ? <Link href={href(page - 1)} className={cls}>{t("prev")}</Link> : <span />}
+      {hasNext ? <Link href={href(page + 1)} className={cls}>{t("next")}</Link> : null}
+    </nav>
+  );
+}
+
+/** @param {{ params: Promise<{ locale: string }>, searchParams?: Promise<Record<string, string | string[] | undefined>> }} props */
+export default async function SeasonHubPage({ params, searchParams }) {
   const { locale } = await params;
+  const page = pageFrom((await searchParams)?.page);
   setRequestLocale(locale);
   // Shared words are read from their one key (messages-hygiene): the holiday
   // pages' breadcrumb, count and back link, the account sheet's owner question.
-  const [t, tH, tHome, tP, tAccount] = await Promise.all([
+  const [t, tH, tHome, tP, tAccount, tPage] = await Promise.all([
     getTranslations({ locale, namespace: "season_page" }),
     getTranslations({ locale, namespace: "holidays" }),
     getTranslations({ locale, namespace: "home.seasonal_recipes" }),
     getTranslations({ locale, namespace: "holiday_pages" }),
     getTranslations({ locale, namespace: "account.sheet" }),
+    getTranslations({ locale, namespace: "common.pagination" }),
   ]);
-  const [{ items, total }, recipes] = await Promise.all([fetchInSeason(), fetchRecipes()]);
+  const [{ items, total }, recipes] = await Promise.all([fetchInSeason(page), fetchRecipes()]);
+  // A page past the end is a stale or hand-typed link, not an empty season.
+  if (page > 1 && items.length === 0) notFound();
   await connection();
   // Per request (connection() above), so the server never caches a day.
   // eslint-disable-next-line no-restricted-syntax -- a server component after connection(): read once per request, never hydrated
@@ -125,6 +159,7 @@ export default async function SeasonHubPage({ params }) {
         {total > items.length && (
           <p className="mt-4 text-sm text-fg-muted">{tP("showing", { shown: items.length, total })}</p>
         )}
+        <SeasonPager page={page} hasNext={(page - 1) * PER_PAGE + items.length < total} t={tPage} />
       </section>
 
       {recipes.length > 0 && (

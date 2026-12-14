@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
-from sqlalchemy import false, func, or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import KashrutBadgeRequest
@@ -139,7 +139,7 @@ def in_season_now_clause(today: date | None = None) -> Any:
             )
             cond = cond & words.contains("זית")
         by_calendar.append(cond)
-    return or_(mark, *by_calendar) if by_calendar else (mark | false())
+    return or_(mark, *by_calendar) if by_calendar else mark
 
 
 def attach_page_badges(producers: list[Any], db: Session) -> list[Any]:

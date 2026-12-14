@@ -55,13 +55,17 @@ function backend({ total = 0, listingOk = true, recipes = [], recipesOk = true }
       ok: listingOk,
       status: listingOk ? 200 : 503,
       headers: { get: (h) => (h.toLowerCase() === "x-total-count" ? String(total) : null) },
-      json: async () => Array.from({ length: Math.min(total, 24) }, (_, i) => producer(i + 1)),
+      json: async () => {
+        const offset = Number(new URL(url).searchParams.get("offset"));
+        return Array.from({ length: Math.max(0, Math.min(total - offset, 24)) }, (_, i) => producer(offset + i + 1));
+      },
     };
   });
 }
 
 const params = { params: Promise.resolve({ locale: "he" }) };
-const render = async () => renderToStaticMarkup(await SeasonHubPage(params));
+const render = async (query = {}) =>
+  renderToStaticMarkup(await SeasonHubPage({ ...params, searchParams: Promise.resolve(query) }));
 const count = (html, id) => (html.match(new RegExp(`data-testid="${id}"`, "g")) || []).length;
 
 beforeEach(() => {
@@ -75,6 +79,24 @@ describe("season hub", () => {
     expect(count(html, "card")).toBe(24);
     expect(html).toMatch(/holiday_pages.showing{&quot;shown&quot;:24,&quot;total&quot;:30}/);
     expect(count(html, "season-empty")).toBe(0);
+  });
+
+  it("more than one page: page 1 links to page 2, page 2 reads offset 24 and links back", async () => {
+    backend({ total: 30 });
+    const first = await render();
+    expect(first).toContain('href="/producers/season?page=2"');
+    expect(first).not.toContain("common.pagination.prev");
+    const second = await render({ page: "2" });
+    expect(serverFetch.mock.calls.some(([u]) => u.includes("offset=24"))).toBe(true);
+    expect(count(second, "card")).toBe(6);
+    expect(second).toContain('href="/producers/season"');
+    expect(second).not.toContain("common.pagination.next");
+  });
+
+  it("one page only → no pager; a page past the end is a 404, not an empty season", async () => {
+    backend({ total: 5 });
+    expect(count(await render(), "season-pager")).toBe(0);
+    await expect(render({ page: "3" })).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
   });
 
   it("zero in season → the empty line with a link to every business, no grid", async () => {

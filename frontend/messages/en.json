@@ -2559,7 +2559,7 @@
           "license_expires_at": "License valid until (from the document)",
           "license_expires_at_hint": "The date printed on the license document. Businesses whose license expires within 30 days appear in the reminder list.",
           "in_season_until": "In season until",
-          "in_season_until_hint": "The last day this business appears in the \"In season now\" module on the homepage. Empty means not marked. The module only shows when three or more businesses are marked.",
+          "in_season_until_hint": "Until this date, inclusive, the business appears on the \"What's in season now\" page and in the \"In season now\" module on the homepage. With no date it appears there only if it sells honey (August and September) or olive oil (November to January). The module only shows when three or more businesses are in season.",
           "place_onsite": "Buy or pick up on site",
           "place_when": "When can they come?",
           "when_onsite": "At set hours",

@@ -11,12 +11,14 @@ Related:  backend/app/services/cert_badges.py (in_season_now_clause);
 History:  MEH-4406 (creation, 14/12: the season hub, one definition).
 """
 
+import json
 from datetime import date
+from pathlib import Path
 from uuid import uuid4
 
 from conftest import make_category, make_producer
 
-from app.models.models import ProducerRecipe
+from app.models.models import Category, ProducerRecipe
 from app.services import cert_badges
 
 SEPTEMBER = date(2026, 9, 10)
@@ -28,9 +30,18 @@ def _freeze(monkeypatch, day):
     monkeypatch.setattr(cert_badges, "israel_today", lambda: day)
 
 
+def _category(db, slug):
+    """One category per slug: `categories.slug` is unique (uq_categories_slug)."""
+    cat = db.query(Category).filter(Category.slug == slug).first()
+    if cat is None:
+        cat = make_category(db, name=f"קטגוריה {uuid4().hex[:6]}")
+        cat.slug = slug
+        db.commit()
+    return cat
+
+
 def _in_category(db, *, name, slug, description="Test producer"):
-    cat = make_category(db, name=f"קטגוריה {uuid4().hex[:6]}")
-    cat.slug = slug
+    cat = _category(db, slug)
     p = make_producer(db, name=name, category=cat)
     p.description = description
     p.slug = f"biz-{uuid4().hex[:8]}"
@@ -94,3 +105,14 @@ def test_in_season_recipes_include_a_calendar_season_business(db, client, monkey
     db.commit()
     titles = [r["title"] for r in client.get("/recipes/in-season").json()]
     assert titles == ["עוגת דבש"]
+
+
+def test_the_page_note_names_the_months_the_code_uses():
+    # Reads message text on purpose: no code renders the months, the note
+    # spells them out, and nothing else ties the two (review of #6505).
+    he = json.loads((Path(__file__).resolve().parents[1] / "frontend/messages/he.json").read_text("utf-8"))
+    note = he["season_page"]["businesses_note"]
+    assert cert_badges.SEASON_MONTHS["honey"] == frozenset({8, 9})
+    assert cert_badges.SEASON_MONTHS["oil"] == frozenset({11, 12, 1})
+    assert "דבש באוגוסט ובספטמבר" in note
+    assert "שמן זית מנובמבר עד ינואר" in note
