@@ -14,11 +14,10 @@ Every section answers one visitor question, in the order the visitor asks it: wh
 | # | Section | In code | Why here |
 |---|---|---|---|
 | 1 | Sticky header: search, account; on phones also the location | site layout | NN/g: a sticky header holds only what people use again and again, as low as possible, with a small logo or none. In delivery apps (Wolt, DoorDash, Uber Eats) the address is the first line of the screen, because every result depends on it. |
-| 2 | Short hero: title, value line, one trust line («בלי מתווך באמצע…») | `HomeHero` | A new visitor has to understand the site in seconds. Trust works next to the promise it backs, not in the middle of a list. |
-| 3 | Location buttons («קרוב אליי» / «משלוח ל…»), while they are not in the header | `HomeLocationControl` | The filter that changes everything below it, so it comes before any list, at the top of the screen. The page asks for a location once. |
-| 4 | Friday strip, Thursday 18:00 to Friday 14:00 only | `FridayDeliveryStrip` · `FridayStripSkeleton` | Not in the doc; it keeps the place it has had since MEH-50. In those hours "who still delivers for Shabbat" is the most urgent list, so it comes just before the full one. |
-| 5 | Category tiles with photos | `HomeProducersGrid>HomeCategoryGrid` | Baymard: visitors infer what a site sells from what is shown high on the home page, and a photo tile draws the eye. A tile opens the category page, which can be shared, returned to and indexed. |
-| 6 | Local businesses with filters and the map link | `HomeProducersGrid` | The heart of the page. The filters sit on the list because they change only it. The map sits beside the results count as another way to view the same discovery results. |
+| 2 | Short hero: title and one value sentence | `HomeHero` | Explain what a visitor can order without repeating the destination or occupying more of the first screen. |
+| 3 | Location and filters | `HomeProducersGrid>HomeLocationControl` | The only two controls above the category tiles. Nearby stays inside the location chooser, and delivery day stays inside filters, with inline city selection when needed. |
+| 4 | Photo categories and results | `HomeProducersGrid>HomeCategoryGrid` | Categories lead into discovery results. The map sits with the filtered result count. |
+| 6a | Friday strip, Thursday 18:00 to Friday 14:00 only | `FridayDeliveryStrip` · `FridayStripSkeleton` | Seasonal availability keeps its module without pushing the core location and discovery path down. |
 | 6b | «המועדפים שלך», then «צפית לאחרונה», only when there are items | `HomeFavoritesStrip` · `HomeRecentlyViewed` | Returning visitors can still resume browsing, but a personal shelf or its loading placeholders must not displace categories and discovery on the first mobile screen (v1.5.47 staging review). |
 | 7 | Secondary content: rescue bags, map, «הכירו את…», season, «מה קורה», review nudge, join call | `RescueHomeModule` · `HomepageMiniMapLazy` · `HomeFeaturedProducer` · `HomeHolidayShelf` · `HomeSeasonalRecipes` · `HomeWhatsOn` · `HomeReviewNudge` · `HomeCTA` | After the list, so it never pushes the businesses off the first screen. Each block hides itself when empty. |
 | 8 | Footer | site layout | Links only, grouped by audience, no slogans (Etsy, Airbnb). |
@@ -31,7 +30,7 @@ Not sections (overlays, no place in the order): `LocationModal` · `BackToTop`.
 - `HomeSectionOrderAdr.test.js` reads the «In code» column and fails when `HomeClient.jsx` renders the sections in another order, renders a component this table does not list, or when a nested entry (`Parent>Child`) is no longer inside its parent. Moving a section therefore starts with editing this ADR.
 **Negative:**
 - One more file to change when the page changes on purpose.
-- The home trust band's business count line («32 בתי עסק שהצטרפו עד היום») is gone: the doc allows one trust line.
+- The old trust-band join claim stays gone. A verified directory total may appear only in the existing join CTA; the unfiltered results toolbar omits its number to avoid repeating it.
 **Mitigations:**
 - The test's failure message names this file and the row to edit.
 

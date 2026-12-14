@@ -350,7 +350,8 @@ export function HomeFeaturedProducer({ featured }) {
  * heading, now neutral plural, and the button, now «מצטרפים» like /join — one
  * band, one button site-wide (Sapir 08/11; home.cta.button retired).
  */
-export function HomeCTA() {
+/** @param {{ communityProducersCount?: number | null }} props */
+export function HomeCTA({ communityProducersCount = null }) {
   const t = useTranslations();
   return (
     <ClosingCtaBand
@@ -359,6 +360,7 @@ export function HomeCTA() {
       body={[t("home.cta.body_l1"), t("home.cta.body_l2"), t("home.cta.body_l3")]}
       ctaHref="/join"
       ctaLabel={t("join.cta")}
+      meta={communityProducersCount == null ? undefined : t("home.cta.community_count", { count: communityProducersCount })}
     />
   );
 }

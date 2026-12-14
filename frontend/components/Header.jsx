@@ -432,7 +432,10 @@ export default function Header() {
             // MEH-4161 (one solid pill on every page).
             // MEH-1103: end-cap padding px-4 → px-6 (still FIXED geometry, not
             // animated — the MEH-1072 frozen-geometry lock is preserved).
-            "gap-8 px-6 md:px-8 lg:px-12",
+            // Only on the narrowest phones: the full search label needs
+            // 42px at 320px, and a 32px inter-group gap left it only 23px.
+            // This is a static viewport rule, never a scroll transition.
+            "gap-8 px-6 max-[359px]:gap-2 md:px-8 lg:px-12",
           ].join(" ")}
         >
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir

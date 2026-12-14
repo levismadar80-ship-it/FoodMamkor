@@ -22,7 +22,7 @@ const POPULAR_CITIES = [
   { key: "beersheba", canonical: "באר שבע" },
 ];
 
-export default function LocationModal({ open, onClose, onSelectCity }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation }) {
   const t = useTranslations("modals.location");
   const [searchValue, setSearchValue] = useState("");
   const [geoLoading, setGeoLoading] = useState(false);
@@ -263,12 +263,18 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           ))}
         </div>
 
+        {savedCity && (
+          <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
+            {t("use_saved_city", { city: savedCity })}
+          </Button>
+        )}
+
         {/* MEH-1430: hairline divider, then the outlined near-me button. */}
         <div className="border-t border-border mb-4" aria-hidden="true" />
 
         <Button
           type="button"
-          onClick={handleGeo}
+          onClick={onNearMe ? () => { onClose(); onNearMe(); } : handleGeo}
           disabled={geoLoading}
           variant="outlined" className="w-full mb-3"
         >
@@ -278,10 +284,10 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
 
         <Pressable
           type="button"
-          onClick={onClose}
+          onClick={onClearLocation ? () => { onClearLocation(); onClose(); } : onClose}
           className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
         >
-          {t("skip")}
+          {t(onClearLocation ? "clear_location" : "skip")}
         </Pressable>
       </div>
     </div>

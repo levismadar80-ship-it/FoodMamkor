@@ -874,7 +874,7 @@ export function useHomePage({
     );
   };
 
-  const handleCitySelected = (city) => {
+  const handleCitySelected = (city, { scroll = true } = {}) => {
     setUserCity(city);
     // MEH-1269: an explicit city choice exits geo mode (chip swaps geo → city).
     setGeoFilter(null);
@@ -895,7 +895,7 @@ export function useHomePage({
       ...(newFilters.delivery_days.length ? { delivery_days: newFilters.delivery_days } : {}),
       ...buildChipParams(chips),
     });
-    document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
+    if (scroll) document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
   // MEH-1645: set / toggle-off the delivery-day refinement. Selecting the
@@ -1040,22 +1040,22 @@ export function useHomePage({
   // toast that the whole near-me flow depends on. MEH-2180 answered the product
   // question that gated it (Sapir, 26/08): that sequence stays EXCLUSIVE to an
   // explicit "קרוב אליי" press, which is what `allowExpansion` now expresses.
-  const applyChips = (next) => {
+  const applyChips = (next, activeFilters = filters) => {
     // MEH-1282: a filter action clears the geo-empty notice, so a later
     // back-navigation doesn't land on a stale near-me message.
     setGeoEmptyNotice(false);
     setChips(next);
-    updateURL(filters, next);
+    updateURL(activeFilters, next);
     // Same param assembly handleCitySelected uses — the category / city / day
     // context survives changing an attribute (MEH-1470's lesson on /producers:
     // touching one axis must not silently drop the others).
     const params = buildChipParams(next);
-    Object.assign(params, categoryParams(filters));
-    if (filters.delivery_city) {
-      params.delivery_city = filters.delivery_city;
+    Object.assign(params, categoryParams(activeFilters));
+    if (activeFilters.delivery_city) {
+      params.delivery_city = activeFilters.delivery_city;
       // MEH-2036: repeated bare keys via api.js's paramsSerializer; omitted
       // entirely when empty so no valueless `?delivery_days=` reaches the API.
-      if (filters.delivery_days?.length) params.delivery_days = filters.delivery_days;
+      if (activeFilters.delivery_days?.length) params.delivery_days = activeFilters.delivery_days;
     }
     // MEH-2180: the gap the comment above describes, closed. An active geo
     // filter is carried through the geo fetch instead of being dropped on the
@@ -1091,7 +1091,11 @@ export function useHomePage({
   // wiping them from a panel that does not show them would be a destructive
   // surprise. Mirrors ProducersClient.clearAttributeChips (:427) and
   // useMapFilters.js:234, both of which reset their toggles and nothing else.
-  const handleClearChips = () => applyChips(CHIPS_DEFAULT);
+  const handleClearChips = (resetDays = false) => {
+    const nextFilters = resetDays === true ? { ...filters, delivery_days: [] } : filters;
+    if (nextFilters !== filters) setFilters(nextFilters);
+    applyChips(CHIPS_DEFAULT, nextFilters);
+  };
 
   // MEH-2173: STABLE identity on purpose, carried over from /map and
   // /producers (ProducersClient.jsx:157-161 records the reasoning): an inline
@@ -1167,6 +1171,8 @@ export function useHomePage({
   // (optional chaining + `|| fallback`).
   const statsLoaded = stats !== null;
   const statsProducersCount = stats?.producers_count || totalCount;
+  const count = stats?.producers_count;
+  const communityProducersCount = typeof count === "number" && Number.isSafeInteger(count) && count >= STATS_DISPLAY_THRESHOLD ? count : null;
   const statsCategoriesCount = stats?.categories_count || categories.length || 6;
   const showStatsCounter = statsLoaded && statsProducersCount >= STATS_DISPLAY_THRESHOLD;
 
@@ -1216,6 +1222,7 @@ export function useHomePage({
     hasMore,
     producersTotal: totalCount, // MEH-3080
     statsProducersCount,
+    communityProducersCount,
     statsCategoriesCount,
     statsLoaded,
     showStatsCounter,

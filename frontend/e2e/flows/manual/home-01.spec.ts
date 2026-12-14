@@ -577,7 +577,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // through `settledBackgroundColor`, which waits out the CSS transition
     // (MEH-3468).
     await gotoFixtureFeed(page, "/", PRODUCERS);
-    const chip = promotedChip(page, "has_delivery");
+    const chip = promotedChip(page, "pickup_points");
     await expect(chip).toHaveAttribute("aria-pressed", "false");
     const inactiveFill = await settledBackgroundColor(chip);
     await chip.click();
@@ -595,21 +595,21 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const seen = await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const before = seen.producers.length;
-    await promotedChip(page, "has_delivery").click();
+    await promotedChip(page, "pickup_points").click();
     await expect.poll(() => seen.producers.length, { message: "a chip toggle re-queries" }).toBeGreaterThan(before);
     await expect
-      .poll(() => seen.producers[seen.producers.length - 1].searchParams.has("has_delivery"), {
-        message: "the request carries has_delivery",
+      .poll(() => seen.producers[seen.producers.length - 1].searchParams.has("pickup_points"), {
+        message: "the request carries pickup_points",
       })
       .toBe(true);
     const afterOn = seen.producers.length;
-    await promotedChip(page, "has_delivery").click();
-    await expect(promotedChip(page, "has_delivery")).toHaveAttribute("aria-pressed", "false");
+    await promotedChip(page, "pickup_points").click();
+    await expect(promotedChip(page, "pickup_points")).toHaveAttribute("aria-pressed", "false");
     // Same `some`-over-the-window framing as the compose row below: a request
     // fired AFTER the toggle-off must be free of the param. Indexing the last
     // entry would make this hostage to a trailing re-query.
     await expect
-      .poll(() => seen.producers.slice(afterOn).some((u) => !u.searchParams.has("has_delivery")), {
+      .poll(() => seen.producers.slice(afterOn).some((u) => !u.searchParams.has("pickup_points")), {
         message: "…and a request without the param follows the toggle-off",
       })
       .toBe(true);
@@ -618,7 +618,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   // MT:T12:8 — multi-select: two axes at once compose into ONE request carrying
   //   BOTH params. The row names כשר + אורגני; `organic` was removed outright
   //   (MEH-1259) and `kosher` is verified-only since MEH-986, so the pair used
-  //   here is the live promoted pair — «משלוח» + «איסוף עצמי» since MEH-2598. The claim under test — composition — is
+  //   here is pickup on the surface and general delivery in the sheet. The claim under test — composition — is
   //   unchanged; the axes it is asserted on are not.
   test("two active chips compose into one request carrying both params", async ({ page }) => {
     const seen = await gotoWithFeed(page);
@@ -635,7 +635,11 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
         message: "the first axis is applied before the second is pressed",
       })
       .toBe(true);
-    await promotedChip(page, "has_delivery").click();
+    await filtersButton(page).click();
+    const delivery = sheetPanel(page).getByTestId("chip-has_delivery");
+    await expect(delivery).toBeVisible();
+    await delivery.click();
+    await expect(delivery).toHaveAttribute("aria-checked", "true");
     // `some`, not "the LAST request". The claim under test is that the two axes
     // leave together on ONE request — which `some` states exactly. Reading the
     // last entry instead makes the assertion hostage to any trailing re-query the
@@ -651,9 +655,10 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
         { message: "one request carries BOTH params" },
       )
       .toBe(true);
-    // Both chips read as pressed at the same time — the multi-select claim.
+    // Both filters stay active, each in its own control.
+    await page.keyboard.press("Escape");
     await expect(promotedChip(page, "pickup_points")).toHaveAttribute("aria-pressed", "true");
-    await expect(promotedChip(page, "has_delivery")).toHaveAttribute("aria-pressed", "true");
+    await expect(scope(page).getByTestId("home-active-filter-has_delivery")).toBeVisible();
   });
 
   // MT:T12:13 — clearing the CATEGORY leaves the attribute chips standing.
@@ -661,8 +666,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length, FIRST_PAINT);
-    await promotedChip(page, "has_delivery").click();
-    await expect(promotedChip(page, "has_delivery")).toHaveAttribute("aria-pressed", "true");
+    await promotedChip(page, "pickup_points").click();
+    await expect(promotedChip(page, "pickup_points")).toHaveAttribute("aria-pressed", "true");
     // MEH-3427: name the precondition, so a category the page does not hold
     // reds here with its cause instead of as a missing clear button.
     await expect(
@@ -672,7 +677,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // Sapir 11/12: cleared by a second tap on its lit photo tile.
     await litTiles(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
-    await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
+    await expect(promotedChip(page, "pickup_points"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -684,7 +689,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
   test("load-more expands a chip-filtered grid", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await promotedChip(page, "has_delivery").click();
+    await promotedChip(page, "pickup_points").click();
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
     await expect(counter(page)).toHaveText(
       PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),

@@ -589,7 +589,8 @@ describe("Header fixed pill geometry (MEH-1072)", () => {
   it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
+    expect(nav.classList).toContain("gap-8");
+    expect(nav.classList).toContain("max-[359px]:gap-2");
     expect(nav.className).toMatch(/px-6/);
     // The retired MEH-899 rest-wide classes must NOT appear.
     expect(nav.className).not.toMatch(/gap-14/);
@@ -601,7 +602,8 @@ describe("Header fixed pill geometry (MEH-1072)", () => {
     setScrollY(120);
     fireEvent.scroll(window);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
+    expect(nav.classList).toContain("gap-8");
+    expect(nav.classList).toContain("max-[359px]:gap-2");
     expect(nav.className).toMatch(/px-6/);
     expect(nav.className).not.toMatch(/gap-14/);
     expect(nav.className).not.toMatch(/px-11/);

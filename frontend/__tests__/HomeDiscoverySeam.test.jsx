@@ -92,6 +92,16 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
+  it("puts useful controls before photos, then the map beside the results", () => {
+    render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
+    const filter = screen.getByTestId("home-filter-row");
+    const photos = screen.getByTestId("home-category-grid");
+    const toolbar = screen.getByTestId("home-results-toolbar");
+    expect(filter.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(photos.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(toolbar).toContainElement(screen.getByTestId("home-map-link"));
+  });
+
   // Sapir 11/12: the heading no longer names the category (it broke onto two
   // lines on a phone); the lit tile is the mark. One id, a multi-id group and
   // two groups all keep the default heading, with the right tiles lit.

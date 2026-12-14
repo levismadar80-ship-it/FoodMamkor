@@ -73,7 +73,6 @@ export const HERO_END_ID = "home-hero-end";
 // (MEH-1690 keeps the gold out of the hero).
 // No display class here: globals.css decides which one shows (a display
 // utility would tie with [data-greeting-word] and could show them all).
-const TAG_CLASS = "leading-6 text-xs md:text-sm font-semibold text-green-100";
 
 /**
  * Hero section — S14 "Photography + Texture" composition (MEH-788 Phase 3).
@@ -216,7 +215,7 @@ export function HomeHero() {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col justify-end min-h-[clamp(156px,20svh,184px)] md:min-h-[clamp(300px,34svh,360px)] pt-5 pb-5 md:pt-14 md:pb-10">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center py-5 md:py-8">
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
           <div className="max-w-2xl mx-auto text-center">
@@ -241,29 +240,6 @@ export function HomeHero() {
                 right under the title, at every hour, Friday too. */}
             <p className="mt-2 md:mt-3 text-sm md:text-body-lg text-green-50" data-testid="hero-value-line">
               {t("home.hero.subtitle")}
-            </p>
-            {/* ADR-046 row 2: the one trust line sits right under the value
-                line, because trust works next to the promise it backs, not in
-                the middle of a list (Sapir 12/12). It needs no data, so it is
-                in the first HTML. */}
-            <p className="mt-1.5 md:mt-2 text-xs md:text-sm font-medium text-white text-balance" data-testid="trust-lead">
-              {t("home.trust.lead")}
-            </p>
-            {/* The greeting (small delight 7) or, in Friday mode, the Friday
-                line, as a small tag AFTER the value line. Every word is in the
-                server HTML; the flags script sets data-greeting and
-                data-friday-mode on <html> before the first paint and CSS shows
-                one (globals.css), or hides the whole line at night, so nothing
-                here changes after load (MEH-3860). */}
-            <p className="mt-2 md:mt-3" data-hero-tag="" data-testid="hero-greeting">
-              <span className={TAG_CLASS} data-friday-only="">{t("home.hero.friday_subtitle")}</span>
-              <span data-friday-off="">
-                {GREETING_KEYS.map((key) => (
-                  <span key={key} data-greeting-word={key} className={TAG_CLASS}>
-                    {t(`home.hero.greeting.${key}`)}
-                  </span>
-                ))}
-              </span>
             </p>
           </div>
         </div>

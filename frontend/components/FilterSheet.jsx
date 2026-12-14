@@ -168,6 +168,7 @@ export default function FilterSheet({
   onToggleChip,
   resultCount,
   onClearAll,
+  beforeGroups = null,
   // MEH-1862: which axes this mount offers. Defaults to the /map set so the
   // existing call site (FilterChipsBar.jsx:96) is unchanged.
   chips = TOGGLE_CHIPS,
@@ -187,7 +188,7 @@ export default function FilterSheet({
   const focusables = () => {
     if (!panelRef.current) return [];
     const all = [
-      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'),
+      ...panelRef.current.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'),
     ];
     // MEH-3271: the ✕ is phone-only (lg:hidden). On desktop it is
     // display:none, so as the first focusable it swallowed the initial focus
@@ -389,6 +390,8 @@ export default function FilterSheet({
         <h2 id="filter-sheet-title" className="font-headline-md text-lg font-bold text-text m-0 pe-11 lg:pe-0">
           {t("filters.sheet.title")}
         </h2>
+
+        {beforeGroups}
 
         {GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips).map(withChipCopy);
@@ -637,7 +640,7 @@ export default function FilterSheet({
                 region does not disturb the button's accessible name, which the
                 existing name-based queries and the footer guards rely on. */}
             <span aria-live="polite">
-              {t("filters.sheet.apply", { count: resultCount })}
+              {resultCount == null ? t("filters.sheet.apply_no_count") : t("filters.sheet.apply", { count: resultCount })}
             </span>
           </button>
           <Pressable

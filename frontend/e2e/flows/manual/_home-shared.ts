@@ -250,12 +250,9 @@ export const AXES = Object.fromEntries(
 export type Chip = { key: string; label: string };
 export const HOME_CHIPS = (CHIPS_CONFIG as { key: string }[]).map((c) => ({ ...c, label: AXES[c.key]?.label ?? (he.filter_axes as Record<string, { label: string }>)[c.key].label })) as Chip[];
 
-// MEH-2598: home promotes the shared service trio «משלוח · איסוף עצמי · קנייה
-// במקום» out of CHIPS_CONFIG and files the rest — «מאומת» included — behind the
-// sheet (HomeProducersGrid.jsx:43 PROMOTED_KEYS = SERVICE_CHIP_KEYS). It
-// replaced MEH-2173's «מאומת» + «משלוח» pair. Read from the product constant so
-// the order (PromotedServiceChips renders in SERVICE_CHIP_KEYS order) is too.
-export const PROMOTED = SERVICE_CHIP_KEYS as readonly string[];
+// Home leaves general delivery to the sheet: the destination row already
+// names the serving intent. Other service chips keep their shared order.
+export const PROMOTED = SERVICE_CHIP_KEYS.filter((key) => key !== "has_delivery") as readonly string[];
 
 // DENY-lists — the three expectations that cannot be derived from the copy they
 // forbid, so they are literals on purpose (same shape as chunk 2's
