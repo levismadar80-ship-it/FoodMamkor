@@ -43,17 +43,32 @@ function parseCards(data) {
 }
 
 /**
- * @param {{ query: string, asTyped?: boolean }} props
+ * The product cards for a query, and whether they are still on their way.
+ * The results page holds its list until both have arrived, so the row is
+ * drawn together with the businesses and never pushes them down after the
+ * first frame (rule 44; the load guard measured CLS 0.14 when it did).
+ * @param {string} query
+ * @param {boolean} [asTyped]
  */
-export default function SearchProductRow({ query, asTyped = false }) {
-  const t = useTranslations("producers.product_results");
-  const q = query.trim();
-  const { data } = useApi(q ? "/search/products" : null, {
+export function useSearchProducts(query, asTyped = false) {
+  const q = (query || "").trim();
+  const { data, error } = useApi(q ? "/search/products" : null, {
     params: asTyped ? { q, as_typed: true } : { q },
     transform: parseCards,
     view: "cards",
   });
-  const cards = data ?? [];
+  return { cards: data ?? [], pending: Boolean(q) && data === undefined && !error };
+}
+
+/**
+ * `cards` from a caller that already holds them (the results page, which
+ * waits for them); otherwise the row fetches its own for `query`.
+ * @param {{ query?: string, asTyped?: boolean, cards?: Array<any> }} props
+ */
+export default function SearchProductRow({ query = "", asTyped = false, cards: given }) {
+  const t = useTranslations("producers.product_results");
+  const own = useSearchProducts(given ? "" : query, asTyped);
+  const cards = given ?? own.cards;
   // 0 products: nothing at all, the business list stays where it was.
   if (cards.length === 0) return null;
   return (

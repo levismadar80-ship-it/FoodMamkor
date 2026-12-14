@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
-import SearchProductRow from "@/components/SearchProductRow"; // 14/12/2026 product results
+import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import ChipScrollRow from "@/components/ChipScrollRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
@@ -922,6 +922,7 @@ export default function ProducersClient({
   const categoryRowState = useCategoryChips({ categories, visibleCategories, selected: categoryFilter });
   const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
+  const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -1296,10 +1297,10 @@ export default function ProducersClient({
 
       {/* 14/12/2026: products that match the query, from several businesses,
           above the businesses. Renders nothing when no product matches. */}
-      {searchQ && !showFilterEmpty && <SearchProductRow query={searchQ} />}
+      {searchQ && !showFilterEmpty && !loading && !products.pending && <SearchProductRow cards={products.cards} />}
 
       {/* Content area */}
-      {loading ? (
+      {loading || products.pending ? (
         <SkeletonProducerGrid count={8} />
       ) : showFilterEmpty ? (
         <FilterEmptyState
