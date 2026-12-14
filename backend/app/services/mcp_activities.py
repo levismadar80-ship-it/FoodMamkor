@@ -19,7 +19,7 @@ History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות
           added the same evening, «וגם חוויות צריך»).
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import func, or_
@@ -41,7 +41,7 @@ from app.services.mcp_directory import (
     site_url,
 )
 from app.services.producer_listing import is_business
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.clock import israel_iso, israel_today
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -343,11 +343,7 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _israel_iso(value: datetime | None) -> str | None:
     """A stored naive-UTC instant as Israel time with its offset."""
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(ISRAEL_TZ).isoformat()
+    return israel_iso(value)
 
 
 def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
