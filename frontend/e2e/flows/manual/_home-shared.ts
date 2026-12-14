@@ -643,12 +643,14 @@ export const cards = (page: Page) => scope(page).getByTestId("producer-card");
  */
 export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
 /**
- * Sapir 11/12: the photo tiles at the top of the businesses section are the
- * home category filter (the chips above appear only once they scroll away).
- * A lit tile is aria-pressed; a second tap clears it.
+ * The photo tiles at the top of the businesses section open their category
+ * page (ADR-046 row 5, 13/12). A home URL that still carries ?category= lights
+ * its tile (data-active), and the category chips above the grid clear it.
  */
 const categoryTiles = (page: Page) => scope(page).getByTestId("home-category-card");
-export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[aria-pressed="true"]'));
+export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[data-active="true"]'));
+/** 13/12: a lit tile is a pressed button, and a tap clears its category. */
+export const litTileButton = (page: Page) => litTiles(page).and(page.locator('button[aria-pressed="true"]'));
 
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.
