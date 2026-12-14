@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import Header from "@/components/Header";
 
 const mockLogout = vi.fn();
@@ -543,47 +543,66 @@ describe("Header", () => {
   });
 });
 
-// MEH-1072: pill geometry is FIXED (gap-8 end-cap, gap-9 lead-group) at
-// every scroll position — the MEH-899 rest-wide→compact width switching
-// (gap-14/px-11/gap-11 at rest) is retired. MEH-1103 recalibrated the fixed
-// end-cap constant px-4 → px-6; the invariant under test is unchanged
-// (geometry is scroll-independent, no width snap). Rendered on /about
-// (non-homepage) so the homepage trust strip never mounts.
-describe("Header fixed pill geometry (MEH-1072)", () => {
+// MEH-1072 fixed the pill's geometry (gap-8 px-6) at every scroll position.
+// MEH-3200 (Sapir 12/12): the phone pill itself is gone — a flat, edge-to-edge
+// bar with a hairline under it, the five-seed mark at the start and the
+// search filling the rest (Airbnb / Wolt / Etsy / Amazon on a phone). The
+// MEH-1072 invariant still holds: the geometry does not change on scroll.
+describe("Header phone bar (MEH-3200)", () => {
   beforeEach(() => {
     userRef.current = null;
     pathnameRef.current = "/about";
     setScrollY(0);
   });
 
-  it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
+  it("is a flat edge-to-edge bar: no rounded pill, no shadow, no 92vw cap, hairline under it", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
-    // The retired MEH-899 rest-wide classes must NOT appear.
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
+    const cls = nav.className.split(/\s+/);
+    for (const gone of ["rounded-full", "shadow-lg", "max-w-[92vw]", "border", "md:rounded-none", "md:shadow-none"]) {
+      expect(cls).not.toContain(gone);
+    }
+    expect(cls).toContain("w-full");
+    expect(cls).toContain("border-b");
+    expect(cls).toContain("bg-background");
+    // Phone gutters are the page's own (16px), the mark sits 12px from search.
+    expect(cls).toContain("px-4");
+    expect(cls).toContain("gap-3");
+    expect(cls).not.toContain("px-6");
+    expect(cls).not.toContain("gap-8");
   });
 
-  it("keeps gap-8 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
+  it("geometry does not change on scroll (MEH-1072 invariant)", () => {
     const { container } = render(<Header />);
+    const before = container.querySelector("nav").className;
     setScrollY(120);
     fireEvent.scroll(window);
-    const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
+    expect(container.querySelector("nav").className).toBe(before);
+    expect(container.querySelector("nav").innerHTML).not.toMatch(/gap-11|gap-14|px-11/);
   });
 
-  // MEH-1072's lead-group gap-9 (logo ↔ links) went with the links (MEH-3080).
-  it("never uses the retired rest-wide gap-11, at rest or scrolled", () => {
+  it("logo: the seed mark alone on a phone, the full lockup from md (one link, one name)", () => {
     const { container } = render(<Header />);
-    const nav = container.querySelector("nav");
-    expect(nav.innerHTML).not.toMatch(/gap-11/);
-    setScrollY(120);
-    fireEvent.scroll(window);
-    expect(nav.innerHTML).not.toMatch(/gap-11/);
+    const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+    const mark = within(link).getByTestId("header-logo-mark");
+    const lockup = within(link).getByTestId("header-logo-lockup");
+    expect(mark.className.split(/\s+/)).toContain("md:hidden");
+    expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
+    // The mark is the logo, never recoloured: light set + on-dark set, one per theme.
+    const svgs = mark.querySelectorAll("svg[data-seed-mark]");
+    expect([...svgs].map((el) => el.getAttribute("data-seed-mark"))).toEqual(["light", "dark"]);
+    for (const svg of svgs) {
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+      expect(svg).toHaveAttribute("width", "32");
+    }
+    // The 44px tap target stays on the link.
+    expect(link.className).toContain("min-h-touch");
+    expect(container.querySelectorAll('a[href="/"]')).toHaveLength(1);
+  });
+
+  it("phone search fills the rest of the bar", () => {
+    render(<Header />);
+    const search = screen.getByTestId("header-search-mobile");
+    expect(search.className.split(/\s+/)).toEqual(expect.arrayContaining(["md:hidden", "flex-1"]));
   });
 });
