@@ -205,6 +205,16 @@ html[dir="rtl"] {
   color-scheme: dark;
 }
 
+/* Theme switch fade (lib/theme-choice.js applyThemeChoice, Sapir 07/12/2026):
+   a pick in the theme picker repaints inside a view transition, so the page,
+   logo included, fades across instead of jumping. The browser's own
+   crossfade, a little slower. Never runs under reduced motion (the script
+   skips the transition), and a browser without the API just switches. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
 /* Brand touches on the browser's own controls (Sapir 07/12/2026): selected
    text gets a light tint of the brand green instead of the system blue, the
    text cursor is green, and native checkboxes, radios and range sliders take
