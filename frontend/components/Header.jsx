@@ -589,7 +589,7 @@ export default function Header() {
                 onClick={(e) => openSearch(e.currentTarget)}
                 aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
                 aria-haspopup="dialog"
-                className={`flex flex-1 ${COMPACT_SEARCH_CLASS}`}
+                className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
                 data-testid="header-search-mobile"
               >
                 <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={fromHome ? undefined : mobileSearchScope} />

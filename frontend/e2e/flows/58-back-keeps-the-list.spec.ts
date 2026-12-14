@@ -427,18 +427,21 @@ test("mobile home, directory and map show the same active services above categor
     const pickup = strip.locator('[data-filter-key="pickup_points"]');
     await expect(delivery).toBeVisible();
     await expect(pickup).toBeVisible();
-    const labels = [await delivery.locator("span").innerText(), await pickup.locator("span").innerText()];
+    const labels = [await delivery.locator("span[title]").innerText(), await pickup.locator("span[title]").innerText()];
     // eslint-disable-next-line playwright/no-conditional-expect -- home supplies the comparison's canonical pair
     if (firstLabels) expect(labels).toEqual(firstLabels);
     firstLabels ??= labels;
     const after = page.getByTestId(rail).filter({ visible: true }).first();
     await expect(after).toBeVisible();
     expect((await strip.boundingBox())!.y).toBeLessThan((await after.boundingBox())!.y);
-    await expect(page.getByTestId(filter)).toHaveAccessibleName(/2$/);
+    // Home keeps fulfillment in the Area picker, not in its advanced filter
+    // dialog. Count only settings the named control actually exposes.
+    const badge = page.getByTestId(filter);
+    await expect(badge).toHaveAccessibleName(path === "/" ? "סינון" : /2$/);
     await delivery.click();
     await expect(delivery).toHaveCount(0);
     await expect(pickup).toBeVisible();
-    await expect(page.getByTestId(filter)).toHaveAccessibleName(/1$/);
+    await expect(badge).toHaveAccessibleName(path === "/" ? "סינון" : /1$/);
   }
 });
 
@@ -821,6 +824,17 @@ test("the same mobile map action sits with categories without or with filters", 
   await expect(shelfMap).toBeVisible();
   await expect(shelfMap).toHaveAttribute("href", "/map");
   const categories = page.getByTestId("home-all-categories");
+  const chromeFace = (control: typeof categories) => control.locator("[data-discovery-action-face]").evaluate(el => {
+    const css = getComputedStyle(el);
+    return {
+      height: Math.round(el.getBoundingClientRect().height),
+      background: css.backgroundColor, border: css.borderTopColor,
+      radius: css.borderTopLeftRadius, size: css.fontSize,
+    };
+  });
+  expect(await chromeFace(categories)).toEqual(await chromeFace(shelfMap));
+  expect((await categories.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await shelfMap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await categories.click();
   await expect(page.getByTestId("home-category-directory")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -906,4 +920,94 @@ test("typing a search in the directory keeps it through category and map changes
   await expect(header).toContainText(mapKeyword);
   await page.getByTestId("map-matching-list").filter({ visible: true }).click();
   await expect(page.getByTestId("active-search-chip")).toContainText(mapKeyword);
+});
+
+// Same filters and browser session; compare the shared control, not map pins,
+// cards, home photography or other content that is intentionally different.
+for (const width of [320, 390]) {
+  test(`mobile discovery contract: filter chips match on home, list and map at ${width}px`, async ({ page }, testInfo) => {
+    test.setTimeout(75_000);
+    await page.setViewportSize({ width, height: 760 });
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    const surfaces = [
+      { path: "/", strip: "home-active-filter-summary" },
+      { path: "/producers", strip: "producers-active-refinements" },
+      { path: "/map", strip: "map-active-filter-tags" },
+    ];
+    const measures: unknown[] = [];
+    for (const { path, strip } of surfaces) {
+      await test.step(path, async () => {
+        await page.goto(`${path}?has_delivery=1&pickup_points=1`, { waitUntil: "domcontentloaded" });
+        const row = page.getByTestId(strip).filter({ visible: true });
+        const pills = row.locator('[data-filter-key="has_delivery"], [data-filter-key="pickup_points"]');
+        await expect(pills).toHaveCount(2);
+        await expect(pills.first()).toBeVisible();
+        await expect(pills.last()).toBeVisible();
+        await testInfo.attach(`service-chips-${path === "/" ? "home" : path.slice(1)}-${width}`, {
+          body: await row.screenshot({ animations: "disabled" }), contentType: "image/png",
+        });
+        const chips = await pills.evaluateAll(buttons => buttons.map(button => {
+          const visual = button.querySelector('[data-testid$="-visual"]') ?? button;
+          const label = button.querySelector("span[title]")!;
+          const box = button.getBoundingClientRect();
+          const visualBox = visual.getBoundingClientRect();
+          const style = getComputedStyle(visual);
+          return {
+            key: button.getAttribute("data-filter-key"),
+            label: label.textContent?.trim(),
+            accessible: button.getAttribute("aria-label"),
+            hitHeight: Math.round(box.height),
+            visualHeight: Math.round(visualBox.height),
+            surface: style.backgroundColor,
+            border: style.borderTopWidth,
+            radius: style.borderTopLeftRadius,
+            fits: box.left >= -1 && box.right <= document.documentElement.clientWidth + 1,
+          };
+        }));
+        for (const chip of chips) {
+          expect(chip.fits).toBe(true);
+          expect(chip.hitHeight).toBeGreaterThanOrEqual(44);
+        }
+        measures.push(chips);
+        await row.locator('[data-filter-key="has_delivery"]').click();
+        await expect(row.locator('[data-filter-key="has_delivery"]')).toHaveCount(0);
+        await expect(row.locator('[data-filter-key="pickup_points"]')).toBeVisible();
+        await expect.poll(() => new URL(page.url()).searchParams.has("has_delivery") || new URL(page.url()).searchParams.has("delivery")).toBe(false);
+      });
+    }
+    expect(measures[1], "directory pills should match home").toEqual(measures[0]);
+    expect(measures[2], "map pills should match home").toEqual(measures[0]);
+  });
+}
+
+test("public route headers share one usable search control at phone widths", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const widths: number[] = [];
+  // The homepage reserves a separate Area slot, and business detail may have
+  // its assistant button; neither belongs in this width comparison.
+  for (const path of ["/producers", "/map", "/events", "/group-buys", "/login"]) {
+    await test.step(path, async () => {
+      await page.goto(path, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(`[data-discovery-chrome-route="${path}"]`)).toBeAttached();
+      const mobile = page.getByTestId("header-search-mobile").filter({ visible: true });
+      await expect(mobile).toHaveCount(1);
+      await expect(mobile).toHaveAttribute("aria-haspopup", "dialog");
+      await expect.poll(async () => Math.round((await mobile.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      const box = (await mobile.boundingBox())!;
+      widths.push(box.width);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(391);
+      await mobile.click();
+      const sheet = page.getByTestId("header-search-sheet");
+      await expect(sheet).toHaveCount(1);
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    });
+  }
+  // Login deliberately lacks the filter button: it has more search width.
+  expect(Math.max(...widths.slice(0, 4)) - Math.min(...widths.slice(0, 4))).toBeLessThanOrEqual(1);
+  expect(widths[4]).toBeGreaterThan(widths[0]);
 });

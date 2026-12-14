@@ -484,7 +484,7 @@ export function HomeProducersGrid({
                 {daysActive.join(" · ")} ×
               </Pressable>
             )}
-            <DiscoveryAppliedFilters compact chips={tagChips} onRemove={onRemoveChip}
+            <DiscoveryAppliedFilters chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
           </div>
         )}
@@ -496,7 +496,7 @@ export function HomeProducersGrid({
         activeKeys={categoryRow.activeKeys}
         actions={categoryMapAction ? (
           <span className="md:hidden">
-            <DiscoveryMapLink href={scopedMapHref} variant="subtle"
+            <DiscoveryMapLink href={scopedMapHref}
               label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")} testId="home-map-link-inline" />
           </span>
         ) : undefined}
@@ -546,7 +546,7 @@ export function HomeProducersGrid({
             <DiscoveryMapLink
               href={mapKeepsScope ? scopedMapHref : "/map"}
               label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-              testId="home-map-link" variant="subtle"
+              testId="home-map-link"
             />
           </span>
       </div>

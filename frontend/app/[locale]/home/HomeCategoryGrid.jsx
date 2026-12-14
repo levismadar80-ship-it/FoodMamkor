@@ -10,6 +10,7 @@ import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import Dialog from "@/components/ui/Dialog";
 import Pressable from "@/components/ui/Pressable";
+import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 
 const FEATURED_CATEGORY_LIMIT = 6;
 
@@ -32,13 +33,13 @@ export const HomeCategoryGrid = forwardRef(
             <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
             {/* A horizontal shelf may hide cards even when it contains every category. */}
             <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
-              className="group focus-ring inline-flex min-h-11 shrink-0 items-center rounded-full text-primary"
+              className={DISCOVERY_ACTION_TARGET}
               data-testid="home-all-categories">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-surface px-2.5 py-1.5 text-sm font-semibold group-hover:border-primary group-hover:bg-primary/5">
+              <DiscoveryActionPill>
                 <SquaresFour size={16} aria-hidden="true" />
                 {all}
                 <CaretDown size={12} weight="bold" aria-hidden="true" />
-              </span>
+              </DiscoveryActionPill>
             </Pressable>
             {actions}
           </div>
