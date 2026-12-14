@@ -5,9 +5,11 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 type Toolbar = {
   route: string;
   scopeLabel?: string;
-  filterLabel: string;
-  open: boolean;
-  onOpen: () => void;
+  filterLabel?: string;
+  open?: boolean;
+  onOpen?: () => void;
+  searchQuery?: string;
+  onSearch?: (query: string) => void;
   count?: number;
   panelId?: string;
   enabled?: boolean;
@@ -26,14 +28,24 @@ function subscribe(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, enabled = true }: Toolbar) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, searchQuery, onSearch, enabled = true }: Toolbar) {
   const owner = useRef({});
   const action = useRef(onOpen);
-  useLayoutEffect(() => { action.current = onOpen; }, [onOpen]);
+  const search = useRef(onSearch);
+  const hasFilter = Boolean(onOpen);
+  const hasSearch = Boolean(onSearch);
+  useLayoutEffect(() => { action.current = onOpen; search.current = onSearch; }, [onOpen, onSearch]);
   useLayoutEffect(() => {
     if (!enabled) return;
     const key = owner.current;
-    entries.set(route, { owner: key, data: { route, scopeLabel, filterLabel, open, onOpen: () => action.current(), count, panelId } });
+    entries.set(route, {
+      owner: key,
+      data: {
+        route, scopeLabel, filterLabel, open, count, panelId, searchQuery,
+        onOpen: hasFilter ? () => action.current?.() : undefined,
+        onSearch: hasSearch ? (query) => search.current?.(query) : undefined,
+      },
+    });
     publish();
     return () => {
       if (entries.get(route)?.owner === key) {
@@ -41,7 +53,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open
         publish();
       }
     };
-  }, [route, scopeLabel, filterLabel, open, count, panelId, enabled]);
+  }, [route, scopeLabel, filterLabel, open, count, panelId, searchQuery, hasFilter, hasSearch, enabled]);
   return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 

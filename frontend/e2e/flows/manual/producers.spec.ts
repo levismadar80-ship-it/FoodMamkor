@@ -407,10 +407,19 @@ async function mockCatalog(page: Page, list: Producer[] | ((u: URL) => Producer[
 async function gotoProducers(page: Page, path: string): Promise<void> {
   await page.clock.setFixedTime(FIXED_NOW);
   await page.goto(path);
-  // Count gate first (retries; the strict checks below would throw instead of
-  // waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("producers-search-form")).toHaveCount(1, FIRST_PAINT);
-  await expect(scope(page).getByTestId("producers-search-form")).toBeVisible(FIRST_PAINT);
+  await expect(headerSearch(page)).toBeVisible(FIRST_PAINT);
+  await expect(scope(page).getByTestId("producers-search-form")).toHaveCount(0, FIRST_PAINT);
+}
+
+function headerSearch(page: Page): Locator {
+  return page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible');
+}
+
+async function expectSearchValue(page: Page, value: string) {
+  await headerSearch(page).click();
+  const sheet = page.getByTestId("header-search-sheet");
+  await expect(sheet.getByRole("combobox")).toHaveValue(value);
+  await sheet.getByTestId("header-search-sheet-close").click();
 }
 
 /** Deep-link a filter so the client fetch runs, then wait for the fixture grid. */
@@ -462,23 +471,12 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   //   comment "The MEH-1186 micro-label is retired here") — the attribute row
   //   moved into a FilterSheet behind a button whose label IS «סינון». Asserted
   //   as the page renders today: the category label + the filters button.
-  // MT:MEH-1186:5 — the search box spans the full width of the chip rows.
-  test("category micro-label + the «סינון» button (he and en), and the search box is as wide as the chip row", async ({
-    page,
-  }) => {
+  test("uses one header search and the localized filter controls in both locales", async ({ page }) => {
     await gotoFiltered(page);
     await expect(scope(page).getByTestId("producers-category-label")).toHaveText(P_HE.filters.category_label);
     await expect(scope(page).getByTestId("producers-filters-button")).toContainText(P_HE.filters.filter_label);
-    // Width parity: the form and the category row share the container's inline
-    // extent — a narrower search box is exactly what MEH-1186 row 5 forbids.
-    // MEH-3075: the categories now share the filter rail with «סינון» (the
-    // block is only as wide as its chips), so the chip line to match is the
-    // filter bar's content box — below lg it bleeds to the glass by its own px-4.
-    const form = await box(scope(page).getByTestId("producers-search-form"));
-    const desktop = (page.viewportSize()?.width ?? 0) >= 1024;
-    const row = await box(scope(page).getByTestId("producers-filter-bar"));
-    const rowWidth = desktop ? row.width : row.width - 32;
-    expect(Math.abs(form.width - rowWidth), "search form width vs chip line width").toBeLessThanOrEqual(2);
+    await expect(headerSearch(page)).toHaveCount(1);
+    await expectSearchValue(page, "");
 
     // The ids were resolved by the gotoFiltered above (MEH-4408: never the seed's numbers).
     await gotoProducers(page, `/en/producers?${catQuery(CAT_MEAT)}`);
@@ -586,7 +584,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect.poll(() => query(page).toString()).toBe(`category=${CAT_DAIRY.id}`);
     await expect(scope(page).getByTestId("producers-filter-empty")).toHaveCount(0);
     await expect(scope(page).getByTestId("producers-grid")).toBeVisible();
-    await expect(scope(page).getByTestId("producers-search-form").getByRole("searchbox")).toHaveValue("");
+    await expectSearchValue(page, "");
     const last = seen.at(-1)!;
     expect(last.searchParams.get("q")).toBeNull();
     expect(last.searchParams.getAll("category")).toEqual([String(CAT_DAIRY.id)]);
@@ -596,17 +594,25 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await page.goBack();
     await expect.poll(() => query(page).get("q")).toBe("משק הכרמל");
     await expect(scope(page).getByTestId("producers-filter-empty")).toBeVisible();
-    await expect(scope(page).getByTestId("producers-search-form").getByRole("searchbox")).toHaveValue("משק הכרמל");
+    await expectSearchValue(page, "משק הכרמל");
   });
 
-  // MEH-2987: the header search pushes /producers?focus=1 even on /producers;
-  //   that wiped the live search from the URL while the page still showed it.
-  test("header search on /producers focuses the box and keeps the active search in the URL", async ({ page }) => {
+  test("header search in a category keeps the scope and edits the current query", async ({ page }) => {
     await mockCatalog(page);
-    await gotoProducers(page, `/producers?q=${encodeURIComponent("גבינה")}`);
-    await page.locator("header").getByRole("button", { name: he.nav.search_label }).filter({ visible: true }).first().click();
-    await expect(scope(page).getByTestId("producers-search-form").getByRole("searchbox")).toBeFocused();
-    await expect.poll(() => query(page).get("q")).toBe("גבינה");
+    const id = CAT_DAIRY.id;
+    const city = "חיפה";
+    await gotoProducers(page, `/producers?category=${id}&city=${encodeURIComponent(city)}&q=${encodeURIComponent("גבינה")}`);
+    await headerSearch(page).click();
+    const sheet = page.getByTestId("header-search-sheet");
+    const input = sheet.getByRole("combobox");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("גבינה");
+    await input.fill("דבש");
+    await sheet.getByTestId("hero-search-submit").click();
+    await expect(sheet).toHaveCount(0);
+    await expect.poll(() => query(page).get("q")).toBe("דבש");
+    expect(query(page).getAll("category")).toEqual([String(id)]);
+    expect(query(page).get("city")).toBe(city);
     expect(query(page).has("focus")).toBe(false);
   });
 

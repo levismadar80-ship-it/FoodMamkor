@@ -330,3 +330,17 @@ describe("ADR-046 row 2 — the hero links to no business", () => {
     expect(container.querySelectorAll("a[href]")).toHaveLength(0);
   });
 });
+
+it("the shared sheet prefills the listing query and can edit or clear it locally", () => {
+  const onSearch = vi.fn();
+  const onClose = vi.fn();
+  render(<HeaderSearchSheet open fromProducers initialQuery="גבינה" onSearch={onSearch} onClose={onClose} />);
+  const input = screen.getByRole("combobox");
+  expect(input).toHaveValue("גבינה");
+  fireEvent.change(input, { target: { value: "דבש" } });
+  fireEvent.click(screen.getByTestId("hero-search-submit"));
+  expect(onSearch).toHaveBeenLastCalledWith("דבש");
+  fireEvent.change(input, { target: { value: "" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onSearch).toHaveBeenLastCalledWith("");
+});

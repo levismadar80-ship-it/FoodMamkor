@@ -34,9 +34,9 @@ import IconButton from "@/components/ui/IconButton";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, onSearch?: (query: string) => void }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, onSearch }) {
   const t = useTranslations();
   const ref = useRef(null);
   useDialogFocus(ref, open);
@@ -66,7 +66,13 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
   const homeScope = fromHome ? readHomeSearchScope(search) : null;
   const compatibleMapScope = mapScope && mapScope.intent !== "nearby" ? mapScope : null;
   const scope = homeScope ?? compatibleMapScope;
-  const resultsHref = compatibleMapScope
+  const resultsHref = fromProducers ? (query) => {
+    const params = new URLSearchParams(search);
+    params.delete("focus");
+    if (query) params.set("q", query);
+    else params.delete("q");
+    return params.size ? `/producers?${params}` : "/producers";
+  } : compatibleMapScope
     ? (query) => discoveryListHref({ ...compatibleMapScope, text: query }, chipsFromQuery(search, Object.keys(FILTER_AXES)))
     : homeScope && (homeScope.city || homeScope.delivery || homeScope.categoryIds.length || Object.keys(homeScope.chips).length)
       ? (query) => scopedHomeSearchHref(query, homeScope)
@@ -100,6 +106,8 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
               className="w-full bg-surface border border-border shadow-sm rounded-full px-1.5 py-1.5"
               takeFocus
               showEmptyGuide
+              initialValue={initialQuery}
+              onSearch={onSearch}
               resultsHref={resultsHref}
             />
           </div>

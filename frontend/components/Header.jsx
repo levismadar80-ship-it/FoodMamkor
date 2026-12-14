@@ -13,7 +13,7 @@ import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePi
 // router dropped the /en prefix (the search button pushed /en readers to the
 // Hebrew /producers).
 import { loginLinkFor } from "@/lib/safe-redirect";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // MEH-2850: every Link element in the site chrome carries prefetch={false}. The
 // chrome is on screen on EVERY page, and since #4260 its targets (/, /about,
@@ -168,8 +168,7 @@ export default function Header() {
   const compactMobileBrand = !/^\/(?:admin|producer\/dashboard|login|register|account)(?:\/|$)/.test(pathname || "/");
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
   // A hub's city narrows its offers, not the separate global business search.
-  const mobileSearchScope = fromHome || pathname === "/map" ? mobileToolbar?.scopeLabel : undefined;
-  const router = useRouter();
+  const mobileSearchScope = fromHome || pathname === "/map" || pathname === "/producers" ? mobileToolbar?.scopeLabel : undefined;
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
@@ -214,6 +213,16 @@ export default function Header() {
   // Adjusted during render when the path changes, not in an effect
   // (react-hooks/set-state-in-effect).
   const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    if (pathname === "/producers" && new URLSearchParams(window.location.search).get("focus") === "1") {
+      // Old links keep working; they now open the shared search instead.
+      const url = new URL(window.location.href);
+      url.searchParams.delete("focus");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      // Let the query cleanup and layout subscriptions settle first.
+      queueMicrotask(() => setSearchOpen(true));
+    }
+  }, [pathname]);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
@@ -239,15 +248,9 @@ export default function Header() {
   // DO NOT bring back a scroll-driven surface here: what the header looks like
   // must not depend on JS having seen the latest scroll position.
   // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
-  // A tap opens HeaderSearchSheet; on /producers, which has its own field, it
-  // focuses that field instead. The sheet is open only on the path it was
-  // opened on: the path reset above closes it on any navigation.
-  const onProducers = pathname === "/producers";
+  // A tap opens the same HeaderSearchSheet on every public route. On the list,
+  // the route supplies a local commit so a search preserves active filters.
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
-    if (onProducers) {
-      router.push("/producers?focus=1");
-      return;
-    }
     // Focus the button first: the sheet returns focus to whatever held it at
     // open, and an iOS tap does not focus a button (it would be <body>).
     opener?.focus();
@@ -489,7 +492,7 @@ export default function Header() {
           <Pressable
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={t("home.search.sr_label")}
-            aria-haspopup={onProducers ? undefined : "dialog"}
+            aria-haspopup="dialog"
             className={`hidden md:flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
           >
@@ -553,17 +556,17 @@ export default function Header() {
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
               aria-label={[t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
-              aria-haspopup={onProducers ? undefined : "dialog"}
+              aria-haspopup="dialog"
               className={`md:hidden flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
               data-testid="header-search-mobile"
             >
               <SearchPillContent label={t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
             </Pressable>
-            {mobileToolbar && (
+            {mobileToolbar?.onOpen && (
               <Pressable type="button" aria-haspopup="dialog" aria-controls={mobileToolbar.panelId ?? "filter-sheet-panel"}
                 aria-expanded={mobileToolbar.open}
                 aria-label={[mobileToolbar.filterLabel, mobileToolbar.scopeLabel, mobileToolbar.count || ""].filter(Boolean).join(" · ")}
-                onClick={(event) => { event.currentTarget.focus(); mobileToolbar.onOpen(); }}
+                onClick={(event) => { event.currentTarget.focus(); mobileToolbar.onOpen?.(); }}
                 className="md:hidden relative flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring"
                 data-testid="header-discovery-filters">
                 <Faders size={20} aria-hidden="true" />
@@ -580,7 +583,10 @@ export default function Header() {
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} onClose={() => setSearchOpen(false)} />
+      <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
+        initialQuery={mobileToolbar?.searchQuery}
+        onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
+        onClose={() => setSearchOpen(false)} />
     )}
     </>
   );

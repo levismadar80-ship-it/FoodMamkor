@@ -42,6 +42,7 @@ import {
 // their filter IA should not diverge again.
 import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
@@ -230,16 +231,12 @@ export default function ProducersClient({
   const searchInputRef = useRef(null);
   const shouldFocus = searchParams.get("focus") === "1";
 
-  // ?focus=1 → focus the input on mount. The header search button lands here
-  // with it (MEH-819).
-  // MEH-2987: the header search pushes /producers?focus=1 even when she is
-  // already here, which wipes q / category / chips from the URL while the page
-  // keeps showing them (a refresh or a shared link then loses the search).
-  // Once focused, write the live filter state back over that URL.
+  // A legacy ?focus=1 link still focuses the standalone fallback if the
+  // public header is absent. The mounted header opens its own sheet instead.
   const restoreUrlRef = useRef(null);
   useEffect(() => {
-    if (!shouldFocus) return;
-    searchInputRef.current?.focus();
+    if (!shouldFocus || !searchInputRef.current) return;
+    searchInputRef.current.focus();
     restoreUrlRef.current?.();
   }, [shouldFocus]);
 
@@ -765,19 +762,24 @@ export default function ProducersClient({
     fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
   };
 
-  // MEH-820: submit/Enter → reuse the existing q machinery (no new fetch logic).
-  // Empty term flows through the same clear-q path as the 🔍 chip ×.
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    // MEH-3153: read the field, not state. Text typed while the page hydrates
-    // can sit in the DOM before React's state hears it (PrehydrationInputReplay
-    // catches up later), and what the visitor sees in the box is what she means.
-    const term = (searchInputRef.current?.value ?? searchInput).trim();
-    asTypedRef.current = ""; // MEH-4562: a fresh submit is corrected again
+  // One listing search: both the shared Header and the no-Header fallback
+  // commit locally, preserving every current discovery facet.
+  const submitListingSearch = (value) => {
+    const term = value.trim();
+    asTypedRef.current = "";
     setSearchInput(term);
     setSearchQ(term);
     syncUrl(chips, cityFilter, term, categoryFilter);
     fetchFiltered(chips, cityFilter, term, categoryFilter);
+  };
+  const headerOwnsSearch = useMobileDiscoveryToolbar({
+    route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch,
+    scopeLabel: cityFilter || undefined,
+  });
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    // Use the hydrated input value, including input replay.
+    submitListingSearch(searchInputRef.current?.value ?? searchInput);
   };
 
   const clearAll = () => {
@@ -978,7 +980,7 @@ export default function ProducersClient({
       </div>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
-      <form
+      {!headerOwnsSearch && <form
         role="search"
         onSubmit={handleSearchSubmit}
         data-testid="producers-search-form"
@@ -1009,7 +1011,7 @@ export default function ProducersClient({
         >
           {t("search_input.submit")}
         </Button>
-      </form>
+      </form>}
       {/* MEH-4562: a misspelt word was corrected («שמן זיית» → «שמן זית»).
           Right under the box and above the filters and the list, where Google,
           Amazon and Etsy put «Showing results for / Search instead for»: the

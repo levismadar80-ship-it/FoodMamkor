@@ -59,7 +59,7 @@ test.describe("MEH-3946 a chat chunk that fails to load does not take the page d
       .then(() => true)
       .catch(() => false);
     expect(crashed, "the error screen replaced the page after the chat chunk failed").toBe(false);
-    await expect(page.getByTestId("producers-search-form")).toBeVisible();
+    await expect(page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible')).toBeVisible();
     await expect(page.getByTestId("chat-launcher")).toHaveCount(0);
   });
 

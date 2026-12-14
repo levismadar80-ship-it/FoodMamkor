@@ -78,7 +78,10 @@ vi.mock("next/link", () => ({
 
 // MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
 vi.mock("@/components/HeaderSearchSheet", () => ({
-  default: () => <div data-testid="mock-search-sheet" />,
+  default: ({ initialQuery, onSearch }) => <div data-testid="mock-search-sheet">
+    {initialQuery && <span>{initialQuery}</span>}
+    {onSearch && <button type="button" onClick={() => onSearch("שמן זית")}>בדיקת חיפוש מקומי</button>}
+  </div>,
 }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
@@ -230,13 +233,22 @@ describe("Header", () => {
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
     });
 
-    it("on /producers, search focuses the page's own field (/producers?focus=1)", () => {
+    it("on /producers the same sheet reuses the listing search commit without navigating", async () => {
       pathnameRef.current = "/producers";
-      render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) fireEvent.click(b);
-      expect(mockPush).toHaveBeenCalledTimes(2);
-      for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
-      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      const onSearch = vi.fn();
+      function ListingSearch() {
+        useMobileDiscoveryToolbar({ route: "/producers", searchQuery: "גבינה", onSearch });
+        return null;
+      }
+      render(<><Header /><ListingSearch /></>);
+      const buttons = screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" });
+      for (const b of buttons) expect(b).toHaveAttribute("aria-haspopup", "dialog");
+      fireEvent.click(buttons[1]);
+      expect(await screen.findByTestId("mock-search-sheet")).toHaveTextContent("גבינה");
+      fireEvent.click(screen.getByRole("button", { name: "בדיקת חיפוש מקומי" }));
+      expect(onSearch).toHaveBeenCalledExactlyOnceWith("שמן זית");
+      expect(screen.queryByTestId("mock-search-sheet")).not.toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
     });
 
     it("a navigation closes the sheet, and coming back does not reopen it", async () => {
@@ -266,12 +278,6 @@ describe("Header", () => {
       } finally {
         other.remove();
       }
-    });
-
-    it("on /producers the buttons do not announce a dialog", () => {
-      pathnameRef.current = "/producers";
-      render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) expect(b.getAttribute("aria-haspopup")).toBeNull();
     });
 
     it("never pushes the retired /search route", () => {

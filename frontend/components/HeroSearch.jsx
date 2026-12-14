@@ -146,6 +146,8 @@ export default function HeroSearch({
   className = "",
   takeFocus = false,
   showEmptyGuide = false,
+  initialValue = "",
+  onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
   const t = useTranslations("search.hero");
@@ -159,7 +161,7 @@ export default function HeroSearch({
   const inputId = `${uid}-input`;
   const listboxId = `${uid}-listbox`;
   const rowId = (i) => `${uid}-row-${i}`;
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(initialValue);
   const [results, setResults] = useState(EMPTY_RESULT);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -327,12 +329,13 @@ export default function HeroSearch({
   };
 
   const submitRaw = (q = value.trim(), unscoped = false) => {
-    if (!q) return;
+    if (!q) { onSearch?.(""); return; }
     const next = pushRecent(q);
     setRecentSearches(next);
     setValue(q);
     setIsOpen(false);
-    router.push(unscoped ? `/producers?q=${encodeURIComponent(q)}` : resultsHref(q));
+    if (onSearch) onSearch(q);
+    else router.push(unscoped ? `/producers?q=${encodeURIComponent(q)}` : resultsHref(q));
   };
 
   const navigate = (row) => {
@@ -348,6 +351,11 @@ export default function HeroSearch({
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === "Enter" && onSearch && initialValue && !value.trim() && highlightIdx === 0) {
+      e.preventDefault();
+      submitRaw("");
+      return;
+    }
     if (!isOpen) {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -492,6 +500,7 @@ export default function HeroSearch({
               <p className="mt-1 text-xs text-fg-muted">{t("no_results_hint")}</p>
               <Link
                 href={resultsHref(trimmed)}
+                {...(onSearch ? { onNavigate: (event) => { event.preventDefault(); submitRaw(trimmed); } } : {})}
                 className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
               >
                 {t("no_results_cta")}
