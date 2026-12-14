@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from sqlalchemy import and_, not_, or_, select, true
+from sqlalchemy import and_, not_, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models import Producer, Product
@@ -120,18 +120,16 @@ def matching_products(
     # Exact name first, then products whose NAME holds every word, then the
     # ones that match only in the description: on 14/12 «גבינה» on production
     # put picnic boxes («…ארבעה מאפי גבינה…» in the description) beside cheeses.
-    name_holds_words = (
-        and_(*token_conditions(list(parsed.text_words), [Product.name]))
-        if parsed.text_words
-        else true()
-    )
-    return (
-        query.order_by(
-            (Product.name != q_clean), not_(name_holds_words), Product.name.asc()
+    # With no product words (a diet word alone) there is no name rule: a
+    # constant sort key renders as `ORDER BY false`, which PostgreSQL rejects
+    # («non-integer constant in ORDER BY»); SQLite accepts it.
+    order: list[Any] = [Product.name != q_clean]
+    if parsed.text_words:
+        order.append(
+            not_(and_(*token_conditions(list(parsed.text_words), [Product.name])))
         )
-        .limit(limit)
-        .all()
-    )
+    order.append(Product.name.asc())
+    return query.order_by(*order).limit(limit).all()
 
 
 def spread_over_businesses(rows: list[Product], limit: int) -> list[Product]:
