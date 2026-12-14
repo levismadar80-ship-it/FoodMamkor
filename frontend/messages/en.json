@@ -4086,7 +4086,6 @@
       "repeats_label": "Times to ask each question in each chat",
       "start": "Start test",
       "started": "The test started",
-      "start_error": "Could not start the test",
       "load_error": "Could not load the tests",
       "usage": "This month: Gemini {gemini} of {gemini_limit}, Claude {claude} of {claude_limit} questions",
       "no_keys": "No Gemini or Claude key on the server, so a test cannot run.",
