@@ -4,7 +4,9 @@
  * Purpose:  The shell of a sheet that fills a phone screen and is a panel
  *           under the top edge from md (Airbnb's search and «Where»): portal
  *           to <body>, scrim that closes on a tap outside the panel from md,
- *           focus trap, Esc and a locked page behind it.
+ *           focus trap, Esc and a locked page behind it. A sheet opened from
+ *           inside another (the location screen from the search) takes Esc
+ *           and Tab; the page unlocks when the last one closes.
  * Does NOT: draw a heading or a close button (each sheet places its own), or
  *           decide the panel's width and padding from md (`className`).
  * Related:  components/HeaderSearchSheet.jsx, app/[locale]/home/HomeLocationSheet.jsx,
@@ -17,7 +19,14 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import useDialogFocus from "@/hooks/useDialogFocus";
+
+/** Open sheets, oldest first. The location screen opens from inside the
+ *  search sheet, so two can be open: only the newest handles Esc, and the
+ *  page stays locked until the last one closes. */
+const openSheets = [];
+/** The page's own overflow before the first sheet locked it. */
+let overflowBefore = "";
 
 const PANEL =
   "h-dvh overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] " +
@@ -37,14 +46,26 @@ const PANEL =
 export default function FullScreenSheet({ open, onClose, className = "", label, labelledBy, testId, children }) {
   const ref = useRef(null);
   useDialogFocus(ref, open);
-  useDialogEscape(open, onClose);
-  // The page behind a modal does not scroll (same as ui/Dialog.jsx).
+  // Esc closes the newest sheet only, and the page behind stays locked until
+  // the last sheet closes (same lock as ui/Dialog.jsx).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const me = {};
+    openSheets.push(me);
+    if (openSheets.length === 1) {
+      overflowBefore = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    const onKey = (e) => {
+      if (e.key === "Escape" && openSheets.at(-1) === me) closeRef.current();
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+      openSheets.splice(openSheets.indexOf(me), 1);
+      if (openSheets.length === 0) document.body.style.overflow = overflowBefore;
     };
   }, [open]);
   if (!open) return null;

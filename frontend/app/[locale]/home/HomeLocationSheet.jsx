@@ -52,6 +52,24 @@ const CITY_CHIP = "w-full sm:w-auto inline-flex items-center justify-center min-
  * }} props
  */
 export default function HomeLocationSheet({ open, onClose, ...p }) {
+  return (
+    <FullScreenSheet
+      open={open}
+      onClose={onClose}
+      labelledBy="home-location-title"
+      testId="home-location-panel"
+      className="relative pb-8 md:max-h-[80vh] md:max-w-md md:p-5"
+    >
+      {/* The body mounts with the panel, so a closed sheet forgets what was
+          typed and any old error, and a late answer from the browser after
+          she closed it lands nowhere. */}
+      <LocationSheetBody onClose={onClose} {...p} />
+    </FullScreenSheet>
+  );
+}
+
+/** @param {Omit<Parameters<typeof HomeLocationSheet>[0], "open">} props */
+function LocationSheetBody({ onClose, ...p }) {
   const t = useTranslations();
   const [typed, setTyped] = useState("");
   // Sapir 14/12 (what LocationModal did): the screen stays open while the
@@ -76,13 +94,7 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
     document.getElementById("home-location-city-search")?.focus();
   };
   return (
-    <FullScreenSheet
-      open={open}
-      onClose={onClose}
-      labelledBy="home-location-title"
-      testId="home-location-panel"
-      className="relative pb-8 md:max-h-[80vh] md:max-w-md md:p-5"
-    >
+    <>
         <MapContourMark />
         <div className="relative flex items-center justify-between gap-2">
           <Heading level={2} size={3} id="home-location-title">
@@ -145,6 +157,6 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
             </li>
           ))}
         </ul>
-    </FullScreenSheet>
+    </>
   );
 }
