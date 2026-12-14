@@ -486,6 +486,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
         onClick={open ? () => setOpen(false) : handleOpen}
         style={launcherStyle}
         data-testid="chat-launcher"
+        data-yield-to-modal=""
         data-stepped-aside={steppedAside ? "true" : undefined}
         inert={steppedAside ? INERT_PRESENT : undefined}
         // MEH-2793: `print:hidden` — a floating chat button has no business on
@@ -525,6 +526,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
           className="vv-pin print:hidden flex flex-col bg-background border border-border shadow-lg overflow-hidden"
           role="dialog"
           aria-modal="false"
+          data-yield-to-modal=""
           aria-label={business ? tBusiness("panel_title", { name: business.name }) : t("panel_label")}
         >
           {/* Header */}

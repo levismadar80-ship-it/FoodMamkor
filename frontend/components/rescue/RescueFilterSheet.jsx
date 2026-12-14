@@ -44,6 +44,21 @@ const TYPE_ICONS = {
 const DAY_KEYS = ["today", "tomorrow"];
 const DIET_KEYS = ["kosher", "vegan"];
 
+/** One name for each option, both inside the sheet and on applied tags. */
+export function useRescueFilterLabel() {
+  const t = useTranslations("rescue.list.filters");
+  const tDay = useTranslations("events.list");
+  const tAxes = useTranslations("filter_axes");
+  const tChips = useTranslations("map_category_chips");
+  return (/** @type {string} */ key) => {
+    if (key === "today") return tDay("when_today");
+    if (key === "tomorrow") return tDay("when_tomorrow");
+    if (key === "vegan") return tAxes("vegan_all.label");
+    if (key === "produce") return tChips("produce");
+    return t(key);
+  };
+}
+
 /** @param {{ keys: string[], counts: Record<string, number>, active: Set<string> }} args */
 function shownKeys({ keys, counts, active }) {
   return dropZeroChips({
@@ -73,17 +88,7 @@ export default function RescueFilterSheet({
   // (messages-hygiene-guard): the shared filter sheet, the day chips of the
   // events list, the vegan axis and the produce category chip.
   const tSheet = useTranslations("filters.sheet");
-  const tDay = useTranslations("events.list");
-  const tAxes = useTranslations("filter_axes");
-  const tChips = useTranslations("map_category_chips");
-  /** @param {string} key */
-  const label = (key) => {
-    if (key === "today") return tDay("when_today");
-    if (key === "tomorrow") return tDay("when_tomorrow");
-    if (key === "vegan") return tAxes("vegan_all.label");
-    if (key === "produce") return tChips("produce");
-    return t(key);
-  };
+  const label = useRescueFilterLabel();
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const dayKeys = shownKeys({ keys: DAY_KEYS, counts, active });

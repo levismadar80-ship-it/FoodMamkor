@@ -15,6 +15,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import CitySearch from "@/components/CitySearch";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import FilterSheet from "@/components/FilterSheet";
 import FilterSheetSection from "@/components/FilterSheetSection";
@@ -367,9 +368,10 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <div className="pt-3 mb-3" data-testid="group-buys-desktop-status">{renderStatus()}</div>
         </div>
         {connected && (city || statusFilter !== "open") && (
-          <p className="mb-1 text-sm font-medium text-text md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
-            {[city, statusFilter !== "open" && t(`status_${statusFilter}`)].filter(Boolean).join(" · ")}
-          </p>
+          <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
+            {city && <AppliedFilterPill label={city} onRemove={() => submitCity("")} testId="group-buys-active-city" />}
+            {statusFilter !== "open" && <AppliedFilterPill label={t(`status_${statusFilter}`)} onRemove={() => setStatusFilter("open")} testId="group-buys-active-status" />}
+          </div>
         )}
         <FilterSheet
           open={filtersOpen}

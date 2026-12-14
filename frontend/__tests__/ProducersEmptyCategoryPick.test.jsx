@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import api from "@/lib/api";
@@ -228,7 +228,14 @@ describe("MEH-2987 — empty-state category chips actually switch the view", () 
     await flush();
     expect(screen.getByTestId("producers-filter-empty")).toBeInTheDocument();
     expect(screen.queryAllByTestId("producers-empty-category")).toHaveLength(0);
-    expect(screen.getByTestId("producers-empty-clear")).toBeInTheDocument();
+    const empty = within(screen.getByTestId("producers-filter-empty"));
+    expect(within(empty.getByRole("status")).getByRole("heading")).toBeInTheDocument();
+    const clear = empty.getByRole("button", { name: "producers.empty.clear_all_show_all" });
+    expect(clear).toBeEnabled();
+    fireEvent.click(clear);
+    await flush();
+    expect(window.location.search).toBe("");
+    expect(screen.getByRole("searchbox")).toHaveValue("");
   });
 });
 

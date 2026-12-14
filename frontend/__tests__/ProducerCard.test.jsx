@@ -1355,3 +1355,17 @@ describe("ProducerCard — the slim server row draws the same card (MEH-4088)", 
     expect(rows).toEqual([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
   });
 });
+
+describe("Hebrew mobile producer-card edge cases", () => {
+  it("keeps a long unbroken full name accessible even without a photo or rating", () => {
+    const name = "מחלבהמקומית".repeat(9);
+    render(<div lang="he" dir="rtl"><ProducerCard producer={{ ...minimalProducer, name }} /></div>);
+    const title = screen.getByRole("heading", { name });
+    expect(title).toHaveAttribute("dir", "auto");
+    expect(title).toHaveClass("line-clamp-2", "[overflow-wrap:anywhere]");
+    expect(screen.getByRole("img", { name: `${name} — תמונה חסרה` })).toBeInTheDocument();
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.queryByTestId("card-rating")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-review-count")).not.toBeInTheDocument();
+  });
+});

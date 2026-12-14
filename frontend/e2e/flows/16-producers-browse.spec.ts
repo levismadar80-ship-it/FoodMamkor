@@ -40,3 +40,20 @@ test.describe("Producers directory", () => {
     await expect(page.locator("main, [role='main']").first()).toBeVisible();
   });
 });
+
+test("Hebrew mobile: no results explains the state and clears the search", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const query = "איןתוצאותלשאילתתבדיקהבלעדיתארוכהמאוד";
+  await page.goto(`/producers?q=${encodeURIComponent(query)}`);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  const empty = page.getByTestId("producers-filter-empty");
+  await expect(empty.getByRole("status").getByRole("heading")).toContainText(query);
+  const recover = empty.getByRole("button", { name: "נקו הכל והציגו הכל" });
+  await expect(recover).toBeEnabled();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await recover.focus();
+  await expect(recover).toBeFocused();
+  await recover.press("Enter");
+  await expect.poll(() => new URL(page.url()).searchParams.has("q")).toBe(false);
+  await expect(empty).toHaveCount(0);
+});

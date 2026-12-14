@@ -633,10 +633,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* MEH-2837: below sm the rating sits UNDER the name (stacked) — side
             by side in a 2-column grid at 390 it cut names early («חוות ערוגו…»).
             sm and up unchanged. */}
-        <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[1fr_auto] sm:gap-3 items-baseline">
+        <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 items-baseline">
           <Link href={producerHref} className="block min-w-0 focus-ring">
             {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2">
+            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere]" dir="auto">
               {highlightQuery
                 ? highlightMatch(producer.name, highlightQuery)
                 : producer.name}

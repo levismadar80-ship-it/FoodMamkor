@@ -1007,6 +1007,13 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    the whole document. Safety: if JS fails we never trigger this class, so
    the normal cursor stays visible. */
 .custom-cursor-on,
+/* Modal ownership outranks optional floating help. Hide rather than lower its
+   z-index: an anchored sheet can leave the launcher visible beside the panel.
+   CSS applies on the same paint as the dialog and restores chat on close. */
+body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:modal) [data-yield-to-modal] {
+  display: none !important;
+}
+
 .custom-cursor-on * {
   cursor: none !important;
 }

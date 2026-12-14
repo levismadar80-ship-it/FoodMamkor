@@ -21,6 +21,7 @@ import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
 import { formatEventDate } from "@/lib/format-date";
 import CitySearch from "@/components/CitySearch";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import { useUserCity } from "@/lib/use-user-city";
@@ -593,11 +594,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           </div>
           {mobileFilters.connected && city && (
             <div className="max-w-5xl mx-auto px-4 md:hidden">
-              <Pressable type="button" onClick={() => setCity("")} aria-label={`${tFilters("sheet.clear")} ${city}`}
-                data-testid="events-active-city"
-                className="min-h-touch inline-flex items-center gap-2 text-sm text-primary">
-                <span aria-hidden="true">×</span>{city}
-              </Pressable>
+              <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />
             </div>
           )}
         </>

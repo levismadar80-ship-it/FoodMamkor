@@ -1379,14 +1379,16 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
           ? <MagnifyingGlass size={24} weight="bold" className="text-primary" aria-hidden="true" />
           : <Plant size={24} weight="fill" className="text-primary" aria-hidden="true" />}
       </div>
-      <h2 className="font-headline-md text-xl font-bold text-text mb-2">
-        {searchQ
-          ? t("empty.no_match_search", { q: searchQ })
-          : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
-      </h2>
-      <p className="text-fg-muted text-sm mb-6">
-        {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
-      </p>
+      <div role="status" aria-atomic="true">
+        <h2 className="font-headline-md text-xl font-bold text-text mb-2 [overflow-wrap:anywhere]">
+          {searchQ
+            ? t("empty.no_match_search", { q: searchQ })
+            : orderDate ? t("empty.no_open_on_date") : t("empty.no_match_filters")}
+        </h2>
+        <p className="text-fg-muted text-sm mb-6">
+          {searchQ ? t("empty.search_hint") : t("empty.filters_hint")}
+        </p>
+      </div>
       {searchQ && onPickCategory && escapeChips.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {escapeChips.map((c) => (

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import BagRow from "@/components/rescue/BagRow";
@@ -14,7 +15,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
-import RescueFilterSheet from "@/components/rescue/RescueFilterSheet";
+import RescueFilterSheet, { useRescueFilterLabel } from "@/components/rescue/RescueFilterSheet";
 import { filterBags, filterCounts } from "@/lib/rescue-filters";
 import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
@@ -140,6 +141,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const [mobileOpen, setMobileOpen] = useState(false);
   const desktop = useMediaQuery("(min-width: 768px)");
   const mobilePanelId = "rescue-mobile-filters-panel";
+  const filterLabel = useRescueFilterLabel();
   const selectedCount = filters.size + Number(Boolean(committedCity)) + Number(order !== "time");
   const unified = useMobileDiscoveryToolbar({
     route: "/rescue",
@@ -221,6 +223,20 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
             },
           }}
         />
+      )}
+
+      {unified && selectedCount > 0 && (
+        <div className="flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="rescue-active-refinements">
+          {committedCity && <AppliedFilterPill label={committedCity} onRemove={() => commitCity("")} testId="rescue-active-city" />}
+          {[...filters].map((key) => (
+            <AppliedFilterPill key={key} label={filterLabel(key)} onRemove={() => setFilters((previous) => {
+              const next = new Set(previous);
+              next.delete(key);
+              return next;
+            })} testId={`rescue-active-${key}`} />
+          ))}
+          {order !== "time" && <AppliedFilterPill label={t(`list.sort_${order}`)} onRemove={() => setSort("time")} testId="rescue-active-sort" />}
+        </div>
       )}
 
       {/* MEH-3626: a skeleton, as on the other hub tabs — the loading line
