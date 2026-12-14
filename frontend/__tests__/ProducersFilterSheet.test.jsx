@@ -83,6 +83,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Faders: (p) => <span {...p} />,
   MagnifyingGlass: (p) => <span {...p} />,
   MapPin: (p) => <span {...p} />,
+  MapTrifold: (p) => <span {...p} />,
   Plant: (p) => <span {...p} />,
   Leaf: (p) => <span {...p} />,
   // MEH-2169: chip-icons.js gained vegetarian -> Carrot and
@@ -497,7 +498,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(screen.getByTestId("producers-category-label").className.split(/\s+/)).toContain("sr-only");
   });
 
-  it("the filter rail is sticky on tablet only, not stacked above phone actions", () => {
+  it("the filter bar itself is sticky on tablet only and keeps its phone wrapper", () => {
     render(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
@@ -506,6 +507,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(cls).toEqual(expect.arrayContaining(["md:max-lg:sticky", "md:max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
     // Plain flow at lg+: no unprefixed sticky.
     expect(cls).not.toContain("sticky");
+    expect(screen.getByTestId("producers-sticky-controls")).toContainElement(bar);
   });
 
   it("«הצגה במפה» carries the category group, and the city as a delivery question", async () => {
@@ -529,7 +531,10 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     render(<ProducersClient {...props(items(3))} />);
     const toolbar = screen.getByTestId("producers-results-toolbar");
     expect(screen.getByTestId("producers-filter-bar")).not.toContainElement(toolbar);
-    expect(screen.getByTestId("producers-control-line")).toHaveClass("max-md:sticky");
+    const stack = screen.getByTestId("producers-sticky-controls");
+    expect(stack).toHaveClass("max-md:sticky");
+    expect(stack).toContainElement(toolbar);
+    expect(stack).toContainElement(screen.getByTestId("producers-filter-bar"));
     expect(toolbar).toContainElement(screen.getByTestId("producers-map-link"));
     expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();

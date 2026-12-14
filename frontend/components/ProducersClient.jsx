@@ -1122,10 +1122,11 @@ export default function ProducersClient({
           lg:flex-wrap so the MEH-2598 service chips wrap instead of pushing
           the row past the viewport at 200% text (WCAG 1.4.4, 44-text-scale;
           same as /map ServiceChipRow). */}
-      {/* On phones the discovery header already owns the filter button.
-          Let the browsable category rail scroll away, leaving only one slim
-          results action row under that header. Tablet keeps the existing
-          filter rail because it still owns its own filter button. */}
+      {/* On phones both rows pin directly below Header. One sticky viewport
+          inset keeps the actions below the real (possibly resized) category
+          rail. Above the phone breakpoint keep the original layout and
+          tablet-only sticky filter bar. */}
+      <div className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background md:contents" data-testid="producers-sticky-controls">
       <div
         className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
@@ -1263,10 +1264,9 @@ export default function ProducersClient({
 
       </div>
 
-      {/* One mount of each action. Categories stay in their place at the top,
-          while this row sticks on phones; at other sizes the row stays inline. */}
+      {/* One mount of each action; the phone wrapper pins both rows. */}
       {(counterText || hasActiveChips) && (
-        <div className="mb-3 text-sm max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
+        <div className="mb-3 text-sm max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
               {counterText}
@@ -1293,6 +1293,7 @@ export default function ProducersClient({
 
         </div>
       )}
+      </div>
 
       {/* Content area */}
       {loading ? (

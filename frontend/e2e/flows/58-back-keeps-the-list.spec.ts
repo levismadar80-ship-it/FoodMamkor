@@ -483,21 +483,45 @@ test("mobile card keeps its intact description and place across home, business a
 });
 
 
-test("directory keeps one map and sort action in reach as the results scroll", async ({ page }) => {
+test("directory keeps the selected category rail, map and sort pinned as results scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  // Use real card data, but keep a selected-category result set tall even if
+  // this environment only has a few businesses in that particular category.
+  const catalog = await page.request.get("/api/producers?limit=16");
+  expect(catalog.ok()).toBe(true);
+  const rows = stableCatalog(await catalog.json());
+  expect(rows.length).toBeGreaterThanOrEqual(6);
+  await page.route(/\/api\/producers\?/, async (route) => {
+    if (!new URL(route.request().url()).searchParams.has("category")) return route.continue();
+    return route.fulfill({ json: rows, headers: { "x-total-count": String(rows.length) } });
+  });
   await page.goto("/producers");
+  const chrome = page.locator("[data-chrome-track]");
   const toolbar = page.getByTestId("producers-results-toolbar");
   const mapLink = toolbar.getByTestId("producers-map-link");
   const sort = toolbar.getByTestId("producers-sort");
+  const rail = page.getByTestId("producers-filter-row");
+  const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await category.click();
+  await expect(category).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
   const cards = page.getByTestId("producers-grid").getByTestId("producer-card");
-  await expect(cards.first()).toBeVisible();
-  test.skip(await cards.count() < 5, "Needs at least three rows to scroll.");
-  await cards.nth(4).evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
-  await expect(mapLink).toBeInViewport();
-  await expect(sort).toBeInViewport();
-  await expect(page.getByTestId("producers-filter-row")).not.toBeInViewport();
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(cards.nth(5)).toBeAttached();
+
+  for (const y of [220, 420]) {
+    await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
+    const header = (await chrome.boundingBox())!;
+    const categories = (await rail.boundingBox())!;
+    const actions = (await toolbar.boundingBox())!;
+    expect(categories.y).toBeGreaterThanOrEqual(header.y + header.height - 2);
+    expect(categories.y).toBeLessThanOrEqual(header.y + header.height + 24);
+    expect(actions.y).toBeGreaterThanOrEqual(categories.y + categories.height - 2);
+    await expect(category).toBeInViewport();
+    await expect(mapLink).toBeInViewport();
+    await expect(sort).toBeInViewport();
+  }
   await expect(page.getByTestId("producers-map-link")).toHaveCount(1);
   await expect(page.getByTestId("producers-sort")).toHaveCount(1);
 });
