@@ -34,6 +34,8 @@ from app.services.job_heartbeat import (
     GROUP_BUY_PICKUP_REMINDER_TZ,
     OWNER_TOMORROW_CRON,
     OWNER_TOMORROW_TZ,
+    DOCUMENT_EXPIRY_CRON,
+    DOCUMENT_EXPIRY_TZ,
     RESCUE_EVENING_REMINDER_CRON,
     RESCUE_REMINDER_CRON,
     RESCUE_REMINDER_TZ,
@@ -718,6 +720,29 @@ def _run_owner_tomorrow_job() -> None:
         db.close()
 
 
+# MEH-4406: licence / kashrut certificate expiry, 30 and 7 days before.
+@heartbeat(
+    "document-expiry-daily",
+    cron_monitor_config(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
+)
+def _run_document_expiry_job() -> None:
+    """Fresh session per run; any exception is swallowed so the scheduler
+    thread never dies."""
+    from app.database import SessionLocal
+    from app.services.document_expiry_email import send_document_expiry_emails
+
+    db = SessionLocal()
+    try:
+        count = send_document_expiry_emails(db)
+        log.info("[DOC-EXPIRY] run complete queued=%s", count)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="document_expiry")
+        log.error("[DOC-EXPIRY] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier day.
 @heartbeat(
     "rescue-morning-reminder-daily",
@@ -1219,6 +1244,17 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         _run_owner_tomorrow_job,
         CronTrigger.from_crontab(OWNER_TOMORROW_CRON, timezone=OWNER_TOMORROW_TZ),
         id="meh_3962_owner_orders_tomorrow",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=50 * 60,
+    )
+    # MEH-4406: document expiry. A late fire past 09:00 sends nothing (the
+    # service checks the hour), so the grace is under an hour.
+    followup_scheduler.add_job(
+        _run_document_expiry_job,
+        CronTrigger.from_crontab(DOCUMENT_EXPIRY_CRON, timezone=DOCUMENT_EXPIRY_TZ),
+        id="meh_4406_document_expiry_daily",
         replace_existing=True,
         max_instances=1,
         coalesce=True,

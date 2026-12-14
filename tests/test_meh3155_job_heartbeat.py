@@ -213,6 +213,12 @@ JOBS = [
         job_heartbeat.OWNER_TOMORROW_CRON,
     ),
     (
+        "_run_document_expiry_job",
+        "document-expiry-daily",
+        "crontab",
+        job_heartbeat.DOCUMENT_EXPIRY_CRON,
+    ),
+    (
         "_run_product_order_jobs",
         "product-orders-tick",
         "interval",

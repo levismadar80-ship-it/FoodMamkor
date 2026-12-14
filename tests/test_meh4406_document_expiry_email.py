@@ -1,0 +1,92 @@
+"""MEH-4406 — the owner is told by the site itself that her licence or
+kashrut certificate runs out: 30 and 7 days before, by email, once a day.
+
+Sapir 14/12: «כל דבר שאני צריכה לזכור או לעשות ידנית זה לא טוב». Before
+this, the reminder ran only when an admin pressed a button.
+"""
+
+from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from app.models.email_outbox import EmailOutbox
+from app.services import document_expiry_email as expiry
+from app.utils.clock import ISRAEL_TZ
+from tests.conftest import make_producer, make_user
+
+# Monday 14/12/2026 09:00 Israel = 07:00 UTC (winter, +2).
+MON_9 = datetime(2026, 12, 14, 7, 0)
+TODAY = date(2026, 12, 14)
+
+
+def _naive_utc(day: date, hour: int) -> datetime:
+    local = datetime(day.year, day.month, day.day, hour, tzinfo=ISRAEL_TZ)
+    return local.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _biz(licence=None, kashrut=None, badges=("kosher",)):
+    return SimpleNamespace(
+        license_expires_at=licence,
+        kashrut_expires_at=kashrut,
+        kashrut_badges=list(badges),
+    )
+
+
+def test_a_document_is_due_30_and_7_days_before_only():
+    for days, due in [(30, True), (7, True), (29, False), (8, False), (0, False), (31, False)]:
+        got = expiry.due_documents(_biz(licence=TODAY + timedelta(days=days)), TODAY)
+        assert bool(got) is due, days
+
+
+def test_kashrut_reads_the_israel_date_and_needs_an_active_badge():
+    # 23:30 Israel on day +7 is 21:30 UTC the same day; still day +7.
+    late = _naive_utc(TODAY + timedelta(days=7), 23)
+    assert expiry.due_documents(_biz(kashrut=late), TODAY) == [
+        ("kashrut", TODAY + timedelta(days=7))
+    ]
+    assert expiry.due_documents(_biz(kashrut=late, badges=()), TODAY) == []
+
+
+def test_the_email_names_the_document_the_date_and_the_card():
+    subject, body = expiry.build_email("license", "מאפיית הגבעה", date(2027, 1, 13))
+    assert subject == "רישיון העסק של מאפיית הגבעה בתוקף עד 13/01/2027"
+    assert "התג «מאומת» יורד מהעמוד מעצמו" in body
+    assert body.rstrip().endswith("צוות מהמקור")
+    assert "/he/producer/dashboard/edit#license" in body
+    _, kashrut = expiry.build_email("kashrut", "מאפיית הגבעה", date(2027, 1, 13))
+    assert "תג הכשרות" in kashrut and "edit#kashrut" in kashrut
+    assert "!" not in body + kashrut
+
+
+def test_a_run_outside_9_or_on_saturday_does_nothing(db):
+    assert expiry.send_document_expiry_emails(db, now=MON_9 + timedelta(hours=1)) == 0
+    saturday_9 = _naive_utc(date(2026, 12, 19), 9)
+    assert expiry.send_document_expiry_emails(db, now=saturday_9) == 0
+
+
+def _owned(db, name, **fields):
+    producer = make_producer(db, name=name)
+    for key, value in fields.items():
+        setattr(producer, key, value)
+    owner = make_user(db, email=f"{name}@example.com", role="producer")
+    owner.producer_id = producer.id
+    db.commit()
+    return producer, owner
+
+
+def test_the_run_emails_each_due_owner_once_a_day(db):
+    _owned(db, "due30", license_expires_at=TODAY + timedelta(days=30))
+    _owned(
+        db,
+        "due7k",
+        kashrut_expires_at=_naive_utc(TODAY + timedelta(days=7), 12),
+        kashrut_badges=["kosher"],
+    )
+    _owned(db, "notdue", license_expires_at=TODAY + timedelta(days=20))
+
+    assert expiry.send_document_expiry_emails(db, now=MON_9) == 2
+    rows = db.query(EmailOutbox).filter(EmailOutbox.kind == expiry.KIND).all()
+    assert sorted(r.to_email for r in rows) == ["due30@example.com", "due7k@example.com"]
+
+    # A second run the same day (another replica, a restart) sends nothing.
+    assert expiry.send_document_expiry_emails(db, now=MON_9 + timedelta(minutes=5)) == 0
+    assert db.query(EmailOutbox).filter(EmailOutbox.kind == expiry.KIND).count() == 2
