@@ -768,14 +768,11 @@
       "page_aria": "Page {page}",
       "next": "Next →"
     },
-    "breadcrumb": {
-      "aria": "Breadcrumb navigation"
-    },
     "info_tooltip": {
       "trigger_aria": "More info"
     },
     "skeleton": {
-      "loading_businesses": "Loading fresh businesses"
+      "loading_businesses": "Loading businesses"
     }
   },
   "category": {
@@ -929,7 +926,7 @@
     },
     "experiences": {
       "title": "Food experiences and workshops at local businesses",
-      "description": "Cooking workshops, food tours and tastings hosted by licensed local businesses in Israel. Find one by city and category.",
+      "description": "Cooking workshops, food tours and tastings hosted by local businesses in Israel. Find one by city and category.",
       "og_title": "Food experiences and workshops at local businesses",
       "og_description": "Learn, taste, discover — food experiences at local businesses."
     },
@@ -1111,7 +1108,7 @@
             "allergens_heading": "Allergens",
             "contains": "Contains: {list}",
             "may_contain": "May contain: {list}",
-            "no_allergens": "None of the listed allergens",
+            "no_allergens": "None of the 15 main allergens",
             "storage_heading": "Storage and shelf life",
             "declared_by_business": "As declared by the business",
             "packaging_stamp": "On the package: supervised by {supervisor}",
@@ -1165,7 +1162,7 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
-        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
+        "availability_confirmed": "The business confirmed its availability is current · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"
@@ -1554,7 +1551,6 @@
       "eyebrow": "Recipe"
     },
     "detail": {
-      "breadcrumb_recipes": "Recipes",
       "eyebrow": "Recipe",
       "by_label": "By",
       "prep_time_label": "Prep time:",
@@ -1915,7 +1911,7 @@
       "arranged": "Delivery by arrangement — contact for details",
       "min_order": "Minimum",
       "delivery_day_label": "Delivery on {day}",
-      "dispatch_days": "Dispatch on {day}",
+      "dispatch_days": "Deliveries go out on {day}",
       "order_cutoff": "Orders accepted until {day} {time}",
       "order_cutoff_with_day": "Orders accepted until {day} {time} · delivery on {delivery_day}",
       "free": "Free",
@@ -1934,14 +1930,14 @@
       "checker": {
         "label": "Do you deliver to me?",
         "placeholder": "Type a city",
-        "yes_nationwide": "Yes! Nationwide delivery — including {city}",
+        "yes_nationwide": "Yes, nationwide delivery, including {city}",
         "yes": "Yes, we deliver to {city}",
         "no": "Not delivering to {city} yet",
         "my_location": "My location"
       },
       "coverage_cta": {
         "known_city": "Ask on WhatsApp",
-        "prefill": "Hi! I'm from {city} — I'd love to know if delivery to my area is possible"
+        "prefill": "Hello, I'm from {city}. Is delivery to my area possible?"
       },
       "waitlist": {
         "cta": "Tell me when you do",
@@ -3191,7 +3187,7 @@
         "professional_title": "Professional",
         "professional_body": "Hello {name}, I'm reaching out from Mehamakor. We present local food businesses in Israel to the people looking for them. If you're after repeat customers, we'd love to feature your business.\nWe've prepared a full profile for you, all that's left is to set a password:\n{prefillUrl}\nFree registration, no obligation.\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again.",
         "short_title": "Short",
-        "short_body": "{name}, adding you to Mehamakor 💚\n{prefillUrl}\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again."
+        "short_body": "{name}, adding you to Mehamakor\n{prefillUrl}\n\nOne-time message from Mehamakor — local businesses that make real food. Not interested? Reply \"remove\" and we won't contact you again."
       },
       "call_script": "1. Opening (10 s): \"Hi, this is [name] from Mehamakor. I work with Sapir and Topaz, who are building a site for local food businesses. Free to join. Do you have a minute?\" If she is busy: \"When is a good time to call back?\"\n2. Personal connection (20 s): \"I saw your [product / stall] at [where]. A business that makes its own food, not a reseller.\" Let her talk. Take notes.\n3. Permission: \"Can I take five minutes to explain, and you decide?\"\n4. The three things (60 s): \"One: free to join, and the page stays free. Two: customers contact you directly on WhatsApp. Three: a permanent page Google finds. A post disappears, the page stays.\" No numbers about businesses or visitors.\n5. The ask: \"I'm sending you a WhatsApp link now, your details are already filled in. Registration takes about 3 minutes, and Sapir and Topaz review and approve every business themselves within 3 business days. Sound good?\" Yes → \"Prepare profile\" and send during the call. Maybe → link + one reminder in a week. No → \"Thanks for listening\", status \"Declined\", never contact again.",
       "badge_community": "Community pick",
@@ -4494,7 +4490,7 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. Some categories require a producer license in Israel, and we'll ask for it. A business that showed us a licence, which we checked, gets the \"verified\" badge."
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge."
         }
       },
       "verification": {
@@ -4917,7 +4913,7 @@
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
     "invite_title_on_page": "How was it?",
-    "invite_hint": "Every review here follows a real contact with the business",
+    "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
     "contact_first_toast": "To write a review, first contact the business with one of the buttons here.",
@@ -5063,6 +5059,9 @@
     "own": {
       "title": "We'll make you a sample page",
       "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "field_city_label": "City (optional)",
+      "field_photos_label": "Photos (optional, up to 3)",
+      "field_photos_hint": "Photos of your products or your place. They help us make a page that looks like your business.",
       "field_more_links_label": "More links, one per line (optional)",
       "field_phone_label": "WhatsApp, where we'll send the link",
       "submit": "Make me a page",
@@ -5154,7 +5153,7 @@
       "remove_aria": "Remove from favorites",
       "inline_label": "Save",
       "quiet_label": "Save",
-      "login_prompt_message": "To save businesses you love — sign in",
+      "login_prompt_message": "To save businesses you love, sign in",
       "login_prompt_message_saved_item": "To save to your favorites — sign in"
     }
   },
@@ -5253,7 +5252,7 @@
       "source_line": "I found you on Mehamakor",
       "delivery_to_city": "Delivery to {city}?",
       "ordering_q": "How do I order?",
-      "delivery_nationwide": "Yes! We deliver nationwide",
+      "delivery_nationwide": "Yes, we deliver nationwide",
       "delivery_nationwide_except": "Nationwide delivery, except: {cities}",
       "delivery_areas": "Delivery to: {cities}",
       "delivery_areas_more": "Delivery to: {cities} + {count} more",
@@ -5434,25 +5433,21 @@
     "faq": {
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
-      "q_price": "Who sets the price?",
       "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
-      "a_price": "You do. The price on your page is yours.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
-      "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every business also appears on the page for its town and the page for its type of food<tip></tip>. You can put the link to your page in your Instagram bio.",
-      "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
       "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page by itself.",
-      "q_revenue": "If everything is free, how do you make money?",
-      "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
-      "q_home": "Working from home. Will my address show on the site?",
-      "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
-      "q_branches": "We have several branches. Do we need a page for each?",
-      "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      "q_no_time": "I don't have time, and I'm not good with technology",
+      "a_no_time": "You don't need to be. Send us a link to your Instagram or website, and we'll build a draft of your page. You just check it and approve.",
+      "q_orders": "How do I get orders?",
+      "a_orders": "Two ways. Customers contact you directly, on WhatsApp, by phone or on the channel you chose, or send an order request through the site. You approve, and the customer pays you directly.",
+      "q_leave": "What if I want to leave?",
+      "a_leave": "You remove your business with one message, no questions asked. Your customers and your contact with them stay yours."
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -5544,7 +5539,7 @@
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT, Claude and Gemini. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
+        "a": "Your page works for you from day one, before the site is big: you send one link instead of answering the same questions, and in the dashboard you see how many came in and how many got in touch. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT, Claude and Gemini. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
@@ -5566,7 +5561,27 @@
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
-      "google_how_source": "How Google explains it"
+      "google_how_source": "How Google explains it",
+      "license": {
+        "q": "Do I need a licence to join?",
+        "a": "No. A business without a licence appears on the site as usual. If you have a licence or an exemption certificate, we'll check it and add the «Verified» badge to your page."
+      },
+      "price": {
+        "q": "Who sets the price?",
+        "a": "You do. The price on your page is yours."
+      },
+      "updates": {
+        "q": "Is this one more place I need to keep updated?",
+        "a": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back."
+      },
+      "home": {
+        "q": "Working from home. Will my address show on the site?",
+        "a": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location."
+      },
+      "branches": {
+        "q": "We have several branches. Do we need a page for each?",
+        "a": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      }
     },
     "showcase": {
       "label": "Example",
@@ -8282,6 +8297,7 @@
         "manual_added": "The order was added to your list.",
         "manual_link_text": "Hi {name}, we've noted your order. All the details are here:\n{link}",
         "manual_badge": "Added by you",
+        "via_app_badge": "Ordered via an AI assistant ({app})",
         "calendar": {
           "mode_label": "How to show the orders",
           "mode_status": "By status",
@@ -9441,7 +9457,6 @@
   },
   "rescue": {
     "page": {
-      "title": "Rescue bags",
       "lead": "Today's surplus from local businesses, at a reduced price. You pay the business directly.",
       "description": "Mehamakor rescue bags — today's surplus from local businesses at a reduced price."
     },
@@ -9639,7 +9654,10 @@
         "reason": "Why it's available",
         "reason_none": "No reason",
         "price_from_product": "Your page's regular price appears struck through next to the price.",
-        "price_free_typed": "An item that isn't on your list shows no struck price.",
+        "price_free_typed": "The regular price you type below shows struck through beside the price, if it is higher.",
+        "personal_text_note": "A cake with a name or a personal message: remove or cover the writing before you photograph and hand it over.",
+        "regular_price": "Regular price (₪, optional)",
+        "regular_price_helper": "The price the item usually sells at, or the price on the cancelled order. It shows struck through beside the price.",
         "qty": "How many",
         "price": "Price per item (₪)",
         "publish_today": "{n, plural, one {Publish for today · one item · {price} ₪} other {Publish for today · # items · {price} ₪ each}}",
@@ -10607,9 +10625,9 @@
   },
   "orders_guide": {
     "h1": "How orders through Mehamakor work",
-    "lead": "Customers pick products and when to get them, and send you a request. You approve it, and the customer pays you directly.",
+    "lead": "Customers order from your page and choose when to get it. You decide how: set hours, by arrangement, or delivery. The customer pays you directly.",
     "chip_pay": "The customer pays you directly",
-    "chip_approve": "You approve every order",
+    "chip_approve": "Automatic or manual approval, your choice",
     "chip_off": "Turn it off any time",
     "fit": "For businesses that already have a page on Mehamakor. Don't have one yet? <link>Sign up here first</link>.",
     "cta": "Start setting up",
@@ -10617,19 +10635,19 @@
     "answers_label": "Three short answers",
     "cost_body": "During the launch period every tool is free, orders included. Before we start charging we'll tell you {noticeDays} days ahead, in writing. <link>The full price list</link>.",
     "late_title": "What if I don't answer?",
-    "late_body": "After {remindHours} hours you get a reminder. After {answerHours} hours the order is cancelled, and the customer is told.",
+    "late_body": "For an order waiting for approval: after {remindHours} hours you get a reminder. After {answerHours} hours the order is cancelled and the customer is told.",
     "stop_title": "What if I want to stop?",
     "stop_body": "Turn off “Take orders on the site”, and no new orders come in.",
-    "customer_title": "What the customer does",
-    "customer_1": "Picks products on your page",
+    "customer_title": "What the customer sees",
+    "customer_1": "Adds products from your page to the cart",
     "customer_1_alt": "The business page, with an add button next to each product",
-    "customer_2": "Taps “Order” at the bottom",
+    "customer_2": "Sees the total and taps “Order”",
     "customer_2_alt": "The order button at the bottom of the screen, with the number of items and the total",
-    "customer_3": "Picks when, pickup or delivery, writes a name and phone, and sends",
+    "customer_3": "Picks a time you opened, pickup or delivery, and sends",
     "customer_3_alt": "The order form: products, when, name and phone",
-    "customer_3_after": "The customer gets a code on their phone and types it in, so you have a real number to call back. At the bottom of the form they see your business name and number, and that Mehamakor is not a party to the sale.",
+    "customer_3_after": "Before sending, the customer confirms their phone with a code, so you always have a real number to call back. The form shows your business name and says Mehamakor is not a party to the sale.",
     "owner_title": "What you get",
-    "owner_wa_label": "A WhatsApp message, and an email",
+    "owner_wa_label": "When an order waits for approval: a WhatsApp message, and an email",
     "owner_wa": "Hello, a new order arrived through the Mehamakor site.\nCustomer: Dana Levi\nItems: 3\nTotal to pay: ₪92\nHow: pickup\nWhen: Sunday, between 08:00 and 09:00\nTo approve or decline the order, go to the dashboard on the site: mehamakor.co.il/…\nThanks, the Mehamakor team",
     "owner_wa_after": "The message is always signed “the Mehamakor team”, and it never asks for a password. Tap the link and sign in to the site as usual.",
     "owner_nav": "Sign in and tap “Orders”",
@@ -10705,7 +10723,7 @@
     "faq_hard_q": "Isn't this complicated for me?",
     "faq_hard_a": "There is nothing to install. In the dashboard you choose when you hand over and which products are open to orders, and you see exactly what the customer will see before you turn it on. Stuck? Write to us and we will go through it together.",
     "faq_missed_q": "What if I did not see an order in time?",
-    "faq_missed_a": "Every new order sends you a message. If you have not answered, a reminder comes after {remindHours} hours. An order with no answer within {answerHours} hours is closed, and the customer is told, so nobody is left waiting.",
+    "faq_missed_a": "Every new order sends you a message. If it is waiting for your approval and you have not answered, a reminder comes after {remindHours} hours. An order with no answer within {answerHours} hours is closed, and the customer is told, so nobody is left waiting.",
     "faq_no_show_q": "A customer didn't come. What do I do?",
     "faq_no_show_a": "Tap “The customer did not come” and confirm. A customer who doesn't come {noShowLimit, plural, one {once} other {# times}} within {noShowDays} days can't order through the site from that number any more.",
     "faq_cancel_q": "I need to cancel an order I already approved",
@@ -10721,7 +10739,12 @@
     "faq_staff_q": "Can someone on my team answer?",
     "faq_staff_a": "Yes, up to {maxStaff} people. Invite them by email, and they see only the orders.",
     "contact_line": "Want us to set it up together? <link>Write to us</link>",
-    "back_link": "Back to the business page"
+    "back_link": "Back to the business page",
+    "styles_title": "Three ways to take orders",
+    "styles_lead": "In the dashboard you answer one question, “How do customers order from you?”, and the settings fill in. You can change any of them later.",
+    "owner_auto": "With set hours the order is approved automatically, and you get a message that there is something to prepare. By arrangement, it waits for you to approve. For delivery, you choose in the settings whether to approve automatically.",
+    "faq_mcp_q": "Can I manage orders from Claude or ChatGPT?",
+    "faq_mcp_a": "Yes. Connect Claude or ChatGPT to your business account and ask in plain words: show new orders, confirm, decline, or change order times. Before any change the assistant shows what will change, and acts only after you approve. <link>How to connect</link>"
   },
   "rescue_guide": {
     "h1": "How to sell surprise bags through Mehamakor",
@@ -10739,7 +10762,7 @@
     "customer_2": "Taps «Reserve the bag» and gets a 4-digit pickup code",
     "customer_2_body": "A free account on the site is needed. Each customer can reserve up to 2 bags.",
     "customer_3": "Comes during pickup hours, says the code and pays on the spot",
-    "customer_after": "Posted a bag for today? People who saved your business get an alert. A bag posted by the weekly schedule sends no alert.",
+    "customer_after": "Posted a bag or an item for today? People who saved your business get an alert, at most one a week. A bag posted by the weekly schedule sends no alert.",
     "owner_email_title": "An email for every reservation",
     "owner_email_body": "How many bags, the pickup code and the pickup hours.",
     "owner_list_title": "Today's reservations in the dashboard",
@@ -10843,7 +10866,7 @@
     "code_placeholder": "6-digit code",
     "confirm_cta": "Verify",
     "confirming": "Verifying…",
-    "success": "Phone verified! Once every step is ready, press \"Send for review\" so we can get to know your business.",
+    "success": "Phone verified. Once every step is ready, press \"Send for review\" so we can get to know your business.",
     "error_invalid": "Wrong or expired code. Please try again.",
     "error_no_phone": "No phone number on your profile. Add one, then verify.",
     "error_generic": "Something went wrong. Please try again.",
@@ -10872,15 +10895,15 @@
     "when_delivery": "Delivery on {day}, {from}–{until}",
     "requested_pickup": "You asked for pickup on {day}, {from}–{until}",
     "requested_delivery": "You asked for delivery on {day}, {from}–{until}",
-    "requested_pickup_day": "You asked for pickup on {day}, time by arrangement",
-    "requested_delivery_day": "You asked for delivery on {day}, time by arrangement",
-    "when_day": "{day}, time by arrangement",
+    "requested_pickup_day": "You asked for pickup on {day}, time set with the business",
+    "requested_delivery_day": "You asked for delivery on {day}, time set with the business",
+    "when_day": "{day}, time set with the business",
     "proposal": "The business suggests a change",
     "accept": "Works for me",
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",
-    "code": "Say this code at pickup",
-    "code_delivery": "Say this code when the order arrives",
+    "code": "Tell the business this code at pickup",
+    "code_delivery": "Tell this code to whoever brings the order",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
@@ -11054,8 +11077,8 @@
       "order": "Order"
     },
     "bag_status": {
-      "handed": "Collected",
-      "no_show": "Not collected",
+      "handed": "Bag collected",
+      "no_show": "Bag not collected",
       "cancelled_by_business": "Cancelled by the business"
     },
     "guest_link": {
@@ -11269,16 +11292,31 @@
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
-    "heading": "Mehamakor for AI assistants",
-    "date_label": "Public MCP server, read-only",
+    "heading": "Mehamakor inside Claude and ChatGPT",
     "sections": {
       "about": {
         "title": "What it is",
-        "body": "Find food from local businesses in Israel, near home, in one place. An AI assistant that speaks the Model Context Protocol (MCP) can search the site directly: businesses, events, experiences, group buys, surprise bags and recipes. Every answer about a business or an activity links to its page on the site."
+        "body": "Ask Claude, ChatGPT or another AI assistant about local food, and it searches Mehamakor directly: businesses, events, workshops, group buys, surprise bags and recipes. Every answer comes with a link to the page on the site."
       },
-      "address": {
-        "title": "Server URL",
-        "body": "A Streamable HTTP server. No login and no API key."
+      "examples": {
+        "title": "What you can ask",
+        "item_1": "“Where can I buy goat cheese near Haifa?”",
+        "item_2": "“Is there a surprise bag in Tel Aviv today?”",
+        "item_3": "“What can I order from a bakery for Friday, and how much will it cost?”"
+      },
+      "tools": {
+        "title": "What you can search",
+        "intro": "On the public connection, with no sign-in, the assistant can search:",
+        "item_search_businesses": "Businesses by what you look for, city, region, kashrut or delivery day",
+        "item_get_business": "Everything about one business: hours, delivery, contact and products",
+        "item_list_categories": "Every kind of food on the site",
+        "item_search_events": "Upcoming events: markets, picking days and tastings",
+        "item_search_experiences": "Workshops and experiences at businesses",
+        "item_search_group_buys": "Group buys you can still join",
+        "item_search_rescue_bags": "Surprise bags of leftover food, for today and tomorrow, in the cities where they run",
+        "item_search_recipes": "Recipes from the businesses",
+        "item_get_order_menu": "What you can order from a business, for which day, and for how much",
+        "item_quote_order": "What an order will cost, before you send it"
       },
       "connect": {
         "title": "How to connect",
@@ -11287,47 +11325,35 @@
         "item_perplexity_gemini": "Perplexity and Gemini: in Settings add a custom connector and paste the URL.",
         "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
       },
-      "tools": {
-        "title": "What you can search",
-        "intro": "The public server has ten tools, all read-only:",
-        "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
-        "item_get_business": "one business: hours, delivery areas, contact links and products",
-        "item_list_categories": "every category on the site",
-        "item_search_events": "upcoming events: markets, picking days, tastings",
-        "item_search_experiences": "experiences and workshops run by businesses",
-        "item_search_group_buys": "open group buys",
-        "item_search_rescue_bags": "surprise bags of surplus food, for today and tomorrow, in the pilot towns",
-        "item_search_recipes": "recipes from businesses",
-        "item_get_order_menu": "what can be ordered from a business, when and at what price",
-        "item_quote_order": "what an order costs, before it is sent"
-      },
       "data": {
         "title": "What it shows, and what it doesn't",
-        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
-      },
-      "limits": {
-        "title": "Limits",
-        "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). The public server shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
       },
       "customers": {
         "title": "For customers: order through your assistant",
-        "body": "You can also connect Claude or ChatGPT to your customer account and order through it from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
+        "body": "With a separate connection to your Mehamakor account you can also order from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
       },
       "business": {
         "title": "For businesses: manage your page from Claude or ChatGPT",
         "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
         "item_orders": "see new orders, and confirm or decline them",
+        "item_ordering": "switch ordering on the site on or off, and change the ordering settings",
         "item_products": "update a product's price, description, ingredients, allergens or stock",
         "item_new_product": "add a new product (you add its photo later in the dashboard)",
         "item_order_times": "change your ordering times, and add a closed day or special holiday hours",
         "item_payment": "update payment methods and delivery fees",
         "item_vacation": "go on vacation and come back",
-        "safety": "Before every change the assistant shows what will change, and saves only after you approve. It cannot change your business name, phone, address or photos, and deletes nothing. You can disconnect it any time in your account settings.",
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when a product is deleted. It cannot change your business name, address or photos. You can disconnect it any time in your account settings.",
         "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
       },
       "contact": {
         "title": "Questions and problems",
         "body": "A question, or something in the connection not working? <link>Write to us on the contact page</link>."
+      },
+      "technical": {
+        "title": "Technical details",
+        "body": "The public connection is a Streamable HTTP server, with no login and no API key.",
+        "limits": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
       }
     }
   },

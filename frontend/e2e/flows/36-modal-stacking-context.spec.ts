@@ -37,7 +37,7 @@ import { detailPath, openDetail, pickProducer, watchPageErrors, REQUIREMENTS } f
  */
 
 /** Matches both names — the label flips on save (FavoriteButton.jsx:165). */
-const FAV_ARIA = /הוסיפו למועדפים|הסר ממועדפים/;
+const FAV_ARIA = /הוסיפו למועדפים|הסירו מהמועדפים/;
 
 /**
  * Is the point painted by the modal? Resolved through `elementFromPoint`, then
