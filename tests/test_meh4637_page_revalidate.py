@@ -100,3 +100,36 @@ def test_burst_is_one_call(monkeypatch):
     for _ in range(5):
         page_revalidate.request_refresh()
     assert len(started) == 1
+
+
+def test_bulk_update_of_a_public_table_refreshes(db, calls):
+    from app.models import Producer
+
+    make_producer(db)
+    db.commit()
+    calls.clear()
+    db.query(Producer).update({Producer.description: "עדכון גורף"})
+    db.commit()
+    assert calls == ["refresh"]
+
+
+def test_a_failing_schedule_never_breaks_the_save(db, monkeypatch):
+    page_revalidate.install()
+
+    def boom():
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(page_revalidate, "request_refresh", boom)
+    producer = make_producer(db)
+    producer.description = "נשמר בכל זאת"
+    db.commit()  # must not raise
+    db.refresh(producer)
+    assert producer.description == "נשמר בכל זאת"
+
+
+def test_wrong_secret_answer_is_logged_as_error(monkeypatch, caplog):
+    monkeypatch.setenv("REVALIDATE_SECRET", "s3")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(401))
+    with caplog.at_level("WARNING", logger="app.services.page_revalidate"):
+        assert page_revalidate.send_now() is False
+    assert [r.levelname for r in caplog.records] == ["ERROR"]

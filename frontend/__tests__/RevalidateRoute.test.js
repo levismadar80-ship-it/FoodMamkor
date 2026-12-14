@@ -59,8 +59,20 @@ describe("/revalidate.json", () => {
     ["a tag outside the list", { tags: ["users"] }],
     ["no tags", { tags: [] }],
     ["no body field", {}],
+    ["one good tag next to a bad one", { tags: ["producers", "users"] }],
   ])("refuses %s", async (_name, body) => {
     const res = await POST(req(body, "s3cret-value"));
+    expect(res.status).toBe(400);
+    expect(calls).toEqual([]);
+  });
+
+  it("refuses a body that is not JSON", async () => {
+    const bad = new Request("https://site.test/revalidate.json", {
+      method: "POST",
+      headers: { "x-revalidate-secret": "s3cret-value" },
+      body: "{not json",
+    });
+    const res = await POST(bad);
     expect(res.status).toBe(400);
     expect(calls).toEqual([]);
   });
