@@ -288,10 +288,9 @@ export default function BottomNav() {
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-text" : "text-fg-muted",
     ].join(" ");
-  // Keep each capsule mounted: the outgoing tint fades at the same time as
-  // the incoming one. The glyph itself always stays at its original size.
-  const capsuleCls = (active) =>
-    `absolute inset-y-1 inset-x-[12%] rounded-full bg-text/[0.075] pointer-events-none motion-safe:transition-opacity motion-safe:duration-fast motion-safe:ease-quart ${active ? "opacity-100" : "opacity-0"}`;
+  const selectedIndex = sheetOpen ? destinations.length : destinations.findIndex(({ href }) => isActive(href));
+  const slotCount = destinations.length + 1;
+  const slotWidth = `calc((100% - ${slotCount - 1} * var(--bottom-tab-gap)) / ${slotCount})`;
 
   // MEH-1202: on /producer/[id] the StickyContactBar ("שליחת הודעה", z-[598],
   // bottom-16) is the single bottom chrome layer — BottomNav stacked a SECOND
@@ -338,7 +337,25 @@ export default function BottomNav() {
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
         <nav aria-label={t("nav.mobile_label")} data-testid="bottom-nav"
-          className="relative mx-auto flex h-14 w-full max-w-screen-sm items-stretch justify-between gap-1 px-4 py-1 pointer-events-auto border-t border-border/50">
+          className="relative mx-auto flex h-14 w-full max-w-screen-sm items-stretch justify-between gap-[var(--bottom-tab-gap)] px-4 py-1 [--bottom-tab-gap:0.25rem] pointer-events-auto border-t border-border/50">
+          {/* One moving background, not one fading background per icon. The
+              absolute track shares the links' padding and gap. Logical start
+              follows RTL automatically; a changed set of tabs snaps to fit. */}
+          {selectedIndex >= 0 && (
+            <span key={slotCount} className="pointer-events-none absolute inset-x-4 inset-y-1" aria-hidden="true">
+              <span
+                data-bottom-nav-indicator=""
+                data-selected-index={selectedIndex}
+                className="absolute inset-y-0 motion-safe:transition-[inset-inline-start] motion-safe:duration-[220ms] motion-safe:ease-quart"
+                style={{
+                  inlineSize: slotWidth,
+                  insetInlineStart: `calc(${selectedIndex} * (${slotWidth} + var(--bottom-tab-gap)))`,
+                }}
+              >
+                <span className="absolute inset-x-[12%] inset-y-1 rounded-full bg-text/[0.075]" />
+              </span>
+            </span>
+          )}
           {destinations.map((tab) => {
             const active = isActive(tab.href);
             const Icon = tab.Icon;
@@ -357,7 +374,6 @@ export default function BottomNav() {
                   aria-label={tab.label}
                   aria-current={active ? "page" : undefined}
                 >
-                  <span className={capsuleCls(selected)} data-bottom-nav-indicator="" aria-hidden="true" />
                   <NavGlyph Icon={Icon} selected={selected} route />
                   <span className="sr-only"><span>{tab.label}</span></span>
                 </Link>
@@ -379,7 +395,6 @@ export default function BottomNav() {
               }
               className={tabCls(sheetOpen)}
             >
-              <span className={capsuleCls(sheetOpen)} data-bottom-nav-indicator="" aria-hidden="true" />
               {user ? (
                 // Avatar: green token circle + white initial (MEH-20 treatment,
                 // old raw-hex green → bg-primary token); image when one is set.

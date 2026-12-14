@@ -376,7 +376,7 @@ describe("BottomNav", () => {
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps glyph geometry fixed while crossfading outline, fill and capsules", () => {
+  it("slides one persistent indicator while glyphs keep their geometry", () => {
     pathnameRef.current = "/map";
     const { rerender } = render(<BottomNav />);
     const map = screen.getByRole("link", { name: /מפה/ });
@@ -386,23 +386,41 @@ describe("BottomNav", () => {
     const fill = icon.querySelector("[data-nav-fill]");
     expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
     expect(fill).toHaveClass("opacity-100", "motion-safe:transition-opacity");
-    const mapCapsule = map.querySelector("[data-bottom-nav-indicator]");
-    const homeCapsule = home.querySelector("[data-bottom-nav-indicator]");
+    const nav = screen.getByTestId("bottom-nav");
+    const indicator = nav.querySelector("[data-bottom-nav-indicator]");
+    expect(nav.querySelectorAll("[data-bottom-nav-indicator]")).toHaveLength(1);
+    expect(indicator).toHaveClass("motion-safe:transition-[inset-inline-start]");
+    expect(indicator).toHaveAttribute("data-selected-index", "1");
     expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
-    expect(mapCapsule).toHaveClass("opacity-100", "motion-safe:transition-opacity");
-    expect(homeCapsule).toHaveClass("opacity-0");
     pathnameRef.current = "/";
     rerender(<BottomNav />);
     expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
-    expect(map.querySelector("[data-bottom-nav-indicator]")).toBe(mapCapsule);
+    expect(nav.querySelector("[data-bottom-nav-indicator]")).toBe(indicator);
+    expect(indicator).toHaveAttribute("data-selected-index", "0");
     expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
     expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
     expect(outline).toHaveClass("opacity-100");
     expect(fill).toHaveClass("opacity-0");
-    expect(mapCapsule).toHaveClass("opacity-0");
-    expect(homeCapsule).toHaveClass("opacity-100");
     expect(map).not.toHaveAttribute("aria-current");
     expect(home).toHaveAttribute("aria-current", "page");
+  });
+
+  it("targets the account affordance without changing the route selection", () => {
+    gates.events = true;
+    gates.groupBuys = true;
+    render(<BottomNav />);
+    const indicator = screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]");
+    fireEvent.click(screen.getByRole("button"));
+    expect(indicator).toHaveAttribute("data-selected-index", "4");
+    expect(screen.getByRole("link", { name: /גלו/ })).toHaveAttribute("aria-current", "page");
+    fireEvent.click(screen.getByRole("button"));
+    expect(indicator).toHaveAttribute("data-selected-index", "0");
+  });
+
+  it("does not point at a route when none is current", () => {
+    pathnameRef.current = "/producers";
+    render(<BottomNav />);
+    expect(screen.getByTestId("bottom-nav").querySelector("[data-bottom-nav-indicator]")).toBeNull();
   });
 
   it("shows the user's initial on the account tab when logged in", () => {
