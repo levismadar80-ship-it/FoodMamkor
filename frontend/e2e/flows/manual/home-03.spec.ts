@@ -827,10 +827,16 @@ test("neighboring business cards align their service divider without clipping th
         mediaHeight: media.getBoundingClientRect().height,
       };
     });
-    return { cards, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+    const namePlates = [...el.querySelectorAll('[data-testid="card-name-plate"]')].map((name) => {
+      const style = getComputedStyle(name);
+      return style.display === "none"
+        || Math.abs(name.getBoundingClientRect().height - parseFloat(style.lineHeight)) <= 1;
+    });
+    return { cards, namePlates, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
   });
   const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
   expect(firstRow.length).toBeGreaterThanOrEqual(2);
+  expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
   expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
   const dividers = firstRow.map((card) => card.divider);

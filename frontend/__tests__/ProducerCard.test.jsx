@@ -286,7 +286,8 @@ describe("ProducerCard — Phase B anatomy", () => {
     const plain = screen.getByTestId("card-name-plate").parentElement.className;
     expect(plain).toMatch(/\bpt-12\b/);
     expect(plain).toMatch(/\bsm:pt-16\b/);
-    expect(plain).toMatch(/\bpb-12\b.*\bsm:pb-14\b|\bsm:pb-14\b.*\bpb-12\b/);
+    expect(plain).not.toContain("pb-12");
+    expect(screen.getByTestId("card-name-plate")).toHaveClass("line-clamp-1", "shrink-0");
     unmount();
     render(<ProducerCard producer={{ ...minimalProducer, logo_url: "https://res.cloudinary.com/x/logo.png" }} />);
     const withLogo = screen.getByTestId("card-name-plate").parentElement.className;

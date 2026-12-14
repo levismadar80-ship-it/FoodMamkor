@@ -400,11 +400,13 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               // Hebrew break at 22px; overflow-wrap:anywhere is the fallback for
               // a single token wider than the tile, which keep-all can't break.
               <div
-                // MEH-2837: pt clears the heart (34px at top-2 → 42px; 44px
-                // at sm:top-3 → 56px), so a 3-line name never reaches it.
+                // Keep the decorative name below the corner controls. When
+                // the available space cannot fit a complete line, omit the
+                // repeated name here; the real title remains below the media.
                 // MEH-3894: with the logo in the corner (56px at top-3) the
                 // name clears it — pt-20 (80px) / sm:pt-20.
-                className={`absolute inset-0 flex flex-col justify-end bg-background-alt p-4 pb-12 sm:p-5 sm:pb-14 ${logoSrc && !startCornerControl ? "pt-20 sm:pt-20" : "pt-12 sm:pt-16"}`}
+                data-card-name-container=""
+                className={`absolute inset-0 flex flex-col justify-end bg-background-alt p-4 sm:p-5 ${earnedBadges > 0 ? "pb-12 sm:pb-14" : ""} ${logoSrc && !startCornerControl ? "pt-20 sm:pt-20" : "pt-12 sm:pt-16"}`}
                 role="img"
                 aria-label={t("producer.card.aria.image_missing", { name: producer.name })}
               >
@@ -447,7 +449,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   />
                 )}
                 <span
-                  className="relative font-headline-lg font-black text-2xl sm:text-3xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
+                  className="relative shrink-0 font-headline-lg font-black text-base sm:text-xl leading-tight text-text line-clamp-1 [word-break:keep-all] [overflow-wrap:anywhere]"
                   data-testid="card-name-plate"
                   aria-hidden="true"
                 >

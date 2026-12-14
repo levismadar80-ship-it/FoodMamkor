@@ -1659,3 +1659,18 @@ html[data-typography-preview="rubik"] :is(
     grid-template-rows: subgrid;
   }
 }
+
+/* The no-photo name is decorative and repeated immediately below the tile.
+   A short tile (or larger text) may not fit it above the photo's badges.
+   Never compress a line until only the top of its letters is visible. */
+[data-card-name-container] {
+  container: producer-name / size;
+}
+@container producer-name (height < 1.25rem) {
+  [data-testid="card-name-plate"] { display: none; }
+}
+@media (min-width: 640px) {
+  @container producer-name (height < 1.5625rem) {
+    [data-testid="card-name-plate"] { display: none; }
+  }
+}
