@@ -84,7 +84,7 @@ function cityKey(name) {
 }
 const STATIC_KEYS = new Set(STATIC_CITIES_SORTED.map(cityKey));
 
-/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null }} props */
+/** @param {{ value?: string, onChange?: (value: string, meta: { known: boolean }) => void, placeholder?: string, label?: import("react").ReactNode, labelVisible?: boolean, id?: string, onSubmit?: (value: string) => void, onKnownChange?: (known: boolean) => void, useBackend?: boolean, className?: string, pill?: boolean, required?: boolean, "aria-describedby"?: string, "aria-invalid"?: boolean, suggestion?: string | null, openOnFocus?: boolean }} props */
 export default function CitySearch({
   value,
   onChange,
@@ -114,6 +114,7 @@ export default function CitySearch({
   // delivery checker). Sapir's choice, 25/11; Airbnb and Google Maps offer
   // recent places the same way.
   suggestion = null,
+  openOnFocus = true,
 }) {
   const t = useTranslations("search.city_search");
   const inputPlaceholder = placeholder ?? t("placeholder");
@@ -236,6 +237,12 @@ export default function CitySearch({
       // MEH-3867: Enter never submits the surrounding form. Without this, in
       // the admin «פרטי בסיס» form a city typed with no list open (an off-list
       // spelling, «תל-מונד») was saved with the whole business on Enter.
+      if (!openOnFocus && e.key === "ArrowDown" && matches.length > 0) {
+        e.preventDefault();
+        setHighlight(0);
+        setIsOpen(true);
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         onSubmit?.(value);
@@ -308,7 +315,8 @@ export default function CitySearch({
             setIsOpen(true);
             setHighlight(0);
           }}
-          onFocus={() => setIsOpen(true)}
+          onFocus={openOnFocus ? () => setIsOpen(true) : undefined}
+          onClick={!openOnFocus ? () => { setHighlight(0); setIsOpen(true); } : undefined}
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"

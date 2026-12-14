@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, renderHook } from "@testing-library/react";
 import HomeLocationControl from "@/app/[locale]/home/HomeLocationControl";
 import { useHomePage } from "@/lib/use-home-page";
 import api from "@/lib/api";
@@ -110,5 +110,37 @@ describe("HomeLocationControl — what the city tap does (useHomePage)", () => {
     fireEvent.click(screen.getByRole("button", { name: "בחרו חיפה" }));
     expect(cityCalls().at(-1)[1].params.delivery_city).toBe("חיפה");
     expect(trigger).toHaveAttribute("data-active");
+  });
+});
+
+describe("Home location — fresh and cancellable GPS", () => {
+  const installGPS = () => {
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+    return getCurrentPosition;
+  };
+
+  it("does not replay a cached fix on load, and ignores late GPS after a city is selected", async () => {
+    const getCurrentPosition = installGPS();
+    api.get.mockClear();
+    localStorage.setItem("user_location", JSON.stringify({ lat: 31.25, lng: 34.8 }));
+    const { result, unmount } = renderHook(() => useHomePage());
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    const controller = new AbortController();
+    let pending;
+    act(() => { pending = result.current.handleNearMe({ signal: controller.signal }); });
+    expect(getCurrentPosition).toHaveBeenCalledOnce();
+    expect(getCurrentPosition.mock.calls[0][2]).toMatchObject({ maximumAge: 0, timeout: 10000 });
+    await act(async () => {
+      controller.abort();
+      result.current.handleCitySelected("חיפה", { scroll: false });
+      getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 32.79, longitude: 34.99 } });
+      await expect(pending).resolves.toBe("cancelled");
+    });
+    expect(result.current.cityActive).toBe("חיפה");
+    expect(result.current.geoActive).toBe(false);
+    expect(api.get.mock.calls.some(([, options]) => options?.params?.lat !== undefined)).toBe(false);
+    unmount();
+    localStorage.clear();
   });
 });

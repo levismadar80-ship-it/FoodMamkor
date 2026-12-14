@@ -6,11 +6,46 @@ import { useTranslations } from "next-intl";
 import { Crosshair } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
 import CitySearch from "@/components/CitySearch";
+import InlineMessage from "@/components/ui/InlineMessage";
+import ButtonSpinner from "@/components/ButtonSpinner";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 
-export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined }) {
+export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined }) {
   const t = useTranslations("home.producers");
   const location = useTranslations("home.location");
+  const modal = useTranslations("modals.location");
+  const geoRequest = useRef(/** @type {AbortController | null} */ (null));
+  const [geoPending, setGeoPending] = useState(false);
+  const [geoError, setGeoError] = useState("");
+  const geoNoticeRef = useRef(/** @type {HTMLParagraphElement | null} */ (null));
+  useEffect(() => () => geoRequest.current?.abort(), []);
+  useEffect(() => {
+    // Read the fallback without reopening autocomplete or the iOS keyboard.
+    if (geoError && document.activeElement !== rootRef.current?.querySelector("input")) {
+      geoNoticeRef.current?.focus();
+    }
+  }, [geoError]);
+  const chooseNearMe = async () => {
+    if (geoRequest.current || !onNearMe) return;
+    const request = new AbortController();
+    geoRequest.current = request;
+    setGeoError("");
+    setGeoPending(true);
+    let result;
+    try {
+      result = await onNearMe({ signal: request.signal });
+    } catch {
+      result = "failed";
+    }
+    if (request.signal.aborted) return;
+    geoRequest.current = null;
+    setGeoPending(false);
+    if (result === "ok") {
+      onNearMeSuccess?.();
+    } else {
+      setGeoError(result === "denied" ? modal("geo_denied") : modal("geo_failure"));
+    }
+  };
   const [needCity, setNeedCity] = useState(false);
   const [query, setQuery] = useState(/** @type {string | null} */ (null));
   const rootRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -26,6 +61,10 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
   const selectCity = (selected) => {
     const chosen = selected?.trim();
     if (!chosen) return;
+    geoRequest.current?.abort();
+    geoRequest.current = null;
+    setGeoPending(false);
+    setGeoError("");
     focusDayAfterCity.current = autoOpen || combined;
     if (!autoOpen && !combined) rootRef.current?.querySelector("button")?.focus();
     setNeedCity(false);
@@ -36,13 +75,15 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
     <div ref={rootRef} data-testid="home-sheet-day">
       {combined && (
         <div className="space-y-2 py-2">
-          <CitySearch id="home-filter-city" label={location("city")}
-            value={query ?? city ?? ""} onChange={setQuery} onSubmit={selectCity} />
+          {geoError && <InlineMessage ref={geoNoticeRef} tabIndex={-1}>{geoError}</InlineMessage>}
+          <CitySearch id="home-filter-city" label={location("city")} openOnFocus={false}
+            value={query ?? city ?? ""} onChange={(value) => { setQuery(value); setGeoError(""); }} onSubmit={selectCity} />
           {onNearMe && (
-            <Pressable type="button" onClick={onNearMe}
+            <Pressable type="button" onClick={chooseNearMe} disabled={geoPending}
               className="flex min-h-touch items-center gap-2 text-sm text-primary focus-ring"
               data-testid="home-delivery-near-me">
-              <Crosshair size={16} aria-hidden="true" />{location("near_me")}
+              {geoPending ? <ButtonSpinner size={16} /> : <Crosshair size={16} aria-hidden="true" />}
+              {geoPending ? modal("geo_loading") : location("near_me")}
             </Pressable>
           )}
         </div>

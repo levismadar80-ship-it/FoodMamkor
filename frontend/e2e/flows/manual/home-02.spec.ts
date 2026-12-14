@@ -14,7 +14,6 @@ import {
   isDesktop,
   desktopOnly,
   mobileOnly,
-  HERO,
   LOCATION,
   PROD,
   CTA,
@@ -48,7 +47,6 @@ import {
   gotoWithFeed,
   cards,
   gotoFixtureFeed,
-  nearMe,
   box,
   scaleX,
   columnCount,
@@ -242,14 +240,18 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
+  const nearMe = (page: Page) => page.getByTestId("home-delivery-near-me");
+  const openDeliveryPanel = (page: Page) => scope(page).getByTestId("home-location-city").click();
+
   // MT:1269:1 + MT:T11:1 — the button is in the one location control above
   //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
   //   and no location chip exists before it is pressed.
   test("the near-me button is in the location control and no location chip exists yet", async ({ page }) => {
     await gotoWithFeed(page);
+    await expect(nearMe(page)).toHaveCount(0);
+    await openDeliveryPanel(page);
     await expect(nearMe(page)).toBeVisible(FIRST_PAINT);
     await expect(nearMe(page)).toHaveText(LOCATION.near_me);
-    await expect(scope(page).getByTestId("home-location-control")).toContainText(LOCATION.label);
     await expect(nearMe(page).locator("svg")).toHaveCount(1);
     await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
   });
@@ -266,6 +268,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
@@ -283,6 +286,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
     await expect(cards(page)).toHaveCount(2, FIRST_PAINT);
     await scope(page).getByTestId("location-filter-chip").click();
@@ -290,28 +294,22 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(cards(page)).toHaveCount(PAGE_SIZE);
   });
 
-  // MT:1269:4 + MT:T11:8 — a DENIED prompt (code 1) opens the city modal. The
-  //   row is explicit that it must not be an alert; asserted as the dialog
-  //   opening AND the failure toast staying away.
-  test("a denied prompt opens the city modal, not a toast", async ({ page }) => {
-    await installGeo(page, 1);
-    await gotoWithFeed(page);
-    await nearMe(page).click();
-    await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toBeVisible(FIRST_PAINT);
-    await expect(page.getByText(HERO.geo_failure, { exact: true })).toHaveCount(0);
-  });
-
-  // MT:1269:5 — a TECHNICAL failure (code 2) toasts and leaves the grid alone.
-  test("a technical geolocation failure toasts and does not change the grid", async ({ page }) => {
-    await installGeo(page, 2);
-    await gotoWithFeed(page);
-    await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    await nearMe(page).click();
-    await expect(page.getByText(HERO.geo_failure)).toBeVisible(FIRST_PAINT);
-    await expect(cards(page)).toHaveCount(PAGE_SIZE);
-    await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
-    await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
-  });
+  for (const [code, message] of [[1, LOC_MODAL.geo_denied], [2, LOC_MODAL.geo_failure], [3, LOC_MODAL.geo_failure]] as const) {
+    test(`GPS error ${code} keeps the delivery panel and city choice available`, async ({ page }) => {
+      await installGeo(page, code);
+      await gotoWithFeed(page);
+      await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+      await openDeliveryPanel(page);
+      await nearMe(page).click();
+      const dialog = page.getByRole("dialog", { name: LOCATION.delivery_panel_title });
+      await expect(dialog.getByText(message, { exact: true })).toBeVisible(FIRST_PAINT);
+      await expect(dialog.getByRole("alert")).toBeFocused();
+      await expect(dialog.getByRole("combobox")).toBeEnabled();
+      await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
+      await expect(cards(page)).toHaveCount(PAGE_SIZE);
+      await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
+    });
+  }
 
   // MT:1269:6 — the empty-grid guard: nothing at 15 km ⇒ ONE automatic retry at
   //   30 km ⇒ still nothing ⇒ the chip goes, every business is shown, and the
@@ -321,6 +319,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await grantGps(context);
     const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
     await expect(scope(page).getByTestId("geo-empty-notice")).toBeVisible(FIRST_PAINT);
     await expect(scope(page).getByTestId("geo-empty-notice")).toHaveText(PROD.geo_empty);
@@ -330,20 +329,18 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     expect(radii, "exactly one widening retry, 15 → 30 (use-home-page.js:66-67)").toEqual(["15", "30"]);
   });
 
-  // MT:1269:8 — a fix already in storage filters IMMEDIATELY, with no second
-  //   browser prompt. The COUNT is what makes this discriminate: a
-  //   "chip appears" assertion alone is green whether or not the browser was
-  //   asked again.
-  test("a stored fix filters immediately and never re-prompts the browser", async ({ page }) => {
-    await installGeo(page); // counts calls; no denial
-    await seedStorage(page, "user_location", JSON.stringify({ lat: GPS.latitude, lng: GPS.longitude }));
-    await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
+  test("a stored coordinate neither filters on load nor replaces a fresh explicit fix", async ({ page }) => {
+    await installGeo(page);
+    await seedStorage(page, "user_location", JSON.stringify({ lat: 31.25, lng: 34.8 }));
+    const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-    expect(await geoCalls(page), "no prompt before the click").toBe(0);
+    expect(await geoCalls(page)).toBe(0);
+    expect(seen.producers.some((u) => u.searchParams.has("lat"))).toBe(false);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
-    await expect(scope(page).getByTestId("location-filter-chip")).toBeVisible(FIRST_PAINT);
     await expect(cards(page)).toHaveCount(2);
-    expect(await geoCalls(page), "the cached fix is used INSTEAD of a prompt").toBe(0);
+    expect(await geoCalls(page)).toBe(1);
+    expect(seen.producers.find((u) => u.searchParams.has("lat"))?.searchParams.get("lat")).toBe(String(GPS.latitude));
   });
 
   // MT:1269:7 — choosing a city from the modal filters by it and raises the city
@@ -351,11 +348,14 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   test("choosing a city from the modal raises the city chip, and its ✕ clears it", async ({ page }) => {
     await installGeo(page, 1); // denial is the documented route into the modal
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("delivery_city") ? [P1] : PRODUCERS));
+    await openDeliveryPanel(page);
     await nearMe(page).click();
-    const modal = page.getByRole("dialog", { name: LOC_MODAL.title });
+    const modal = page.getByRole("dialog", { name: LOCATION.delivery_panel_title });
     await expect(modal).toBeVisible(FIRST_PAINT);
-    await modal.getByLabel(LOC_MODAL.search_label).fill(CITY);
+    await modal.getByRole("combobox").fill(CITY);
     await modal.getByRole("option", { name: CITY, exact: true }).first().click();
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
     await expect(chip).toContainText(PROD.city_chip.replace("{city}", CITY));
@@ -380,8 +380,10 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       });
     });
     await gotoWithFeed(page);
+    await openDeliveryPanel(page);
     await nearMe(page).click();
-    const busy = scope(page).getByTestId("home-location-control").getByRole("button", { name: LOCATION.searching });
+    const busy = nearMe(page);
+    await expect(busy).toHaveText(LOC_MODAL.geo_loading);
     await expect(busy).toBeVisible(FIRST_PAINT);
     await expect(busy).toBeDisabled();
   });

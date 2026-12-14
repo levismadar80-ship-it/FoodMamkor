@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import HomeDayFilter from "@/app/[locale]/home/HomeDayFilter";
 import HomeLocationControl from "@/app/[locale]/home/HomeLocationControl";
@@ -44,7 +44,7 @@ describe("compact home location and day options", () => {
 
   it("offers one city-and-delivery control, explicit near me and then weekday refinement", () => {
     const onSelectCity = vi.fn();
-    const onNearMe = vi.fn();
+    const onNearMe = vi.fn(() => new Promise(() => {}));
     const wrapPanel = (city) => wrap(<HomeDayFilter city={city} days={[]}
       onSelectDay={() => {}} onClearDays={() => {}} onSelectCity={onSelectCity} onNearMe={onNearMe} combined />);
     const { rerender } = render(wrapPanel(""));
@@ -58,6 +58,44 @@ describe("compact home location and day options", () => {
     expect(onSelectCity).toHaveBeenCalledWith("חיפה");
     rerender(wrapPanel("חיפה"));
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
+  });
+
+  it.each(["denied", "failed"])("keeps the city picker usable when GPS is %s", async (result) => {
+    const onNearMeSuccess = vi.fn();
+    render(wrap(<HomeDayFilter city="חיפה" days={["שישי"]} combined
+      onNearMe={vi.fn().mockResolvedValue(result)} onNearMeSuccess={onNearMeSuccess} />));
+    fireEvent.click(screen.getByTestId("home-delivery-near-me"));
+    await screen.findByText(he.modals.location[result === "denied" ? "geo_denied" : "geo_failure"]);
+    expect(screen.getByRole("alert")).toHaveFocus();
+    expect(screen.getByRole("textbox")).toBeEnabled();
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
+    expect(onNearMeSuccess).not.toHaveBeenCalled();
+  });
+
+  it("closes only on success and does not start a duplicate request", async () => {
+    let finish;
+    const onNearMe = vi.fn(() => new Promise((resolve) => { finish = resolve; }));
+    const onNearMeSuccess = vi.fn();
+    render(wrap(<HomeDayFilter city="" days={[]} combined
+      onNearMe={onNearMe} onNearMeSuccess={onNearMeSuccess} />));
+    const button = screen.getByTestId("home-delivery-near-me");
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onNearMe).toHaveBeenCalledOnce();
+    expect(onNearMeSuccess).not.toHaveBeenCalled();
+    finish("ok");
+    await waitFor(() => expect(onNearMeSuccess).toHaveBeenCalledOnce());
+  });
+
+  it("cancels a pending fix when the picker is dismissed", () => {
+    const onNearMe = vi.fn(() => new Promise(() => {}));
+    const { unmount } = render(wrap(<HomeDayFilter city="" days={[]} combined onNearMe={onNearMe} />));
+    fireEvent.click(screen.getByTestId("home-delivery-near-me"));
+    const { signal } = onNearMe.mock.calls[0][0];
+    expect(signal.aborted).toBe(false);
+    unmount();
+    expect(signal.aborted).toBe(true);
   });
 
   it("selects a missing city inside the one filter dialog and then selects a day", () => {

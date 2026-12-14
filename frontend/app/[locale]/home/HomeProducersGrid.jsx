@@ -429,7 +429,7 @@ export function HomeProducersGrid({
             serviceExtra={filterSheetOpen && deliveryPanel && (
               <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
                 onSelectDay={onSelectDay} onClearDays={onClearDays}
-                combined onNearMe={onNearMe && (() => { onCloseFilterSheet?.(); onNearMe(); })} />
+                combined onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
             )}
             align="end"
           />

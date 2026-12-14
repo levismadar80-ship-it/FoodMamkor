@@ -30,6 +30,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   // old native alert() so a failed/denied locate keeps the user IN the modal
   // with a path forward (pick a city) instead of a browser dead-end dialog.
   const [geoError, setGeoError] = useState("");
+  const homeGeoRequest = useRef(/** @type {AbortController | null} */ (null));
   const overlayRef = useRef(null);
   // MEH-2039: the trap needs the PANEL, not the overlay — the overlay is
   // fixed inset-0 and contains the backdrop, so scoping the focusables query
@@ -45,6 +46,14 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   // close/reopen — clear any stale inline geo error on close (MEH-1192).
   // During render, not in the effect below (react-hooks/set-state-in-effect).
   if (!open && geoError) setGeoError("");
+  if (!open && geoLoading) setGeoLoading(false);
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      homeGeoRequest.current?.abort();
+      homeGeoRequest.current = null;
+    };
+  }, [open]);
 
   // MEH-2039: Esc (pre-existing) + Tab trap + initial focus + body scroll lock.
   // REUSES: LoginPromptModal.jsx:42-77 — the same four concerns in one effect,
@@ -101,6 +110,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   if (!open) return null;
 
   const handleCityPick = (city) => {
+    homeGeoRequest.current?.abort();
     onSelectCity(city);
     onClose();
   };
@@ -128,7 +138,29 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
   // with the delivery checker. It keeps the GPS fix before the reverse
   // geocode (MEH-1192 R1) and sends Nominatim the rounded point (MEH-3219).
   const handleGeo = async () => {
-    if (!canLocate()) return;
+    if (homeGeoRequest.current) return;
+    if (onNearMe) {
+      const request = new AbortController();
+      homeGeoRequest.current = request;
+      setGeoError("");
+      setGeoLoading(true);
+      let result;
+      try {
+        result = await onNearMe({ signal: request.signal });
+      } catch {
+        result = "failed";
+      }
+      if (request.signal.aborted) return;
+      homeGeoRequest.current = null;
+      setGeoLoading(false);
+      if (result === "ok") onClose();
+      else showGeoError(result === "denied" ? t("geo_denied") : t("geo_failure"));
+      return;
+    }
+    if (!canLocate()) {
+      showGeoError(t("geo_failure"));
+      return;
+    }
     setGeoError("");
     setGeoLoading(true);
     const found = await locateCity();
@@ -274,7 +306,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
 
         <Button
           type="button"
-          onClick={onNearMe ? () => { onClose(); onNearMe(); } : handleGeo}
+          onClick={handleGeo}
           disabled={geoLoading}
           variant="outlined" className="w-full mb-3"
         >

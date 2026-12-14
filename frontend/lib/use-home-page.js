@@ -827,51 +827,70 @@ export function useHomePage({
     document.getElementById("producers-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  // MEH-1269: "קרוב אליי" is real geolocation now (was an invisible
-  // delivery_city localStorage filter). A cached sessionStorage fix filters
-  // immediately; otherwise the click IS explicit consent, so we prompt the
-  // browser directly. PERMISSION_DENIED (code 1) falls back to the existing
-  // city modal; technical failures (codes 2/3) toast and stay put.
-  const handleNearMe = () => {
-    // MEH-1293: idempotence guard — if a geo filter is already active, another
-    // near-me click must NOT re-fetch or re-write history (that was the
-    // multi-click storm). Just re-scroll to the already-filtered grid. The
-    // chip ✕ (handleClearLocation) stays the only reset path.
-    if (geoFilter) {
+  // A fresh, explicit near-me choice is not a saved delivery destination.
+  // The dialog owns cancellation: late GPS callbacks must not override a city
+  // chosen while waiting or change filters after the user dismisses the sheet.
+  /** @param {{ signal?: AbortSignal }} [options] */
+  const handleNearMe = ({ signal } = {}) => {
+    if (signal?.aborted) return Promise.resolve("cancelled");
+    // Preserve the legacy behavior for entry points without an inline picker.
+    if (!signal && geoFilter) {
       scrollToProducers();
-      return;
+      return Promise.resolve("ok");
     }
-    const cached = getUserLocation();
+    const cached = !signal && getUserLocation();
     if (cached) {
       applyGeoFilter(cached);
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
-      return;
+      return Promise.resolve("ok");
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocationModalOpen(true);
-      return;
+      if (!signal) setLocationModalOpen(true);
+      return Promise.resolve("failed");
     }
     setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        // MEH-3219 (B17): round before it is stored or sent to the API.
-        const latitude = roundCoord(pos.coords.latitude);
-        const longitude = roundCoord(pos.coords.longitude);
-        // Persist the GPS fix → card distance labels light up (ProducerCard.jsx
-        // reads it via useUserLocation), same contract as LocationModal.
-        setUserLocation(latitude, longitude);
-        applyGeoFilter({ lat: latitude, lng: longitude });
-        loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
-      },
-      (err) => {
+    return new Promise((resolve) => {
+      const cancel = () => {
         setGeoLoading(false);
-        if (err?.code === 1) {
-          setLocationModalOpen(true);
-        } else {
-          showToast.info(t("home.hero.geo_failure"));
+        resolve("cancelled");
+      };
+      signal?.addEventListener("abort", cancel, { once: true });
+      const fail = (err) => {
+        signal?.removeEventListener("abort", cancel);
+        if (signal?.aborted) return;
+        setGeoLoading(false);
+        const denied = err?.code === 1;
+        if (!signal) {
+          if (denied) setLocationModalOpen(true);
+          else showToast.info(t("home.hero.geo_failure"));
         }
-      },
-    );
+        resolve(denied ? "denied" : "failed");
+      };
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            signal?.removeEventListener("abort", cancel);
+            if (signal?.aborted) return;
+            const { latitude, longitude } = pos.coords;
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+              fail(null);
+              return;
+            }
+            // The existing cache and API only receive the rounded fix.
+            const lat = roundCoord(latitude);
+            const lng = roundCoord(longitude);
+            setUserLocation(lat, lng);
+            applyGeoFilter({ lat, lng });
+            loadProducersGeo(lat, lng, chips, { allowExpansion: true });
+            resolve("ok");
+          },
+          fail,
+          { maximumAge: 0, timeout: 10000 },
+        );
+      } catch {
+        fail(null);
+      }
+    });
   };
 
   const handleCitySelected = (city, { scroll = true } = {}) => {
