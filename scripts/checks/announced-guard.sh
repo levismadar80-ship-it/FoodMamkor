@@ -19,7 +19,7 @@
 # Related:  business-types-guard.sh (same reader, same shape),
 #           whats-new-pending-guard.sh (the owner-side «מה חדש» line),
 #           docs/ops/recurring-checks.md (the monthly features-vs-copy check),
-#           workflow.md rule 47.
+#           workflow.md rule 48.
 # History:  MEH-4506 (creation).
 #
 # Overrides for local runs and the self-test:
@@ -32,7 +32,7 @@
 set -uo pipefail
 
 # The first pull request the rule blocks. Older ones are warned.
-FIRST_PR_UNDER_RULE=6200
+FIRST_PR_UNDER_RULE=6455
 
 event_field() {
   local ev="${GITHUB_EVENT_PATH:-}"
@@ -130,7 +130,7 @@ check() {
     echo "announced-guard: OK — the PR body has an Announced: line."
     return 0
   fi
-  local msg="this PR adds something users can meet ($(printf '%s' "$hits" | tr '\n' ' ')) and its body has no 'Announced:' line. Say where users hear about it (/join tool list, whats-new-pending, FAQ, /about «מה אפשר לעשות כאן», footer, an email) or 'Announced: n/a — <reason>' (workflow rule 47)."
+  local msg="this PR adds something users can meet ($(printf '%s' "$hits" | tr '\n' ' ')) and its body has no 'Announced:' line. Say where users hear about it (/join tool list, whats-new-pending, FAQ, /about «מה אפשר לעשות כאן», footer, an email) or 'Announced: n/a — <reason>' (workflow rule 48)."
   number="$(pr_number 2>/dev/null)"
   if [[ "$number" =~ ^[0-9]+$ ]] && [ "$number" -lt "$FIRST_PR_UNDER_RULE" ]; then
     echo "::warning::announced-guard: $msg (PR #$number is older than the rule: warned, not failed.)"

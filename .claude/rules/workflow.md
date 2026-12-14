@@ -723,21 +723,6 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     moves, a late edit still re-runs everything. A run that started while the
     PR was a draft copies the ready run's verdict instead of posting a red
     over it (MEH-4178).
-47. **A PR that adds something a user can meet says where users hear about
-    it (Sapir 09/12, MEH-4506).** A new page, component or API router, or a
-    change to `frontend/lib/business-features.js`, carries `Announced:
-    <where>` in the PR body: the /join tool list (owners), a
-    `docs/release/whats-new-pending.md` line («מה חדש»), the FAQ, the /about
-    block «מה אפשר לעשות כאן» (customers, `components/about/WhatYouCanDo.jsx`),
-    the footer or an email; or `Announced: n/a — <reason>`.
-    `scripts/checks/announced-guard.sh` (Repo guards, blocking from PR #6200)
-    fails without it; whether the place is right, the rule-5a reviewer reads.
-    Precedent: standing orders, deposits, staff accounts, restock alerts and
-    the weekly summary shipped, every PR declared «Whats-new: none» or tier
-    ג׳, and no page said they exist until the 09/12 audit. A monthly
-    features-vs-copy check (`docs/audits/announce-check.md`) catches what a
-    PR line cannot: a tool whose line said «later».
-
 47. **A feature is tried on real data before it is called done (Sapir 10/12,
     MEH-4124 follow-up).** A PR that changes what a user gets (frontend
     `app`/`components`/`lib`, backend `services`/`routers`) carries a
@@ -752,6 +737,21 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     guards; warns until 17/12, blocks from then) checks that the section is
     there. Whether the cases are real and the comparison honest, the rule-5a
     reviewer reads.
+
+48. **A PR that adds something a user can meet says where users hear about
+    it (Sapir 09/12, MEH-4506).** A new page, component or API router, or a
+    change to `frontend/lib/business-features.js`, carries `Announced:
+    <where>` in the PR body: the /join tool list (owners), a
+    `docs/release/whats-new-pending.md` line («מה חדש»), the FAQ, the /about
+    block «מה אפשר לעשות כאן» (customers, `components/about/WhatYouCanDo.jsx`),
+    the footer or an email; or `Announced: n/a — <reason>`.
+    `scripts/checks/announced-guard.sh` (Repo guards, blocking from PR #6455)
+    fails without it; whether the place is right, the rule-5a reviewer reads.
+    Precedent: standing orders, deposits, staff accounts, restock alerts and
+    the weekly summary shipped, every PR declared «Whats-new: none» or tier
+    ג׳, and no page said they exist until the 09/12 audit. A monthly
+    features-vs-copy check (`docs/audits/announce-check.md`) catches what a
+    PR line cannot: a tool whose line said «later».
 
 ---
 
