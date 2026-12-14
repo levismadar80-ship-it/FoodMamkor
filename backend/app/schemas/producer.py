@@ -27,10 +27,10 @@ from app.schemas.partner_stores import (
     normalize_partner_stores,
 )
 from app.schemas.market_stands import (  # MEH-4423
-    MARKET_STAND_REQUIRED_DETAIL,
     MAX_MARKET_STANDS,
-    MAX_MARKET_STANDS_DETAIL,
     MarketStandIn,
+    cap_market_stands,
+    stands_follow_flag,
 )
 from app.limits import (
     DELIVERY_CITIES_DETAIL,
@@ -176,7 +176,7 @@ class ProducerAdminCreate(BaseModel):
     @field_validator("market_stands", mode="before")
     @classmethod
     def _cap_market_stands_meh4423(cls, v: Any) -> Any:
-        return cap_list(v, MAX_MARKET_STANDS, MAX_MARKET_STANDS_DETAIL)
+        return cap_market_stands(v)
 
     # MEH-1297: cap categories (admin create); 5 since MEH-2925.
     @field_validator("category_ids")
@@ -272,10 +272,7 @@ class ProducerAdminCreate(BaseModel):
     def _validate_location_mode(self) -> Self:
         # MEH-4423: the flag and the stand rows are one fact, as on
         # registration; stands sent without the flag are dropped.
-        if self.sells_at_markets and not self.market_stands:
-            raise ValueError(MARKET_STAND_REQUIRED_DETAIL)
-        if not self.sells_at_markets:
-            self.market_stands = []
+        self.market_stands = stands_follow_flag(self.sells_at_markets, self.market_stands)
         # MEH-3977: partner stores alone are a valid way to reach customers.
         if (
             not self.has_physical_location

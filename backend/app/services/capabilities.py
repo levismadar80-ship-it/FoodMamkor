@@ -147,7 +147,11 @@ def require_paid_signup(  # noqa: PLR0913 — keyword-only pairs: now vs before
         and was_running
     )
     later = date is not None and was_date is not None and date > was_date
-    dearer = (price or 0) > (was_price or 0)
+    # Hiding the price is not cheaper: «מחיר בפנייה» can charge anything, so
+    # switching an open priced item to it asks too (MEH-4423 review).
+    dearer = (price or 0) > (was_price or 0) or (
+        bool(on_request) and not bool(was_on_request)
+    )
     if opens and (not was_open or later or dearer):
         require_paid_tool(db, producer_id, "paid_signup")
 

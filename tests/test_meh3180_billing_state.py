@@ -351,7 +351,44 @@ def _make_whatsapp_on_request_experience_a_site_signup(client, db, state):
     )
 
 
+def _hide_the_price_of_an_open_paid_event(client, db, state):
+    """MEH-4423 review: priced → «מחיר בפנייה» on an open site sign-up asks,
+    like raising the price does (the hidden price can be anything)."""
+    owner = _owner(db, email=f"evqh-{state}@example.com")
+    ev = _event(db, owner, price=120)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/events/{ev.id}", json={"price_on_request": True}, headers=auth_header(owner)
+    )
+
+
+def _hide_the_price_of_an_open_paid_experience(client, db, state):
+    owner = _owner(db, email=f"exqh-{state}@example.com")
+    ex = _experience(db, owner, price_per_person=150)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/experiences/{ex.id}",
+        json={"price_on_request": True},
+        headers=auth_header(owner),
+    )
+
+
+def _make_whatsapp_on_request_event_a_site_signup(client, db, state):
+    """The stored flag (not the payload) makes it priced."""
+    owner = _owner(db, email=f"evqm-{state}@example.com")
+    ev = _event(db, owner, registration_method="whatsapp", price_on_request=True)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/events/{ev.id}",
+        json={"registration_method": "site_form"},
+        headers=auth_header(owner),
+    )
+
+
 ROUTE_CALLS = [
+    _hide_the_price_of_an_open_paid_event,
+    _hide_the_price_of_an_open_paid_experience,
+    _make_whatsapp_on_request_event_a_site_signup,
     _post_on_request_event,
     _make_free_event_on_request,
     _post_on_request_experience,
