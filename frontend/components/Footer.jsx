@@ -24,6 +24,7 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { useEventsNavGate } from "@/lib/use-events-nav-gate";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import { useAuth } from "@/lib/auth-context";
+import { useServerNavSupply } from "@/lib/nav-supply-context";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
@@ -72,9 +73,12 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» holds the height of all seven links on desktop from the
- *     first paint (DISCOVER_RESERVE), so the gated links no longer push the
- *     footer down when they arrive.
+ *   - MEH-3847: «גלו» held the height of all seven links on desktop from the
+ *     first paint, so the gated links no longer pushed the footer down when
+ *     they arrived.
+ *   - MEH-3847 follow-up (13/12): the hold covers only the gates the server did not answer
+ *     «no» (discoverReserve), so a hub with nothing no longer leaves an
+ *     empty band under «גלו».
  *   - MEH-3080: the brand column says the consumer brand sentence
  *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
  *     owners, opens the «לבתי עסק» group (nav.footer.brand_tagline).
@@ -87,7 +91,38 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
 // (each <li> measured 24px at 1280, 25/11; the seventh, AI ordering, was
 // added 11/12). On a phone the list is a closed
 // accordion row, so nothing is held there.
-const DISCOVER_RESERVE = "md:min-h-[13.5rem]";
+// MEH-3847 follow-up (Sapir 13/12): since MEH-4060 the server answers each gate in the
+// first frame, so a gate it answered «no» never adds a row; holding a row for
+// it left an empty band of up to three rows under «גלו» on every page. Only a
+// gate the server shows or could not answer (null) keeps its row. Index =
+// such gates: 3 + n rows × 24px + gaps of 8px (5.5rem when n is 0, no hold).
+const DISCOVER_RESERVE_BY_OPEN_GATES = Object.freeze([
+  "",
+  "md:min-h-[7.5rem]",
+  "md:min-h-[9.5rem]",
+  "md:min-h-[11.5rem]",
+  "md:min-h-[13.5rem]",
+]);
+
+/**
+ * The «גלו» height hold for the gates the server did not rule out.
+ * @param {{ events: boolean | null, experiences: boolean | null, groupBuys: boolean | null, rescue: boolean | null }} server
+ * @returns {string}
+ */
+export function discoverReserve({ events, experiences, groupBuys, rescue }) {
+  const open = [events, experiences, groupBuys, rescue].filter((answer) => answer !== false).length;
+  return DISCOVER_RESERVE_BY_OPEN_GATES.at(open) ?? "";
+}
+
+/** The server's four nav answers (MEH-4060), turned into the «גלו» hold. */
+function useDiscoverReserve() {
+  return discoverReserve({
+    events: useServerNavSupply("events"),
+    experiences: useServerNavSupply("experiences"),
+    groupBuys: useServerNavSupply("groupBuys"),
+    rescue: useServerNavSupply("rescue"),
+  });
+}
 
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
@@ -147,7 +182,10 @@ export default function Footer({ year }) {
   // MEH-2858: no orphan lists — group buys and rescue bags join «גלו» the
   // same way, only while they have at least one public item.
   const showGroupBuys = useHubNavGate("groupBuys");
-  const showRescue = useHubNavGate("rescue");
+  // MEH-3847 follow-up: «גלו» holds rows only for the gates the server did not
+  // answer «no» (one declaration: Footer sits at its max-statements budget).
+  const showRescue = useHubNavGate("rescue"),
+    reserve = useDiscoverReserve();
 
   // MEH-1177 (ADR-024): the flat 8-link nav mixed two audiences (readers +
   // producers). NN/g "Footers 101" — group links by secondary audience rather
@@ -345,7 +383,7 @@ export default function Footer({ year }) {
                       and its links, so both fold together on a phone. */}
                   <div
                     id={group.id}
-                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}
+                    className={`${open ? "flex" : "hidden"} md:flex flex-col ${group.id === "footer-group-discover" ? reserve : ""}`}
                   >
                     {group.intro && (
                       <p
