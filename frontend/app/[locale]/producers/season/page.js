@@ -1,0 +1,165 @@
+// @ts-check
+/**
+ * Module:   producers-season-hub
+ * Purpose:  /producers/season «מה בעונה עכשיו» (MEH-4406): one evergreen page
+ *           that gathers the site's seasonal parts, so they are not four
+ *           unrelated corners: the businesses in season now (the editor's mark
+ *           or the category's calendar season, one rule in the backend), the
+ *           recipes of those businesses, every holiday page by its next date,
+ *           and the owners' seasonal guide.
+ * Touches:  nothing — read-only against GET /producers?in_season=true and
+ *           GET /recipes/in-season.
+ * Does NOT: decide who is in season (backend/app/services/cert_badges.py
+ *           in_season_now_clause), own the holidays or their pages
+ *           (lib/holidays.js, lib/holiday-pages.js), or draw the home page's
+ *           seasonal section (app/[locale]/home/HomeHolidayShelf.jsx), which
+ *           links here.
+ * Related:  app/[locale]/producers/holiday/[holidaySlug]/page.js (the
+ *           template: MEH-1754 transport failure throws, connection() before
+ *           the clock).
+ * History:  MEH-4406 (creation, 14/12/2026).
+ */
+import { connection } from "next/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import ProducerCard from "@/components/ProducerCard";
+import RecipeCard from "@/components/public/RecipeCard";
+import Breadcrumb from "@/components/Breadcrumb";
+import PageTitle from "@/components/ui/PageTitle";
+import SectionHeading from "@/components/ui/SectionHeading";
+import { API_URL } from "@/lib/env";
+import { serverFetch } from "@/lib/server-fetch";
+import { landingMetadata } from "@/lib/landing-listing";
+import { formatDate } from "@/lib/format-date";
+import { israelToday } from "@/lib/israel-date";
+import { holidayPagePath, holidaysByNextDate } from "@/lib/holiday-pages";
+
+export const instant = false;
+
+const SEASON_PAGE_PATH = "/producers/season";
+const PER_PAGE = 24;
+const GUIDE_PATH = "/about/for-businesses/guides/seasonal-calendar";
+
+/** MEH-1754: only an answer may read as "none in season"; a fault throws. */
+async function fetchInSeason() {
+  const res = await serverFetch(`${API_URL}/producers?in_season=true&limit=${PER_PAGE}&offset=0`, {
+    next: { revalidate: 300 },
+  });
+  const rawTotal = res.headers.get("x-total-count");
+  const total = Number(rawTotal);
+  if (!res.ok || rawTotal === null || !Number.isFinite(total)) {
+    /** @type {Error & { status?: number }} */
+    const err = new Error(`season page: listing failed: ${res.status}`);
+    err.status = res.ok ? 502 : res.status;
+    throw err;
+  }
+  const items = await res.json();
+  return { items: Array.isArray(items) ? items : [], total };
+}
+
+/** The recipes block is a bonus: a failed read hides it, never the page. */
+async function fetchRecipes() {
+  try {
+    const res = await serverFetch(`${API_URL}/recipes/in-season`, { next: { revalidate: 300 } });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function generateMetadata({ params }) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "season_page" });
+  return landingMetadata({
+    title: t("meta_title"),
+    description: t("meta_description"),
+    path: SEASON_PAGE_PATH,
+    locale,
+  });
+}
+
+export default async function SeasonHubPage({ params }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  // Shared words are read from their one key (messages-hygiene): the holiday
+  // pages' breadcrumb, count and back link, the account sheet's owner question.
+  const [t, tH, tHome, tP, tAccount] = await Promise.all([
+    getTranslations({ locale, namespace: "season_page" }),
+    getTranslations({ locale, namespace: "holidays" }),
+    getTranslations({ locale, namespace: "home.seasonal_recipes" }),
+    getTranslations({ locale, namespace: "holiday_pages" }),
+    getTranslations({ locale, namespace: "account.sheet" }),
+  ]);
+  const [{ items, total }, recipes] = await Promise.all([fetchInSeason(), fetchRecipes()]);
+  await connection();
+  const holidays = holidaysByNextDate(israelToday());
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12" data-testid="season-page">
+      <Breadcrumb className="mb-4" items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: t("heading") }]} />
+      <PageTitle kind="page">{t("heading")}</PageTitle>
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">{t("intro")}</p>
+
+      <section className="mt-10" aria-labelledby="season-businesses">
+        <SectionHeading id="season-businesses">{t("businesses_heading")}</SectionHeading>
+        <p className="mt-2 max-w-3xl text-sm text-fg-muted">{t("businesses_note")}</p>
+        {items.length === 0 ? (
+          <p className="mt-6 max-w-3xl text-base text-fg" data-testid="season-empty">
+            {t("businesses_empty")}{" "}
+            <Link href="/producers" className="font-semibold text-primary underline underline-offset-4">
+              {tP("back_to_hub")}
+            </Link>
+          </p>
+        ) : (
+          <div className="mt-6 grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="season-grid">
+            {items.map((p) => (
+              <ProducerCard key={p.id} producer={p} referrer="season-hub" />
+            ))}
+          </div>
+        )}
+        {total > items.length && (
+          <p className="mt-4 text-sm text-fg-muted">{tP("showing", { shown: items.length, total })}</p>
+        )}
+      </section>
+
+      {recipes.length > 0 && (
+        <section className="mt-12" aria-labelledby="season-recipes" data-testid="season-recipes">
+          <SectionHeading id="season-recipes">{tHome("heading")}</SectionHeading>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+            {recipes.map((r) => (
+              <RecipeCard key={r.id} slug={r.producer_slug} recipe={r} byline={tHome("byline", { business: r.producer_name })} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {holidays.length > 0 && (
+        <section className="mt-12" aria-labelledby="season-holidays" data-testid="season-holidays">
+          <SectionHeading id="season-holidays">{t("holidays_heading")}</SectionHeading>
+          <ul className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
+            {holidays.map((h) => (
+              <li key={h.slug}>
+                <Link href={holidayPagePath(h.slug)} className="flex items-baseline justify-between gap-4 px-4 py-3 hover:bg-background-alt">
+                  <span className="font-semibold text-fg">{tH(`${h.key}.name`)}</span>
+                  <span className="text-sm text-fg-muted">{formatDate(/** @type {string} */ (h.day), locale, "long")}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-12 max-w-3xl" aria-labelledby="season-owners" data-testid="season-owners">
+        <SectionHeading id="season-owners">{tAccount("biz_cta")}</SectionHeading>
+        <p className="mt-2 text-base text-fg">{t("owners_text")}</p>
+        <p className="mt-3">
+          <Link href={GUIDE_PATH} className="text-sm font-semibold text-primary underline underline-offset-4">
+            {t("owners_link")}
+          </Link>
+        </p>
+      </section>
+    </div>
+  );
+}
