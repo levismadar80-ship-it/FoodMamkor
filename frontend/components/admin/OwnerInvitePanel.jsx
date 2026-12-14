@@ -15,6 +15,7 @@ import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
 import ExternalLink from "@/components/ui/ExternalLink";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 /**
  * Module:   OwnerInvitePanel
@@ -331,7 +332,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
               className="flex-1 min-w-0"
             />
             <Button type="button" data-testid="owner-invite-copy" onClick={copy} variant="primary" size="sm">
-              {copied ? t("copied") : t("copy")}
+              <CopyLabel copied={copied} label={t("copy")} copiedLabel={t("copied")} />
             </Button>
             <Button
               type="button"
