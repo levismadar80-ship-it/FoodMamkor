@@ -99,6 +99,9 @@ _BUSINESS_CARD: Docs = {
         "null: neither."
     ),
     "image": "A photo or logo URL.",
+    # 13/12: the fullscreen map's pin (services/mcp_apps_view.html).
+    "lat": "Latitude of the point the site's map shows for it; null without one.",
+    "lng": "Longitude of that point; null without one.",
     # 08/12: the marks the search page filters by (services/mcp_business_out).
     "diet": (
         "Diet marks at least one of its products carries: gluten_free, "
@@ -505,6 +508,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].end_time": "End time; null when not set.",
         "results[].city": "Town.",
         "results[].place": "The place, as written.",
+        "results[].lat": "Latitude of the event's own point; null when it has none.",
+        "results[].lng": "Longitude of that point; null when it has none.",
         "results[].price_ils": "Entry price in shekels; 0 when free; null when the price is given on request.",
         "results[].price_on_request": "True when the business gives the price only when asked; send the customer to the business, never say it is free.",
         "results[].spots_left": "Places left; null when the event has no limit.",
@@ -573,6 +578,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].pickup.end": "Pickup until.",
         "results[].pickup.city": "Town.",
         "results[].pickup.address": "Address.",
+        "results[].lat": "Latitude of the pickup point, only when the business marked it exact; else null.",
+        "results[].lng": "Longitude of that point; null with lat.",
         "results[].typical_items": "What is usually inside, as written.",
         "results[].allergens": "Allergens the business declared; null: not declared, []: none.",
         **_business_link("results[].business"),
@@ -601,6 +608,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
     "send_order": _customer_write(
         {
             "business": "The business it goes to.",
+            "already_sent": (
+                "True when this confirmation had already sent the order: "
+                "nothing new went out; tell her its status."
+            ),
             "customer_name": "Her name, from her account.",
             "fulfilment": "pickup or delivery.",
             "slot_start": "The time she picked.",
@@ -796,6 +807,251 @@ OWNER_PAGE_DOCS.update(
     }
 )
 OUTPUT_DOCS.update(OWNER_PAGE_DOCS)
+
+# 13/12/2026: the ordering settings (services/mcp_owner_order_settings.py).
+_ORDER_SETTINGS: Docs = {
+    "enabled": "Customers can order on the site when the rest allows it.",
+    "business_id_number": "Her business or ID number (9 digits), shown on the order form; null if none.",
+    "auto_confirm": "Orders are approved by themselves, up to auto_confirm_slot_cap per slot.",
+    "auto_confirm_slot_cap": "How many orders per slot are approved by themselves; null when auto_confirm is off.",
+    "cancel_cutoff_hours": "Until how many hours before hand-over a customer may cancel.",
+    "shabbat_observant": "No orders on Shabbat.",
+    "min_order_ils": f"Smallest order, in {_CUR}; null for none.",
+    "slot_minutes": "How long one hand-over slot is, in minutes.",
+    "lead_time_hours": "How many hours ahead an order must be sent.",
+    "time_mode": "slots: the customer picks an hour; day: she picks only the day.",
+    "horizon_days": "How many days ahead customers can order.",
+    "custom_requests": "Customers may send a personal request (something not on the menu).",
+    "custom_lead_days": "How many days ahead a personal request must be sent.",
+}
+_PROFILE: Docs = {
+    "description": "The page's main text about the business.",
+    "short_description": "The short line under the business name; null if none.",
+    "owner_bio": "A few words about the owner; null if none.",
+    "phone": "The main phone number on her page.",
+    "secondary_phone": "A second phone number; null if none.",
+    "secondary_phone_label": "What the second number is for (e.g. the shop); null if none.",
+    "primary_contact_method": "Which button customers press to reach her: whatsapp, phone, website, email, instagram, facebook, external_order or reservation.",
+    "contact_email": "The email shown to customers; null if none.",
+    "instagram": "Her Instagram handle; null if none.",
+    "website": "Her website; null if none.",
+    "facebook": "Her Facebook page; null if none.",
+}
+_PLACE: Docs = {
+    "location_id": "The place's id, for update_opening_hours.",
+    "kind": "branch, pickup (a pickup point) or market_stand.",
+    "label": "Her name for the place; null if none.",
+    "city": "The town.",
+    "is_primary": "True for the business's main place.",
+    "opening_hours": "Regular opening hours, as she writes them; null if none.",
+}
+_EVENT: Docs = {
+    "event_id": "The event's id, for update_event.",
+    "title": "The event's name.",
+    "description": "What happens there; null if none.",
+    "event_date": "The day, YYYY-MM-DD.",
+    "event_time": "Start time, HH:MM:SS, Israel time; null if not set.",
+    "end_time": "End time; null if not set.",
+    "location": "Where exactly (an address or a place name); null if none.",
+    "city": "The town.",
+    "category": "שוק (market), קטיף (harvest), טעימות (tasting) or אחר (other).",
+    "price": "Price in whole shekels; 0 is free unless price_on_request.",
+    "price_on_request": "True when the page says the price is given on request.",
+    "max_participants": "How many can sign up; null for no limit.",
+    "registration_method": "How people sign up: site_form, whatsapp, phone, external_url or none.",
+    "registration_url": "The outside sign-up link; null if none.",
+    "registered_count": "How many signed up on the site.",
+    "spots_left": "Places left; null for no limit.",
+    "is_active": "False when the event was cancelled.",
+    "url": "The event's page on the site.",
+}
+_EVENT_ARGS: Docs = {
+    k: v
+    for k, v in _EVENT.items()
+    if k not in ("event_id", "registered_count", "spots_left", "url")
+}
+_WORKSHOP: Docs = {
+    "workshop_id": "The workshop's id, for update_workshop.",
+    "title": "The workshop's name.",
+    "status": "pending (waiting for Mehamakor), approved (on the site), changes_requested or rejected.",
+    "description": "What happens in the workshop.",
+    "category": "Its kind, in Hebrew (e.g. בישול, אפייה).",
+    "event_date": "The day, YYYY-MM-DD; null when it has several dates or is by arrangement.",
+    "event_time": "Start time, Israel time; null if not set.",
+    "by_arrangement": "True when a date is set with each customer.",
+    "duration_minutes": "How long it lasts; null if not set.",
+    "city": "The town.",
+    "max_participants": "Most people per date; null for no limit.",
+    "min_participants": "Fewest people for it to take place; null if none.",
+    "participants_count": "Her own count of people who signed up off the site.",
+    "registered_count": "How many signed up on the site.",
+    "spots_left": "Places left; null for no limit or when it has several dates.",
+    "sessions": "Its dates, when it has several.",
+    "sessions[]": "One date.",
+    "sessions[].date": "The day, YYYY-MM-DD.",
+    "sessions[].time": "Start time.",
+    "sessions[].participants_count": "Her own count for that date.",
+    "sessions[].registered_count": "Signed up on the site for that date.",
+    "sessions[].spots_left": "Places left on that date; null for no limit.",
+    "price_per_person": "Price per person in shekels; null or 0 is free unless price_on_request.",
+    "price_on_request": "True when the page says the price is given on request.",
+    "requirements": "What to bring or know; null if none.",
+    "is_recurring": "True for a workshop that repeats.",
+    "recurring_schedule": "When it repeats, in her words; null if none.",
+    "registration_method": "How people sign up: site_form, whatsapp, phone or external_url.",
+    "registration_url": "The outside sign-up link; null if none.",
+    "is_active": "False when it was cancelled.",
+    "admin_feedback": "What Mehamakor asked her to change; null if nothing.",
+    "url": "The workshop's page on the site.",
+}
+_WORKSHOP_ARGS: Docs = {
+    k: v
+    for k, v in _WORKSHOP.items()
+    if k
+    not in (
+        "workshop_id",
+        "status",
+        "registered_count",
+        "spots_left",
+        "url",
+        "admin_feedback",
+    )
+    and not k.endswith((".registered_count", ".spots_left"))
+}
+_ORDERABLE: Docs = {
+    "customers_can_order": "True when a customer can order on her page right now.",
+    "why_not": "Each reason customers cannot order now, in words to repeat to her; empty when they can.",
+    "why_not[]": "One reason.",
+    "dashboard_url": "Where she manages ordering herself, including the hand-over times.",
+}
+OUTPUT_DOCS.update(
+    {
+        "get_order_settings": {
+            "settings": "Her ordering settings as saved (the defaults, ordering off, if never saved).",
+            **_under("settings.", _ORDER_SETTINGS),
+            "hand_over_times": "The weekly times she hands orders over (set in the dashboard).",
+            "hand_over_times[].day": "Day of the week, in English.",
+            "hand_over_times[].start": "Start, HH:MM, Israel time.",
+            "hand_over_times[].end": "End, HH:MM, Israel time.",
+            "hand_over_times[].fulfilment": "pickup or delivery.",
+            **_ORDERABLE,
+        },
+        "get_my_profile": {
+            **_under("", _PROFILE),
+            "dashboard_url": "Where she edits the page herself.",
+        },
+        "update_business_profile": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PROFILE),
+            "will_apply.clear": "Fields it will remove from the page.",
+            "note": "Something she should know before she says yes.",
+            "page": "The changed texts as saved.",
+            **_under("page.", _PROFILE),
+            "dashboard_url": "Where she edits the page herself.",
+        },
+        "delete_product": {
+            **_PAGE_WRITE_ENVELOPE,
+            "will_apply": "Exactly what confirm=true will do.",
+            "will_apply.product_id": "The product it will remove.",
+            "before": "The product on the page now.",
+            "after": "What is left once confirmed.",
+            "before.product": "The product as it is now.",
+            **_under("before.product.", _PRODUCT_FIELDS),
+            "after.product": "null: the product will be gone.",
+            "note": "Something she should know before she says yes.",
+            "removed": "True: the product is off her page.",
+            "hidden_only": "True when a connected shop still sends this product, so it was hidden, not deleted.",
+            "dashboard_url": "Where she manages her products herself.",
+        },
+        "list_my_locations": {
+            "locations": "The places of her business, the main one first.",
+            **_under("locations[].", _PLACE),
+            "dashboard_url": "Where she edits her places herself.",
+        },
+        "update_opening_hours": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "before", "after"),
+                {
+                    "opening_hours": "The place's regular opening hours, as she writes them; null if none."
+                },
+            ),
+            "will_apply.location_id": "The place it will change.",
+            "location": "The place as saved.",
+            **_under("location.", _PLACE),
+            "dashboard_url": "Where she edits her places herself.",
+        },
+        "list_my_events": {
+            "events": "Her events, newest date first, cancelled ones included.",
+            **_under("events[].", _EVENT),
+            "dashboard_url": "Where she manages her events herself.",
+        },
+        "create_event": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "after"),
+                {
+                    **_EVENT_ARGS,
+                    "repeat_weekly_until": "The last week the event repeats; null for once.",
+                },
+            ),
+            "before": "How many events she has now.",
+            "before.events": "The count.",
+            "event": "The new event as saved (the first one when it repeats).",
+            **_under("event.", _EVENT),
+            "created_count": "How many events were added (more than 1 when it repeats weekly).",
+            "photo_hint": "A reminder to add a photo in the dashboard.",
+            "dashboard_url": "Where she manages her events herself.",
+        },
+        "update_event": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _EVENT_ARGS),
+            "will_apply.event_id": "The event it will change.",
+            "event": "The event as saved.",
+            **_under("event.", _EVENT),
+            "dashboard_url": "Where she manages her events herself.",
+        },
+        "list_my_workshops": {
+            "workshops": "Her workshops, newest first.",
+            **_under("workshops[].", _WORKSHOP),
+            "dashboard_url": "Where she manages her workshops herself.",
+        },
+        "create_workshop": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(
+                ("will_apply", "after"),
+                {
+                    **_WORKSHOP_ARGS,
+                    "location_type": "home (her address stays private) or public.",
+                },
+            ),
+            "before": "How many workshops she has now.",
+            "before.workshops": "The count.",
+            "note": "Something she should know before she says yes.",
+            "workshop": "The new workshop as saved.",
+            **_under("workshop.", _WORKSHOP),
+            "photo_hint": "A reminder to add a photo in the dashboard.",
+            "dashboard_url": "Where she manages her workshops herself.",
+        },
+        "update_workshop": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _WORKSHOP_ARGS),
+            "will_apply.workshop_id": "The workshop it will change.",
+            "note": "Something she should know before she says yes.",
+            "workshop": "The workshop as saved.",
+            **_under("workshop.", _WORKSHOP),
+            "dashboard_url": "Where she manages her workshops herself.",
+        },
+        "update_order_settings": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _ORDER_SETTINGS),
+            "warning": "Something she should know before she says yes.",
+            "settings": "Her ordering settings as saved.",
+            **_under("settings.", _ORDER_SETTINGS),
+            **_ORDERABLE,
+        },
+    }
+)
 
 
 def _node(tree: dict[str, Any], parts: list[str]) -> dict[str, Any]:

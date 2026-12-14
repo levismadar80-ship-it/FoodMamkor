@@ -280,19 +280,6 @@ export default function Header() {
   const isHomepage = pathname === "/";
   // MEH-732: hide the guest login link on /login (locale-stripped pathname).
   const isLoginPage = pathname === "/login";
-  // MEH-1964: same idea for the register link — no CTA pointing at the page
-  // you are already on. Both /register (consumer) and /register/producer
-  // count: the producer wizard opens from /register, so offering "הרשמה"
-  // mid-wizard would send an owner back to the top of her own flow.
-  // MEH-1971: segment boundary, not a string prefix. A bare
-  // `startsWith("/register")` also matches a PRODUCER whose slug happens to
-  // begin with those letters — `lib/slug.js` reserves the exact word
-  // `register` (`RESERVED.has(s)`, not a prefix test), so `register-cafe` is a
-  // legal slug and a legal `/[slug]` match. On that business's own page the
-  // הרשמה link would silently vanish. Caught in review, before any such
-  // business existed.
-  const isRegisterPage =
-    pathname === "/register" || (pathname || "").startsWith("/register/");
 
   // MEH-900: same-route home click ("/" while already on "/") is a Next.js
   // Link no-op — no navigation event, no scroll-restore — so the logo and
@@ -487,19 +474,11 @@ export default function Header() {
                 menuRef={userMenuRef}
               />
             ) : (
-              // MEH-732: quiet text link, hidden on /login.
-              // MEH-1964: registration now has a header entry too. Before this
-              // there was NO path to /register from any chrome — a visitor
-              // reached it only through /login or by typing the URL, which is
-              // the one thing a marketplace header must never do (Baymard:
-              // the primary signup action stays reachable from every page).
-              // Deliberately a quiet text link and NOT a pill: MEH-907 removed
-              // the header CTA pill on purpose to leave search as the single
-              // bold action, and that decision stands — this restores
-              // reachability without re-opening the real estate it freed.
-              // While /auth/me is still answering, the links keep their space
-              // but are not painted: a signed-in visitor otherwise saw
-              // «התחברות · הרשמה» for a second and then the avatar (30/10).
+              // One guest entry, «כניסה», hidden on /login (MEH-732). /login
+              // leads a new visitor on to /register (13/12, see LoginAccount).
+              // While /auth/me is still answering, the button keeps its space
+              // but is not painted: a signed-in visitor otherwise saw it for a
+              // second and then the avatar (30/10).
               <span className={`contents ${authLoading ? "[&>*]:invisible" : ""}`}>
                 {!isLoginPage && (
                   <LoginAccount
@@ -507,9 +486,6 @@ export default function Header() {
                     // MEH-3026 (F2): signing in from a page returns her to it.
                     href={loginLinkFor(pathname, locale === "en" ? "/en" : "")}
                   />
-                )}
-                {!isRegisterPage && (
-                  <RegisterAccount label={t("nav.register")} />
                 )}
               </span>
             )}
@@ -545,12 +521,10 @@ export default function Header() {
 }
 
 /**
- * MEH-643/MEH-732 — quiet "כניסה לחשבון" account link (guests). MEH-732
- * dropped the border → no fill, no border (search is the one bold action);
- * hover = ink shift only. Hidden on /login (gated at the call site via
- * isLoginPage). MEH-890 chunk 2: ink is now always primary — the pill is glass
- * in every state, so the surface-aware on-dark branch + over-hero shadow were
- * dropped. Quiet text link (no fill, no border); hover = ink shift only.
+ * The guest's one account entry, «כניסה» (MEH-643 / MEH-732; since 13/12 the
+ * filled pill, and the header's only guest button). Hidden on /login (gated at
+ * the call site via isLoginPage). Desktop only: on a phone the AccountSheet
+ * owns the account entries.
  */
 function LoginAccount({ label, href = "/login" }) {
   return (
@@ -561,31 +535,11 @@ function LoginAccount({ label, href = "/login" }) {
       // desktop and NOT on mobile, and the spec asserts both halves rather
       // than only the one that happens to be present.
       data-testid="header-login-link"
-      className="hidden md:inline-flex items-center justify-center min-h-touch px-2 rounded-full text-base font-medium transition-colors duration-fast ease-quart focus-ring text-primary hover:text-primary-dark"
-    >
-      {label}
-    </Link>
-  );
-}
-
-/**
- * MEH-1964 — quiet "הרשמה" link for guests, the twin of LoginAccount above.
- * Same geometry and the same quiet treatment (no fill, no border, ink shift on
- * hover) so the pair reads as one unit rather than as a CTA competing with
- * search. Hidden on /register* (gated at the call site via isRegisterPage).
- * Desktop-only, matching LoginAccount: on mobile the AccountSheet owns the
- * account entries and the BottomNav owns navigation.
- */
-function RegisterAccount({ label }) {
-  return (
-    <Link prefetch={false}
-      href="/register"
-      data-testid="header-register-link"
-      // MEH-3080 (Sapir 11/12): with the nav links gone, «הרשמה» is the bar's
-      // one filled button (Wolt / Airbnb). Search stays the widest, centre
-      // element; MEH-907's reason for a quiet link (search as the single bold
-      // action among many links) no longer holds in a three-item bar.
-      // The primary pill from ui/Button (as HostAddCta), shown from md up.
+      // 13/12 (Sapir's staging review, «למה הכניסה וההרשמה הם כפתורים
+      // שונים?»): one guest button, «כניסה», the bar's one filled pill.
+      // /login offers «הרשמה» to a new visitor, as Airbnb, Wolt and
+      // Booking do with one «Log in or sign up» entry. Replaces MEH-1964's
+      // separate «הרשמה» pill (MEH-3080 had made it the filled one).
       className={buttonLook("primary", "md").replace("inline-flex", "hidden md:inline-flex")}
     >
       {label}
