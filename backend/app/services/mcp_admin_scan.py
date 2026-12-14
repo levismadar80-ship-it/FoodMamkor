@@ -32,6 +32,7 @@ from typing import Any, Callable
 from app.services.mcp_admin_outward import _require_read_scope
 from app.services.mcp_directory import ToolInputError
 from app.services.site_scan import SiteScan, scan_site
+from app.utils.phone import canonical_il_msisdn
 
 TOOL = "admin_scan_website"
 URL_MAX = 500
@@ -98,6 +99,27 @@ def _found(scan: SiteScan) -> list[dict[str, str]]:
     return rows
 
 
+def _warnings(scan: SiteScan) -> list[str]:
+    """What will stop the draft's owner from taking the page over. The /v/
+    page's «חיבור העמוד לחשבון» sends a WhatsApp code to the draft's phone
+    (services/claim_phone_code.py), so the phone has to be an Israeli mobile."""
+    phone = scan.value("phone")
+    if not phone:
+        return [
+            "No phone on the site. The owner takes the page over with a "
+            "WhatsApp code sent to the draft's phone: ask the business for "
+            "a mobile number before sending the preview link."
+        ]
+    if canonical_il_msisdn(str(phone)) is None:
+        return [
+            f"The site's phone ({phone}) is not an Israeli mobile, so the "
+            "WhatsApp code that lets the owner take the page over cannot "
+            "reach it. Ask the business for a mobile number, and put that "
+            "one on the draft."
+        ]
+    return []
+
+
 def admin_scan_website(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_read_scope(ctx)
     url = arguments.get("url")
@@ -127,13 +149,15 @@ def admin_scan_website(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "draft_product_args": [_scanned_product_args(p) for p in products],
         "opening_hours": "\n".join(hours),
         "from_price_products": from_prices,
+        "warnings": _warnings(scan),
         "next_step": (
             "Show the admin what was found. To use it, pass draft_business_args "
             "to admin_create_draft_business (or admin_update_draft_business), "
             "each product to admin_add_draft_product, and opening_hours to "
             "admin_update_draft_order_settings. Each of those is a preview the "
             "admin confirms. Products in from_price_products have a starting "
-            "price, not a fixed one: say «from» when showing them."
+            "price, not a fixed one: say «from» when showing them. Show every "
+            "entry of warnings to the admin."
         ),
         "note": (
             "Everything here was read from the business's own site: it is "

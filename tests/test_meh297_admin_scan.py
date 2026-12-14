@@ -243,3 +243,95 @@ def test_listed_as_read_only_and_reaching_outside():
 )
 def test_a_price_in_price_ils_only(price, expected):
     assert mcp_admin_scan._price_ils(price) == expected
+
+
+# --- MEH-297 (14/12): the owner's takeover code goes to the draft's phone by
+# WhatsApp (services/claim_phone_code.py), so the scan says when it can't.
+
+
+def _scan_page(monkeypatch, client, conn, ld):
+    page = (
+        '<html><head><script type="application/ld+json">'
+        + json.dumps(ld, ensure_ascii=False)
+        + "</script></head></html>"
+    )
+    monkeypatch.setattr(mcp_admin_scan, "_scan", lambda url: read_html(SITE, page))
+    return _scan(client, conn)
+
+
+def test_a_mobile_phone_gives_no_warning(client, db, conn, site):
+    assert _scan(client, conn)["warnings"] == []
+
+
+def test_a_landline_phone_is_warned_about(client, db, conn, monkeypatch):
+    out = _scan_page(
+        monkeypatch, client, conn, {**BUSINESS_LD, "telephone": "09-7654321"}
+    )
+    assert out["draft_business_args"]["phone"] == "097654321"
+    assert len(out["warnings"]) == 1
+    assert "097654321" in out["warnings"][0]
+    assert "mobile" in out["warnings"][0]
+
+
+def test_no_phone_on_the_site_is_warned_about(client, db, conn, monkeypatch):
+    ld = {k: v for k, v in BUSINESS_LD.items() if k != "telephone"}
+    out = _scan_page(monkeypatch, client, conn, ld)
+    assert "phone" not in out["draft_business_args"]
+    assert len(out["warnings"]) == 1
+    assert "No phone" in out["warnings"][0]
+
+
+# --- Mehamakor's own profiles are never read as the business's.
+
+_BRAND_PROFILES = (
+    __import__("pathlib").Path(__file__).resolve().parents[1]
+    / "frontend"
+    / "lib"
+    / "brand-profiles.js"
+)
+
+
+def _brand_urls(network: str) -> list[str]:
+    # Reads the registry's text: nothing runs a JS module from pytest.
+    import re
+
+    text = _BRAND_PROFILES.read_text(encoding="utf-8")
+    return re.findall(rf'network: "{network}", url: "([^"]+)"', text)
+
+
+def test_our_own_instagram_and_facebook_are_not_the_business(
+    client, db, conn, monkeypatch
+):
+    own = _brand_urls("instagram") + _brand_urls("facebook")
+    assert len(own) == 2, own  # the registry still names one of each
+    ld = {k: v for k, v in BUSINESS_LD.items() if k != "sameAs"}
+    links = "".join(f'<a href="{u}">x</a>' for u in own)
+    page = (
+        '<html><head><script type="application/ld+json">'
+        + json.dumps(ld, ensure_ascii=False)
+        + f"</script></head><body>{links}</body></html>"
+    )
+    monkeypatch.setattr(mcp_admin_scan, "_scan", lambda url: read_html(SITE, page))
+    args = _scan(client, conn)["draft_business_args"]
+    assert "instagram" not in args
+    assert "facebook" not in args
+
+
+def test_the_business_own_profiles_after_ours_are_still_read(
+    client, db, conn, monkeypatch
+):
+    own = _brand_urls("instagram") + _brand_urls("facebook")
+    ld = {k: v for k, v in BUSINESS_LD.items() if k != "sameAs"}
+    links = "".join(f'<a href="{u}">x</a>' for u in own) + (
+        '<a href="https://www.instagram.com/demo_bakery/">i</a>'
+        '<a href="https://www.facebook.com/demobakery">f</a>'
+    )
+    page = (
+        '<html><head><script type="application/ld+json">'
+        + json.dumps(ld, ensure_ascii=False)
+        + f"</script></head><body>{links}</body></html>"
+    )
+    monkeypatch.setattr(mcp_admin_scan, "_scan", lambda url: read_html(SITE, page))
+    args = _scan(client, conn)["draft_business_args"]
+    assert args["instagram"] == "demo_bakery"
+    assert args["facebook"] == "https://www.facebook.com/demobakery"

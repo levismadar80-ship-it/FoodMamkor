@@ -1169,6 +1169,11 @@ OUTPUT_DOCS.update(
             "found[].value": "What the page states; a list (hours, product names) one per line.",
             "found[].source": "Where on the page: json-ld, opengraph, meta, title or link.",
             "draft_business_args": "The fields found, named as admin_create_draft_business takes them.",
+            "warnings": (
+                "What will stop the owner from taking the draft over: no phone "
+                "on the site, or a phone that is not an Israeli mobile (the "
+                "takeover code goes by WhatsApp). Empty when none."
+            ),
             **{
                 f"draft_business_args.{key}": text
                 for key, text in {
