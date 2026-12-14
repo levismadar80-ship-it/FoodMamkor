@@ -20,7 +20,7 @@ const api = axios.create({
 // slow phone connection can need far longer than 15 s (the trap MEH-2396
 // recorded in EventsClient). FormData bodies get 2 minutes unless the caller
 // set its own timeout.
-export const UPLOAD_TIMEOUT_MS = 120000;
+const UPLOAD_TIMEOUT_MS = 120000;
 
 // MEH-3399: uploads go through Vercel's `/api` proxy, which answers any body
 // above ~4.5MB with its own English plain-text 413 (FUNCTION_PAYLOAD_TOO_LARGE,
@@ -29,7 +29,7 @@ export const UPLOAD_TIMEOUT_MS = 120000;
 // leaves the browser, and any 413 that does come back carries one Hebrew line.
 import { MAX_UPLOAD_BYTES, uploadTooLargeDetail } from "./upload-limits";
 import { prepareFormData } from "./prepare-upload";
-export { MAX_UPLOAD_BYTES, uploadTooLargeDetail };
+export { MAX_UPLOAD_BYTES };
 
 /** @param {unknown} data */
 function oversizedUpload(data) {
