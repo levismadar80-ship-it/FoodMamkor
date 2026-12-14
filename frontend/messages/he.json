@@ -775,7 +775,7 @@
       "trigger_aria": "מידע נוסף"
     },
     "skeleton": {
-      "loading_businesses": "טעינת עסקים טריים"
+      "loading_businesses": "טוענים בתי עסק"
     }
   },
   "category": {
@@ -1915,7 +1915,7 @@
       "arranged": "משלוחים בתיאום מראש — צרו קשר לפרטים",
       "min_order": "מינימום",
       "delivery_day_label": "משלוח ביום {day}",
-      "dispatch_days": "יוצאים בימי {day}",
+      "dispatch_days": "המשלוחים יוצאים בימי {day}",
       "order_cutoff": "מקבלים הזמנות עד {day} {time}",
       "order_cutoff_with_day": "מקבלים הזמנות עד {day} {time} · משלוח ביום {delivery_day}",
       "free": "חינם",
@@ -1934,14 +1934,14 @@
       "checker": {
         "label": "יש משלוח אליי?",
         "placeholder": "הקלידו עיר",
-        "yes_nationwide": "כן! משלוחים לכל הארץ — כולל {city}",
+        "yes_nationwide": "כן, יש משלוחים לכל הארץ, כולל {city}",
         "yes": "כן, מגיעים ל{city}",
         "no": "עדיין לא מגיעים ל{city}",
         "my_location": "המיקום שלי"
       },
       "coverage_cta": {
         "known_city": "לשאול בוואטסאפ",
-        "prefill": "היי! אני מ{city} — אשמח לדעת אם יש אפשרות למשלוח לאזור"
+        "prefill": "שלום, אני מ{city}. יש אפשרות למשלוח לאזור שלי?"
       },
       "waitlist": {
         "cta": "תודיעו לי כשתגיעו",
@@ -10832,7 +10832,7 @@
     "code_placeholder": "קוד בן 6 ספרות",
     "confirm_cta": "אמתו",
     "confirming": "באימות…",
-    "success": "הטלפון אומת! כשכל השלבים מוכנים, לחצו \"שליחה לבדיקה\" כדי שנכיר את העסק.",
+    "success": "הטלפון אומת. כשכל השלבים מוכנים, לחצו «שליחה לבדיקה» כדי שנכיר את העסק.",
     "error_invalid": "קוד שגוי או שפג תוקפו. נסו שוב.",
     "error_no_phone": "לא נמצא מספר טלפון בפרופיל. הוסיפו מספר טלפון ואז אמתו.",
     "error_generic": "משהו השתבש. נסו שוב.",
@@ -10861,15 +10861,15 @@
     "when_delivery": "משלוח ב{day}, {from}–{until}",
     "requested_pickup": "ביקשתם איסוף ב{day}, {from}–{until}",
     "requested_delivery": "ביקשתם משלוח ב{day}, {from}–{until}",
-    "requested_pickup_day": "ביקשתם איסוף ב{day}, השעה בתיאום",
-    "requested_delivery_day": "ביקשתם משלוח ב{day}, השעה בתיאום",
-    "when_day": "{day}, השעה בתיאום",
+    "requested_pickup_day": "ביקשתם איסוף ב{day}, השעה תיקבע עם בית העסק",
+    "requested_delivery_day": "ביקשתם משלוח ב{day}, השעה תיקבע עם בית העסק",
+    "when_day": "{day}, השעה תיקבע עם בית העסק",
     "proposal": "בית העסק מציע שינוי",
     "accept": "מתאים לי",
     "cancel": "לבטל את ההזמנה",
     "ready": "ההזמנה מוכנה לאיסוף",
-    "code": "אומרים את הקוד באיסוף",
-    "code_delivery": "אומרים את הקוד כשההזמנה מגיעה",
+    "code": "את הקוד אומרים לבית העסק באיסוף",
+    "code_delivery": "את הקוד אומרים למי שמביא את ההזמנה",
     "to_pay": "לתשלום לבית העסק: {total} ₪",
     "to_pay_estimate": "לתשלום לבית העסק: עד {total} ₪. המחיר הסופי ייקבע כשבית העסק יאשר.",
     "declined": "בית העסק לא יכול למלא את ההזמנה הזאת.",
@@ -11043,8 +11043,8 @@
       "order": "הזמנה"
     },
     "bag_status": {
-      "handed": "נאסף",
-      "no_show": "לא נאסף",
+      "handed": "הסל נאסף",
+      "no_show": "הסל לא נאסף",
       "cancelled_by_business": "בית העסק ביטל"
     },
     "guest_link": {
