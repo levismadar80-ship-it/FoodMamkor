@@ -92,7 +92,8 @@ def test_the_received_email_says_what_was_ordered_and_links_the_order(db, monkey
         f"ההזמנה שלכם נשלחה ל{shop.producer.name} ומחכה לאישור שלהם."
     )
     assert "מה הזמנתם:\n2 × חלה\n1 × עוגיות קראנץ׳ · קופסה של 12\n" in body
-    assert "לתשלום 56 ₪. התשלום נעשה ישירות מול בית העסק." in body
+    assert "המועד שביקשתם:" in body
+    assert "הסכום בבקשה: 56 ₪. התשלום נעשה ישירות מול בית העסק." in body
     # On its own line, so the email frame turns it into a button.
     assert "\nפרטי ההזמנה: http" in body and "/he/order/" in body
 

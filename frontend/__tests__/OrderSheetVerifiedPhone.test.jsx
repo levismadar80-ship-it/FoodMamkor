@@ -224,13 +224,21 @@ describe("OrderSheet saved delivery address", () => {
     expect(readSavedDeliveryAddress(account)).toEqual(optIn ? destination : null);
   });
 
-  it("uses and deletes an account’s saved address only on request", () => {
+  it("uses and deletes an account’s saved address only on request", async () => {
     saveDeliveryAddress(account, destination);
     const { unmount } = renderSheet(deliveryMenu);
     expect(screen.getByTestId("order-sheet-address")).toHaveValue("");
     fireEvent.click(screen.getByTestId("order-sheet-use-saved-address"));
     expect(screen.getByTestId("order-sheet-address")).toHaveValue(destination.address);
     expect(screen.getByTestId("order-sheet-city")).toHaveValue(destination.city);
+    expect(screen.getByText(he.producer.detail.order_sheet.delivery_city_only)).toBeVisible();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/product-orders/quote", expect.objectContaining({ delivery_city: destination.city })));
+    for (const [url, payload] of vi.mocked(api.post).mock.calls) {
+      if (url === "/product-orders/quote") {
+        expect(payload).not.toHaveProperty("delivery_address");
+        expect(JSON.stringify(payload)).not.toContain(destination.address);
+      }
+    }
     fireEvent.click(screen.getByTestId("order-sheet-remove-saved-address"));
     expect(screen.getByTestId("order-sheet-address")).toHaveValue(destination.address);
     expect(readSavedDeliveryAddress(account)).toBeNull();

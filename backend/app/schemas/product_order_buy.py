@@ -302,6 +302,8 @@ class BuyerOrderOut(_OrderOut):
     # approximate location, a pickup point by its name first (MEH-4186)
     # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
+    # Ready pickup at a still-published exact address; display text is not a route.
+    pickup_navigation_address: str | None = None
     phone_masked: str
     # Present only while the order is confirmed or ready.
     pickup_code: str | None
