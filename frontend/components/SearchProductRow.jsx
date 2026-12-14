@@ -61,12 +61,14 @@ export default function SearchProductRow({ query, asTyped = false }) {
       <SectionHeading id="search-products-heading" size="content" className="mb-3">
         {t("heading")}
       </SectionHeading>
+      {/* `relative`: the buttons' sr-only text is absolutely positioned; without a
+          positioned scroller it escapes the clip and a 390 phone lays the page out at 784. */}
       <ul
-        className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:grid md:grid-cols-4 md:overflow-visible"
+        className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0"
         data-testid="search-product-list"
       >
         {cards.map((card) => (
-          <li key={card.id} className="snap-start shrink-0 w-40 md:w-auto">
+          <li key={card.id} className="snap-start shrink-0 w-40 md:w-48">
             <ProductCard card={card} />
           </li>
         ))}
@@ -84,7 +86,9 @@ function ProductCard({ card }) {
   const href = producerPath({ slug: card.producer_slug, id: card.producer_id }) || "/producers";
   const onAdd = () => {
     if (!addOneToSavedCart(String(card.producer_id), String(card.id))) {
-      showToast.info(t("cart_full"));
+      showToast.info(t("cart_full", { business: card.producer_name }), {
+        action: { label: t("to_cart"), href },
+      });
       return;
     }
     setAdded((n) => n + 1);
@@ -113,11 +117,12 @@ function ProductCard({ card }) {
             size="sm"
             className="w-full"
             onClick={onAdd}
-            aria-label={added ? t("add_more_aria", { product: card.name }) : t("add_aria", { product: card.name })}
             leadingIcon={added ? <Check size={16} weight="bold" aria-hidden="true" /> : <ShoppingBagOpen size={16} aria-hidden="true" />}
             data-testid="search-product-add"
           >
+            {/* The visible words start the button's name (WCAG 2.5.3); the product goes after them, for a screen reader only. */}
             {added ? t("in_cart", { count: added }) : t("add")}
+            <span className="sr-only">{added ? t("add_more_sr", { product: card.name }) : t("add_sr", { product: card.name })}</span>
           </Button>
         </div>
       )}

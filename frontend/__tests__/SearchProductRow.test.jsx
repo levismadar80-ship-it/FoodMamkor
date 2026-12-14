@@ -8,6 +8,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import SearchProductRow from "@/components/SearchProductRow";
+import { MAX_QTY_PER_ITEM } from "@/lib/order-cart";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
@@ -90,12 +91,13 @@ describe("SearchProductRow", () => {
 
   it("«הוספה לסל» adds one to that business's saved cart, then a second tap adds another", async () => {
     renderRow([card()]);
-    const add = await screen.findByRole("button", { name: `הוספת גבינת עיזים רכה לסל` });
+    const add = await screen.findByRole("button", { name: "הוספה לסל, גבינת עיזים רכה" });
     fireEvent.click(add);
     const saved = JSON.parse(localStorage.getItem(`meh_cart_${FARM}`));
     expect(saved.picks).toEqual({ [card().id]: 1 });
     expect(add.textContent).toContain("בסל: 1");
-    expect(add.getAttribute("aria-label")).toBe("הוספת עוד גבינת עיזים רכה לסל");
+    // The visible words start the name (WCAG 2.5.3, axe label-content-name-mismatch).
+    expect(add.textContent).toBe("בסל: 1, הוספת עוד גבינת עיזים רכה");
     expect(showToast.success).toHaveBeenCalledWith("נוסף לסל של חוות הגדי", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
@@ -109,6 +111,18 @@ describe("SearchProductRow", () => {
     renderRow([card()]);
     fireEvent.click(await screen.findByTestId("search-product-add"));
     expect(JSON.parse(localStorage.getItem(`meh_cart_${FARM}`)).picks).toEqual({ other: 3, [card().id]: 1 });
+  });
+
+  it("a full cart is left as it was, and the toast names the business", async () => {
+    const full = { picks: { [card().id]: MAX_QTY_PER_ITEM }, at: Date.now() };
+    localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify(full));
+    renderRow([card()]);
+    fireEvent.click(await screen.findByTestId("search-product-add"));
+    expect(JSON.parse(localStorage.getItem(`meh_cart_${FARM}`)).picks).toEqual(full.picks);
+    expect(showToast.info).toHaveBeenCalledWith("הסל של חוות הגדי כבר מלא. אפשר לעדכן אותו בעמוד העסק.", {
+      action: { label: T.to_cart, href: "/havat-hagdi" },
+    });
+    expect(screen.getByTestId("search-product-add").textContent).toContain(T.add);
   });
 
   it("a product that needs a choice has no add button, only the link to the business", async () => {

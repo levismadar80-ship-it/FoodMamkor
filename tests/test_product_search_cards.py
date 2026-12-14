@@ -101,14 +101,15 @@ def test_drafts_and_pending_businesses_are_left_out(client, db):
 
 
 def test_can_add_only_when_one_tap_is_enough(client, db, flag_on):
-    takes = _shop(db, "מאפיית הבוקר", orders=True)
-    plain = _product(db, takes, "לחם כוסמין")
-    sized = _product(db, takes, "לחם שאור")
+    # One business per case: the row shows at most PER_BUSINESS of one business.
+    plain = _product(db, _shop(db, "מאפיית הבוקר", orders=True), "לחם כוסמין")
+    sized = _product(db, _shop(db, "מאפיית הגבעה", orders=True), "לחם שאור")
     db.add(ProductVariant(product_id=sized.id, name="גדול", position=0))
-    _product(db, takes, "לחם לפי משקל", price_unit="kg")
-    _product(db, takes, "לחם אזל", in_stock=False)
-    elsewhere = _shop(db, "מאפייה בלי הזמנות")
-    _product(db, elsewhere, "לחם מחמצת")
+    _product(db, _shop(db, "מאפיית השוק", orders=True), "לחם לפי משקל", price_unit="kg")
+    _product(db, _shop(db, "מאפיית הכפר", orders=True), "לחם אזל", in_stock=False)
+    # A cake «from 250»: the price is settled with the business (T4).
+    _product(db, _shop(db, "עוגות של נועה", orders=True), "לחם עוגה", price_max=400)
+    _product(db, _shop(db, "מאפייה בלי הזמנות"), "לחם מחמצת")
     db.commit()
 
     can_add = {c["name"]: c["can_add"] for c in _cards(client, "לחם")}
@@ -117,6 +118,7 @@ def test_can_add_only_when_one_tap_is_enough(client, db, flag_on):
     assert can_add["לחם שאור"] is False  # a size to choose
     assert can_add["לחם לפי משקל"] is False  # weighed
     assert can_add["לחם אזל"] is False  # out of stock
+    assert can_add["לחם עוגה"] is False  # a price range, not one price
     assert can_add["לחם מחמצת"] is False  # business takes no site orders
 
 

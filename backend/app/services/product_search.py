@@ -140,14 +140,16 @@ def can_add_as_is(product: Product, business_takes_orders: bool) -> bool:
 
     Only when the business takes site orders (the same answer as its page)
     and the product is on the menu, in stock, and needs no choice: no size,
-    no option group, not sold by weight. Anything else opens the business
-    page, where the buyer makes the choice. Alcohol is left to the page too:
-    whether the business may sell it is a per-business licence.
+    no option group, not sold by weight, one price (a range such as a cake
+    «from 250» is settled with the business). Anything else opens the
+    business page, where the buyer makes the choice. Alcohol is left to the
+    page too: whether the business may sell it is a per-business licence.
     """
     return bool(
         business_takes_orders
         and product.is_orderable
         and product.price_min is not None
+        and (product.price_max is None or product.price_max == product.price_min)
         and not product.contains_alcohol
         and product.price_unit not in WEIGHED_PRICE_UNITS
         and product_variants.has_stock(product)

@@ -4872,12 +4872,12 @@
       "heading": "מוצרים שמתאימים לחיפוש",
       "business_in_city": "{business} · {city}",
       "add": "הוספה לסל",
-      "add_aria": "הוספת {product} לסל",
-      "add_more_aria": "הוספת עוד {product} לסל",
+      "add_sr": ", {product}",
+      "add_more_sr": ", הוספת עוד {product}",
       "in_cart": "בסל: {count}",
       "added": "נוסף לסל של {business}",
-      "to_cart": "לסל",
-      "cart_full": "הסל של בית העסק הזה מלא. אפשר לשנות אותו בעמוד העסק."
+      "to_cart": "לעמוד העסק",
+      "cart_full": "הסל של {business} כבר מלא. אפשר לעדכן אותו בעמוד העסק."
     }
   },
   "reviews": {
