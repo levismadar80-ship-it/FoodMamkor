@@ -243,7 +243,7 @@ export const ROUTE_NAMESPACES = {
   "register/organizer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
   "register/producer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
-  "rescue": ["common", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map_category_chips", "process", "rescue"],
+  "rescue": ["common", "events", "filter_axes", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "map_category_chips", "process", "rescue"],
   "rescue/[offerId]": ["badges", "directory", "map", "prepay", "settings"],
   "reset-password": ["auth", "forms"],
   "settings": ["auth", "common", "forms", "settings"],
