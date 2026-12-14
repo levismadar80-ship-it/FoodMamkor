@@ -47,8 +47,10 @@ const NO_TOOLS = { today: [], done: [] };
 function ListTabs({ lists, current, onPick }) {
   const t = useTranslations("dashboard.producer.orders.tabs");
   // Roving tabindex (WAI-ARIA tabs): arrows move between tabs. The page is
-  // RTL, so ArrowLeft is the NEXT tab.
-  const onKeyDown = (/** @type {React.KeyboardEvent<HTMLDivElement>} */ e) => {
+  // RTL, so ArrowLeft is the NEXT tab. The handler sits on each tab, the
+  // element that holds focus, not on the tablist (jsx-a11y
+  // interactive-supports-focus, MEH-4467).
+  const onKeyDown = (/** @type {React.KeyboardEvent<HTMLButtonElement>} */ e) => {
     const at = LIST_KEYS.indexOf(/** @type {any} */ (current));
     const last = LIST_KEYS.length - 1;
     const moves = { ArrowLeft: at + 1, ArrowRight: at - 1, Home: 0, End: last };
@@ -60,7 +62,7 @@ function ListTabs({ lists, current, onPick }) {
     document.getElementById(tabId(key))?.focus();
   };
   return (
-    <div role="tablist" aria-label={t("aria")} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-border">
+    <div role="tablist" aria-label={t("aria")} className="flex gap-1 overflow-x-auto border-b border-border">
       {LIST_KEYS.map((key) => (
         <button
           key={key}
@@ -72,6 +74,7 @@ function ListTabs({ lists, current, onPick }) {
           tabIndex={current === key ? 0 : -1}
           data-testid={`orders-tab-${key}`}
           onClick={() => onPick(key)}
+          onKeyDown={onKeyDown}
           className={`flex-1 min-w-0 min-h-touch px-1.5 text-sm leading-tight font-medium border-b-2 focus-ring ${
             current === key ? "border-primary text-primary" : "border-transparent text-fg-muted"
           }`}
