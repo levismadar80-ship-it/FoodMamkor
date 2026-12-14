@@ -721,6 +721,7 @@
     },
     "location": {
       "label": "Where to?",
+      "delivery_panel_title": "City and delivery",
       "group_label": "Location for the business list",
       "city": "Choose a city",
       "city_set": "{city}",

@@ -18,13 +18,13 @@ import { useEffect, useState } from "react";
  * @returns {[(el: Element | null) => void, boolean]} a callback ref for the
  *   element, and true once its bottom is above the header's bottom.
  */
-export function useScrolledPast() {
+export function useScrolledPast(extraTop = 0) {
   const [el, setEl] = useState(/** @type {Element | null} */ (null));
   const [past, setPast] = useState(false);
   useEffect(() => {
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
     const chromeTop =
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
+      (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0) + extraTop;
     const io = new IntersectionObserver(
       ([entry]) => {
         const top = entry.rootBounds ? entry.rootBounds.top : chromeTop;
@@ -34,6 +34,6 @@ export function useScrolledPast() {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [el]);
+  }, [el, extraTop]);
   return [setEl, past];
 }

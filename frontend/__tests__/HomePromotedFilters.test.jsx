@@ -158,7 +158,7 @@ describe("MEH-2173 — the sheet", () => {
     // one state, so the surface chip and its twin switch cannot disagree.
     expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
     rerender(<HomeProducersGrid {...p} filterSheetOpen={false} />);
-    fireEvent.click(screen.getByTestId("home-delivery-button"));
+    fireEvent.click(screen.getByTestId("home-location-city"));
     rerender(<HomeProducersGrid {...p} filterSheetOpen />);
     fireEvent.click(screen.getByTestId("chip-has_delivery"));
     expect(p.onToggleChip).toHaveBeenCalledWith("has_delivery");
@@ -167,7 +167,7 @@ describe("MEH-2173 — the sheet", () => {
   it("reflects active state inside the sheet for a promoted axis", () => {
     const p = props({ chips: { has_delivery: true } });
     const { rerender } = render(<HomeProducersGrid {...p} />);
-    fireEvent.click(screen.getByTestId("home-delivery-button"));
+    fireEvent.click(screen.getByTestId("home-location-city"));
     rerender(<HomeProducersGrid {...p} filterSheetOpen />);
     expect(screen.getByTestId("chip-has_delivery").getAttribute("aria-checked")).toBe("true");
     rerender(<HomeProducersGrid {...p} filterSheetOpen cityActive="חיפה" />);

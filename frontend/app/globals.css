@@ -1496,3 +1496,11 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   65% { transform: scale(1.035); }
   100% { transform: scale(1); }
 }
+
+/* Keep keyboard targets in the home results clear of the fixed chrome. */
+@media (max-width: 1023.98px) {
+  [data-home-discovery] :is(a, button, input, [tabindex]):focus-visible {
+    scroll-margin-block-start: calc(var(--chrome-top, 64px) + var(--home-controls-height, 54px) + 3rem);
+    scroll-margin-block-end: var(--bottom-inset, 5rem);
+  }
+}

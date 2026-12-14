@@ -42,6 +42,24 @@ describe("compact home location and day options", () => {
     expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("offers one city-and-delivery control, explicit near me and then weekday refinement", () => {
+    const onSelectCity = vi.fn();
+    const onNearMe = vi.fn();
+    const wrapPanel = (city) => wrap(<HomeDayFilter city={city} days={[]}
+      onSelectDay={() => {}} onClearDays={() => {}} onSelectCity={onSelectCity} onNearMe={onNearMe} combined />);
+    const { rerender } = render(wrapPanel(""));
+    const cityInput = screen.getByRole("textbox", { name: he.home.location.city });
+    expect(screen.queryByTestId("delivery-day-chip")).not.toBeInTheDocument();
+    expect(onNearMe).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("home-delivery-near-me"));
+    expect(onNearMe).toHaveBeenCalledOnce();
+    fireEvent.change(cityInput, { target: { value: "חיפה" } });
+    fireEvent.keyDown(cityInput, { key: "Enter" });
+    expect(onSelectCity).toHaveBeenCalledWith("חיפה");
+    rerender(wrapPanel("חיפה"));
+    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
+  });
+
   it("selects a missing city inside the one filter dialog and then selects a day", () => {
     const onSelectCity = vi.fn();
     const onSelectDay = vi.fn();

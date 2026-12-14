@@ -721,6 +721,7 @@
     },
     "location": {
       "label": "לאן?",
+      "delivery_panel_title": "עיר ומשלוח",
       "group_label": "מיקום לרשימת בתי העסק",
       "city": "בחירת עיר",
       "city_set": "{city}",

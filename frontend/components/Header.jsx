@@ -546,10 +546,10 @@ export default function Header() {
               onClick={(e) => openSearch(e.currentTarget)}
               aria-label={t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}`}
+              className={`md:hidden flex flex-1 ${compactHomeBrand ? HOME_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
               data-testid="header-search-mobile"
             >
-              <SearchPillContent label={t("nav.search_label")} />
+              <SearchPillContent label={t("nav.search_label")} quiet={compactHomeBrand} />
             </Pressable>
           </div>
         </nav>
@@ -920,12 +920,17 @@ const DESKTOP_SEARCH_CLASS =
   "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
+const HOME_SEARCH_CLASS =
+  "min-w-0 items-center justify-between gap-3 h-11 rounded-full border border-border bg-surface " +
+  "px-4 focus-ring text-text hover:border-primary/40 transition-colors duration-fast ease-quart";
+
 const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
   "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
-function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean }} props */
+function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false }) {
+  if (quiet) return <><span className="truncate text-base font-medium">{label}</span><MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" /></>;
   const icon = (
     <span
       className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}

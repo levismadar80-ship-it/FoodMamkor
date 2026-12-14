@@ -129,8 +129,8 @@ export default function HomeClient({
       <HomeProducersGrid
         locationControlProps={{
           geoLoading, geoActive, cityActive, userCity,
-          onPickCity: () => setLocationModalOpen(true),
         }}
+        onNearMe={handleNearMe}
         onSelectDayCity={(city) => handleCitySelected(city, { scroll: false })}
         producers={producers}
         producersLoading={producersLoading}

@@ -99,7 +99,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
-    expect(screen.getByTestId("home-filter-bar").className).not.toContain("sticky");
+    expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
     expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
   });
 
@@ -129,9 +129,9 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     rerender(<HomeProducersGrid {...props} filterSheetOpen />);
     expect(screen.queryByTestId("home-sheet-day")).not.toBeInTheDocument();
     rerender(<HomeProducersGrid {...props} filterSheetOpen={false} />);
-    fireEvent.click(screen.getByTestId("home-delivery-button"));
+    fireEvent.click(screen.getByTestId("home-location-city"));
     rerender(<HomeProducersGrid {...props} filterSheetOpen />);
-    expect(screen.getByRole("dialog")).toHaveAccessibleName("home.producers.delivery_filter_title");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("home.location.delivery_panel_title");
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 
@@ -153,6 +153,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("puts useful controls before photos, then the map beside the results", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     const filter = screen.getByTestId("home-filter-row");
+    expect(filter.querySelectorAll("button")).toHaveLength(2);
     const photos = screen.getByTestId("home-category-grid");
     const toolbar = screen.getByTestId("home-results-toolbar");
     expect(filter.compareDocumentPosition(photos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

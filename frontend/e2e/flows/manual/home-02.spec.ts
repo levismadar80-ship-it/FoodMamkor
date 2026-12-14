@@ -655,7 +655,7 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › the home controls scroll normally on phones", () => {
+test.describe("manual › search and discovery controls remain reachable on phones", () => {
   for (const width of [320, 390]) {
     test(`at ${width}px map stays in nav and compact categories appear only after scroll`, async ({ page }, info) => {
       mobileOnly(info, "the bottom navigation is a phone surface");
@@ -671,7 +671,8 @@ test.describe("manual › the home controls scroll normally on phones", () => {
       const tiles = scope(page).getByTestId("home-category-grid");
       await expect(tiles).toBeVisible(FIRST_PAINT);
       await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
-      await expect(bar).toHaveCSS("position", "static");
+      await expect(bar).toHaveCSS("position", "sticky");
+      await expect(scope(page).getByTestId("home-filter-row").getByRole("button")).toHaveCount(2);
       await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
       const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
       await expect(map).toBeVisible(FIRST_PAINT);
@@ -680,7 +681,16 @@ test.describe("manual › the home controls scroll normally on phones", () => {
       await cards(page).last().scrollIntoViewIfNeeded();
       await expect.poll(async () => (await bar.boundingBox())!.y).toBeLessThan(yBefore - 60);
       await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
-      await expect(scope(page).getByTestId("home-category-row")).toHaveCSS("position", "sticky");
+      const compact = scope(page).getByTestId("home-category-row");
+      await expect(compact).toHaveCSS("position", "sticky");
+      const barBox = (await bar.boundingBox())!;
+      const categoryBox = (await compact.boundingBox())!;
+      expect(categoryBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
+      const location = scope(page).getByTestId("home-location-city");
+      await location.click();
+      await expect(page.getByRole("dialog", { name: "עיר ומשלוח" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(location).toBeFocused();
       await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);
     });
   }

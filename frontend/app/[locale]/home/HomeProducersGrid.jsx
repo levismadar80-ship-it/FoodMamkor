@@ -4,7 +4,7 @@
 import { Link } from "@/i18n/navigation";
 import FadeInSection from "@/components/FadeInSection";
 import { useRevealSkip } from "@/lib/route-memory";
-import { ArrowLeft, Faders, Info, Leaf, MapPin, Truck } from "@phosphor-icons/react";
+import { ArrowLeft, Faders, Info, Leaf, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import ProducerCard from "@/components/ProducerCard";
@@ -12,7 +12,7 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
@@ -162,6 +162,7 @@ export function HomeProducersGrid({
   onClearDays,
   onSelectDay,
   onSelectDayCity,
+  onNearMe,
   geoEmptyNotice,
   regionFallback,
   // MEH-3080 (11/12): the page's one location question (HomeLocationControl),
@@ -269,7 +270,16 @@ export function HomeProducersGrid({
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
   const tiles = categoryTiles(categoryRow.row, categoryChips);
-  const [tilesRef, tilesPassed] = useScrolledPast();
+  const [filterBand, setFilterBand] = useState(/** @type {HTMLDivElement | null} */ (null));
+  const [filterHeight, setFilterHeight] = useState(54);
+  useEffect(() => {
+    if (!filterBand || typeof ResizeObserver === "undefined") return;
+    const update = () => setFilterHeight(Math.ceil(filterBand.getBoundingClientRect().height));
+    const observer = new ResizeObserver(update);
+    observer.observe(filterBand);
+    return () => observer.disconnect();
+  }, [filterBand]);
+  const [tilesRef, tilesPassed] = useScrolledPast(filterHeight);
   const showCategoryFallback = categories.length > 0 && tiles.length === 0;
   const showCompactCategories = !showCategoryFallback && tiles.length > 0 && tilesPassed;
   const selectCompactCategory = (key) => {
@@ -332,7 +342,9 @@ export function HomeProducersGrid({
     // ~104px. MEH-2747: the mini-map follows this grid on desktop too now, so
     // the same pb-8 applies there (pb-8 + the map's md:mt-12 = 80px, the
     // spacing desktop had below this grid before).
-    <section id="producers-grid" className="max-w-7xl mx-auto px-4 pb-8">
+    <section id="producers-grid" data-home-discovery=""
+      style={/** @type {import("react").CSSProperties} */ ({"--home-controls-height": filterHeight + "px"})}
+      className="max-w-7xl mx-auto px-4 pb-8">
       {/* MEH-2394: the first-visit coach-mark tour (step 0 here, step 1 by the
           chips, steps 2–3 on the bottom nav) is gone. On a first visit it was
           the THIRD thing asking for attention above the content, after the
@@ -365,25 +377,19 @@ export function HomeProducersGrid({
           the sheet filtered in place would be the same axis behaving two ways
           on one row. One state (`chips`), one handler (`onToggleChip`), for
           the surface chips and the sheet alike. */}
-      {/* Search is the sole global sticky control. Compact categories take
-          over only after their photo tiles pass the header. */}
-      <div
-        className="mb-3"
-        data-testid="home-filter-bar"
-      >
-      <div
-        className="-mt-1 flex min-w-0 items-center gap-1.5 py-1 scroll-mt-[var(--chrome-top,64px)]"
-        id="home-discovery-start"
-        data-testid="home-filter-row"
-      >
-        {locationControlProps ? <HomeLocationControl {...locationControlProps} /> : locationControl}
-        <Pressable type="button" onClick={() => openFilterPanel(true)}
-          aria-haspopup="dialog" aria-expanded={Boolean(filterSheetOpen && deliveryPanel)}
-          className={`inline-flex shrink-0 min-h-11 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium ${cityActive || chips?.has_delivery ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-surface text-text"}`}
-          data-testid="home-delivery-button">
-          <Truck size={16} aria-hidden="true" />
-          {t("home.producers.delivery_filter_title")}
-        </Pressable>
+      {/* These same two controls stay with the results. No copy of the
+          toolbar is mounted when the category tiles scroll away. */}
+      <div id="home-discovery-start" className="scroll-mt-[var(--chrome-top,64px)]" />
+      <div ref={setFilterBand}
+        className="max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background"
+        data-testid="home-filter-bar">
+      <div className="flex min-w-0 items-center gap-2" data-testid="home-filter-row">
+        {locationControl || <HomeLocationControl {...locationControlProps}
+          onPickCity={() => openFilterPanel(true)} combined
+          detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
+          daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
+          scopeLabel={cityActive ? t("home.search.delivery_scope", { city: cityActive }) : undefined}
+          expanded={Boolean(filterSheetOpen && deliveryPanel)} />}
         <div className="relative shrink-0">
           <Pressable
             type="button"
@@ -412,7 +418,7 @@ export function HomeProducersGrid({
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
             chips={deliveryPanel ? deliveryChips : generalChips}
-            title={deliveryPanel ? t("home.producers.delivery_filter_title") : undefined}
+            title={deliveryPanel ? t("home.location.delivery_panel_title") : undefined}
             clearLabel={deliveryPanel ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
             onToggleChip={onToggleChip}
@@ -422,7 +428,8 @@ export function HomeProducersGrid({
             onClearAll={deliveryPanel ? onClearDelivery : () => onClearChips("other")}
             serviceExtra={filterSheetOpen && deliveryPanel && (
               <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
-                onSelectDay={onSelectDay} onClearDays={onClearDays} autoOpen />
+                onSelectDay={onSelectDay} onClearDays={onClearDays}
+                combined onNearMe={onNearMe && (() => { onCloseFilterSheet?.(); onNearMe(); })} />
             )}
             align="end"
           />
@@ -437,7 +444,7 @@ export function HomeProducersGrid({
       />
       {(showCategoryFallback || showCompactCategories) && (
         <div data-testid="home-category-row"
-          className={showCompactCategories ? "max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 bg-background py-1 lg:hidden" : "-mx-4 min-w-0"}>
+          className={showCompactCategories ? "max-lg:sticky max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))] max-lg:z-20 -mx-4 bg-background py-1 lg:hidden" : "-mx-4 min-w-0"}>
           <p className="sr-only">{t("producers.filters.category_label")}</p>
           <ChipScrollRow variant="category" chips={categoryChips}
             activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />
