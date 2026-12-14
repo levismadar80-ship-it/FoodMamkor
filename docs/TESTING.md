@@ -85,7 +85,10 @@ card. What it does not cover is listed in the spec's header.
   the test leaves while it loads (MEH-3907). A chunk that got a 404 still fails;
   optional add-ons (the chat, the mini maps) no longer throw it at all: they
   load through `frontend/lib/optional-chunk.js` and render nothing (MEH-3946),
-  so a `ChunkLoadError` now points at a chunk the page needs;
+  so a `ChunkLoadError` now points at a chunk the page needs. Its message also
+  says what happened to that chunk's request: never made, answered with a
+  status, or failed and why (13/12, after one on WebKit with no failed request
+  on record);
 - shifted its layout by more than CLS 0.1 (web-vitals session window, shifts
   right after a click or key press excluded; same limit as `lighthouserc.cjs`).
   The failure names each shifted element with its old and new box
