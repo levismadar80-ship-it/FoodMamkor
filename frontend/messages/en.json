@@ -772,7 +772,7 @@
       "trigger_aria": "More info"
     },
     "skeleton": {
-      "loading_businesses": "Loading fresh businesses"
+      "loading_businesses": "Loading businesses"
     }
   },
   "category": {
@@ -1108,7 +1108,7 @@
             "allergens_heading": "Allergens",
             "contains": "Contains: {list}",
             "may_contain": "May contain: {list}",
-            "no_allergens": "None of the listed allergens",
+            "no_allergens": "None of the 15 main allergens",
             "storage_heading": "Storage and shelf life",
             "declared_by_business": "As declared by the business",
             "packaging_stamp": "On the package: supervised by {supervisor}",
@@ -1162,7 +1162,7 @@
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
-        "availability_confirmed": "Confirmed by the business · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
+        "availability_confirmed": "The business confirmed its availability is current · {days, plural, =0 {today} =1 {yesterday} one {yesterday} other {# days ago}}"
       },
       "owner_card": {
         "heading": "Behind the business"
@@ -1911,7 +1911,7 @@
       "arranged": "Delivery by arrangement — contact for details",
       "min_order": "Minimum",
       "delivery_day_label": "Delivery on {day}",
-      "dispatch_days": "Dispatch on {day}",
+      "dispatch_days": "Deliveries go out on {day}",
       "order_cutoff": "Orders accepted until {day} {time}",
       "order_cutoff_with_day": "Orders accepted until {day} {time} · delivery on {delivery_day}",
       "free": "Free",
@@ -1930,14 +1930,14 @@
       "checker": {
         "label": "Do you deliver to me?",
         "placeholder": "Type a city",
-        "yes_nationwide": "Yes! Nationwide delivery — including {city}",
+        "yes_nationwide": "Yes, nationwide delivery, including {city}",
         "yes": "Yes, we deliver to {city}",
         "no": "Not delivering to {city} yet",
         "my_location": "My location"
       },
       "coverage_cta": {
         "known_city": "Ask on WhatsApp",
-        "prefill": "Hi! I'm from {city} — I'd love to know if delivery to my area is possible"
+        "prefill": "Hello, I'm from {city}. Is delivery to my area possible?"
       },
       "waitlist": {
         "cta": "Tell me when you do",
@@ -4913,7 +4913,7 @@
     "saved_toast": "Your review was saved",
     "invite_title": "How was {name}?",
     "invite_title_on_page": "How was it?",
-    "invite_hint": "Every review here follows a real contact with the business",
+    "invite_hint": "Every review here was written by someone who contacted the business through Mehamakor or got a review link from it",
     "login_prompt_title": "Write a review",
     "login_prompt_message": "To write a review, sign in to your account. Reviews here are written only after contacting the business through Mehamakor.",
     "contact_first_toast": "To write a review, first contact the business with one of the buttons here.",
@@ -5153,7 +5153,7 @@
       "remove_aria": "Remove from favorites",
       "inline_label": "Save",
       "quiet_label": "Save",
-      "login_prompt_message": "To save businesses you love — sign in",
+      "login_prompt_message": "To save businesses you love, sign in",
       "login_prompt_message_saved_item": "To save to your favorites — sign in"
     }
   },
@@ -5252,7 +5252,7 @@
       "source_line": "I found you on Mehamakor",
       "delivery_to_city": "Delivery to {city}?",
       "ordering_q": "How do I order?",
-      "delivery_nationwide": "Yes! We deliver nationwide",
+      "delivery_nationwide": "Yes, we deliver nationwide",
       "delivery_nationwide_except": "Nationwide delivery, except: {cities}",
       "delivery_areas": "Delivery to: {cities}",
       "delivery_areas_more": "Delivery to: {cities} + {count} more",
@@ -10865,7 +10865,7 @@
     "code_placeholder": "6-digit code",
     "confirm_cta": "Verify",
     "confirming": "Verifying…",
-    "success": "Phone verified! Once every step is ready, press \"Send for review\" so we can get to know your business.",
+    "success": "Phone verified. Once every step is ready, press \"Send for review\" so we can get to know your business.",
     "error_invalid": "Wrong or expired code. Please try again.",
     "error_no_phone": "No phone number on your profile. Add one, then verify.",
     "error_generic": "Something went wrong. Please try again.",
@@ -10894,15 +10894,15 @@
     "when_delivery": "Delivery on {day}, {from}–{until}",
     "requested_pickup": "You asked for pickup on {day}, {from}–{until}",
     "requested_delivery": "You asked for delivery on {day}, {from}–{until}",
-    "requested_pickup_day": "You asked for pickup on {day}, time by arrangement",
-    "requested_delivery_day": "You asked for delivery on {day}, time by arrangement",
-    "when_day": "{day}, time by arrangement",
+    "requested_pickup_day": "You asked for pickup on {day}, time set with the business",
+    "requested_delivery_day": "You asked for delivery on {day}, time set with the business",
+    "when_day": "{day}, time set with the business",
     "proposal": "The business suggests a change",
     "accept": "Works for me",
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",
-    "code": "Say this code at pickup",
-    "code_delivery": "Say this code when the order arrives",
+    "code": "Tell the business this code at pickup",
+    "code_delivery": "Tell this code to whoever brings the order",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
@@ -11076,8 +11076,8 @@
       "order": "Order"
     },
     "bag_status": {
-      "handed": "Collected",
-      "no_show": "Not collected",
+      "handed": "Bag collected",
+      "no_show": "Bag not collected",
       "cancelled_by_business": "Cancelled by the business"
     },
     "guest_link": {
