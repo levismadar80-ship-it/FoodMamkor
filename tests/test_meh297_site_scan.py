@@ -343,7 +343,9 @@ def test_robots_txt_server_error_means_do_not_crawl() -> None:
     )
     with pytest.raises(FetchRefused) as exc:
         fetch_page("https://example.co.il/", _resolver({}), site.client)
-    assert exc.value.reason == "robots"
+    # Not crawled (RFC 9309), and told as "the site did not answer".
+    assert exc.value.reason == "unreachable"
+    assert [r.url.path for r in site.requests] == ["/robots.txt"]
 
 
 def test_a_redirect_to_a_private_address_is_refused() -> None:
@@ -561,8 +563,9 @@ def test_an_unreachable_robots_txt_blocks_for_minutes_not_hours() -> None:
 
     with pytest.raises(FetchRefused) as exc:
         fetch_page("https://example.co.il/", _resolver({}), client)
-    assert exc.value.reason == "robots"
-    until, _ = outside_fetch._robots_cache["example.co.il"]
+    assert exc.value.reason == "unreachable"
+    until, _, answered = outside_fetch._robots_cache["example.co.il"]
+    assert answered is False
     left = until - outside_fetch.time.monotonic()
     assert 0 < left <= outside_fetch.ROBOTS_FAIL_CACHE_S
 

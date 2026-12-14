@@ -284,9 +284,12 @@ def _fetch_raw(
             if obey_robots:
                 # Per hop: example.co.il → www.example.co.il reads the
                 # robots.txt of www too (Fable review 14/12, finding 4).
-                robots = _robots_for(target[0], net, deadline)
+                robots, answered = _robots_for(target[0], net, deadline)
                 if not robots.can_fetch(ROBOTS_AGENT, url):
-                    raise FetchRefused("robots")
+                    # A robots.txt that could not be read blocks the page too
+                    # (RFC 9309), but the admin is told the site did not
+                    # answer, not that it asked not to be read.
+                    raise FetchRefused("robots" if answered else "unreachable")
             _wait_turn(target[0], deadline=deadline)
             try:
                 page = _get_once(client, url, target, max_bytes, deadline)
@@ -302,18 +305,20 @@ def _fetch_raw(
 
 # --- robots.txt (RFC 9309) --------------------------------------------------
 
-# host -> (valid until, rules)
-_robots_cache: dict[str, tuple[float, urllib.robotparser.RobotFileParser]] = {}
+# host -> (valid until, rules, whether the site answered with a robots.txt)
+_robots_cache: dict[str, tuple[float, urllib.robotparser.RobotFileParser, bool]] = {}
 
 
 def _robots_for(
     host: str,
     net: _Net,
     deadline: _Deadline,
-) -> urllib.robotparser.RobotFileParser:
+) -> tuple[urllib.robotparser.RobotFileParser, bool]:
+    """The host's rules, and False when the site did not answer (no
+    robots.txt read, or a 5xx): then everything is disallowed."""
     cached = _robots_cache.get(host)
     if cached and time.monotonic() < cached[0]:
-        return cached[1]
+        return cached[1], cached[2]
     parser = urllib.robotparser.RobotFileParser()
     keep = ROBOTS_CACHE_S
     try:
@@ -340,10 +345,11 @@ def _robots_for(
         keep = min(keep, ROBOTS_FAIL_CACHE_S)
     else:
         parser.parse(text.splitlines())
+    answered = status < 500
     if len(_robots_cache) > 1000:
         _robots_cache.clear()
-    _robots_cache[host] = (time.monotonic() + keep, parser)
-    return parser
+    _robots_cache[host] = (time.monotonic() + keep, parser, answered)
+    return parser, answered
 
 
 def fetch_page(
