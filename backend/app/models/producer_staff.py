@@ -80,11 +80,11 @@ class ProducerStaff(Base):
         nullable=False,
         index=True,
     )
-    user_id = Column(
+    user_id = Column(  # MEH-4443 step C: FK index
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=True,
-        index=True,  # MEH-4443 step C: FK index
+        index=True,
     )
     invited_email = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="orders", server_default="orders")
