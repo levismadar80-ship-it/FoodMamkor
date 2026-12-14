@@ -458,7 +458,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     ### 30b — the marker is a LABEL, not a sentence (MEH-1523)
 
     `do-not-merge` is a GitHub **label**, the only marker
-    (`pr-checks.yml:72`, labels only). Draft = still in progress; the label =
+    (the `do-not-merge-gate` job in `pr-checks.yml`, labels only). Draft = still in progress; the label =
     ready, don't land. Prose in a body no longer reds anything.
 31. **Append-only logs never ride in a code branch — enforced, not advised
     (MEH-1372, gated by MEH-1602).** `docs/CHANGELOG.md` + `HANDOFF.md` only in
