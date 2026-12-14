@@ -2902,6 +2902,20 @@
         "title": "Body_upload_owner_photo_upload_owner_photo_post",
         "type": "object"
       },
+      "Body_upload_request_photo_upload_request_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_request_photo_upload_request_photo_post",
+        "type": "object"
+      },
       "Body_upload_review_photo_upload_review_photo_post": {
         "properties": {
           "file": {
@@ -3346,12 +3360,19 @@
         "type": "object"
       },
       "BusinessSuggestionCreate": {
-        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED. REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `instagram` / `suggester_name`\n/ `reason`, whose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
+        "description": "Public body for POST /business-suggestions (MEH-2633).\n\nA visitor suggesting a business that is not on Mehamakor yet. The row it\nproduces is an ordinary OutreachLead with source=\"community\" — nothing is\npublished, and the business still registers itself and passes manual\napproval + the licence check.\n\nField rules worth stating, because each one is a decision:\n\n- `city` is REQUIRED on a community suggestion; an own-business request\n  may leave it out (MEH-4399, `_require_one_contact`). REUSES `clean_display_city` (:259), so it gets the\n  same bleach + >=1-letter floor as the registration form's city; \"בת ים\"\n  and \"לוד\" clear a 1-letter floor where the >=3 used for names would not.\n- `instagram` / `phone` / `website`: at least ONE is required, enforced by\n  `_require_one_contact` below — without a way to reach the business the\n  suggestion is unactionable, which is the whole point of the queue. The\n  error text is the approved `<hebrew_copy>` string verbatim.\n- `company` is a HONEYPOT. No human sees it (Chunk B hides it from sighted\n  users AND from screen readers), so any value at all means a bot. The\n  router answers 201 and stores nothing — never a 4xx, which would tell\n  the bot what tripped it.\n- `suggester_email` is still ACCEPTED but IGNORED by the router since\n  MEH-2642: the stored address is the signed-in, verified account's only.\n  It stays in the schema so an old client does not 422. DO NOT wire it\n  back in — a typed address is unverified (MEH-2642). It is still\n  normalised through `_normalize_contact_email` (:342) and never echoed.\n\n`Field(max_length=…)` sits at field level on `instagram` / `suggester_name`\n/ `reason`, whose separate `@field_validator`s may return None. That is\nsafe, and deliberately NOT the Annotated form: an `AfterValidator` inside\nthe annotation would have the cap applied to the validator's OUTPUT and\nblow up with \"Unable to apply constraint 'max_length' to supplied value\nNone\" (the trap documented at :640-652). `suggester_email` carries no\nfield-level cap for the same reason in reverse — its validator is\nmode=\"before\", so a cap would land after it.",
         "properties": {
           "city": {
-            "maxLength": 100,
-            "title": "City",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
           },
           "company": {
             "anyOf": [
@@ -3436,6 +3457,14 @@
             ],
             "title": "Phone"
           },
+          "photo_urls": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Photo Urls",
+            "type": "array"
+          },
           "reason": {
             "anyOf": [
               {
@@ -3491,8 +3520,7 @@
           }
         },
         "required": [
-          "name",
-          "city"
+          "name"
         ],
         "title": "BusinessSuggestionCreate",
         "type": "object"
@@ -3861,6 +3889,34 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "CartReminderOut": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "CartReminderOut",
+        "type": "object"
+      },
+      "CartReminderUnsubscribeIn": {
+        "properties": {
+          "token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "CartReminderUnsubscribeIn",
         "type": "object"
       },
       "CatalogConnectionOut": {
@@ -31954,6 +32010,23 @@
         "title": "ReviewsPage",
         "type": "object"
       },
+      "SavedCartIn": {
+        "properties": {
+          "picks": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "maxProperties": 30,
+            "title": "Picks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "picks"
+        ],
+        "title": "SavedCartIn",
+        "type": "object"
+      },
       "SavedEventOut": {
         "properties": {
           "category": {
@@ -43745,6 +43818,141 @@
         "summary": "Submit Business Suggestion",
         "tags": [
           "business-suggestions"
+        ]
+      }
+    },
+    "/cart-reminders/unsubscribe": {
+      "post": {
+        "description": "The email page's POST. The token is the authorization; idempotent.",
+        "operationId": "unsubscribe_cart_reminders_cart_reminders_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartReminderUnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unsubscribe Cart Reminders Cart Reminders Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      }
+    },
+    "/cart-reminders/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL lands on the email link's page,\nwhich POSTs on its own. Always our own page; the token is only quoted.",
+        "operationId": "one_click_landing_cart_reminders_cart_reminders_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Landing Cart Reminders",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "post": {
+        "description": "RFC 8058: only a POST changes anything; a scanner's GET does not.",
+        "operationId": "one_click_unsubscribe_cart_reminders_cart_reminders_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response One Click Unsubscribe Cart Reminders Cart Reminders Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Unsubscribe Cart Reminders",
+        "tags": [
+          "saved-carts"
         ]
       }
     },
@@ -57155,6 +57363,46 @@
         ]
       }
     },
+    "/upload/request-photo": {
+      "post": {
+        "description": "One photo for a sample-page request, before the request is sent.\n\nThe same cleaning as a review photo (size cap, magic bytes, EXIF and GPS\nout, HEIC to JPEG by Cloudinary), stored under a fresh UUID in the\nrequests folder. POST /business-suggestions accepts only URLs from there\n(request_photos.is_request_photo).",
+        "operationId": "upload_request_photo_upload_request_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_request_photo_upload_request_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Request Photo",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
     "/upload/review-photo": {
       "post": {
         "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   transcoded to JPEG by Cloudinary instead (format=\"jpg\"), and Cloudinary\n   strips metadata on any transformation.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored (a HEIC, checked by its URL, is destroyed). No verdict\n   (no key, an outage) lets it through, like the review text.\n4. Stored in the author's reviews sub-folder; a review accepts only URLs\n   from there (review_photos.sync_photos), so this route is the only door.",
@@ -57244,6 +57492,81 @@
         "summary": "Update Profile",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/users/me/cart-reminder": {
+      "delete": {
+        "operationId": "delete_cart_reminder_users_me_cart_reminder_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "get": {
+        "operationId": "get_cart_reminder_users_me_cart_reminder_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Cart Reminder",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "put": {
+        "description": "She ticked the box. Idempotent; the first consent's time is kept.",
+        "operationId": "put_cart_reminder_users_me_cart_reminder_put",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartReminderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Cart Reminder",
+        "tags": [
+          "saved-carts"
         ]
       }
     },
@@ -57642,6 +57965,98 @@
         "summary": "Get Saved",
         "tags": [
           "saved"
+        ]
+      }
+    },
+    "/users/me/saved-carts/{producer_id}": {
+      "delete": {
+        "description": "The order was sent or the cart emptied. Idempotent.",
+        "operationId": "delete_saved_cart_users_me_saved_carts__producer_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Saved Cart",
+        "tags": [
+          "saved-carts"
+        ]
+      },
+      "put": {
+        "description": "Her cart at this business, replacing what was there; an empty cart\ndeletes it. 404 for no such business, 409 at the cap.",
+        "operationId": "put_saved_cart_users_me_saved_carts__producer_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedCartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Saved Cart",
+        "tags": [
+          "saved-carts"
         ]
       }
     },

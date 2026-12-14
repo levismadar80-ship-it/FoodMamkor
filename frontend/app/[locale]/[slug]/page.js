@@ -16,6 +16,7 @@ import ProducerGone from "./ProducerGone";
 import { getOtherBusinesses } from "./get-other-businesses";
 // MEH-4605: whether the primary category's own page exists, for its links.
 import { categoryTotals } from "@/lib/landing-listing";
+import { ACTIVITY_CACHE, PRODUCER_CACHE } from "@/lib/producer-cache"; // MEH-4637
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routePageMessages } from "@/lib/client-messages";
 
@@ -50,7 +51,7 @@ const GONE = { gone: true };
 async function getProducerBySlug(slug) {
   if (!isSlugShaped(slug)) return null;
   const url = `${API_URL}/producers/by-slug/${encodeURIComponent(slug)}`;
-  const res = await serverFetch(url, { next: { revalidate: 60 } });
+  const res = await serverFetch(url, PRODUCER_CACHE);
   // The one genuine not-found. Only a 404 may become notFound().
   if (res.status === 404) return null;
   // MEH-2534: the business existed and was deleted — its own page, not a 404.
@@ -71,7 +72,7 @@ async function getProducerBySlug(slug) {
 // MEH-3819: the page's events, experiences and open group buys, read on the
 // server with the producer, so the page arrives with them instead of inserting
 // each list above the reviews and delivery a moment after it paints (≈ 0.8 CLS
-// on a phone deep-linked to #reviews, 24/11). Same 60 s cache as the producer.
+// on a phone deep-linked to #reviews, 24/11). Same cache as the producer (MEH-4637).
 // Any failure returns null and the browser reads them as before
 // (useProducerActivities) — a missing list must never cost the page.
 // A short timeout and no retry: these lists are not worth a slow first byte.
@@ -82,7 +83,7 @@ async function getProducerActivities(producerId, slug) {
   const list = async (path) => {
     const res = await serverFetch(
       `${API_URL}${path}`,
-      { next: { revalidate: 60 } },
+      ACTIVITY_CACHE,
       { timeoutMs: ACTIVITIES_TIMEOUT_MS, retries: 0 },
     );
     if (!res.ok) throw Object.assign(new Error(`${path}: ${res.status}`), { status: res.status });
@@ -120,14 +121,14 @@ async function getProducerActivities(producerId, slug) {
 // first frame too (read in the browser they grew the section by up to 72px
 // after the paint). A business with no reviews makes no read (null). Any
 // failure returns undefined and the browser reads it as before — a missing
-// page must never cost the page. Same 60 s cache and the same short timeout
+// page must never cost the page. Same cache tag and the same short timeout
 // as the activities above.
 async function getFirstReviewsPage(producer) {
   if (!(producer?.reviews_count > 0)) return null;
   try {
     const res = await serverFetch(
       `${API_URL}/producers/${encodeURIComponent(producer.id)}/reviews?page=1`,
-      { next: { revalidate: 60 } },
+      PRODUCER_CACHE,
       { timeoutMs: ACTIVITIES_TIMEOUT_MS, retries: 0 },
     );
     if (!res.ok) throw Object.assign(new Error(`reviews: ${res.status}`), { status: res.status });
