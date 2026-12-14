@@ -78,6 +78,7 @@ import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import LocationsEditor from "./LocationsEditor";
+import DeliveryRadiusPilot from "./DeliveryRadiusPilot";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
 import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
@@ -1098,6 +1099,7 @@ function EditPageInner() {
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
           />
+          <DeliveryRadiusPilot />
           {/* MEH-1676: the owner's switch for the public «לא מגיעים אליך?» CTA. */}
           <CoverageCtaToggle
             producer={profile}
