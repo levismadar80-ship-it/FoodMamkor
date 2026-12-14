@@ -29,6 +29,7 @@ History:  MEH-297 (creation, 14/12/2026). extruct was the plan; its install
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -40,6 +41,8 @@ from app.data.cities import canonical_city
 from app.services.business_identity import facebook_key, instagram_key, website_key
 from app.services.outside_fetch import FetchRefused, Page, fetch_page
 from app.utils.phone import local_digits
+
+logger = logging.getLogger(__name__)
 
 MAX_PRODUCTS = 50
 _TEXT_CAP = {"name": 200, "description": 2000, "address": 300, "product": 200}
@@ -80,7 +83,8 @@ class _PageReader(HTMLParser):
         a = {k.lower(): (v or "") for k, v in attrs}
         if (
             tag == "script"
-            and a.get("type", "").lower().strip() == "application/ld+json"
+            # "application/ld+json; charset=utf-8" counts too
+            and a.get("type", "").split(";")[0].lower().strip() == "application/ld+json"
         ):
             self._in_ld, self._buf = True, []
         elif tag == "meta":
@@ -121,7 +125,7 @@ def _json_nodes(raw: str) -> Iterator[dict[str, Any]]:
     text = text.removeprefix("//<![CDATA[").removesuffix("//]]>").strip()
     try:
         data = json.loads(text, strict=False)
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: "[[[[…" nested deep
         return
     stack: list[Any] = [data]
     seen = 0
@@ -279,9 +283,12 @@ def _ld_price(offers: Any) -> tuple[str, bool] | None:
         (spec.get("minPrice"), spec.get("maxPrice"), True),
     )
     for price, top, is_range in candidates:
-        if price not in (None, ""):
+        # A price is a number or a short string; a dict or a list is not one.
+        if isinstance(price, (int, float, str)) and str(price).strip():
             currency = offer.get("priceCurrency") or spec.get("priceCurrency") or ""
-            return f"{price} {currency}".strip(), is_range and str(top) != str(price)
+            currency = currency if isinstance(currency, str) else ""
+            text = f"{str(price).strip()[:20]} {currency.strip()[:5]}".strip()
+            return text, is_range and str(top) != str(price)
     return None
 
 
@@ -380,7 +387,10 @@ def _link_host(link: str) -> str:
     """The link's host without `www.`/`m.`, lower case; "" when it has none.
     Matched by equality, never by substring (CodeQL py/incomplete-url-substring-sanitization)."""
     try:
-        host = (urlsplit(link).hostname or "").lower()
+        parts = urlsplit(link)
+        if parts.port is not None:  # "instagram.com:abc/x" is no profile link
+            return ""
+        host = (parts.hostname or "").lower()
     except ValueError:
         return ""
     for prefix in ("www.", "m."):
@@ -439,7 +449,11 @@ def normalize_url(raw: str) -> str | None:
         return None
     if "://" not in text:
         text = "https://" + text
-    parts = urlsplit(text)
+    try:
+        parts = urlsplit(text)
+        parts.port  # noqa: B018 -- raises ValueError for ":99999" / ":abc"
+    except ValueError:
+        return None
     if (
         parts.scheme not in ("http", "https")
         or not parts.hostname
@@ -457,8 +471,11 @@ def scan_site(raw_url: str, fetch: Callable[[str], Page] = fetch_page) -> SiteSc
         return SiteScan(url=raw_url, ok=False, reason="bad_url")
     try:
         page = fetch(url)
+        if "html" not in page.content_type.lower() and page.body.lstrip()[:1] != b"<":
+            return SiteScan(url=page.url, ok=False, reason="not_html")
+        return read_html(page.url, _decode_page(page))
     except FetchRefused as exc:
         return SiteScan(url=url, ok=False, reason=exc.reason)
-    if "html" not in page.content_type.lower() and not page.body.lstrip()[:1] == b"<":
-        return SiteScan(url=page.url, ok=False, reason="not_html")
-    return read_html(page.url, _decode_page(page))
+    except Exception:  # noqa: BLE001 -- the promise above: a site never crashes the caller
+        logger.exception("site_scan: unexpected error reading %s", url)
+        return SiteScan(url=url, ok=False, reason="error")

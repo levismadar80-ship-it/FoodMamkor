@@ -435,3 +435,184 @@ def test_a_social_name_elsewhere_in_a_link_is_not_that_social_account() -> None:
     assert scan.value("instagram") is None
     assert scan.value("whatsapp_group") is None
     assert scan.value("facebook") == "https://m.facebook.com/realpage"
+
+
+# --- the Fable review of 14/12 -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://[::1",
+        "example.co.il:99999",
+        "example.co.il:abc",
+        "https://example.co.il:0x1",
+    ],
+)
+def test_a_broken_address_is_bad_url_not_an_exception(raw: str) -> None:
+    scan = scan_site(raw, fetch=lambda url: pytest.fail("must not fetch"))
+    assert (scan.ok, scan.reason) == (False, "bad_url")
+
+
+@pytest.mark.parametrize("url", ["https://[::1", "https://example.co.il:99999/"])
+def test_check_url_refuses_an_unparsable_address(url: str) -> None:
+    with pytest.raises(FetchRefused) as exc:
+        check_url(url, _resolver({}))
+    assert exc.value.reason == "bad_url"
+
+
+def test_a_hebrew_domain_is_fetched_by_its_xn_name() -> None:
+    xn = "דוגמה.co.il".encode("idna").decode()
+    site = _Site({f"{xn}/": (200, HTML, b"<html></html>")})
+    page = fetch_page("https://דוגמה.co.il/", _resolver({}), site.client)
+    assert page.status == 200
+    assert site.requests[-1].headers["host"] == xn
+    assert site.requests[-1].extensions["sni_hostname"] == xn
+
+
+def test_a_redirect_to_an_unparsable_location_is_bad_url() -> None:
+    site = _Site({"example.co.il/": (302, {"location": "https://[bad"}, b"")})
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/", _resolver({}), site.client)
+    assert exc.value.reason == "bad_url"
+
+
+def test_deeply_nested_json_ld_is_skipped_not_raised() -> None:
+    html = (
+        f'<script type="application/ld+json">{"[" * 200_000}</script><title>t</title>'
+    )
+    scan = read_html("https://example.co.il/", html)
+    assert scan.value("name") == "t"
+
+
+def test_an_unexpected_error_comes_back_as_ok_false() -> None:
+    def fetch(url: str) -> Page:
+        raise KeyError("boom")
+
+    scan = scan_site("example.co.il", fetch=fetch)
+    assert (scan.ok, scan.reason) == (False, "error")
+
+
+@pytest.mark.parametrize(
+    "address", ["::127.0.0.1", "::a00:1", "64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe"]
+)
+def test_ipv6_forms_that_carry_a_private_ipv4_are_refused(address: str) -> None:
+    with pytest.raises(FetchRefused) as exc:
+        check_url("https://example.co.il/", _resolver({"example.co.il": [address]}))
+    assert exc.value.reason == "private_address"
+
+
+def test_a_slow_body_stops_at_the_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = [0.0]
+    monkeypatch.setattr(outside_fetch.time, "monotonic", lambda: clock[0])
+
+    class Drip(httpx.SyncByteStream):
+        def __iter__(self):
+            for _ in range(100):
+                clock[0] += 1.0  # each chunk takes a second
+                yield b"<"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, headers=HTML, stream=Drip())
+
+    def client() -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(handler))
+
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/", _resolver({}), client)
+    assert exc.value.reason == "timeout"
+    assert clock[0] <= outside_fetch.TOTAL_S + 1
+
+
+def test_a_long_queue_for_one_host_is_busy_not_a_long_sleep(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(outside_fetch, "HOST_INTERVAL_S", 3.0)
+    deadline = outside_fetch._Deadline(5.0)
+    waits: list[float] = []
+    outside_fetch._wait_turn("a.co.il", waits.append, deadline)
+    outside_fetch._wait_turn("a.co.il", waits.append, deadline)  # waits 3 s
+    with pytest.raises(FetchRefused) as exc:
+        outside_fetch._wait_turn("a.co.il", waits.append, deadline)  # would be 6 s
+    assert exc.value.reason == "busy"
+    assert len(waits) == 1
+
+
+def test_robots_of_a_private_address_says_private_not_robots() -> None:
+    site = _Site({})
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page(
+            "https://example.co.il/",
+            _resolver({"example.co.il": ["10.0.0.1"]}),
+            site.client,
+        )
+    assert exc.value.reason == "private_address"
+    assert outside_fetch._robots_cache == {}
+
+
+def test_an_unreachable_robots_txt_blocks_for_minutes_not_hours() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down")
+
+    def client() -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(handler))
+
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/", _resolver({}), client)
+    assert exc.value.reason == "robots"
+    until, _ = outside_fetch._robots_cache["example.co.il"]
+    left = until - outside_fetch.time.monotonic()
+    assert 0 < left <= outside_fetch.ROBOTS_FAIL_CACHE_S
+
+
+def test_robots_txt_of_the_redirect_target_is_obeyed_too() -> None:
+    site = _Site(
+        {
+            "example.co.il/robots.txt": (404, {}, b""),
+            "example.co.il/": (301, {"location": "https://www.example.co.il/"}, b""),
+            "www.example.co.il/robots.txt": (200, {}, b"User-agent: *\nDisallow: /"),
+            "www.example.co.il/": (200, HTML, b"<html></html>"),
+        }
+    )
+    with pytest.raises(FetchRefused) as exc:
+        fetch_page("https://example.co.il/", _resolver({}), site.client)
+    assert exc.value.reason == "robots"
+    assert not any(
+        r.headers["host"] == "www.example.co.il" and r.url.path == "/"
+        for r in site.requests
+    )
+
+
+def test_every_request_closes_its_connection() -> None:
+    site = _Site({"example.co.il/": (200, HTML, b"<html></html>")})
+    fetch_page("https://example.co.il/", _resolver({}), site.client)
+    assert all(r.headers["connection"] == "close" for r in site.requests)
+
+
+def test_the_default_client_ignores_proxy_settings_from_the_environment() -> None:
+    with outside_fetch._default_client() as client:
+        assert client._trust_env is False
+
+
+def test_json_ld_with_a_charset_parameter_is_read() -> None:
+    html = '<script type="application/ld+json; charset=utf-8">{"@type": "Bakery", "name": "x"}</script>'
+    assert read_html("https://example.co.il/", html).value("name") == "x"
+
+
+def test_a_social_link_with_a_port_is_not_a_profile() -> None:
+    scan = read_html(
+        "https://example.co.il/", '<a href="https://instagram.com:abc/x">i</a>'
+    )
+    assert scan.value("instagram") is None
+
+
+def test_a_price_that_is_not_a_number_or_text_is_skipped() -> None:
+    node = {
+        "@type": "Product",
+        "name": "לחם",
+        "offers": {"@type": "Offer", "price": {"a": [1, 2]}, "priceCurrency": "ILS"},
+    }
+    products = read_html("https://example.co.il/", _ld(node)).value("products")
+    assert products == [{"name": "לחם"}]
