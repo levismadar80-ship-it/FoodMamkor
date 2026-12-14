@@ -94,6 +94,7 @@ const Z_INDEX = {
   autocomplete: "1010", // address / city suggestion lists
   header: "1050", // global sticky header
   "chat-launcher-mobile": "1050", // ChatWidget launcher below lg (inline style)
+  "reading-progress": "1054", // ReadingProgress line on articles: above the header, under the navigation bar
   "nav-progress": "1055", // top bar while the next page loads (NavigationProgress)
   "account-scrim": "1056", // AccountSheet overlay — above the chat launcher
   "account-sheet": "1057", // AccountSheet panel

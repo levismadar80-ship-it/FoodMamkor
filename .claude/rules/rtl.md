@@ -115,6 +115,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay — a sibling of the isolated map wrapper, so it ranks at the root |
 | `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
 | `product-sheet` | 1060 | 1 | `components/public/ProductSheet.jsx` | product sheet |
+| `reading-progress` | 1054 | 1 | `components/ReadingProgress.jsx` | the line on an article that grows as the reader scrolls (Sapir 07/12/2026): above the header, under the navigation bar, which takes the same top edge while a page loads |
 | `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
 | `account-sheet` | 1057 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12) |
 | `account-scrim` | 1056 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header, the chat launcher and the nav-progress bar like any modal sheet |
