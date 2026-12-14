@@ -16,10 +16,10 @@ const FEATURED_CATEGORY_LIMIT = 6;
 /** A compact shelf for quick browsing and an uncapped directory on demand. */
 export const HomeCategoryGrid = forwardRef(
   /**
-   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, hrefFor: (key: string) => string }} props
+   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, hrefFor: (key: string) => string, actions?: import("react").ReactNode }} props
    * @param {import("react").ForwardedRef<HTMLDivElement>} ref
    */
-  function HomeCategoryGrid({ tiles, activeKeys, hrefFor }, ref) {
+  function HomeCategoryGrid({ tiles, activeKeys, hrefFor, actions }, ref) {
     const t = useTranslations();
     const [open, setOpen] = useState(false);
     const titleId = useId();
@@ -28,7 +28,7 @@ export const HomeCategoryGrid = forwardRef(
     return (
       <>
         <div ref={ref} data-chat-hide="" className="mt-2 pb-4 min-w-0" data-testid="home-category-grid">
-          <div className="flex items-center justify-end">
+          <div className={`flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
             <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
             {/* A horizontal shelf may hide cards even when it contains every category. */}
             <Pressable type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
@@ -36,6 +36,7 @@ export const HomeCategoryGrid = forwardRef(
               data-testid="home-all-categories">
               {all}
             </Pressable>
+            {actions}
           </div>
           <div className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">

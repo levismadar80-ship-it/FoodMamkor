@@ -139,6 +139,7 @@ export function HomeProducersGrid({
   onClearChips,
   onClearDelivery,
   onFulfillmentChange,
+  onPickLocation,
   filterSheetOpen,
   onToggleFilterSheet,
   onCloseFilterSheet,
@@ -307,6 +308,8 @@ export function HomeProducersGrid({
     : geoActive ? t("home.location.near_me") : undefined;
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
+    locationLabel: cityActive || (geoActive ? t("home.location.near_me") : t("home.location.compact_area")),
+    onLocation: onPickLocation,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
   });
@@ -348,6 +351,7 @@ export function HomeProducersGrid({
     chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
   })}`;
   const mapKeepsScope = !geoActive && scopedMapHref !== "/map";
+  const categoryMapAction = mapKeepsScope && !showCategoryFallback && tiles.length > 0;
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // keeping the disclosure out of the toolbar layout. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -361,6 +365,7 @@ export function HomeProducersGrid({
   // An empty state is not kept: its copy names the old filter («no delivery to
   // A» while B loads). It gives way to the skeleton, as before.
   const showSkeleton = producersLoading && (!paintedOnce || producers.length === 0);
+  const showResultCount = !showSkeleton && !producersLoading && !unfiltered && producers.length > 0;
   // MEH-3080: the band sits inside the grid once there is a first row to
   // follow, and in the same slot of the skeleton before that, so it does not
   // jump from under the list into the grid when the cards arrive.
@@ -489,6 +494,11 @@ export function HomeProducersGrid({
         ref={tilesRef}
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
+        actions={categoryMapAction ? (
+          <span className="md:hidden">
+            <DiscoveryMapLink href={scopedMapHref} label={t("home.producers.scoped_map_link")} testId="home-map-link-inline" />
+          </span>
+        ) : undefined}
         hrefFor={(key) => discoveryListHref({
           city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive,
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
@@ -504,7 +514,7 @@ export function HomeProducersGrid({
         <div
           data-testid="home-category-sticky"
           className={`${unifiedMobile
-            ? "hidden md:block md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"
+            ? "max-md:top-[var(--chrome-top,64px)] md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"
             : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]"} max-lg:sticky max-lg:z-20 -mx-4 h-0 pointer-events-none lg:hidden`}>
           <div
             data-testid="home-category-row"
@@ -522,21 +532,23 @@ export function HomeProducersGrid({
 
       {/* BottomNav offers the default map to every visitor below md. The
           filtered alternative carries only scopes that /map can represent. */}
-      <div className={`mb-2 min-h-11 flex-wrap items-center justify-between gap-x-3 ${mapKeepsScope || (!unfiltered && geoActive) ? "flex" : "hidden md:flex"}`}
+      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${showResultCount || (mapKeepsScope && !categoryMapAction) ? "flex" : "hidden md:flex"}`}
         data-testid="home-results-toolbar">
         <div>
-          {!showSkeleton && !producersLoading && !unfiltered && producers.length > 0 && (
+          {showResultCount && (
             <p className="text-sm text-fg-muted" data-home-filter-hide data-testid="producers-counter" aria-live="polite">
               {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
             </p>
           )}
         </div>
         {!geoActive && (
-          <DiscoveryMapLink
-            href={mapKeepsScope ? scopedMapHref : "/map"}
-            label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-            testId="home-map-link"
-          />
+          <span className={categoryMapAction ? "hidden md:inline-flex" : undefined}>
+            <DiscoveryMapLink
+              href={mapKeepsScope ? scopedMapHref : "/map"}
+              label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+              testId="home-map-link"
+            />
+          </span>
         )}
       </div>
 
@@ -698,15 +710,15 @@ export function HomeProducersGrid({
           {/* MEH-2197: daysActive guard — a day-zero result already renders the
               compact day block above; without this the two empty states stack. */}
           {producers.length === 0 && daysActive.length === 0 && !(regionFallback?.producers?.length > 0) && (
-            <div className="text-center py-16" data-testid="empty-generic">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-50 mb-4" aria-hidden="true">
+            <div className="text-center py-6 md:py-10" data-testid="empty-generic">
+              <div className="inline-flex items-center justify-center size-14 rounded-full bg-green-50 mb-3" aria-hidden="true">
                 <Leaf size={32} className="text-primary" />
               </div>
               {/* MEH-1085 (DISC-07): cause-aware branch — a category-filtered
                   zero-result names the category as the cause and clears it in
                   place; only the geographic case escapes to /map. */}
               <h3 className="font-headline-md text-xl font-bold text-text mb-2">
-                {t(filters.category.length ? "home.producers.empty_heading_category" : "home.producers.empty_heading")}
+                {t(filters.category.length ? "home.producers.empty_heading_category" : tagChips.length && !cityActive && !geoActive ? "home.producers.empty_heading_filters" : "home.producers.empty_heading")}
               </h3>
               <p className="text-fg-muted mb-5 max-w-md mx-auto">
                 {t(filters.category.length ? "home.producers.empty_subtext_category" : "home.producers.empty_subtext")}

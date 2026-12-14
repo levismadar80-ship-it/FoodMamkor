@@ -1,8 +1,9 @@
 // @ts-check
 "use client";
 
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import LocationModal from "@/components/LocationModal";
+import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import HomeHolidayShelf from "./HomeHolidayShelf";
 import FridayDeliveryStrip, { FridayStripSkeleton } from "@/components/FridayDeliveryStrip";
 import BackToTop from "@/components/BackToTop";
@@ -95,6 +96,8 @@ export default function HomeClient({
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
   const fromHero = useRef(false);
+  const openDiscoveryLocation = useCallback(() => { fromHero.current = true; setLocationModalOpen(true); }, [setLocationModalOpen]);
+  const closeDiscoveryLocation = useCallback(() => { fromHero.current = false; setLocationModalOpen(false); }, [setLocationModalOpen]);
   const fulfillment = chips.has_delivery && chips.pickup_points ? "both" : chips.has_delivery ? "delivery" : chips.pickup_points ? "pickup" : "all";
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
@@ -114,13 +117,14 @@ export default function HomeClient({
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
-        onPick: () => { fromHero.current = true; setLocationModalOpen(true); }, onMode: handleFulfillmentChange }} />
+        onPick: openDiscoveryLocation, onMode: handleFulfillmentChange }} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}
       <LocationModal
         open={locationModalOpen}
-        onClose={() => { fromHero.current = false; setLocationModalOpen(false); }}
+        onClose={closeDiscoveryLocation}
+        fulfillmentControl={fromHero.current ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} testId="home-dialog-fulfillment" /> : undefined}
         onSelectCity={(city) => handleCitySelected(city, fromHero.current ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
         onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero.current })}
         savedCity={userCity}
@@ -151,6 +155,7 @@ export default function HomeClient({
         onClearChips={handleClearChips}
         onClearDelivery={handleClearDelivery}
         onFulfillmentChange={handleFulfillmentChange}
+        onPickLocation={openDiscoveryLocation}
         filterSheetOpen={filterSheetOpen}
         onToggleFilterSheet={toggleFilterSheet}
         onCloseFilterSheet={closeFilterSheet}

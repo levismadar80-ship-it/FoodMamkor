@@ -13,7 +13,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import Pressable from "@/components/ui/Pressable";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation, fulfillmentControl = undefined }) {
   const t = useTranslations("modals.location");
   const [searchValue, setSearchValue] = useState("");
   const [geoLoading, setGeoLoading] = useState(false);
@@ -180,7 +180,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="vv-pin bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative overflow-hidden animate-[slide-up_0.2s_ease-out] focus:outline-none"
+        className="vv-pin bg-background rounded-t-xl sm:rounded-lg shadow-xl w-full sm:max-w-md px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 relative max-h-[calc(100dvh_-_12px)] overflow-y-auto overscroll-contain animate-[slide-up_0.2s_ease-out] focus:outline-none"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-modal-title"
@@ -245,6 +245,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
           {t("subtitle")}
         </p>
 
+        {fulfillmentControl && <div className="relative mb-2 flex border-y border-border">{fulfillmentControl}</div>}
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}

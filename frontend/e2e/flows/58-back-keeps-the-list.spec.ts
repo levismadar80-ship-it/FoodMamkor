@@ -753,7 +753,7 @@ test("opening the second experience restores that card and the correct header on
   expect(new URL(page.url()).pathname).toBe(href);
 });
 
-test("home Back works independently for each side of the second card row", async ({ page }) => {
+test("home Back works independently for each side of the second card row", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -770,13 +770,59 @@ test("home Back works independently for each side of the second card row", async
     const width = (await band.boundingBox())!.width;
     const start = await card.boundingBox();
     expect(start).not.toBeNull();
+    // VISTA-inspired evidence: the visual reference and the interaction
+    // contract are separate. Never accept a new design baseline automatically.
+    await testInfo.attach(`card-${index + 1}-reference-before`, {
+      body: await page.screenshot({ animations: "disabled" }), contentType: "image/png",
+    });
     await heading.click();
     await expect(page.getByTestId("producer-detail-root").filter({ visible: true })).toBeVisible();
     await page.goBack({ waitUntil: "commit" });
     await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
     await expect(heading).toHaveText(name);
+    await testInfo.attach(`card-${index + 1}-observed-after`, {
+      body: await page.screenshot({ animations: "disabled" }), contentType: "image/png",
+    });
     await expect.poll(async () => Math.abs((await card.boundingBox())!.y - start!.y)).toBeLessThan(8);
     await expect(card.getByTestId("producer-card-media")).toBeVisible();
     expect((await band.boundingBox())!.width).toBeCloseTo(width, 0);
   }
+});
+
+test("home keeps a place control in compact chrome and ends the category rail at the map", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  await expect(page.getByTestId("home-entry-fulfillment-label")).toHaveText("איך מקבלים?");
+  const compactPlace = page.getByTestId("header-home-location");
+  const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
+  await cards.nth(4).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(compactPlace).toBeVisible();
+  const categories = page.locator("[data-home-category-overlay]");
+  await expect(categories).toHaveAttribute("data-shown", "true");
+  const y = await page.evaluate(() => scrollY);
+  await compactPlace.click();
+  await expect(page.getByTestId("home-dialog-fulfillment")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);
+  await expect(compactPlace).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+  await page.getByTestId("home-minimap").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  await expect(categories).toHaveAttribute("data-shown", "false");
+});
+
+test("the filtered mobile map action shares the category header", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
+  const actions = page.getByTestId("home-category-actions");
+  await expect(actions.getByTestId("home-all-categories")).toBeVisible();
+  const map = actions.getByTestId("home-map-link-inline");
+  await expect(map).toBeVisible();
+  const href = (await map.getAttribute("href"))!;
+  const filters = new URL(href, page.url()).searchParams;
+  expect(filters.get("verified")).toBe("1");
+  expect(filters.get("site_orders")).toBe("1");
+  await expect(page.getByTestId("home-map-link")).toBeHidden();
 });

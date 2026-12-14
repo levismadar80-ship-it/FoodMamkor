@@ -336,6 +336,7 @@ export const CORE_SUBTREES = {
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location.city", "location.delivery_panel_title", "location.near_me",
+    "location.compact_area", "location.fulfillment_and_area",
     // The same delivery-day control is used in home, list and map. Keep its
     // few labels available without shipping the whole home catalog to map.
     "producers.day_choose_city", "producers.day_chip_idle", "producers.days_chip_more",

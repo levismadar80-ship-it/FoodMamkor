@@ -61,7 +61,7 @@ def open_driver(device, os_version, name):
     return webdriver.Remote(HUB, options=o)
 
 
-def edge_swipe(driver):
+def edge_swipe(driver, side="left"):
     """A finger from the left edge to 85% of the width: Safari's Back gesture.
     Native context, so the touch reaches Safari and not the page."""
     from selenium.webdriver.common.actions import interaction
@@ -75,8 +75,10 @@ def edge_swipe(driver):
     finger = PointerInput(interaction.POINTER_TOUCH, "finger")
     ab = ActionBuilder(driver, mouse=finger)
     print(f"browserstack_swipe: contexts {driver.contexts}, native size {size}", file=sys.stderr)
-    ab.pointer_action.move_to_location(3, y).pointer_down()
-    ab.pointer_action.pause(0.05).move_to_location(int(size["width"] * 0.85), y)
+    width = size["width"]
+    x0, x1 = (width - 3, int(width * 0.15)) if side == "right" else (3, int(width * 0.85))
+    ab.pointer_action.move_to_location(x0, y).pointer_down()
+    ab.pointer_action.pause(0.05).move_to_location(x1, y)
     ab.pointer_action.release()
     ab.perform()
     driver.switch_to.context(web)

@@ -9,6 +9,7 @@ import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
+import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
@@ -331,28 +332,17 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       </div>
     </section>
     <div ref={heroSearchRef} data-home-search-entry data-search-in-view={String(inView)}
-      className="relative z-[1] mx-auto -mt-5 mb-2 w-full max-w-md px-4 md:hidden">
-      <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-1.5 shadow-sm">
+      className="relative z-[1] mx-auto mb-3 w-full max-w-md px-4 pt-1.5 md:hidden">
+      <div className="flex flex-col gap-1">
       {discoveryEntry && (
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1" data-testid="home-discovery-entry-scope">
           <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
-            className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 text-start text-sm font-semibold text-text hover:bg-background-alt">
+            className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
             <MapPin size={17} aria-hidden="true" className="shrink-0 text-primary" />
             <span className="min-w-0 truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
             <CaretDown size={12} aria-hidden="true" className="ms-auto shrink-0 text-fg-muted" />
           </Pressable>
-          <label className="relative inline-flex min-w-0 items-center">
-            <span className="sr-only">{t("home.location.fulfillment_mode")}</span>
-            <select data-testid="home-entry-fulfillment" value={discoveryEntry.fulfillment}
-              onChange={event => discoveryEntry.onMode(/** @type {"all"|"delivery"|"pickup"|"both"} */ (event.target.value))}
-              className="focus-ring min-h-11 max-w-[9rem] appearance-none rounded-xl bg-background-alt py-1 ps-2.5 pe-7 text-sm font-medium text-primary">
-              <option value="all">{t("home.location.fulfillment_all")}</option>
-              <option value="delivery">{t("home.location.fulfillment_delivery")}</option>
-              <option value="pickup">{t("home.location.fulfillment_pickup")}</option>
-              {discoveryEntry.fulfillment === "both" && <option value="both">{t("home.location.fulfillment_both")}</option>}
-            </select>
-            <CaretDown size={12} aria-hidden="true" className="pointer-events-none absolute end-2 text-primary" />
-          </label>
+          <HomeFulfillmentChoice value={discoveryEntry.fulfillment || "all"} onChange={discoveryEntry.onMode} />
         </div>
       )}
       <div className="flex items-center gap-1.5">
