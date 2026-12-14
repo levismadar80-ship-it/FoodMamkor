@@ -45,6 +45,7 @@ import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/l
 import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 import { restoreScrollTo } from "@/lib/restore-scroll";
+import { stashHomeReturnPosition } from "@/lib/home-return-position";
 // MEH-3080: the grid's sizes live with the server's page budget, in a module a
 // Server Component can import (constants of this "use client" file reach the
 // server only as client references).
@@ -514,14 +515,7 @@ export function useHomePage({
   // Stash scrollY just before the user navigates away (pagehide fires
   // on both bfcache + hard unload). Read-back happens on next mount.
   useEffect(() => {
-    const stash = () => {
-      try {
-        window.sessionStorage.setItem("home_scroll_y", String(window.scrollY));
-        window.sessionStorage.setItem("home_return_url", window.location.pathname + window.location.search);
-      } catch {
-        // ignore
-      }
-    };
+    const stash = () => stashHomeReturnPosition();
     window.addEventListener("pagehide", stash);
     // MEH-2714: a client-side navigation (a card or nav link) never fires
     // pagehide, so the stash was stale on every back step. Stash on the click
@@ -530,7 +524,10 @@ export function useHomePage({
     // 645 written for a reader who left at 1145).
     // Bare business-card taps also navigate; chips, save and load-more do not.
     const stashOnLink = (e) => {
-      if (isListDepartureClick(e)) stash();
+      if (!isListDepartureClick(e)) return;
+      const link = e.target instanceof Element ? e.target.closest('[data-testid="home-minimap"] a[href]') : null;
+      const opensMap = link instanceof HTMLAnchorElement && /^\/(?:en\/)?map\/?$/.test(link.pathname);
+      stashHomeReturnPosition(opensMap ? "map" : null);
     };
     document.addEventListener("click", stashOnLink, true);
     return () => {

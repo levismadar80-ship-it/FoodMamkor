@@ -758,21 +758,25 @@ test("home Back works independently for each side of the second card row", async
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
+  const cards = page.getByTestId("home-producers-grid").filter({ visible: true }).getByTestId("producer-card");
   for (const index of [2, 3]) {
     const card = cards.nth(index);
     const heading = card.getByRole("heading", { level: 3 });
     await expect(heading).toBeVisible();
     const name = await heading.innerText();
     await heading.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const band = page.getByTestId("header-search-mobile").filter({ visible: true });
+    await expect(band).toBeVisible();
+    const width = (await band.boundingBox())!.width;
     const start = await card.boundingBox();
     expect(start).not.toBeNull();
     await heading.click();
-    await expect(page.getByTestId("producer-detail-root")).toBeVisible();
+    await expect(page.getByTestId("producer-detail-root").filter({ visible: true })).toBeVisible();
     await page.goBack({ waitUntil: "commit" });
     await expect(page.locator('[data-discovery-chrome-route="/"]')).toBeAttached();
     await expect(heading).toHaveText(name);
     await expect.poll(async () => Math.abs((await card.boundingBox())!.y - start!.y)).toBeLessThan(8);
     await expect(card.getByTestId("producer-card-media")).toBeVisible();
+    expect((await band.boundingBox())!.width).toBeCloseTo(width, 0);
   }
 });

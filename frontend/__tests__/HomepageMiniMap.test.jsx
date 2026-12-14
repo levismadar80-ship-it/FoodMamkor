@@ -31,8 +31,8 @@ import { fetchCatalogSnapshot, resetCatalogSnapshotCache } from "@/lib/use-catal
 const routerMock = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => routerMock,
-  Link: ({ href, children, ...p }) => (
-    <a href={typeof href === "string" ? href : "#"} {...p}>
+  Link: ({ href, children, onNavigate, ...p }) => (
+    <a href={typeof href === "string" ? href : "#"} onClick={onNavigate} {...p}>
       {children}
     </a>
   ),
