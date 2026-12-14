@@ -27,7 +27,7 @@ from app.models.models import Category, Producer
 PRODUCE_SLUGS = ("veg", "fruit")
 # Crops that are vegetables; every other crop below is a fruit. The badge
 # carries the category of the crop it found, so it shows that glyph (MEH-4356).
-VEG_STEMS = frozenset({"ארטישוק", "אספרגוס", "תירס", "דלעת"})
+VEG_STEMS = frozenset({"ארטישוק", "אספרגוס", "תירס", "דלעת", "דלעות"})
 
 # MEH-4406: Israeli harvest months, by a stem of the crop's Hebrew name as an
 # owner writes it in a product name or the business description. Apples are
@@ -53,7 +53,7 @@ CROP_MONTHS: tuple[tuple[tuple[str, ...], frozenset[int]], ...] = (
     (("אגס",), frozenset({8, 9, 10})),
     (("ארטישוק", "אספרגוס"), frozenset({2, 3, 4})),
     (("תירס",), frozenset({6, 7, 8, 9})),
-    (("דלעת",), frozenset({9, 10, 11})),
+    (("דלעת", "דלעות"), frozenset({9, 10, 11})),
     (("גויאב",), frozenset({9, 10, 11, 12})),
 )
 
@@ -112,6 +112,7 @@ def produce_in_season(
         .filter(
             Product.producer_id.in_(ids),
             Product.is_draft.is_(False),
+            Product.in_stock.is_(True),
             or_(*(Product.name.contains(s) for s in stems)),
         )
         .all()
@@ -137,7 +138,11 @@ def produce_in_season_clause(month: int) -> Any:
     stems = stems_in_season(month)
     if not stems:
         return None
-    in_text = [Producer.products.any(or_(*(Product.name.contains(s) for s in stems)))]
+    in_text = [
+        Producer.products.any(
+            Product.in_stock.is_(True) & or_(*(Product.name.contains(s) for s in stems))
+        )
+    ]
     safe = _description_stems(month)
     if safe:
         in_text.append(or_(*(Producer.description.contains(s) for s in safe)))

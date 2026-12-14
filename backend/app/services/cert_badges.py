@@ -108,7 +108,7 @@ def attach_in_season(producers: list[Any], db: Session | None = None) -> list[An
     session, a fruit or vegetable business with a product in season gets
     "fruit" or "veg", the crop's category (MEH-4406, produce_season.py)."""
     today = israel_today()
-    produce = produce_in_season(db, producers, today.month) if db else {}
+    produce = produce_in_season(db, producers, today.month) if db is not None else {}
     for p in producers:
         slugs = {
             getattr(c, "slug", None) for c in (getattr(p, "categories", None) or [])

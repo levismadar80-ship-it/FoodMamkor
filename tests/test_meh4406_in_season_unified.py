@@ -165,7 +165,8 @@ def test_crop_kind_reads_the_month_and_the_kind():
 
     assert crop_kind("תותים", 1) == "fruit"
     assert crop_kind("תותים", 7) is None
-    assert crop_kind("ארטישוק ירושלמי", 3) == "veg"
+    assert crop_kind("ארטישוק", 3) == "veg"
+    assert crop_kind("דלעות ערמונים", 10) == "veg"
     assert crop_kind("עגבניות שרי", 7) is None  # grown all year: no badge
 
 
@@ -200,3 +201,27 @@ def test_crop_kind_in_a_description_skips_words_that_are_also_names():
     assert crop_kind("מלון כתום", 7) == "fruit"
     assert crop_kind("תמר מגדלת ירקות", 9, description=True) is None
     assert crop_kind("בתותים משתמשים בהדברה ביולוגית", 12, description=True) == "fruit"
+
+
+def test_the_filter_and_the_badge_agree_in_every_month(db, client, monkeypatch):
+    # The SQL clause (the filter) and the Python path (the badge) are two
+    # readings of one table; over a whole year, incl. the year-wrapping crops.
+    _with_product(db, name="משק השנה", slug="fruit", product="תותים ואבוקדו")
+    _with_product(db, name="ירקות השנה", slug="veg", product="תירס")
+    for month in range(1, 13):
+        _freeze(monkeypatch, date(2026, month, 15))
+        listed = _names(client, {"in_season": "true"})
+        for name in ("משק השנה", "ירקות השנה"):
+            badge = _row(client, name)["in_season"]
+            assert (name in listed) is (badge is not None), (month, name)
+
+
+def test_an_out_of_stock_crop_does_not_count(db, client, monkeypatch):
+    from app.models.catalog import Product
+
+    _freeze(monkeypatch, DECEMBER)
+    p = _with_product(db, name="משק הגמר", slug="fruit", product="תותים")
+    db.query(Product).filter(Product.producer_id == p.id).update({"in_stock": False})
+    db.commit()
+    assert "משק הגמר" not in _names(client, {"in_season": "true"})
+    assert _row(client, "משק הגמר")["in_season"] is None

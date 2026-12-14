@@ -23,11 +23,12 @@ def _naive_utc(day: date, hour: int) -> datetime:
     return local.astimezone(timezone.utc).replace(tzinfo=None)
 
 
-def _biz(licence=None, kashrut=None, badges=("kosher",)):
+def _biz(licence=None, kashrut=None, verified=True, kashrut_verified=True):
     return SimpleNamespace(
         license_expires_at=licence,
         kashrut_expires_at=kashrut,
-        kashrut_badges=list(badges),
+        verified_at=TODAY if verified else None,
+        kashrut_verified_at=MON_9 if kashrut_verified else None,
     )
 
 
@@ -43,7 +44,34 @@ def test_kashrut_reads_the_israel_date_and_needs_an_active_badge():
     assert expiry.due_documents(_biz(kashrut=late), TODAY) == [
         ("kashrut", TODAY + timedelta(days=7))
     ]
-    assert expiry.due_documents(_biz(kashrut=late, badges=()), TODAY) == []
+    assert expiry.due_documents(_biz(kashrut=late, kashrut_verified=False), TODAY) == []
+
+
+def test_an_unchecked_licence_gets_no_email_about_a_badge_it_does_not_have():
+    # «התג «מאומת» יורד» would be untrue for a business that was never verified.
+    soon = TODAY + timedelta(days=7)
+    assert expiry.due_documents(_biz(licence=soon, verified=False), TODAY) == []
+
+
+def test_a_reminder_due_on_shabbat_goes_out_on_sunday_not_never():
+    friday, saturday, sunday = date(2026, 12, 18), date(2026, 12, 19), date(2026, 12, 20)
+    on_saturday = saturday + timedelta(days=7)
+    # Friday covers only Friday's target; Sunday covers Saturday's and its own.
+    assert expiry.due_documents(_biz(licence=on_saturday), friday) == []
+    assert expiry.due_documents(_biz(licence=on_saturday), sunday) == [("license", on_saturday)]
+    assert expiry.due_documents(_biz(licence=sunday + timedelta(days=7)), sunday)
+    # The 30-day one the same way, and nothing twice.
+    thirty = saturday + timedelta(days=30)
+    assert expiry.due_documents(_biz(licence=thirty), sunday) == [("license", thirty)]
+    assert expiry.due_documents(_biz(licence=thirty), sunday + timedelta(days=1)) == []
+
+
+def test_after_a_festival_the_next_sending_day_covers_every_skipped_day():
+    # Rosh Hashana 2026: Sat 12/9 and Sun 13/9 are both rest days.
+    monday = date(2026, 9, 14)
+    assert expiry.previous_sending_day(monday) == date(2026, 9, 11)
+    for skipped in (date(2026, 9, 12), date(2026, 9, 13), monday):
+        assert expiry.due_documents(_biz(licence=skipped + timedelta(days=7)), monday)
 
 
 def test_the_email_names_the_document_the_date_and_the_card():
@@ -57,10 +85,12 @@ def test_the_email_names_the_document_the_date_and_the_card():
     assert "!" not in body + kashrut
 
 
-def test_a_run_outside_9_or_on_saturday_does_nothing(db):
+def test_a_run_outside_9_or_on_a_rest_day_does_nothing(db):
     assert expiry.send_document_expiry_emails(db, now=MON_9 + timedelta(hours=1)) == 0
     saturday_9 = _naive_utc(date(2026, 12, 19), 9)
     assert expiry.send_document_expiry_emails(db, now=saturday_9) == 0
+    yom_kippur_9 = _naive_utc(date(2026, 9, 21), 9)
+    assert expiry.send_document_expiry_emails(db, now=yom_kippur_9) == 0
 
 
 def _owned(db, name, **fields):
@@ -74,14 +104,15 @@ def _owned(db, name, **fields):
 
 
 def test_the_run_emails_each_due_owner_once_a_day(db):
-    _owned(db, "due30", license_expires_at=TODAY + timedelta(days=30))
+    _owned(db, "due30", license_expires_at=TODAY + timedelta(days=30), verified_at=TODAY)
     _owned(
         db,
         "due7k",
         kashrut_expires_at=_naive_utc(TODAY + timedelta(days=7), 12),
-        kashrut_badges=["kosher"],
+        kashrut_verified_at=MON_9,
     )
-    _owned(db, "notdue", license_expires_at=TODAY + timedelta(days=20))
+    _owned(db, "notdue", license_expires_at=TODAY + timedelta(days=20), verified_at=TODAY)
+    _owned(db, "unverified", license_expires_at=TODAY + timedelta(days=30))
 
     assert expiry.send_document_expiry_emails(db, now=MON_9) == 2
     rows = db.query(EmailOutbox).filter(EmailOutbox.kind == expiry.KIND).all()

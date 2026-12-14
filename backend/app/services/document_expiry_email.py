@@ -17,12 +17,21 @@ Does NOT: send WhatsApp (a reminder is email only, .claude/rules/
 Related:  services/owner_tomorrow_email.py (the once-a-day shape),
           services/admin_producer_reads.py:277 (the admin's licence list)
 History:  MEH-4406 (creation, 14/12/2026: Sapir, «כל דבר שאני צריכה לזכור או
-          לעשות ידנית זה לא טוב»)
+          לעשות ידנית זה לא טוב»); MEH-4406 review: festivals, catch-up after
+          a rest day, only a badge that is on the page, one row never stops
+          the run.
 
 Once a day: the run holds an advisory lock and skips when an email of this
-kind was already queued since midnight Israel. A document is due only on the
-exact day 30 or 7 days before its date, so no column is needed to remember a
-sent reminder, and a day the job did not run sends nothing late.
+kind was already queued since midnight Israel. A document is due on the day
+30 or 7 days before its date; when that day is Shabbat or a festival, the next
+sending day covers it (previous_sending_day), so no column is needed to
+remember a sent reminder. A day the job did not run at all sends nothing late:
+the job heartbeat (job_heartbeat.DOCUMENT_EXPIRY_CRON) reports that day.
+
+An account notice, not a reminder she can stop (owner_email_prefs: «account
+notices … cannot be stopped»): it is about a badge on her own page, and
+stopping it would let the badge drop without a word. It still keeps the
+owner gate's rest days (hebrew_calendar.is_rest_day).
 """
 
 from __future__ import annotations
@@ -35,7 +44,9 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models.models import Producer
+from app.sentry import capture_background_exception
 from app.services.email_outbox import enqueue_email
+from app.services.hebrew_calendar import is_rest_day
 from app.services.producer_listing import is_business
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day
@@ -50,9 +61,12 @@ logger = logging.getLogger(__name__)
 KIND = "owner_document_expiry"
 DAYS_BEFORE = (30, 7)
 
-# The run is due at this Israel hour on any day but Saturday.
+# The run is due at this Israel hour on any day that is not Shabbat or a
+# festival (hebrew_calendar.is_rest_day, the gate owner_email_prefs uses).
 SEND_HOUR = 9
-SATURDAY = 5
+# A rest day sends nothing, so the next sending day also covers the days
+# since the last one; no festival run is longer than this.
+MAX_GAP_DAYS = 7
 
 DOCS = {
     "license": {
@@ -86,7 +100,9 @@ def build_email(kind: str, business: str, expires: date) -> tuple[str, str]:
     """(subject, body) for one document of one business."""
     doc = DOCS[kind]
     link = f"{settings.frontend_url}/he/producer/dashboard/edit#{doc['anchor']}"
-    subject = SUBJECT.format(doc=doc["name"], business=business, date=_date_text(expires))
+    subject = SUBJECT.format(
+        doc=doc["name"], business=business, date=_date_text(expires)
+    )
     body = BODY.format(
         business=business,
         doc=doc["name"],
@@ -105,31 +121,70 @@ def _kashrut_day(value: datetime | None) -> date | None:
     return value.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ).date()
 
 
+def previous_sending_day(today: date) -> date:
+    """The last day before today on which the run sends (not a rest day)."""
+    day = today - timedelta(days=1)
+    for _ in range(MAX_GAP_DAYS):
+        if not is_rest_day(day):
+            return day
+        day -= timedelta(days=1)
+    return day
+
+
+def _covered(expires: date | None, today: date, since: date) -> bool:
+    """MEH-4406 (review): a reminder whose day N-before fell on a rest day
+    goes out on the next sending day, not never. Today covers the targets
+    after the previous sending day, up to today."""
+    if expires is None:
+        return False
+    return any(since < expires - timedelta(days=n) <= today for n in DAYS_BEFORE)
+
+
 def due_documents(producer: Any, today: date) -> list[tuple[str, date]]:
-    """The documents of one business that are due a reminder today."""
-    targets = {today + timedelta(days=n) for n in DAYS_BEFORE}
+    """The documents of one business that are due a reminder today. Only a
+    document whose badge is on the page: «מאומת» needs a checked document
+    (verified_at), the kashrut badge a checked certificate
+    (kashrut_verified_at), or the email would promise a badge that is not
+    there."""
+    since = previous_sending_day(today)
     found: list[tuple[str, date]] = []
     licence = producer.license_expires_at
-    if licence in targets:
+    if producer.verified_at is not None and _covered(licence, today, since):
         found.append(("license", licence))
     kashrut = _kashrut_day(producer.kashrut_expires_at)
-    if kashrut in targets and producer.kashrut_badges:
+    if producer.kashrut_verified_at is not None and _covered(kashrut, today, since):
+        assert kashrut is not None
         found.append(("kashrut", kashrut))
     return found
+
+
+def _queue_for(db: Session, producer: Any, today: date) -> int:
+    documents = due_documents(producer, today)
+    if not documents:
+        return 0
+    owner = _owner(db, producer.id)
+    if owner is None:
+        return 0
+    for kind, expires in documents:
+        subject, body = build_email(kind, str(producer.name), expires)
+        enqueue_email(
+            db, KIND, str(owner.email), subject, body, test_cause=bool(owner.is_test)
+        )
+    return len(documents)
 
 
 def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int:
     """Queue today's reminders. Returns how many were queued."""
     at = now or utc_now()
     local = at.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
-    if local.hour != SEND_HOUR or local.weekday() == SATURDAY:
-        return 0
     today = local.date()
+    if local.hour != SEND_HOUR or is_rest_day(today):
+        return 0
     if _already_ran(db, KIND, today):
         db.rollback()
         logger.info("[DOC-EXPIRY] already queued today — skipped")
         return 0
-    last = today + timedelta(days=max(DAYS_BEFORE) + 1)
+    last = today + timedelta(days=max(DAYS_BEFORE) + MAX_GAP_DAYS + 1)
     producers = (
         db.query(Producer)
         .filter(
@@ -143,23 +198,23 @@ def send_document_expiry_emails(db: Session, now: datetime | None = None) -> int
             | (
                 (Producer.kashrut_expires_at.isnot(None))
                 & (Producer.kashrut_expires_at >= at.replace(tzinfo=None))
-                & (Producer.kashrut_expires_at <= at.replace(tzinfo=None) + timedelta(days=max(DAYS_BEFORE) + 2))
+                & (
+                    Producer.kashrut_expires_at
+                    <= at.replace(tzinfo=None)
+                    + timedelta(days=max(DAYS_BEFORE) + MAX_GAP_DAYS + 2)
+                )
             ),
         )
         .all()
     )
     queued = 0
     for producer in producers:
-        documents = due_documents(producer, today)
-        if not documents:
-            continue
-        owner = _owner(db, producer.id)  # type: ignore[arg-type]
-        if owner is None:
-            continue
-        for kind, expires in documents:
-            subject, body = build_email(kind, str(producer.name), expires)
-            enqueue_email(db, KIND, str(owner.email), subject, body, test_cause=bool(owner.is_test))
-            queued += 1
+        # One bad row must not cost every other owner her reminder.
+        try:
+            with db.begin_nested():
+                queued += _queue_for(db, producer, today)
+        except Exception as exc:  # noqa: BLE001 — isolate one business
+            capture_background_exception(exc, task="document_expiry.producer")
     db.commit()
     logger.info("[DOC-EXPIRY] queued %d email(s) for %s", queued, today)
     return queued
