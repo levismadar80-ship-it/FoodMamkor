@@ -105,7 +105,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 // ---- Heart / auth wiring: mock-all-the-things so each test can set state ----
-const { authState, apiMock, toastSpy, enqueueSpy, favCache } = vi.hoisted(() => ({
+const { authState, apiMock, toastSpy, enqueueSpy, cancelSpy, favCache } = vi.hoisted(() => ({
   authState: { user: null },
   apiMock: {
     post: vi.fn(),
@@ -113,6 +113,7 @@ const { authState, apiMock, toastSpy, enqueueSpy, favCache } = vi.hoisted(() => 
   },
   toastSpy: vi.fn(),
   enqueueSpy: vi.fn(),
+  cancelSpy: vi.fn(),
   favCache: { ids: new Set() },
 }));
 
@@ -135,6 +136,11 @@ vi.mock("@/lib/toast", () => ({
 
 vi.mock("@/lib/post-login-action", () => ({
   enqueueFavoriteOnLogin: (...args) => enqueueSpy(...args),
+  cancelFavoriteOnLogin: (...args) => cancelSpy(...args),
+}));
+
+vi.mock("@/components/LoginPromptModal", () => ({
+  default: ({ onClose }) => <div role="dialog" aria-label="התחברות"><button type="button" onClick={onClose}>סגירה</button></div>,
 }));
 
 vi.mock("@/lib/favorites-cache", () => ({
@@ -891,18 +897,15 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
 });
 
 describe("ProducerCard — state that follows props and auth (MEH-4467)", () => {
-  it("a guest-saved heart clears on login and stays clear after a logout in place", () => {
-    const view = render(<ProducerCard producer={fullProducer} />);
-    fireEvent.click(screen.getByTestId("card-heart"));
-    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true");
+  it("signing out never leaves the visually saved heart from the former account", async () => {
     authState.user = { id: "u1", producer_id: null };
-    view.rerender(<ProducerCard producer={fullProducer} />);
+    favCache.ids.add("producer-1");
+    const view = render(<ProducerCard producer={fullProducer} />);
+    await waitFor(() => expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true"));
     authState.user = null;
     view.rerender(<ProducerCard producer={fullProducer} />);
-    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
-    enqueueSpy.mockClear();
-    fireEvent.click(screen.getByTestId("card-heart"));
-    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+    expect(screen.getByTestId("card-heart")).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByTestId("card-heart-glyph").querySelector("[data-ink]")).toHaveAttribute("fill", "none");
   });
 
   it("the saved count follows every new server count, also back to the one before an own tap", async () => {
@@ -923,31 +926,55 @@ describe("ProducerCard — heart (Phase C)", () => {
   it("renders an unfilled heart for guests", () => {
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
-    expect(heart).toHaveAttribute("aria-pressed", "false");
+    expect(heart).not.toHaveAttribute("aria-pressed");
+    expect(heart).toHaveAttribute("aria-haspopup", "dialog");
     // MEH-2671: the inline-END corner (top-left in RTL), both densities.
     expect(heart.className).toMatch(/\bend-2\b/);
     expect(heart.className).toMatch(/\bsm:end-3\b/);
     expect(heart).toHaveClass("size-11", "bg-transparent");
     expect(heart).not.toHaveClass("rounded-full");
     expect(heart.className).not.toMatch(/\bstart-[23]\b/);
-    const icon = [...heart.querySelectorAll('[data-testid="icon-heart"]')].at(-1);
-    expect(icon).toHaveAttribute("data-weight", "regular");
+    const glyph = screen.getByTestId("card-heart-glyph");
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "none");
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "#fff");
+    expect(glyph.querySelector("[data-ink]").getAttribute("d")).toBe(glyph.querySelector("path").getAttribute("d"));
   });
 
-  it("guest tap: fills heart, enqueues favorite, shows snackbar with התחברי link", () => {
+  it("does not draw white ink on a card with no photo and fills visibly when selected", () => {
+    authState.user = { id: "u1", producer_id: null };
+    render(<ProducerCard producer={{ ...fullProducer, images: [], cover_image_url: null }} />);
+    const glyph = screen.getByTestId("card-heart-glyph");
+    expect(glyph.querySelectorAll("path")).toHaveLength(1);
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "rgb(var(--color-primary))");
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "rgb(var(--color-primary))");
+  });
+
+  it("guest tap opens sign-in without filling; dismissal cancels the intended save", () => {
     render(<ProducerCard producer={fullProducer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
-    expect(heart).toHaveAttribute("aria-pressed", "true");
+    expect(heart).not.toHaveAttribute("aria-pressed");
+    expect(screen.getByRole("dialog", { name: "התחברות" })).toBeVisible();
     expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
-    expect(toastSpy).toHaveBeenCalled();
-    // MEH-685: spy receives ("info", message, { duration, action }).
-    const [type, msg, opts] = toastSpy.mock.calls[0];
-    expect(type).toBe("info");
-    expect(msg).toMatch(/שמרתי/);
-    expect(opts.duration).toBe(5000);
-    expect(opts.action.label).toBe("התחברי");
-    expect(opts.action.href).toMatch(/^\/login\?redirect=/);
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(cancelSpy).toHaveBeenCalledWith("producer-1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("ignores a second toggle while the first request is pending", async () => {
+    authState.user = { id: "u1", producer_id: null };
+    let done;
+    apiMock.post.mockImplementationOnce(() => new Promise((resolve) => { done = resolve; }));
+    render(<ProducerCard producer={fullProducer} />);
+    const heart = screen.getByTestId("card-heart");
+    fireEvent.click(heart);
+    fireEvent.click(heart);
+    expect(heart).toHaveAttribute("aria-busy", "true");
+    expect(apiMock.post).toHaveBeenCalledTimes(1);
+    expect(apiMock.delete).not.toHaveBeenCalled();
+    await act(async () => { done({ data: {} }); });
+    expect(heart).not.toHaveAttribute("aria-busy");
   });
 
   it("guest tap does NOT hit the API", () => {

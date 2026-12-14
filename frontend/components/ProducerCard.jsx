@@ -719,7 +719,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-1 border-t border-border/60 pt-2" data-testid="card-logistics">
+        <div className="flex flex-col gap-1" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.

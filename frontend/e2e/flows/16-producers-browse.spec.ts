@@ -57,3 +57,26 @@ test("Hebrew mobile: no results explains the state and clears the search", async
   await expect.poll(() => new URL(page.url()).searchParams.has("q")).toBe(false);
   await expect(empty).toHaveCount(0);
 });
+
+test("Hebrew mobile: heart ink stays visible and logistics do not float", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/producers");
+  const grid = page.getByTestId("producers-grid");
+  const card = grid.getByTestId("producer-card").first();
+  await expect(card).toBeVisible();
+  const heart = card.getByTestId("card-heart");
+  await expect(heart).toBeVisible();
+  const width = await heart.evaluate((button) => button.getBoundingClientRect().width);
+  expect(width).toBeGreaterThanOrEqual(44);
+  const photoHeart = grid.locator('[data-testid="card-heart"][data-photo]').first();
+  if (await photoHeart.count()) {
+    const ink = photoHeart.getByTestId("card-heart-glyph").locator("[data-ink]");
+    await expect(ink).toHaveCSS("stroke", "rgb(255, 255, 255)");
+  }
+  const gap = await card.getByTestId("card-logistics").evaluate((box) => ({
+    clearance: box.getBoundingClientRect().top - box.previousElementSibling!.getBoundingClientRect().bottom,
+    divider: getComputedStyle(box).borderTopWidth,
+  }));
+  expect(gap.clearance).toBeLessThanOrEqual(10);
+  expect(gap.divider).toBe("0px");
+});

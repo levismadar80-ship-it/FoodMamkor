@@ -60,6 +60,7 @@ vi.mock("@/lib/toast", () => ({
     info: (...args) => toastSpy("info", ...args),
   },
 }));
+vi.mock("@/components/LoginPromptModal", () => ({ default: () => <div role="dialog" /> }));
 vi.mock("@/lib/post-login-action", () => ({ enqueueFavoriteOnLogin: vi.fn() }));
 vi.mock("@/lib/favorites-cache", () => ({
   ensureFavoritesLoaded: () => Promise.resolve(favCache.ids),
@@ -131,10 +132,11 @@ describe("MEH-2526 · card heart saved toast", () => {
     expect(savedToastCalls()).toHaveLength(0);
   });
 
-  it("a guest tap keeps its login snackbar and does not claim a save", () => {
+  it("a guest tap opens the sign-in prompt without claiming a save", () => {
     render(<ProducerCard producer={producer} />);
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(toastSpy.mock.calls[0][0]).toBe("info");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByTestId("card-heart")).not.toHaveAttribute("aria-pressed");
     expect(savedToastCalls()).toHaveLength(0);
   });
 });
