@@ -3,6 +3,7 @@
 // ./_home-shared.ts.
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
@@ -667,6 +668,18 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
   test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
     mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
     await gotoWithFeed(page);
+    // 13/12 (#6472 burn-in, run 49140403650, 2 of 10): the scroll to the last
+    // card brings the mini-map near the screen, and it asks for the unfiltered
+    // catalog (lib/use-catalog-snapshot.js). The fixture answered it with
+    // categories 101/102, while the category list came from the server render
+    // (the real backend's ids), so no tile matched the catalog: the tiles went
+    // away and the chip row kept only «הכל» (`tilesBottom: null`, nth(1)
+    // detached). The catalog has to come from the backend the categories came
+    // from, as on the real site. Registered after the mocks, so it wins.
+    await page.route(
+      (u) => u.pathname.endsWith("/api/producers") && u.search === "",
+      (route) => route.continue(),
+    );
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     const bar = scope(page).getByTestId("home-filter-bar");
     await scope(page).getByTestId("home-category-grid").scrollIntoViewIfNeeded();
@@ -691,7 +704,23 @@ test.describe("manual › the filter bar stays under the header on a phone (MEH-
     expect(box.y).toBeLessThan((page.viewportSize()?.height ?? 0) / 2);
     // A tap on the stuck bar brings the results' top back under the header,
     // so the reader is not left below a list that just got shorter.
-    await categoryRow(page).getByRole("button").nth(1).click();
+    // 13/12 (staging run 49052013199, iPhone/WebKit, first try only; 30 of 30
+    // locally): the chip was found, then detached, and the row never came back
+    // in 20 s, so the chips had left the bar (useScrolledPast read the tiles as
+    // on screen again). Not reproduced, so the tap waits for a still page, and
+    // a lost row says where the page and the tiles were instead of timing out.
+    const chip = categoryRow(page).getByRole("button").nth(1);
+    await layoutSettled(chip);
+    await chip.click().catch(async (error) => {
+      const state = await page.evaluate(() => ({
+        scrollY: Math.round(window.scrollY),
+        rows: document.querySelectorAll('#main-content [data-testid="home-category-row"]').length,
+        tilesBottom: Math.round(
+          document.querySelector('#main-content [data-testid="home-category-grid"]')?.getBoundingClientRect().bottom ?? NaN,
+        ),
+      }));
+      throw new Error(`the category chip could not be tapped: ${JSON.stringify(state)}, chromeTop=${chromeTop}`, { cause: error });
+    });
     await expect
       .poll(async () => Math.round((await scope(page).locator("#producers-grid").boundingBox())!.y), {
         message: "the section's top returns to the header's bottom",
