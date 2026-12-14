@@ -178,10 +178,10 @@ async function menuItems(page: Page, r: Locator, title: string) {
     if (!(await panel.isVisible())) await menu(r, title).click();
     await expect(panel.getByRole("menuitem").first()).toBeVisible({ timeout: 2_000 });
     names = await panel.getByRole("menuitem").allTextContents();
-    // PR #6440 run (13/12, mobile shard 4): the first item was visible and the
-    // menu closed before allTextContents ran, so it read []. An empty read is a
-    // closed menu, never the answer: fail the attempt so toPass opens it again.
-    expect(names.length, `menu of ${title} closed before it was read`).toBeGreaterThan(0);
+    // Train 12 / #6463 (13/12, mobile): the panel closed between the visible
+    // check and the read, so the read came back []. An empty read is a closed
+    // menu, not an answer: open it again.
+    expect(names, `menu items of ${title}`).not.toHaveLength(0);
   }).toPass({ timeout: 20_000 });
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();

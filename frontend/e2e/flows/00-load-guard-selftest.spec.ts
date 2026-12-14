@@ -215,6 +215,19 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(fails([{ path: "/_next/static/chunks/other.js", errorText: "cancelled", status: null }])).toBe(1);
   });
 
+  // 13/12 (PR 6450 run 49138360457, WebKit): a ChunkLoadError with no failed
+  // request on record failed the guard and said nothing about its request.
+  test("a ChunkLoadError that is not excused says what happened to its chunk's request", () => {
+    const chunk = "/_next/static/chunks/3gcttu1y6z72_.js";
+    const err = `pageerror: ChunkLoadError: Failed to load chunk ${chunk} from module 943331`;
+    const say = (chunkRequests: { path: string; status: number | null }[], failedRequests: { path: string; errorText: string; status: number | null }[] = []) =>
+      loadGuardFailures({ errors: [err], shifts: [], ready: [], failedRequests, chunkRequests }, { browserName: "webkit", navigated: true }).join("\n");
+    expect(say([])).toContain("the page made no request for it that Playwright saw");
+    expect(say([{ path: chunk, status: 502 }])).toContain("requested 1×, answered 502");
+    expect(say([{ path: chunk, status: null }])).toContain("answered no response recorded");
+    expect(say([{ path: chunk, status: 404 }], [{ path: chunk, errorText: "net::ERR_ABORTED", status: 404 }])).toContain("failed: net::ERR_ABORTED, status 404");
+  });
+
   const ABORTED_CHUNK = "/_next/static/chunks/__selftest-aborted.js";
   const MISSING_CHUNK = "/_next/static/chunks/__selftest-missing.js";
   async function loadChunks(page: import("@playwright/test").Page) {
@@ -232,6 +245,14 @@ test.describe("load guard self-test (MEH-3809)", () => {
     const state = await loadChunks(page);
     await expect.poll(() => failed(state, ABORTED_CHUNK).length).toBeGreaterThan(0);
     expect(failed(state, ABORTED_CHUNK).every((f) => f.status === null)).toBe(true);
+  });
+
+  test("the recorder lists every chunk request with the status it got", async ({ page }) => {
+    const state = await loadChunks(page);
+    const asked = (path: string) => (state.chunkRequests ?? []).filter((c) => c.path === path);
+    await expect.poll(() => asked(MISSING_CHUNK).map((c) => c.status)).toContain(404);
+    await expect.poll(() => asked(ABORTED_CHUNK).length).toBeGreaterThan(0);
+    expect(asked(ABORTED_CHUNK).every((c) => c.status === null)).toBe(true);
   });
 
   test("the recorder keeps the 404 of a missing chunk that Chromium also reports as failed", async ({ page, browserName }) => {

@@ -671,7 +671,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     ).toHaveCount(1);
     // Sapir 11/12: cleared by a second tap on its lit photo tile.
     await litTiles(page).click();
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
     await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
       "true",
@@ -700,7 +700,8 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
   // MT:1174:2 — no active category ⇒ the default heading.
   test("with no category active the section heading is the default", async ({ page }) => {
     await gotoWithFeed(page);
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible(FIRST_PAINT);
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached(FIRST_PAINT);
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading }), "screen readers only (Sapir 12/12)").toHaveClass(/\bsr-only\b/);
   });
 
   // MT:1174:3 + MT:1174:4 — `/?category=<id>` ⇒ the category heading and a
@@ -711,7 +712,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     // Sapir 11/12: the heading stays put; the lit tile names the category.
     await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length);
     const lit = litTiles(page);
     await expect(lit).toHaveCount(1);
@@ -720,7 +721,7 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
       "no second mark for the category in the applied-filters row",
     ).toHaveCount(0);
     await lit.click();
-    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeAttached();
     await expect(lit).toHaveCount(0);
     // The clear drops `category` from the URL. Asserted as the PARAM's absence, not
     // as a whole-URL shape: the old `/\/(he\/?)?(\?|$)/` also matched any URL
@@ -759,7 +760,8 @@ test.describe("manual › discovery seam — dynamic heading + the category chip
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     await expect(litTiles(page)).toHaveCount(1, FIRST_PAINT);
     const heading = scope(page).getByRole("heading", { level: 2, name: PROD.heading });
-    await expect(heading).toBeVisible();
+    await expect(heading).toBeAttached();
+    await expect(heading, "screen readers only (Sapir 12/12)").toHaveClass(/\bsr-only\b/);
     await expect(heading).toHaveCSS("direction", "rtl");
     await noHorizontalOverflow(page);
   });
