@@ -25,9 +25,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSavedItemCount } from "@/lib/use-saved-carts";
 
-// A badge wider than two digits pushes into the search field on a phone.
-// The link is 40px below md (.tap-area keeps the hit area at 44): at 44 the
-// search pill cut «חיפוש» at a 360px screen (measured 14/12).
+// Bound the visible badge while the accessible label reports the full count.
 const BADGE_MAX = 99;
 
 export default function HeaderCartLink() {
@@ -41,14 +39,14 @@ export default function HeaderCartLink() {
       href="/cart"
       aria-label={t("nav.cart_aria", { count })}
       data-testid="header-cart-link"
-      className="tap-area relative order-last md:order-none shrink-0 inline-flex items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
+      className="relative shrink-0 inline-flex items-center justify-center size-[44px] rounded-full text-text hover:text-primary transition-colors duration-fast ease-quart focus-ring"
     >
       <ShoppingBag size={24} aria-hidden="true" />
       {count > 0 && (
         <span
           aria-hidden="true"
           data-testid="header-cart-count"
-          className="absolute top-0.5 end-0 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-2xs font-semibold leading-[18px] text-center"
+          className="pointer-events-none absolute top-0.5 end-0 min-w-[18px] min-h-[18px] max-w-full px-[4px] rounded-full bg-primary text-white text-2xs font-semibold leading-tight text-center"
         >
           {count > BADGE_MAX ? `${BADGE_MAX}+` : count}
         </span>

@@ -464,9 +464,18 @@ export default function Header() {
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
           <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
-            {/* MEH-4069 follow-up (14/12): «העגלות שלי». One element for both
-                sizes (frontend.md «One control, one element»): first in the
-                cluster from md, last in the row on a phone (order-last). */}
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
+            <Pressable
+              onClick={(e) => openSearch(e.currentTarget)}
+              aria-label={t("home.search.sr_label")}
+              aria-haspopup={onProducers ? undefined : "dialog"}
+              className={`md:hidden flex flex-1 overflow-hidden ${SEARCH_PILL_CLASS}`}
+              data-testid="header-search-mobile"
+            >
+              <SearchPillContent label={t("nav.search_label")} />
+            </Pressable>
             <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
@@ -505,18 +514,6 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
-                phone header): a labelled pill, not a bare magnifier, opening the
-                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            <Pressable
-              onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={t("home.search.sr_label")}
-              aria-haspopup={onProducers ? undefined : "dialog"}
-              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}`}
-              data-testid="header-search-mobile"
-            >
-              <SearchPillContent label={t("nav.search_label")} />
-            </Pressable>
           </div>
         </nav>
       </div>
@@ -872,7 +869,7 @@ const SEARCH_PILL_CLASS =
 function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
   const icon = (
     <span
-      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
+      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "size-[32px]"}`}
       aria-hidden="true"
     >
       <MagnifyingGlass size={18} weight="bold" />
