@@ -40,6 +40,9 @@ const SAMPLE = {
 const slot = (fulfilment) => ({ fulfilment, start: "2026-12-20T09:00:00+02:00", alcohol_ok: true });
 
 export const SITE_CLAIMS = {
+  "join.benefits.found_pain": { sha: "9fb224ebb4b4", noClaim: "a question about the reader’s situation; it makes no claim about the site" },
+  "join.benefits.direct_pain": { sha: "f0f6ec6abe77", noClaim: "a question about the reader’s situation; it makes no claim about the site" },
+  "join.benefits.one_place_pain": { sha: "4290bd12e16a", noClaim: "a question about the reader’s situation; it makes no claim about the site" },
   "shopper_faq.items.how.a": {
     sha: "12db6ab18a07",
     claims: [
