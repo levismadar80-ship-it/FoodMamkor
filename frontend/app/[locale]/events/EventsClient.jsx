@@ -208,6 +208,11 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     params: listParams,
     enabled: urlReady,
     fallbackData: unfiltered ? serverRows : undefined,
+    // MEH-3463: every arrival (a tab tap, Back, Forward) reads the list once,
+    // even when the last read of the same key is under 2 s old: a quick
+    // A→B→A must still refresh A (e2e 46-hub-tab-switch). Only one hook reads
+    // this key, so there is nothing for the 2 s dedupe to share.
+    dedupingInterval: 0,
   });
   /** @type {any[]} */
   const rows = useMemo(() => (Array.isArray(list.data) ? list.data : []), [list.data]);
