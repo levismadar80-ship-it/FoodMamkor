@@ -701,7 +701,7 @@
       "all_businesses": "לכל בתי העסק ←",
       "all_businesses_count": "{count, plural, one {בית עסק אחד ←} two {שני בתי עסק ←} other {לכל # בתי העסק ←}}",
       "geo_chip": "בתי עסק בסביבה",
-      "city_chip": "עסקים באזור {city}",
+      "city_chip": "משלוח ל{city}",
       "delivery_filter_title": "משלוח",
       "delivery_any_destination": "עסקים שמציעים משלוח",
       "delivery_filter_clear": "ניקוי סינון משלוח",
@@ -2026,6 +2026,9 @@
     }
   },
   "map": {
+    "applied": {
+      "near_city": "בסביבת {city}"
+    },
     "client": {
       "loading_map": "טעינת מפה…",
       "title": "מפת בתי עסק",

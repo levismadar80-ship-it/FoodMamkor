@@ -408,3 +408,36 @@ test("mobile header keeps the same search slot as the group-buy filters load", a
   await page.getByTestId("header-search-mobile").click();
   await expect(page.getByTestId("offer-scoped-search").getByRole("searchbox")).toBeFocused();
 });
+
+test("mobile home, directory and map show the same active services above categories", async ({ page }) => {
+  const viewport = page.viewportSize();
+  // eslint-disable-next-line playwright/no-skipped-test -- these controls are in the mobile shared header
+  test.skip(!viewport || viewport.width >= 768, "mobile discovery headers");
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const surfaces = [
+    ["/", "home-active-filter-summary", "home-category-grid", "home-hero-filter-button"],
+    ["/producers", "producers-active-refinements", "producers-filter-row", "header-discovery-filters"],
+    ["/map", "map-active-filter-tags", "map-service-row", "header-discovery-filters"],
+  ];
+  let firstLabels: string[] | null = null;
+  for (const [path, stripId, rail, filter] of surfaces) {
+    await page.goto(`${path}?has_delivery=1&pickup_points=1`);
+    const strip = page.getByTestId(stripId).filter({ visible: true });
+    const delivery = strip.locator('[data-filter-key="has_delivery"]');
+    const pickup = strip.locator('[data-filter-key="pickup_points"]');
+    await expect(delivery).toBeVisible();
+    await expect(pickup).toBeVisible();
+    const labels = [await delivery.locator("span").innerText(), await pickup.locator("span").innerText()];
+    // eslint-disable-next-line playwright/no-conditional-expect -- home supplies the comparison's canonical pair
+    if (firstLabels) expect(labels).toEqual(firstLabels);
+    firstLabels ??= labels;
+    const after = page.getByTestId(rail).filter({ visible: true }).first();
+    await expect(after).toBeVisible();
+    expect((await strip.boundingBox())!.y).toBeLessThan((await after.boundingBox())!.y);
+    await expect(page.getByTestId(filter)).toHaveAccessibleName(/2$/);
+    await delivery.click();
+    await expect(delivery).toHaveCount(0);
+    await expect(pickup).toBeVisible();
+    await expect(page.getByTestId(filter)).toHaveAccessibleName(/1$/);
+  }
+});

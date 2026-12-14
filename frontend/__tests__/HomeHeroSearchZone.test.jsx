@@ -326,6 +326,12 @@ describe("MEH-3080 — a highlighted city name stays one line", () => {
 // 13/12: the md+ hero photo row was taken out again (ADR-046 row 2); the
 // hero renders no business link at any width.
 describe("ADR-046 row 2 — the hero links to no business", () => {
+  it("keeps the flower without the wordmark on the mobile hero", () => {
+    render(<HomeHero {...baseProps} />);
+    expect(screen.getByTestId("home-hero-brand-mark")).toBeInTheDocument();
+    expect(screen.getByTestId("home-hero").querySelector("[data-logo-locale]")).toBeNull();
+  });
+
   it("renders no photo row and no business link", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-photo-row")).toBeNull();

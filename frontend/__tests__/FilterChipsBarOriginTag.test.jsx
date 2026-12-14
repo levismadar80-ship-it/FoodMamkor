@@ -58,11 +58,11 @@ describe("FilterChipsBar — origin tag in the active-filter strip (MEH-2506)", 
     expect(kids).toEqual(["map-active-filter-tag", "map-clear-all"]);
   });
 
-  it("filter tags without an origin: unchanged (no origin row; tag + «clear all», mt-2)", () => {
+  it("filter tags without an origin are above the categories, with a clear action", () => {
     render(<FilterChipsBar {...baseProps} activeFilterTags={KOSHER} />);
     expect(screen.queryByTestId("map-origin-row")).toBeNull();
     const strip = screen.getByTestId("map-active-filter-tags");
-    expect(strip.className).toContain("mt-2");
+    expect(strip.className).toContain("mb-2");
     const kids = [...strip.children].map((el) => el.getAttribute("data-testid"));
     expect(kids).toEqual(["map-active-filter-tag", "map-clear-all"]);
   });

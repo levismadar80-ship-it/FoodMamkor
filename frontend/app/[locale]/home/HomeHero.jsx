@@ -5,7 +5,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
-import LogoLockup from "@/components/brand/LogoLockup";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
@@ -269,7 +268,8 @@ export function HomeHero({ locale = "he" } = {}) {
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
       <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
         <div className="relative mb-1 flex justify-start px-4 md:hidden" data-testid="home-photo-logo" aria-hidden="true">
-          <LogoLockup locale={locale} width={95} height={36} onPhoto />
+          <span aria-hidden="true" data-testid="home-hero-brand-mark" data-logo-he-seed="" data-logo-on-photo=""
+            className="block h-9 w-[26px] shrink-0" />
         </div>
 
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}

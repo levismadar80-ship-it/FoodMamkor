@@ -168,7 +168,7 @@ export function discoveryListHref(scope, chips = {}) {
 export function homeSearchDeliveryScope(search) {
   const params = new URLSearchParams(search);
   const { city, days } = readDiscoveryScope(params);
-  return { city, days, delivery: isOn(params.get("delivery")) };
+  return { city, days, delivery: Boolean(chipsFromQuery(params, ["has_delivery"]).has_delivery) };
 }
 
 export function scopedHomeSearchHref(query, scope) {

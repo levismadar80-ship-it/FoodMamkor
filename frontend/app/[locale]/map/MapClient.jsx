@@ -42,6 +42,7 @@ import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
 import SortSelect from "@/components/ui/SortSelect";
 import IconButton from "@/components/ui/IconButton";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 
 const EMPTY_DISCOVERY_SCOPE = readDiscoveryScope(null);
 
@@ -701,24 +702,11 @@ export default function MapPage({ initialChipGate = null }) {
           // copy. MEH-2506: the ✕ alone keeps 44px via -my-3, and
           // FilterChipsBar's origin row (mt-3 mb-1) is what keeps that hit area
           // clear.
-          <span
-            data-testid="sort-origin-chip"
-            className="inline-flex items-center gap-1 max-w-full rounded-md bg-green-50 text-primary ps-2 text-2xs"
-          >
-            <MapPin size={12} weight="fill" aria-hidden="true" className="shrink-0" />
-            <span className="min-w-0 truncate" data-testid="sort-origin-label">
-              {originLabel}
-            </span>
-            <IconButton
-              type="button"
-              onClick={handleClearLocation}
-              data-testid="clear-user-location"
-              label={t("map.client.sort.clear_location")}
-              title={t("map.client.sort.clear_location")}
-              className="inline-flex shrink-0 items-center justify-center w-11 h-11 -my-3 rounded-full hover:opacity-80 focus-ring"
-            >
-              <X size={12} weight="bold" aria-hidden="true" />
-            </IconButton>
+          <span data-testid="sort-origin-chip" className="inline-flex max-w-full min-w-0">
+            <AppliedFilterPill label={originLabel} onRemove={handleClearLocation}
+              testId="clear-user-location" labelTestId="sort-origin-label"
+              accessibleLabel={t("map.client.sort.clear_location")}
+              leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />
           </span>
         )}
       </div>
@@ -758,7 +746,7 @@ export default function MapPage({ initialChipGate = null }) {
   const hasMapOnlyAxis = Object.keys(filters.chipState).some((key) =>
     filters.chipState[key] === true && FILTER_AXES[key]?.surfaces?.includes("map")
     && !FILTER_AXES[key]?.surfaces?.includes("producers"));
-  const scopedList = (!filters.urlCity || scopedDelivery) && !hasMapOnlyAxis
+  const scopedList = (!filters.urlCity || scopedDelivery) && !hasMapOnlyAxis && !filters.committedBounds
     && (scopedDelivery || discovery.text || discovery.orderDate || matchingCategoryIds.length > 0 || filters.activeAttributeCount > 0);
   const listHref = scopedList ? discoveryListHref({
     ...discovery,
@@ -792,6 +780,17 @@ export default function MapPage({ initialChipGate = null }) {
   const matchingListLink = listHref && <Link href={listHref} prefetch={false} data-testid="map-matching-list" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary">
         <Rows size={16} aria-hidden="true" /> {t("producers.title.search_results")}
       </Link>;
+  const visibleScopePills = Boolean(filters.urlCity || discovery.days.length || discovery.text || discovery.orderDate) && <>
+    {filters.urlCity && <AppliedFilterPill
+      label={scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : t("map.applied.near_city", { city: filters.urlCity })}
+      testId="map-active-city" onRemove={() => filters.handleCityFilter("")} />}
+    {discovery.days.length > 0 && <AppliedFilterPill label={discovery.days.join(" · ")}
+      testId="map-active-days" onRemove={() => filters.updateDiscovery({ days: [] })} />}
+    {discovery.text && <AppliedFilterPill label={discovery.text}
+      testId="map-active-text" onRemove={() => filters.updateDiscovery({ text: "" })} />}
+    {discovery.orderDate && <AppliedFilterPill label={discovery.orderDate}
+      testId="map-active-order-date" onRemove={() => filters.updateDiscovery({ orderDate: "" })} />}
+  </>;
   const renderFilterChipsBar = (originTag = null, singleRow = false) => (
     <FilterChipsBar
       visibleCategoryChips={filters.visibleCategoryChips}
@@ -806,6 +805,7 @@ export default function MapPage({ initialChipGate = null }) {
       resetAllFilters={filters.resetAllFilters}
       cityFilter={filters.cityFilter}
       originTag={originTag}
+      committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
       scopeLabel={singleRow ? [
         scopedDelivery ? t("home.search.delivery_scope", { city: filters.urlCity }) : filters.urlCity || (userLoc?.source === SOURCE_CITY ? userLoc.city : ""),

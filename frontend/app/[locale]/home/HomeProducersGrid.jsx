@@ -15,12 +15,12 @@ import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { categoryTiles } from "@/lib/home-categories";
+import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
 import FilterSheet from "@/components/FilterSheet";
 import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
-import { useChipCopy } from "@/lib/use-chip-copy";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -173,7 +173,6 @@ export function HomeProducersGrid({
   afterFirstRow = null,
 }) {
   const t = useTranslations();
-  const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
   // MEH-2714: the card entrance plays on the first visit only (see route-memory).
   const skipReveal = useRevealSkip();
   // MEH-1418: attach Phosphor leading icons once (static config → stable ref).
@@ -297,7 +296,9 @@ export function HomeProducersGrid({
   // with this change). With only a promoted chip on, that test is true while
   // this list is empty, so the row rendered the "מסנן לפי:" label with nothing
   // after it: a heading for an empty set.
-  const tagChips = gatedChips.filter(
+  // Applied state must stay removable even if the returned catalog temporarily
+  // no longer meets a gate for offering that filter to new visitors.
+  const tagChips = CHIPS_CONFIG.filter(
     (c) => chips[c.key],
   );
   // The "· N" on the trigger counts what is NOT already on screen — the same
@@ -451,6 +452,25 @@ export function HomeProducersGrid({
         </div>
       </div>
       </div>
+      {/* Location and fulfilment are independent filters, shown together in
+          one summary. Each pill only clears the choice it represents. Keep
+          the existing pre-hydration reserve for city-scoped deep links. */}
+      <div data-home-filter-hide data-home-filter-reserve>
+        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0) && (
+          <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="home-active-filter-summary" aria-live="polite">
+            <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} onClear={onClearLocation} />
+            {daysActive.length > 0 && (
+              <Pressable type="button" onClick={onClearDays} aria-label={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
+                className="min-h-touch px-3 border border-border rounded-md text-sm">
+                {daysActive.join(" · ")} ×
+              </Pressable>
+            )}
+            <DiscoveryAppliedFilters chips={tagChips} onRemove={onRemoveChip}
+              pillTestId={(key) => `home-active-filter-${key}`} />
+          </div>
+        )}
+      </div>
+
       <HomeCategoryGrid
         ref={tilesRef}
         tiles={tiles}
@@ -484,43 +504,6 @@ export function HomeProducersGrid({
           </div>
         </div>
       )}
-
-      {/* Location and fulfilment are independent filters, shown together in
-          one summary. Each pill only clears the choice it represents. Keep
-          the existing pre-hydration reserve for city-scoped deep links. */}
-      <div data-home-filter-hide data-home-filter-reserve>
-        {(geoActive || cityActive || tagChips.length > 0 || daysActive.length > 0) && (
-          <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="home-active-filter-summary" aria-live="polite">
-            <ActiveFilterChip geoActive={geoActive} cityActive={cityActive} onClear={onClearLocation} />
-            {daysActive.length > 0 && (
-              <Pressable type="button" onClick={onClearDays} aria-label={t("home.producers.clear_days_named", { days: daysActive.join(" · ") })}
-                className="min-h-touch px-3 border border-border rounded-md text-sm">
-                {daysActive.join(" · ")} ×
-              </Pressable>
-            )}
-            {tagChips.map(withChipCopy).map((chip) => (
-              <Pressable
-                key={chip.key}
-                type="button"
-                onClick={() => onRemoveChip(chip.key)}
-                // The label MUST carry the chip name. `aria-label` overrides the
-                // computed accessible name outright, so a bare "נקה סינון" here
-                // both makes every tag announce identically AND hides chip.label
-                // from a screen reader — strictly worse than /producers, which
-                // has no aria-label and so announces "× משלוח". Interpolating
-                // keeps the existing i18n key (no new he/en twin) while giving
-                // each button a distinct name. Caught by the CI reviewer.
-                aria-label={`${t("home.producers.clear_filter")} ${chip.label}`}
-                data-testid={`home-active-filter-${chip.key}`}
-                className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 min-h-8"
-              >
-                <span aria-hidden="true" className="text-2xs font-bold">×</span>
-                {chip.label}
-              </Pressable>
-            ))}
-          </div>
-        )}
-      </div>
 
       {/* BottomNav offers the default map to every visitor below md. The
           filtered alternative carries only scopes that /map can represent. */}

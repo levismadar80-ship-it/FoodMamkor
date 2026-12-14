@@ -47,7 +47,6 @@ import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
 import usePersonalMatch from "@/lib/use-personal-match";
 import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
-import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
 import { useUserLocation, setUserLocation } from "@/lib/user-location";
 import { showToast } from "@/lib/toast";
@@ -63,6 +62,7 @@ import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
+import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { useMountMoment } from "@/lib/use-client-store";
@@ -112,7 +112,6 @@ export default function ProducersClient({
   const tGlobal = useTranslations();
   const tNav = useTranslations("nav");
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
-  const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
   const searchParams = useSearchParams();
 
   // MEH-990: city chip is text-only like the rest of CHIPS_CONFIG (Emoji LOCK,
@@ -1023,6 +1022,50 @@ export default function ProducersClient({
           one results page. Renders null outside /en. */}
       <EnSearchNotice className="mb-3 text-muted" />
 
+          {showFilterSummary && (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5 empty:hidden" data-testid="producers-active-refinements" aria-live="polite">
+              {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
+                  mirrored as a removable tag on /producers — its exit affordance is
+                  the "הכל" chip or re-tapping the coloured category chip. Only
+                  attribute/city/search chips remain removable here; "נקו הכל" still
+                  clears both dimensions. */}
+              <DiscoveryAppliedFilters chips={activeChipDefs} onRemove={toggleChip}
+                classForChip={(key) => SERVICE_CHIP_KEYS.includes(key) ? "md:hidden" : ""}
+                pillTestId={(key) => `producers-active-filter-${key}`} />
+              {/* MEH-2428: no city × here. The city chip in the row above is
+                  lit with the city's name and is its one control — tapping it
+                  clears the city AND its delivery day (MEH-1825). The tag that
+                  stood here repeated the filter and cleared only the city. */}
+              {searchQ && (
+                <Pressable
+                  type="button"
+                  data-testid="active-search-chip"
+                  onClick={() => {
+                    // MEH-1470: thread categoryFilter through so removing the search
+                    // chip doesn't silently drop the active category selection.
+                    setSearchQ("");
+                    syncUrl(chips, cityFilter, "", categoryFilter);
+                    fetchFiltered(chips, cityFilter, "", categoryFilter);
+                  }}
+                  className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium max-w-full min-w-0"
+                >
+                  <span aria-hidden="true" className="text-2xs font-bold">×</span>
+                  <MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" /><span className="truncate">{searchQ}</span>
+                </Pressable>
+              )}
+              {showReset && (
+                <Pressable
+                  type="button"
+                  onClick={clearAll}
+                  data-testid="producers-clear-all"
+                  className="min-h-10 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
+                >
+                  {t("filters.clear_all")}
+                </Pressable>
+              )}
+            </div>
+          )}
+
       {/* MEH-1081: category radio row — the canonical ?category=<id> axis.
           Self-hides while /categories hasn't resolved (or failed).
           MEH-1186: micro-label above the row names the behavior (category
@@ -1225,59 +1268,7 @@ export default function ProducersClient({
                 </option>
             </SortSelect>
           </div>
-          {showFilterSummary && (
-            <div className="flex flex-wrap items-center gap-2 empty:hidden" data-testid="producers-active-refinements" aria-live="polite">
-              {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
-                  mirrored as a removable tag on /producers — its exit affordance is
-                  the "הכל" chip or re-tapping the coloured category chip. Only
-                  attribute/city/search chips remain removable here; "נקו הכל" still
-                  clears both dimensions. */}
-              {activeChipDefs.map(withChipCopy).map((chip) => (
-                <Pressable
-                  key={chip.key}
-                  type="button"
-                  onClick={() => toggleChip(chip.key)}
-                  aria-label={tGlobal("map.filter.aria.remove", { label: chip.label })}
-                  data-testid={`producers-active-filter-${chip.key}`}
-                  className={`items-center gap-1 min-h-touch bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${SERVICE_CHIP_KEYS.includes(chip.key) ? "inline-flex md:hidden" : "inline-flex"}`}
-                >
-                  <span aria-hidden="true" className="text-2xs font-bold">×</span>
-                  {chip.label}
-                </Pressable>
-              ))}
-              {/* MEH-2428: no city × here. The city chip in the row above is
-                  lit with the city's name and is its one control — tapping it
-                  clears the city AND its delivery day (MEH-1825). The tag that
-                  stood here repeated the filter and cleared only the city. */}
-              {searchQ && (
-                <Pressable
-                  type="button"
-                  data-testid="active-search-chip"
-                  onClick={() => {
-                    // MEH-1470: thread categoryFilter through so removing the search
-                    // chip doesn't silently drop the active category selection.
-                    setSearchQ("");
-                    syncUrl(chips, cityFilter, "", categoryFilter);
-                    fetchFiltered(chips, cityFilter, "", categoryFilter);
-                  }}
-                  className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium max-w-full min-w-0"
-                >
-                  <span aria-hidden="true" className="text-2xs font-bold">×</span>
-                  <MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" /><span className="truncate">{searchQ}</span>
-                </Pressable>
-              )}
-              {showReset && (
-                <Pressable
-                  type="button"
-                  onClick={clearAll}
-                  data-testid="producers-clear-all"
-                  className="min-h-10 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
-                >
-                  {t("filters.clear_all")}
-                </Pressable>
-              )}
-            </div>
-          )}
+
         </div>
       )}
 

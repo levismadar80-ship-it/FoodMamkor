@@ -1,9 +1,9 @@
 // @ts-check
 "use client";
 
-import { MapPin, X } from "@phosphor-icons/react";
+import { MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import Pressable from "@/components/ui/Pressable";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 
 /**
  * ActiveFilterChip — dismissible location-filter chip shown above the
@@ -48,17 +48,6 @@ export function ActiveFilterChip({ geoActive, cityActive, onClear }) {
   // for it to compensate for, so one string covers both forms.
   const ariaLabel = t("home.producers.clear_location_filter");
 
-  return (
-    <Pressable
-      type="button"
-      onClick={onClear}
-      aria-label={ariaLabel}
-      data-testid="location-filter-chip"
-      className="inline-flex min-h-8 items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      <MapPin size={14} weight="bold" aria-hidden="true" />
-      <span>{label}</span>
-      <X size={12} weight="bold" aria-hidden="true" />
-    </Pressable>
-  );
+  return <AppliedFilterPill label={label} onRemove={onClear} accessibleLabel={ariaLabel}
+    testId="location-filter-chip" leading={<MapPin size={14} weight="bold" aria-hidden="true" className="shrink-0" />} />;
 }

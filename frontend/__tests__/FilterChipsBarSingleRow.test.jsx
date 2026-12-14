@@ -115,7 +115,7 @@ describe("FilterChipsBar — one chip row on the phone (MEH-3062)", () => {
   });
 });
 
-describe("FilterChipsBar — a lit service chip is brought into view on the phone (MEH-3062)", () => {
+describe("FilterChipsBar — active services are visible above the mobile category rail", () => {
   beforeEach(() => {
     Element.prototype.scrollTo = vi.fn();
     Element.prototype.scrollIntoView = vi.fn();
@@ -135,31 +135,21 @@ describe("FilterChipsBar — a lit service chip is brought into view on the phon
     singleRow,
   });
 
-  it("משלוח on, phone: its chip is scrolled into view", () => {
+  it("shows a selected service once, above the category rail", () => {
     render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
-    const chip = screen.getByTestId("map-service-chip-has_delivery");
-    const calls = Element.prototype.scrollIntoView.mock.contexts;
-    expect(calls).toContain(chip);
+    const pill = screen.getByTestId("map-active-filter-tag");
+    expect(pill).toHaveAttribute("data-filter-key", "has_delivery");
+    expect(screen.queryByTestId("map-service-chip-has_delivery")).toBeNull();
+    expect(pill.compareDocumentPosition(screen.getByTestId("map-service-row")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("phone: a re-render with the same lit set does not move the rail; a newly lit chip does", () => {
+  it("adds newly applied services to the header summary without scrolling the category rail", () => {
     const { rerender } = render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
     Element.prototype.scrollIntoView.mockClear();
-    // New chipState object, same lit set (e.g. a category toggle) → no scroll.
-    rerender(<FilterChipsBar {...props({ categoryKeys: ["meat"], has_delivery: true }, true)} />);
-    const delivery = screen.getByTestId("map-service-chip-has_delivery");
-    expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(delivery);
-    // איסוף lit on top → only that chip is brought into view.
     rerender(<FilterChipsBar {...props({ categoryKeys: ["meat"], has_delivery: true, pickup_points: true }, true)} />);
-    const pickup = screen.getByTestId("map-service-chip-pickup_points");
-    expect(Element.prototype.scrollIntoView.mock.contexts).toContain(pickup);
-    expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(delivery);
-  });
-
-  it("משלוח on, phone: the row's mount pin to the start does not undo that scroll", () => {
-    render(<FilterChipsBar {...props({ categoryKeys: [], has_delivery: true }, true)} />);
-    const toolbar = screen.getByRole("toolbar");
-    expect(Element.prototype.scrollTo.mock.contexts).not.toContain(toolbar);
+    expect(screen.getAllByTestId("map-active-filter-tag").map((tag) => tag.dataset.filterKey)).toEqual(["has_delivery", "pickup_points"]);
+    expect(screen.queryByTestId("map-service-chip-pickup_points")).toBeNull();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("phone: no service chip in the gated list → no hairline", () => {

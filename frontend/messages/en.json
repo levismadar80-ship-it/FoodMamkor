@@ -701,7 +701,7 @@
       "all_businesses": "All businesses →",
       "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",
-      "city_chip": "Businesses in {city}",
+      "city_chip": "Delivery to {city}",
       "delivery_filter_title": "Delivery",
       "delivery_any_destination": "Businesses that offer delivery",
       "delivery_filter_clear": "Clear delivery filter",
@@ -2026,6 +2026,9 @@
     }
   },
   "map": {
+    "applied": {
+      "near_city": "Near {city}"
+    },
     "client": {
       "loading_map": "Loading map…",
       "title": "Map of businesses",

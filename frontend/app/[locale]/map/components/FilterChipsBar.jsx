@@ -1,8 +1,9 @@
 // @ts-check
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Faders } from "@phosphor-icons/react";
 
+import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import FilterSheet from "@/components/FilterSheet";
@@ -11,7 +12,6 @@ import ServiceChipRow from "./ServiceChipRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
-import { useChipCopy } from "@/lib/use-chip-copy";
 import Pressable from "@/components/ui/Pressable";
 
 /**
@@ -89,6 +89,7 @@ function FilterChipsBarLayout({
   // of it, instead of opening a row of its own. It is not a filter: it stays
   // outside the strip (its testid, its live region, «נקו הכל»).
   originTag = null,
+  committedScopePills = null,
   // Phone: category + service chips keep one scrolling rail. The legacy
   // trigger remains only where the shared Header does not supply it.
   singleRow = false,
@@ -101,7 +102,6 @@ function FilterChipsBarLayout({
   closeSheet,
 }) {
   const t = useTranslations();
-  const withChipCopy = useChipCopy(); // MEH-2748: tag words from messages
   // MEH-1441: attach a 16px category glyph (via the chip's `glyphSlug`) to
   // each category chip at the render site — map-chips.js stays React-free (only
   // the string key lives there). "all" has no glyphSlug → text-only (reset). Memo
@@ -142,48 +142,26 @@ function FilterChipsBarLayout({
       onChipClick={onCategoryChipClick}
       className={className}
       trailing={trailing}
-      trailingActive={!!trailing && !!litServiceKey}
     />
   );
-  const activeTags = singleRow && connected
+  const activeTags = singleRow
     ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
     : activeFilterTags;
   const tagStrip = (inRow) =>
-    (activeTags.length > 0 || matchingListLink) && (
+    activeTags.length > 0 && (
       <div
         dir="rtl"
         data-testid="map-active-filter-tags"
-        className={`${inRow ? "" : "mt-2 "}flex flex-wrap items-center gap-1.5`}
+        className={`${inRow ? "" : "mb-2 "}flex flex-wrap items-center gap-1.5`}
         aria-live="polite"
       >
-        {activeTags.map(withChipCopy).map((tag) => (
-          // MEH-825: ≥44px hit area via the transparent button (min-h-touch
-          // + -my-2.5 keeps the visible row compact); the visible pill is the
-          // inner span (~24px, AA floor).
-          <Pressable
-            key={`${tag.kind}:${tag.key}`}
-            type="button"
-            // MEH-1368: the tag strip is attributes-only now (a category
-            // selection is exited via the "כל" chip, never shown as a tag),
-            // so every removable tag is a toggle-off.
-            onClick={() => onToggleChipClick(tag.key)}
-            data-testid="map-active-filter-tag"
-            data-filter-key={tag.key}
-            aria-label={t("map.filter.aria.remove", { label: tag.label })}
-            className="group inline-flex items-center min-h-touch -my-2.5"
-          >
-            <span className="inline-flex items-center gap-1 rounded-md bg-green-50 text-primary px-2 py-1 text-2xs group-hover:bg-green-50/80 transition">
-              <span aria-hidden="true">×</span>
-              {tag.label}
-            </span>
-          </Pressable>
-        ))}
-        {matchingListLink}
+        <DiscoveryAppliedFilters chips={activeTags} onRemove={onToggleChipClick}
+          pillTestId={() => "map-active-filter-tag"} />
         {activeTags.length > 0 && <Pressable
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
-          className="inline-flex items-center min-h-touch -my-2.5 text-primary text-2xs no-underline hover:opacity-80 transition"
+          className="inline-flex items-center min-h-touch text-primary text-xs underline hover:opacity-80 transition"
         >
           {t("map.filter.clear_all")}
         </Pressable>}
@@ -245,23 +223,10 @@ function FilterChipsBarLayout({
   // off screen. A chip that is NEWLY lit (sheet, tag strip, URL) scrolls into
   // view so the change is visible; a re-render with the same lit set never
   // moves the rail (the previous set lives in a ref, not in the deps).
-  const rowRef = useRef(null);
-  const litServiceKey = SERVICE_CHIP_KEYS.filter((k) => !!chipState[k]).join(",");
-  // "" at mount: a chip already lit from the URL counts as newly lit once.
-  const prevLitRef = useRef("");
-  useEffect(() => {
-    const prev = new Set(prevLitRef.current ? prevLitRef.current.split(",") : []);
-    prevLitRef.current = litServiceKey;
-    if (!singleRow || !litServiceKey || connected) return;
-    const fresh = litServiceKey.split(",").find((k) => !prev.has(k));
-    if (!fresh) return;
-    const el = rowRef.current?.querySelector(`[data-testid="map-service-chip-${fresh}"]`);
-    el?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
-  }, [connected, litServiceKey, singleRow]);
   // MEH-3062: the service chips at the END of the phone row's scroller, after a
   // hairline that separates the two kinds of filter. No hairline when the gated
   // list carries no service chip.
-  const serviceRailChips = connected ? (visibleToggleChips ?? []).filter((chip) => !chipState[chip.key]) : visibleToggleChips;
+  const serviceRailChips = singleRow ? (visibleToggleChips ?? []).filter((chip) => !chipState[chip.key]) : visibleToggleChips;
   const hasServiceChips = (serviceRailChips ?? []).some((c) => SERVICE_CHIP_KEYS.includes(c.key));
   const serviceTrail = hasServiceChips ? (
     <>
@@ -282,13 +247,27 @@ function FilterChipsBarLayout({
 
   return (
     <div dir="rtl" className="min-w-0">
+      {originTag || committedScopePills ? (
+        // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
+        // past the tag on both sides — clear of the buttons above, and inside
+        // the bar's measured height below (else the map takes those pixels).
+        // min-w-0 max-w-full: a long city truncates instead of pushing the ✕
+        // off-screen in this flex-wrap row (320px, «מודיעין-מכבים-רעות»).
+        <div data-testid="map-origin-row" className="mb-2 flex flex-wrap items-center gap-1.5">
+          {originTag && <div className="min-w-0 max-w-full">{originTag}</div>}
+          {committedScopePills}
+          {tagStrip(true)}
+        </div>
+      ) : (
+        tagStrip(false)
+      )}
       {/* MEH-1368: consolidated to ONE row — the scrollable category chips
           (flex-1) share the line with the "סינון" button (pinned inline-end).
           The old second row (inline quick-chip toggles [מאומתים] [משלוח]) is
           gone; every attribute filter now lives only in FilterSheet. */}
       {singleRow ? (
         <>
-          <div ref={rowRef} data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
+          <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
             <div data-discovery-fallback="map" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
               {filtersButton}
             </div>
@@ -332,19 +311,7 @@ function FilterChipsBarLayout({
       {showDeliveryContextBanner && (
         <DeliveryContextBanner key={cityFilter} city={cityFilter} />
       )}
-      {originTag ? (
-        // mt-3 / mb-1: the origin ✕ keeps a 44px hit area that reaches 12px
-        // past the tag on both sides — clear of the buttons above, and inside
-        // the bar's measured height below (else the map takes those pixels).
-        // min-w-0 max-w-full: a long city truncates instead of pushing the ✕
-        // off-screen in this flex-wrap row (320px, «מודיעין-מכבים-רעות»).
-        <div data-testid="map-origin-row" className="mt-3 mb-1 flex flex-wrap items-center gap-x-1.5 gap-y-2">
-          <div className="min-w-0 max-w-full">{originTag}</div>
-          {tagStrip(true)}
-        </div>
-      ) : (
-        tagStrip(false)
-      )}
+      {matchingListLink && <div className="mt-1">{matchingListLink}</div>}
     </div>
   );
 }

@@ -15,7 +15,8 @@ import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
-import { applyAxisToggle, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
+import { applyAxisToggle, homeParamFor } from "@/lib/filter-taxonomy";
+import { chipsFromQuery, readDiscoveryScope } from "@/lib/filter-url";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -137,34 +138,19 @@ function keptTotal(response, rows) {
 
 function readHomeUrl(search) {
   const p = new URLSearchParams(search);
+  // Map and directory write the canonical key; old home links still use
+  // its short alias. Never display or fetch only half of an applied scope.
+  const initChips = { ...CHIPS_DEFAULT, ...chipsFromQuery(p, HOME_CHIP_KEYS) };
   const initFilters = {
     // MEH-3080: a LIST of category ids — a chip of the sticky category row
     // is a group of several (lib/use-category-chips.js). An old single
     // ?category=<id> link reads as a list of one.
     category: p.getAll("category").filter(Boolean),
     delivery_city: p.get("city") || "",
-    has_delivery: p.get("delivery") === "1",
-    // MEH-1645 (MEH-1083 pattern): ?day= survives refresh/share — but only
-    // beside a city (a day-only URL would be an invisible filter, the
-    // MEH-1269 lesson) AND only a canonical value: a crafted ?day= would
-    // 422 on the backend, which loadProducers swallows into a silently
-    // stale grid. Same whitelist the API validates against.
-    // MEH-2036: ?day= is now REPEATABLE (getAll). Unknown/duplicate members
-    // are dropped rather than 422'd — the URL bar is a recoverable typo on
-    // this side, while the API rejects the whole request (producers.py). The
-    // asymmetry is deliberate and inherited from MEH-1645.
-    delivery_days: p.get("city") ? normalizeDays(p.getAll("day")) : [],
+    has_delivery: initChips.has_delivery,
+    // Shared reader accepts both canonical delivery_days and home's day.
+    delivery_days: readDiscoveryScope(p).days,
   };
-  // MEH-1083: hydrate EVERY key the home row renders — gluten_free/vegan/
-  // lactose_free filtered results without surviving refresh/share
-  // (MEH-1077 DISC-02).
-  // MEH-2130: iterate the row's own key list instead of restating it. The
-  // hand-written version had fallen one key behind the row (no_added_sugar),
-  // and would have fallen a second behind the moment pickup_points joined.
-  // MEH-1259: organic no longer hydrated — chip + filter removed.
-  const initChips = normalizeAxisState( // MEH-4379
-    Object.fromEntries(HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"])),
-  );
   const initParams = {};
   Object.assign(initParams, categoryParams(initFilters));
   if (initFilters.delivery_city) initParams.delivery_city = initFilters.delivery_city;

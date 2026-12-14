@@ -419,7 +419,7 @@ describe("/producers — a city filter has one control (MEH-2428)", () => {
     expect(within(cityRow).getByText("חיפה")).toHaveAttribute("data-active", "true");
     // Control: the control line is mounted (the vegetarian tag is on it), so
     // the single match above is not an unrendered line.
-    expect(within(screen.getByTestId("producers-control-line")).getAllByRole("button").length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId("producers-active-refinements")).getAllByRole("button").length).toBeGreaterThan(0);
   });
 });
 
