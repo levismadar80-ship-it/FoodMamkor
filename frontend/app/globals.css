@@ -1648,31 +1648,25 @@ html[data-typography-preview="rubik"] :is(
 }
 
 /* Align within each row only. Older browsers still get the divider without
-   the alignment. No fixed text height, empty spacer, or shared whole-grid row. */
+   the alignment. The title and context flow as one block; only the photo
+   and logistics separator align with adjacent cards. */
 @supports (grid-template-rows: subgrid) {
   :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
     :is([data-testid="producer-card"], [data-producer-card-cell]) {
     display: grid;
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
   [data-testid="producers-grid"] > [data-producer-card-cell] > [data-testid="producer-card"] {
     display: grid;
-    grid-row: span 4;
+    grid-row: span 3;
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
   :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-body"] {
-    display: grid;
-    grid-row: span 3;
-    grid-template-rows: subgrid;
-  }
-  /* One track for name/rating, one for city/description. A two-line name
-     can't push its context down relative to the neighboring business. */
-  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-identity"] {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;

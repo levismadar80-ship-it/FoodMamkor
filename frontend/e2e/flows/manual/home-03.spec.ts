@@ -815,7 +815,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   });
 });
 
-test("neighboring business cards align their service divider without clipping the text", async ({ page }) => {
+test("neighboring business cards keep descriptions with their titles and align service dividers", async ({ page }) => {
   await consent(page);
   await gotoWithFeed(page);
   const grid = scope(page).getByTestId("home-producers-grid");
@@ -831,7 +831,7 @@ test("neighboring business cards align their service divider without clipping th
       return {
         top: Math.round(card.getBoundingClientRect().top),
         divider: details.getBoundingClientRect().top,
-        context: context.getBoundingClientRect().top,
+        contextGap: context.getBoundingClientRect().top - context.previousElementSibling!.getBoundingClientRect().bottom,
         stroke: getComputedStyle(details).borderBlockStartWidth,
         detailsOverflow: details.scrollWidth - details.clientWidth,
         mediaHeight: media.getBoundingClientRect().height,
@@ -849,8 +849,8 @@ test("neighboring business cards align their service divider without clipping th
   expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
   expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
-  const contexts = firstRow.map((card) => card.context);
-  expect(layout.hasSubgrid ? Math.max(...contexts) - Math.min(...contexts) : 0).toBeLessThanOrEqual(1);
+  expect(firstRow.every((card) => card.contextGap >= 0 && card.contextGap <= 8),
+    "one- and two-line titles should not reserve a blank title row in their neighbors").toBe(true);
   const dividers = firstRow.map((card) => card.divider);
   expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
 });
