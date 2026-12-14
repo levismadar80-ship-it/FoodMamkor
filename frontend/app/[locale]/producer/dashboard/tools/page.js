@@ -47,6 +47,7 @@ import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import ToolGroupCard, { ToolRow } from "@/components/producer/ToolGroupCard";
 import StaffCard from "@/components/dashboard/staff/StaffCard";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
+import Button from "@/components/ui/Button";
 
 // MEH-3669: one look for every group heading and grid on the tab; the
 // «שיתוף» heading below already used this h2.
@@ -119,13 +120,9 @@ export default function ProducerDashboardToolsPage() {
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.tools")}</p>
-          <button
-            type="button"
-            onClick={() => setAttempt((n) => n + 1)}
-            className="inline-block bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition"
-          >
+          <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
             {t("section_errors.retry_cta")}
-          </button>
+          </Button>
         </div>
       </div>
     );

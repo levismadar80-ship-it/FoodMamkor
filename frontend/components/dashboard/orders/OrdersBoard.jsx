@@ -35,6 +35,7 @@ import { ITEM_KINDS } from "@/lib/owner-tool-items";  // MEH-4464
 import { useOrderSearch } from "@/lib/order-search";  // MEH-4518
 import OrderCard from "./OrderCard";
 import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
+import Pressable from "@/components/ui/Pressable";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
 
 const Empty = /** @type {any} */ (EmptyState);
@@ -62,7 +63,7 @@ function ListTabs({ lists, current, onPick }) {
   return (
     <div role="tablist" aria-label={t("aria")} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-border">
       {LIST_KEYS.map((key) => (
-        <button
+        <Pressable
           key={key}
           id={tabId(key)}
           type="button"
@@ -77,7 +78,7 @@ function ListTabs({ lists, current, onPick }) {
           }`}
         >
           {`${t(key)} (${lists[key].length})`}
-        </button>
+        </Pressable>
       ))}
     </div>
   );

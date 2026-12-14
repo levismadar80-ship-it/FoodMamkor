@@ -16,6 +16,7 @@
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * @param {{
@@ -68,15 +69,9 @@ export default function AdminFeedbackModal({
           >
             {t("common.cancel")}
           </Pressable>
-          <button
-            onClick={onSubmit}
-            disabled={busy}
-            className={`px-4 py-2 rounded-sm text-white ${
-              changes ? "bg-accent hover:opacity-90" : "bg-danger-600 hover:bg-danger-700"
-            } disabled:opacity-50`}
-          >
+          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
             {busy ? t("common.sending") : t(`${ns}.modal.submit`)}
-          </button>
+          </Button>
         </div>
     </Dialog>
   );

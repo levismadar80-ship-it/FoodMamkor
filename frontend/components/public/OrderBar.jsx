@@ -28,6 +28,7 @@ import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { usePreviewMode } from "@/lib/preview-mode";
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
+import Button from "@/components/ui/Button";
 
 /**
  * @param {{
@@ -48,14 +49,14 @@ export default function OrderBar({ producer, count, totalAgorot, onOpen }) {
       data-chat-hide=""
     >
       <ContactCircle producer={producer} className="lg:hidden shadow-lg" testId="order-bar-contact" />
-      <button
-        type="button"
+      <Button
+        size="lg"
         onClick={onOpen}
         data-testid="order-bar-open"
-        className="pointer-events-auto w-full max-w-md h-12 rounded-full bg-action-primary hover:bg-action-primary-hover text-white font-medium text-base shadow-lg focus-ring"
+        className="pointer-events-auto w-full max-w-md shadow-lg"
       >
         {t("producer.detail.order_cart.bar", { count, total: shekelsText(totalAgorot) })}
-      </button>
+      </Button>
     </div>
   );
 }
