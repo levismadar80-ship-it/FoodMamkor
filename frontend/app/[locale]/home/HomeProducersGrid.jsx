@@ -399,6 +399,7 @@ export function HomeProducersGrid({
       <div id="home-discovery-start" className="scroll-mt-[var(--chrome-top,64px)]" />
       <div ref={setFilterBand}
         className={`max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background ${unifiedMobile ? "hidden md:block" : ""}`}
+        data-home-filter-fallback=""
         data-testid="home-filter-bar">
       <div className="flex min-w-0 items-center gap-2" data-testid="home-filter-row">
         {locationControl || <HomeLocationControl {...locationControlProps}

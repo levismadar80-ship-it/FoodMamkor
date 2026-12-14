@@ -328,12 +328,36 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
 
 test("home results stay painted and in place when scrolling back toward the categories", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  await page.goto("/");
+  let release!: () => void;
+  const scriptGate = new Promise<void>((resolve) => { release = resolve; });
+  const chunks = /\/_next\/static\/chunks\/.+\.js(?:\?|$)/;
+  const hold = async (route: import("@playwright/test").Route) => {
+    await scriptGate;
+    await route.continue();
+  };
+  await page.route(chunks, hold);
   const shelf = page.getByTestId("home-category-grid");
   const grid = page.getByTestId("home-producers-grid");
-  await expect(shelf).toBeVisible();
-  await expect(grid.getByTestId("producer-card").first()).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  const card = grid.getByTestId("producer-card").first();
+  const fallback = page.getByTestId("home-filter-bar");
+  const documentTop = () => card.evaluate((card) => Math.round(card.getBoundingClientRect().top + scrollY));
+  const isMobile = (page.viewportSize()?.width ?? 1440) < 768;
+  let preHydrationY: number;
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(shelf).toBeVisible();
+    await expect(card).toBeVisible();
+    await expect(fallback).toHaveCount(1);
+    // eslint-disable-next-line playwright/no-conditional-expect -- desktop intentionally needs the in-page controls
+    if (isMobile) await expect(fallback).toBeHidden();
+    await page.evaluate(() => document.fonts.ready);
+    preHydrationY = await documentTop();
+  } finally {
+    release();
+    await page.unroute(chunks, hold);
+  }
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  expect(Math.abs(await documentTop() - preHydrationY), "hydration must not pull the first card up when the header takes over").toBeLessThanOrEqual(2);
   const result = await page.evaluate(async () => {
     const grid = document.querySelector('[data-testid="home-producers-grid"]')!;
     const shelf = document.querySelector('[data-testid="home-category-grid"]')!;
@@ -351,20 +375,22 @@ test("home results stay painted and in place when scrolling back toward the cate
     for (const y of [Math.max(0, seam - 270), seam + 120, seam + 12, Math.max(0, seam - 270)]) {
       scrollTo({ top: y, behavior: "instant" });
       for (let i = 0; i < 6; i++) {
-        await new Promise(requestAnimationFrame);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         frames.push({
           docY: Math.round(card.getBoundingClientRect().top + scrollY),
           same: card.isConnected && grid.querySelector('[data-testid="producer-card"]') === card,
           painted: painted(),
           rail: rail?.getAttribute("data-shown") ?? null,
+          fallbackHeight: document.querySelector('[data-home-filter-fallback]')?.getBoundingClientRect().height ?? null,
         });
       }
     }
-    return { frames, compactExpected: !!rail && matchMedia("(max-width: 1023px)").matches };
+    return { frames, compactExpected: !!rail && matchMedia("(max-width: 1023px)").matches, mobile: matchMedia("(max-width: 767px)").matches };
   });
   expect(result.frames.every((frame) => frame.same && frame.painted), "cards never unmount or replay an entrance while scrolling").toBe(true);
   const positions = result.frames.map((frame) => frame.docY);
-  expect(Math.max(...positions) - Math.min(...positions), "compact category switch must not move the card in the document").toBeLessThanOrEqual(2);
+  expect(result.mobile ? result.frames.every((frame) => frame.fallbackHeight === 0) : true, "mobile duplicate filter row must be out of flow from the first frame").toBe(true);
+  expect(Math.max(...positions) - Math.min(...positions), `compact category switch must not move the card in the document: ${JSON.stringify(result.frames)}`).toBeLessThanOrEqual(2);
   // eslint-disable-next-line playwright/no-conditional-expect -- the compact shelf deliberately does not exist on desktop
   if (result.compactExpected) expect(new Set(result.frames.map((frame) => frame.rail))).toEqual(new Set(["true", "false"]));
 });

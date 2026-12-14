@@ -1529,6 +1529,12 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   [data-home-search-header] > [data-chrome-track] {
     background: theme("colors.background");
   }
+  /* On the home route the hero/compact header already owns mobile filters.
+     Decide on first paint, not after the client toolbar registers: the
+     duplicate row otherwise disappears during hydration, moving the grid. */
+  body:has([data-home-search-header]) [data-home-filter-fallback] {
+    display: none;
+  }
   body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header]
     > [data-chrome-track]:not(:has(:focus-visible)) {
     visibility: hidden;
