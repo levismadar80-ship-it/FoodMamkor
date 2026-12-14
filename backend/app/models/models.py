@@ -355,6 +355,7 @@ class Producer(ProducerNotificationColumns, Base):
             name="fk_producers_top_product_id_products",
         ),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-1855 chunk 2 (contract step, ADR-007 Phase 4): the legacy
     # price-label alias column that used to sit here is GONE — backfilled into
@@ -766,6 +767,7 @@ class Producer(ProducerNotificationColumns, Base):
             name="fk_producers_owner_invite_created_by_users",
         ),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-2974 v3: the invite link no longer has to carry an email. Most
     # businesses reach us on Instagram or WhatsApp and we have no address for
@@ -1095,6 +1097,7 @@ class User(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     google_id = Column(String(200), unique=True, nullable=True)
     apple_id = Column(String(200), unique=True, nullable=True)
@@ -1387,7 +1390,8 @@ class ProducerCategory(Base):
         primary_key=True,
     )
     category_id = Column(
-        Integer, ForeignKey("categories.id", ondelete="CASCADE"), primary_key=True
+        Integer, ForeignKey("categories.id", ondelete="CASCADE"), primary_key=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-1297: 0-based order within the producer's selection; 0 = primary.
     # server_default text("'0'") mirrors the migration ADD so `alembic check`

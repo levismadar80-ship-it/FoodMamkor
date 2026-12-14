@@ -81,14 +81,16 @@ class ProducerStaff(Base):
         index=True,
     )
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     invited_email = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="orders", server_default="orders")
     token_hash = Column(String(64), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=False)
     invited_by = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     status = Column(
         String(20), nullable=False, default="pending", server_default="pending"

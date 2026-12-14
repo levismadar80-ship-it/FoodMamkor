@@ -40,7 +40,8 @@ class HomeProduct(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     title = Column(String(200), nullable=False)
     description = Column(Text)
@@ -96,12 +97,14 @@ class HomeProductWhatsAppClick(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     home_product_id = Column(
         UUID(as_uuid=True),
         ForeignKey("home_products.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     clicked_at = Column(DateTime, default=utc_now)
     rating_sent = Column(Boolean, default=False)
@@ -124,12 +127,14 @@ class HomeProductRating(Base):
         nullable=False,
     )
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     home_product_id = Column(
         UUID(as_uuid=True),
         ForeignKey("home_products.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     stars = Column(Integer, nullable=False)  # 1-5
     comment = Column(String(100))

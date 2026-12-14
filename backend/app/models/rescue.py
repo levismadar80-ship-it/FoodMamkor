@@ -285,6 +285,7 @@ class RescueOrder(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     cancelled_at = Column(DateTime, nullable=True)
     # MEH-3897: the business marked the prepay as received (its own Bit /

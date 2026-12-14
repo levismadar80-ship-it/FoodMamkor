@@ -40,6 +40,7 @@ class Event(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     title = Column(String(300), nullable=False)
     description = Column(Text)
@@ -149,6 +150,7 @@ class Experience(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
 
     # Schedule — matches Event.event_date/event_time convention for consistency

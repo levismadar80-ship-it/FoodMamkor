@@ -39,6 +39,7 @@ class Favorite(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         primary_key=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     created_at = Column(DateTime, default=utc_now)
 
@@ -119,6 +120,7 @@ class FavoriteAlert(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     notify_new_product = Column(Boolean, default=True)
     notify_new_event = Column(Boolean, default=True)
@@ -192,6 +194,7 @@ class DeliveryWaitlistEntry(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     created_at = Column(DateTime, default=utc_now, nullable=False)
     notified_at = Column(DateTime, nullable=True)
@@ -250,6 +253,7 @@ class AlertLog(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     channel = Column(String(16), nullable=False)  # "push" | "whatsapp"
     alert_type = Column(
@@ -309,12 +313,14 @@ class Report(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     reporter_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     producer_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     # MEH-4182: what the report is about. 'business' = the whole business;
     # any other kind names one item in its column below. SET NULL (not
@@ -368,6 +374,7 @@ class Report(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
 
     reporter = relationship("User", foreign_keys=[reporter_id])
@@ -437,7 +444,8 @@ class ProducerReview(Base):
         nullable=False,
     )
     user_id = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     stars = Column(Integer, nullable=False)  # 1-5
     body = Column(Text, nullable=True)
