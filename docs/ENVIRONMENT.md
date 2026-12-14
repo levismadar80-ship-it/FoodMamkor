@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 25 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
+56 Settings fields · 26 direct backend reads · 27 frontend (site) · 27 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 

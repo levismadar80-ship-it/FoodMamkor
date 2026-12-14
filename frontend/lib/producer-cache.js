@@ -22,7 +22,7 @@ export const REVALIDATE_TAGS = Object.freeze([PRODUCERS_TAG]);
 export const PRODUCER_REVALIDATE_S = 3600;
 
 /** Activities (events, workshops) end with time, so a shorter clock too. */
-export const ACTIVITY_REVALIDATE_S = 600;
+const ACTIVITY_REVALIDATE_S = 600;
 
 /** `fetch` options for a business read. */
 export const PRODUCER_CACHE = Object.freeze({

@@ -80,7 +80,9 @@ def touches_public(session: Session) -> bool:
         if getattr(obj, "__tablename__", None) in PUBLIC_TABLES:
             return True
     for obj in session.dirty:
-        if getattr(obj, "__tablename__", None) in PUBLIC_TABLES and session.is_modified(obj):
+        if getattr(obj, "__tablename__", None) in PUBLIC_TABLES and session.is_modified(
+            obj
+        ):
             return True
     return False
 

@@ -14,7 +14,9 @@ def calls(monkeypatch):
     """Record refresh requests instead of starting the 5 s sender."""
     page_revalidate.install()
     seen: list[str] = []
-    monkeypatch.setattr(page_revalidate, "request_refresh", lambda: seen.append("refresh"))
+    monkeypatch.setattr(
+        page_revalidate, "request_refresh", lambda: seen.append("refresh")
+    )
     return seen
 
 
