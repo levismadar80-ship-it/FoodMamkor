@@ -116,3 +116,54 @@ def test_the_page_note_names_the_months_the_code_uses():
     assert cert_badges.SEASON_MONTHS["oil"] == frozenset({11, 12, 1})
     assert "דבש באוגוסט ובספטמבר" in note
     assert "שמן זית מנובמבר עד ינואר" in note
+
+
+# MEH-4406: fruit and vegetables, read from the business's own product names.
+def _with_product(db, *, name, slug, product):
+    from app.models.catalog import Product
+
+    p = _in_category(db, name=name, slug=slug)
+    db.add(Product(producer_id=p.id, name=product))
+    db.commit()
+    return p
+
+
+def _row(client, name, params=None):
+    rows = client.get("/producers", params=params or {}).json()
+    return next(r for r in rows if r["name"] == name)
+
+
+def test_strawberries_are_in_season_in_december(db, client, monkeypatch):
+    _freeze(monkeypatch, DECEMBER)
+    _with_product(db, name="משק התותים", slug="fruit", product="תותים מהשדה")
+    assert "משק התותים" in _names(client, {"in_season": "true"})
+    assert _row(client, "משק התותים")["in_season"] == "fruit"
+
+
+def test_strawberries_are_out_of_season_in_june(db, client, monkeypatch):
+    _freeze(monkeypatch, JUNE)
+    _with_product(db, name="משק התותים", slug="fruit", product="תותים מהשדה")
+    assert "משק התותים" not in _names(client, {"in_season": "true"})
+    assert _row(client, "משק התותים")["in_season"] is None
+
+
+def test_a_vegetable_crop_wears_the_vegetable_badge(db, client, monkeypatch):
+    _freeze(monkeypatch, date(2026, 7, 5))
+    _with_product(db, name="ירקות הגליל", slug="veg", product="תירס מתוק")
+    assert _row(client, "ירקות הגליל")["in_season"] == "veg"
+
+
+def test_a_crop_word_outside_fruit_and_veg_does_not_count(db, client, monkeypatch):
+    # A bakery's strawberry cake is not a strawberry in season.
+    _freeze(monkeypatch, DECEMBER)
+    _with_product(db, name="מאפיית הכפר", slug="bread", product="עוגת תותים")
+    assert "מאפיית הכפר" not in _names(client, {"in_season": "true"})
+
+
+def test_crop_kind_reads_the_month_and_the_kind():
+    from app.services.produce_season import crop_kind
+
+    assert crop_kind("תותים", 1) == "fruit"
+    assert crop_kind("תותים", 7) is None
+    assert crop_kind("ארטישוק ירושלמי", 3) == "veg"
+    assert crop_kind("עגבניות שרי", 7) is None  # grown all year: no badge
