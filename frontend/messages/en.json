@@ -4874,6 +4874,16 @@
       "label": "Suits you",
       "no_match": "We found no business that matches all your answers",
       "allergen_note": "Allergen information is as declared by the business. Check with them before ordering."
+    },
+    "product_results": {
+      "heading": "Products that match your search",
+      "business_in_city": "{business} · {city}",
+      "add": "Add to cart",
+      "add_aria": "Add {product} to cart",
+      "in_cart": "Added",
+      "added": "Added to {business}'s cart",
+      "to_cart": "Cart",
+      "cart_full": "This business's cart is full. You can change it on the business page."
     }
   },
   "reviews": {

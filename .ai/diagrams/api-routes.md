@@ -29,6 +29,7 @@
 >   - MEH-4372: `GET /producers` takes `kosher_level=mehadrin` and `kashrut_dairy=dairy|meat|parve` (verified kashrut only); every producer output carries `kashrut_dairy`. MEH-4379: the owner `PUT /producers/me` writes it; public outputs show it only beside verified, unexpired kashrut.
 >   - MEH-4368: `GET /producers` takes repeatable `cuisine=<code>` («סגנון מטבח», OR within the axis); every producer output carries `cuisine_styles`. Chunk B: the owner `PUT /producers/me` takes `cuisine_styles` (0–3 codes, repeats counted once, else 422).
 >   - MEH-1665: `GET /search` corrects a misspelt word to a catalog word when nothing matched (`services/spelling.py`, pg_trgm), answered with `corrected_query`; no new field.
+>   - 14/12/2026: `GET /search/products` (public, 60/min) — up to 8 product cards for the results page, 2 per business, `can_add` when one tap can add the product to its business's saved cart (`services/product_search.py`).
 
 ## 1. Registered routers at a glance
 
