@@ -90,7 +90,13 @@ describe("MapPickedCardExtras", () => {
     expect(screen.queryByTestId("map-picked-deal-event")).toBeNull();
     one.unmount();
 
-    show({ ...base, has_open_group_buy: true, has_upcoming_event: true });
+    show({
+      ...base,
+      has_open_group_buy: true,
+      has_upcoming_event: true,
+      active_offer: { offer_type: "custom", headline: "מבצע סוף שבוע" },
+    });
+    expect(screen.getByTestId("offer-chip")).toHaveTextContent("מבצע סוף שבוע");
     expect(screen.getByTestId("map-picked-deal-group-buy")).toBeTruthy();
     expect(screen.getByTestId("map-picked-deal-event").textContent).toBe("אירוע בקרוב");
   });

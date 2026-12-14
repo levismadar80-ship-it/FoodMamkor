@@ -35,7 +35,7 @@ function readableHours(producer, now) {
   if (!producer || isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
   // «פתוח» names a place to walk into; a business with none (delivery only)
   // gets no line, so it cannot be read as «taking orders» (cold read 11/12).
-  if (producer.has_physical_location === false) return null;
+  if (producer.has_physical_location === false || producer.by_arrangement) return null;
   const raw = resolveStoreHours(producer);
   const map = raw ? parseHours(raw) : null;
   return map && Object.keys(map).length > 0 ? map : null;

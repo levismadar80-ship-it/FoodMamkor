@@ -58,5 +58,6 @@ describe("storeOpenStatus", () => {
     expect(storeOpenStatus(shop(WEEK, { opening_date: "2027-01-01" }), at("10:00"))).toBeNull();
     expect(storeOpenStatus(null, at("10:00"))).toBeNull();
     expect(storeOpenStatus(shop(WEEK, { has_physical_location: false }), at("10:00"))).toBeNull();
+    expect(storeOpenStatus(shop(WEEK, { by_arrangement: true }), at("10:00"))).toBeNull();
   });
 });
