@@ -122,14 +122,14 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     const nav = doc.querySelector("nav");
     expect(nav).not.toBeNull();
     const hrefs = [...(nav?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["#customer", "#owner", "#after", "#setup", "#faq"]);
+    expect(hrefs).toEqual(["#styles", "#customer", "#owner", "#after", "#setup", "#faq"]);
     for (const href of hrefs) expect(doc.getElementById(String(href).slice(1))).not.toBeNull();
   });
 
   it("starts with every question closed", async () => {
     const { doc } = await page(locale);
     const items = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"]')];
-    expect(items).toHaveLength(11);
+    expect(items).toHaveLength(12);
     expect(items.filter((d) => d.hasAttribute("open"))).toHaveLength(0);
   });
 
@@ -207,5 +207,36 @@ describe.each(["he", "en"])("/join/orders objections first in %s (MEH-4574)", (l
     const g = MESSAGES[locale].orders_guide;
     const summaries = [...doc.querySelectorAll('[data-testid="orders-guide-faq-item"] summary')].map((s) => s.textContent);
     expect(summaries.slice(0, 4)).toEqual([g.faq_whatsapp_q, g.faq_wolt_q, g.faq_hard_q, g.faq_missed_q]);
+  });
+});
+
+// Sapir 12/12 (staging review): ordering is set per business, in three ways
+// (lib/order-style.js), and the guide described one: «you approve every
+// order», although «בשעות קבועות» approves automatically. The guide now shows
+// every style the dashboard offers, with the dashboard's own strings.
+import { ORDER_STYLE_IDS } from "@/lib/order-style";
+
+describe("the guide shows every way the dashboard offers", () => {
+  it.each(["he", "en"])("%s: one card per ORDER_STYLES answer, with the dashboard's label and hint", async (locale) => {
+    const { doc } = await page(locale);
+    const style = MESSAGES[locale].dashboard.producer.orders.style;
+    const cards = [...doc.querySelectorAll('[data-testid="orders-guide-style"]')];
+    expect(cards.map((c) => c.getAttribute("data-style"))).toEqual([...ORDER_STYLE_IDS]);
+    for (const card of cards) {
+      const id = /** @type {string} */ (card.getAttribute("data-style"));
+      expect(card.textContent).toContain(style[id]);
+      expect(card.textContent).toContain(style[`${id}_hint`]);
+    }
+  });
+
+  it.each(["he", "en"])("%s: the section is in the page's own nav", async (locale) => {
+    const { doc } = await page(locale);
+    expect(doc.getElementById("styles")).not.toBeNull();
+    expect(doc.body.innerHTML).toContain('href="#styles"');
+  });
+
+  it("the AI-assistant answer links to /mcp", async () => {
+    const { doc } = await page("he");
+    expect(doc.querySelector('[data-testid="orders-guide-mcp"]')?.getAttribute("href")).toBe("/mcp");
   });
 });

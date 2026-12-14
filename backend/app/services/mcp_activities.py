@@ -134,6 +134,10 @@ def _event_filters(query: Query[Event], arguments: dict[str, Any]) -> Query[Even
     return query
 
 
+def _coord(value: Any) -> float | None:
+    return round(float(value), 5) if value is not None else None
+
+
 def _event_row(ev: Any) -> dict[str, Any]:
     return {
         "title": ev.title,
@@ -143,6 +147,9 @@ def _event_row(ev: Any) -> dict[str, Any]:
         "end_time": ev.end_time.isoformat() if ev.end_time else None,
         "city": ev.city,
         "place": ev.location,
+        # The fullscreen map's pin: the event's own point, as its page shows.
+        "lat": _coord(ev.lat),
+        "lng": _coord(ev.lng),
         "category": ev.category,
         # MEH-4423: «מחיר בפנייה» is no price, never 0 (= free).
         "price_ils": None if ev.price_on_request else ev.price,
@@ -364,6 +371,9 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
             "city": biz["location_city"],
             "address": biz["location_address"],
         },
+        # The pickup pin: exact points only, as on the bag's own page.
+        "lat": _coord(row.get("lat")),
+        "lng": _coord(row.get("lng")),
         "typical_items": row["typical_items"],
         "allergens": row["allergens"],
         "business": _owner_link(biz["name"], biz["slug"]),

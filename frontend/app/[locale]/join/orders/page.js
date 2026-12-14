@@ -9,6 +9,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import { ORDER_STYLE_IDS } from "@/lib/order-style";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import PageTitle from "@/components/ui/PageTitle";
@@ -63,7 +64,11 @@ const SHOTS = {
   setup_5: { src: "/join/orders/setup-5-preview.webp", width: 780, height: 720 },
 };
 // MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
-const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
+const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff", "mcp"];
+// Sapir 12/12: the owner's AI assistant can list, confirm and decline orders
+// and change order times (backend/app/services/mcp_owner_orders.py,
+// mcp_owner_page_writes.py), so the answer links to the /mcp page.
+const MCP_PATH = "/mcp";
 const ACTIONS = ["confirm", "propose", "decline"];
 // MEH-4432: staff with an account, a copy by WhatsApp or email, a courier.
 const MORE_WAYS = ["staff", "copy", "courier"];
@@ -98,6 +103,10 @@ export default async function OrdersGuidePage({ params }) {
   const tBusiness = await getTranslations({ locale, namespace: "about_business" });
   const v = { ...pricingCopyValues(), ...ORDERS_GUIDE_NUMBERS };
   const tOrderStatus = await getTranslations({ locale, namespace: "order_status" });
+  // Sapir 12/12: the three ways to take orders are the dashboard's own
+  // «איך מזמינים אצלכם?» answers (lib/order-style.js), read with their own
+  // strings, so a style added or renamed there shows here too.
+  const tStyle = await getTranslations({ locale, namespace: "dashboard.producer.orders.style" });
   // The buttons the timeline names, read from where the business and the
   // customer see them, so a rename there renames them here.
   const labels = {
@@ -154,6 +163,7 @@ export default async function OrdersGuidePage({ params }) {
           ariaLabel={t("nav_label")}
           className="-mx-4 mb-8 px-4 sm:-mx-6 sm:px-6"
           items={[
+            { id: "styles", label: t("styles_title") },
             { id: "customer", label: t("customer_title") },
             { id: "owner", label: t("owner_title") },
             { id: "after", label: t("after_title") },
@@ -166,6 +176,19 @@ export default async function OrdersGuidePage({ params }) {
           <p><b className="font-semibold">{tFaq("q_cost")}</b> {t.rich("cost_body", { ...v, link: linkTo(PRICING_PATH, "orders-guide-pricing") })}</p>
           <p><b className="font-semibold">{t("late_title")}</b> {t("late_body", v)}</p>
           <p><b className="font-semibold">{t("stop_title")}</b> {t("stop_body")}</p>
+        </section>
+
+        <section id="styles" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-styles">
+          <SectionHeading className="mb-2">{t("styles_title")}</SectionHeading>
+          <p className="mb-4 leading-relaxed text-text/85">{t("styles_lead")}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {ORDER_STYLE_IDS.map((id) => (
+              <div key={id} className={`${CARD} leading-relaxed`} data-testid="orders-guide-style" data-style={id}>
+                <p className="mb-1 font-semibold">{tStyle(id)}</p>
+                <p className="text-sm text-text/85">{tStyle(`${id}_hint`)}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section id="customer" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-customer">
@@ -183,6 +206,7 @@ export default async function OrdersGuidePage({ params }) {
         <section id="owner" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-owner">
           <SectionHeading className="mb-4">{t("owner_title")}</SectionHeading>
           <div className="mb-4 flex flex-col gap-2">
+            <p className="leading-relaxed text-text/85" data-testid="orders-guide-owner-auto">{t("owner_auto")}</p>
             <Message label={t("owner_wa_label")} text={t("owner_wa")} testId="orders-guide-owner-message" />
             {after("owner_wa_after")}
           </div>
@@ -276,7 +300,9 @@ export default async function OrdersGuidePage({ params }) {
             {FAQ.map((key) => (
               <details key={key} className={`${CARD} group`} data-testid="orders-guide-faq-item">
                 <summary className="cursor-pointer font-semibold text-text focus-ring rounded-sm">{t(`faq_${key}_q`)}</summary>
-                <p className="mt-2 leading-relaxed text-text/85">{t(`faq_${key}_a`, v)}</p>
+                <p className="mt-2 leading-relaxed text-text/85">
+                  {key === "mcp" ? t.rich("faq_mcp_a", { link: linkTo(MCP_PATH, "orders-guide-mcp") }) : t(`faq_${key}_a`, v)}
+                </p>
               </details>
             ))}
           </div>

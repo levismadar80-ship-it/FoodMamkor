@@ -190,6 +190,8 @@
 
 > **MEH-4000 (2026-11-29) — «הזמנה במהמקור» filter:** `GET /producers?site_orders=true` (`producer_listing.site_orders_condition`) = a live business (`is_business()`) with a `producer_order_settings` row that is `enabled` and carries a `business_id_number`; nothing matches while `PRODUCT_ORDERS_ENABLED` is off. AND-ed with every other filter (not a service-group peer). **Follow-up 29/11:** the business also needs one product the order menu lists (`product_order_menu.menu_product_clause`: not a draft, orderable, priced, no alcohol unless `alcohol_licensed`), the same clause the menu route uses, so «להזמנה» never leads to a list with nothing to add. The order-menu route itself still answers on `takes_orders` alone. `ProducerListOut.takes_site_orders` (moved up from `ProducerDetailOut`) is set per page by `product_order_menu.attach_takes_site_orders_list`; `tests/test_meh4000_site_orders_filter.py` asserts flag = filter membership = the business page's answer. Not `open_for_orders_now` (the WhatsApp order window). The chip is gated at 1 business (`gateMin: 1`). No migration.
 
+> **MEH-2109 (2026-12-13) — map pin in MCP results:** each `search_businesses` result carries `lat` / `lng` from `ProducerListOut` (the primary `producer_locations` row as the site's map shows it, so an approximate point stays on its ~1 km grid), rounded to 5 decimals, or null. The MCP Apps view pins them on its fullscreen map. `search_events` results carry the event's own `lat` / `lng`, and `search_rescue_bags` results the pickup point only when it is exact (`rescue_reads._exact_pin`, the bag page's rule; the list route's schema drops them). No migration.
+
 > **MEH-4475 (2026-12-08) — «פתוח בשבת» filter:** `GET /producers?open_saturday=true` (`services/open_saturday.open_saturday_condition`, applied from `cuisine_filter.apply_declared_filters`) = `opening_hours` of the business or of one of its `producer_locations` matches Saturday (`sat…` / `שבת`) followed by a time, or `order_window["saturday"]` is a non-empty list. `ProducerListOut.open_saturday` is the same rule in Python (`opens_on_saturday`), and MCP `search_businesses` takes `open_saturday` and returns it per card. No hours = not listed. No migration.
 
 > **MEH-4166 (2026-12-02) — the next pickup / delivery date, from the server:** `GET /producers/{id}` fills `upcoming` on every pickup point (`ProducerLocationOut`) and every delivery area (`DeliveryAreaOut`): up to three `{date, open_until}` items, `date` the Israel day, `open_until` the UTC instant after which an order no longer makes it (the row's own cutoff, else the business `order_window` when exactly one day is open, else 00:00 of that day). `services/next_handover.py` skips festivals (`hebrew_calendar.festival_days`), dates the owner closed in `special_hours` and her vacation (`product_order_menu.closed_days`); Shabbat is offered only when the owner chose it. The page is cached, so the browser takes the first item whose `open_until` is still ahead (`frontend/lib/next-delivery.js` `nextDeliveryDate`); `[]` means no date. Absent (`null`) on the list endpoint, where the browser computes it as before. One fixture (`tests/fixtures/next_handover_cases.json`) is read by pytest and vitest. No migration.
@@ -3064,6 +3066,12 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
                                  and facebook? (the dashboard's contact fields,
                                  components/ContactChannelFields.jsx) are stored
                                  in notes: the lead has no column for them.
+                                 MEH-4399 (13/12): city may be left out (null)
+                                 on own_business only; photo_urls? (≤3) must
+                                 each come from POST /upload/request-photo
+                                 (mehamakor/requests/, our cloud), else 422; kept
+                                 in notes under «תמונות:», one URL per line.
+                                 Ignored on a community suggestion.
                                  A duplicate lead moves to self_request (declined →
                                  new) and gets a contact it lacked; an existing
                                  phone is never overwritten (a different one goes
@@ -3199,12 +3207,30 @@ live businesses by cosine similarity between the query's Gemini embedding and ea
 business's stored one (`producers.search_embedding`), keeps those at or above
 `MIN_SCORE` and stand out from the rest for that query (at least one standard
 deviation above the mean score of all businesses, `_score_cutoff`; none when all score
-the same), runs them through every other filter (`ids`), and shows the best 8.
+the same). The stand-out score is centred (`_centred_scores`): each business's
+similarity to a centre is taken off, so a business close to every query does not top
+them all (hubness, staging 13/12). The centre (`_centre`) is the mean of the category
+names embedded as queries, one Gemini call per category list per process; with fewer
+than 5 categories or a failed call the raw score is used. The raw score must still
+clear `MIN_SCORE`. It runs them through every other filter (`ids`), and shows the best 8.
 This is not a query swap: the words asked are still the words searched, so the page
 needs no «showing results for». The zero is still logged to `search_queries` as
 typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, on a
 failed call or any error, past 1,000 Gemini requests per Israel day (refresh batches
 and queries together), or when nothing is close enough — then the 0 stands.
+
+**Haiku when neither words nor meaning match (MEH-4341, `services/llm_query_fallback.py`).**
+The last step of the same chain, only when the meaning step also found nothing:
+the fast model (Haiku) gets the visitor's text (lower case, at most 120 characters,
+at least 3 letters) and writes up to three short Hebrew search phrases. Each phrase
+goes through the same keyword match as `?q=` (`natural_search.search_condition`), up
+to 100 businesses each, taken in turn from each phrase (at most 300), and those ids
+run through every other filter, in phrase order. The model writes words; it never
+picks a business. The phrases are not logged to `search_queries` (the typed text is
+logged once, as 0). One answer per text per process is cached. Off without
+`ANTHROPIC_API_KEY`, past 500 calls per Israel day (`ai_budget` tier `search`, which
+also counts toward the shared `fast` tier), after 8 seconds, or on any error, and
+then the 0 stands. Not on the hero dropdown.
 
 ### Public MCP server (`app/routers/mcp.py` — MEH-2109)
 
@@ -3270,6 +3296,8 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              Tools: get_my_business, get_my_page,
                                              list_my_products, update_page_details,
                                              set_availability, update_product, create_product,
+                                             get_my_profile, update_business_profile,
+                                             delete_product, list_my_locations, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change
                                              (writes preview → confirm; page writes 60/hour
@@ -3377,6 +3405,8 @@ POST /mcp/owner                              bearer (OAuth access token) — the
                                              Tools: get_my_business, get_my_page,
                                              list_my_products, update_page_details,
                                              set_availability, update_product, create_product,
+                                             get_my_profile, update_business_profile,
+                                             delete_product, list_my_locations, update_opening_hours, list_my_events, create_event, update_event, list_my_workshops, create_workshop, update_workshop, get_order_settings, update_order_settings,
                                              list_orders, get_order, confirm_order,
                                              decline_order, propose_order_change
                                              (writes preview → confirm; page writes 60/hour
@@ -3517,6 +3547,7 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 
 ```
 POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → Cloudinary format=jpg); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); folder mehamakor/u/<owner_key>/reviews → {url}
+POST /upload/request-photo      public — MEH-4399, 10/hour per IP: a photo for a sample-page request (/recommend?mine=1), before the request is sent. Same size cap + magic bytes + EXIF/GPS strip as /upload/review-photo; no AI check (only the admin sees it); fresh UUID in mehamakor/requests → {url}. Not freed by the orphan sweep (its depth filter skips the folder) nor when the lead is deleted.
 POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
                                  PUT /producers/me `images`, the same for owner and admin — MEH-4229)
