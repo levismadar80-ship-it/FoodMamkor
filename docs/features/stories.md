@@ -10,6 +10,7 @@
 * `frontend/lib/stories.js` — הרישום: איזה סיפור קיים, איפה הקופי שלו (`stories.items.<slug>` בקבצי ההודעות), על איזה בית עסק הוא, לאיזה חג הוא שייך, והאם הוא מפורסם.
 * `frontend/app/[locale]/home/HomeHolidayStory.jsx` — שורה אחת בדף הבית, בתוך הפרק לעונה (`HomeHolidayShelf.jsx`, MEH-3080 11/12; עד אז כרטיס עם תמונה). מצוירת כבר בשרת, לפי היום שהדף נבנה בו (MEH-4300).
 * `frontend/lib/use-active-holiday.js` — איזה חג פעיל: הדריסה של האדמין ב-`/holiday-mode`, ואחרת התאריך.
+* `frontend/components/ReadingProgress.jsx` — קו ירוק דק בראש המסך שמתמלא לאורך הכתבה, ומלא בסוף הטקסט ולא בסוף הדף. CSS בלבד (`frontend/app/globals.css`); גם במדריכים לבתי עסק וב«למה מקומי». זה לא זמן קריאה ולא תאריך.
 * `frontend/components/GuideArticle.jsx` — `GuideBlocks`, מנוע גוף הטקסט המשותף למדריכים ולסיפורים; המבנה נבנה ב-`frontend/lib/guide-blocks.js`.
 
 **איך מוסיפים סיפור.** רשומה ב-`frontend/lib/stories.js` (slug, ‏namespace, ‏`producerSlug`, ‏`holidayKey`, ‏`coverImage` מ-Cloudinary, ‏`structure`), והקופי תחת אותו namespace בעברית ובאנגלית: `eyebrow`, ‏`title`, ‏`preview`, ‏`cover_alt`, ‏`producer_name`, ‏`body.b0`… הקופי מאושר מילה במילה לפני שהוא נכנס (כלל 22), וכל משפט בו נכון.
@@ -23,6 +24,7 @@
 * `frontend/__tests__/PublicPageReachabilityGuard.test.js` — ‏`/stories/[slug]` רשום כמשפחת עמודים: ב-sitemap ומקושר מכרטיס הבית.
 * `frontend/__tests__/HomeHolidayStory.test.jsx` — השורה: מופיעה רק כשיש סיפור מפורסם לחג הפעיל.
 * `frontend/__tests__/StoryProducerLink.test.jsx` — סוף הסיפור: כשבית העסק לא קיים (404 מ-by-slug) אין קישור אליו; בקריאה שנכשלה (timeout, 5xx) הקישור נשאר.
+* `frontend/e2e/flows/67-reading-progress.spec.ts` — הקו ריק לפני הכתבה, חלקי באמצע ומלא בסוף הכתבה כשהפוטר עוד למטה; דפדפן בלי scroll-driven animation לא מצייר אותו.
 * `frontend/__tests__/useActiveHoliday.test.jsx` — הדריסה של האדמין מול התאריך.
 
 **מזהי רישום שזה מכסה.** אין (זה לא כלי של בית העסק).

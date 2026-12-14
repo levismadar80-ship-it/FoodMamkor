@@ -3299,6 +3299,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "via_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via App"
           }
         },
         "required": [
@@ -15785,6 +15796,17 @@
             "default": false,
             "title": "Time Coordinated",
             "type": "boolean"
+          },
+          "via_app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via App"
           }
         },
         "required": [
