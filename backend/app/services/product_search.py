@@ -1,3 +1,4 @@
+# guard-ok: not yet in [tool.mypy].files: backend/pyproject.toml is edit-denied for agent sessions (MEH-442); `mypy --strict` passes on this file (14/12/2026). Add the line, then drop this one.
 """
 Module:   product_search
 Purpose:  Find products by what the shopper typed, across every business:
