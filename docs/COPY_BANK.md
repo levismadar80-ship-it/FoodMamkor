@@ -1376,6 +1376,9 @@ One line under the rescue reserve button and the on-site sign-up button. The gro
 |---|---|
 | `join.benefits.found_title` | `קל למצוא אתכם` (03/12, MEH-4136 follow-up 3) |
 | `join.benefits.found_text` | `העמוד שלכם מופיע במפה ובחיפוש באתר.` (03/12, MEH-4136 follow-up 3) |
+| `join.benefits.found_pain` | `קשה ללקוחות חדשים למצוא אתכם?` (14/12, Sapir «מאשרת איזה טקסט שתחליט», MEH-4406) |
+| `join.benefits.direct_pain` | `לקוחות לא יודעים איך להשיג אתכם?` (14/12, same) |
+| `join.benefits.one_place_pain` | `מקבלים הזמנות בהודעות ומאבדים את הסדר?` (14/12, same) |
 | `join.benefits.direct_title` | `פונים אליכם ישירות` |
 | `join.benefits.direct_text` | `כפתור בעמוד פותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. הלקוחות נשארים שלכם.` |
 | `join.benefits.one_place_title` | `הכול במקום אחד` |
