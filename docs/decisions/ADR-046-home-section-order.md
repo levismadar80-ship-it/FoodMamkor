@@ -22,6 +22,8 @@ Every section answers one visitor question, in the order the visitor asks it: wh
 | 7 | Secondary content: rescue bags, map, «הכירו את…», season, «מה קורה», review nudge, join call | `RescueHomeModule` · `HomepageMiniMapLazy` · `HomeFeaturedProducer` · `HomeHolidayShelf` · `HomeSeasonalRecipes` · `HomeWhatsOn` · `HomeReviewNudge` · `HomeCTA` | After the list, so it never pushes the businesses off the first screen. Each block hides itself when empty. |
 | 8 | Footer | site layout | Links only, grouped by audience, no slogans (Etsy, Airbnb). |
 
+Public routes share the same compact mobile header. On the home and map discovery surfaces, the sticky header exposes the same two tools: search, with a short description of the active location in its label, and a separate filter icon. The page owns its filters; city and delivery appear first inside that route's filter panel, then the other controls. Categories remain an independent row. Desktop search and navigation are unchanged.
+
 The delivery panel keeps a city choice separate from a fresh “near me” fix. When no city is selected, retain four one-tap city shortcuts (including the saved city if distinct). GPS starts only on demand, stays in the current panel until resolved, and never replaces a city after cancellation. Permission denial or failure leaves the city field available. No cross-visit replay of near-me filtering.
 
 Not sections (overlays, no place in the order): `LocationModal` · `BackToTop`.

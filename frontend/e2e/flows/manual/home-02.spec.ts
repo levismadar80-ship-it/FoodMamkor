@@ -241,7 +241,7 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
   const nearMe = (page: Page) => page.getByTestId("home-delivery-near-me");
-  const openDeliveryPanel = (page: Page) => scope(page).getByTestId("home-location-city").click();
+  const openDeliveryPanel = (page: Page) => page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-location-city"]:visible').click();
 
   // MT:1269:1 + MT:T11:1 — the button is in the one location control above
   //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
@@ -301,7 +301,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
       await openDeliveryPanel(page);
       await nearMe(page).click();
-      const dialog = page.getByRole("dialog", { name: LOCATION.delivery_panel_title });
+      const dialog = page.getByTestId("filter-sheet-panel");
       await expect(dialog.getByText(message, { exact: true })).toBeVisible(FIRST_PAINT);
       await expect(dialog.getByRole("alert")).toBeFocused();
       await expect(dialog.getByRole("combobox")).toBeEnabled();
@@ -350,7 +350,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("delivery_city") ? [P1] : PRODUCERS));
     await openDeliveryPanel(page);
     await nearMe(page).click();
-    const modal = page.getByRole("dialog", { name: LOCATION.delivery_panel_title });
+    const modal = page.getByTestId("filter-sheet-panel");
     await expect(modal).toBeVisible(FIRST_PAINT);
     await modal.getByRole("combobox").fill(CITY);
     await modal.getByRole("option", { name: CITY, exact: true }).first().click();
@@ -669,28 +669,37 @@ test.describe("manual › search and discovery controls remain reachable on phon
         (route) => route.continue(),
       );
       await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
-      const bar = scope(page).getByTestId("home-filter-bar");
+      const bar = page.getByRole("banner");
+      const tools = page.getByTestId("header-discovery-filters");
       const tiles = scope(page).getByTestId("home-category-grid");
       await expect(tiles).toBeVisible(FIRST_PAINT);
       await expect(scope(page).getByTestId("home-category-row")).toHaveCount(0);
       await expect(bar).toHaveCSS("position", "sticky");
-      await expect(scope(page).getByTestId("home-filter-row").getByRole("button")).toHaveCount(2);
+      await expect(scope(page).getByTestId("home-filter-row")).toBeHidden();
+      await expect(tools).toBeVisible();
+      const search = page.getByTestId("header-search-mobile");
+      const [field, filter] = await Promise.all([search.boundingBox(), tools.boundingBox()]);
+      expect(Math.abs(field!.y - filter!.y)).toBeLessThan(2);
+      await search.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(search).toBeFocused();
       await expect(scope(page).getByTestId("home-map-link")).toBeHidden();
       const map = page.getByTestId("bottom-nav").getByRole("link", { name: "מפה", exact: true });
       await expect(map).toBeVisible(FIRST_PAINT);
       await expect(map).toHaveAttribute("href", /\/map(?:\?|$)/);
-      const yBefore = (await bar.boundingBox())!.y;
+      const yBefore = (await tools.boundingBox())!.y;
       await cards(page).last().scrollIntoViewIfNeeded();
-      await expect.poll(async () => (await bar.boundingBox())!.y).toBeLessThan(yBefore - 60);
+      await expect.poll(async () => (await tools.boundingBox())!.y).toBeCloseTo(yBefore, 0);
       await expect(scope(page).getByTestId("home-category-row")).toBeVisible();
       const compact = scope(page).getByTestId("home-category-row");
       await expect(compact).toHaveCSS("position", "sticky");
       const barBox = (await bar.boundingBox())!;
       const categoryBox = (await compact.boundingBox())!;
       expect(categoryBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-      const location = scope(page).getByTestId("home-location-city");
+      const location = tools;
       await location.click();
-      await expect(page.getByRole("dialog", { name: "עיר ומשלוח" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "סינון" }).getByRole("region", { name: "עיר ומשלוח" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(location).toBeFocused();
       await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);

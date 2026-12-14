@@ -450,11 +450,13 @@ export function useMapFilters({
     setActiveProducerId(null);
   };
 
-  const handleCityFilter = () => {
+  const handleCityFilter = (submittedCity = cityFilter) => {
     cancelPendingSheetFetch();
-    // MEH-2049: a submitted search is a committed city (see urlCity).
-    setUrlCity(cityFilter);
-    loadProducers(buildParams());
+    // CitySearch emits the selected option and submits in one event. Read the
+    // submitted value rather than the render's previous draft.
+    setCityText(submittedCity);
+    setUrlCity(submittedCity);
+    loadProducers(buildParams(undefined, {}, submittedCity));
     // When the user changes city, clear any committed bounds filter so
     // the grid shows ALL matches for the new city — not a stale viewport
     // from the previous city.
@@ -626,6 +628,7 @@ export function useMapFilters({
     offerMarks, // MEH-3824
     setChipState,
     visibleToggleChips,
+    urlCity,
     cityFilter,
     setCityFilter,
     activeCategoryNames,

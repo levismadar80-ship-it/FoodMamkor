@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
@@ -237,13 +238,13 @@ export function HomeProducersGrid({
 
   // One source for the taxonomy: keep the full sheet, and promote the
   // smaller home subset from the same gated definitions.
-  const [deliveryPanel, setDeliveryPanel] = useState(false);
+  const [deliveryPanel, setDeliveryPanel] = useState(/** @type {boolean | "all"} */ (false));
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
   const deliveryChips = cityActive ? [] : sheetChips
     .filter((chip) => chip.key === "has_delivery")
     .map((chip) => ({ ...chip, label: t("home.producers.delivery_any_destination") }));
   const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery");
-  const openFilterPanel = (delivery) => {
+  const openFilterPanel = (/** @type {boolean | "all"} */ delivery) => {
     setDeliveryPanel(delivery);
     onToggleFilterSheet?.();
   };
@@ -311,6 +312,21 @@ export function HomeProducersGrid({
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
   const sheetOnlyCount = tagChips.filter((chip) => chip.key !== "has_delivery").length;
+  const mobileScope = cityActive
+    ? [cityActive, ...daysActive].join(" · ")
+    : geoActive ? t("home.location.near_me") : undefined;
+  const unifiedMobile = useMobileDiscoveryToolbar({
+    route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
+    onOpen: () => openFilterPanel("all"), count: tagChips.length,
+  });
+  const allFilters = deliveryPanel === "all";
+  const dayOptions = filterSheetOpen && deliveryPanel && (
+    <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
+      onSelectDay={onSelectDay} onClearDays={onClearDays} combined
+      onClearCity={allFilters && (cityActive || geoActive) ? onClearLocation : undefined}
+      savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
+  );
+
   // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
   // its total is the number of businesses /producers lists.
   const unfiltered =
@@ -381,7 +397,7 @@ export function HomeProducersGrid({
           toolbar is mounted when the category tiles scroll away. */}
       <div id="home-discovery-start" className="scroll-mt-[var(--chrome-top,64px)]" />
       <div ref={setFilterBand}
-        className="max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background"
+        className={`max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background ${unifiedMobile ? "hidden md:block" : ""}`}
         data-testid="home-filter-bar">
       <div className="flex min-w-0 items-center gap-2" data-testid="home-filter-row">
         {locationControl || <HomeLocationControl {...locationControlProps}
@@ -417,20 +433,22 @@ export function HomeProducersGrid({
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
-            chips={deliveryPanel ? deliveryChips : generalChips}
-            title={deliveryPanel ? t("home.location.delivery_panel_title") : undefined}
-            clearLabel={deliveryPanel ? t("home.producers.delivery_filter_clear") : undefined}
+            chips={allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
+            title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
+            clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
             onToggleChip={onToggleChip}
             // The live client-side count, matching what the counter above the
             // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
             resultCount={producersLoading ? null : producersTotal}
-            onClearAll={deliveryPanel ? onClearDelivery : () => onClearChips("other")}
-            serviceExtra={filterSheetOpen && deliveryPanel && (
-              <HomeDayFilter city={cityActive} days={daysActive} onSelectCity={onSelectDayCity}
-                onSelectDay={onSelectDay} onClearDays={onClearDays}
-                combined savedCity={locationControlProps?.userCity} onNearMe={onNearMe} onNearMeSuccess={onCloseFilterSheet} />
+            onClearAll={allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
+            beforeGroups={filterSheetOpen && allFilters && (
+              <section className="mt-3" aria-label={t("home.location.delivery_panel_title")}>
+                <h3 className="text-sm font-medium text-text">{t("home.location.delivery_panel_title")}</h3>
+                {dayOptions}
+              </section>
             )}
+            serviceExtra={!allFilters && dayOptions}
             align="end"
           />
         </div>
@@ -444,7 +462,7 @@ export function HomeProducersGrid({
       />
       {(showCategoryFallback || showCompactCategories) && (
         <div data-testid="home-category-row"
-          className={showCompactCategories ? "max-lg:sticky max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))] max-lg:z-20 -mx-4 bg-background py-1 lg:hidden" : "-mx-4 min-w-0"}>
+          className={showCompactCategories ? (unifiedMobile ? "max-md:top-[var(--chrome-top,64px)] md:max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]" : "max-lg:top-[calc(var(--chrome-top,64px)+var(--home-controls-height,54px))]") + " max-lg:sticky max-lg:z-20 -mx-4 bg-background py-1 lg:hidden" : "-mx-4 min-w-0"}>
           <p className="sr-only">{t("producers.filters.category_label")}</p>
           <ChipScrollRow variant="category" chips={categoryChips}
             activeKeys={categoryRow.activeKeys} onChipClick={selectCompactCategory} className="px-4" />

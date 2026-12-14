@@ -422,7 +422,11 @@ export const mapCanvas = (shell: Locator) => shell.locator(".leaflet-container")
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled — unscoped
-export const filtersButton = (shell: Locator) => shell.getByTestId("map-filters-button");
+export const filtersButton = (shell: Locator) =>
+  shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
+export async function openCitySearchIfMobile(page: Page, info: TestInfo) {
+  if (!isDesktop(info)) await filtersButton(shellOf(page, info)).click();
+}
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
 export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });

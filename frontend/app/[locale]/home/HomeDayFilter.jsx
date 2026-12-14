@@ -11,7 +11,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 
-export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null }) {
+export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null, onClearCity = undefined }) {
   const t = useTranslations("home.producers");
   const location = useTranslations("home.location");
   const modal = useTranslations("modals.location");
@@ -91,6 +91,12 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
                 </Pressable>
               ))}
             </div>
+          )}
+          {onClearCity && (
+            <Pressable type="button" onClick={() => { setQuery(null); setGeoError(""); onClearCity(); }}
+              className="min-h-touch text-sm text-primary focus-ring" data-testid="home-filter-clear-current-city">
+              {modal("clear_location")}
+            </Pressable>
           )}
           {onNearMe && (
             <Pressable type="button" onClick={chooseNearMe} disabled={geoPending}

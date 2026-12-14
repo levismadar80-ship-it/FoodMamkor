@@ -18,10 +18,10 @@ import Pressable from "@/components/ui/Pressable";
  * category filter. Their set is the chip row's department groups
  * (useCategoryChips → categoryTiles in lib/home-categories.js), and a tap
  * filters the grid in place through the same handler the chips use; a second
- * tap clears it. The row scrolls with the content; compact chips take over on mobile only after the photo row leaves view.
+ * tap clears it. The row scrolls with the content.
  *
- * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of 76px rounded
- * tiles, bled to the screen edges, four in view and the next peeking; from md
+ * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of rounded tiles (76px at the default text
+ * size), bled to the screen edges with an intentional peek at the end; from md
  * an equal grid row (6 columns md, 10-column track lg so tiles stay small).
  * A photo with its name under it, no frame (MEH-3061), flat, no scrim
  * (MEH-1183), alt="" since the button already says the name (MEH-3191).
@@ -70,7 +70,7 @@ export const HomeCategoryGrid = forwardRef(
               type="button"
               aria-pressed={active}
               onClick={() => onSelect(tile.key)}
-              className="group shrink-0 w-[76px] snap-start md:w-auto flex flex-col rounded-md focus-ring text-center md:text-start"
+              className="group shrink-0 w-[max(76px,4.75rem)] snap-start md:w-auto md:min-w-0 flex flex-col rounded-md focus-ring text-center md:text-start"
               data-testid="home-category-card"
               data-key={tile.key}
             >
@@ -101,8 +101,9 @@ export const HomeCategoryGrid = forwardRef(
                   active ? "text-primary" : "text-text",
                 ].join(" ")}
                 data-testid="home-category-caption"
+                title={tile.label}
               >
-                {tile.label}
+                <span className="line-clamp-2">{tile.label}</span>
               </span>
             </Pressable>
           );

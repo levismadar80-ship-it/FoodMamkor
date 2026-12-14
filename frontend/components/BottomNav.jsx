@@ -79,6 +79,21 @@ const HUB_GROUP_BY_GATE = {
 // MEH-2965 / MEH-3125: each hub tab is current on every route of its own
 // group (isHubPath — segment boundary, so `/eventsx` is not the hub).
 
+// Both glyphs use the same 24px box. Blend outline and fill instead of
+// replacing the SVG or animating the icon's position, size, or rotation.
+function NavGlyph({ Icon, selected, route = false }) {
+  const layer = "pointer-events-none absolute inset-0 motion-safe:transition-opacity motion-safe:duration-[120ms] motion-safe:ease-out";
+  return (
+    <span className="relative z-10 block h-6 w-6 shrink-0" aria-hidden="true"
+      data-bottom-nav-route-icon={route ? "" : undefined}>
+      <Icon size={24} weight="regular" data-nav-outline=""
+        className={`${layer} ${selected ? "opacity-0" : "opacity-100"}`} />
+      <Icon size={24} weight="fill" data-nav-fill=""
+        className={`${layer} ${selected ? "opacity-100" : "opacity-0"}`} />
+    </span>
+  );
+}
+
 export default function BottomNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -341,8 +356,7 @@ export default function BottomNav() {
                   aria-current={active ? "page" : undefined}
                 >
                   <span className={capsuleCls(selected)} data-bottom-nav-indicator="" aria-hidden="true" />
-                  <Icon size={24} weight={selected ? "fill" : "regular"} aria-hidden="true"
-                    data-bottom-nav-route-icon="" className="relative z-10" />
+                  <NavGlyph Icon={Icon} selected={selected} route />
                   <span className="sr-only"><span>{tab.label}</span></span>
                 </Link>
               </div>
@@ -371,12 +385,7 @@ export default function BottomNav() {
                 // MEH-3539: decorative — the button's aria-label names the person.
                 <Avatar src={user.avatar_url} name={user.name} size={24} className="z-10" decorative />
               ) : (
-                <User
-                  size={24}
-                  weight={sheetOpen ? "fill" : "regular"}
-                  aria-hidden="true"
-                  className="relative z-10"
-                />
+                <NavGlyph Icon={User} selected={sheetOpen} />
               )}
               <span className="sr-only">{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>

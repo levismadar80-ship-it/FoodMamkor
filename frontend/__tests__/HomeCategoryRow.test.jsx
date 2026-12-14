@@ -79,6 +79,15 @@ describe("HomeCategoryGrid — tiles filter in place", () => {
     expect(f2.className).not.toMatch(/ring-primary/);
   });
 
+  it("keeps the full category name available when a two-line caption is bounded", () => {
+    const label = "מאפים וקינוחים ומאכלים מקומיים מיוחדים במיוחד";
+    render(<HomeCategoryGrid tiles={[{ ...tiles[0], label }]} activeKeys={new Set()} onSelect={() => {}} />);
+    expect(screen.getByRole("button", { name: label }).className).toContain("w-[max(76px,4.75rem)]");
+    const caption = screen.getByTestId("home-category-caption");
+    expect(caption.getAttribute("title")).toBe(label);
+    expect(caption.firstElementChild.classList.contains("line-clamp-2")).toBe(true);
+  });
+
   it("tiles are unframed rounded squares, one row on desktop", () => {
     render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} onSelect={() => {}} />);
     const cls = screen.getByTestId("home-category-grid").className.split(/\s+/);

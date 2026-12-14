@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Header from "@/components/Header";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 const mockLogout = vi.fn();
 const mockPush = vi.fn();
@@ -36,6 +37,7 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
+    "filters.button": "סינון",
     "home.search.sr_label": "חיפוש בתי עסק וערים",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
@@ -84,6 +86,7 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  Faders: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
   // it every test in this file throws at render: a vi.mock() factory replaces
@@ -162,7 +165,7 @@ describe("Header", () => {
     });
   });
 
-  it("gives mobile home search the space without adding a second brand link", () => {
+  it("uses one compact brand link on mobile home and public routes", () => {
     pathnameRef.current = "/";
     const { rerender } = render(<Header />);
     const links = screen.getAllByRole("link", { name: "מהמקור — דף הבית" });
@@ -173,9 +176,34 @@ describe("Header", () => {
     expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
     expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
     expect(screen.getByTestId("header-search-mobile")).toHaveClass("flex-1");
-    pathnameRef.current = "/about";
+    for (const path of ["/map", "/producers", "/about", "/events"]) {
+      pathnameRef.current = path;
+      rerender(<Header />);
+      expect(screen.getByTestId("header-home-mobile-symbol")).toBeInTheDocument();
+    }
+    pathnameRef.current = "/register";
     rerender(<Header />);
     expect(screen.queryByTestId("header-home-mobile-symbol")).not.toBeInTheDocument();
+  });
+
+  it("shows active route scope without stopping a one-tap search or leaking map state", async () => {
+    pathnameRef.current = "/map";
+    const onOpen = vi.fn();
+    function PageToolbar() {
+      useMobileDiscoveryToolbar({ route: "/map", filterLabel: "סינון", scopeLabel: "חיפה", open: false, count: 2, onOpen });
+      return null;
+    }
+    const { rerender } = render(<><Header /><PageToolbar /></>);
+    expect(screen.getByTestId("header-discovery-scope")).toHaveTextContent("חיפה");
+    expect(screen.getByTestId("header-discovery-filters")).toHaveAccessibleName("סינון · חיפה · 2");
+    fireEvent.click(screen.getByTestId("header-discovery-filters"));
+    expect(onOpen).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTestId("header-search-mobile"));
+    expect(await screen.findByTestId("mock-search-sheet")).toBeInTheDocument();
+    pathnameRef.current = "/events";
+    rerender(<><Header /><PageToolbar /></>);
+    expect(screen.queryByTestId("header-discovery-scope")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
   });
 
   describe("search entry (MEH-819 · MEH-3080)", () => {
@@ -598,7 +626,7 @@ describe("Header", () => {
 describe("Header fixed pill geometry (MEH-1072)", () => {
   beforeEach(() => {
     userRef.current = null;
-    pathnameRef.current = "/about";
+    pathnameRef.current = "/login";
     setScrollY(0);
   });
 

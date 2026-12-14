@@ -441,7 +441,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       // The glyph is present AND hidden from the accessible name.
       await expect(chip.locator("[aria-hidden='true']")).toHaveCount(1);
     }
-    await expect(filtersButton(page)).toContainText(FILTERS_BTN);
+    await expect(filtersButton(page)).toHaveAccessibleName(new RegExp(FILTERS_BTN));
   });
 
   // MT:1418:2 — the pre-MEH-1418 label must be gone from every home surface.

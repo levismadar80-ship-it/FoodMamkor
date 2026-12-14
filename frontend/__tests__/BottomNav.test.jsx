@@ -124,7 +124,7 @@ describe("BottomNav", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "אירועים"]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
-    expect(screen.getByTestId("icon-calendar")).toBeInTheDocument();
+    expect(screen.getAllByTestId("icon-calendar")).toHaveLength(2);
     expect(screen.queryByTestId("icon-flower")).toBeNull();
     expect(screen.queryByTestId("icon-basket")).toBeNull();
   });
@@ -138,7 +138,7 @@ describe("BottomNav", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "הזדמנויות"]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
-    expect(screen.getByTestId("icon-basket")).toBeInTheDocument();
+    expect(screen.getAllByTestId("icon-basket")).toHaveLength(2);
     expect(screen.queryByTestId("icon-calendar")).toBeNull();
   });
 
@@ -365,12 +365,16 @@ describe("BottomNav", () => {
     expect(active).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps route icons still and fades only the mounted capsules", () => {
+  it("keeps glyph geometry fixed while crossfading outline, fill and capsules", () => {
     pathnameRef.current = "/map";
     const { rerender } = render(<BottomNav />);
     const map = screen.getByRole("link", { name: /מפה/ });
     const home = screen.getByRole("link", { name: /גלו/ });
     const icon = map.querySelector("[data-bottom-nav-route-icon]");
+    const outline = icon.querySelector("[data-nav-outline]");
+    const fill = icon.querySelector("[data-nav-fill]");
+    expect(outline).toHaveClass("opacity-0", "motion-safe:transition-opacity");
+    expect(fill).toHaveClass("opacity-100", "motion-safe:transition-opacity");
     const mapCapsule = map.querySelector("[data-bottom-nav-indicator]");
     const homeCapsule = home.querySelector("[data-bottom-nav-indicator]");
     expect(icon.getAttribute("class")).not.toMatch(/animate|scale|transform/);
@@ -380,6 +384,10 @@ describe("BottomNav", () => {
     rerender(<BottomNav />);
     expect(map.querySelector("[data-bottom-nav-route-icon]")).toBe(icon);
     expect(map.querySelector("[data-bottom-nav-indicator]")).toBe(mapCapsule);
+    expect(icon.querySelector("[data-nav-outline]")).toBe(outline);
+    expect(icon.querySelector("[data-nav-fill]")).toBe(fill);
+    expect(outline).toHaveClass("opacity-100");
+    expect(fill).toHaveClass("opacity-0");
     expect(mapCapsule).toHaveClass("opacity-0");
     expect(homeCapsule).toHaveClass("opacity-100");
     expect(map).not.toHaveAttribute("aria-current");
