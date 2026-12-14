@@ -35,6 +35,8 @@ const END_FADE_PX = 48;
  *           ariaLabel: string, className?: string, stickyTop?: string }} props
  */
 export default function SectionAnchorNav({ items, ariaLabel, className = "", stickyTop = "var(--chrome-top, 82px)" }) {
+  // TEMPORARY (MEH-2863, red demo for spec 73): reset the scroll on every show. Reverted in the next commit.
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   const visible = items.filter((item) => item.show !== false);
   const ids = visible.map((item) => item.id);
   const idsKey = ids.join("|");
