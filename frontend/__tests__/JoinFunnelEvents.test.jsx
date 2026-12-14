@@ -40,6 +40,19 @@ describe("join_cta_clicked", () => {
     fireEvent.click(screen.getByTestId("cta"));
     expect(trackEvent).not.toHaveBeenCalled();
   });
+  it.each(["producer", "admin"])("a %s does not see the optional signup-only link", (role) => {
+    authState = { user: { role }, loading: false };
+    render(<BusinessCtaLink href="/recommend?mine=1" hideForProducer data-testid="draft">draft</BusinessCtaLink>);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("a shopper can use the optional assisted draft link without a registration event", () => {
+    authState = { user: { role: "consumer" }, loading: false };
+    render(<BusinessCtaLink href="/recommend?mine=1" hideForProducer>draft</BusinessCtaLink>);
+    expect(screen.getByRole("link", { name: "draft" }).getAttribute("href")).toBe("/recommend?mine=1");
+    expect(trackEvent).not.toHaveBeenCalled();
+  });
+
   it("control: a producer's dashboard link sends nothing", () => {
     authState = { user: { role: "producer" }, loading: false };
     render(<BusinessCtaLink href="/register/producer" trackPlacement="join-hero">go</BusinessCtaLink>);

@@ -65,7 +65,7 @@
 2. `join_cta_clicked` — לחיצה על «מצטרפים» (`frontend/components/BusinessCtaLink.jsx`, ‏`placement`: ‏join-hero · join-sticky · join-closing · join-tools · join-pricing · join-pricing-closing). נשלח רק לאורחת: בעלת עסק מחוברת ומנהלת רואות כפתור אחר. כפתורים אחרים לאשף (‏/join/orders, מדריכי הכלים, תוצאת בדיקת הנוכחות, ‏/about/for-businesses) לא מסומנים; כל כניסה לאשף נספרת בכל זאת בשלב 3.
 3. `producer_register_step_viewed` — כל שלב באשף (`step`), כבר קיים מאז MEH-435.
 4. `producer_register_submitted` / `producer_register_error` — שליחה.
-5. יציאה שנייה: `own_page_requested` — בקשת עמוד לדוגמה (`/recommend?mine=1`, ‏MEH-4399).
+5. יציאה שנייה: `own_page_requested` — בקשת עמוד לדוגמה (`/recommend?mine=1`, ‏MEH-4399). בראש `/join` קישור משני לתהליך הקיים מופיע מתחת לכפתור ההרשמה לאורחים וללקוחות, בלי לשנות את אירוע הלחיצה על ההרשמה.
 6. אישור ופרסום — לא ב-PostHog (קורה בשרת, אחרי שהדפדפן נסגר): סופרים מהניהול, לפי סטטוס העסק.
 
 הנשירה בכל שלב נקראת ב-PostHog כ-Funnel על האירועים 1→2→3→4. אין כאן משתני סביבה חדשים ואין שינוי בבסיס הנתונים; האירועים נשלחים רק בהסכמה לעוגיות ורק כשמפתח PostHog מוגדר (`frontend/lib/analytics.js`).

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 /**
  * MEH-2564 — the /join step numbers stay (ordered process) but read as a small
@@ -17,7 +17,10 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
-vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children }) => <a>{children}</a> }));
+// The real photo has a browser-only Next.js responsive preload. This suite
+// checks its page position, not the preload selector.
+vi.mock("@/components/EditorialPhoto", () => ({ default: ({ testId }) => <div data-testid={testId} /> }));
+vi.mock("@/components/BusinessCtaLink", () => ({ default: ({ children, href, className, "data-testid": id }) => <a href={href} className={className} data-testid={id}>{children}</a> }));
 // MEH-2799: the page mounts two client islands; their own suites cover them
 // (JoinFeatures.test.jsx, JoinStickyBar.test.jsx). Stubbed here so this file
 // stays a test of the server page's structure.
@@ -66,6 +69,19 @@ describe("MEH-2799 · /join v2 structure", () => {
       .map((el) => el.getAttribute("data-testid"))
       .filter((id) => ORDER.includes(id));
     expect(ids).toEqual(ORDER);
+  });
+
+  it("shows the registration CTA first and the assisted draft as an internal secondary link", async () => {
+    render(await JoinPage({ params: Promise.resolve({ locale: "he" }) }));
+    const hero = within(screen.getByTestId("join-hero"));
+    expect(hero.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/register/producer",
+      "/recommend?mine=1",
+    ]);
+    const link = hero.getByTestId("join-hero-draft-cta");
+    expect(link.querySelector("span").classList.contains("underline")).toBe(true);
+    expect(link.classList.contains("gap-1")).toBe(true);
+    expect(link.classList.contains("underline")).toBe(false);
   });
 
   it("the testimonial slot and the duplicate introduction card are gone", async () => {
