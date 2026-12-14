@@ -47,6 +47,7 @@ import { dateTimeFormat } from "@/lib/intl-cache";
 import { categoryHref } from "./region-pages"; // MEH-4605
 import { formatDate } from "./format-date"; // MEH-4605
 import { formatTimeRange } from "./time-range"; // MEH-4605
+import { optimizeCloudinary } from "./cloudinary"; // MEH-4190
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -367,6 +368,19 @@ function absoluteUrl(raw) {
 }
 
 /**
+ * MEH-4190 (14/12): an image URL for structured data. A Cloudinary upload
+ * becomes our R2 copy (WebP, at most 1200 wide), which Google reads like any
+ * image: the stored URL is the full original, and every crawler fetch of it
+ * spent Cloudinary free-plan credits. Anything else passes through as
+ * absoluteUrl does. Not for og:image, whose readers (WhatsApp, Facebook) are
+ * not all known to take WebP.
+ */
+export function structuredImageUrl(raw) {
+  const url = absoluteUrl(raw);
+  return url ? optimizeCloudinary(url) : null;
+}
+
+/**
  * MEH-2789: the business's products, in the same set and the same order the
  * page renders them.
  *
@@ -445,7 +459,7 @@ function variantOffer(p, v) {
 function productOffer(p) {
   const item = { "@type": "Product", name: p.name.trim() };
   if (p.description?.trim()) item.description = p.description.trim();
-  const image = absoluteUrl(p.image_url);
+  const image = structuredImageUrl(p.image_url);
   if (image) item.image = image;
 
   const offer = { "@type": "Offer", itemOffered: item };
@@ -645,7 +659,8 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     business.foundingDate = String(producer.established_year);
   }
 
-  if (producer.images?.length > 0) business.image = producer.images;
+  const images = (producer.images || []).map(structuredImageUrl).filter(Boolean);
+  if (images.length > 0) business.image = images;
   if (producer.price_range) business.priceRange = producer.price_range;
   // MEH-3035: schema.org `paymentAccepted` (Text). Methods only — the timing
   // and the owner's note are page copy, not a structured fact.
@@ -731,7 +746,7 @@ export function buildJsonLd(producer, locale = "he", activities = null, category
     name: title,
     inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     isPartOf: { "@id": `${SITE_URL}#website` },
-    primaryImageOfPage: producer.images?.[0] || undefined,
+    primaryImageOfPage: structuredImageUrl(producer.images?.[0]) || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
     about: { "@id": `${pageUrl}#business` },
   };
@@ -1007,7 +1022,7 @@ export function buildEventJsonLd(event, locale = "he") {
   if (startDate) ev.startDate = startDate;
   if (endDate) ev.endDate = endDate;
   if (event.description) ev.description = event.description;
-  if (event.image_url) ev.image = event.image_url;
+  if (event.image_url) ev.image = structuredImageUrl(event.image_url) || undefined;
 
   // location — a Place, only when we actually have a venue name or city.
   // Attendance mode is asserted OFFLINE only alongside a real location.
@@ -1153,7 +1168,7 @@ export function buildExperienceJsonLd(experience, locale = "he") {
     location: place,
   };
   if (experience.description) ev.description = experience.description;
-  if (experience.image_url) ev.image = experience.image_url;
+  if (experience.image_url) ev.image = structuredImageUrl(experience.image_url) || undefined;
   if (experience.host?.name) {
     ev.organizer = { "@type": "Person", name: experience.host.name };
     // MEH-3348: the host's public business page, when she has one.
@@ -1191,7 +1206,7 @@ export function buildOrganizerJsonLd(organizer, locale = "he") {
   const org = { "@type": "Organization", "@id": `${url}#organizer`, name: organizer.name, url };
   const description = organizer.short_description || organizer.description;
   if (description) org.description = description;
-  const images = (organizer.images || []).map(absoluteUrl).filter(Boolean);
+  const images = (organizer.images || []).map(structuredImageUrl).filter(Boolean);
   if (images.length) org.image = images;
   if (organizer.city) {
     org.address = {
