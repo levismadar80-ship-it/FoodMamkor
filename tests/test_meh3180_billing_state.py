@@ -132,6 +132,18 @@ def test_only_a_priced_site_form_signup_is_a_paid_tool(price, method, paid):
     assert capabilities.is_paid_site_signup(price, method) is paid
 
 
+@pytest.mark.parametrize(
+    ("method", "paid"),
+    [("site_form", True), ("whatsapp", False), ("external_url", False)],
+)
+def test_a_price_on_request_site_form_signup_is_a_paid_tool(method, paid):
+    """MEH-4423: «מחיר בפנייה» holds no price (None / 0), yet the item is not
+    free. Through the site's form it is the same paid tool as a priced one;
+    otherwise a closed business could reopen paid sign-ups by hiding the price."""
+    assert capabilities.is_paid_site_signup(None, method, on_request=True) is paid
+    assert capabilities.is_paid_site_signup(0, method, on_request=True) is paid
+
+
 def test_with_billing_off_a_paid_tool_check_reads_nothing():
     # MEH-4448: "Costs no query while billing is off" — with no db at all the
     # check still returns. Kills `or` → `and`, which goes on to billing_state().
@@ -296,7 +308,54 @@ def _reactivate_cancelled_paid_experience(client, db, state):
     )
 
 
+def _post_on_request_event(client, db, state):
+    """MEH-4423: «מחיר בפנייה» through the site's form."""
+    owner = _owner(db, email=f"evq-{state}@example.com")
+    _set_state(db, _producer_of(db, owner), state)
+    return client.post(
+        "/events",
+        json=_event_payload(price_on_request=True),
+        headers=auth_header(owner),
+    )
+
+
+def _make_free_event_on_request(client, db, state):
+    owner = _owner(db, email=f"evqu-{state}@example.com")
+    ev = _event(db, owner)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/events/{ev.id}", json={"price_on_request": True}, headers=auth_header(owner)
+    )
+
+
+def _post_on_request_experience(client, db, state):
+    owner = _owner(db, email=f"exq-{state}@example.com")
+    _set_state(db, _producer_of(db, owner), state)
+    return client.post(
+        "/experiences",
+        json=_experience_payload(
+            registration_method="site_form", price_on_request=True
+        ),
+        headers=auth_header(owner),
+    )
+
+
+def _make_whatsapp_on_request_experience_a_site_signup(client, db, state):
+    owner = _owner(db, email=f"exqm-{state}@example.com")
+    ex = _experience(db, owner, registration_method="whatsapp", price_on_request=True)
+    _set_state(db, _producer_of(db, owner), state)
+    return client.put(
+        f"/experiences/{ex.id}",
+        json={"registration_method": "site_form"},
+        headers=auth_header(owner),
+    )
+
+
 ROUTE_CALLS = [
+    _post_on_request_event,
+    _make_free_event_on_request,
+    _post_on_request_experience,
+    _make_whatsapp_on_request_experience_a_site_signup,
     _reactivate_cancelled_paid_event,
     _move_past_paid_event_forward,
     _make_whatsapp_event_a_paid_site_signup,
