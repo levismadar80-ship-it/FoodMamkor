@@ -337,7 +337,6 @@ export default function Header() {
   return (
     <>
       <header
-        ref={headerRef}
         // MEH-896: sticky lives on the pill <header> only. The trust strip
         // above is a normal-flow sibling so it scrolls away with the page.
         // MEH-890 chunk 2: the black hero scrim was REMOVED. The pill carries
@@ -382,6 +381,8 @@ export default function Header() {
             shield (inherits from the <header> too); the <nav> pill re-enables
             events. pointer-events only, no visual/layout change. */}
         <div
+          ref={headerRef}
+          data-chrome-track=""
           className={[
             "relative flex flex-col items-center pointer-events-none md:px-0 md:pb-0 md:pt-0",
             compactMobileBrand ? "px-4 py-2" : "px-5 sm:px-6 pb-2 pt-4",
@@ -479,7 +480,7 @@ export default function Header() {
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex items-center md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`logo-glow shrink-0 inline-flex items-center min-h-touch ${compactMobileBrand ? "w-11 justify-center md:w-auto" : ""}`} data-cursor-plain="" data-home-brand={fromHome ? "" : undefined} aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`logo-glow shrink-0 inline-flex items-center min-h-touch ${compactMobileBrand ? "w-11 justify-center md:w-auto" : ""}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -492,11 +493,6 @@ export default function Header() {
                 <span className="inline-flex md:hidden" data-testid="header-home-mobile-symbol">
                   <SeedMark className="theme-light-only" />
                   <SeedMark variant="dark" className="theme-dark-only" />
-                </span>
-              )}
-              {fromHome && compactMobileBrand && (
-                <span className="hidden" data-home-brand-wordmark="">
-                  <LogoLockup locale={locale} width={106} height={40} />
                 </span>
               )}
               {compactMobileBrand ? (

@@ -28,8 +28,8 @@ export const HomeCategoryGrid = forwardRef(
     return (
       <>
         <div ref={ref} data-chat-hide="" className="mt-2 mb-4 min-w-0" data-testid="home-category-grid">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-text">{t("search.hero.section_categories")}</h3>
+          <div className="flex items-center justify-end">
+            <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
             {/* A horizontal shelf may hide cards even when it contains every category. */}
             <Pressable type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
               className="min-h-touch rounded-sm px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-ring"

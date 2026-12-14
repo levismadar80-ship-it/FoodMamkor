@@ -106,6 +106,7 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
     const trigger = screen.getByTestId("home-all-categories");
     expect(trigger).toBeVisible();
+    expect(screen.getByRole("heading", { name: "search.hero.section_categories" })).toHaveClass("sr-only");
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: "producers.filters.category_all" })).toBeVisible();
     expect(screen.getAllByTestId("home-category-directory-card")).toHaveLength(tiles.length);

@@ -507,6 +507,66 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     />
   );
 
+  const discoveryToolbar = !datasetEmpty && (
+          <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-3 md:pt-4" data-testid="events-discovery-toolbar">
+              <div className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
+                {renderCity("events-city")}
+              </div>
+              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
+              <div
+                role="tablist"
+                aria-label={t("view_mode_label")}
+                className="inline-flex shrink-0 max-md:col-start-2 max-md:row-start-1 max-md:self-center rounded-full border border-border bg-surface-card overflow-hidden"
+                onKeyDown={onViewTabsKeyDown}
+              >
+                <Pressable
+                  role="tab"
+                  data-tab-value="list"
+                  aria-selected={view === "list"}
+                  tabIndex={view === "list" ? 0 : -1}
+                  // Label is icon-only on mobile (hidden md:inline); keep a stable
+                  // accessible name on every viewport (MEH-134 — a11y + E2E locator).
+                  aria-label={t("view_list")}
+                  onClick={() => setView("list")}
+                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-0 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                    view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
+                  }`}
+                >
+                  <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
+                  <span className="hidden md:inline">{t("view_list")}</span>
+                </Pressable>
+                <Pressable
+                  role="tab"
+                  data-tab-value="calendar"
+                  aria-selected={view === "calendar"}
+                  tabIndex={view === "calendar" ? 0 : -1}
+                  aria-label={t("view_calendar")}
+                  onClick={() => setView("calendar")}
+                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-0 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                    view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
+                  }`}
+                >
+                  <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
+                  <span className="hidden md:inline">{t("view_calendar")}</span>
+                </Pressable>
+              </div>
+          {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
+          {showChipRow && (
+            <div className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
+              <ChipScrollRow
+                variant="category"
+                // MEH-4605: the row holds the date chips too (MEH-3118), so
+                // «סינון לפי קטגוריה» named only half of it.
+                ariaLabel={t("chips_aria")}
+                chips={gatedChips}
+                activeKeys={activeChipKeys}
+                onChipClick={onChipClick}
+              />
+            </div>
+          )}
+          </div>
+  );
+
   return (
     <div>
       {/* no breadcrumb on this list page — no other top-level list
@@ -527,6 +587,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
+        toolbar={discoveryToolbar}
       />
 
       {/* Toolbar + category chips — the tab's filter controls. MEH-1865: on an
@@ -535,64 +596,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           because it is the only way back. */}
       {!datasetEmpty && (
         <>
-          {/* Toolbar — city search + list/calendar view toggle */}
-          <div className="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center gap-2 md:gap-3" data-testid="events-discovery-toolbar">
-              <div className={`flex-1 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
-                {renderCity("events-city")}
-              </div>
-              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
-              <div
-                role="tablist"
-                aria-label={t("view_mode_label")}
-                className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
-                onKeyDown={onViewTabsKeyDown}
-              >
-                <Pressable
-                  role="tab"
-                  data-tab-value="list"
-                  aria-selected={view === "list"}
-                  tabIndex={view === "list" ? 0 : -1}
-                  // Label is icon-only on mobile (hidden md:inline); keep a stable
-                  // accessible name on every viewport (MEH-134 — a11y + E2E locator).
-                  aria-label={t("view_list")}
-                  onClick={() => setView("list")}
-                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-touch text-sm font-medium transition ${
-                    view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
-                  <span className="hidden md:inline">{t("view_list")}</span>
-                </Pressable>
-                <Pressable
-                  role="tab"
-                  data-tab-value="calendar"
-                  aria-selected={view === "calendar"}
-                  tabIndex={view === "calendar" ? 0 : -1}
-                  aria-label={t("view_calendar")}
-                  onClick={() => setView("calendar")}
-                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-touch text-sm font-medium transition ${
-                    view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
-                  }`}
-                >
-                  <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
-                  <span className="hidden md:inline">{t("view_calendar")}</span>
-                </Pressable>
-              </div>
-          {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
-          {showChipRow && (
-            <div className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0"}>
-              <ChipScrollRow
-                variant="category"
-                // MEH-4605: the row holds the date chips too (MEH-3118), so
-                // «סינון לפי קטגוריה» named only half of it.
-                ariaLabel={t("chips_aria")}
-                chips={gatedChips}
-                activeKeys={activeChipKeys}
-                onChipClick={onChipClick}
-              />
-            </div>
-          )}
-          </div>
           {mobileFilters.connected && (city || appliedChips.length > 0) && (
             <div className="max-w-5xl mx-auto px-4 pt-2 flex flex-wrap gap-2 md:hidden" data-testid="events-applied-filters">
               {city && <AppliedFilterPill label={city} onRemove={() => setCity("")} testId="events-active-city" />}

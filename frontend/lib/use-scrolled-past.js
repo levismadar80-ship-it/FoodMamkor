@@ -23,7 +23,7 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false } = {}) {
   const [past, setPast] = useState(false);
   useEffect(() => {
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const header = document.querySelector("header.sticky");
+    const header = document.querySelector("[data-chrome-track]");
     const mobile = window.matchMedia?.("(max-width: 767px)");
     let watcher;
     const watch = () => {

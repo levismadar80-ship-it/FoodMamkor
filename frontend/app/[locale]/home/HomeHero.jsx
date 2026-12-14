@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
+import LogoLockup from "@/components/brand/LogoLockup";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
@@ -186,7 +187,7 @@ export function HomeHero({ locale = "he" } = {}) {
 
   useEffect(() => {
     const node = heroSearchRef.current;
-    const header = document.querySelector('[data-home-search-header]');
+    const header = document.querySelector("[data-home-search-header] [data-chrome-track]");
     if (!node || !header || typeof IntersectionObserver === "undefined") return;
     let observer;
     const measure = () => {
@@ -249,7 +250,11 @@ export function HomeHero({ locale = "he" } = {}) {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-5 pb-9 md:py-8">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-3 pb-9 md:py-8">
+        <div className="relative mx-auto mb-1 flex justify-center md:hidden" data-testid="home-photo-logo" aria-hidden="true">
+          <LogoLockup locale={locale} width={95} height={36} onPhoto />
+        </div>
+
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
           <div className="max-w-2xl mx-auto text-center">

@@ -66,10 +66,11 @@ const HERO_SCRIM =
  * @param {string} props.subtitle
  * @param {string} [props.image]       optimized hero URL for every width; default = the market photo, phone-sized below md
  * @param {function} [props.onSelect]  passed through to ListingHubTabs
+ * @param {React.ReactNode} [props.toolbar] Events discovery controls for the responsive tab row
  * @param {React.ReactNode} [props.action] passed through to ListingHubTabs
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
-export default function HubShell({ active, eyebrow, title, subtitle, image, onSelect = null, action = null, serverSupply = null }) {
+export default function HubShell({ active, eyebrow, title, subtitle, image, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const phoneImage = image || HUB_HERO_IMAGE_PHONE;
   const wideImage = image || HUB_HERO_IMAGE;
   return (
@@ -112,7 +113,7 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
         </div>
       </section>
 
-      <ListingHubTabs active={active} onSelect={onSelect} action={action} serverSupply={serverSupply} />
+      <ListingHubTabs active={active} onSelect={onSelect} action={action} toolbar={toolbar} serverSupply={serverSupply} />
     </>
   );
 }
