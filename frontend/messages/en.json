@@ -1262,7 +1262,7 @@
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
-        "sold_out": "Sold out today",
+        "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
         "alcohol": "18+ only. You will be asked to show ID at pickup.",

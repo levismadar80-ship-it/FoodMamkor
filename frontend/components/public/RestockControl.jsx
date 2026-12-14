@@ -7,7 +7,7 @@
  *           compact in the product row, wide in the product sheet. After the
  *           tap: «נשלח מייל כשיחזור» and «ביטול». Signed out: to login and back.
  * Does NOT: show for a product sold out only for today (daily stock): that
- *           product has `in_stock` true, and OrderStepper says «אזל להיום».
+ *           product has `in_stock` true, and OrderStepper says «אזל כרגע» (MEH-4503: no nightly reset, so no «today»).
  * Related:  lib/restock-requests.js, components/public/RowOrderControl.jsx,
  *           components/public/ProductSheet.jsx
  * History:  MEH-4000 follow-up (creation, 29/11/2026; copy under Sapir's
