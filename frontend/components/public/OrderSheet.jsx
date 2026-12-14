@@ -47,6 +47,7 @@ import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
 import DialogFooter from "@/components/ui/DialogFooter";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
+import OrderSheetCartReminder from "@/components/public/OrderSheetCartReminder"; // Refs MEH-4069
 import { NoDeliveryHelp, NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
 import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
@@ -338,6 +339,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         <OrderSheetPhone producerId={producer.id} phone={form.phone} code={form.code} verified={verified} onChange={set} />
         <NoteField value={form.note} onChange={(note) => set({ note })} ask={noteAsk} />
         <OrderSheetRepeat slot={slot} checked={form.repeat} signedIn={Boolean(me)} onChange={(repeat) => set({ repeat })} />
+        {!inert && !manual && <OrderSheetCartReminder />}
         {hasAlcohol && (
           <Checkbox
             className="flex items-start gap-2 text-sm text-text"

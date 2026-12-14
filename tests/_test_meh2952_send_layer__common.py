@@ -608,6 +608,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "holiday campaign to newsletter subscribers (MEH-4210) — no business or account",
     ),
+    ("services/cart_reminder.py", "_send", "send_email_result"): (
+        1,
+        CON,
+        "user.is_test or producer.is_test (Refs MEH-4069, the cart reminder)",
+    ),
     ("routers/marketing.py", "_send_contact_email", "send_email"): (
         1,
         NONE,

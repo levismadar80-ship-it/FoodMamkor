@@ -1132,3 +1132,14 @@ producer_search_terms_monthly.clicked	cookies	a search typed on the site, counte
 producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.created_at	not-personal	row creation time for business-level monthly search aggregates, no individual visitor data
 producer_search_terms_monthly.updated_at	not-personal	row update time for business-level monthly search aggregates, no individual visitor data
+saved_carts.id	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+saved_carts.user_id	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+saved_carts.producer_id	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+saved_carts.picks	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+saved_carts.created_at	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+saved_carts.updated_at	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+saved_carts.reminded_at	orders	a signed-in buyer's cart at one business, kept on the server for the reminder email (Refs MEH-4069)
+cart_reminder_consents.user_id	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
+cart_reminder_consents.consent_version	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
+cart_reminder_consents.created_at	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
+cart_reminder_consents.updated_at	identity	proof that a buyer asked for the cart reminder email and when (s. 30A consent, Refs MEH-4069)
