@@ -52,8 +52,6 @@ function arrive({ canGoBack, search = "", hideHistoryBack = false }) {
 }
 
 const classesOf = (el) => el.className.split(/\s+/);
-const phoneOnly = (el) => classesOf(el).includes("lg:hidden") && !classesOf(el).includes("hidden");
-const desktopOnly = (el) => classesOf(el).includes("hidden") && classesOf(el).includes("lg:block");
 
 afterEach(() => {
   cleanup();
@@ -61,11 +59,13 @@ afterEach(() => {
   delete window.navigation;
 });
 
-describe("business page: breadcrumb on desktop, «→ חזרה» on a phone (MEH-3019)", () => {
-  it("the breadcrumb still renders, desktop only (phone: hidden · desktop: unchanged)", () => {
-    const block = arrive({ canGoBack: false });
-    expect(desktopOnly(block.getByTestId("breadcrumb-nav"))).toBe(true);
-    expect(block.getByRole("link", { name: "מאפים" })).toBeTruthy();
+// 13/12 (Sapir's staging review): no trail on any width; the «→ חזרה» row
+// is the same on phone and desktop.
+describe("business page: «→ חזרה» on every width, no trail (MEH-3019, 13/12)", () => {
+  it("no breadcrumb trail on either width", () => {
+    const block = arrive({ canGoBack: true });
+    expect(block.queryByTestId("breadcrumb-nav")).toBeNull();
+    expect(block.queryByRole("link", { name: "מאפים" })).toBeNull();
   });
 
   it("direct arrival: no back link at all, on either screen", () => {
@@ -74,11 +74,11 @@ describe("business page: breadcrumb on desktop, «→ חזרה» on a phone (MEH
     expect(block.queryByTestId("back-to-map")).toBeNull();
   });
 
-  it("arrival from inside the site: «→ חזרה», phone only (desktop shows none)", () => {
+  it("arrival from inside the site: «→ חזרה», on phone and desktop alike", () => {
     const block = arrive({ canGoBack: true });
     const back = block.getByTestId("history-back");
     expect(back.textContent).toBe("back_label");
-    expect(phoneOnly(back)).toBe(true);
+    expect(classesOf(back).some((c) => c === "hidden" || c === "lg:hidden")).toBe(false);
   });
 
   it("arrival from the map: «חזרה למפה» on both screens, and no «→ חזרה» beside it", () => {
@@ -99,7 +99,6 @@ describe("business page: breadcrumb on desktop, «→ חזרה» on a phone (MEH
   it("a caller with its own back link: no «→ חזרה», even from inside the site", () => {
     const block = arrive({ canGoBack: true, hideHistoryBack: true });
     expect(block.queryByTestId("history-back")).toBeNull();
-    expect(desktopOnly(block.getByTestId("breadcrumb-nav"))).toBe(true);
   });
 });
 
