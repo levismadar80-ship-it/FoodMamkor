@@ -27,10 +27,11 @@ from collections import Counter
 from typing import Any, Iterable
 from urllib.parse import urlparse
 
+from app.market import MARKET
 from app.services.customer_questions import missing_questions
 
 MAX_QUESTIONS = 10
-MEHAMAKOR_HOST = "mehamakor.co.il"
+SITE_HOST = MARKET.site_domain
 
 # A page gap → one question a customer asks because of it. Only the gaps a
 # customer phrases as a search; payment and storage are asked of the
@@ -44,7 +45,7 @@ _GAP_QUESTIONS: dict[str, str] = {
 }
 
 
-def _clean(text: Any, limit: int = 60) -> str:
+def _short_text(text: Any, limit: int = 60) -> str:
     s = re.sub(r"\s+", " ", str(text or "")).strip()
     return s[:limit].strip()
 
@@ -59,17 +60,17 @@ def build_questions(producer: Any) -> list[dict[str, str]]:
     AI recommend it?), "brand" names it (does an AI know it?), "gap" comes
     from an unanswered questionnaire item. Deterministic: the same page
     gives the same questions, so two runs compare."""
-    name = _clean(getattr(producer, "name", ""), 80)
-    city = _clean(getattr(producer, "city", ""), 40)
+    name = _short_text(getattr(producer, "name", ""), 80)
+    city = _short_text(getattr(producer, "city", ""), 40)
     where = _where(city)
     cats = [
-        _clean(getattr(c, "name", ""), 40)
+        _short_text(getattr(c, "name", ""), 40)
         for c in getattr(producer, "categories", None) or []
     ]
     cats = [c for c in cats if c] or ["אוכל ביתי"]
     cat = cats[0]
     products = [
-        _clean(getattr(p, "name", ""), 40)
+        _short_text(getattr(p, "name", ""), 40)
         for p in list(getattr(producer, "products", None) or [])[:5]
     ]
     products = [p for p in products if p]
@@ -83,7 +84,7 @@ def build_questions(producer: Any) -> list[dict[str, str]]:
         out.append((f"d_product_{i}", f"מי מוכר {prod} {where}?", "discovery"))
     if len(cats) > 1:
         out.append(
-            ("d_cat2", f"איפה קונים {cats[1]} ישירות מהיצרן {where}?", "discovery")
+            ("d_cat2", f"איפה קונים {cats[1]} ישירות מבית העסק {where}?", "discovery")
         )
     if name:
         b_where = f" ש{where}" if city else ""
@@ -120,7 +121,7 @@ _QUOTES = str.maketrans(
 )
 
 
-def _norm(text: str) -> str:
+def _fold_name(text: str) -> str:
     t = (text or "").translate(_QUOTES).lower()
     t = re.sub(r"[\"'*_`]", "", t)
     return re.sub(r"\s+", " ", t).strip()
@@ -146,12 +147,12 @@ def business_markers(producer: Any) -> dict[str, Any]:
     paths: set[str] = set()
     slug = getattr(producer, "slug", None)
     if slug:
-        paths.add(f"{MEHAMAKOR_HOST}/{str(slug).lower()}")
+        paths.add(f"{SITE_HOST}/{str(slug).lower()}")
     ig = (getattr(producer, "instagram", None) or "").strip().lstrip("@").lower()
     if ig:
         paths.add(f"instagram.com/{ig}")
     return {
-        "name": _norm(getattr(producer, "name", "") or ""),
+        "name": _fold_name(getattr(producer, "name", "") or ""),
         "hosts": hosts,
         "paths": paths,
     }
@@ -173,14 +174,14 @@ def _lead_name(item: str) -> str:
     m = _LEAD_NAME.match(item.strip())
     if not m:
         return ""
-    return _clean((m.group(1) or m.group(2) or "").strip(" *"), 50)
+    return _short_text((m.group(1) or m.group(2) or "").strip(" *"), 50)
 
 
 def _snippet(text: str, name_norm: str) -> str:
     """The sentence that first names the business, at most 240 characters."""
     for sentence in re.split(r"(?<=[.!?\n])\s+", text or ""):
-        if name_norm and name_norm in _norm(sentence):
-            return _clean(sentence.replace("*", ""), 240)
+        if name_norm and name_norm in _fold_name(sentence):
+            return _short_text(sentence.replace("*", ""), 240)
     return ""
 
 
@@ -191,12 +192,15 @@ def analyze_answer(
     one answer. `position` is the business's place in the answer's list of
     recommendations (1 = first), None when it is not in a list."""
     src = [
-        {"url": _clean(s.get("url"), 300), "title": _clean(s.get("title"), 120)}
+        {
+            "url": _short_text(s.get("url"), 300),
+            "title": _short_text(s.get("title"), 120),
+        }
         for s in sources
         if s.get("url")
     ][:8]
     name = markers["name"]
-    text_norm = _norm(text)
+    text_norm = _fold_name(text)
     named = bool(name) and name in text_norm
     cited = False
     for s in src:
@@ -213,7 +217,7 @@ def analyze_answer(
     position = None
     competitors: list[str] = []
     for i, item in enumerate(items, start=1):
-        if name and name in _norm(item):
+        if name and name in _fold_name(item):
             position = position or i
             continue
         lead = _lead_name(item)
@@ -227,7 +231,7 @@ def analyze_answer(
         "competitors": competitors[:5],
         "sources": src,
         "mehamakor_cited": any(
-            MEHAMAKOR_HOST in (s["url"] + s["title"]).lower() for s in src
+            SITE_HOST in (s["url"] + s["title"]).lower() for s in src
         ),
     }
 
@@ -240,14 +244,14 @@ def _source_domain(source: dict[str, str]) -> str:
     title; Claude cites the real address."""
     host = _host(source.get("url", ""))
     if not host or "vertexaisearch" in host or host.endswith("google.com"):
-        return _clean(source.get("title"), 80).lower()
+        return _short_text(source.get("title"), 80).lower()
     return host
 
 
 MODELS = ("gemini", "claude")
 
 
-def summarize(
+def summarize_answers(
     questions: list[dict[str, str]], results: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """Fold per-answer records ({question_id, model, ok, mentioned, position,
@@ -263,6 +267,10 @@ def summarize(
         per_model[model] = {
             "answers": len(rows),
             "mentioned": len(hits),
+            # Questions (not answers) this model named the business in at
+            # least once: the card shows «X מתוך N», N = questions asked.
+            "questions_hit": len({r.get("question_id") for r in hits}),
+            "questions": len({r.get("question_id") for r in rows}),
             "rate_pct": round(100 * len(hits) / len(rows)),
             "avg_position": round(sum(positions) / len(positions), 1)
             if positions
@@ -304,5 +312,6 @@ def summarize(
         "top_sources": [d for d, _ in domains.most_common(5)],
         "mehamakor_cited": sum(1 for r in ok_rows if r.get("mehamakor_cited")),
         "answers": len(ok_rows),
+        "questions_hit": sum(1 for q in by_q if q["mentioned"] > 0),
         "gaps": [q["id"][2:] for q in questions if q["kind"] == "gap"],
     }

@@ -9,7 +9,7 @@ from app.services.ai_visibility import (
     analyze_answer,
     build_questions,
     business_markers,
-    summarize,
+    summarize_answers,
 )
 
 
@@ -113,10 +113,16 @@ def test_summarize_ignores_failed_calls():
         },
         {"question_id": "d_best", "model": "claude", "ok": False, "error": "quota"},
     ]
-    s = summarize(qs, results)
-    assert s["models"] == {
-        "gemini": {"answers": 2, "mentioned": 1, "rate_pct": 50, "avg_position": 2.0}
+    s = summarize_answers(qs, results)
+    assert s["models"]["gemini"] == {
+        "answers": 2,
+        "mentioned": 1,
+        "questions_hit": 1,
+        "questions": 1,
+        "rate_pct": 50,
+        "avg_position": 2.0,
     }
+    assert s["questions_hit"] == 1
     assert s["top_competitors"][0] == "א"
     assert s["top_sources"] == ["mehamakor.co.il"]
     assert s["questions"][0]["mentioned"] == 1 and s["answers"] == 2

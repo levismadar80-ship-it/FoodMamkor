@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
+from app.api_errors import api_error_detail
 from app.models import AiVisibilityRun, Producer, User
 from app.services import ai_visibility_runner as runner
 from app.services.ai_visibility import build_questions
@@ -39,15 +40,33 @@ def start_runs(
 ) -> dict[str, Any]:
     models = runner.configured_models()
     if not models:
-        raise HTTPException(503, detail="חסר מפתח: GEMINI_API_KEY או ANTHROPIC_API_KEY")
+        raise HTTPException(
+            503,
+            detail=api_error_detail(
+                "ai_visibility_no_keys",
+                "אין בשרת מפתח לאף אחד מהצ׳אטים, אז אי אפשר להריץ בדיקה",
+            ),
+        )
     if runner.running_run(db) is not None:
-        raise HTTPException(409, detail="בדיקה כבר רצה. אפשר להתחיל חדשה כשהיא תסתיים.")
+        raise HTTPException(
+            409,
+            detail=api_error_detail(
+                "ai_visibility_running", "בדיקה כבר רצה. אפשר להתחיל חדשה כשהיא תסתיים."
+            ),
+        )
     slugs = [s.strip().lower() for s in body.slugs if s.strip()]
     producers = db.query(Producer).filter(Producer.slug.in_(slugs)).all()
     found = {p.slug for p in producers}
     missing = [s for s in slugs if s not in found]
     if missing:
-        raise HTTPException(404, detail=f"לא נמצאו עסקים: {', '.join(missing)}")
+        raise HTTPException(
+            404,
+            detail=api_error_detail(
+                "ai_visibility_not_found",
+                "לא מצאנו עסקים בכתובות האלה: {slugs}",
+                slugs=", ".join(missing),
+            ),
+        )
     planned = {
         m: sum(len(build_questions(p)) for p in producers) * body.repeats
         for m in models
@@ -56,7 +75,11 @@ def start_runs(
     if over:
         raise HTTPException(
             409,
-            detail=f"הבדיקה תעבור את המגבלה של {', '.join(over)}. אפשר להקטין חזרות או מספר עסקים.",
+            detail=api_error_detail(
+                "ai_visibility_over_limit",
+                "הבדיקה תעבור את המגבלה החודשית של {models}. אפשר להקטין חזרות או מספר עסקים.",
+                models=", ".join(over),
+            ),
         )
     runner.start_batch([cast(UUID, p.id) for p in producers], body.repeats)
     return {
@@ -96,21 +119,4 @@ def list_runs(
             }
             for run, name, slug in rows
         ],
-    }
-
-
-@router.get("/runs/{run_id}")
-def get_run(
-    run_id: UUID,
-    db: Session = Depends(get_db),
-    _admin: User = Depends(require_admin),
-) -> dict[str, Any]:
-    run = db.get(AiVisibilityRun, run_id)
-    if run is None:
-        raise HTTPException(404, detail="הבדיקה לא נמצאה")
-    return {
-        "status": run.status,
-        "questions": run.questions,
-        "results": run.results,
-        "summary": run.summary,
     }

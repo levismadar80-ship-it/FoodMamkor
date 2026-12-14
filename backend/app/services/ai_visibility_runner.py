@@ -35,7 +35,7 @@ from app.services.ai_visibility import (
     analyze_answer,
     build_questions,
     business_markers,
-    summarize,
+    summarize_answers,
 )
 from app.utils.clock import utc_now
 
@@ -304,7 +304,7 @@ def run_one(
                     run.results = list(results)
                     db.commit()
                     sleep(_GAP[model])
-        run.summary = summarize(questions, results)
+        run.summary = summarize_answers(questions, results)
         run.status = "done"
     except Exception as exc:  # noqa: BLE001
         logger.exception("[AI-VIS] run failed for %s", producer.id)
@@ -353,4 +353,20 @@ def latest_summary(db: Session, producer_id: UUID) -> dict[str, Any] | None:
     )
     if run is None or not run.summary:
         return None
-    return {**run.summary, "checked_at": run.created_at.isoformat()}
+    previous = (
+        db.query(AiVisibilityRun)
+        .filter(
+            AiVisibilityRun.producer_id == producer_id,
+            AiVisibilityRun.status == "done",
+            AiVisibilityRun.created_at < run.created_at,
+        )
+        .order_by(AiVisibilityRun.created_at.desc())
+        .first()
+    )
+    prev: dict[str, Any] = dict(cast(Any, previous).summary or {}) if previous else {}
+    return {
+        **run.summary,
+        "checked_at": run.created_at.isoformat(),
+        # The test before, for «N more than last time»; None on the first.
+        "previous_questions_hit": prev.get("questions_hit"),
+    }

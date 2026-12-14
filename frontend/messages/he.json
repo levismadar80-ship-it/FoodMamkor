@@ -638,7 +638,11 @@
       "social_post_day_taken": "באותו יום כבר יש פוסט אחר — עדכנו את Claude",
       "post_no_business": "לא נמצא עסק מקושר לחשבון",
       "post_not_found": "העדכון כבר נמחק. רעננו את הרשימה.",
-      "post_organizer": "עדכונים זמינים לבתי עסק. למארגני אירועים יש את דף האירועים."
+      "post_organizer": "עדכונים זמינים לבתי עסק. למארגני אירועים יש את דף האירועים.",
+      "ai_visibility_no_keys": "אין בשרת מפתח לאף אחד מהצ׳אטים, אז אי אפשר להריץ בדיקה",
+      "ai_visibility_running": "בדיקה כבר רצה. אפשר להתחיל חדשה כשהיא תסתיים.",
+      "ai_visibility_not_found": "לא מצאנו עסקים בכתובות האלה: {slugs}",
+      "ai_visibility_over_limit": "הבדיקה תעבור את המגבלה החודשית של {models}. אפשר להקטין חזרות או מספר עסקים."
     }
   },
   "home": {
@@ -4084,12 +4088,12 @@
       "started": "הבדיקה התחילה",
       "start_error": "לא הצלחנו להתחיל את הבדיקה",
       "load_error": "לא הצלחנו לטעון את הבדיקות",
-      "usage": "החודש: Gemini {gemini} מתוך {gemini_limit} שאלות, Claude {claude} מתוך {claude_limit} שאלות",
+      "usage": "החודש: Gemini {gemini} מתוך {gemini_limit}, Claude {claude} מתוך {claude_limit} שאלות",
       "no_keys": "אין מפתח של Gemini או של Claude בשרת, אז אי אפשר להריץ בדיקה.",
       "status": {
-        "running": "רצה עכשיו",
-        "done": "הסתיימה",
-        "failed": "נכשלה"
+        "running": "הבדיקה רצה עכשיו",
+        "done": "הבדיקה הסתיימה",
+        "failed": "הבדיקה נכשלה"
       },
       "rates": "Gemini הזכיר ב-{gemini}, Claude ב-{claude}",
       "calls": "{gemini} שאלות ל-Gemini, {claude} ל-Claude"
@@ -7104,19 +7108,26 @@
           }
         },
         "ai_visibility": {
-          "title": "איך הצ׳אטים עונים עליכם",
-          "intro": "{count, plural, one {שאלנו את Gemini ואת Claude שאלה אחת שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).} two {שאלנו את Gemini ואת Claude שתי שאלות שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).} other {שאלנו את Gemini ואת Claude # שאלות שלקוחות שואלים על עסק כמו שלכם (בדיקה מ-{date}).}}",
+          "title": "האם הבינה המלאכותית ממליצה עליכם?",
+          "result": "בדקנו {total} שאלות שלקוחות שואלים ב-Gemini של גוגל ובקלוד, והמליצו עליכם ב-{hit} מתוך {total}.",
+          "change_up": "{count, plural, one {בשאלה אחת יותר מהבדיקה הקודמת} two {בשתי שאלות יותר מהבדיקה הקודמת} other {ב-# שאלות יותר מהבדיקה הקודמת}}",
+          "change_down": "{count, plural, one {בשאלה אחת פחות מהבדיקה הקודמת} two {בשתי שאלות פחות מהבדיקה הקודמת} other {ב-# שאלות פחות מהבדיקה הקודמת}}",
           "model": {
-            "gemini": "Gemini הזכיר אתכם ב-",
-            "claude": "Claude הזכיר אתכם ב-"
+            "gemini": "Gemini של גוגל: {hit} מתוך {total}",
+            "claude": "Claude: {hit} מתוך {total}"
           },
-          "rate_label": "מהתשובות",
-          "position": "מהתשובות, ובממוצע במקום {position} ברשימה",
-          "question_hit": "הוזכרתם ב-{mentioned} מתוך {answers} תשובות",
-          "question_miss": "לא הוזכרתם בתשובות לשאלה הזו",
-          "competitors": "עסקים שהצ׳אטים הזכירו: {names}",
-          "sources": "מאיפה הם לקחו מידע: {names}",
-          "action": "להשלמת פרטים שיעזרו לצ׳אטים"
+          "example_hit": "שאלה שבה המליצו עליכם:",
+          "example_miss": "שאלה שבה לא הזכירו אתכם:",
+          "competitors": "עסקים שהומלצו במקומכם: {names}",
+          "steps_title": "מה יעזור שימליצו עליכם יותר:",
+          "steps": {
+            "kosher": "לכתוב בעמוד אם המוצרים כשרים ותחת איזו השגחה",
+            "prices": "להוסיף מחירים למוצרים",
+            "delivery_fee": "לכתוב כמה עולה משלוח ולאן",
+            "allergens": "לסמן אלרגנים במוצרים",
+            "ingredients": "לכתוב את הרכיבים של המוצרים"
+          },
+          "action": "לעדכן את העמוד"
         },
         "search_terms": {
           "title": "מה חיפשו כשמצאו אתכם",

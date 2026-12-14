@@ -4,7 +4,7 @@
 /**
  * Module:   admin/ai-visibility/page
  * Purpose:  AI-visibility test — start a run for up to 10 businesses (by
- *           their page address, e.g. «dana» for mehamakor.co.il/dana) and
+ *           their page address, the part after the site's domain) and
  *           follow it: status, the mention rate per model, and the month's
  *           calls against the hard limits.
  * Touches:  GET/POST /admin/ai-visibility/runs (backend
@@ -20,7 +20,10 @@ import { useTranslations } from "next-intl";
 import { z } from "zod";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import { showErrorToast } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 import PageTitle from "@/components/ui/PageTitle";
 
 const Count = z.number().int().nonnegative();
@@ -55,6 +58,7 @@ const rateOf = (models, name) =>
 
 export default function AdminAiVisibilityPage() {
   const t = useTranslations("admin.ai_visibility");
+  const tError = useTranslations("error");
   const [data, setData] = useState(
     /** @type {z.infer<typeof Payload> | null} */ (null),
   );
@@ -84,8 +88,7 @@ export default function AdminAiVisibilityPage() {
       showToast.success(t("started"));
       load();
     } catch (error) {
-      const detail = /** @type {any} */ (error)?.response?.data?.detail;
-      showToast.error(typeof detail === "string" ? detail : t("start_error"));
+      showErrorToast(error, tError);
     } finally {
       setBusy(false);
     }
@@ -97,36 +100,25 @@ export default function AdminAiVisibilityPage() {
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 
       <section className="space-y-3">
-        <label className="block text-sm font-semibold" htmlFor="ai-vis-slugs">
-          {t("slugs_label")}
-        </label>
-        <textarea
-          id="ai-vis-slugs"
-          className="w-full rounded-md border border-border bg-surface p-2 text-sm"
+        <Textarea
+          label={t("slugs_label")}
           rows={3}
           dir="ltr"
           placeholder={t("slugs_placeholder")}
           value={slugs}
           onChange={(e) => setSlugs(e.target.value)}
         />
-        <label
-          className="flex items-center gap-2 text-sm"
-          htmlFor="ai-vis-repeats"
+        <Select
+          label={t("repeats_label")}
+          value={repeats}
+          onChange={(e) => setRepeats(Number(e.target.value))}
         >
-          {t("repeats_label")}
-          <select
-            id="ai-vis-repeats"
-            className="rounded-md border border-border bg-surface p-1"
-            value={repeats}
-            onChange={(e) => setRepeats(Number(e.target.value))}
-          >
-            {[1, 2, 3].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </Select>
         <Button
           type="button"
           variant="primary"

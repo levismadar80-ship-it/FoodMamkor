@@ -19,8 +19,20 @@ vi.mock("@/i18n/navigation", () => ({
 
 const summary = (over = {}) => ({
   models: {
-    gemini: { answers: 20, mentioned: 5, rate_pct: 25, avg_position: 2.5 },
-    claude: { answers: 20, mentioned: 0, rate_pct: 0, avg_position: null },
+    gemini: {
+      answers: 20,
+      mentioned: 5,
+      rate_pct: 25,
+      questions_hit: 4,
+      questions: 10,
+    },
+    claude: {
+      answers: 20,
+      mentioned: 0,
+      rate_pct: 0,
+      questions_hit: 0,
+      questions: 10,
+    },
   },
   questions: [
     {
@@ -40,10 +52,12 @@ const summary = (over = {}) => ({
       said: "",
     },
   ],
+  questions_hit: 1,
+  previous_questions_hit: 0,
   top_competitors: ["מאפיית הכרמל"],
-  top_sources: ["mehamakor.co.il"],
+  top_sources: ["example.co.il"],
   answers: 40,
-  gaps: ["kosher"],
+  gaps: ["kosher", "prices", "allergens", "ingredients"],
   checked_at: "2026-12-14T10:00:00",
   ...over,
 });
@@ -59,20 +73,26 @@ describe("AiVisibilityCard", () => {
     ).toBeNull();
   });
 
-  it("shows the rate per model as a percentage and each question", () => {
+  it("shows X of N, one named and one missed question, and at most three steps", () => {
     render(<AiVisibilityCard visibility={summary()} />);
     expect(
+      screen.getByTestId("insights-ai-visibility-result").textContent,
+    ).toContain('"hit":1');
+    expect(
       screen.getByTestId("insights-ai-visibility-gemini").textContent,
-    ).toContain("25%");
+    ).toContain('"hit":4');
     expect(
-      screen.getByTestId("insights-ai-visibility-claude").textContent,
-    ).toContain("0%");
-    expect(
-      screen.getByTestId("insights-ai-visibility-q-d_best").textContent,
+      screen.getByTestId("insights-ai-visibility-hit").textContent,
     ).toContain("לחם מצוין");
+    expect(
+      screen.getByTestId("insights-ai-visibility-miss").textContent,
+    ).toContain("דנה");
     expect(
       screen.getByTestId("insights-ai-visibility-competitors").textContent,
     ).toContain("מאפיית הכרמל");
+    expect(
+      screen.getByTestId("insights-ai-visibility-steps").querySelectorAll("li"),
+    ).toHaveLength(3);
     expect(screen.getByRole("link").getAttribute("href")).toContain(
       "/producer/dashboard/edit",
     );

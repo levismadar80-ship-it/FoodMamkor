@@ -638,7 +638,11 @@
       "social_post_day_taken": "Another post already holds that day — tell Claude",
       "post_no_business": "No business is linked to this account",
       "post_not_found": "This update was already deleted. Refresh the list.",
-      "post_organizer": "Updates are for businesses. Event organizers have the events page."
+      "post_organizer": "Updates are for businesses. Event organizers have the events page.",
+      "ai_visibility_no_keys": "The server has no key for either chat, so a test cannot run",
+      "ai_visibility_running": "A test is already running. You can start a new one when it ends.",
+      "ai_visibility_not_found": "No businesses found at these addresses: {slugs}",
+      "ai_visibility_over_limit": "The test would pass the monthly limit of {models}. Lower the repeats or the number of businesses."
     }
   },
   "home": {
@@ -4084,12 +4088,12 @@
       "started": "The test started",
       "start_error": "Could not start the test",
       "load_error": "Could not load the tests",
-      "usage": "This month: Gemini {gemini} of {gemini_limit} questions, Claude {claude} of {claude_limit}",
+      "usage": "This month: Gemini {gemini} of {gemini_limit}, Claude {claude} of {claude_limit} questions",
       "no_keys": "No Gemini or Claude key on the server, so a test cannot run.",
       "status": {
-        "running": "Running",
-        "done": "Done",
-        "failed": "Failed"
+        "running": "Test running",
+        "done": "Test done",
+        "failed": "Test failed"
       },
       "rates": "Gemini named it in {gemini}, Claude in {claude}",
       "calls": "{gemini} questions to Gemini, {claude} to Claude"
@@ -7111,19 +7115,26 @@
           }
         },
         "ai_visibility": {
-          "title": "How AI chats answer about you",
-          "intro": "{count, plural, one {We asked Gemini and Claude one question customers ask about a business like yours (checked {date}).} other {We asked Gemini and Claude # questions customers ask about a business like yours (checked {date}).}}",
+          "title": "Does AI recommend you?",
+          "result": "We asked {total} questions customers ask in Google's Gemini and in Claude, and you were recommended in {hit} of {total}.",
+          "change_up": "{count, plural, one {In one more question than the previous check} two {In two more questions than the previous check} other {In # more questions than the previous check}}",
+          "change_down": "{count, plural, one {In one question fewer than the previous check} two {In two questions fewer than the previous check} other {In # questions fewer than the previous check}}",
           "model": {
-            "gemini": "Gemini named you in",
-            "claude": "Claude named you in"
+            "gemini": "Google's Gemini: {hit} of {total}",
+            "claude": "Claude: {hit} of {total}"
           },
-          "rate_label": "of answers",
-          "position": "of answers, on average #{position} in the list",
-          "question_hit": "Named in {mentioned} of {answers} answers",
-          "question_miss": "Not named in the answers to this question",
-          "competitors": "Businesses the chats named: {names}",
-          "sources": "Where they took information from: {names}",
-          "action": "Fill in details that help AI chats"
+          "example_hit": "A question where you were recommended:",
+          "example_miss": "A question where you were not named:",
+          "competitors": "Businesses recommended instead: {names}",
+          "steps_title": "What will help you get recommended more:",
+          "steps": {
+            "kosher": "Say on the page whether the products are kosher and under which supervision",
+            "prices": "Add prices to the products",
+            "delivery_fee": "Say what delivery costs and where you deliver",
+            "allergens": "Mark allergens on the products",
+            "ingredients": "List the products' ingredients"
+          },
+          "action": "Update the page"
         },
         "search_terms": {
           "title": "What people searched when they found you",
