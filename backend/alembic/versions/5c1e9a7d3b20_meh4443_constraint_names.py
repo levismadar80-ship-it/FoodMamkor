@@ -1597,6 +1597,13 @@ _FIND = text(
 
 
 def _rename_all(to_new: bool) -> None:
+    if op.get_context().as_sql:
+        # Offline `--sql` (the squawk lint renders it): no catalog to search,
+        # so the SQL names the constraints by the names a fresh history gives.
+        for table, _kind, _columns, _referred, old, new in RENAMES:
+            frm, to = (old, new) if to_new else (new, old)
+            op.execute(f'ALTER TABLE "{table}" RENAME CONSTRAINT "{frm}" TO "{to}"')
+        return
     with op.get_context().autocommit_block():
         bind = op.get_bind()
         for table, kind, columns, referred, old, new in RENAMES:
