@@ -14,11 +14,13 @@
  *           Never saves anything but product keys and quantities: no name,
  *           phone or address.
  * Related:  lib/use-order-cart.js (reads and writes it),
+ *           lib/saved-cart-server.js (a signed-in buyer's server copy, Refs MEH-4069),
  *           components/public/OrderSheet.jsx (clears it once the order is sent)
  * History:  buyer order journey research 30/11/2026, gap 2
  */
 
 import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
+import { mirrorCart } from "@/lib/saved-cart-server"; // Refs MEH-4069
 
 const PREFIX = "meh_cart_";
 // A cart older than this is from another week's menu: start empty.
@@ -72,6 +74,7 @@ export function readSavedCart(producerId, now = Date.now()) {
  * @param {number} [now]
  */
 export function saveCart(producerId, picks, now = Date.now()) {
+  mirrorCart(producerId, picks); // Refs MEH-4069: the reminder's server copy
   try {
     if (Object.keys(picks).length === 0) localStorage.removeItem(savedCartKey(producerId));
     else localStorage.setItem(savedCartKey(producerId), JSON.stringify({ picks, at: now }));
@@ -83,6 +86,7 @@ export function saveCart(producerId, picks, now = Date.now()) {
 
 /** @param {string} producerId */
 export function clearSavedCart(producerId) {
+  mirrorCart(producerId, {}); // Refs MEH-4069
   try {
     localStorage.removeItem(savedCartKey(producerId));
   } catch {

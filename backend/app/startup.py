@@ -1309,6 +1309,11 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
     from app.services import holiday_campaigns_job
 
     holiday_campaigns_job.register_holiday_campaigns(followup_scheduler)
+    # Refs MEH-4069: one reminder email about a cart left at a business,
+    # hourly 09-20 Israel, only to buyers who asked for it.
+    from app.services import cart_reminder_job
+
+    cart_reminder_job.register_cart_reminders(followup_scheduler)
     # MEH-4189: daily Cloudinary credits check, email at 75%, production only.
     from app.services import cloudinary_usage_alert
 
