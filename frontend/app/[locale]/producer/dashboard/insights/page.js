@@ -440,7 +440,7 @@ function PickupHostsCard({ data }) {
             <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
-              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
+              className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current [overflow-wrap:anywhere]"
             >
               {row.email}
             </ExternalLink>

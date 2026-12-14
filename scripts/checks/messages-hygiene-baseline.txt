@@ -436,6 +436,7 @@ duplicate	3	משהו השתבש. נסו שוב בעוד רגע.
 duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
+duplicate	3	מתכונים
 duplicate	3	נדחו
 duplicate	3	ניתוק
 duplicate	3	נקו את הסינון
@@ -495,7 +496,6 @@ duplicate	4	ללא סוכר מוסף
 duplicate	4	משהו נתקע. נסו שוב.
 duplicate	4	משלוח חינם
 duplicate	4	משלוחים
-duplicate	4	מתכונים
 duplicate	4	נדחתה
 duplicate	4	נשמר ✓
 duplicate	4	ספרו עלינו
@@ -537,11 +537,11 @@ duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סגירה
 duplicate	7	סיסמה
+duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	מחיקה
-duplicate	8	סלי הפתעה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה
