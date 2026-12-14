@@ -1390,7 +1390,9 @@ class ProducerCategory(Base):
         primary_key=True,
     )
     category_id = Column(
-        Integer, ForeignKey("categories.id", ondelete="CASCADE"), primary_key=True,
+        Integer,
+        ForeignKey("categories.id", ondelete="CASCADE"),
+        primary_key=True,
         index=True,  # MEH-4443 step C: FK index
     )
     # MEH-1297: 0-based order within the producer's selection; 0 = primary.

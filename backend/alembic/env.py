@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 
 # Ensure `backend/` is on sys.path so `from app.xxx import ...` resolves
 # when alembic is invoked from any working directory.
@@ -44,6 +45,8 @@ target_metadata = Base.metadata
 # so an unrelated pg_advisory lock elsewhere can't collide. Must be identical
 # across all runners for the mutual exclusion to hold.
 MIGRATION_ADVISORY_LOCK_KEY = 273273273
+# MEH-4443: how often a waiting runner asks for the lock again.
+MIGRATION_LOCK_POLL_SECONDS = 1.0
 
 # MEH-4275: the longest a migration statement waits for a lock before it gives
 # up. Without it, an ALTER queued behind a long query holds every later read
@@ -98,15 +101,19 @@ def run_migrations_online() -> None:
         # revision that leaves the transaction for an `autocommit_block` (the
         # CREATE INDEX CONCURRENTLY recipe in docs/MIGRATIONS.md); released by
         # the unlock below or, on a crash, when the connection closes. Waiting
-        # for the other runner is meant to block, so the lock limit is lifted
-        # for this statement only (RESET returns to the startup value).
+        # for the other runner is meant to block, without a time limit.
+        # MEH-4443: the wait polls pg_try_advisory_lock and ends its
+        # transaction between tries. A blocking pg_advisory_lock held a
+        # snapshot while it waited, and the other runner's CREATE INDEX
+        # CONCURRENTLY waits for every older snapshot: Postgres reported a
+        # deadlock and killed the first runner (reproduced 14/12/2026).
         # Offline mode (--sql) is untouched: there is no session to lock.
-        connection.execute(text("SET lock_timeout = 0"))
-        connection.execute(
-            text("SELECT pg_advisory_lock(:lock_key)"),
+        while not connection.execute(
+            text("SELECT pg_try_advisory_lock(:lock_key)"),
             {"lock_key": MIGRATION_ADVISORY_LOCK_KEY},
-        )
-        connection.execute(text("RESET lock_timeout"))
+        ).scalar():
+            connection.commit()
+            time.sleep(MIGRATION_LOCK_POLL_SECONDS)
         connection.commit()
         try:
             context.configure(
