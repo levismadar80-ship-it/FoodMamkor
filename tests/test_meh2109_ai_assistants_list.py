@@ -25,9 +25,20 @@ def _allowlist_names() -> set[str]:
     names = {oauth_clients.app_name_for(uri) for uri in oauth_clients.REDIRECT_URIS}
     tree = ast.parse(inspect.getsource(oauth_clients.app_name_for))
     for node in ast.walk(tree):
-        if isinstance(node, ast.Return) and isinstance(node.value, ast.Constant):
-            if isinstance(node.value.value, str):
-                names.add(node.value.value)
+        if not isinstance(node, ast.Return):
+            continue
+        value = node.value
+        if isinstance(value, ast.Constant) and isinstance(value.value, (str, type(None))):
+            names.add(value.value)
+            continue
+        # The only other return allowed is the REDIRECT_URIS lookup, whose
+        # names the line above already took. Anything else (a variable, an
+        # f-string) would hide a name from this test, so it fails here.
+        assert (
+            isinstance(value, ast.Subscript)
+            and isinstance(value.value, ast.Name)
+            and value.value.id == "REDIRECT_URIS"
+        ), f"app_name_for returns something this test cannot read: {ast.unparse(value)}"
     names.discard(None)
     return names
 
