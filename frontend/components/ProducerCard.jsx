@@ -674,6 +674,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           )}
         </div>
 
+        <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
         {(mobileTagline || hasLocationText || producer.city) && (
           <div className={`min-w-0 text-xs font-medium leading-snug text-fg-muted ${mobileTagline ? "max-sm:flex max-sm:items-baseline max-sm:gap-1" : ""}`} data-testid="card-context">
             {mobileTagline && (
@@ -732,6 +733,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {descriptionText}
           </p>
         )}
+        </div>
         </div>
 
         <div className="flex flex-col gap-1" data-testid="card-logistics">

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { cloneElement, useState } from "react";
+import { cloneElement, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CaretDown, ChatCircle, Wallet } from "@phosphor-icons/react";
 import { normalizePhone, getWhatsAppHref, formatPrice } from "@/lib/utils";
@@ -381,7 +381,7 @@ const VISIBLE_MAX = 3;
 function QuestionList({ items, t }) {
   const [expanded, setExpanded] = useState(false);
   const hasMore = items.length > VISIBLE_MAX;
-  const visible = expanded ? items : items.slice(0, VISIBLE_MAX);
+  const extrasId = useId();
 
   // MEH-3460 (Sapir 20/11, decision card): the questions are their own page
   // section, not a block inside the contact card (since MEH-4410, right after
@@ -398,21 +398,27 @@ function QuestionList({ items, t }) {
       <SectionHeading size="content" className="mb-4">
         {t("common_questions")}
       </SectionHeading>
-      <ul className="flex flex-wrap gap-2">{visible}</ul>
+      <ul className="flex flex-wrap gap-2">{items.slice(0, VISIBLE_MAX)}</ul>
 
       {/* "עוד שאלות" — reveals the remaining ready-made questions in place.
           ≥44px hit-area via min-h + transparent padding (revision-2 #5). */}
-      {hasMore && !expanded && (
+      {hasMore && (
         <Pressable
           type="button"
-          onClick={() => setExpanded(true)}
+          onClick={() => setExpanded((value) => !value)}
           data-testid="more-questions"
-          aria-expanded={false}
+          aria-expanded={expanded}
+          aria-controls={extrasId}
           className={`${QUESTION_PILL} mt-2 border-primary/15 font-medium text-primary hover:bg-primary/[0.06]`}
         >
-          <CaretDown size={16} weight="bold" className="flex-shrink-0" aria-hidden="true" />
-          {t("more_questions")}
+          <CaretDown size={16} weight="bold" className={`shrink-0 ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+          {t(expanded ? "fewer_questions" : "more_questions")}
         </Pressable>
+      )}
+      {hasMore && (
+        <ul id={extrasId} className={expanded ? "mt-2 flex flex-wrap gap-2" : "hidden"} hidden={!expanded}>
+          {expanded && items.slice(VISIBLE_MAX)}
+        </ul>
       )}
     </section>
   );

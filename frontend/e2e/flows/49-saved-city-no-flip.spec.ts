@@ -48,7 +48,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     const requests: import("@playwright/test").Request[] = [];
     page.on("request", (r) => requests.push(r));
     await page.goto("/group-buys");
-    await settledField(page, "group-buys-status-hint");
+    await settledField(page, "group-buys-info");
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
     const trigger = page.getByTestId("header-discovery-filters");
     if (mobile) {

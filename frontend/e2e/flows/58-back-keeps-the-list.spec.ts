@@ -629,3 +629,28 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   await expect(mapFilters.locator(delivery)).toBeVisible();
   await expect(mapFilters.locator(pickup)).toBeVisible();
 });
+
+
+test("mobile business controls do not peek out of the sticky header on scroll or return", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers");
+  const card = page.getByTestId("producers-grid").getByTestId("producer-card").first();
+  await expect(card).toBeVisible();
+  await card.getByRole("heading").click();
+  await expect(page.getByTestId("producer-detail-root")).toBeVisible();
+  const actions = page.locator("[data-gallery-actions]").first();
+  test.skip(!await actions.count(), "This listing has no mobile gallery controls.");
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(actions).not.toHaveAttribute("data-chrome-clipped", "");
+  await actions.evaluate(el => {
+    const header = document.querySelector("[data-chrome-track]")!;
+    const top = el.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top - header.getBoundingClientRect().bottom + 7, behavior: "instant" });
+  });
+  await expect(actions).toHaveAttribute("data-chrome-clipped", "");
+  await expect(actions).toBeHidden();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(actions).toBeVisible();
+  await expect(page.getByTestId("header-search-mobile")).toHaveText(/^חיפוש$/);
+});

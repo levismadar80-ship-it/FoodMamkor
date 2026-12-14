@@ -171,6 +171,8 @@ export default function Header() {
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
   const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
   const searchLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey}`) : mobileToolbar?.searchLabel;
+  // The header action stays short while the search sheet names its business scope.
+  const visibleSearchLabel = mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
       title={t("chat.business.find_ask")}
@@ -511,7 +513,7 @@ export default function Header() {
             className={`flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
           >
-            <SearchPillContent label={searchLabel ?? t("home.search.sr_label")} iconEnd />
+            <SearchPillContent label={visibleSearchLabel ?? t("home.search.sr_label")} iconEnd />
           </Pressable>
             {assistantButton}
           </div>
@@ -579,7 +581,7 @@ export default function Header() {
                 className={`flex flex-1 ${COMPACT_SEARCH_CLASS}`}
                 data-testid="header-search-mobile"
               >
-                <SearchPillContent label={searchLabel ?? t("nav.search_label")} quiet context={mobileSearchScope} />
+                <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={mobileSearchScope} />
               </Pressable>
               <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
             </div>

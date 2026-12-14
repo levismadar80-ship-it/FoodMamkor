@@ -1220,7 +1220,9 @@
         "report_info_link": "טעות בפרטים? עדכנו אותנו",
         "secondary_phone_default_label": "טלפון נוסף",
         "more": "עוד",
-        "more_aria": "עוד דרכים ליצירת קשר"
+        "more_aria": "עוד דרכים ליצירת קשר",
+        "less": "פחות",
+        "less_aria": "הצגת פחות דרכי קשר"
       },
       "sticky_bar": {
         "vacation_msg": "שליחת הודעה"
@@ -5295,6 +5297,7 @@
       "delivery_pickup_only": "איסוף עצמי ב{city}",
       "delivery_pickup_only_nocity": "איסוף עצמי",
       "more_questions": "עוד שאלות",
+      "fewer_questions": "פחות שאלות",
       "wa_suffix": " (וואטסאפ)"
     }
   },

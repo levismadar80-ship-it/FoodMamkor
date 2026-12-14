@@ -1220,7 +1220,9 @@
         "report_info_link": "Wrong info? Let us know",
         "secondary_phone_default_label": "Second phone",
         "more": "More",
-        "more_aria": "More ways to get in touch"
+        "more_aria": "More ways to get in touch",
+        "less": "Less",
+        "less_aria": "Show fewer ways to get in touch"
       },
       "sticky_bar": {
         "vacation_msg": "Send a message"
@@ -5302,6 +5304,7 @@
       "delivery_pickup_only": "Self-pickup in {city}",
       "delivery_pickup_only_nocity": "Self-pickup",
       "more_questions": "More questions",
+      "fewer_questions": "Fewer questions",
       "wa_suffix": " (WhatsApp)"
     }
   },

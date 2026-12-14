@@ -1652,19 +1652,26 @@ html[data-typography-preview="rubik"] :is(
   :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
     :is([data-testid="producer-card"], [data-producer-card-cell]) {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 4;
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
   [data-testid="producers-grid"] > [data-producer-card-cell] > [data-testid="producer-card"] {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 4;
     grid-template-rows: subgrid;
     row-gap: 0;
     height: auto;
   }
   :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-body"] {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+  /* One track for name/rating, one for city/description. A two-line name
+     can't push its context down relative to the neighboring business. */
+  :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) [data-testid="card-identity"] {
     display: grid;
     grid-row: span 2;
     grid-template-rows: subgrid;
@@ -1697,4 +1704,12 @@ html[data-typography-preview="rubik"] [data-logo-he-legacy] { display: none; }
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] [data-logo-he-seed] { background-image: url('/logo-dark.png'); }
+}
+
+
+/* A photo control under the sticky header must be present whole or absent,
+   not left behind as the bottom few pixels of a focusable button. */
+[data-gallery-actions][data-chrome-clipped] {
+  visibility: hidden;
+  pointer-events: none;
 }

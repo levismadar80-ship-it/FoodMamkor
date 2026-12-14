@@ -64,13 +64,14 @@ const HERO_SCRIM =
  * @param {string} props.eyebrow
  * @param {string} props.title         the page's only H1
  * @param {string} props.subtitle
+ * @param {React.ReactNode} [props.afterSubtitle] optional contextual content inside the hero
  * @param {string} [props.image]       optimized hero URL for every width; default = the market photo, phone-sized below md
  * @param {function} [props.onSelect]  passed through to ListingHubTabs
  * @param {React.ReactNode} [props.toolbar] Events discovery controls for the responsive tab row
  * @param {React.ReactNode} [props.action] passed through to ListingHubTabs
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
-export default function HubShell({ active, eyebrow, title, subtitle, image, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
+export default function HubShell({ active, eyebrow, title, subtitle, afterSubtitle = null, image, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const phoneImage = image || HUB_HERO_IMAGE_PHONE;
   const wideImage = image || HUB_HERO_IMAGE;
   return (
@@ -109,6 +110,7 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
               {title}
             </PageTitle>
             <p className="text-sm md:text-lg text-background/85 mt-1 md:mt-1.5 leading-snug">{subtitle}</p>
+            {afterSubtitle}
           </div>
         </div>
       </section>

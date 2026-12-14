@@ -77,7 +77,8 @@ test("Hebrew mobile: heart ink stays visible and logistics do not float", async 
   const gap = await card.getByTestId("card-logistics").evaluate((box) => ({
     clearance: box.getBoundingClientRect().top - box.previousElementSibling!.getBoundingClientRect().bottom,
     divider: getComputedStyle(box).borderTopWidth,
+    visibleDetails: box.querySelector(':scope > :not(.sr-only)') !== null,
   }));
   expect(gap.clearance).toBeLessThanOrEqual(10);
-  expect(gap.divider).toBe("0px");
+  expect(gap.divider).toBe(gap.visibleDetails ? "1px" : "0px");
 });

@@ -363,6 +363,18 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         eyebrow={tNav("hub_near_home")}
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
+        afterSubtitle={(
+          <details className="mt-0.5 text-sm" data-testid="group-buys-info">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-background underline underline-offset-4 focus-ring [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full border border-current font-semibold no-underline">i</span>
+              {tSearch("group_how_it_works")}
+            </summary>
+            <div className="max-w-lg rounded-lg border border-border bg-surface px-3 py-2 text-text">
+              <p className="mb-1 text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
+              <HubFaqLink hub="groupBuys" variant="list" />
+            </div>
+          </details>
+        )}
         serverSupply={serverSupply}
       />
 
@@ -411,16 +423,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           }
         />
 
-        <details className="mb-3 text-sm" data-testid="group-buys-info">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-primary focus-ring [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="inline-flex size-5 items-center justify-center rounded-full border border-current font-semibold">i</span>
-            {tSearch("group_how_it_works")}
-          </summary>
-          <div className="rounded-lg border border-border bg-surface px-3 py-2">
-            <p className="mb-1 text-fg-muted" data-testid="group-buys-status-hint">{t(`status_hint_${statusFilter}`)}</p>
-            <HubFaqLink hub="groupBuys" variant="list" />
-          </div>
-        </details>
         {searchQuery && <div className="mb-3" aria-live="polite"><AppliedFilterPill
           label={tSearch("active_query", { query: searchQuery })} onRemove={() => setSearchQuery("")}
           testId="group-buys-active-search" /></div>}

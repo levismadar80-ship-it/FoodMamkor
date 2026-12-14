@@ -817,11 +817,13 @@ test("neighboring business cards align their service divider without clipping th
   await page.evaluate(() => document.fonts.ready);
   const layout = await grid.evaluate((el) => {
     const cards = [...el.querySelectorAll('[data-testid="producer-card"]')].map((card) => {
+      const context = card.querySelector('[data-testid="card-context-zone"]')!;
       const details = card.querySelector('[data-testid="card-logistics"]')!;
       const media = card.querySelector('[data-testid="producer-card-media"]')!;
       return {
         top: Math.round(card.getBoundingClientRect().top),
         divider: details.getBoundingClientRect().top,
+        context: context.getBoundingClientRect().top,
         stroke: getComputedStyle(details).borderBlockStartWidth,
         detailsOverflow: details.scrollWidth - details.clientWidth,
         mediaHeight: media.getBoundingClientRect().height,
@@ -839,6 +841,8 @@ test("neighboring business cards align their service divider without clipping th
   expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
   expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
+  const contexts = firstRow.map((card) => card.context);
+  expect(layout.hasSubgrid ? Math.max(...contexts) - Math.min(...contexts) : 0).toBeLessThanOrEqual(1);
   const dividers = firstRow.map((card) => card.divider);
   expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
 });
