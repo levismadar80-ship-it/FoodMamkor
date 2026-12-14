@@ -44,7 +44,7 @@ When two documents disagree, resolve in this order (highest authority first):
 5. docs/* (general technical references)
 6. HANDOFF.md (rolling 7-day active state; older sections in docs/archive/handoff/)
 7. Drive (working drafts, archive — never a copy of a repo document)
-8. Claude project memory (tool access, account quirks, Sapir's preferences — no rules, no product facts)
+8. Claude project memory (tool access, account quirks — no rules, no preferences, no product facts; preferences are in `docs/STANDING_RULES.md`)
 ```
 
 The Claude project instructions are not on this list: they hold pointers only, and their source is [`PROJECT_INSTRUCTIONS.md`](./PROJECT_INSTRUCTIONS.md). Which fact lives where: [ADR-035](./decisions/ADR-035-one-home-per-fact.md).
@@ -167,7 +167,7 @@ Before a session or thread that shipped work or made a decision ends, write each
 1. **Where we are now** → a new top section in `HANDOFF.md` (what shipped, what's pending, what waits on Sapir), via a docs-only PR (rule 31).
 2. **A decision** → an ADR (§13), or the rule file it changes.
 3. **Task state** → the Linear card's description (rule 34), not only a comment.
-4. **Tool access, account quirks, Sapir's preferences** → the Claude project memory. Not rules, not product facts — those go to the repo.
+4. **Tool access, account quirks** → the Claude project memory. **Sapir's preferences** → `docs/STANDING_RULES.md` (ADR-035 amendment 11/12). Rules and product facts go to the repo.
 
 If the session ends mid-task, `/session-save` writes a local `session-state.md` (not committed) for the next session to resume from.
 
@@ -211,7 +211,8 @@ The right home for a piece of information depends on its half-life:
 | Permanent decisions | `docs/decisions/ADR-NNN-*.md` |
 | Open work, owners, status | Linear |
 | Days–weeks (what shipped, what's pending) | `HANDOFF.md`, last ~7 days; older → `docs/archive/handoff/` |
-| Tool access, account quirks, Sapir's preferences | Claude project memory |
+| Sapir's preferences | `docs/STANDING_RULES.md` |
+| Tool access, account quirks | Claude project memory |
 
 Full map and rationale: [ADR-035](./decisions/ADR-035-one-home-per-fact.md).
 
