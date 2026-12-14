@@ -1501,17 +1501,17 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
 .business-action[data-photo] {
   color: #fff;
 }
-[data-business-actions="photo"] {
-  isolation: isolate;
-}
-[data-business-actions="photo"]::before,
-.business-action[data-photo]::before {
+[data-business-photo]::after {
   content: "";
   position: absolute;
-  inset: -30px -34px;
-  background: radial-gradient(ellipse at center, rgb(0 0 0 / .76) 22%, rgb(0 0 0 / .52) 42%, transparent 73%);
+  inset: 0 0 auto;
+  height: 84px;
+  background: linear-gradient(rgb(0 0 0 / .7), rgb(0 0 0 / .64) 32px, rgb(0 0 0 / .45) 55px, transparent);
   pointer-events: none;
-  z-index: -1;
+  z-index: 1;
+}
+@media (width >= 1024px) {
+  [data-business-photo="gallery"]::after { content: none; }
 }
 [data-business-actions="photo"] .business-action:focus-visible,
 .business-action[data-photo]:focus-visible {

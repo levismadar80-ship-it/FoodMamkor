@@ -316,7 +316,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
     {/* MEH-2593: edge to edge on phones — the -mx-4 cancels the page's px-4
         so the photo meets the screen edges (Airbnb / Wolt place pages). The
         overlay circles live in this wrapper, so they move with it. */}
-    <div className="relative -mx-4 md:mx-0">
+    <div className="relative -mx-4 md:mx-0" data-business-photo={producerId && !isPreview ? "gallery" : undefined}>
     {/* MEH-1047: desktop editorial grid (Direction B) — hero at inline-start
         + tall stacked secondary column (≤2 cells). The bottom cell of a
         stacked pair carries the single view_all (N) overlay pill (gallery.view_all). */}

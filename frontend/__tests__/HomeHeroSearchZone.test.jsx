@@ -94,13 +94,12 @@ function filledPrimaryControls(container) {
 }
 
 describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
-  // MEH-3080 (Sapir 11/12, Airbnb): the search field moved to the header's
-  // search sheet; the hero keeps no field and no filled-primary control.
-  it("holds NO search field and NO filled-primary control (search is in the header)", () => {
+  // The mobile entry is a button with a filled magnifier, not a second field.
+  it("shows a single mobile entry and leaves the input in the shared dialog", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     expect(screen.queryByRole("search")).toBeNull();
     expect(screen.queryByTestId("hero-search")).toBeNull();
-    expect(filledPrimaryControls(container)).toHaveLength(0);
+    expect(filledPrimaryControls(container)).toEqual([screen.getByTestId("home-search-entry").querySelector("span")]);
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {

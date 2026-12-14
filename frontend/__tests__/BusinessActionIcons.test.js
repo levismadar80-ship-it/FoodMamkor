@@ -31,9 +31,10 @@ describe("public business action icons", () => {
     expect(gallery).toContain('data-business-actions="photo"');
     expect(header).toContain('data-business-actions="plain"');
     expect(css).toContain("color: #2e6853");
-    expect(css).toContain('.business-action[data-photo]::before');
-    expect(css).toContain('[data-business-actions="photo"]::before,');
-    expect(css).toContain('background: radial-gradient(ellipse at center');
+    expect(css).toContain('[data-business-photo]::after');
+    expect(css).toContain('background: linear-gradient(rgb(0 0 0 / .7)');
+    expect(gallery).toContain('data-business-photo=');
+    expect(read("../components/ProducerCard.jsx")).toContain('data-business-photo=');
     expect(css).not.toContain('[data-business-actions="photo"] .business-action::before');
   });
 });
