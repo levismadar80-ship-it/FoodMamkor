@@ -57,6 +57,10 @@ describe("compact home location and day options", () => {
     fireEvent.keyDown(cityInput, { key: "Enter" });
     expect(onSelectCity).toHaveBeenCalledWith("חיפה");
     rerender(wrapPanel("חיפה"));
+    const day = screen.getByRole("button", { name: "יום משלוח: אין העדפה" });
+    expect(day).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
+    fireEvent.click(day);
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 
@@ -71,7 +75,8 @@ describe("compact home location and day options", () => {
     expect(onSelectCity).toHaveBeenCalledWith("זכרון יעקב");
     rerender(view("זכרון יעקב"));
     expect(screen.queryByTestId("home-city-shortcuts")).not.toBeInTheDocument();
-    expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
+    expect(screen.getByTestId("delivery-day-chip")).toHaveFocus();
+    expect(screen.getByTestId("delivery-day-chip")).toHaveAttribute("aria-expanded", "false");
   });
 
   it.each(["denied", "failed"])("keeps the city picker usable when GPS is %s", async (result) => {
@@ -82,6 +87,8 @@ describe("compact home location and day options", () => {
     await screen.findByText(he.modals.location[result === "denied" ? "geo_denied" : "geo_failure"]);
     await waitFor(() => expect(screen.getByRole("alert")).toHaveFocus());
     expect(screen.getByRole("textbox")).toBeEnabled();
+    expect(screen.getByTestId("delivery-day-chip")).toHaveTextContent("שישי");
+    fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(screen.getByTestId("delivery-day-pill-שישי")).toHaveAttribute("aria-pressed", "true");
     expect(onNearMeSuccess).not.toHaveBeenCalled();
   });
@@ -110,6 +117,22 @@ describe("compact home location and day options", () => {
     expect(signal.aborted).toBe(false);
     unmount();
     expect(signal.aborted).toBe(true);
+  });
+
+  it("keeps the selected days visible without expanding, and Escape closes just the picker", () => {
+    const onClose = vi.fn();
+    render(wrap(<FilterSheet open onClose={onClose} chips={[]} chipState={{}} onToggleChip={() => {}}
+      resultCount={null} serviceExtra={<HomeDayFilter city="חיפה" days={["שלישי", "שישי"]} combined />} />));
+    const chip = screen.getByRole("button", { name: "יום משלוח: שלישי · שישי" });
+    expect(screen.queryByTestId("delivery-day-panel")).not.toBeInTheDocument();
+    fireEvent.click(chip);
+    const day = screen.getByTestId("delivery-day-pill-שישי");
+    expect(day).toHaveAttribute("aria-pressed", "true");
+    day.focus();
+    fireEvent.keyDown(day, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("delivery-day-panel")).not.toBeInTheDocument();
+    expect(chip).toHaveFocus();
   });
 
   it("selects a missing city inside the one filter dialog and then selects a day", () => {

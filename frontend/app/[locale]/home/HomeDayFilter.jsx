@@ -52,11 +52,12 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
   useEffect(() => {
     if (city && focusDayAfterCity.current) {
       focusDayAfterCity.current = false;
-      const firstDay = rootRef.current?.querySelector('[data-testid^="delivery-day-pill-"]');
-      if (firstDay instanceof HTMLElement) firstDay.focus();
+      const next = rootRef.current?.querySelector(autoOpen
+        ? '[data-testid^="delivery-day-pill-"]' : '[data-testid="delivery-day-chip"]');
+      if (next instanceof HTMLElement) next.focus();
     }
     if (!city && needCity) rootRef.current?.querySelector("input")?.focus();
-  }, [city, needCity]);
+  }, [city, needCity, autoOpen]);
   const selectCity = (selected) => {
     const chosen = selected?.trim();
     if (!chosen) return;
@@ -95,7 +96,7 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
       )}
       {(!combined || city) && (
         <DeliveryDayRow cityActive={city} daysActive={days} onClearDays={onClearDays}
-          onSelectDay={city ? onSelectDay : () => setNeedCity(true)} inRow sheetRow autoOpen={autoOpen || combined} />
+          onSelectDay={city ? onSelectDay : () => setNeedCity(true)} inRow sheetRow autoOpen={autoOpen} />
       )}
       {!combined && !city && needCity && (
         <CitySearch id="home-filter-city" label={t("day_choose_city")} value={query ?? ""}

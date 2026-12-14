@@ -132,6 +132,8 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     fireEvent.click(screen.getByTestId("home-location-city"));
     rerender(<HomeProducersGrid {...props} filterSheetOpen />);
     expect(screen.getByRole("dialog")).toHaveAccessibleName("home.location.delivery_panel_title");
+    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 

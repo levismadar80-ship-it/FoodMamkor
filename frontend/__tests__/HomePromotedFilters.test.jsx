@@ -184,6 +184,8 @@ describe("MEH-2173 — the sheet", () => {
     expect(screen.getByTestId("chip-has_delivery").getAttribute("aria-checked")).toBe("true");
     rerender(<HomeProducersGrid {...p} filterSheetOpen cityActive="חיפה" />);
     expect(screen.queryByTestId("chip-has_delivery")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-day-pill-שישי")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 });

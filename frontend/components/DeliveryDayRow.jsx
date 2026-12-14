@@ -163,6 +163,8 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   // shown as active without a city, even if one leaks in through the prop.
   const selected = hasCity ? sortByWeek(daysActive || []) : [];
   const hasDays = selected.length > 0;
+  const idleSheetValue = sheetRow && hasCity && !inlineDays && !hasDays
+    ? t("producers.personal_match.diet.none") : null;
 
   // If the city changes under an open panel — cleared by the city ✕ or
   // "נקו הכל", or switched to another city — the panel's microcopy names a
@@ -190,7 +192,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   useEffect(() => {
     if (!open || inlineDays) return undefined;
     const onKeyDown = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented || sheetRow) return;
       setOpen(false);
       chipRef.current?.focus();
     };
@@ -205,7 +207,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("mousedown", onMouseDown);
     };
-  }, [open, inlineDays]);
+  }, [open, inlineDays, sheetRow]);
 
   const daysFull = selected.join(" · ");
   const chipLabel = !hasDays
@@ -220,8 +222,9 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   // Only override the accessible name when the VISIBLE one has dropped day
   // names. Below the threshold the visible text is already complete, and an
   // aria-label there would shadow it for no gain.
-  const chipAriaLabel =
-    hasDays && selected.length > DAYS_CHIP_INLINE_MAX ? daysFull : undefined;
+  const chipAriaLabel = sheetRow && (hasDays || idleSheetValue)
+    ? `${t("home.producers.day_chip_idle")}: ${hasDays ? daysFull : idleSheetValue}`
+    : hasDays && selected.length > DAYS_CHIP_INLINE_MAX ? daysFull : undefined;
 
   const handleChipClick = () => {
     if (!hasCity) {
@@ -254,6 +257,13 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
   return (
     <div
       ref={rootRef}
+      onKeyDown={sheetRow && open && !inlineDays ? (event) => {
+        if (event.key !== "Escape") return;
+        // Escape closes the disclosure first, not its surrounding filter sheet.
+        event.stopPropagation();
+        setOpen(false);
+        chipRef.current?.focus();
+      } : undefined}
       className={inRow ? "shrink-0" : "mb-6"}
       data-testid="delivery-day-row"
       data-ghost={hasCity ? "false" : "true"}
@@ -284,7 +294,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
             ref: chipRef, type: "button", onClick: handleChipClick,
             "aria-expanded": open, "aria-controls": open ? panelId : undefined,
           })}
-          aria-label={sheetRow && hasDays ? `${t("home.producers.day_chip_idle")}: ${daysFull}` : chipAriaLabel}
+          aria-label={chipAriaLabel}
           data-testid="delivery-day-chip"
           className={sheetRow
             ? "flex min-w-0 flex-1 items-center gap-2 min-h-touch rounded-md text-start font-medium hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -292,6 +302,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
         >
           <CalendarBlank size={14} weight="bold" aria-hidden="true" />
           <span className={sheetRow ? "min-w-0 flex-1" : undefined}>{sheetRow && hasDays ? <>{t("home.producers.day_chip_idle")}: {chipLabel}</> : chipLabel}</span>
+          {idleSheetValue && <span className="text-fg-muted">{idleSheetValue}</span>}
           {!inlineDays && (open ? (
             <CaretUp size={12} weight="bold" aria-hidden="true" />
           ) : (
