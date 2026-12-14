@@ -1485,8 +1485,8 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   }
 }
 
-/* One business-action treatment across cards and the detail page.
-   Photos get a small matte backing, never a second icon stroke or circle. */
+/* Plain surfaces use brand ink. On photos, one soft shade belongs to
+   the photo, not to each button. Icons use one light stroke, with no tile. */
 .business-action {
   color: #2e6853;
   isolation: isolate;
@@ -1494,23 +1494,48 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
 [data-business-actions] .business-action {
   position: relative;
 }
-[data-business-actions="photo"] .business-action::before,
+:root[data-theme="dark"] .business-action:not([data-photo], [data-business-actions="photo"] *) {
+  color: rgb(var(--ink-primary));
+}
+[data-business-actions="photo"] .business-action,
+.business-action[data-photo] {
+  color: #fff;
+}
+[data-business-actions="photo"] {
+  isolation: isolate;
+}
+[data-business-actions="photo"]::before,
 .business-action[data-photo]::before {
   content: "";
   position: absolute;
-  inset: 6px;
-  border-radius: 6px;
-  background: #f6f2e9;
+  inset: -30px -34px;
+  background: radial-gradient(ellipse at center, rgb(0 0 0 / .76) 22%, rgb(0 0 0 / .52) 42%, transparent 73%);
   pointer-events: none;
   z-index: -1;
 }
-.business-action:not([data-photo]):focus-visible {
-  outline-offset: 1px;
+[data-business-actions="photo"] .business-action:focus-visible,
+.business-action[data-photo]:focus-visible {
+  outline-color: #fff;
 }
-:root[data-theme="dark"] .business-action {
-  color: rgb(var(--ink-primary));
-}
-:root[data-theme="dark"] [data-business-actions="photo"] .business-action::before,
-:root[data-theme="dark"] .business-action[data-photo]::before {
-  background: #192620;
+
+/* Toggle only the duplicate entry; never resize or repaint the header band. */
+@media (width < 768px) {
+  body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-testid="header-search-mobile"]:not(:focus-visible) {
+    visibility: hidden;
+  }
+  body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-home-brand] {
+    position: absolute;
+    width: max-content;
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+  }
+  html[dir="rtl"] body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-home-brand] {
+    transform: translateX(50%);
+  }
+  body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-home-brand-wordmark] {
+    display: inline-flex;
+  }
+  body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header] [data-testid="header-home-mobile-symbol"] {
+    display: none;
+  }
 }

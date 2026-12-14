@@ -125,7 +125,7 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 

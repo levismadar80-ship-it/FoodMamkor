@@ -223,6 +223,7 @@ export default function Header() {
   // Adjusted during render when the path changes, not in an effect
   // (react-hooks/set-state-in-effect).
   const [searchOpen, setSearchOpen] = useState(false);
+  const homeSearchDraft = useRef(/** @type {string | undefined} */ (undefined));
   useEffect(() => {
     if (pathname === "/producers" && new URLSearchParams(window.location.search).get("focus") === "1") {
       // Old links keep working; they now open the shared search instead.
@@ -279,6 +280,13 @@ export default function Header() {
     return () => window.clearTimeout(id);
   }, []);
   const openSearchFromKey = useEffectEvent(() => openSearch(null));
+  const openSearchFromHome = useEffectEvent((opener) => openSearch(opener));
+  useEffect(() => {
+    if (!fromHome) return;
+    const onHeroSearch = (event) => openSearchFromHome(event.detail);
+    window.addEventListener("home:open-search", onHeroSearch);
+    return () => window.removeEventListener("home:open-search", onHeroSearch);
+  }, [fromHome]);
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
@@ -363,6 +371,7 @@ export default function Header() {
         // form that recording shows surviving, so the header is one too.
         // Inferred from one recording, not verified on an iPhone yet
         // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
+        data-home-search-header={fromHome ? "" : undefined}
         className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
@@ -469,7 +478,7 @@ export default function Header() {
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
           <div className="flex items-center md:justify-self-start">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`logo-glow shrink-0 inline-flex items-center min-h-touch ${compactMobileBrand ? "w-11 justify-center md:w-auto" : ""}`} data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className={`logo-glow shrink-0 inline-flex items-center min-h-touch ${compactMobileBrand ? "w-11 justify-center md:w-auto" : ""}`} data-cursor-plain="" data-home-brand={fromHome ? "" : undefined} aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
                   custom cursor dot small here so it does not cover the glow. */}
@@ -482,6 +491,11 @@ export default function Header() {
                 <span className="inline-flex md:hidden" data-testid="header-home-mobile-symbol">
                   <SeedMark className="theme-light-only" />
                   <SeedMark variant="dark" className="theme-dark-only" />
+                </span>
+              )}
+              {fromHome && compactMobileBrand && (
+                <span className="hidden" data-home-brand-wordmark="">
+                  <LogoLockup locale={locale} width={104} height={38} />
                 </span>
               )}
               {compactMobileBrand ? (
@@ -598,7 +612,8 @@ export default function Header() {
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
       <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
-        initialQuery={mobileToolbar?.searchQuery}
+        initialQuery={fromHome ? homeSearchDraft.current ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
+        onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
         scopedSearch={mobileToolbar?.scopedSearch}
         onSearch={mobileToolbar?.onSearch ? (query) => { mobileToolbar.onSearch?.(query); setSearchOpen(false); } : undefined}
         onClose={() => setSearchOpen(false)} />

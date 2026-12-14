@@ -826,7 +826,7 @@ export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-se
 /** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
   await page
-    .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+    .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true })
     .click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);

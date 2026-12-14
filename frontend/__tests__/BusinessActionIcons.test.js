@@ -23,7 +23,7 @@ describe("public business action icons", () => {
     expect(read("../components/FavoriteButton.jsx")).toContain("<BusinessHeartGlyph");
   });
 
-  it("keeps the ink green on photos, with backing instead of a second stroke", () => {
+  it("uses plain green ink and one tile-free contrast shade on photos", () => {
     const gallery = read("../components/ImageGallery.jsx");
     const header = read("../app/[locale]/producer/[id]/components/ProducerHeader.jsx");
     const css = read("../app/globals.css");
@@ -32,6 +32,8 @@ describe("public business action icons", () => {
     expect(header).toContain('data-business-actions="plain"');
     expect(css).toContain("color: #2e6853");
     expect(css).toContain('.business-action[data-photo]::before');
-    expect(css).toContain('background: #f6f2e9');
+    expect(css).toContain('[data-business-actions="photo"]::before,');
+    expect(css).toContain('background: radial-gradient(ellipse at center');
+    expect(css).not.toContain('[data-business-actions="photo"] .business-action::before');
   });
 });

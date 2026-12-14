@@ -147,6 +147,7 @@ export default function HeroSearch({
   takeFocus = false,
   showEmptyGuide = false,
   initialValue = "",
+  onDraftChange = undefined,
   onSearch = undefined,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
@@ -416,6 +417,7 @@ export default function HeroSearch({
         value={value}
         onChange={(e) => {
           setValue(e.target.value);
+          onDraftChange?.(e.target.value);
           setAsTyped(false);
           setIsOpen(true);
           setHighlightIdx(0);

@@ -35,9 +35,9 @@ import Pressable from "@/components/ui/Pressable";
  * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
  *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
  *
- * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
+ * @param {{ open: boolean, onClose: () => void, fromHome?: boolean, fromMap?: boolean, fromProducers?: boolean, initialQuery?: string, onDraftChange?: (query: string) => void, onSearch?: (query: string) => void, scopedSearch?: (actions: { close: () => void, searchSite: (query: string) => void }) => import("react").ReactNode }} props
  */
-export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, onSearch, scopedSearch }) {
+export default function HeaderSearchSheet({ open, onClose, fromHome = false, fromMap = false, fromProducers = false, initialQuery, onDraftChange, onSearch, scopedSearch }) {
   const t = useTranslations();
   const [siteQuery, setSiteQuery] = useState(/** @type {string | null} */ (null));
   const businessMode = Boolean(scopedSearch && siteQuery === null);
@@ -111,6 +111,7 @@ export default function HeaderSearchSheet({ open, onClose, fromHome = false, fro
                 takeFocus
                 showEmptyGuide
                 initialValue={siteQuery ?? initialQuery}
+                onDraftChange={onDraftChange}
                 onSearch={onSearch}
                 resultsHref={resultsHref}
               />

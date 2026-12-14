@@ -1,8 +1,11 @@
 // @ts-check
 "use client";
 
+import { useEffect, useRef } from "react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
@@ -170,9 +173,32 @@ export const HERO_END_ID = "home-hero-end";
  */
 export function HomeHero() {
   const t = useTranslations();
+  const locale = useLocale();
+  const searchEntryLabel = locale === "he" ? "חפשו מוצר או בית עסק" : "Search for a product or business";
+  const heroSearchRef = useRef(null);
+  useEffect(() => {
+    const node = heroSearchRef.current;
+    const header = document.querySelector('[data-home-search-header]');
+    if (!node || !header || typeof IntersectionObserver === "undefined") return;
+    let observer;
+    const measure = () => {
+      observer?.disconnect();
+      const headerHeight = Math.round(header.getBoundingClientRect().height);
+      observer = new IntersectionObserver(([{ isIntersecting }]) => {
+        node.dataset.searchInView = String(isIntersecting);
+      }, { rootMargin: `-${headerHeight}px 0px 0px 0px` });
+      observer.observe(node);
+    };
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    resize?.observe(header);
+    measure();
+    return () => { observer?.disconnect(); resize?.disconnect(); };
+  }, []);
+
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
+    <>
     <section
       className="relative w-full"
       aria-label={t("home.hero.main_label")}
@@ -215,7 +241,7 @@ export function HomeHero() {
           phone floor went from clamp(240px,36svh,290px) with pt-20 to
           ~20svh with pt-5, so the businesses list starts on the first screen
           of a 390×844 phone (e2e/flows/01-home-load.spec.ts measures it). */}
-      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center py-5 md:py-8">
+      <div className="relative flex flex-col min-h-[148px] md:min-h-[210px] justify-center pt-5 pb-9 md:py-8">
         {/* Text — centered at every width (Sapir 11/12, MEH-3080). */}
         <div className="px-4 md:px-12 text-white">
           <div className="max-w-2xl mx-auto text-center">
@@ -249,5 +275,21 @@ export function HomeHero() {
         <span id={HERO_END_ID} hidden />
       </div>
     </section>
+    <div ref={heroSearchRef} data-home-search-entry data-search-in-view="true"
+      className="relative z-[1] mx-auto -mt-5 mb-2 w-full max-w-md px-5 md:hidden">
+      <Pressable
+        type="button"
+        aria-haspopup="dialog"
+        data-testid="home-search-entry"
+        onClick={(event) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: event.currentTarget }))}
+        className="focus-ring flex min-h-12 w-full items-center justify-between gap-2 rounded-full border border-border bg-surface py-1 ps-4 pe-1.5 text-start text-sm font-medium text-text shadow-sm"
+      >
+        {searchEntryLabel}
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-action-primary text-white">
+          <MagnifyingGlass size={19} weight="bold" aria-hidden="true" />
+        </span>
+      </Pressable>
+    </div>
+    </>
   );
 }
