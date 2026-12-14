@@ -268,7 +268,7 @@ def render(
 ) -> tuple[str, str]:
     """(plain, html). Plural address, as the site writes to buyers."""
     items = _items_text(lines)
-    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה, והמוצרים שמורים בסל."
+    intro = f"בחרתם אצל {business}: {items}. ההזמנה עוד לא נשלחה, והבחירה שלכם שמורה בסל."
     why = "קיבלתם את המייל הזה כי ביקשתם תזכורת על הזמנה שלא נשלחה. זו התזכורת היחידה על הסל הזה."
     plain = (
         f"{intro}\n\n[להמשיך להזמנה]\n{link}\n\n{why}\n"

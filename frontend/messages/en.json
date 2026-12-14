@@ -1358,7 +1358,7 @@
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
         "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)",
         "cart_reminder_label": "Email me if I don't finish this order",
-        "cart_reminder_hint": "One email about the cart, a few hours after you stop choosing. Turn it off in settings or from a link in the email.",
+        "cart_reminder_hint": "We'll send one email about the cart, a few hours after you stop choosing. You can turn it off in your account settings or from the link in the email.",
         "cart_reminder_error": "We couldn't save your choice. Please try again."
       },
       "testimonials": {
@@ -4976,8 +4976,8 @@
   "cart_reminder_unsubscribe": {
     "meta_title": "Stop order reminders",
     "success_title": "Reminders turned off",
-    "success_body": "We won't email you again about an order you didn't finish. You can turn this back on in your account settings.",
-    "error_title": "This link is no longer active"
+    "success_body": "We won't email you again about an order you didn't finish. You can turn reminders back on in your account settings.",
+    "error_title": "We couldn't stop the reminders"
   },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
