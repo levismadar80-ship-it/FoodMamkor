@@ -18,7 +18,7 @@
 #           A PR opened before the rule is only warned.
 # Related:  business-types-guard.sh (same reader, same shape),
 #           whats-new-pending-guard.sh (the owner-side «מה חדש» line),
-#           docs/ops/recurring-checks.md (the monthly features-vs-copy check),
+#           docs/audits/announce-check.md (the monthly features-vs-copy check),
 #           workflow.md rule 48.
 # History:  MEH-4506 (creation).
 #

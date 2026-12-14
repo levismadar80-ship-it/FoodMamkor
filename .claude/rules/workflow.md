@@ -723,6 +723,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     moves, a late edit still re-runs everything. A run that started while the
     PR was a draft copies the ready run's verdict instead of posting a red
     over it (MEH-4178).
+
 47. **A feature is tried on real data before it is called done (Sapir 10/12,
     MEH-4124 follow-up).** A PR that changes what a user gets (frontend
     `app`/`components`/`lib`, backend `services`/`routers`) carries a
