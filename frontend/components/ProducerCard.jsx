@@ -363,7 +363,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           href={producerHref}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          <div className="relative w-full aspect-square lg:aspect-[4/3] overflow-hidden bg-background">
+          <div data-testid="producer-card-media" className="relative w-full aspect-[4/3] overflow-hidden bg-background">
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}

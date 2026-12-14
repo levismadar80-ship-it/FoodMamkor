@@ -9,6 +9,8 @@ type Toolbar = {
   open: boolean;
   onOpen: () => void;
   count?: number;
+  panelId?: string;
+  enabled?: boolean;
 };
 
 const entries = new Map<string, { owner: object; data: Toolbar }>();
@@ -24,13 +26,14 @@ function subscribe(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count }: Toolbar) {
+export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open, onOpen, count, panelId, enabled = true }: Toolbar) {
   const owner = useRef({});
   const action = useRef(onOpen);
   useLayoutEffect(() => { action.current = onOpen; }, [onOpen]);
   useLayoutEffect(() => {
+    if (!enabled) return;
     const key = owner.current;
-    entries.set(route, { owner: key, data: { route, scopeLabel, filterLabel, open, onOpen: () => action.current(), count } });
+    entries.set(route, { owner: key, data: { route, scopeLabel, filterLabel, open, onOpen: () => action.current(), count, panelId } });
     publish();
     return () => {
       if (entries.get(route)?.owner === key) {
@@ -38,8 +41,8 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, filterLabel, open
         publish();
       }
     };
-  }, [route, scopeLabel, filterLabel, open, count]);
-  return useSyncExternalStore(subscribe, () => Boolean(chrome.get(route)?.size), () => false);
+  }, [route, scopeLabel, filterLabel, open, count, panelId, enabled]);
+  return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 
 export function useHeaderDiscoveryToolbar(route: string) {

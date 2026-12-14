@@ -4,13 +4,14 @@
  * OFFERED as the one option of the empty city field when it is focused; it is
  * no longer filled in after the load, which changed the field and the status
  * chips a moment after the first paint (staging, iPhone, 25/11).
- * Typing still filters as before and never writes the saved city.
+ * Only an explicit submit applies the city; it never writes the saved city.
  * The real CitySearch is rendered: the suggestion is its behaviour.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
@@ -103,13 +104,67 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     expect(cityAsked()).toBe(false);
   });
 
-  it("typing filters by the typed city and leaves the saved city alone", async () => {
+  it("does not query for typing; Enter commits the exact selected suggestion", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
     await settle();
+    api.get.mockClear();
     fireEvent.change(field(), { target: { value: "חיפ" } });
-    await waitFor(() => expect(listCalls().some(([, cfg]) => cfg.params.city === "חיפ")).toBe(true));
+    await settle();
+    expect(api.get.mock.calls.filter(([url]) => url.startsWith("/group-buys"))).toEqual([]);
+    expect(options()[0]).toHaveTextContent("חיפה");
+
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await waitFor(() =>
+      expect(listCalls()).toEqual([["/group-buys", { params: { status: "open", city: "חיפה" } }]]),
+    );
+    expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: { city: "חיפה" } });
     expect(localStorage.getItem("user_city")).toBe("זכרון יעקב");
+  });
+
+  it("uses an explicitly submitted off-list value and re-fetches both unscoped queries on clear", async () => {
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    await settle();
+    fireEvent.change(field(), { target: { value: "שם לא ברשימת היישובים" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await waitFor(() =>
+      expect(api.get).toHaveBeenCalledWith("/group-buys", { params: { status: "open", city: "שם לא ברשימת היישובים" } }),
+    );
+
+    api.get.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "search.city_search.clear_aria" }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/group-buys", { params: { status: "open" } }));
+    expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: {} });
+    expect(field()).toHaveValue("");
+  });
+
+  it("registers one named mobile action with live count and returns focus when the sheet closes", async () => {
+    function TestHeader() {
+      const toolbar = useHeaderDiscoveryToolbar("/group-buys");
+      return toolbar && (
+        <button aria-label={toolbar.filterLabel} aria-expanded={toolbar.open}
+          onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen(); }}>
+          {toolbar.count}
+        </button>
+      );
+    }
+    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
+    await settle();
+    const opener = screen.getByRole("button", { name: "filters.button" });
+    expect(opener).toHaveTextContent("0");
+    expect(document.querySelector("#group-buys-city-mobile")).not.toBeInTheDocument();
+
+    fireEvent.click(opener);
+    const sheet = screen.getByRole("dialog");
+    const input = within(sheet).getByRole("combobox");
+    fireEvent.change(input, { target: { value: "חיפ" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(opener).toHaveTextContent("1"));
+    expect(screen.getByTestId("group-buys-applied-scope")).toHaveTextContent("חיפה");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
   });
 
   it("an older all-cities answer landing last does not replace the city's list", async () => {
@@ -127,6 +182,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
     await waitFor(() => expect(typeof releaseAll).toBe("function"));
     fireEvent.change(field(), { target: { value: "זכרון יעקב" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
     await waitFor(() => expect(screen.getByTestId("group-buy-card").getAttribute("href")).toContain("gb-city"));
     releaseAll();
     await settle();

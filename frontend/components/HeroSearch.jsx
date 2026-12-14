@@ -145,6 +145,7 @@ export default function HeroSearch({
   srLabel,
   className = "",
   takeFocus = false,
+  showEmptyGuide = false,
   resultsHref = (query) => `/producers?q=${encodeURIComponent(query)}`,
 }) {
   const t = useTranslations("search.hero");
@@ -299,6 +300,7 @@ export default function HeroSearch({
   const hasAutoResults = flatRows.length > 0;
   const showAutocomplete = isOpen && isAutocomplete;
   const showEmpty = isOpen && !isAutocomplete && recentSearches.length > 0;
+  const showGuide = showEmptyGuide && !trimmed && recentSearches.length === 0;
   // The single set of rows the arrow keys + activedescendant address.
   const navRows = showAutocomplete ? flatRows : showEmpty ? emptyRows : [];
 
@@ -388,6 +390,7 @@ export default function HeroSearch({
   let cursor = 0;
 
   return (
+    <>
     <div ref={containerRef} className={`relative flex items-center gap-2 min-w-0 ${className}`}>
       {srLabel && (
         <label htmlFor={inputId} className="sr-only">
@@ -460,7 +463,6 @@ export default function HeroSearch({
           role="listbox"
           data-testid="hero-search-dropdown"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl max-h-[70vh] overflow-auto text-start"
-          dir="rtl"
         >
           {!loading && !asTyped && results.corrected_query && results.forQuery === trimmed && (
             <SearchCorrectionNote
@@ -582,7 +584,6 @@ export default function HeroSearch({
           role="listbox"
           data-testid="hero-search-history"
           className="absolute z-hero-suggestions top-full mt-2 inset-x-0 bg-surface border border-border rounded-md shadow-xl text-start"
-          dir="rtl"
         >
           <Section title={t("recent_heading")}>
             {recentSearches.map((q, i) => (
@@ -629,6 +630,12 @@ export default function HeroSearch({
         </div>
       )}
     </div>
+    {showGuide && (
+      <p className="mt-2 px-3 text-sm text-fg-muted" data-testid="hero-search-empty-guide">
+        {[t("section_producers"), t("section_categories"), t("section_cities")].join(" · ")}
+      </p>
+    )}
+    </>
   );
 }
 

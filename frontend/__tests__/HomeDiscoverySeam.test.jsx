@@ -72,7 +72,7 @@ const noCategory = { category: [], delivery_city: "", has_delivery: false };
 const withCategory = { category: ["3"], delivery_city: "", has_delivery: false };
 const twoGroups = { category: ["3", "4", "5"], delivery_city: "", has_delivery: false };
 const litChips = () =>
-  screen.getAllByRole("button", { pressed: true }).map((b) => b.textContent);
+  screen.getAllByTestId("home-category-card").filter((tile) => tile.getAttribute("data-category-active") === "true").map((tile) => tile.textContent);
 
 describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("B — default heading when no category is active", () => {
@@ -135,19 +135,19 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("delivery-day-pill-שישי")).toBeVisible();
   });
 
-  it("offers the scoped map for representable filters and keeps the generic label for weekday-only map limits", () => {
+  it("offers the scoped map with the selected city, category and weekday", () => {
     const selected = { ...baseProps, filters: withCategory, cityActive: "חיפה" };
     const { rerender } = render(<HomeProducersGrid {...selected} />);
     expect(screen.getByTestId("home-results-toolbar")).not.toHaveClass("hidden");
     const link = screen.getByTestId("home-map-link");
     const q = new URL(link.getAttribute("href"), "https://local.example").searchParams;
     expect(q.get("city")).toBe("חיפה");
-    expect(q.get("has_delivery")).toBe("1");
+    expect(q.get("city_intent")).toBe("delivery");
     expect(q.getAll("category_group")).toContain("dairy");
     expect(link).toHaveTextContent("home.producers.scoped_map_link");
     rerender(<HomeProducersGrid {...selected} daysActive={["שישי"]} />);
-    expect(link).toHaveTextContent("home.producers.map_link");
-    expect(link.getAttribute("href")).not.toContain("delivery_day");
+    expect(link).toHaveTextContent("home.producers.scoped_map_link");
+    expect(new URL(link.getAttribute("href"), "https://local.example").searchParams.getAll("delivery_days")).toEqual(["שישי"]);
   });
 
   it("puts useful controls before photos, then the map beside the results", () => {
@@ -177,24 +177,19 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     });
   }
 
-  it("C — a tile tap hands the whole group; a lit tile drops its group (Sapir 11/12)", () => {
+  it("category photos link to all members of the selected group and keep the active delivery scope", () => {
     const onCategorySelect = vi.fn();
-    const { rerender } = render(
-      <HomeProducersGrid {...baseProps} filters={noCategory} onCategorySelect={onCategorySelect} />,
-    );
-    // The photo tiles are the filter; the chip row waits until they scroll
-    // away (no IntersectionObserver here, so it never shows).
-    expect(screen.queryByRole("button", { name: /^chip:/ })).not.toBeInTheDocument();
-    const tiles = () => screen.getAllByTestId("home-category-card");
-    expect(tiles().map((t) => t.dataset.key)).toEqual(["dairy", "bread"]);
-    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
-    // The bread tile carries both of its categories.
-    fireEvent.click(tiles()[1]);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["4", "5"]);
-    // Many selected: tapping the lit bread tile drops only its ids.
-    rerender(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
-    fireEvent.click(tiles()[1]);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["3"]);
+    render(<HomeProducersGrid {...baseProps} filters={twoGroups}
+      cityActive="חיפה" daysActive={["שישי"]} chips={{ site_orders: true }} onCategorySelect={onCategorySelect} />);
+    const tiles = screen.getAllByTestId("home-category-card");
+    expect(tiles.map((tile) => tile.dataset.key)).toEqual(["dairy", "bread"]);
+    const href = new URL(tiles[1].getAttribute("href"), "https://fixture.invalid");
+    expect(href.pathname).toBe("/producers");
+    expect(href.searchParams.getAll("category")).toEqual(["4", "5"]);
+    expect(href.searchParams.get("city")).toBe("חיפה");
+    expect(href.searchParams.getAll("delivery_days")).toEqual(["שישי"]);
+    expect(href.searchParams.get("site_orders")).toBe("1");
+    expect(onCategorySelect).not.toHaveBeenCalled();
   });
 
   it("C — an active category has no second mark in the applied-filters row", () => {

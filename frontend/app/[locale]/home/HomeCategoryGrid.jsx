@@ -6,43 +6,17 @@ import { forwardRef } from "react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
-import Pressable from "@/components/ui/Pressable";
+import { Link } from "@/i18n/navigation";
 
-/**
- * The home page's ONE category row (Sapir 11/12, «כמו wolt»: the photo row
- * «גלו לפי קטגוריה» and the chip row above the businesses repeated each other,
- * with two category sets — «בשר» beside «בשר ודגים» — and two behaviours, a
- * link away and a filter in place).
- *
- * Now: the photo tiles sit at the top of «בתי עסק מקומיים» and ARE the
- * category filter. Their set is the chip row's department groups
- * (useCategoryChips → categoryTiles in lib/home-categories.js), and a tap
- * filters the grid in place through the same handler the chips use; a second
- * tap clears it. The row scrolls with the content.
- *
- * Layout (MEH-3061 / Sapir 07/12): phone = one swipeable row of rounded tiles (76px at the default text
- * size), bled to the screen edges with an intentional peek at the end; from md
- * an equal grid row (6 columns md, 10-column track lg so tiles stay small).
- * A photo with its name under it, no frame (MEH-3061), flat, no scrim
- * (MEH-1183), alt="" since the button already says the name (MEH-3191).
- *
- * States: 0 tiles → renders nothing · 1 / many → one button each, the lit one
- * aria-pressed with a primary ring and a primary name.
- *
- * Does NOT: own the selection or the group set (use-home-page /
- * use-category-chips), or scroll the page.
- *
- * Props:
- *   tiles: {key, label, image, glyphSource}[] — categoryTiles().
- *   activeKeys: Set<string> — the lit groups.
- *   onSelect(key): the tap.
- */
+/** Photo tiles browse the category in the dedicated result list; the compact
+ * row owns in-place refinements. A grid shows complete images at every
+ * width, and names remain visible instead of being clipped or abbreviated. */
 export const HomeCategoryGrid = forwardRef(
   /**
-   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, onSelect: (key: string) => void }} props
+   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, hrefFor: (key: string) => string }} props
    * @param {import("react").ForwardedRef<HTMLDivElement>} ref
    */
-  function HomeCategoryGrid({ tiles, activeKeys, onSelect }, ref) {
+  function HomeCategoryGrid({ tiles, activeKeys, hrefFor }, ref) {
     const t = useTranslations();
     if (tiles.length === 0) return null;
     return (
@@ -54,7 +28,7 @@ export const HomeCategoryGrid = forwardRef(
         data-chat-hide=""
         role="group"
         aria-label={t("producers.filters.category_label")}
-        className="-mx-4 px-4 mb-4 flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity scroll-px-4 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 lg:grid-cols-10 md:gap-4"
+        className="mt-3 mb-4 grid grid-cols-3 gap-x-3 gap-y-3 md:grid-cols-6 lg:grid-cols-10 md:gap-4"
         data-testid="home-category-grid"
       >
         {tiles.map((tile, idx) => {
@@ -65,14 +39,14 @@ export const HomeCategoryGrid = forwardRef(
             active ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "",
           ].join(" ");
           return (
-            <Pressable
+            <Link
               key={tile.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onSelect(tile.key)}
-              className="group shrink-0 w-[max(76px,4.75rem)] snap-start md:w-auto md:min-w-0 flex flex-col rounded-md focus-ring text-center md:text-start"
+              href={hrefFor(tile.key)}
+              prefetch={false}
+              className="group min-w-0 flex flex-col rounded-md focus-ring text-center md:text-start"
               data-testid="home-category-card"
               data-key={tile.key}
+              data-category-active={active ? "true" : undefined}
             >
               {tile.image ? (
                 <span className={frame} data-testid="home-category-image-frame">
@@ -81,7 +55,7 @@ export const HomeCategoryGrid = forwardRef(
                     src={tile.image}
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 112px, (min-width: 768px) 16vw, 76px"
+                    sizes="(min-width: 1024px) 112px, (min-width: 768px) 16vw, 32vw"
                     className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
                     priority={idx < 2}
                   />
@@ -103,9 +77,9 @@ export const HomeCategoryGrid = forwardRef(
                 data-testid="home-category-caption"
                 title={tile.label}
               >
-                <span className="line-clamp-2">{tile.label}</span>
+                {tile.label}
               </span>
-            </Pressable>
+            </Link>
           );
         })}
       </div>

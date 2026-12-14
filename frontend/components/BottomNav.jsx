@@ -17,7 +17,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { isProducerDetail } from "@/lib/producer-route";
 import { isRegisterRoute } from "@/lib/register-route"; // MEH-2927
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Basket, Compass, MapTrifold, CalendarBlank, User } from "@phosphor-icons/react";
+import { Compass, MapTrifold, CalendarBlank, ShoppingBagOpen, Tag, User, UsersThree } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useTranslations } from "next-intl";
@@ -69,7 +69,7 @@ const BOTTOM_NAV_ICONS = {
   home: Compass,
   map: MapTrifold,
   whatsOn: CalendarBlank,
-  opportunities: Basket,
+
 };
 // MEH-3125: which hub group each gated pill tab opens (lib/hub-landing.js).
 const HUB_GROUP_BY_GATE = {
@@ -171,7 +171,9 @@ export default function BottomNav() {
         entry.item.dataGate in HUB_GROUP_BY_GATE
           ? hubLandingHref(supply, HUB_GROUP_BY_GATE[entry.item.dataGate])
           : entry.item.href,
-      Icon: BOTTOM_NAV_ICONS[entry.item.id],
+      Icon: entry.item.id === "opportunities"
+        ? showGroupBuys && showRescue ? Tag : showGroupBuys ? UsersThree : ShoppingBagOpen
+        : BOTTOM_NAV_ICONS[entry.item.id],
       label: t(entry.surface.labelKey),
     }));
   // The fourth tab. Unlike `destinations` above it is NOT dropped when absent:

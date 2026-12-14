@@ -52,10 +52,20 @@ describe("hero search empty-field dropdown (MEH-3257)", () => {
     expect(vi.mocked(api.get).mock.calls.map((c) => c[0])).not.toContain("/search/trending");
   });
 
+  it("the dialog shows a static guide without history, and hides it while typing", async () => {
+    render(<HeroSearch showEmptyGuide placeholder="חיפוש" srLabel="חיפוש" />);
+    expect(screen.getByTestId("hero-search-empty-guide")).toHaveTextContent("section_producers · section_categories · section_cities");
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "ח" } });
+    expect(screen.queryByTestId("hero-search-empty-guide")).toBeNull();
+    expect(api.get).not.toHaveBeenCalled();
+  });
+
   it("1 recent search: only that row", async () => {
     localStorage.setItem(RECENT_KEY, JSON.stringify(["מחמצת"]));
     await focusEmpty();
     const rows = within(screen.getByTestId("hero-search-history")).getAllByRole("option");
+    expect(screen.queryByTestId("hero-search-empty-guide")).toBeNull();
     expect(rows.map((r) => r.textContent.replace("×", ""))).toEqual(["מחמצת"]);
   });
 

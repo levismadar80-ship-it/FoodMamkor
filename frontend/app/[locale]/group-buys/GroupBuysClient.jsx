@@ -3,7 +3,7 @@
 
 import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -15,6 +15,8 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
 import CitySearch from "@/components/CitySearch";
+import FilterSheet from "@/components/FilterSheet";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { useUserCity } from "@/lib/use-user-city"; // MEH-3736
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { dropZeroChips } from "@/lib/chip-gate"; // MEH-3128
@@ -28,6 +30,8 @@ import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { useNow } from "@/lib/use-israel-today";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
+
+const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group status.
 
 // MEH-3013: the hero photo is the hub's shared one (components/HubShell.jsx);
 // this page's own MEH-797 photo retired so a tab switch never swaps images.
@@ -183,6 +187,7 @@ function GroupBuyCard({ gb }) {
 export default function GroupBuysClient({ initialItems = null, initialCounts = null, serverSupply = null }) {
   const t = useTranslations("group_buys.list");
   const tHub = useTranslations("events.list");
+  const tFilters = useTranslations("filters");
   // home.whats_on.eyebrow: «קרוב לבית» / "Close to home" — the tab-neutral
   // eyebrow (events.list.eyebrow_events reads "EVENTS" in en).
   const tWhatsOn = useTranslations("home.whats_on");
@@ -201,12 +206,50 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const [loading, setLoading] = useState(() => !initialList);
   const [error, setError] = useState(false);
   const [city, setCity] = useState("");
+  const [cityDraft, setCityDraft] = useState("");
+  const changeCityDraft = useCallback((value) => {
+    setCityDraft(value);
+    // Clearing is itself an explicit change; don't wait for another Enter.
+    if (value === "") setCity("");
+  }, []);
+  const submitCity = useCallback((value) => {
+    // CitySearch supplies the selected value in this event, before its onChange
+    // update is reflected in state.
+    const next = value.trim();
+    setCityDraft(next);
+    setCity(next);
+  }, []);
   // MEH-3736 → MEH-3857: the city the user saved on the site is offered as
   // the first option of the empty city field, not filled in after the load.
   // Filling it in changed the field and the chip row a moment after the first
   // paint (staging, iPhone, 25/11).
   const { city: savedCity } = useUserCity();
   const [statusFilter, setStatusFilter] = useState("open");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const openFilters = useCallback(() => setFiltersOpen(true), []);
+  const closeFilters = useCallback(() => {
+    setFiltersOpen(false);
+    setCityDraft(city);
+  }, [city]);
+  const resetFilters = () => {
+    submitCity("");
+    setStatusFilter("open");
+  };
+  const connected = useMobileDiscoveryToolbar({
+    route: "/group-buys",
+    scopeLabel: city || undefined,
+    filterLabel: tFilters("button"),
+    open: filtersOpen,
+    onOpen: openFilters,
+    count: Number(Boolean(city)) + Number(statusFilter !== "open"),
+  });
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const desktop = window.matchMedia?.("(min-width: 768px)");
+    const closeOnDesktop = (event) => { if (event.matches) closeFilters(); };
+    desktop?.addEventListener?.("change", closeOnDesktop);
+    return () => desktop?.removeEventListener?.("change", closeOnDesktop);
+  }, [filtersOpen, closeFilters]);
   const statusKeys = useMemo(() => ({ [statusFilter]: true }), [statusFilter]);
   // MEH-3128: rows per status tab for this city — a tab with 0 is not drawn.
   // null = unknown (loading or failed) → every tab, as before.
@@ -217,10 +260,38 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // MEH-2233: the server's counts draw the first tabs; the effect still asks
   // for fresh ones, which replace them without a flicker.
   const [statusCounts, setStatusCounts] = useState(initialParsedCounts);
+  const renderCitySearch = (id, className = "") => (
+    <CitySearch
+      id={id}
+      label={tHub("filter_city_label")}
+      value={cityDraft}
+      onChange={changeCityDraft}
+      onSubmit={submitCity}
+      suggestion={savedCity}
+      placeholder={tHub("filter_city_placeholder")}
+      className={className}
+    />
+  );
+  const renderStatus = () => (
+    <ChipScrollRow
+      variant="toggle"
+      chips={dropZeroChips({
+        chips: [
+          { key: "open", label: t("status_open") },
+          { key: "funded", label: t("status_funded") },
+          { key: "fulfilled", label: t("status_fulfilled") },
+        ],
+        counts: statusCounts,
+        active: [statusFilter],
+      })}
+      activeKeys={statusKeys}
+      onChipClick={setStatusFilter}
+    />
+  );
   useEffect(() => {
     let live = true;
-    // The last city's counts stand in while this one loads (no flicker per
-    // keystroke); a response for an older city is dropped (`live`).
+    // Counts track the submitted city only; keep the last counts while it
+    // loads and drop a late response for an older choice.
     api
       .get("/group-buys/counts", { params: city ? { city } : {} })
       // Zod before use (rule 19); a shape we don't know shows every tab.
@@ -247,9 +318,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city, statusFilter]);
 
-  // MEH-3736: only the latest list request may write. The saved-city seed
-  // makes «all cities, then my city» a routine pair of requests, and an older
-  // answer landing last would show every city under a filled city field.
+  // MEH-3736: only the latest list request may write. A late all-cities
+  // response must not replace a submitted city's list.
   const lastLoad = useRef(0);
   const load = async ({ quiet = false } = {}) => {
     const id = ++lastLoad.current;
@@ -288,37 +358,43 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       />
 
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
-        {/* Filters — MEH-3013: the same toolbar shape as the other hub tabs
-            (EventsClient): city field (same width and wording), then the chip
-            row in the shared ChipScrollRow style. Status stays single-select:
-            the click handler sets one key. */}
-        <div className="flex items-center gap-2 md:gap-3">
-          <CitySearch
-            id="group-buys-city"
-            label={tHub("filter_city_label")}
-            value={city}
-            onChange={(v) => setCity(v)}
-            suggestion={savedCity}
-            placeholder={tHub("filter_city_placeholder")}
-            className="flex-1 md:max-w-xs"
-          />
+        {/* Keep the hub's desktop controls exactly where they were. On a phone
+            with the shared Header the list only summarizes the applied scope. */}
+        <div className={connected ? "hidden md:block" : undefined}>
+          <div className="flex items-center gap-2 md:gap-3">
+            {renderCitySearch("group-buys-city", "flex-1 md:max-w-xs")}
+          </div>
+          <div className="pt-3 mb-3" data-testid="group-buys-desktop-status">{renderStatus()}</div>
         </div>
-        <div className="pt-3 mb-3">
-          <ChipScrollRow
-            variant="toggle"
-            chips={dropZeroChips({
-              chips: [
-                { key: "open", label: t("status_open") },
-                { key: "funded", label: t("status_funded") },
-                { key: "fulfilled", label: t("status_fulfilled") },
-              ],
-              counts: statusCounts,
-              active: [statusFilter],
-            })}
-            activeKeys={statusKeys}
-            onChipClick={(key) => setStatusFilter(key)}
-          />
-        </div>
+        {connected && (
+          <p className="mb-1 text-sm font-medium text-text md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">
+            {[city, t(`status_${statusFilter}`)].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        <FilterSheet
+          open={filtersOpen}
+          onClose={closeFilters}
+          chipState={statusKeys}
+          chips={NO_BUSINESS_FACETS}
+          resultCount={null}
+          onToggleChip={setStatusFilter}
+          onClearAll={resetFilters}
+          beforeGroups={
+            <div className="space-y-3 py-2"
+              role="presentation"
+              onKeyDown={(event) => {
+                // Dismiss the city list first; the next Escape closes the sheet.
+                if (event.key === "Escape" && event.target instanceof HTMLInputElement
+                  && event.target.getAttribute("aria-expanded") === "true") {
+                  event.stopPropagation();
+                }
+              }}
+            >
+              {renderCitySearch("group-buys-city-mobile")}
+              {renderStatus()}
+            </div>
+          }
+        />
 
         {/* MEH-2620: one line under the chips says what the selected tab
             holds — copy approved by Sapir 30/10. MEH-3289: a funded group

@@ -2,15 +2,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { POPULAR_LOCATION_CITIES } from "@/data/cities";
 import CitySearch from "@/components/CitySearch";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { canLocate, locateCity } from "@/lib/locate-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import Pressable from "@/components/ui/Pressable";
 
 export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation }) {
@@ -265,26 +264,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
           </InlineMessage>
         )}
 
-        {/* MEH-910: 2×2 grid on mobile balances the 4 city chips (was
-            flex-wrap → 3 + 1 orphan at 390px); sm:flex restores the
-            desktop single-row layout unchanged. */}
-        <div className="grid grid-cols-2 gap-2 mb-5 sm:flex sm:flex-wrap">
-          {POPULAR_LOCATION_CITIES.map(({ key, canonical }) => (
-            <Pressable
-              key={key}
-              type="button"
-              onClick={() => handleCityPick(canonical)}
-              className="px-4 py-3 rounded-lg bg-background-alt border border-accent/40 text-gold-deep hover:bg-primary hover:border-primary hover:text-white transition-colors min-h-touch text-sm font-medium"
-            >
-              {/* MEH-1430: label wrapped so a future «· N» count (data-gated,
-                  MEH-974) can append inside this span without reflowing the
-                  grid — slot only, no count logic. */}
-              <span className="inline-flex items-center gap-1">
-                <span>{t(`popular_cities.${key}`)}</span>
-              </span>
-            </Pressable>
-          ))}
-        </div>
+        <LocationCityShortcuts onPick={handleCityPick} desktopWrap className="mb-5" />
 
         {savedCity && (
           <Button type="button" variant="outlined" className="w-full mb-3" onClick={() => handleCityPick(savedCity)}>
@@ -292,18 +272,8 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
           </Button>
         )}
 
-        {/* MEH-1430: hairline divider, then the outlined near-me button. */}
-        <div className="border-t border-border mb-4" aria-hidden="true" />
-
-        <Button
-          type="button"
-          onClick={handleGeo}
-          disabled={geoLoading}
-          variant="outlined" className="w-full mb-3"
-        >
-          {geoLoading ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
-          {geoLoading ? t("geo_loading") : t("geo_button")}
-        </Button>
+        <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
+          label={t("geo_button")} className="mb-3" />
 
         <Pressable
           type="button"

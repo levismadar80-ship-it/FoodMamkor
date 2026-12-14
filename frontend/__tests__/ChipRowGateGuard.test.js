@@ -23,6 +23,9 @@ const SCAN = ["app", "components", "lib"];
 // key: "<file relative to frontend/>::<chips expression's first token>"
 const REGISTRY = {
   "app/[locale]/group-buys/GroupBuysClient.jsx::dropZeroChips": { gate: "dropZeroChips" },
+  "app/[locale]/group-buys/GroupBuysClient.jsx::NO_BUSINESS_FACETS": {
+    exempt: "The shared sheet renders no business facet chips; group status is gated separately.",
+  },
   "app/[locale]/events/EventsClient.jsx::gatedChips": { gate: "dropZeroChips" }, // categories: visibleCategoryChips; dates: dropZeroChips
   "app/[locale]/home/HomeProducersGrid.jsx::rowChips": { gate: "visibleAxisChips" }, // gatedChips minus «משלוח» when a delivery city is set
   "app/[locale]/home/HomeProducersGrid.jsx::sheetChips": { gate: "visibleAxisChips" },

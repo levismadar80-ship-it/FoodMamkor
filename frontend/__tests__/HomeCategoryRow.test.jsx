@@ -10,6 +10,8 @@ import { useScrolledPast } from "@/lib/use-scrolled-past";
 // department group of the chip row, and the chips appear in the sticky bar only
 // once the tiles have scrolled away.
 
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...rest }) => <a href={href} {...rest}>{children}</a> }));
+
 vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((k) => k, { has: () => false }) }));
 
 const DB = [
@@ -46,51 +48,50 @@ describe("categoryTiles — the tiles are the chip row's groups", () => {
   });
 });
 
-describe("HomeCategoryGrid — tiles filter in place", () => {
+describe("HomeCategoryGrid — tiles for category results", () => {
   const tiles = categoryTiles(row, chips);
 
   it("0 tiles renders nothing", () => {
-    const { container } = render(<HomeCategoryGrid tiles={[]} activeKeys={new Set()} onSelect={() => {}} />);
+    const { container } = render(<HomeCategoryGrid tiles={[]} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
     expect(container.firstChild).toBeNull();
   });
 
-  it("1 tile renders one button", () => {
-    render(<HomeCategoryGrid tiles={tiles.slice(0, 1)} activeKeys={new Set()} onSelect={() => {}} />);
+  it("1 tile renders one link", () => {
+    render(<HomeCategoryGrid tiles={tiles.slice(0, 1)} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
     expect(screen.getAllByTestId("home-category-card")).toHaveLength(1);
   });
 
-  it("a tap calls onSelect with the group key; no link away", () => {
-    const onSelect = vi.fn();
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} onSelect={onSelect} />);
-    const cards = screen.getAllByTestId("home-category-card");
+  it("links each photo to its category results", () => {
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
+    const cards = screen.getAllByRole("link");
     expect(cards).toHaveLength(tiles.length);
-    for (const c of cards) expect(c.tagName).toBe("BUTTON");
-    fireEvent.click(cards[1]);
-    expect(onSelect).toHaveBeenCalledWith(tiles[1].key);
+    expect(cards[1]).toHaveAttribute("href", `/producers?category=${tiles[1].key}`);
   });
 
-  it("the lit group is aria-pressed and ringed; the rest are not", () => {
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} onSelect={() => {}} />);
+  it("the current home group retains its visual ring", () => {
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set([tiles[0].key])} hrefFor={(key) => `/producers?category=${key}`} />);
     const [first, second] = screen.getAllByTestId("home-category-card");
-    expect(first.getAttribute("aria-pressed")).toBe("true");
-    expect(second.getAttribute("aria-pressed")).toBe("false");
+    expect(first.getAttribute("data-category-active")).toBe("true");
+    expect(second.getAttribute("data-category-active")).toBeNull();
     const [f1, f2] = screen.getAllByTestId("home-category-image-frame");
     expect(f1.className).toMatch(/ring-primary/);
     expect(f2.className).not.toMatch(/ring-primary/);
   });
 
-  it("keeps the full category name available when a two-line caption is bounded", () => {
+  it("keeps the full category name visible and accessible", () => {
     const label = "מאפים וקינוחים ומאכלים מקומיים מיוחדים במיוחד";
-    render(<HomeCategoryGrid tiles={[{ ...tiles[0], label }]} activeKeys={new Set()} onSelect={() => {}} />);
-    expect(screen.getByRole("button", { name: label }).className).toContain("w-[max(76px,4.75rem)]");
+    render(<HomeCategoryGrid tiles={[{ ...tiles[0], label }]} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
+    expect(screen.getByRole("link", { name: label }).className).toContain("min-w-0");
     const caption = screen.getByTestId("home-category-caption");
     expect(caption.getAttribute("title")).toBe(label);
-    expect(caption.firstElementChild.classList.contains("line-clamp-2")).toBe(true);
+    expect(caption).toHaveTextContent(label);
   });
 
   it("tiles are unframed rounded squares, one row on desktop", () => {
-    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} onSelect={() => {}} />);
+    render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
     const cls = screen.getByTestId("home-category-grid").className.split(/\s+/);
+    expect(cls).toContain("grid-cols-3");
+    expect(cls).not.toContain("overflow-x-auto");
     expect(cls).toContain("md:grid-cols-6");
     expect(cls).toContain("lg:grid-cols-10");
     for (const f of screen.getAllByTestId("home-category-image-frame")) {

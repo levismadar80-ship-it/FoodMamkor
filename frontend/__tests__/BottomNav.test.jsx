@@ -58,7 +58,9 @@ vi.mock("@phosphor-icons/react", () => ({
   MapTrifold: (props) => <span data-testid="icon-map" {...props} />,
   Flower: (props) => <span data-testid="icon-flower" {...props} />,
   CalendarBlank: (props) => <span data-testid="icon-calendar" {...props} />,
-  Basket: (props) => <span data-testid="icon-basket" {...props} />,
+  UsersThree: (props) => <span data-testid="icon-group-buy" {...props} />,
+  ShoppingBagOpen: (props) => <span data-testid="icon-rescue-bag" {...props} />,
+  Tag: (props) => <span data-testid="icon-opportunities" {...props} />,
   User: (props) => <span data-testid="icon-user" {...props} />,
 }));
 
@@ -126,7 +128,7 @@ describe("BottomNav", () => {
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
     expect(screen.getAllByTestId("icon-calendar")).toHaveLength(2);
     expect(screen.queryByTestId("icon-flower")).toBeNull();
-    expect(screen.queryByTestId("icon-basket")).toBeNull();
+    expect(screen.queryByTestId("icon-opportunities")).toBeNull();
   });
 
   it.each([
@@ -138,8 +140,17 @@ describe("BottomNav", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.textContent)).toEqual(["גלו", "מפה", "הזדמנויות"]);
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/", "/map", href]);
-    expect(screen.getAllByTestId("icon-basket")).toHaveLength(2);
+    expect(screen.getAllByTestId(hub === "groupBuys" ? "icon-group-buy" : "icon-rescue-bag")).toHaveLength(2);
     expect(screen.queryByTestId("icon-calendar")).toBeNull();
+  });
+
+  it("keeps one Opportunities tab and a neutral icon when both destinations are available", () => {
+    gates.rescue = true;
+    gates.groupBuys = true;
+    render(<BottomNav />);
+    expect(screen.getAllByRole("link", { name: "הזדמנויות" })).toHaveLength(1);
+    expect(screen.getAllByTestId("icon-opportunities")).toHaveLength(2);
+    expect(screen.queryByTestId("icon-rescue-bag")).toBeNull();
   });
 
   it("both groups in supply: five tabs, גלו · מפה · אירועים · הזדמנויות · חשבון", () => {

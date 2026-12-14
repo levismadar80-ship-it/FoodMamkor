@@ -243,10 +243,13 @@ beforeEach(() => {
 });
 
 describe("ProducerCard — Phase B anatomy", () => {
-  it("renders the producer image with 4:3 / 1:1 responsive wrapper", () => {
-    const { container } = render(<ProducerCard producer={fullProducer} />);
-    const imageWrapper = container.querySelector(".aspect-square.lg\\:aspect-\\[4\\/3\\]");
-    expect(imageWrapper).toBeTruthy();
+  it("uses the same 4:3 slot for a photo and a no-photo card on every width", () => {
+    const { rerender } = render(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("producer-card-media")).not.toHaveClass("aspect-square");
+    rerender(<ProducerCard producer={minimalProducer} />);
+    expect(screen.getByTestId("producer-card-media")).toHaveClass("aspect-[4/3]");
+    expect(screen.getByTestId("card-name-plate")).toBeVisible();
   });
 
   // MEH-2440: the no-photo state is a typographic name plate (the business's

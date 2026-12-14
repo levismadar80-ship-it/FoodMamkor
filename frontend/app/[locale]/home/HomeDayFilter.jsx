@@ -3,12 +3,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Crosshair } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
-import { POPULAR_LOCATION_CITIES } from "@/data/cities";
 import CitySearch from "@/components/CitySearch";
 import InlineMessage from "@/components/ui/InlineMessage";
-import ButtonSpinner from "@/components/ButtonSpinner";
+import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 
 export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null, onClearCity = undefined }) {
@@ -72,9 +70,6 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
     setQuery(null);
     onSelectCity?.(chosen);
   };
-  const quickCities = savedCity && !POPULAR_LOCATION_CITIES.some(({ canonical }) => canonical === savedCity)
-    ? [{ key: null, canonical: savedCity }, ...POPULAR_LOCATION_CITIES.slice(0, 3)]
-    : POPULAR_LOCATION_CITIES;
   return (
     <div ref={rootRef} data-testid="home-sheet-day">
       {combined && (
@@ -82,16 +77,8 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
           {geoError && <InlineMessage ref={geoNoticeRef} tabIndex={-1}>{geoError}</InlineMessage>}
           <CitySearch id="home-filter-city" label={location("city")} openOnFocus={false}
             value={query ?? city ?? ""} onChange={(value) => { setQuery(value); setGeoError(""); }} onSubmit={selectCity} />
-          {!city && <p className="text-sm text-muted" data-testid="home-delivery-day-city-hint">{t("day_choose_city")}</p>}
           {(!city || query === "") && !query?.trim() && (
-            <div className="grid grid-cols-2 gap-2" data-testid="home-city-shortcuts">
-              {quickCities.map(({ key, canonical }) => (
-                <Pressable key={canonical} onClick={() => selectCity(canonical)}
-                  className="min-h-touch min-w-0 truncate rounded-md border border-border bg-surface px-2 text-sm text-text hover:border-primary focus-ring">
-                  {key ? modal(`popular_cities.${key}`) : canonical}
-                </Pressable>
-              ))}
-            </div>
+            <LocationCityShortcuts onPick={selectCity} savedCity={savedCity} includeSaved testId="home-city-shortcuts" />
           )}
           {onClearCity && (
             <Pressable type="button" onClick={() => { setQuery(null); setGeoError(""); onClearCity(); }}
@@ -100,13 +87,10 @@ export default function HomeDayFilter({ city, days, onSelectDay, onClearDays, on
             </Pressable>
           )}
           {onNearMe && (
-            <Pressable type="button" onClick={chooseNearMe} disabled={geoPending}
-              className="flex min-h-touch items-center gap-2 text-sm text-primary focus-ring"
-              data-testid="home-delivery-near-me">
-              {geoPending ? <ButtonSpinner size={16} /> : <Crosshair size={16} aria-hidden="true" />}
-              {geoPending ? modal("geo_loading") : location("near_me")}
-            </Pressable>
+            <LocationNearMe onClick={chooseNearMe} pending={geoPending} pendingLabel={modal("geo_loading")}
+              label={location("near_me")} testId="home-delivery-near-me" />
           )}
+          {!city && <p className="pt-1 text-sm text-muted" data-testid="home-delivery-day-city-hint">{t("day_choose_city")}</p>}
         </div>
       )}
       {(!combined || city) && (

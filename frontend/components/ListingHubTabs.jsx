@@ -24,6 +24,7 @@
 
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
+import { ShoppingBagOpen, UsersThree } from "@phosphor-icons/react";
 
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 import { HUB_GROUPS, hubGroupOf } from "@/lib/hub-landing";
@@ -152,6 +153,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
         >
           {tabs.map((tab) => {
             const selected = tab.value === active;
+            const OpportunityIcon = tab.value === "groupBuys" ? UsersThree : tab.value === "rescue" ? ShoppingBagOpen : null;
             return (
               // A real anchor, not a button: every tab IS a destination, so it
               // middle-clicks, ⌘-clicks and copies like a link, and the hub
@@ -177,12 +179,13 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
                     onSelect(tab.value);
                   }
                 }}
-                className={`pb-3 pt-2 min-h-touch min-w-touch justify-center inline-flex items-center whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
+                className={`pb-3 pt-2 min-h-touch min-w-touch justify-center inline-flex items-center gap-1.5 whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
                   selected
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-primary"
                 }`}
               >
+                {OpportunityIcon && <OpportunityIcon size={16} aria-hidden="true" className="shrink-0" />}
                 {t(tab.labelKey)}
               </Link>
             );

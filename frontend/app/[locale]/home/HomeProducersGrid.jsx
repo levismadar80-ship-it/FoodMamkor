@@ -20,7 +20,7 @@ import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
 import FilterSheet from "@/components/FilterSheet";
-import { producersToMapQuery } from "@/lib/filter-url";
+import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 // MEH-1825: the day row is shared with /producers — one definition in components/.
@@ -459,7 +459,10 @@ export function HomeProducersGrid({
         ref={tilesRef}
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
-        onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
+        hrefFor={(key) => discoveryListHref({
+          city: cityActive || "", intent: "delivery", days: daysActive,
+          categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],
+        }, chips)}
       />
       {(showCategoryFallback || showCompactCategories) && (
         <div data-testid="home-category-row"
@@ -474,7 +477,7 @@ export function HomeProducersGrid({
           now lives here as a removable "× {name}" tag alongside the chip
           summary (replacing the old separate "מציג:" row). */}
       {/* MEH-3080: the category is no longer a tag here — its chip in the
-          photo row above is lit, as on /producers, and two marks for one
+          compact row is lit, as on /producers, and two marks for one
           filter is what MEH-2173 removed for the promoted chips. */}
       {(tagChips.length > 0 || daysActive.length > 0) && (
         <div className="mb-6 flex flex-wrap items-center gap-2" aria-live="polite">

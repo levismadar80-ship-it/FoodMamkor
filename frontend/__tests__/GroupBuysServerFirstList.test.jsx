@@ -18,8 +18,9 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
 vi.mock("@/components/CitySearch", () => ({
-  default: ({ value, onChange }) => (
-    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)} />
+  default: ({ value, onChange, onSubmit }) => (
+    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === "Enter") onSubmit(e.currentTarget.value); }} />
   ),
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -95,10 +96,11 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     expect(countCalls()).toHaveLength(1);
   });
 
-  it("a city typed after arrival fetches that city (the seed is used once)", async () => {
+  it("a city submitted after arrival fetches that city (the seed is used once)", async () => {
     render(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
     await waitFor(() => expect(listCalls()).toHaveLength(1)); // the quiet refresh
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(listCalls()).toHaveLength(2));
     expect(listCalls()[1][1]).toEqual({ params: { status: "open", city: "חיפה" } });
     await waitFor(() => expect(countCalls()).toHaveLength(2));

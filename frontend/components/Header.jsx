@@ -167,6 +167,8 @@ export default function Header() {
   // admin, owner tools and authentication retain their own established shell.
   const compactMobileBrand = !/^\/(?:admin|producer\/dashboard|login|register|account)(?:\/|$)/.test(pathname || "/");
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
+  // A hub's city narrows its offers, not the separate global business search.
+  const mobileSearchScope = fromHome || pathname === "/map" ? mobileToolbar?.scopeLabel : undefined;
   const router = useRouter();
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -550,15 +552,15 @@ export default function Header() {
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={[t("home.search.sr_label"), mobileToolbar?.scopeLabel].filter(Boolean).join(" · ")}
+              aria-label={[t("home.search.sr_label"), mobileSearchScope].filter(Boolean).join(" · ")}
               aria-haspopup={onProducers ? undefined : "dialog"}
               className={`md:hidden flex flex-1 ${compactMobileBrand ? COMPACT_SEARCH_CLASS : SEARCH_PILL_CLASS}`}
               data-testid="header-search-mobile"
             >
-              <SearchPillContent label={t("nav.search_label")} quiet={compactMobileBrand} context={mobileToolbar?.scopeLabel} />
+              <SearchPillContent label={t("nav.search_label")} quiet={compactMobileBrand} context={mobileSearchScope} />
             </Pressable>
             {mobileToolbar && (
-              <Pressable type="button" aria-haspopup="dialog" aria-controls="filter-sheet-panel"
+              <Pressable type="button" aria-haspopup="dialog" aria-controls={mobileToolbar.panelId ?? "filter-sheet-panel"}
                 aria-expanded={mobileToolbar.open}
                 aria-label={[mobileToolbar.filterLabel, mobileToolbar.scopeLabel, mobileToolbar.count || ""].filter(Boolean).join(" · ")}
                 onClick={(event) => { event.currentTarget.focus(); mobileToolbar.onOpen(); }}
