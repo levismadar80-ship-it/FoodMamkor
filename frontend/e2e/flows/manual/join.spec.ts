@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { pricingCopyValues } from "../../../lib/pricing";
@@ -725,10 +726,26 @@ test.describe("manual › /join (MEH-995)", () => {
   // The toggletip overlays: opening it moves nothing below it.
   test("toggletip opens over the list without moving it, and closes on Esc", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    // A consent choice already made, as in the «מצטרפים» case above. 13/12
+    // (staging run 49052013199, iPhone/WebKit, 2 of 2 tries; 2 of 2 locally):
+    // the panel landed with the first tip at y≈677–763 of 844, and the point at
+    // its centre was the cookie banner (z-1100, a fixed bar above everything on
+    // purpose), not the next row this check is about.
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("cookieConsent", "essential");
+      } catch {
+        /* storage blocked: the banner then shows and this case reports it */
+      }
+    });
     await gotoTools(page);
     const panel = scope(page).getByTestId("join-panel");
-    await panel.scrollIntoViewIfNeeded();
     const button = panel.getByTestId("join-feature-tip-button").first();
+    // The tip opens below its button, so the button goes to mid-screen: where
+    // scrollIntoViewIfNeeded leaves it differs by engine, and near the bottom
+    // the tip meets the bottom nav instead of the next row.
+    await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await layoutSettled(button);
     const lastItem = panel.getByTestId("join-check-item").last();
     const before = await lastItem.boundingBox();
     await button.click();

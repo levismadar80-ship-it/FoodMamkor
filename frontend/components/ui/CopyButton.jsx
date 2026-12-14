@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { copyOrThrow } from "@/lib/clipboard";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import CopyLabel from "@/components/ui/CopyLabel";
 
 export const COPIED_MS = 2000;
 
@@ -66,7 +67,7 @@ export default function CopyButton({ value, testId, labels, describedBy, variant
         data-testid={`${testId}-copy`}
         className={className}
       >
-        {copied ? labels.copied : labels.copy}
+        <CopyLabel copied={copied} label={labels.copy} copiedLabel={labels.copied} />
       </Button>
       {/* Announced on change; the button's own name changes too, but a
           name change is not read out by every screen reader. */}
