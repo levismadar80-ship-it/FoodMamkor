@@ -2,14 +2,13 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { CaretDown, MagnifyingGlass, MapPin } from "@phosphor-icons/react";
+import { CaretDown, MagnifyingGlass, MapPin, Package, Truck } from "@phosphor-icons/react";
 import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
-import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
@@ -175,7 +174,7 @@ export const HERO_END_ID = "home-hero-end";
  * (`Header.jsx:225`) — is deliberately NOT touched here: that is MEH-1692, at a
  * different risk tier.
  */
-/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void, onMode: (mode: "all"|"delivery"|"pickup"|"both") => void} }} props */
+/** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const searchEntryLabel = locale === "he" ? "חפשו מוצר או בית עסק" : "Search for a product or business";
@@ -335,14 +334,21 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       className="relative z-[1] mx-auto mb-3 w-full max-w-md px-4 pt-1.5 md:hidden">
       <div className="flex flex-col gap-1">
       {discoveryEntry && (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1" data-testid="home-discovery-entry-scope">
+        <div data-testid="home-discovery-entry-scope">
           <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
-            className="focus-ring flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
+            className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
             <MapPin size={17} aria-hidden="true" className="shrink-0 text-primary" />
             <span className="min-w-0 truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
-            <CaretDown size={12} aria-hidden="true" className="ms-auto shrink-0 text-fg-muted" />
+            <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-primary">
+              {discoveryEntry.fulfillment === "delivery" && <Truck size={16} aria-hidden="true" />}
+              {discoveryEntry.fulfillment === "pickup" && <Package size={16} aria-hidden="true" />}
+              {discoveryEntry.fulfillment === "delivery" ? t("home.location.fulfillment_delivery")
+                : discoveryEntry.fulfillment === "pickup" ? t("home.location.fulfillment_pickup")
+                : discoveryEntry.fulfillment === "both" ? [t("home.location.fulfillment_delivery"), t("home.location.fulfillment_pickup")].join(" + ")
+                : t("home.location.fulfillment_all")}
+            </span>
+            <CaretDown size={12} aria-hidden="true" className="shrink-0 text-fg-muted" />
           </Pressable>
-          <HomeFulfillmentChoice value={discoveryEntry.fulfillment || "all"} onChange={discoveryEntry.onMode} />
         </div>
       )}
       <div className="flex items-center gap-1.5">

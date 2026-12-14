@@ -350,8 +350,8 @@ export function HomeProducersGrid({
   const scopedMapHref = `/map${producersToMapQuery({
     chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
   })}`;
-  const mapKeepsScope = !geoActive && scopedMapHref !== "/map";
-  const categoryMapAction = mapKeepsScope && !showCategoryFallback && tiles.length > 0;
+  const mapKeepsScope = scopedMapHref !== "/map";
+  const categoryMapAction = !showCategoryFallback && tiles.length > 0;
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // keeping the disclosure out of the toolbar layout. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -484,7 +484,7 @@ export function HomeProducersGrid({
                 {daysActive.join(" · ")} ×
               </Pressable>
             )}
-            <DiscoveryAppliedFilters chips={tagChips} onRemove={onRemoveChip}
+            <DiscoveryAppliedFilters compact chips={tagChips} onRemove={onRemoveChip}
               pillTestId={(key) => `home-active-filter-${key}`} />
           </div>
         )}
@@ -496,7 +496,8 @@ export function HomeProducersGrid({
         activeKeys={categoryRow.activeKeys}
         actions={categoryMapAction ? (
           <span className="md:hidden">
-            <DiscoveryMapLink href={scopedMapHref} label={t("home.producers.scoped_map_link")} testId="home-map-link-inline" />
+            <DiscoveryMapLink href={scopedMapHref} variant="subtle"
+              label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")} testId="home-map-link-inline" />
           </span>
         ) : undefined}
         hrefFor={(key) => discoveryListHref({
@@ -530,9 +531,9 @@ export function HomeProducersGrid({
         </div>
       )}
 
-      {/* BottomNav offers the default map to every visitor below md. The
-          filtered alternative carries only scopes that /map can represent. */}
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${showResultCount || (mapKeepsScope && !categoryMapAction) ? "flex" : "hidden md:flex"}`}
+      {/* Mobile keeps the map beside the category heading. Use the toolbar
+          as a fallback if category tiles are unavailable. */}
+      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${showResultCount || !categoryMapAction ? "flex" : "hidden md:flex"}`}
         data-testid="home-results-toolbar">
         <div>
           {showResultCount && (
@@ -541,15 +542,13 @@ export function HomeProducersGrid({
             </p>
           )}
         </div>
-        {!geoActive && (
           <span className={categoryMapAction ? "hidden md:inline-flex" : undefined}>
             <DiscoveryMapLink
               href={mapKeepsScope ? scopedMapHref : "/map"}
               label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-              testId="home-map-link"
+              testId="home-map-link" variant="subtle"
             />
           </span>
-        )}
       </div>
 
       <div data-home-filter-pending data-testid="home-filter-pending">

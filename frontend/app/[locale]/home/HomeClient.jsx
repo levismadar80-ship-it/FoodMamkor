@@ -117,14 +117,14 @@ export default function HomeClient({
       {/* ADR-046 #2 hero: what the site is (title, value line) and the one
           trust line, so a new visitor understands it in seconds. */}
       <HomeHero locale={locale} discoveryEntry={{ city: cityActive, near: geoActive, loading: geoLoading, fulfillment,
-        onPick: openDiscoveryLocation, onMode: handleFulfillmentChange }} />
+        onPick: openDiscoveryLocation }} />
 
       {/* Not a section: the city picker dialog, opened by the location row
           above and by the day chip when no city is set (MEH-41). */}
       <LocationModal
         open={locationModalOpen}
         onClose={closeDiscoveryLocation}
-        fulfillmentControl={fromHero.current ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} testId="home-dialog-fulfillment" /> : undefined}
+        fulfillmentControl={fromHero.current ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} /> : undefined}
         onSelectCity={(city) => handleCitySelected(city, fromHero.current ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
         onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero.current })}
         savedCity={userCity}

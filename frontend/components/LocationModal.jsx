@@ -245,7 +245,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
           {t("subtitle")}
         </p>
 
-        {fulfillmentControl && <div className="relative mb-2 flex border-y border-border">{fulfillmentControl}</div>}
+        {fulfillmentControl && <div className="relative mb-3 border-b border-border pb-3">{fulfillmentControl}</div>}
         <CitySearch
           id="location-modal-city"
           label={t("search_label")}

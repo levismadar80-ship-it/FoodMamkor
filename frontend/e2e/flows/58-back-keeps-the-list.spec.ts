@@ -794,7 +794,7 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  await expect(page.getByTestId("home-entry-fulfillment-label")).toHaveText("איך מקבלים?");
+  await expect(page.getByTestId("home-entry-fulfillment-summary")).toHaveText("משלוח או איסוף");
   const compactPlace = page.getByTestId("header-home-location");
   const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
   await cards.nth(4).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -803,7 +803,8 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await expect(categories).toHaveAttribute("data-shown", "true");
   const y = await page.evaluate(() => scrollY);
   await compactPlace.click();
-  await expect(page.getByTestId("home-dialog-fulfillment")).toBeAttached();
+  await expect(page.getByTestId("home-dialog-fulfillment")).toBeVisible();
+  await expect(page.getByRole("group", { name: "איך מקבלים?" })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);
   await expect(compactPlace).toBeFocused();
@@ -812,9 +813,13 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await expect(categories).toHaveAttribute("data-shown", "false");
 });
 
-test("the filtered mobile map action shares the category header", async ({ page }) => {
+test("the same mobile map action sits with categories without or with filters", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  const shelfMap = page.getByTestId("home-category-actions").getByTestId("home-map-link-inline");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(shelfMap).toBeVisible();
+  await expect(shelfMap).toHaveAttribute("href", "/map");
   await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
   const actions = page.getByTestId("home-category-actions");
   await expect(actions.getByTestId("home-all-categories")).toBeVisible();
@@ -825,4 +830,34 @@ test("the filtered mobile map action shares the category header", async ({ page 
   expect(filters.get("verified")).toBe("1");
   expect(filters.get("site_orders")).toBe("1");
   await expect(page.getByTestId("home-map-link")).toBeHidden();
+  const order = page.getByTestId("home-active-filter-site_orders");
+  const orderVisual = order.getByTestId("home-active-filter-site_orders-visual");
+  await expect(orderVisual).toBeVisible();
+  expect((await order.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await orderVisual.boundingBox())!.height).toBeLessThan((await order.boundingBox())!.height);
+});
+
+test("home and sticky location open the same single fulfillment picker", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  const entry = page.getByTestId("home-entry-location");
+  const summary = entry.getByTestId("home-entry-fulfillment-summary");
+  const picker = page.getByRole("group", { name: "איך מקבלים?" });
+  await expect(entry.locator("select, input")).toHaveCount(0);
+  await expect(picker).toHaveCount(0);
+  await summary.click();
+  await expect(picker).toHaveCount(1);
+  await expect(picker.getByRole("radio")).toHaveCount(3);
+  await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
+  await expect.poll(() => new URL(page.url()).searchParams.get("pickup_points")).toBe("1");
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(summary).toHaveText("איסוף עצמי");
+  await page.getByTestId("home-category-grid").evaluate(el => scrollTo({ top: el.getBoundingClientRect().bottom + scrollY + 130, behavior: "instant" }));
+  await page.getByTestId("header-home-location").click();
+  await expect(picker).toHaveCount(1);
+  await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
 });

@@ -9,13 +9,13 @@ const canonicalOrder = new Map(LISTING_CHIP_ORDER.map((key, position) => [key, p
 /** The same applied-filter anatomy, order, labels and remove action in discovery.
  * Selection, fetching and navigation continue to belong to each list or map.
  */
-export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, classForChip }) {
+export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, classForChip, compact = false }) {
   const withChipCopy = useChipCopy();
   const unique = [...new Map(chips.map((chip) => [chip.key, chip])).values()];
   unique.sort((a, b) => (canonicalOrder.get(a.key) ?? Infinity) - (canonicalOrder.get(b.key) ?? Infinity));
   return unique.map(withChipCopy).map((chip) => (
     <AppliedFilterPill key={chip.key} filterKey={chip.key} label={chip.label}
-      testId={pillTestId(chip.key)} onRemove={() => onRemove(chip.key)}
+      compact={compact} testId={pillTestId(chip.key)} onRemove={() => onRemove(chip.key)}
       className={classForChip?.(chip.key)} />
   ));
 }

@@ -96,17 +96,22 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(screen.getByTestId("home-map-link").className).not.toMatch(/(^|\s)sr-only(\s|$)/);
   });
 
-  it("leaves no standalone map row on default phones but retains the desktop route", () => {
+  it("always places the mobile map alongside the category heading", () => {
     render(<HomeProducersGrid {...baseProps} filters={noCategory} />);
     expect(screen.getByTestId("home-results-toolbar")).toHaveClass("hidden", "md:flex");
     expect(screen.getByTestId("home-map-link")).toHaveAttribute("href", "/map");
+    expect(screen.getByTestId("home-category-actions")).toContainElement(screen.getByTestId("home-map-link-inline"));
+    expect(screen.getByTestId("home-map-link-inline")).toHaveAttribute("href", "/map");
     expect(screen.getByTestId("home-filter-bar")).toHaveClass("max-lg:sticky");
     expect(screen.getByTestId("home-category-row")).toHaveAttribute("inert");
   });
 
   it("does not transfer a location the map cannot reproduce", () => {
     render(<HomeProducersGrid {...baseProps} filters={withCategory} geoActive />);
-    expect(screen.queryByTestId("home-map-link")).not.toBeInTheDocument();
+    const href = new URL(screen.getByTestId("home-map-link-inline").getAttribute("href"), "https://fixture.invalid");
+    expect(href.pathname).toBe("/map");
+    expect(href.searchParams.has("city")).toBe(false);
+    expect(href.searchParams.has("lat")).toBe(false);
   });
 
   it("keeps compact categories only between the photo tiles and the end of results", () => {
@@ -160,7 +165,7 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
   it("offers the scoped map with the selected city, category and weekday", () => {
     const selected = { ...baseProps, filters: withCategory, cityActive: "חיפה" };
     const { rerender } = render(<HomeProducersGrid {...selected} />);
-    expect(screen.getByTestId("home-results-toolbar")).not.toHaveClass("hidden");
+    expect(screen.getByTestId("home-category-actions")).toContainElement(screen.getByTestId("home-map-link-inline"));
     const link = screen.getByTestId("home-map-link");
     const q = new URL(link.getAttribute("href"), "https://local.example").searchParams;
     expect(q.get("city")).toBe("חיפה");
