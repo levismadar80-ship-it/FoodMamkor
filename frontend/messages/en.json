@@ -662,19 +662,6 @@
       "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
-    "offer_scope": {
-      "groups_label": "Search group buys",
-      "groups_placeholder": "Product, business or town",
-      "bags_label": "Search surprise bags",
-      "bags_placeholder": "Bag, item, business or town",
-      "scope_hint": "Searches this list with your current filters.",
-      "submit": "Show results",
-      "site_wide": "Search the whole site",
-      "active_query": "Search: {query}",
-      "no_match": "No results for “{query}” with the current filters.",
-      "clear": "Clear search",
-      "group_how_it_works": "How does it work?"
-    },
       "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
       "sr_label": "Search businesses and cities",
@@ -5104,6 +5091,19 @@
     }
   },
   "search": {
+    "offer_scope": {
+      "groups_label": "Search group buys",
+      "groups_placeholder": "Product, business or town",
+      "bags_label": "Search surprise bags",
+      "bags_placeholder": "Bag, item, business or town",
+      "scope_hint": "Searches this list with your current filters.",
+      "submit": "Show results",
+      "site_wide": "Search the whole site",
+      "active_query": "Search: {query}",
+      "no_match": "No results for “{query}” with the current filters.",
+      "clear": "Clear search",
+      "group_how_it_works": "How does it work?"
+    },
     "hero": {
       "submit_aria": "Search",
       "loading": "Loading results…",

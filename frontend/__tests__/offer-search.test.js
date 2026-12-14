@@ -12,3 +12,12 @@ it("finds surprise bags by typical item and public business metadata", () => {
   expect(offersMatching(rows, "bread חיפה", rescueSearchFields)).toEqual(rows);
   expect(offersMatching(rows, "mafia", rescueSearchFields)).toEqual([]);
 });
+
+it("ships the page-specific labels in both locales' root chrome messages", async () => {
+  const { rootClientMessages } = await import("@/lib/client-messages");
+  for (const source of [(await import("../messages/he.json")).default, (await import("../messages/en.json")).default]) {
+    const scope = rootClientMessages(source).search.offer_scope;
+    expect(scope.groups_label.length).toBeGreaterThan(0);
+    expect(scope.bags_label.length).toBeGreaterThan(0);
+  }
+});

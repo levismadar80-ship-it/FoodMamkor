@@ -56,7 +56,38 @@ export const SERVER_ONLY_NAMESPACES = [
  * this, every page shipped the whole catalog (~77 KB gzipped on home, most of
  * it read by other pages).
  */
-export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "category_names", "chat", "common", "contact_cta", "error", "errors", "footer", "home", "join", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "search", "share", "share_page", "sweep_tail", "terms"];
+// The global search runs from hub pages too, including its cuisine,
+// kosher and category suggestion/filter labels when a user searches the site.
+export const CORE_NAMESPACES = [
+  "account",
+  "appearance",
+  "auth",
+  "category_names",
+  "chat",
+  "common",
+  "contact_cta",
+  "cuisine",
+  "error",
+  "errors",
+  "filter_axes",
+  "footer",
+  "home",
+  "join",
+  "kashrut",
+  "map_category_chips",
+  "modals",
+  "my_orders",
+  "nav",
+  "pricing",
+  "privacy",
+  "producer",
+  "producers",
+  "search",
+  "share",
+  "share_page",
+  "sweep_tail",
+  "terms",
+];
 
 /**
  * MEH-4088: what each route adds over CORE_NAMESPACES, keyed by its folder
@@ -70,7 +101,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "catego
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "kashrut", "map", "map_category_chips", "product_price"],
+  "(whats-on)": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "kashrut", "map", "map_category_chips", "product_price"],
   "/": ["badges", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "[slug]": [
     "badges",

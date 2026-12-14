@@ -662,19 +662,6 @@
       "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית"
     },
     "search": {
-    "offer_scope": {
-      "groups_label": "חיפוש בקבוצות רכישה",
-      "groups_placeholder": "שם מוצר, עסק או יישוב",
-      "bags_label": "חיפוש בסלי הפתעה",
-      "bags_placeholder": "שם סל, פריט, עסק או יישוב",
-      "scope_hint": "החיפוש מתבצע ברשימה ובסינונים הנוכחיים.",
-      "submit": "הצגת תוצאות",
-      "site_wide": "חיפוש בכל האתר",
-      "active_query": "חיפוש: {query}",
-      "no_match": "לא נמצאו תוצאות עבור ״{query}״ עם הסינונים הנוכחיים.",
-      "clear": "ניקוי חיפוש",
-      "group_how_it_works": "איך זה עובד?"
-    },
       "delivery_scope": "משלוח ל{city}",
       "placeholder": "לחם מחמצת",
       "sr_label": "חיפוש בתי עסק וערים",
@@ -5101,6 +5088,19 @@
     }
   },
   "search": {
+    "offer_scope": {
+      "groups_label": "חיפוש בקבוצות רכישה",
+      "groups_placeholder": "שם מוצר, עסק או יישוב",
+      "bags_label": "חיפוש בסלי הפתעה",
+      "bags_placeholder": "שם סל, פריט, עסק או יישוב",
+      "scope_hint": "החיפוש מתבצע ברשימה ובסינונים הנוכחיים.",
+      "submit": "הצגת תוצאות",
+      "site_wide": "חיפוש בכל האתר",
+      "active_query": "חיפוש: {query}",
+      "no_match": "לא נמצאו תוצאות עבור ״{query}״ עם הסינונים הנוכחיים.",
+      "clear": "ניקוי חיפוש",
+      "group_how_it_works": "איך זה עובד?"
+    },
     "hero": {
       "submit_aria": "חפש",
       "loading": "טעינת תוצאות…",
