@@ -234,17 +234,18 @@ test.describe("load guard self-test (MEH-3809)", () => {
   test("a never-requested chunk's ChunkLoadError is excused only when the old page raised it on its way out", () => {
     const chunk = "/_next/static/chunks/3gcttu1y6z72_.js";
     const err = `pageerror: ChunkLoadError: Failed to load chunk ${chunk} from module 943331`;
-    const fails = (leavingErrors: string[], chunkRequests: { path: string; status: number | null }[] = []) =>
-      loadGuardFailures({ errors: [err], shifts: [], ready: [], failedRequests: [], chunkRequests, leavingErrors }, { browserName: "webkit", navigated: true }).length;
-    expect(fails([err])).toBe(0);
+    const fails = (errors: string[], leavingErrors: number[], chunkRequests: { path: string; status: number | null }[] = []) =>
+      loadGuardFailures({ errors, shifts: [], ready: [], failedRequests: [], chunkRequests, leavingErrors }, { browserName: "webkit", navigated: true }).length;
+    expect(fails([err], [0])).toBe(0);
     // Raised while the page was staying: a real failure.
-    expect(fails([])).toBe(1);
+    expect(fails([err], [])).toBe(1);
+    // The same text once while the page stayed, once on the way out: only the second is excused.
+    expect(fails([err, err], [1])).toBe(1);
     // The chunk was requested (a 404 is a missing file, a 502 a broken server): not excused.
-    expect(fails([err], [{ path: chunk, status: 404 }])).toBe(1);
-    expect(fails([err], [{ path: chunk, status: 502 }])).toBe(1);
+    expect(fails([err], [0], [{ path: chunk, status: 404 }])).toBe(1);
+    expect(fails([err], [0], [{ path: chunk, status: 502 }])).toBe(1);
     // Another error raised on the way out is not excused by this rule.
-    const other = "pageerror: TypeError: x is undefined";
-    expect(loadGuardFailures({ errors: [other], shifts: [], ready: [], leavingErrors: [other] }, { browserName: "webkit", navigated: true })).toHaveLength(1);
+    expect(fails(["pageerror: TypeError: x is undefined"], [0])).toBe(1);
   });
 
   test("the recorder marks the errors the old page raises while the next page is on its way, and only those", async ({ page }) => {
@@ -266,11 +267,23 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(held).toBe(true);
     const leaving = state.leavingErrors ?? [];
     expect(leaving.length, "errors raised while the held navigation was under way").toBeGreaterThan(0);
-    expect(state.errors.slice(0, before).some((e) => leaving.includes(e)), "an error raised before the goto counts as leaving").toBe(false);
+    expect(leaving.every((i) => i >= before), "an error raised before the goto counts as leaving").toBe(true);
     const after = state.errors.length;
     await page.evaluate(() => setTimeout(() => { throw new Error("on the new page"); }));
     await expect.poll(() => state.errors.length).toBeGreaterThan(after);
-    expect(leaving).not.toContain("pageerror: on the new page");
+    expect(leaving).not.toContain(state.errors.indexOf("pageerror: on the new page"));
+  });
+
+  test("a navigation answered 204 leaves the old page in place, and its later errors are not marked as leaving", async ({ page }) => {
+    await servePage("<p>stays</p>")({ page });
+    await page.route("**/__load-guard-selftest-204", (route) => route.fulfill({ status: 204, body: "" }));
+    const state = await installLoadGuard(page);
+    await page.goto(SELFTEST);
+    await page.goto("/__load-guard-selftest-204").catch(() => null); // engines differ: some reject a 204 navigation
+    await expect(page.getByText("stays")).toBeVisible();
+    await page.evaluate(() => setTimeout(() => { throw new Error("after the 204"); }));
+    await expect.poll(() => state.errors.indexOf("pageerror: after the 204")).toBeGreaterThanOrEqual(0);
+    expect(state.leavingErrors ?? []).not.toContain(state.errors.indexOf("pageerror: after the 204"));
   });
 
   const ABORTED_CHUNK = "/_next/static/chunks/__selftest-aborted.js";
