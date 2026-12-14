@@ -443,7 +443,7 @@ describe("MEH-2598 — the shared promoted service trio (one row on all three su
 });
 
 describe("MEH-2598 — «הצגה במפה» carries the active filters", () => {
-  const mapLink = () => screen.getByText("producers.title.map_link").closest("a");
+  const mapLink = () => screen.getByTestId("producers-map-link");
 
   it("is a bare /map link when no filter is on", () => {
     render(<ProducersClient {...props(items(3))} />);
@@ -528,6 +528,7 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     params = { category: "7" };
     render(<ProducersClient {...props(items(3))} />);
     const toolbar = screen.getByTestId("producers-results-toolbar");
+    expect(screen.getByTestId("producers-filter-bar")).toContainElement(toolbar);
     expect(toolbar).toContainElement(screen.getByTestId("producers-map-link"));
     expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();

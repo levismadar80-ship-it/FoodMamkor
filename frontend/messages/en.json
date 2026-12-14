@@ -752,7 +752,8 @@
       "body_l3": "We'd love to meet."
     },
     "whats_on": {
-      "eyebrow": "Close to home",
+      "more": "More",
+      "lead": "Markets, workshops and experiences hosted by local businesses.",
       "heading": "What's on at the businesses",
       "all": "Everything that's on",
       "until": "Until {date}",

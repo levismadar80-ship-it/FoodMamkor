@@ -1238,12 +1238,11 @@ export default function ProducersClient({
       {/* MEH-3075: inside the sticky bar below lg, so a panel taller than the
           screen would be unreachable — cap it and let it scroll. */}
       <div ref={setDayPanelHost} className="mt-3 empty:hidden max-lg:max-h-[60vh] max-lg:overflow-y-auto" data-testid="producers-day-panel-host" />
-      </div>
 
-      {/* The top row switches views or sort. Applied filters and reset only
-          take another line when there is something actionable to show. */}
+      {/* Keep view and sort in the same sticky region as categories. Moving
+          the controls, instead of duplicating them, keeps the native select state. */}
       {(counterText || hasActiveChips) && (
-        <div className="mb-4 text-sm" data-testid="producers-control-line">
+        <div className="mt-2 pb-2 text-sm" data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
               {counterText}
@@ -1270,6 +1269,8 @@ export default function ProducersClient({
 
         </div>
       )}
+
+      </div>
 
       {/* Content area */}
       {loading ? (

@@ -476,3 +476,22 @@ test("mobile card keeps one description row across home, business and Back", asy
   await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(description).toHaveText(published);
 });
+
+
+test("directory keeps one map and sort action in reach as the results scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers");
+  const toolbar = page.getByTestId("producers-results-toolbar");
+  const mapLink = toolbar.getByTestId("producers-map-link");
+  const sort = toolbar.getByTestId("producers-sort");
+  const cards = page.getByTestId("producers-grid").getByTestId("producer-card");
+  await expect(cards.first()).toBeVisible();
+  test.skip(await cards.count() < 5, "Needs at least three rows to scroll.");
+  await cards.nth(4).evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
+  await expect(mapLink).toBeInViewport();
+  await expect(sort).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(page.getByTestId("producers-map-link")).toHaveCount(1);
+  await expect(page.getByTestId("producers-sort")).toHaveCount(1);
+});
