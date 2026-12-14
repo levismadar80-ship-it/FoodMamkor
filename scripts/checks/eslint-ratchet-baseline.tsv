@@ -53,7 +53,6 @@ frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/join/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/join/page.js	jsx-a11y/media-has-caption	1
 frontend/app/[locale]/join/pricing/page.js	design-system/no-html-heading	4
-frontend/app/[locale]/layout.js	design-system/no-html-anchor	1
 frontend/app/[locale]/login/LoginClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/CityPickerModal.jsx	design-system/no-html-button	1
@@ -65,16 +64,12 @@ frontend/app/[locale]/map/components/MapPane.jsx	no-restricted-syntax	1
 frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/map/state/useMapSync.js	sonarjs/no-unused-vars	2
 frontend/app/[locale]/messages/page.js	design-system/no-html-heading	1
-frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx	design-system/no-html-anchor	1
 frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	design-system/no-html-anchor	4
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-html-anchor	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
-frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	design-system/no-html-anchor	1
 frontend/app/[locale]/producer/dashboard/DashboardLayoutClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-placeholder-as-label	1
@@ -120,14 +115,12 @@ frontend/app/[locale]/settings/page.jsx	design-system/no-html-heading	3
 frontend/app/[locale]/settings/page.jsx	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/terms/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/verify-email/VerifyEmailClient.jsx	react-hooks/set-state-in-effect	1
-frontend/app/global-error.js	design-system/no-html-anchor	1
 frontend/app/global-error.js	design-system/no-html-heading	1
 frontend/components/AccountDeleteCard.jsx	design-system/no-html-heading	2
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-heading	1
 frontend/components/AllergenPicker.jsx	design-system/no-html-button	1
 frontend/components/AppleAuthButton.jsx	no-restricted-syntax	1
 frontend/components/AppleAuthButton.jsx	react-hooks/exhaustive-deps	1
-frontend/components/BusinessChatAfterAnswer.jsx	design-system/no-html-anchor	1
 frontend/components/CalendarView.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	design-system/no-html-heading	1
 frontend/components/CategoryRequestModal.jsx	design-system/no-placeholder-as-label	2
@@ -157,7 +150,6 @@ frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
-frontend/components/LoginPromptModal.jsx	design-system/no-html-anchor	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
 frontend/components/MapComponent.jsx	react-hooks/exhaustive-deps	1
 frontend/components/MapComponent.jsx	react-hooks/immutability	2
@@ -168,7 +160,6 @@ frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
 frontend/components/PageFillReview.jsx	design-system/no-html-heading	1
 frontend/components/PasswordInput.jsx	no-restricted-syntax	2
 frontend/components/PhoneVerifyCard.jsx	react-hooks/set-state-in-effect	1
-frontend/components/PrimaryContactButton.jsx	design-system/no-html-anchor	1
 frontend/components/ProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/ProducerOAuthButtons.jsx	no-restricted-syntax	1
 frontend/components/ProducerUpdatesButton.jsx	react-hooks/refs	1
@@ -185,7 +176,6 @@ frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-button	2
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-heading	1
 frontend/components/RecipeForm.jsx	design-system/no-html-heading	1
 frontend/components/RegisterNameCheck.jsx	jsx-a11y/no-redundant-roles	1
-frontend/components/RegistrationCta.jsx	design-system/no-html-anchor	2
 frontend/components/RegistrationCta.jsx	design-system/no-html-heading	1
 frontend/components/RegistrationCta.jsx	sonarjs/super-linear-regex	1
 frontend/components/RegistrationMethodField.jsx	design-system/no-html-radio	1
@@ -203,11 +193,9 @@ frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
 frontend/components/ReviewsSection.jsx	react-hooks/refs	1
 frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	2
 frontend/components/SaveButton.jsx	react-hooks/refs	1
-frontend/components/SectionAnchorNav.jsx	design-system/no-html-anchor	1
 frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1
 frontend/components/SupportContactSheet.jsx	design-system/no-html-heading	1
 frontend/components/ThemePicker.jsx	design-system/no-html-button	2
-frontend/components/Toaster.jsx	design-system/no-html-anchor	1
 frontend/components/admin/AdminAlcoholPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminDeliveryPaymentPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminFeedbackModal.jsx	design-system/no-html-button	1
@@ -255,7 +243,6 @@ frontend/components/dashboard/orders/OrdersBoard.jsx	design-system/no-html-butto
 frontend/components/dashboard/orders/OrdersBoard.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-heading	1
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-heading	1
-frontend/components/producer/DraftSubmitBanner.jsx	design-system/no-html-anchor	1
 frontend/components/producer/FeedPostCanvas.jsx	design-system/no-html-button	1
 frontend/components/producer/FeedPostCanvas.jsx	design-system/no-html-heading	1
 frontend/components/producer/FirstMomentCard.jsx	design-system/no-html-heading	1
@@ -268,13 +255,11 @@ frontend/components/producer/ShareKitSection.jsx	design-system/no-html-heading	1
 frontend/components/producer/WeeklySummaryToggle.jsx	design-system/no-html-heading	1
 frontend/components/producer/WhatsNewCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/print-kit/PrintKitLayouts.jsx	design-system/no-html-heading	3
-frontend/components/public/OrderBar.jsx	design-system/no-html-anchor	1
 frontend/components/public/OrderBar.jsx	design-system/no-html-button	1
 frontend/components/public/OrderSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/OrderSheet.jsx	react-hooks/set-state-in-effect	1
 frontend/components/public/OrderSheetChoices.jsx	jsx-a11y/no-autofocus	1
 frontend/components/public/ProductFacts.jsx	design-system/no-html-heading	3
-frontend/components/public/ProductSheet.jsx	design-system/no-html-anchor	1
 frontend/components/public/ProductSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/ProductVariantsBlock.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeCard.jsx	design-system/no-html-heading	1

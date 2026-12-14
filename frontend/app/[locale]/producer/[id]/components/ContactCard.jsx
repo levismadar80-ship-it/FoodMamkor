@@ -40,6 +40,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 // shows the failure toast, never a false "copied").
 const MAIL_FALLBACK_MS = 1200;
 import { copyText } from "@/lib/clipboard";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 function armMailtoFallback(email, t) {
   if (!email) return;
@@ -397,7 +398,7 @@ export default function ContactCard({ producer, isVacation }) {
               if (single) {
                 const value = channel.display?.(producer);
                 return (
-                  <a
+                  <ExternalLink
                     key={key}
                     href={linkHref(href(producer, t))}
                     {...previewInert}
@@ -427,12 +428,12 @@ export default function ContactCard({ producer, isVacation }) {
                     ) : (
                       t(`producer.detail.contact_card.single.${labelKey}`)
                     )}
-                  </a>
+                  </ExternalLink>
                 );
               }
 
               return (
-                <a
+                <ExternalLink
                   key={key}
                   href={linkHref(href(producer, t))}
                   {...previewInert}
@@ -451,7 +452,7 @@ export default function ContactCard({ producer, isVacation }) {
                     <Icon size={18} aria-hidden="true" />
                   </span>
                   {t(`producer.detail.contact_card.aria.${labelKey}`)}
-                </a>
+                </ExternalLink>
               );
             })}
 
@@ -482,7 +483,7 @@ export default function ContactCard({ producer, isVacation }) {
                 RTL; on the span they just stop the digits reordering. Still a
                 tel: link so a desktop softphone / click-to-call can act on it. */}
             {revealed && (
-              <a
+              <ExternalLink
                 href={linkHref(contactHref("phone", producer))}
                 {...previewInert}
                 data-testid="revealed-phone"
@@ -492,7 +493,7 @@ export default function ContactCard({ producer, isVacation }) {
                 <span dir="ltr" className="numeric">
                   {producer.phone.trim()}
                 </span>
-              </a>
+              </ExternalLink>
             )}
           </div>
         )}
@@ -504,7 +505,7 @@ export default function ContactCard({ producer, isVacation }) {
         {producer.secondary_phone?.trim() && (
           <p className="mt-3 text-sm text-fg-muted" data-testid="secondary-phone-line">
             {producer.secondary_phone_label?.trim() || t("producer.detail.contact_card.secondary_phone_default_label")}:{" "}
-            <a
+            <ExternalLink
               // One owner of tel: hrefs (ContactChannelsOneOwner guard) — fed
               // the second number, so no CTA ever reads it.
               href={contactHref("phone", { phone: producer.secondary_phone })}
@@ -512,7 +513,7 @@ export default function ContactCard({ producer, isVacation }) {
               className="numeric text-primary-dark hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded"
             >
               {producer.secondary_phone.trim()}
-            </a>
+            </ExternalLink>
           </p>
         )}
 

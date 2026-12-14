@@ -201,6 +201,7 @@ export default function LoginPromptModal({
             she never leaves the page. Hidden when Google is not configured. */}
         <LoginPromptGoogle onSuccess={handleSignedIn} />
 
+        {/* eslint-disable-next-line design-system/no-html-anchor -- primaryRef focuses this link when the modal opens; the locale Link has no forwardRef (react-runtime/ref-needs-forward-ref) */}
         <a
           ref={primaryRef}
           href={loginHref}

@@ -246,6 +246,7 @@ export default function ProducerHeader({
   const facts = [];
   if (producer.reviews_count > 0 && !googleLeads) {
     facts.push(
+      // eslint-disable-next-line design-system/no-html-anchor -- in-page #anchor: no navigation, so it stays <a> (ui/ExternalLink.jsx «Does NOT»)
       <a
         key="rating"
         href="#reviews"
@@ -298,6 +299,7 @@ export default function ProducerHeader({
   if (producer.city) {
     facts.push(
       parseHasLocation(producer, primaryPoint(producer)) ? (
+        // eslint-disable-next-line design-system/no-html-anchor -- in-page #anchor: no navigation, so it stays <a> (ui/ExternalLink.jsx «Does NOT»)
         <a
           key="city"
           href="#section-location"
