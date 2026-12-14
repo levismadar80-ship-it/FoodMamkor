@@ -37,9 +37,11 @@ describe("one contact form — link targets", () => {
     expect(hits).toEqual([]);
   });
 
-  it("Instagram appears only in the site footer's social row, not as a support link", () => {
+  // MEH-2109: the URL lives only in lib/brand-profiles.js (outside SOURCES), and
+  // the footer's social row renders it (FooterSocialLinks.test.jsx).
+  it("Instagram is never hand-written in a page or component, so it cannot become a support link", () => {
     const hits = SOURCES.filter((f) => code(f).includes("instagram.com/meha_makor"));
-    expect(hits).toEqual(["components/Footer.jsx"]);
+    expect(hits).toEqual([]);
   });
 
   it.each([

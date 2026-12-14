@@ -30,7 +30,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, aliased, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -39,6 +39,9 @@ from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
 from app.services.sanitization import sanitize_text
+from app.services import review_photos  # MEH-3034
+from app.cloudinary_utils import destroy_image, destroy_removed_images
+from app.api_errors import api_error_detail
 from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
@@ -52,10 +55,12 @@ from app.models import (
     Producer,
     ProducerCategory,
     ProducerReview,
+    ReviewPhoto,
     ProducerWhatsAppClick,
     User,
 )
 from app.rate_limit import limiter
+from app.schemas.reviews import AdminReviewPhotoOut  # MEH-3034
 from app.schemas.schemas import (
     AdminReviewOut,
     ReviewCreateNested,
@@ -63,6 +68,7 @@ from app.schemas.schemas import (
     ReviewReplyUpdate,
     ReviewsPage,
 )
+from app.services import owner_email_prefs
 from app.services.content_notifications import (
     notify_owner_new_review,
     notify_reviewer_reply,
@@ -308,6 +314,8 @@ def _serialize(
         # MEH-4127: «הזמנה דרך מהמקור» — the author received an order from
         # this business through the site.
         ordered_here=review.user_id in (ordered_here or set()),
+        # MEH-3034: without the photos the admin hid.
+        photos=review_photos.visible_urls(review),
     )
 
 
@@ -339,7 +347,7 @@ def list_reviews_nested(
     """Paginated visible reviews for a producer (10 per page, newest first)."""
     base = (
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         # MEH-2465: an organizer has no public reviews (ADR-036).
         .join(Producer, Producer.id == ProducerReview.producer_id)
         .filter(
@@ -388,7 +396,7 @@ def list_reviews(
 ) -> list[ReviewOut]:
     reviews = (
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         # MEH-2465: an organizer has no public reviews (ADR-036).
         .join(Producer, Producer.id == ProducerReview.producer_id)
         .filter(
@@ -525,6 +533,10 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
     _check_reviewable(db, producer_id, user)
     existing_review = _own_review(db, producer_id, user)
     source = _contact_proof(db, data.review_token, producer_id, user, existing_review)
+    # MEH-3034: a refused photo (not her review upload) is a 403 before the
+    # text is written, so nothing half-saves.
+    if data.photo_urls is not None:
+        review_photos.check_photos(db, existing_review, user, data.photo_urls)
     review = _save_review(
         db,
         background_tasks,
@@ -532,9 +544,15 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         data,
         existing_review,
     )
+    if data.photo_urls is not None:
+        removed = review_photos.sync_photos(db, review, user, data.photo_urls)
+        db.commit()
+        # MEH-375 order: free the removed photos only after the commit.
+        # destroy_removed_images keeps an asset another row still uses.
+        destroy_removed_images(removed, [], context="reviews.sync_photos", db=db)
     review = (
         db.query(ProducerReview)  # type: ignore[assignment]
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         .filter(ProducerReview.id == review.id)
         .first()
     )
@@ -818,9 +836,17 @@ def delete_review(
     # 404 as a stranger (MEH-1001 style); the admin override stays.
     if review.is_hidden and not is_admin:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
+    # MEH-3034: the same for a review with a photo the admin hid. The hidden
+    # row is the record that stops the photo coming back; deleting the review
+    # would delete it with the review.
+    if not is_admin and any(p.is_hidden for p in review.photos):
+        raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     producer_id = review.producer_id
+    photo_urls = review_photos.all_urls(review)
     db.delete(review)
     db.commit()
+    for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
+        destroy_image(url, context="reviews.delete_review photo", db=db)
     _recompute_producer_rating(producer_id, db)  # type: ignore[arg-type]
     return {"detail": "Review deleted"}
 
@@ -850,6 +876,11 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
     if not is_new:
         return
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    # Notifications audit 10/12: the owner can stop «customer_activity».
+    if producer is None or owner_email_prefs.has_stopped(
+        producer, owner_email_prefs.CUSTOMER_ACTIVITY
+    ):
+        return
     owner = db.query(User).filter(User.producer_id == producer_id).first()
     if producer and owner and owner.email:
         background_tasks.add_task(
@@ -861,6 +892,7 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
             test_cause=bool(
                 producer.is_test or (reviewer is not None and reviewer.is_test)
             ),
+            producer_id=producer.id,
         )
 
 
@@ -918,7 +950,7 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
     review = cast(  # re-read of the row just committed
         ProducerReview,
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         .filter(ProducerReview.id == review.id)
         .first(),
     )
@@ -1042,6 +1074,7 @@ def admin_list_reviews(
         .options(
             joinedload(ProducerReview.user),
             joinedload(ProducerReview.producer),
+            selectinload(ProducerReview.photos),  # MEH-3034
         )
         .order_by(ProducerReview.created_at.desc())
         .all()
@@ -1071,6 +1104,70 @@ def admin_list_reviews(
             reply=r.reply,
             reply_at=_iso_or_none(r.reply_at),
             reply_ai_moderation_status=r.reply_ai_moderation_status,
+            # MEH-3034: every photo, hidden ones included.
+            photos=[AdminReviewPhotoOut.model_validate(p) for p in r.photos],
         )
         for r, is_owner, is_competitor in rows
     ]
+
+
+def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, Any]:
+    not_found = HTTPException(
+        status_code=404,
+        detail=api_error_detail("review_photo_not_found", "התמונה לא נמצאה"),
+    )
+    photo = db.query(ReviewPhoto).filter(ReviewPhoto.id == photo_id).first()
+    if photo is None:
+        raise not_found
+    # The review row first, the same lock an author's photo sync takes
+    # (review_photos.lock_review), then the photo re-read: a sync that ran
+    # meanwhile may have replaced it.
+    review = (
+        db.query(ProducerReview).filter(ProducerReview.id == photo.review_id).first()
+    )
+    if review is None:
+        raise not_found
+    review_photos.lock_review(db, review)
+    photo = (
+        db.query(ReviewPhoto)
+        .filter(ReviewPhoto.id == photo_id)
+        .populate_existing()
+        .first()
+    )
+    if photo is None:
+        raise not_found
+    if not hidden and photo.is_hidden:
+        # Unhide would show a 4th photo: the author added one after the hide,
+        # and her next save (max 3) would then be a 422.
+        if review_photos.visible_count(review) >= review_photos.MAX_REVIEW_PHOTOS:
+            raise HTTPException(
+                status_code=409,
+                detail=api_error_detail(
+                    "review_photo_unhide_full",
+                    "בביקורת כבר יש 3 תמונות מוצגות. אפשר להסתיר אחת מהן ואז להחזיר את זו.",
+                ),
+            )
+    review_photos.hide_everywhere(db, photo, hidden)
+    db.commit()
+    return {"id": str(photo_id), "is_hidden": hidden}
+
+
+@router.put("/admin/review-photos/{photo_id}/hide", response_model=None)
+def hide_review_photo(
+    photo_id: UUID,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3034: hide one photo of a review; the review stays up. The author
+    cannot bring it back by editing (review_photos.check_photos)."""
+    return _set_photo_hidden(db, photo_id, True)
+
+
+@router.put("/admin/review-photos/{photo_id}/unhide", response_model=None)
+def unhide_review_photo(
+    photo_id: UUID,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3034: show a photo the admin hid again."""
+    return _set_photo_hidden(db, photo_id, False)

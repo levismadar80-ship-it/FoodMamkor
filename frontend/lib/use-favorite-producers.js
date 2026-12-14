@@ -35,16 +35,20 @@ export function useFavoriteProducers() {
     setHint(hadFavoritesLastVisit());
   }, []);
 
+  // Signed out: no cards. Auth finished and nobody is signed in
+  // (expired/revoked token): drop the hint too, so this visit does not hold
+  // an empty strip. Reset during render, not in the effect below
+  // (react-hooks/set-state-in-effect); the stored hint is cleared there.
+  if (!user && (items.length > 0 || loaded)) {
+    setItems([]);
+    setLoaded(false);
+  }
+  if (!user && !loading && hint) setHint(false);
+
   useEffect(() => {
     if (!user) {
-      setItems([]);
-      setLoaded(false);
-      // Auth finished and nobody is signed in (expired/revoked token): drop the
-      // hint so the next visit does not hold an empty strip and then collapse.
-      if (!loading) {
-        clearFavoritesStripHint();
-        setHint(false);
-      }
+      // ...and the next visit does not hold an empty strip and then collapse.
+      if (!loading) clearFavoritesStripHint();
       return;
     }
     let alive = true;

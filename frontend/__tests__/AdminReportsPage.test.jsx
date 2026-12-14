@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import AdminReportsPage from "@/app/[locale]/admin/reports/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
+
 
 // MEH-1266: report lifecycle UI. A single-report producer is visible (no 3+
 // gate), and "התעלם" now opens a confirm dialog that dismisses every open
@@ -81,7 +87,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
   });
 
   it("renders a single-report producer with no 3+ auto-flag badge", async () => {
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     expect(await screen.findByText("מאפיית השכונה")).toBeInTheDocument();
     expect(screen.getByText("1 דיווחים")).toBeInTheDocument();
     // auto_flagged false → the "3+ דיווחים" badge is absent.
@@ -89,7 +95,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
   });
 
   it("dismiss opens a confirm dialog, POSTs dismiss, and removes the producer", async () => {
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
 
     fireEvent.click(screen.getByText("התעלם")); // row ignore button
@@ -105,7 +111,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
   });
 
   it("Escape closes the dismiss dialog without POSTing", async () => {
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     fireEvent.click(screen.getByText("התעלם"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -117,7 +123,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
   // MEH-3524: hiding the page is the action taken, so its reports close as
   // «resolved» and the business leaves the queue.
   it("suspend hides the page, resolves its reports and removes the business", async () => {
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     fireEvent.click(screen.getByText("השהה עסק"));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/reports/rep1/resolve"));
@@ -127,7 +133,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
 
   it("a toggle that put the page back live resolves nothing", async () => {
     apiMock.state.toggledTo = "approved";
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     fireEvent.click(screen.getByText("השהה עסק"));
     await waitFor(() => expect(apiMock.post).toHaveBeenCalledWith("/admin/producers/p1/toggle-status"));
@@ -138,7 +144,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
 
   it("a hidden page offers no «השהה עסק», so a click cannot put it back live", async () => {
     apiMock.state.status = "inactive";
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     expect(screen.queryByText("השהה עסק")).not.toBeInTheDocument();
     expect(screen.getByTestId("report-page-hidden")).toHaveTextContent("הדף כבר מוסתר");
@@ -146,7 +152,7 @@ describe("AdminReportsPage — report lifecycle (MEH-1266)", () => {
 
   it("a failed resolve still reloads the queue", async () => {
     apiMock.state.resolveFails = true;
-    render(<AdminReportsPage />);
+    render(<AdminReportsPage />, { wrapper: FreshSwr });
     await screen.findByText("מאפיית השכונה");
     apiMock.state.status = "inactive"; // what the reload will report after the toggle
     fireEvent.click(screen.getByText("השהה עסק"));

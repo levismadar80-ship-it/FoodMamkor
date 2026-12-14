@@ -63,7 +63,10 @@ def main() -> int:
 
     db = SessionLocal()
     try:
-        existing = db.query(User).filter(User.email == email).first()
+        # Refs MEH-4259: one address in any letter case is one account.
+        from app.services.signup_race import user_by_email
+
+        existing = user_by_email(db, email)
         if existing:
             existing.role = "admin"
             existing.password_hash = hash_password(password)

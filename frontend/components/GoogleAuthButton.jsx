@@ -2,13 +2,13 @@
 /// <reference path="../types/browser-globals.d.ts" />
 "use client";
 
-import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useGoogleCodeSignIn } from "@/lib/use-google-code-sign-in";
 import GoogleButton from "@/components/ui/GoogleButton";
 import { env } from "@/lib/env";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { detailToMessage } from "@/lib/errors";
 
 /** @param {{ onSuccess?: (credential: string) => void, onError?: (message: string) => void, termsAccepted?: boolean }} props */
@@ -20,8 +20,7 @@ export default function GoogleAuthButton({ onSuccess, onError, termsAccepted = f
   const clientId = env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   // MEH-2080: read at callback time through a ref, so a box ticked after the
   // button rendered still counts without relying on the hook's closure.
-  const termsRef = useRef(termsAccepted);
-  termsRef.current = termsAccepted;
+  const termsRef = useLatestRef(termsAccepted);
 
   /** @param {unknown} err */
   const fail = (err) => {

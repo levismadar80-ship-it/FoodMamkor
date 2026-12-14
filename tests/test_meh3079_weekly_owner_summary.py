@@ -107,9 +107,10 @@ def _favorite(db, producer_id, *, days_ago=1):
 
 @pytest.fixture(autouse=True)
 def pauses(monkeypatch):
-    """Record the Resend throttle instead of sleeping through it."""
+    """Record the throttle and pin ordinary cases off Shabbat/festivals."""
     calls: list[float] = []
     monkeypatch.setattr(wos, "_sleep", calls.append, raising=False)
+    monkeypatch.setattr(wos.prefs, "rest_day_today", lambda day=None: False)
     return calls
 
 
@@ -192,6 +193,15 @@ class TestWhoGetsIt:
         assert [c["to"] for c in sent] == [owner.email]
         db.refresh(producer)
         assert producer.weekly_summary_sent_at is not None
+
+    def test_skips_a_festival_sunday(self, db, sent, monkeypatch):
+        """Notifications audit 10/12: a Sunday that is a festival waits."""
+        producer, _ = _business(db)
+        _views(db, producer.id, wos.MIN_VIEWS)
+        monkeypatch.setattr(wos.prefs, "rest_day_today", lambda day=None: True)
+        assert wos.send_weekly_summaries(db)["sent"] == 0
+        db.refresh(producer)
+        assert producer.weekly_summary_sent_at is None
 
     def test_skips_zero_views(self, db, sent):
         producer, _ = _business(db)

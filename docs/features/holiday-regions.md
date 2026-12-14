@@ -5,7 +5,7 @@
 **Routes.** אין route משלו. הצרכנים: `frontend/app/[locale]/home/HomeHolidayShelf.jsx`, ‏`frontend/app/[locale]/producers/holiday/[holidaySlug]/page.js`, ‏`frontend/app/[locale]/admin/settings/page.js`.
 
 **קבצים מרכזיים**
-* `frontend/lib/site-region.js` — `SITE_REGION` והאזור הזמן של כל מדינה (`REGIONS`).
+* `frontend/lib/site-region.js` — `SITE_REGION` והגדרות כל מדינה (`REGIONS`, ‏`MARKET`); ראו `docs/features/market-settings.md`.
 * `frontend/lib/holidays.js` — `HOLIDAY_PACKS`: לכל מדינה `datesOn` (חישוב התאריכים), ‏`eveDays` ו-`meta` (אייקון, קטגוריה, מילת חיפוש). כל הפונקציות מקבלות קוד מדינה אופציונלי, ברירת מחדל `SITE_REGION`.
 * `frontend/lib/hebrew-holidays.js` — התאריכים של החבילה הישראלית, מהלוח העברי המובנה (ICU).
 * `frontend/lib/israel-date.js` — `calendarDayIn`, היום הקלנדרי בכל אזור זמן.

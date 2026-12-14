@@ -19,7 +19,7 @@ handles that). You verify CLAIMS against EVIDENCE.
 
 3. Get recent context:
    git log --oneline -10
-   Read last 50 lines of CHANGELOG.md
+   Read last 50 lines of docs/CHANGELOG.md
    Read last 100 lines of HANDOFF.md
 
 4. For each CLAIM in CHANGELOG/HANDOFF, check evidence:
@@ -31,7 +31,7 @@ handles that). You verify CLAIMS against EVIDENCE.
 
 5. Apply Skeptic Mode lens:
    - Is the diagnosis backed by file:line evidence?
-   - Are siblings of the bug grepped (per CLAUDE.md Bug Protocol step 2)?
+   - Are siblings of the bug grepped (per .claude/rules/workflow.md Bug Protocol step 2)?
    - Does the CHANGELOG match the actual diff?
    - Is there a regression test that WOULD have caught this?
    - Doc-vs-merge integrity (MEH-351 precedent): does every "merged in commit X" / "PR #N merged" claim reconcile with git log AND PR state?

@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -20,6 +21,7 @@ import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
+/** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function OrganizerCityCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.organizer_city");
   const [city, setCity] = useState(profile.city || "");

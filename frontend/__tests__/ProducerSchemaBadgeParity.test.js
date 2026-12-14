@@ -1,7 +1,7 @@
 /**
- * MEH-1704 — ProducerSchema must declare every field the badge system reads.
+ * MEH-1704 — ProducerDetailSchema must declare every field the badge system reads.
  *
- * `ProducerSchema` is a `z.object`, which STRIPS undeclared keys by default
+ * `ProducerDetailSchema` is a `z.object`, which STRIPS undeclared keys by default
  * (`lib/schemas.js:7`). Both Zod-parsed producer feeds — the home grid
  * (`lib/use-home-page.js:326, :360, :430`) and `/map`
  * (`app/[locale]/map/state/useProducersFeed.js:49`) — therefore hand
@@ -16,10 +16,10 @@
  *
  * Two assertions, deliberately different in kind:
  *   1. STRUCTURAL — extract every `producer.X` the badge logic actually reads
- *      and assert each is a declared key of ProducerSchema. Catches the NEXT
+ *      and assert each is a declared key of ProducerDetailSchema. Catches the NEXT
  *      badge that reads an undeclared field, which is the recurrence itself.
  *   2. BEHAVIOURAL — a fixture carrying every badge field survives a
- *      ProducerSchema round-trip with its badges intact. Catches the case where
+ *      ProducerDetailSchema round-trip with its badges intact. Catches the case where
  *      a key is declared but with a type so strict the value is rejected.
  *
  * The extractor is a CLASSIFIER (it must sort code from comment), so per
@@ -34,7 +34,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { allBadges } from "@/lib/badges";
 
 const BADGES_PATH = path.join(process.cwd(), "lib", "badges.js");
@@ -198,7 +198,7 @@ const CARD_PATHS = {
   "components/MapProducerCard.jsx": path.join(process.cwd(), "components", "MapProducerCard.jsx"),
 };
 
-// The two fields ProducerSchema requires ON PURPOSE — see schemas.js:172-174.
+// The two fields ProducerDetailSchema requires ON PURPOSE — see schemas.js:172-174.
 // Held as an explicit set rather than an exception in the assertion so that a
 // THIRD required field reds the dedicated test below instead of quietly
 // joining an allowlist.
@@ -235,10 +235,10 @@ describe("MEH-1704 self-test — the extractor separates code from comment", () 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. STRUCTURAL GUARD
 // ─────────────────────────────────────────────────────────────────────────────
-describe("MEH-1704 — ProducerSchema declares every field the badge system reads", () => {
+describe("MEH-1704 — ProducerDetailSchema declares every field the badge system reads", () => {
   const src = fs.readFileSync(BADGES_PATH, "utf-8");
   const fieldsRead = badgeFieldsRead(src);
-  const declared = new Set(Object.keys(ProducerSchema.shape));
+  const declared = new Set(Object.keys(ProducerDetailSchema.shape));
 
   it("finds the badge fields at all (guards against a silent zero-match)", () => {
     // A regex that matches nothing would make the assertion below vacuously
@@ -248,7 +248,7 @@ describe("MEH-1704 — ProducerSchema declares every field the badge system read
 
   it("declares every one of them", () => {
     const missing = fieldsRead.filter((f) => !declared.has(f));
-    expect(missing, `undeclared in ProducerSchema (z.object strips these): ${missing.join(", ")}`).toEqual([]);
+    expect(missing, `undeclared in ProducerDetailSchema (z.object strips these): ${missing.join(", ")}`).toEqual([]);
   });
 
   it("declares them permissively — a badge field can never drop a producer", () => {
@@ -256,7 +256,7 @@ describe("MEH-1704 — ProducerSchema declares every field the badge system read
     // declaration would remove an entire producer from the feed rather than
     // just lose a badge. Every badge field must accept `undefined`.
     const rejects = fieldsRead.filter(
-      (f) => declared.has(f) && !ProducerSchema.shape[f].safeParse(undefined).success
+      (f) => declared.has(f) && !ProducerDetailSchema.shape[f].safeParse(undefined).success
     );
     expect(rejects, `badge fields that reject undefined: ${rejects.join(", ")}`).toEqual([]);
   });
@@ -265,7 +265,7 @@ describe("MEH-1704 — ProducerSchema declares every field the badge system read
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. BEHAVIOURAL — badges survive the round-trip a real feed performs
 // ─────────────────────────────────────────────────────────────────────────────
-describe("MEH-1704 — badges survive a ProducerSchema round-trip", () => {
+describe("MEH-1704 — badges survive a ProducerDetailSchema round-trip", () => {
   const fixture = {
     id: "1a1a1a1a-1111-4111-8111-111111111111",
     name: "מאפייה טרייה",
@@ -286,7 +286,7 @@ describe("MEH-1704 — badges survive a ProducerSchema round-trip", () => {
     // MEH-2046: `delivers` is what earns the delivery badge now. The two legacy
     // operands stay on the fixture deliberately — this file's whole subject is
     // fields surviving the strict parse, and they are still declared in
-    // ProducerSchema for their other consumers.
+    // ProducerDetailSchema for their other consumers.
     delivers: true,
     has_delivery: true,
     delivery_count: 3,
@@ -303,13 +303,13 @@ describe("MEH-1704 — badges survive a ProducerSchema round-trip", () => {
   });
 
   it("keeps them AFTER the parse — >= 6 badges survive", () => {
-    const parsed = ProducerSchema.parse(fixture);
+    const parsed = ProducerDetailSchema.parse(fixture);
     expect(allBadges(parsed).length).toBeGreaterThanOrEqual(6);
   });
 
   it("loses nothing at all to the parse", () => {
     const before = allBadges(fixture).map((b) => b.key);
-    const after = allBadges(ProducerSchema.parse(fixture)).map((b) => b.key);
+    const after = allBadges(ProducerDetailSchema.parse(fixture)).map((b) => b.key);
     expect(after).toEqual(before);
   });
 });
@@ -358,8 +358,8 @@ describe("MEH-1719 self-test — the card extractor handles strings and aliases"
 //    section 1's proof BY CONSTRUCTION — which is exactly how nine fields the
 //    card renders stayed undeclared through the MEH-1704 fix.
 // ─────────────────────────────────────────────────────────────────────────────
-describe("MEH-1719 — ProducerSchema declares every field the card renders", () => {
-  const declared = new Set(Object.keys(ProducerSchema.shape));
+describe("MEH-1719 — ProducerDetailSchema declares every field the card renders", () => {
+  const declared = new Set(Object.keys(ProducerDetailSchema.shape));
 
   for (const [label, filePath] of Object.entries(CARD_PATHS)) {
     const fieldsRead = cardFieldsRead(fs.readFileSync(filePath, "utf-8"));
@@ -376,7 +376,7 @@ describe("MEH-1719 — ProducerSchema declares every field the card renders", ()
       const missing = fieldsRead.filter((f) => !declared.has(f));
       expect(
         missing,
-        `undeclared in ProducerSchema (z.object strips these on the grid and /map): ${missing.join(", ")}`,
+        `undeclared in ProducerDetailSchema (z.object strips these on the grid and /map): ${missing.join(", ")}`,
       ).toEqual([]);
     });
 
@@ -393,7 +393,7 @@ describe("MEH-1719 — ProducerSchema declares every field the card renders", ()
         (f) =>
           declared.has(f) &&
           !REQUIRED_CORE.has(f) &&
-          !ProducerSchema.shape[f].safeParse(undefined).success,
+          !ProducerDetailSchema.shape[f].safeParse(undefined).success,
       );
       expect(rejects, `card fields that reject undefined: ${rejects.join(", ")}`).toEqual([]);
     });
@@ -405,7 +405,7 @@ describe("MEH-1719 — ProducerSchema declares every field the card renders", ()
 //    `kashrut_badges` is NOT read by ProducerCard, so section 4 cannot reach
 //    it; it is a MEH-1711 label input and only this assertion covers it.
 // ─────────────────────────────────────────────────────────────────────────────
-describe("MEH-1719 — card fields survive a ProducerSchema round-trip", () => {
+describe("MEH-1719 — card fields survive a ProducerDetailSchema round-trip", () => {
   const fixture = {
     id: "2b2b2b2b-2222-4222-8222-222222222222",
     name: "משק הבוסתן",
@@ -419,7 +419,7 @@ describe("MEH-1719 — card fields survive a ProducerSchema round-trip", () => {
   };
 
   it("keeps trust_tier, favorites_count and kashrut_badges intact", () => {
-    const parsed = ProducerSchema.parse(fixture);
+    const parsed = ProducerDetailSchema.parse(fixture);
     expect(parsed.trust_tier).toBe(5);
     expect(parsed.favorites_count).toBe(12);
     expect(parsed.kashrut_badges).toEqual(["chalak"]);
@@ -428,14 +428,14 @@ describe("MEH-1719 — card fields survive a ProducerSchema round-trip", () => {
   it("crosses the TrustBadge gate after the parse (ProducerCard.jsx:353)", () => {
     // The behaviour, not just the value: before this ticket the parsed
     // producer fell back to `?? 1` and the badge could never render.
-    const parsed = ProducerSchema.parse(fixture);
+    const parsed = ProducerDetailSchema.parse(fixture);
     expect((parsed.trust_tier ?? 1) >= 4).toBe(true);
   });
 
   it("loses no card field at all to the parse", () => {
-    const parsed = ProducerSchema.parse(fixture);
+    const parsed = ProducerDetailSchema.parse(fixture);
     const lost = Object.keys(fixture).filter((k) => !(k in parsed));
-    expect(lost, `stripped by ProducerSchema: ${lost.join(", ")}`).toEqual([]);
+    expect(lost, `stripped by ProducerDetailSchema: ${lost.join(", ")}`).toEqual([]);
   });
 });
 
@@ -446,9 +446,9 @@ describe("MEH-1719 — card fields survive a ProducerSchema round-trip", () => {
 //    quarantine-lifting anti-pattern .claude/rules/testing.md warns about.
 // ─────────────────────────────────────────────────────────────────────────────
 describe("MEH-1719 — the required core stays exactly {id, name}", () => {
-  it("has no third required field in ProducerSchema", () => {
-    const required = Object.keys(ProducerSchema.shape).filter(
-      (k) => !ProducerSchema.shape[k].safeParse(undefined).success,
+  it("has no third required field in ProducerDetailSchema", () => {
+    const required = Object.keys(ProducerDetailSchema.shape).filter(
+      (k) => !ProducerDetailSchema.shape[k].safeParse(undefined).success,
     );
     expect(required.sort(), "a new required field drops whole producers from the all-or-nothing /map parse").toEqual([
       "id",

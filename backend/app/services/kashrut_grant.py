@@ -54,3 +54,6 @@ def apply_badge(
         expiry = min(current_expiry, new_expiry)
     producer.kashrut_expires_at = expiry  # type: ignore[assignment]
     producer.kashrut_verified_at = now  # type: ignore[assignment]
+    # MEH-4476: a verified certificate ends «בלי תעודת כשרות», so a later
+    # expiry reads as unknown, never as «she said she has none».
+    producer.kashrut_none_declared_at = None  # type: ignore[assignment]

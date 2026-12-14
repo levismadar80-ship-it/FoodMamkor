@@ -55,6 +55,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services.staff_membership import end_staff_membership  # MEH-4138
 from app.services.verify_session import (  # MEH-3087
@@ -312,7 +313,7 @@ async def register(
     # discarded on the collision branch.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
 
-    existing_user = db.query(User).filter(User.email == data.email).first()
+    existing_user = user_by_email(db, data.email)
     if existing_user is None:
         verify_token = secrets.token_urlsafe(32)
         verify_expires = utc_now() + timedelta(hours=24)
@@ -445,7 +446,7 @@ def google_auth(
     is_new = False
     user = db.query(User).filter(User.google_id == google_id).first()
     if not user:
-        user = db.query(User).filter(User.email == email).first()
+        user = user_by_email(db, email)
         if not user:
             # MEH-375 (YF-4): re-host the Google avatar only on the
             # paths that will keep it. Existing-user-with-avatar logins
@@ -569,7 +570,7 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=_LOGIN_RATE_LIMITED
         )
-    user = db.query(User).filter(User.email == data.email).first()
+    user = user_by_email(db, data.email)
     # MEH-626: three failure branches must take indistinguishable time
     # before the 401. Each runs exactly one bcrypt-cost operation so an
     # attacker cannot enumerate users via timing diff between wrong-email,
@@ -704,7 +705,7 @@ def apple_auth(
     is_new = False
     user = db.query(User).filter(User.apple_id == apple_id).first()
     if not user:
-        user = db.query(User).filter(User.email == email).first()
+        user = user_by_email(db, email)
         if not user:
             # Create new user — Apple already verified the email
             new_user = User(
@@ -797,7 +798,7 @@ def forgot_password(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Send a password-reset email. Always returns 200 to prevent email enumeration."""
-    user = db.query(User).filter(User.email == data.email).first()
+    user = user_by_email(db, data.email)
     if user:
         token = secrets.token_urlsafe(32)
         # Only the hash is stored (one_time_secret); the raw token is in the mail.

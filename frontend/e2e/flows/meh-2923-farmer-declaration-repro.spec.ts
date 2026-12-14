@@ -15,6 +15,9 @@ import { pickCity } from "./_pick-city";
  */
 
 const REGISTER_POST = "**/auth/register/producer";
+// The declaration boxes only. MEH-3326 added an optional consent box to the
+// same frame; it is not a declaration and never blocks the submit.
+const DECLARATIONS = 'input[type="checkbox"]:not([data-testid="social-consent-checkbox"])';
 
 // MEH-3488: the 20/11 first-attempt failure froze INSIDE the click (the call
 // log stops at «performing click action» for 20 s) while the four sibling
@@ -74,13 +77,13 @@ test.describe("MEH-2923 grower declaration — 2 of 3 boxes on «ירקות»", 
 
   test("three boxes are shown for «ירקות» (control: the grower box exists)", async ({ page }) => {
     await reachStory(page);
-    await expect(page.getByTestId("register-frame-category").getByRole("checkbox")).toHaveCount(3);
+    await expect(page.getByTestId("register-frame-category").locator(DECLARATIONS)).toHaveCount(3);
   });
 
   for (const skip of [0, 1, 2]) {
     test(`box #${skip + 1} left unticked → no submit, a visible message`, async ({ page }) => {
       await reachStory(page);
-      const boxes = await page.getByTestId("register-frame-category").getByRole("checkbox").all();
+      const boxes = await page.getByTestId("register-frame-category").locator(DECLARATIONS).all();
       for (const [i, cb] of boxes.entries()) if (i !== skip) await cb.check();
       await page.getByTestId("register-category-submit").click();
       await page.waitForTimeout(1500);
@@ -97,7 +100,7 @@ test.describe("MEH-2923 grower declaration — 2 of 3 boxes on «ירקות»", 
 
   test("all three ticked → one POST that carries the grower line on its own (chunk 4)", async ({ page }) => {
     await reachStory(page);
-    for (const cb of await page.getByTestId("register-frame-category").getByRole("checkbox").all()) await cb.check();
+    for (const cb of await page.getByTestId("register-frame-category").locator(DECLARATIONS).all()) await cb.check();
     await page.getByTestId("register-category-submit").click();
     await expect.poll(() => posts.length).toBe(1);
     const body = JSON.parse(posts[0]);

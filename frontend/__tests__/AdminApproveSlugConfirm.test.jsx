@@ -4,6 +4,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducersPageWrapper from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the list reads through useUserApi, which waits for a signed-in user.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 const ROW = { id: 7, name: "סנדרה פרו", city: "עמיקם", status: "pending", slug: null, ambassador: false, categories: [] };
 
@@ -45,7 +51,7 @@ async function clickApprove() {
   apiMock.get.mockImplementation((url) =>
     Promise.resolve({ data: url === "/admin/producers" ? [ROW] : [] }),
   );
-  render(<ProducersPageWrapper />);
+  render(<ProducersPageWrapper />, { wrapper: FreshSwr });
   await screen.findByText(ROW.name);
   fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
 }

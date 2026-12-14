@@ -61,7 +61,7 @@ export default function AdminBusinessEventsPanel({ producerId, consentAtPublish 
   };
 
   return (
-    <section className="bg-surface rounded-md border border-border p-6 my-6" data-testid="admin-business-events">
+    <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-events">
       <SectionHeading>{t("title")}</SectionHeading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 

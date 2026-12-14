@@ -6,13 +6,13 @@ Run the **Session Start Protocol** from `.claude/rules/workflow.md` rule 1 befor
 
 Execute these steps in order:
 
-1. **Read the core docs** — `CLAUDE.md` plus [docs/DESIGN.md](../../docs/DESIGN.md) if the upcoming work is UI, or [docs/DATA.md](../../docs/DATA.md) if it's backend. Don't guess which — ask the user if the task domain is ambiguous.
+1. **Read the core docs** — `HANDOFF.md` first, then `CLAUDE.md`, plus [docs/DESIGN.md](../../docs/DESIGN.md) if the upcoming work is UI, or [docs/DATA.md](../../docs/DATA.md) if it's backend. Don't guess which — ask the user if the task domain is ambiguous.
 2. **Fetch + list remote feature branches:**
    ```bash
    git fetch --prune origin
    git branch -r | grep -v 'HEAD\|main\|staging'
    ```
-3. **List open PRs** via the GitHub MCP (`mcp__github__list_pull_requests` with `state: "open"`). Note their branch, title, and `mergeable_state`.
+3. **List open PRs** with `gh pr list --state open` (or the GitHub MCP where it is connected). Note their branch, title, and `mergeable_state`.
 4. **Check if `staging` drifted from `main`:**
    ```bash
    git log --oneline origin/staging..origin/main

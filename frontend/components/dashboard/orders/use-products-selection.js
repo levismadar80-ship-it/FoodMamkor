@@ -15,16 +15,7 @@
 
 import { useMemo, useState } from "react";
 
-/**
- * A name matches when it holds the search text, case and the spaces around
- * it ignored. An empty search matches everything.
- * @param {string} name
- * @param {string} query
- */
-export function nameMatches(name, query) {
-  const needle = query.trim().toLocaleLowerCase();
-  return needle === "" || String(name ?? "").toLocaleLowerCase().includes(needle);
-}
+import { nameMatches } from "@/lib/name-matches";
 
 /** @param {any[] | null} products */
 export default function useProductsSelection(products) {

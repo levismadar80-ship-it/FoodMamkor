@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -46,12 +46,11 @@ export default function ImageWithFallback({
   ...rest
 }) {
   const optimized = optimizeCloudinary(src, { aspectRatio, width: optimizeWidth });
-  const [error, setError] = useState(!optimized);
-
-  // Reset error state when src prop changes (gallery navigation etc.)
-  useEffect(() => {
-    setError(!optimized);
-  }, [optimized]);
+  // The URL that failed to load. A new src (gallery navigation etc.) is a
+  // new URL, so the error resets by itself — MEH-4467: derived, where an
+  // effect used to reset it one render late (one frame of the old fallback).
+  const [failedUrl, setFailedUrl] = useState(/** @type {string | null} */ (null));
+  const error = failedUrl !== null && failedUrl === optimized;
 
   if (error || !optimized) {
     return (
@@ -96,7 +95,7 @@ export default function ImageWithFallback({
       className={className}
       style={style}
       priority={priority}
-      onError={() => setError(true)}
+      onError={() => setFailedUrl(optimized)}
       {...rest}
     />
   );

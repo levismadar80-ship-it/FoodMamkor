@@ -20,6 +20,7 @@ import { useTranslations } from "next-intl";
 import { DeliveryCard } from "@/app/[locale]/producer/dashboard/edit/cards/DeliveryCard";
 import OrderWindowEditor from "@/app/[locale]/producer/dashboard/edit/OrderWindowEditor";
 import PaymentInfoEditor from "@/app/[locale]/producer/dashboard/edit/PaymentInfoEditor";
+import ExtraHoursEditor from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
 
 /**
  * MEH-3915: the key each editor reports through `reportDirty`, and its
@@ -56,10 +57,13 @@ export function useUnsavedSections() {
   // The locations editor (inside ProducerForm, saves per location) reports
   // "locations" the same way; it comes first, as on the page.
   const tLoc = useTranslations("settings.locations");
+  const tExtra = useTranslations("producer.extra_hours");
   /** @type {[string, string][]} */
   const titles = [
     ["locations", tLoc("section_heading")],
     ...Object.entries(SECTION_TITLE_KEYS).map(([key, titleKey]) => /** @type {[string, string]} */ ([key, t(titleKey)])),
+    // MEH-4563: ExtraHoursEditor reports "extraHours" while its form is open.
+    ["extraHours", tExtra("heading")],
   ];
   const unsavedSections = titles.filter(([key]) => dirty[key]).map(([, title]) => title);
   return { reportDirty, unsavedSections };
@@ -73,6 +77,7 @@ export function useUnsavedSections() {
  * }} props
  */
 export default function AdminDeliveryPaymentPanel({ producerId, producer, reportDirty = noop }) {
+  const tExtra = useTranslations("producer.extra_hours");
   const t = useTranslations("dashboard.producer");
   // The editors re-seed from `profile` after a save, so they need the saved
   // values back. Kept HERE and not in the page's producer: the page passes
@@ -87,6 +92,8 @@ export default function AdminDeliveryPaymentPanel({ producerId, producer, report
     // read as a zero-argument type; it is called with (key, dirty).
     { key: "delivery", title: t(SECTION_TITLE_KEYS.delivery), Editor: /** @type {any} */ (DeliveryCard) },
     { key: "order-window", title: t(SECTION_TITLE_KEYS.orderWindow), Editor: OrderWindowEditor },
+    // MEH-4563: the admin fills «שעות נוספות» for a business with no owner yet.
+    { key: "extra-hours", title: tExtra("heading"), Editor: ExtraHoursEditor },
     { key: "payment-info", title: t(SECTION_TITLE_KEYS.paymentInfo), Editor: PaymentInfoEditor },
   ];
   return (

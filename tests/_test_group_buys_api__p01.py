@@ -818,7 +818,10 @@ class TestFundedNotificationPrivacy:
         # Presence (MEH-1592): a body that dropped its content also has no
         # phone number — pin what BELONGS, not only what doesn't.
         assert "7" in sent["body"]
-        assert f"/group-buys/{_FIXED_GB_ID}" in sent["body"]
+        # MEH-4466: the owner lands on the group's own card in the dashboard
+        # (codes, how much to prepare), not on the public page.
+        assert f"/producer/dashboard/group-buys?gb={_FIXED_GB_ID}" in sent["body"]
+        assert f"/group-buys/{_FIXED_GB_ID}" not in sent["body"]
         assert "רכש קמח מלא" in sent["body"]
 
     def test_participant_body_has_no_contact_details_and_pins_content(self):

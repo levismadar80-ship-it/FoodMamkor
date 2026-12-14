@@ -16,6 +16,7 @@
  * — the title in Frank Ruhl 900 on sand + one seed in the recipe's colour.
  * Times: only a value > 0 is shown. Icons: Phosphor only (ADR-013).
  * RTL-safe: logical utilities only.
+ * MEH-4447: `byline` (optional) names the business, for the home page block.
  */
 
 import { useState } from "react";
@@ -27,7 +28,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 
-export default function RecipeCard({ slug, recipe }) {
+export default function RecipeCard({ slug, recipe, byline = null }) {
   const t = useTranslations("recipes.card");
   const totalMin =
     (recipe.prep_time_min || 0) + (recipe.cook_time_min || 0) || null;
@@ -85,6 +86,12 @@ export default function RecipeCard({ slug, recipe }) {
       <h3 className="mt-2 font-headline-md font-bold text-lg text-text leading-snug line-clamp-2 group-hover:text-primary transition-colors">
         {recipe.title}
       </h3>
+      {/* MEH-4447: on the home page the card names its business. */}
+      {byline && (
+        <p className="mt-0.5 text-sm text-fg-muted line-clamp-1" data-testid="recipe-card-byline">
+          {byline}
+        </p>
+      )}
       {(totalMin || recipe.servings) && (
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-fg-muted">
           {totalMin && (

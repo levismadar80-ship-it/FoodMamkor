@@ -4,7 +4,8 @@ Purpose:  Mark an outreach lead «registered» when its owner signs up through
           the lead's prefill link (MEH-3026 F11) — until now the pipeline
           status never moved, so the admin kept chasing businesses that had
           already joined.
-Touches:  outreach_leads.status, prefill_token, prefill_token_expires_at
+Touches:  outreach_leads.status, status_changed_at (MEH-2638), prefill_token,
+          prefill_token_expires_at
           (one row, no commit — the caller commits).
 Does NOT: mint or validate the link for the form (admin_outreach.py
           mint_prefill_token / get_prefill), or create the producer
@@ -45,5 +46,8 @@ def mark_lead_registered(db: Session, token: str | None) -> bool:
     # (rollback) keeps the link.
     lead.prefill_token = None  # type: ignore[assignment]
     lead.prefill_token_expires_at = None  # type: ignore[assignment]
+    if lead.status != REGISTERED:
+        # MEH-2638: the suggester's 180 days start at this move.
+        lead.status_changed_at = utc_now()  # type: ignore[assignment]
     lead.status = REGISTERED  # type: ignore[assignment]
     return True

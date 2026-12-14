@@ -34,7 +34,7 @@ vi.mock("@/lib/auth-context", () => ({ useAuth: () => authState }));
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@phosphor-icons/react", () => ({ Leaf: () => null }));
+vi.mock("@phosphor-icons/react", () => ({ Leaf: () => null, ArrowRight: () => null }));
 vi.mock("@/components/ExperienceForm", () => ({
   default: ({ cancelHref, initial }) => (
     <form data-testid="experience-form" data-cancel={cancelHref} data-initial-title={initial?.title ?? ""} data-initial-date={initial ? initial.event_date : "none"} data-initial-sessions={initial ? JSON.stringify(initial.sessions ?? null) : "none"} />
@@ -67,15 +67,17 @@ describe("/producer/dashboard/experiences/new (MEH-2249)", () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it("producer: crumb reads ניהול העסק › חוויה חדשה, linking to the list", () => {
+  // MEH-4469: the › breadcrumb became the shared PageHeader — a back link to
+  // the list, then the page's one h1.
+  it("producer: back link to the list, then the page title as the h1", () => {
     authState = { user: { id: "u1", role: "producer" }, loading: false };
     wrap();
 
-    const crumbLink = screen.getByRole("link", {
+    const backLink = screen.getByRole("link", {
       name: he.sweep_tail.event_new.crumb_dashboard,
     });
-    expect(crumbLink).toHaveAttribute("href", "/producer/dashboard/experiences");
-    expect(screen.getByText(he.experiences.new.crumb_current)).toBeInTheDocument();
+    expect(backLink).toHaveAttribute("href", "/producer/dashboard/experiences");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(he.experiences.new.title);
   });
 
   it("consumer: no form, pushed to /login (the layout's denied state is the real gate)", async () => {

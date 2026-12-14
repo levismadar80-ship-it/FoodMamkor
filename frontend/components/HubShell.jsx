@@ -26,6 +26,7 @@
 import ListingHubTabs from "@/components/ListingHubTabs";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { cssUrl } from "@/lib/css-url";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-788: license-clean Pexels market-produce photo, smart-cropped (g_auto)
 // to a wide 16:9 band; w_1920 never upscales the 2400px original.
@@ -33,7 +34,7 @@ import { cssUrl } from "@/lib/css-url";
 const HERO_MAX_WIDTH = 1920;
 const HUB_HERO_SRC =
   "https://res.cloudinary.com/dfzpscjks/image/upload/v1782159035/events/hero-market.jpg";
-const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH });
+const HUB_HERO_IMAGE = optimizeCloudinary(HUB_HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH, wide: true });
 // MEH-4190 follow-up (Cloudinary bandwidth, 03/12): below md the band is
 // ~390×150 CSS px under a ≥0.6 scrim, and cover scales the 16:9 photo by
 // width (the band is wider than 16:9), so the phone needs the band's width
@@ -103,9 +104,9 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
         <div className="relative px-4 pt-8 pb-3.5 md:px-14 md:pt-10 md:pb-6 text-background">
           <div className="max-w-5xl mx-auto">
             <p className="text-xs font-semibold text-green-100">{eyebrow}</p>
-            <h1 className="font-headline-display font-black text-2xl md:text-4xl leading-tight text-background mt-1 md:mt-2">
+            <PageTitle kind="page" tone="onDark" className="mt-1 md:mt-2">
               {title}
-            </h1>
+            </PageTitle>
             <p className="text-sm md:text-lg text-background/85 mt-1 md:mt-1.5 leading-snug">{subtitle}</p>
           </div>
         </div>

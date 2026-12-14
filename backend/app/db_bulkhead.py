@@ -103,8 +103,15 @@ _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 # clients at once filled the gate and the whole site answered BUSY_DETAIL
 # (Railway log: ClientDisconnect inside the MCP SDK's request.body()). Whatever
 # makes one MCP call hang, MCP may never take the site down with it:
-# - MCP_MAX_IN_FLIGHT: MCP calls inside the gate at once. One more is shed at
-#   once (503), without waiting, so it never queues ahead of a visitor.
+# - MCP_MAX_IN_FLIGHT: MCP calls inside the gate at once. One more waits for an
+#   MCP place, never for a gate slot, so it never queues ahead of a visitor.
+# - MCP_WAIT_SECONDS (MEH-4560): how long that wait may last before the call is
+#   shed (503). An AI assistant sends its tool calls in parallel; shed at once,
+#   6 of 9 parallel searches answered 503 in ~26 ms on production 10/12. While
+#   calls hang (07/12), the extra ones still get 503, a few seconds later.
+# - MCP_MAX_WAITING: calls allowed to wait at once. /mcp is anonymous and was
+#   the 07/12 vector, so a flood is shed at once, never held open (a burst of
+#   9 from one assistant still fits).
 # - MCP_DEADLINE_SECONDS: an MCP call still running after this is cancelled
 #   and its slot freed. A tool call is one catalog read or one owner save,
 #   normally well under a second (a save's AI text review has its own 10 s
@@ -116,6 +123,8 @@ _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 # DO NOT drop either to "fix" an MCP timeout: find why the call hangs.
 MCP_PATH = "/mcp"  # and every route under it: /mcp/owner, /mcp/customer, any new one
 MCP_MAX_IN_FLIGHT = 3
+MCP_WAIT_SECONDS = 3.0
+MCP_MAX_WAITING = 16
 MCP_DEADLINE_SECONDS = 20.0
 
 
@@ -164,6 +173,9 @@ class DbBulkheadMiddleware:
             max(1, min(MCP_MAX_IN_FLIGHT, limit - 1))
         )
         self.mcp_deadline_seconds = MCP_DEADLINE_SECONDS
+        self.mcp_wait_seconds = MCP_WAIT_SECONDS
+        self.mcp_max_waiting = MCP_MAX_WAITING
+        self.mcp_waiting = 0  # one event loop: no lock
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"] in _BYPASS_PATHS:
@@ -246,12 +258,19 @@ class DbBulkheadMiddleware:
         if not _is_mcp(scope["path"]):
             await self._admit_gated(scope, receive, send, self.app)
             return
-        # No await between the check and the acquire: one event loop, so no
-        # other request can take the last MCP place in between.
-        if self.mcp_semaphore.locked():
+        # The wait holds an MCP place only once it has one; until then it costs
+        # a coroutine and takes no gate slot (MEH-4560).
+        if self.mcp_semaphore.locked() and self.mcp_waiting >= self.mcp_max_waiting:
             await _send_busy(send)
             return
-        await self.mcp_semaphore.acquire()
+        self.mcp_waiting += 1
+        try:
+            await asyncio.wait_for(self.mcp_semaphore.acquire(), self.mcp_wait_seconds)
+        except TimeoutError:
+            await _send_busy(send)
+            return
+        finally:
+            self.mcp_waiting -= 1
         try:
             await self._admit_gated(scope, receive, send, self._with_deadline)
         finally:

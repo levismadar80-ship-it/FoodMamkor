@@ -131,6 +131,11 @@ export function statusView(order) {
     // MEH-3960: while she waits, the time she asked for (not yet agreed, so
     // no address and no calendar button).
     requested: order.status === "pending" ? (order.fulfilment === "delivery" ? "requested_delivery" : "requested_pickup") : null,
+    // MEH-4231: and where she asked for it: the pickup point she chose (or the
+    // business's only one, as the order keeps it, with its street only when
+    // the point is public to the street), or the city of her delivery. The
+    // business's primary address still waits for the yes, as before.
+    requestedWhere: order.status === "pending" ? ((order.fulfilment === "delivery" ? order.delivery_city : order.place_label) || null) : null,
     code: committed && Boolean(order.pickup_code),
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would

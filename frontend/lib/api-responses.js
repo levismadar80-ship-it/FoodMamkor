@@ -49,6 +49,7 @@ import {
   ListPendingVideosAdminVideosPendingGetResponse,
   AdminCreateProducerAdminProducersPostResponse,
   AuthorizeApproveOauthAuthorizeApprovePostResponse,
+  ListConnectionsOauthConnectionsGetResponse,
   AuthorizeCheckOauthAuthorizeCheckPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
@@ -60,6 +61,9 @@ import {
   GetOwnerInviteAuthOwnerInviteTokenGetResponse,
   GetProducerProducersProducerIdGetResponse,
   GetReviewInviteLinkProducersMeReviewLinkGetResponse,
+  ListMyTestimonialsProducersMeTestimonialsGetResponse,
+  UploadMyTestimonialProducersMeTestimonialsPostResponse,
+  AdminTestimonialQueueAdminTestimonialsGetResponse,
   GetSavedIdsUsersMeSavedIdsGetResponse,
   GetSavedUsersMeSavedGetResponse,
   GetStatsStatsGetResponse,
@@ -146,6 +150,10 @@ export const SavedExperienceSchema = /* @__PURE__ */ rowOf(GetSavedUsersMeSavedG
 export const ReviewInviteLinkSchema = /* @__PURE__ */ GetReviewInviteLinkProducersMeReviewLinkGetResponse.check(
   zod.refine((body) => isUrl(body.url), { message: "review link is not a URL" }),
 );
+// MEH-4271: the owner's praise screenshots, with their review status.
+export const MyTestimonialsSchema = ListMyTestimonialsProducersMeTestimonialsGetResponse;
+export const MyTestimonialSchema = UploadMyTestimonialProducersMeTestimonialsPostResponse;
+export const AdminTestimonialQueueSchema = AdminTestimonialQueueAdminTestimonialsGetResponse;
 // ReviewOut carries `user_name`; the share card must never print it, and
 // ApiResponsesNoFieldLists.test.js holds the card to that.
 // The contract says `stars: int`; the card draws that many stars, so a value
@@ -166,6 +174,8 @@ export const ProducerClaimResultSchema = ClaimProducerProducerClaimPostResponse;
 // Owner MCP: the consent page that connects Claude / ChatGPT to a business.
 export const OAuthCheckSchema = AuthorizeCheckOauthAuthorizeCheckPostResponse;
 export const OAuthDecisionSchema = AuthorizeApproveOauthAuthorizeApprovePostResponse;
+// MEH-2109: the «עוזרי AI מחוברים» card on /settings → security.
+export const OAuthConnectionsSchema = ListConnectionsOauthConnectionsGetResponse;
 
 // --- admin ----------------------------------------------------------------
 export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreateProducerAdminProducersPostResponse, {

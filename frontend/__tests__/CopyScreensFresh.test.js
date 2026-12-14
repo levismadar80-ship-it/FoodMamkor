@@ -31,8 +31,19 @@ describe("copy-screens.json", () => {
     const { scripts } = JSON.parse(
       fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"),
     );
+    // Since MEH-4440 the hooks call scripts/postinstall.mjs, which runs the
+    // builder first (then orval); a hook may also call the builder directly.
+    const viaPostinstall = fs.readFileSync(
+      path.join(__dirname, "..", "scripts", "postinstall.mjs"),
+      "utf8",
+    );
     for (const hook of ["postinstall", "predev", "prebuild"]) {
-      expect(scripts[hook], hook).toContain("scripts/build-copy-screens.mjs");
+      const cmd = scripts[hook];
+      const reaches =
+        cmd.includes("scripts/build-copy-screens.mjs") ||
+        (cmd.includes("scripts/postinstall.mjs") &&
+          /^\s*run\(\["scripts\/build-copy-screens\.mjs"\]\)/m.test(viaPostinstall));
+      expect(reaches, `${hook}: ${cmd}`).toBe(true);
     }
     const ignore = fs.readFileSync(
       path.join(__dirname, "..", "..", ".gitignore"),

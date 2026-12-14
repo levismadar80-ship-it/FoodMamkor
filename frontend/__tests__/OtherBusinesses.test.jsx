@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // MEH-2592: the similar / nearby rows moved out of ProducerSections into one
 // band at the page end. These are the gates they carried there (MEH-102: ≥ 3
@@ -43,14 +43,35 @@ describe("OtherBusinesses (MEH-2592)", () => {
     expect(screen.getAllByTestId("card-similar")).toHaveLength(3);
   });
 
-  it("2 rows: similar first, then nearby (capped at 6), inside one band", () => {
+  // Design pass 10/12 (Sapir: «רצועה אחת במקום שתיים»): one row.
+  it("similar and nearby: ONE row, similar cards first, filled from the area up to 6", () => {
     render(<OtherBusinesses producer={producer} similarProducers={list("s", 3)} nearbyProducers={list("n", 9)} />);
     const band = screen.getByTestId("other-businesses");
-    const similar = screen.getByText("producer.detail.sections.similar.heading");
-    const nearby = screen.getByText("producer.detail.sections.nearby.heading");
-    expect(band).toContainElement(similar);
-    expect(band).toContainElement(nearby);
-    expect(similar.compareDocumentPosition(nearby) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(band).getAllByRole("heading")).toHaveLength(1);
+    expect(screen.getByText("producer.detail.sections.similar.heading")).toBeInTheDocument();
+    expect(screen.queryByText("producer.detail.sections.nearby.heading")).toBeNull();
+    const ids = within(band).getAllByTestId(/^card-/).map((el) => el.textContent);
+    expect(ids).toEqual(["s0", "s1", "s2", "n0", "n1", "n2"]);
+    expect(screen.getAllByTestId("card-nearby")).toHaveLength(3);
+  });
+
+  it("a similar card is never repeated by the area fill", () => {
+    const similar = list("s", 3);
+    render(
+      <OtherBusinesses
+        producer={producer}
+        similarProducers={similar}
+        nearbyProducers={[...similar, ...list("n", 4)]}
+      />,
+    );
+    const ids = within(screen.getByTestId("other-businesses")).getAllByTestId(/^card-/).map((el) => el.textContent);
+    expect(ids).toEqual(["s0", "s1", "s2", "n0", "n1", "n2"]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("nearby only: at most 6 cards under the area heading", () => {
+    render(<OtherBusinesses producer={producer} similarProducers={[]} nearbyProducers={list("n", 9)} />);
     expect(screen.getAllByTestId("card-nearby")).toHaveLength(6);
+    expect(screen.getByText("producer.detail.sections.nearby.heading")).toBeInTheDocument();
   });
 });

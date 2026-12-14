@@ -15,8 +15,6 @@ const ALIASES = ["מחירון", "המחירון", "אירועים", "חוויו
 const ALLOWED = {
   // StatusPage's primary button is «לתובנות» → /producer/dashboard/insights.
   "weekly_summary_unsubscribe.success_body": "CTA button links the page",
-  // «אודות» here is a section of the business's own page, not our /about.
-  "guides.business_story.body.b44": "not a site page",
 };
 
 function* strings(node, key = "") {

@@ -9,22 +9,26 @@
  *           without `previous_windows` → nothing.
  * Does NOT: count anything (backend producer_insights `previous_windows`).
  * Related:  app/[locale]/producer/dashboard/insights/page.js (WindowedMetricCard).
- * History:  MEH-4036 (creation).
+ * History:  MEH-4036 (creation); MEH-4467 (under 10 before → the count, not a percent).
  */
 
 import { useTranslations } from "next-intl";
 
 const COMPARED_PERIODS = ["last_7d", "last_30d"];
+// MEH-4467: under this many in the period before, a percent misleads (713
+// views against 1 read «+71,200%»); the count before is shown instead.
+const SMALL_BASE = 10;
 
 /**
  * @param {number | undefined} current
  * @param {number | undefined} previous
- * @returns {{ kind: "up" | "down" | "same" | "from_zero", percent: number | null } | null}
+ * @returns {{ kind: "up" | "down" | "same" | "previous_count", percent: number | null } | null}
  */
 export function periodChange(current, previous) {
   if (typeof current !== "number" || typeof previous !== "number") return null;
   if (current === 0 && previous === 0) return null;
-  if (previous === 0) return { kind: "from_zero", percent: null };
+  if (current === previous) return { kind: "same", percent: 0 };
+  if (previous < SMALL_BASE) return { kind: "previous_count", percent: null };
   const percent = Math.round((Math.abs(current - previous) / previous) * 100);
   if (percent === 0) return { kind: "same", percent: 0 };
   return { kind: current > previous ? "up" : "down", percent };
@@ -46,6 +50,7 @@ export default function PeriodChange({ current, previous, period }) {
           "+20%" would otherwise display as "20%+" (MEH-4036 review). */}
       {t.rich(change.kind, {
         percent: change.percent ?? 0,
+        count: previous?.[period] ?? 0,
         span,
         num: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
       })}

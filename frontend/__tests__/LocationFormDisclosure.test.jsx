@@ -178,6 +178,31 @@ describe("MEH-2144 — collapsed by default on a new location", () => {
   });
 });
 
+// MEH-4544 (pilot 10/12): an owner adding a pickup point could not find where
+// to name it; the name is what buyers see, so picking the kind opens it.
+describe("MEH-4544 — a pickup point shows its name field", () => {
+  it("picking «נקודת איסוף» opens the details with the name field", async () => {
+    await openAddForm();
+    expect(isOpen()).toBe(false);
+
+    fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "pickup" } });
+
+    await waitFor(() => expect(isOpen()).toBe(true));
+    expect(details().contains(screen.getByTestId("location-label"))).toBe(true);
+  });
+
+  it("editing a pickup point that has no name yet opens with the name field", async () => {
+    await openEditForm(sibling({ kind: "pickup", label: "" }));
+    expect(isOpen()).toBe(true);
+  });
+
+  it("picking a market stand leaves them shut", async () => {
+    await openAddForm();
+    fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "market_stand" } });
+    expect(isOpen()).toBe(false);
+  });
+});
+
 describe("MEH-2144 — editing never hides a value already set", () => {
   it("opens seeded when the row has a label", async () => {
     await openEditForm(sibling({ label: "הדוכן בשוק" }));

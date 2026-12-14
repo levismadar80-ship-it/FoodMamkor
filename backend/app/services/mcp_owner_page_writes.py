@@ -392,7 +392,6 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     if "order_window" in args:
         args["order_window"] = _order_window(args["order_window"])
     keys = sorted(args)
-    db: Session = ctx.db
     producer = ctx.session.producer
     tool = "update_page_details"
     action = "Change the page's " + ", ".join(keys)
@@ -402,22 +401,12 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         return _page_preview(
             ctx, tool, action, bound, before, args, bound=[before, _version(producer)]
         )
-    # The save's own lock, taken first: no other owner save of this page (the
-    # dashboard PUT or another app) lands between the token check and the
-    # save (a transaction-scoped lock, re-entrant).
-    _lock_producer_updates(db, producer.id)
-    db.refresh(producer)
-    before = _page_snapshot(producer, keys)
-    if not _page_token_ok(
-        ctx, tool, bound, [before, _version(producer)], arguments.get("confirm_token")
-    ):
-        db.rollback()
-        raise _stale()
-    user = ctx.session.user
-    saved = _apply(
+    saved = _confirm_producer_save(
         ctx,
+        (tool, bound),
+        lambda p: _page_snapshot(p, keys),
+        validated,
         arguments.get("confirm_token"),
-        lambda tasks: update_owner_producer(db, user, validated, tasks),
     )
     return {
         "preview": False,
@@ -426,6 +415,38 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         "page": _page_snapshot(saved, keys),
         "dashboard_url": site_url(_EDIT_URL),
     }
+
+
+def _confirm_producer_save(
+    ctx: Any,
+    call: tuple[str, dict[str, Any]],
+    snapshot: Callable[[Any], dict[str, Any]],
+    validated: Any,
+    token: Any,
+) -> Any:
+    """The confirm half of a tool that saves through the dashboard's PUT.
+
+    Shared by update_page_details and update_business_profile
+    (mcp_owner_profile.py). The save's own lock is taken first: no other owner
+    save of this page (the dashboard PUT or another app) lands between the
+    token check and the save (a transaction-scoped lock, re-entrant).
+    `call` is the tool name and the arguments the token is bound to.
+    """
+    tool, bound = call
+    db: Session = ctx.db
+    producer = ctx.session.producer
+    _lock_producer_updates(db, producer.id)
+    db.refresh(producer)
+    before = snapshot(producer)
+    if not _page_token_ok(ctx, tool, bound, [before, _version(producer)], token):
+        db.rollback()
+        raise _stale()
+    user = ctx.session.user
+    return _apply(
+        ctx,
+        token,
+        lambda tasks: update_owner_producer(db, user, validated, tasks),
+    )
 
 
 # ------------------------------------------------------ set_availability
@@ -463,8 +484,6 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         AvailabilityStateUpdate,
         {"state": state, "vacation_until": arguments.get("vacation_until")},
     )
-    if state == "on_vacation" and data.vacation_until is None:
-        raise ToolInputError("vacation_until: the date she is back is required")
     if state != "on_vacation" and data.vacation_until is not None:
         raise ToolInputError("vacation_until is only for state=on_vacation")
     args = {
@@ -477,7 +496,11 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     producer = ctx.session.producer
     tool = "set_availability"
     action = (
-        "Pause orders and show a break until the return date"
+        (
+            "Pause orders and show a break until the return date"
+            if data.vacation_until
+            else "Pause orders and show «סגור זמנית» (temporarily closed, no return date)"
+        )
         if state == "on_vacation"
         else "Take orders again"
     )
@@ -901,7 +924,8 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
         "title": "Pause orders or take orders again",
         "description": (
             "Put the page on a break (state=on_vacation with the date she is "
-            "back, shown to customers) or take orders again "
+            "back, shown to customers; with no date the page says «סגור "
+            "זמנית», temporarily closed) or take orders again "
             "(state=accepting_orders). Preview first, then confirm."
         ),
         "inputSchema": {

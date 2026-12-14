@@ -19,6 +19,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 export default function WhatsThis({ content, className = "", testId }) {
   const t = useTranslations("whats_this");
@@ -29,7 +30,7 @@ export default function WhatsThis({ content, className = "", testId }) {
     <div className={className}>
       {/* MEH-1115: ≥44px tap target (DESIGN.md interactive sizing minimums);
           text-sm meets the ≥14px interactive-text floor. */}
-      <button
+      <Pressable
         type="button"
         data-testid={testId}
         aria-expanded={open}
@@ -38,7 +39,7 @@ export default function WhatsThis({ content, className = "", testId }) {
         className="min-h-touch inline-flex items-center text-sm text-primary underline underline-offset-2 hover:text-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full transition"
       >
         {t("trigger")}
-      </button>
+      </Pressable>
       {/* Kept mounted + hidden-toggled so aria-controls always resolves. */}
       <div
         id={panelId}

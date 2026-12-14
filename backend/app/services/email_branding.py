@@ -35,9 +35,11 @@ fails on an image that is not on this origin, not https, or not PNG/JPEG/GIF.
 
 from html import escape as html_escape
 
+from app.market import MARKET  # MEH-4443
+
 # Public, unauthenticated, no redirect. Not an env var on purpose: every
 # environment must load the image from the one host a mail client can reach.
-EMAIL_ASSET_ORIGIN = "https://mehamakor.co.il"
+EMAIL_ASSET_ORIGIN = f"https://{MARKET.site_domain}"
 EMAIL_LOGO_PATH = "/email-logo.png"
 EMAIL_LOGO_ALT = "מהמקור"
 # frontend/public/email-logo.png is 272×68 → 136×34 on screen (MEH-3916: was
