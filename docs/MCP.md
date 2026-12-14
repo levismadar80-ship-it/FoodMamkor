@@ -27,13 +27,13 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset` or `cursor` (MEH-4548: the `GET /producers` cursor, pinned to the moment of page 1; not both), and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `next_offset`, `next_cursor`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification, image, **lat / lng** (the point the site's map shows; null without one)). A `query` no word matches falls back to meaning (MEH-4369), then to search phrases from Haiku (MEH-4341, 500 a day site-wide), the same chain as `/producers?q=` |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
-| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
+| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, **lat / lng** (the event's own point; null without one), the business and its page |
 | `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
-| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
+| `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, **lat / lng** (pickup point, only when the business marked it exact; else null), typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
 | `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days, serving hours of a dish's menu group (`serve_hours`, start and end on the Israel clock: the dish takes only a time that starts inside them, MEH-4572; none for a business that agrees the hour later); the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). `cart_url`: the business page with this cart filled (`?cart=<product>[~<variant>]:<qty>,…`, read by `frontend/lib/order-link.js`), where the buyer picks the time and sends. Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
@@ -94,14 +94,31 @@ and times follow `backend/app/market.py` (locale, zone, currency sign),
 passed to the page as `__MARKET__`. The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
-constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
+constant in `backend/app/services/mcp_apps.py`: no `fetch` of its own,
 DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
-`_meta`). Its labels are existing `he.json` values, held equal by
+`_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
 `tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
 the 2026-07-28 era advertises the extension in `server/discover`, the 2025
 handshake schema has no field for it (the SDK drops it), and hosts of that
 era go by the tool's `_meta` alone. Each result also carries `image` (first
 photo or logo) for the thumbnail.
+
+**Fullscreen map.** When the host lists `fullscreen` in
+`hostContext.availableDisplayModes` and a result has a pin, the carousel shows
+a «הצגה במפה» button (`ui/request-display-mode`). Fullscreen is a list beside a
+map (narrow: map on top, a card row under it; from 720px: a column on the
+right), the layout of OpenAI's Pizzaz map example (MIT), with Leaflet 1.9.4
+from unpkg (pinned, SRI) and OpenStreetMap tiles instead of Mapbox, so no
+token and no paid tiles. A pin selects its card, a card moves the map to its
+pin, Escape asks the host for inline again. Pins come from each result's
+`lat` / `lng`, the point the site's public map shows (the primary
+`producer_locations` row); a result without one stays in the list only.
+`search_events` (the event's own point) and `search_rescue_bags` (the pickup
+point, only when the business marked it exact, the bag page's rule) get the
+same map; group buys, experiences and recipes do not. If
+Leaflet fails to load or its bytes do not match the hash, the list still
+works. The CSP `_meta` lists `res.cloudinary.com`, `unpkg.com` and
+`tile.openstreetmap.org`.
 
 ## Example
 
@@ -362,6 +379,19 @@ asks. The public server above is untouched and stays anonymous.
 | `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
+| `get_my_profile` | `business:read` | the page's texts (description, the short line under the name, about the owner) and contact details (phones, main contact button, email, Instagram, website, Facebook) |
+| `update_business_profile` | `business:write` | change those texts and contact details (the dashboard's own save: sanitising, AI review of a live page, the admin ping on a phone change); `clear` removes any of them except the description, the phone and the main button. Name, address and photos stay in the dashboard (Sapir, 13/12) |
+| `delete_product` | `business:write` | remove one product (the dashboard's delete: a product a connected shop still sends is hidden, not deleted). Cannot be undone |
+| `list_my_locations` | `business:read` | the places of the business (branch, pickup point, market stand), each with its regular opening hours |
+| `update_opening_hours` | `business:write` | change or clear one place's regular opening hours (the dashboard's location save, AI check of a live page included). Address, kind and the main place stay in the dashboard |
+| `list_my_events` | `business:read` | her events, cancelled ones included, with sign-up counts and each `event_id` |
+| `create_event` | `business:write` | add an event (market, harvest, tasting, other), once or weekly until a date, through the dashboard's create path (caps, AI check, follower alerts). No photo: that stays in the dashboard |
+| `update_event` | `business:write` | change one event, or cancel it (`is_active=false`, people who signed up are told) or bring it back. No photo, no delete |
+| `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
+| `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
+| `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
+| `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
+| `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |

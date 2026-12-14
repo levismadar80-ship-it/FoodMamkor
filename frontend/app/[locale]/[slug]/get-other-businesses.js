@@ -7,7 +7,7 @@
  *           down (MEH-4452: footer y550 → out of view, CLS 0.172 at 4 s on a
  *           desktop scrolled to the end; the same footer move as run
  *           48082549889).
- * Touches:  GET /producers (two public list reads, 60 s cache).
+ * Touches:  GET /producers (two public list reads, producers-tagged cache, MEH-4637).
  * Does NOT: decide whether the rows show (OtherBusinesses.jsx owns the
  *           minimums) or read them in the browser (useProducerData does, when
  *           this returns null).
@@ -19,6 +19,7 @@
 import { captureException } from "@/lib/sentry-capture";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
+import { PRODUCER_CACHE } from "@/lib/producer-cache"; // MEH-4637
 
 // Same short timeout and no retry as the page's other side lists: these rows
 // are not worth a slow first byte.
@@ -32,7 +33,7 @@ async function listProducers(params) {
   const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
   const res = await serverFetch(
     `${API_URL}/producers?${query}`,
-    { next: { revalidate: 60 } },
+    PRODUCER_CACHE,
     { timeoutMs: OTHERS_TIMEOUT_MS, retries: 0 },
   );
   if (!res.ok) throw Object.assign(new Error(`/producers: ${res.status}`), { status: res.status });
