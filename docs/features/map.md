@@ -25,6 +25,7 @@
 **Flags.** אין. ה-FAB של הצ'אט כבוי ב-`/map` לפי pathname — ראו `.claude/rules/rtl.md` «Floating-elements corner ownership».
 
 **טסטים**
+* `frontend/__tests__/MEH2863ReshowKeepsList.test.jsx` — «חזרה» ל-`/map` שנשמר ברקע (`<Activity>` של `cacheComponents`): הרשימה שנשארה מוצגת בלי שלד ובלי טעינה נוספת. אם הטעינה הראשונה נכשלה או לא הגיעה, הדף טוען שוב (`useShownAgain` ב-`frontend/lib/route-memory.js`, MEH-2863).
 * `frontend/e2e/flows/05-map-navigation.spec.ts` · `frontend/e2e/flows/15-map-markers.spec.ts`
 * `frontend/e2e/flows/manual/map-01.spec.ts` · `frontend/e2e/flows/manual/map-02.spec.ts` (fixtures and `tapMarker`: `frontend/e2e/flows/manual/_map-shared.ts`) — כולל המקרה של MEH-2776, ב-`frontend/e2e/flows/manual/map-02.spec.ts` (פקד אחד, שתי מעטפות).
 * `frontend/e2e/flows/manual/map-back-restore.spec.ts` · `frontend/e2e/flows/manual/map-banner-controls.spec.ts`
