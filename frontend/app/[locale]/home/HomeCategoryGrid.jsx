@@ -2,15 +2,18 @@
 "use client";
 
 import Image from "next/image";
-import { forwardRef } from "react";
+import { forwardRef, useId, useState } from "react";
+import { X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
+import Dialog from "@/components/ui/Dialog";
+import Pressable from "@/components/ui/Pressable";
 
-/** Photo tiles browse the category in the dedicated result list; the compact
- * row owns in-place refinements. A grid shows complete images at every
- * width, and names remain visible instead of being clipped or abbreviated. */
+const FEATURED_CATEGORY_LIMIT = 6;
+
+/** A compact shelf for quick browsing and an uncapped directory on demand. */
 export const HomeCategoryGrid = forwardRef(
   /**
    * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, hrefFor: (key: string) => string }} props
@@ -18,19 +21,50 @@ export const HomeCategoryGrid = forwardRef(
    */
   function HomeCategoryGrid({ tiles, activeKeys, hrefFor }, ref) {
     const t = useTranslations();
+    const [open, setOpen] = useState(false);
+    const titleId = useId();
     if (tiles.length === 0) return null;
+    const all = t("producers.filters.category_all");
     return (
-      // MEH-3080 (11/12): data-chat-hide steps the phone chat button aside
-      // while the row is on screen, so it does not catch taps meant for the
-      // last tiles (ChatWidget.jsx, MEH-2835 PR 2); desktop keeps it.
-      <div
-        ref={ref}
-        data-chat-hide=""
-        role="group"
-        aria-label={t("producers.filters.category_label")}
-        className="mt-3 mb-4 grid grid-cols-3 gap-x-3 gap-y-3 md:grid-cols-6 lg:grid-cols-10 md:gap-4"
-        data-testid="home-category-grid"
-      >
+      <>
+        <div ref={ref} data-chat-hide="" className="mt-2 mb-4 min-w-0" data-testid="home-category-grid">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-text">{t("search.hero.section_categories")}</h3>
+            <Pressable type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
+              className="min-h-touch rounded-sm px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-ring"
+              data-testid="home-all-categories">
+              {all}
+            </Pressable>
+          </div>
+          <div className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
+            data-testid="home-category-shelf">
+            <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} />
+          </div>
+        </div>
+        <Dialog open={open} onClose={() => setOpen(false)} mobileSheet size="lg" labelledBy={titleId}
+          testId="home-category-directory">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 id={titleId} className="font-headline-md text-xl font-bold text-text">{all}</h2>
+            <Pressable data-autofocus type="button" onClick={() => setOpen(false)} aria-label={t("common.aria.close")}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text hover:bg-background-alt focus-ring">
+              <X size={20} aria-hidden="true" />
+            </Pressable>
+          </div>
+          <div className="grid grid-cols-3 gap-3" data-testid="home-category-directory-grid">
+            <CategoryTiles tiles={tiles} activeKeys={activeKeys} hrefFor={hrefFor} directory onNavigate={() => setOpen(false)} />
+          </div>
+        </Dialog>
+      </>
+    );
+  },
+);
+
+/**
+ * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any}>, activeKeys: Set<string>, hrefFor: (key: string) => string, directory?: boolean, onNavigate?: () => void }} props
+ */
+function CategoryTiles({ tiles, activeKeys, hrefFor, directory = false, onNavigate }) {
+  return (
+    <>
         {tiles.map((tile, idx) => {
           const active = activeKeys.has(tile.key);
           const { glyph: LineArt, isFallback } = resolveCategoryGlyph(tile.glyphSource);
@@ -43,8 +77,12 @@ export const HomeCategoryGrid = forwardRef(
               key={tile.key}
               href={hrefFor(tile.key)}
               prefetch={false}
-              className="group min-w-0 flex flex-col rounded-md focus-ring text-center md:text-start"
-              data-testid="home-category-card"
+              {...(onNavigate ? { onNavigate } : {})}
+              className={[
+                "group min-w-0 flex flex-col rounded-md focus-ring text-center",
+                directory ? "" : "w-[max(76px,4.75rem)] shrink-0 snap-start md:w-auto",
+              ].join(" ")}
+              data-testid={directory ? "home-category-directory-card" : "home-category-card"}
               data-key={tile.key}
               data-category-active={active ? "true" : undefined}
             >
@@ -55,9 +93,9 @@ export const HomeCategoryGrid = forwardRef(
                     src={tile.image}
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 112px, (min-width: 768px) 16vw, 32vw"
+                    sizes={directory ? "(min-width: 600px) 145px, 29vw" : "(min-width: 1024px) 112px, (min-width: 768px) 16vw, 76px"}
                     className="object-cover transition-transform duration-base ease-quart motion-safe:group-hover:scale-105"
-                    priority={idx < 2}
+                    priority={!directory && idx < 2}
                   />
                 </span>
               ) : (
@@ -82,7 +120,6 @@ export const HomeCategoryGrid = forwardRef(
             </Link>
           );
         })}
-      </div>
-    );
-  },
-);
+    </>
+  );
+}

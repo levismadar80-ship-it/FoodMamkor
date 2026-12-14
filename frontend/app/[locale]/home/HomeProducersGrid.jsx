@@ -240,10 +240,9 @@ export function HomeProducersGrid({
   // smaller home subset from the same gated definitions.
   const [deliveryPanel, setDeliveryPanel] = useState(/** @type {boolean | "all"} */ (false));
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
-  const deliveryChips = cityActive ? [] : sheetChips
-    .filter((chip) => chip.key === "has_delivery")
-    .map((chip) => ({ ...chip, label: t("home.producers.delivery_any_destination") }));
-  const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery");
+  const deliveryChips = cityActive ? [] : sheetChips.filter((chip) => chip.key === "has_delivery");
+  const generalChips = sheetChips.filter((chip) => chip.key !== "has_delivery")
+    .map((chip) => chip.key === "pickup_points" ? { ...withChipCopy(chip), subtext: undefined } : chip);
   const openFilterPanel = (/** @type {boolean | "all"} */ delivery) => {
     setDeliveryPanel(delivery);
     onToggleFilterSheet?.();

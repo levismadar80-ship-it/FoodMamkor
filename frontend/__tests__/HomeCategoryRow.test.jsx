@@ -10,7 +10,7 @@ import { useScrolledPast } from "@/lib/use-scrolled-past";
 // department group of the chip row, and the chips appear in the sticky bar only
 // once the tiles have scrolled away.
 
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...rest }) => <a href={href} {...rest}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, onNavigate, ...rest }) => <a href={href} {...rest}>{children}</a> }));
 
 vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((k) => k, { has: () => false }) }));
 
@@ -87,19 +87,33 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     expect(caption).toHaveTextContent(label);
   });
 
-  it("tiles are unframed rounded squares, one row on desktop", () => {
+  it("puts the permanent directory control outside the one-row shelf", () => {
     render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
-    const cls = screen.getByTestId("home-category-grid").className.split(/\s+/);
-    expect(cls).toContain("grid-cols-3");
-    expect(cls).not.toContain("overflow-x-auto");
-    expect(cls).toContain("md:grid-cols-6");
-    expect(cls).toContain("lg:grid-cols-10");
-    for (const f of screen.getAllByTestId("home-category-image-frame")) {
-      expect(f.className).toMatch(/(^|\s)aspect-square(\s|$)/);
-      expect(f.className).toMatch(/(^|\s)rounded-lg(\s|$)/);
-    }
+    const shelf = screen.getByTestId("home-category-shelf");
+    expect(shelf.className).toContain("overflow-x-auto");
+    expect(shelf).not.toContainElement(screen.getByTestId("home-all-categories"));
+    for (const f of screen.getAllByTestId("home-category-image-frame")) expect(f.className).toContain("aspect-square");
     for (const img of screen.getAllByTestId("home-category-image")) expect(img.getAttribute("alt")).toBe("");
   });
+
+  it("shows six featured cards but includes all catalog groups in the accessible directory", () => {
+    const expanded = Array.from({ length: 17 }, (_, i) => ({ ...tiles[i % tiles.length], key: String(i), label: `Category ${i + 1}` }));
+    const hrefFor = (key) => `/producers?delivery_city=Haifa&category=${key}`;
+    render(<HomeCategoryGrid tiles={expanded} activeKeys={new Set(["16"])} hrefFor={hrefFor} />);
+    const trigger = screen.getByTestId("home-all-categories");
+    trigger.focus();
+    expect(screen.getAllByTestId("home-category-card")).toHaveLength(6);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    const panel = screen.getByRole("dialog", { name: "producers.filters.category_all" });
+    expect(panel).toBeVisible();
+    expect(screen.getAllByTestId("home-category-directory-card")).toHaveLength(17);
+    expect(screen.getByRole("link", { name: "Category 17" })).toHaveAttribute("href", hrefFor("16"));
+    expect(screen.getByRole("link", { name: "Category 17" })).toHaveAttribute("data-category-active", "true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel).not.toBeInTheDocument();
+  });
+
 });
 
 describe("useScrolledPast — chips take over only after the tiles scroll away", () => {

@@ -147,6 +147,18 @@ describe("MEH-2173 — the sheet", () => {
     }
   });
 
+  it("labels the two home fulfillment switches without redundant descriptions", () => {
+    const p = props();
+    const { rerender } = render(<HomeProducersGrid {...p} />);
+    fireEvent.click(screen.getByTestId("home-location-city"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
+    expect(screen.getByTestId("chip-has_delivery")).toHaveTextContent(/^משלוח$/);
+    rerender(<HomeProducersGrid {...p} filterSheetOpen={false} />);
+    fireEvent.click(screen.getByTestId("home-filters-button"));
+    rerender(<HomeProducersGrid {...p} filterSheetOpen />);
+    expect(screen.getByTestId("chip-pickup_points")).toHaveTextContent(/^איסוף עצמי$/);
+  });
+
   it("a switch inside the sheet drives the SAME handler the promoted chips do", () => {
     // MEH-2767: vegan is count-gated, so the catalog has to carry it.
     const vegan = producers.map((x) => ({ ...x, has_vegan_products: true }));

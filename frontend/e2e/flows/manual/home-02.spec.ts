@@ -392,8 +392,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
 // ════════════════════════════════════════════════════════════════════════════
 // Sapir 11/12 («כמו wolt»): ONE category row on home. The photo tiles sit at
 // the top of «בתי עסק מקומיים», one per department group of the chip row, and
-// a tap filters the grid in place (no navigation). The old «גלו לפי קטגוריה»
-// section of ten single-category links is gone.
+// a tap opens the dedicated list. A separate directory exposes all groups.
 test.describe("manual › category tiles — photo, caption, result page (MEH-1224 · Sapir 11/12)", () => {
   const catCards = (page: Page) => scope(page).getByTestId("home-category-card");
   const open = async (page: Page) => {
@@ -473,7 +472,7 @@ test.describe("manual › category tiles — photo, caption, result page (MEH-12
   });
 
   test("a photo opens the dedicated filtered results, and Back returns home", async ({ page }) => {
-    await gotoFixtureFeed(page);
+    await open(page);
     const tile = catCards(page).first();
     await expect(tile).toBeVisible();
     const href = await tile.getAttribute("href");
@@ -491,47 +490,36 @@ test.describe("manual › category tiles — photo, caption, result page (MEH-12
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// Tiles all fit inside an equal grid without sideways scrolling.
-test.describe("manual › category tiles — full width on phone and desktop (MEH-2412 · MEH-3061)", () => {
-  const grid = (page: Page) => scope(page).getByTestId("home-category-grid");
-
-  const measure = async (page: Page) => {
-    await gotoFixtureFeed(page);
-    await expect(grid(page).getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
-    await grid(page).scrollIntoViewIfNeeded();
-    return grid(page).evaluate((el) => {
-      const kids = [...el.children] as HTMLElement[];
-      const widths = kids.map((k) => k.getBoundingClientRect().width);
-      return {
-        n: kids.length,
-        rows: new Set(kids.map((k) => k.offsetTop)).size,
-        spread: Math.max(...widths) - Math.min(...widths),
-        height: el.getBoundingClientRect().height,
-        display: getComputedStyle(el).display,
-        overflows: el.scrollWidth > el.clientWidth + 1,
-      };
-    });
-  };
-
-  test("on a phone every category tile fits without horizontal scrolling", async ({ page }, info) => {
-    mobileOnly(info, "the narrow category grid");
+// A compact swipable shelf leaves room for results; the full grid opens on demand.
+test.describe("manual › category shelf and full directory", () => {
+  test("keeps the directory trigger outside horizontal scroll and never overflows the page", async ({ page }, info) => {
+    mobileOnly(info, "the narrow category shelf");
     await page.setViewportSize({ width: 320, height: 750 });
-    const m = await measure(page);
-    expect(m.n).toBeGreaterThan(0);
-    expect(m.display).toBe("grid");
-    expect(m.rows).toBe(Math.ceil(m.n / 3));
-    expect(m.spread, "every tile is the same width").toBeLessThanOrEqual(1);
-    expect(m.overflows).toBe(false);
-  });
+    await consent(page);
+    await stubTiles(page);
+    await mockApi(page);
+    await gotoHome(page);
+    const shelf = scope(page).getByTestId("home-category-shelf");
+    const trigger = scope(page).getByTestId("home-all-categories");
+    await expect(shelf.getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
+    await expect(trigger).toBeVisible();
+    expect(await shelf.getByTestId("home-all-categories").count()).toBe(0);
+    expect(await shelf.evaluate((el) => ({
+      row: new Set([...el.children].map((x) => x.getBoundingClientRect().top)).size,
+      documentFits: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    }))).toEqual({ row: 1, documentFits: true });
 
-  test("on desktop the tiles are one grid row of equal cells with no sideways scroll", async ({ page }, info) => {
-    desktopOnly(info, "the grid row is the desktop layout");
-    const m = await measure(page);
-    expect(m.n).toBeGreaterThan(0);
-    expect(m.display).toBe("grid");
-    expect(m.rows, "all tiles share one row").toBe(1);
-    expect(m.spread, "every tile is the same width").toBeLessThanOrEqual(1);
-    expect(m.overflows, "no sideways scroll on desktop").toBe(false);
+    await trigger.click();
+    const directory = page.getByTestId("home-category-directory");
+    const grid = directory.getByTestId("home-category-directory-grid");
+    await expect(directory).toBeVisible();
+    await expect(grid).toHaveCSS("display", "grid");
+    expect(await grid.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await grid.getByTestId("home-category-directory-card").count())
+      .toBeGreaterThanOrEqual(await shelf.getByTestId("home-category-card").count());
+    await page.keyboard.press("Escape");
+    await expect(directory).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
 });
 
