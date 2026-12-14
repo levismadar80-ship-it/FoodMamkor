@@ -249,6 +249,11 @@ test.describe("load guard self-test (MEH-3809)", () => {
     // a 200, on the same tab's record. Nothing shows the chunk missing: excused.
     expect(fails([err], [0], [{ path: chunk, status: 200 }])).toBe(0);
     expect(fails([err], [0], [{ path: chunk, status: null }])).toBe(0);
+    // Chromium can record the next page's request for the chunk as a 304 (served
+    // from the revalidated cache): the file is there, so it is excused like a 200...
+    expect(fails([err], [0], [{ path: chunk, status: 304 }])).toBe(0);
+    // ...while a 404 next to it still fails.
+    expect(fails([err], [0], [{ path: chunk, status: 304 }, { path: chunk, status: 404 }])).toBe(1);
     // ...but only on the way out.
     expect(fails([err], [], [{ path: chunk, status: 200 }])).toBe(1);
     // Another error raised on the way out is not excused by this rule.

@@ -424,12 +424,16 @@ function isCancelledChunk(text: string, state: LoadGuardState): boolean {
  *  chunk with a 200 is on record too: CI run 49240323461 (:557, the same
  *  chunk, "requested 1×, answered 200") went red on the first version of this
  *  rule, which excused only a chunk never requested. A chunk that is really
- *  missing got a 404 (or a 5xx from a broken server), so it is never excused. */
+ *  missing got a 404 (or a 5xx from a broken server), so it is never excused.
+ *  A 304 is the same file answered from the revalidated cache (Chromium records
+ *  the next page's request that way), so it counts as a 2xx. Excusing these is
+ *  safe: a chunk that is really broken fails again for the next page, after it
+ *  commits and outside the leaving window, where this rule does not apply. */
 function isChunkLeftBehind(index: number, text: string, state: LoadGuardState): boolean {
   const m = CHUNK_LOAD_ERROR.exec(text);
   if (!m || !(state.leavingErrors ?? []).includes(index)) return false;
   const path = m[1].replace(/[?#].*$/, ""); // the recorder keeps pathnames only
-  return (state.chunkRequests ?? []).every((c) => c.path !== path || c.status === null || (c.status >= 200 && c.status < 300));
+  return (state.chunkRequests ?? []).every((c) => c.path !== path || c.status === null || (c.status >= 200 && c.status < 300) || c.status === 304);
 }
 
 /** Every reason this test's pages fail the guard. Empty = clean. */
