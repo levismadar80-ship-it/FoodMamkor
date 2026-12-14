@@ -172,3 +172,17 @@ def test_another_business_recipe_is_unreachable(client, db):
         }
         assert "No recipe" in _error(_call(client, token, tool, args))
     assert db.query(ProducerRecipe).count() == 1
+
+
+def test_every_rejected_try_counts_against_the_dashboard_limit(client, db, monkeypatch):
+    """A rejected text keeps its token, and each try is one AI check: every
+    try counts, as the dashboard route's 10/hour counts it (review 14/12)."""
+    _verdict(monkeypatch, "REJECTED")
+    _, token = _setup(client, db)
+    preview = _ok(_call(client, token, "create_recipe", _new()))
+    confirmed = {**_new(), "confirm": True, "confirm_token": preview["confirm_token"]}
+    for _ in range(10):
+        assert "Too many tries" not in _error(
+            _call(client, token, "create_recipe", confirmed)
+        )
+    assert "Too many tries" in _error(_call(client, token, "create_recipe", confirmed))
