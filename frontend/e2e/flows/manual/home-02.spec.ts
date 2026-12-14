@@ -502,18 +502,13 @@ test.describe("manual › category shelf and full directory", () => {
     const shelf = scope(page).getByTestId("home-category-shelf");
     const trigger = scope(page).getByTestId("home-all-categories");
     await expect(shelf.getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
-    const hasMoreOptions = (await trigger.count()) > 0;
+    await expect(trigger).toBeVisible();
     expect(await shelf.getByTestId("home-all-categories").count()).toBe(0);
     expect(await shelf.evaluate((el) => ({
       row: new Set([...el.children].map((x) => x.getBoundingClientRect().top)).size,
       documentFits: document.documentElement.scrollWidth <= window.innerWidth + 1,
     }))).toEqual({ row: 1, documentFits: true });
 
-    if (!hasMoreOptions) {
-      // The short fixture fits in the photo shelf; don't open an identical directory.
-      await expect(trigger).toHaveCount(0);
-      return;
-    }
     await trigger.click();
     const directory = page.getByTestId("home-category-directory");
     const grid = directory.getByTestId("home-category-directory-grid");

@@ -102,9 +102,13 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     for (const img of screen.getAllByTestId("home-category-image")) expect(img.getAttribute("alt")).toBe("");
   });
 
-  it("does not repeat a complete shelf in a second directory", () => {
+  it("keeps all categories reachable without a horizontal swipe on a short shelf", () => {
     render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
-    expect(screen.queryByTestId("home-all-categories")).toBeNull();
+    const trigger = screen.getByTestId("home-all-categories");
+    expect(trigger).toBeVisible();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "producers.filters.category_all" })).toBeVisible();
+    expect(screen.getAllByTestId("home-category-directory-card")).toHaveLength(tiles.length);
   });
 
   it("shows six featured cards but includes all catalog groups in the accessible directory", () => {
