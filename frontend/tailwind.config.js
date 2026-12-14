@@ -86,6 +86,7 @@ const Z_INDEX = {
   popover: "800", // ui/Popover desktop panel
   "map-controls": "1000", // map chrome + Leaflet controls (globals.css)
   "bottom-nav": "1000", // mobile BottomNav pill
+  "save-bloom": "1040", // lib/save-bloom.js seeds from a saved heart: over cards and the BottomNav, under the header
   "back-to-top": "1000", // BackToTop button
   "hero-suggestions": "1000", // home hero search dropdowns
   "user-menu": "1001", // Header UserMenu dropdown
