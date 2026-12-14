@@ -34,7 +34,6 @@ from app.services.group_buy_pricing import (
     group_buy_unit_price,
 )  # MEH-4416
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
-from app.market import MARKET  # MEH-4465
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 from app.utils.phone import split_number  # MEH-4465
 

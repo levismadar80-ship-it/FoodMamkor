@@ -83,17 +83,19 @@ def test_a_body_with_no_variables_passes():
     assert lint("שלום, ההזמנה שלכם התקבלה") == []
 
 
+# Meta writes an authentication template's text itself; the utility-copy
+# rules do not apply (producer_otp_v1 starts with {{1}}), so those are left
+# out of the cases rather than skipped (MEH-4443).
 @pytest.mark.parametrize(
     ("language", "name"),
     sorted(
-        (lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies
+        (lang, n)
+        for lang, bodies in META_BODIES_BY_LANGUAGE.items()
+        for n in bodies
+        if _CLASSES[n].meta_category != "AUTHENTICATION"
     ),
 )
 def test_every_submitted_body_passes(language, name):
-    if _CLASSES[name].meta_category == "AUTHENTICATION":
-        # Meta writes an authentication template's text itself; the
-        # utility-copy rules do not apply (producer_otp_v1 starts with {{1}}).
-        pytest.skip("AUTHENTICATION template: Meta writes the text")
     assert lint(META_BODIES_BY_LANGUAGE[language][name]) == []
 
 
