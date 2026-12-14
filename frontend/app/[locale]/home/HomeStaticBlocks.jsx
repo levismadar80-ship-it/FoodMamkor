@@ -16,6 +16,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
 import ExternalLink from "@/components/ui/ExternalLink";
+import CardHeart from "@/components/CardHeart";
 import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
 
 /**
@@ -183,33 +184,35 @@ function HomeProducerStrip({
             const href = producerPath(p);
             const imgSrc = optimizeCloudinary(p.images?.[0], { aspectRatio: IMAGE_RATIOS.strip, width: 320 });
             return (
-              <Link
-                key={p.id}
-                href={href}
-                data-testid={testIds.card}
-                className={`${STRIP_CARD} transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary`}
-              >
-                <div className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
-                  {imgSrc && failedImgs[p.id] !== imgSrc ? (
-                    <Image
-                      src={imgSrc}
-                      alt={p.name}
-                      fill
-                      sizes="160px"
-                      className="object-cover group-hover:scale-105 transition duration-300"
-                      onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-primary">
-                      <Leaf size={32} aria-hidden="true" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-2.5">
-                  <p className={`${STRIP_CARD_NAME} text-text`}>{p.name}</p>
-                  <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
-                </div>
-              </Link>
+              <div key={p.id} className={`relative ${STRIP_CARD}`}>
+                <Link
+                  href={href}
+                  data-testid={testIds.card}
+                  className="block rounded-md transition group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                >
+                  <div className={`relative ${STRIP_CARD_IMAGE} overflow-hidden`} data-testid={testIds.image}>
+                    {imgSrc && failedImgs[p.id] !== imgSrc ? (
+                      <Image
+                        src={imgSrc}
+                        alt={p.name}
+                        fill
+                        sizes="160px"
+                        className="object-cover group-hover:scale-105 transition duration-300"
+                        onError={() => setFailedImgs((prev) => ({ ...prev, [p.id]: imgSrc }))}
+                      />
+                    ) : (
+                      <div className="flex items-center justify-center h-full text-primary">
+                        <Leaf size={32} aria-hidden="true" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-2.5">
+                    <p className={`${STRIP_CARD_NAME} text-text`}>{p.name}</p>
+                    <p className={`${STRIP_CARD_CITY} text-fg-muted`}>{p.city}</p>
+                  </div>
+                </Link>
+                <CardHeart producer={p} />
+              </div>
             );
             })}
           </div>

@@ -117,10 +117,14 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
   const band = <div data-testid="band" />;
   const control = <div data-testid="control" />;
 
-  it("puts the location control above the filter row", () => {
+  it("puts location before the filter button in the same row", () => {
     render(<HomeProducersGrid {...gridProps} locationControl={control} />);
     const filters = screen.getByTestId("home-filter-row");
-    expect(screen.getByTestId("control").compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const location = screen.getByTestId("control");
+    const button = screen.getByTestId("home-filters-button");
+    expect(filters).toContainElement(location);
+    expect(filters).toContainElement(button);
+    expect(location.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("puts the band after the 4th card and before the 5th, once, spanning the row", () => {
