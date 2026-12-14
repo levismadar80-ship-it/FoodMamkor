@@ -20,6 +20,16 @@ from typing import Any
 from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
 
+
+# MEH-2109 (14/12): the category words come from the site's list, so a renamed
+# category can't leave the agent reading the old word here.
+def _event_categories_doc() -> str:
+    from app.routers.events import EVENT_CATEGORIES
+
+    keys = [key for key, _label in EVENT_CATEGORIES]
+    return ", ".join(keys[:-1]) + " or " + keys[-1] + "."
+
+
 # MEH-4444: the currency sign of the market, not a literal.
 _CUR = MARKET.currency_symbol
 
@@ -489,7 +499,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         **_ENVELOPE,
         "results[].title": "The event's name (Hebrew).",
         "results[].url": "Its page on Mehamakor.",
-        "results[].category": "שוק, קטיף, טעימות or אחר.",
+        "results[].category": _event_categories_doc(),
         "results[].date": "The day (YYYY-MM-DD).",
         "results[].start_time": "Start time (Israel); null when not set.",
         "results[].end_time": "End time; null when not set.",
