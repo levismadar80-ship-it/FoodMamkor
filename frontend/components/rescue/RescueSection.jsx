@@ -39,7 +39,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 export default function RescueSection({ producer }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
-  // «התפנה היום» is the home heading's own key (rescue.home.title, #6013);
+  // «טוב שנשאר» is the home heading's own key (rescue.home.title, #6013);
   // a second key with the same words fails messages-hygiene.
   const tHome = useTranslations("rescue.home");
   // MEH-4421: a business can have a bag and single items on the same day,

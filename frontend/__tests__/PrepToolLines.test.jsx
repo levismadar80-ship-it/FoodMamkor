@@ -61,7 +61,7 @@ describe("«מה להכין» with group buys and bags", () => {
   it("1 of each, on a day with no product: the units and the bags reserved", async () => {
     await showPrep({ group_buys: [gb()], bags: [bag()] });
     expect(screen.getByTestId("orders-prep-group-buy").textContent).toContain("5 × ⁨קמח מלא⁩ · קבוצת רכישה");
-    expect(screen.getByTestId("orders-prep-bags").textContent).toContain("3 × ⁨סל הפתעה⁩ · שוריינו מתוך 5");
+    expect(screen.getByTestId("orders-prep-bags").textContent).toContain("3 × ⁨סל הפתעה⁩ · הוזמנו מתוך 5");
     const links = screen.getAllByTestId("orders-prep-tool-link");
     // Sapir 8/12: the line opens the item itself, not the top of the tool's list.
     expect(links.map((a) => a.getAttribute("href"))).toEqual([`/producer/dashboard/group-buys?gb=${gb().id}`, "/producer/dashboard/rescue"]);

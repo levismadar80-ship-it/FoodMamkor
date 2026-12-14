@@ -50,6 +50,7 @@ from app.services.mcp_admin_writes import WRITE_HANDLERS, WRITE_TOOLS
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import AdminSession
+from app.utils.clock import israel_iso
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 PRODUCER_STATUSES = ("draft", "pending", "approved", "rejected", "inactive")
@@ -89,7 +90,7 @@ def _require_admin_scope(ctx: AdminContext, scope: str) -> None:
 
 
 def _admin_timestamp(value: Any) -> str | None:
-    return value.isoformat() if value is not None else None
+    return israel_iso(value)
 
 
 def _business_uuid(value: Any, name: str) -> uuid.UUID:
@@ -191,7 +192,7 @@ BUSINESS_FIELDS = (
 
 def _json_value(value: Any) -> Any:
     if hasattr(value, "isoformat"):
-        return value.isoformat()
+        return israel_iso(value)
     return value
 
 

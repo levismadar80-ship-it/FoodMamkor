@@ -170,7 +170,6 @@ export const PRICING_PATH = "/join/pricing";
  */
 export const PRICING_COPY_KEYS = Object.freeze([
   "join.faq.a_cost",
-  "join.faq.a_revenue",
   "about_business.faq.cost.q",
   "about_business.faq.cost.a",
   "about_business.faq.revenue_model.a",

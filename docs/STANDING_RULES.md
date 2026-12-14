@@ -141,7 +141,8 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   PR. One CI check at the time the run should end, not every few minutes.
 - **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
   reviewer run, evidence lines in the body) gets the label `merge-queue`, set
-  with the others before it is marked ready. Mergify (`.mergify.yml`) merges
+  last, after the rule-38 self-check (reviewer, evidence lines, rule-40 E2E
+  quote), because Mergify checks only the required gates. Mergify (`.mergify.yml`) merges
   it into staging when its required checks are green, one PR at a time. It
   does not fix conflicts: a PR that conflicts leaves the queue, and its own
   thread merges staging in and pushes once. Releases to main stay manual.
