@@ -73,8 +73,8 @@ frontend/components/ContactChannelFields.jsx	faq	FAQ	frontend/messages/he.json �
 frontend/lib/contact-tracking.js	faq	FAQ	frontend/messages/he.json → about_business.faq.analytics
 frontend/app/*/producer/dashboard/insights/*	faq	FAQ	frontend/messages/he.json → about_business.faq.analytics, new_site
 frontend/lib/business-features.js	faq	FAQ	frontend/messages/he.json → about_business.faq.new_site, time; join.faq
-backend/app/routers/chat.py	faq	FAQ	frontend/messages/he.json → about_business.faq.new_site, time (the AI assistant)
-backend/app/services/mcp_customer*	faq	FAQ	frontend/messages/he.json → about_business.faq.new_site (ordering from ChatGPT and Claude)
+backend/app/routers/chat.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time (the AI assistant)
+backend/app/services/mcp_customer*	faq	FAQ	frontend/messages/he.json → about_business.faq.chatgpt_how (ordering from ChatGPT, Claude and Gemini)
 backend/app/services/owner_assistant.py	faq	FAQ	frontend/messages/he.json → about_business.faq.visibility, time (the writing tool)
 frontend/app/sitemap.js	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how
 frontend/app/*/producers/*	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how (town and food-type pages)
