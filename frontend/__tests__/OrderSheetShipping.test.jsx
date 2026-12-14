@@ -91,7 +91,7 @@ describe("OrderSheet with nationwide shipping", () => {
     expect(screen.queryByTestId("order-sheet-slot")).toBeNull();
     const line = screen.getByTestId("order-sheet-shipping-day").textContent;
     expect(line).toMatch(/^החבילה יוצאת ב.*20/);
-    expect(line).toContain("בדרך כלל מגיעה תוך 3 ימי עסקים.");
+    expect(line).toContain("בדרך כלל היא מגיעה 3 ימי עסקים אחרי.");
   });
 
   it("sends the parcel on the first dispatch day with her address", async () => {
