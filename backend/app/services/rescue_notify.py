@@ -72,20 +72,27 @@ def queue_new_rescue_alert(
         return  # not today, or the pickup window is already over
     from app.routers.alerts import AlertContent, fire_alerts
 
-    # Approved copy, Sapir 14/11 (MEH-3117 rows 2 and 3).
+    window = f"{israel_hhmm(offer.pickup_start)}–{israel_hhmm(offer.pickup_end)}"  # type: ignore[arg-type]
+    if offer.item_name:
+        # «טוב שנשאר» (Sapir 13/12): a single item is named, never «סלים».
+        content = AlertContent(
+            title=f"טוב שנשאר היום ב{producer.name}",
+            body=f"{offer.item_name}, איסוף {window}",
+            url="/rescue",
+        )
+    else:
+        # Approved copy, Sapir 14/11 (MEH-3117 rows 2 and 3).
+        content = AlertContent(
+            title=f"סלי הפתעה היום ב{producer.name}",
+            body=f"{offer.qty_total} סלים, איסוף {window}",
+            url="/rescue",
+        )
     background_tasks.add_task(
         fire_alerts,
         db,
         producer.id,  # type: ignore[arg-type]
         "new_rescue",
-        AlertContent(
-            title=f"סלי הפתעה היום ב{producer.name}",
-            body=(
-                f"{offer.qty_total} סלים, איסוף "
-                f"{israel_hhmm(offer.pickup_start)}–{israel_hhmm(offer.pickup_end)}"  # type: ignore[arg-type]
-            ),
-            url="/rescue",
-        ),
+        content,
     )
 
 
