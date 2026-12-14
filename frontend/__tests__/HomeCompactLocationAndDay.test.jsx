@@ -19,7 +19,8 @@ describe("compact home location and day options", () => {
   it("shows one location entrance, with a saved city not mistaken for an active filter", () => {
     const onPickCity = vi.fn();
     render(wrap(<HomeLocationControl userCity="זכרון יעקב" onPickCity={onPickCity} />));
-    const button = screen.getByRole("button", { name: /עיר שמורה: זכרון יעקב/ });
+    const button = screen.getByRole("button", { name: "לאן? זכרון יעקב" });
+    expect(button).not.toHaveTextContent("עיר שמורה");
     expect(button).toHaveAttribute("aria-haspopup", "dialog");
     expect(button).not.toHaveAttribute("data-active");
     expect(screen.getAllByRole("button")).toHaveLength(1);

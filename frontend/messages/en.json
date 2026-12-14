@@ -715,7 +715,6 @@
       "fallback_day_caption_flexible": "Delivers to {city} by arrangement"
     },
     "location": {
-      "saved_city": "Saved city: {city}",
       "label": "Where to?",
       "group_label": "Location for the business list",
       "city": "Choose a city",

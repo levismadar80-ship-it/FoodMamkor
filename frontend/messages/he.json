@@ -715,7 +715,6 @@
       "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
     },
     "location": {
-      "saved_city": "עיר שמורה: {city}",
       "label": "לאן?",
       "group_label": "מיקום לרשימת בתי העסק",
       "city": "בחירת עיר",

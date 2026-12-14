@@ -11,11 +11,12 @@ import Pressable from "@/components/ui/Pressable";
  */
 export default function HomeLocationControl({ geoLoading = false, geoActive = false, cityActive = null, userCity = null, onPickCity }) {
   const t = useTranslations("home.location");
-  const value = geoLoading ? t("searching") : cityActive ? t("city_set", { city: cityActive }) :
-    geoActive ? t("near_me") : userCity ? t("saved_city", { city: userCity }) : t("city");
+  const city = cityActive || userCity;
+  const value = geoLoading ? t("searching") : geoActive && !cityActive ? t("near_me") :
+    city ? t("city_set", { city }) : t("city");
   return (
     <div role="group" aria-label={t("group_label")} className="min-w-0 flex-1 max-w-sm" data-testid="home-location-control">
-      <Pressable type="button" onClick={onPickCity} aria-haspopup="dialog"
+      <Pressable type="button" onClick={onPickCity} aria-haspopup="dialog" aria-label={`${t("label")} ${value}`}
         data-active={cityActive || geoActive ? "" : undefined}
         data-testid="home-location-city"
         className="inline-flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap px-3 min-h-touch rounded-md text-sm font-medium border border-border bg-surface text-text hover:border-primary">

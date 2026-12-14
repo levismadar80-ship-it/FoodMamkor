@@ -103,7 +103,7 @@ describe("HomeLocationControl — what the city tap does (useHomePage)", () => {
     saved.city = "חיפה";
     render(<Wired />);
     const trigger = screen.getByTestId("home-location-city");
-    expect(trigger).toHaveTextContent('home.location.saved_city:{"city":"חיפה"}');
+    expect(trigger).toHaveTextContent('home.location.city_set:{"city":"חיפה"}');
     fireEvent.click(trigger);
     expect(screen.getByTestId("picker")).toHaveTextContent("open");
     expect(cityCalls()).toHaveLength(0);
