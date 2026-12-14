@@ -168,9 +168,9 @@ describe("useScrolledPast — chips take over only after the tiles scroll away",
     const rect = vi.spyOn(marker, "getBoundingClientRect");
     const raf = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
     try {
-      for (const [bottom, state] of [[-50, "past"], [400, "here"]]) {
+      for (const [bottom, state, event] of [[-50, "past", "popstate"], [400, "here", "pageshow"], [-40, "past", "scroll"]]) {
         rect.mockReturnValue({ bottom });
-        act(() => window.dispatchEvent(new Event("scroll")));
+        act(() => window.dispatchEvent(new Event(event)));
         act(() => raf.mock.calls.at(-1)[0](0));
         expect(screen.getByTestId("probe").textContent).toBe(state);
       }

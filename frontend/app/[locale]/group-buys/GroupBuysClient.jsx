@@ -198,9 +198,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const tHub = useTranslations("events.list");
   const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
-  // home.whats_on.eyebrow: «קרוב לבית» / "Close to home" — the tab-neutral
-  // eyebrow (events.list.eyebrow_events reads "EVENTS" in en).
-  const tWhatsOn = useTranslations("home.whats_on");
+  // Hub copy belongs to the shared navigation namespace, not a home shelf.
+  const tNav = useTranslations("nav");
   const tErr = useTranslations();
   // MEH-2233: the server's list is the first paint, for the first load only,
   // which is always status «open» with no city. It is then refreshed quietly
@@ -361,7 +360,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           11/11); the eyebrow is the hub's existing one. */}
       <HubShell
         active="groupBuys"
-        eyebrow={tWhatsOn("eyebrow")}
+        eyebrow={tNav("hub_near_home")}
         title={t("hero_title")}
         subtitle={t("hero_subtitle")}
         serverSupply={serverSupply}

@@ -1540,7 +1540,11 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
     display: none;
   }
-  body:has([data-home-search-entry][data-search-in-view="true"]) [data-home-search-header]
+  /* App Router may keep a prior route mounted in a hidden Activity subtree.
+     Its saved hero state must not hide the active route's header on Back. */
+  body:has([data-home-search-entry][data-search-in-view="true"]:not(
+    [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+  )) [data-home-search-header]
     > [data-chrome-track]:not(:has(:focus-visible)) {
     visibility: hidden;
   }

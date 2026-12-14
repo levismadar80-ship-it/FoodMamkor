@@ -190,21 +190,36 @@ export function HomeHero({ locale = "he" } = {}) {
     if (!node || !header || typeof IntersectionObserver === "undefined") return;
     const media = window.matchMedia("(max-width: 767px)");
     let observers = [];
+    let frame = 0;
+    let known = false;
+    const hold = 8;
+    const sync = () => {
+      if (!media.matches) { setInView(false); return; }
+      if (!node.getClientRects().length) return;
+      const height = Math.round(header.getBoundingClientRect().height);
+      const bottom = node.getBoundingClientRect().bottom;
+      if (!known) {
+        known = true;
+        setInView(bottom > height);
+      } else if (bottom <= height - hold) setInView(false);
+      else if (bottom >= height + hold) setInView(true);
+    };
+    const afterRestore = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        sync();
+      });
+    };
     const measure = () => {
       for (const observer of observers) observer.disconnect();
       observers = [];
+      sync();
+      if (!media.matches) return;
       const height = Math.round(header.getBoundingClientRect().height);
-      if (!media.matches) { setInView(false); return; }
-      setInView(node.getBoundingClientRect().bottom > height);
-      // Use two thresholds so viewport/toolbars moving a few pixels around
-      // the handover cannot keep turning the sticky header off and on.
-      const hold = 8;
-      for (const { inset, lower } of [{ inset: height - hold, lower: true }, { inset: height + hold, lower: false }]) {
-        const observer = new IntersectionObserver(([entry]) => {
-          const bottom = entry.boundingClientRect.bottom;
-          if (lower && bottom <= inset) setInView(false);
-          if (!lower && bottom >= inset) setInView(true);
-        }, { rootMargin: `-${Math.max(0, inset)}px 0px 0px 0px` });
+      for (const inset of [height - hold, height + hold]) {
+        // Read current geometry, not the entry from a prior history view.
+        const observer = new IntersectionObserver(afterRestore, { rootMargin: `-${Math.max(0, inset)}px 0px 0px 0px` });
         observer.observe(node);
         observers.push(observer);
       }
@@ -212,11 +227,20 @@ export function HomeHero({ locale = "he" } = {}) {
     const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
     resize?.observe(header);
     media.addEventListener?.("change", measure);
+    // WebKit can restore scroll after the route commits and skip across both
+    // intersection thresholds in one frame, including on a cached pageshow.
+    window.addEventListener("scroll", afterRestore, { passive: true });
+    window.addEventListener("popstate", afterRestore);
+    window.addEventListener("pageshow", afterRestore);
     measure();
     return () => {
       for (const observer of observers) observer.disconnect();
       resize?.disconnect();
       media.removeEventListener?.("change", measure);
+      window.removeEventListener("scroll", afterRestore);
+      window.removeEventListener("popstate", afterRestore);
+      window.removeEventListener("pageshow", afterRestore);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
 

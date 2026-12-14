@@ -491,6 +491,7 @@ test("directory keeps one map and sort action in reach as the results scroll", a
   await cards.nth(4).evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
   await expect(mapLink).toBeInViewport();
   await expect(sort).toBeInViewport();
+  await expect(page.getByTestId("producers-filter-row")).not.toBeInViewport();
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect(page.getByTestId("producers-map-link")).toHaveCount(1);
   await expect(page.getByTestId("producers-sort")).toHaveCount(1);
@@ -515,4 +516,49 @@ test("login and registration keep the shared mobile search and flower geometry",
     expect((await search.boundingBox())!.width).toBeCloseTo(before, 0);
   }
   expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+});
+
+
+test("group-buy hero never renders a translation key when home shelf copy changes", async ({ page }) => {
+  await page.goto("/group-buys");
+  await expect(page.getByRole("heading", { level: 1, name: "קבוצות רכישה", exact: true })).toBeVisible();
+  await expect(page.getByText("קרוב לבית", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/home\.whats_on\.eyebrow|nav\.hub_near_home/)).toHaveCount(0);
+});
+
+test("a cached home hero cannot hide the mobile header after browser Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/");
+  const grid = page.getByTestId("home-producers-grid");
+  const cards = grid.getByTestId("producer-card");
+  const compact = page.locator("[data-home-category-overlay]");
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  await expect(cards.first()).toBeVisible();
+  test.skip(await cards.count() < 5 || !await compact.count(), "Needs a list and a category rail.");
+  const card = cards.nth(4);
+  await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const search = page.getByTestId("header-search-mobile");
+  await expect(search).toBeVisible();
+  await expect(compact).toHaveAttribute("data-shown", "true");
+  const width = (await search.boundingBox())!.width;
+
+  // Reproduce a hidden Activity tree holding the previous hero state.
+  await page.evaluate(() => {
+    const hiddenRoute = document.createElement("div");
+    hiddenRoute.style.display = "none";
+    hiddenRoute.dataset.backChromeFixture = "";
+    const oldHero = document.createElement("div");
+    oldHero.dataset.homeSearchEntry = "";
+    oldHero.dataset.searchInView = "true";
+    hiddenRoute.append(oldHero);
+    document.body.append(hiddenRoute);
+  });
+  await expect(search).toBeVisible();
+  await card.getByRole("heading").click();
+  await expect(page.getByTestId("producer-header")).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(search).toBeVisible();
+  await expect(compact).toHaveAttribute("data-shown", "true");
+  expect((await search.boundingBox())!.width).toBeCloseTo(width, 0);
 });

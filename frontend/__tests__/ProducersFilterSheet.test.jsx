@@ -497,13 +497,13 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(screen.getByTestId("producers-category-label").className.split(/\s+/)).toContain("sr-only");
   });
 
-  it("the bar holding the rail AND the day-panel host is sticky under the header below lg", () => {
+  it("the filter rail is sticky on tablet only, not stacked above phone actions", () => {
     render(<ProducersClient {...props(items(3))} />);
     const bar = screen.getByTestId("producers-filter-bar");
     expect(bar.contains(screen.getByTestId("producers-filter-row"))).toBe(true);
     expect(bar.contains(screen.getByTestId("producers-day-panel-host"))).toBe(true);
     const cls = bar.className.split(/\s+/);
-    expect(cls).toEqual(expect.arrayContaining(["max-lg:sticky", "max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
+    expect(cls).toEqual(expect.arrayContaining(["md:max-lg:sticky", "md:max-lg:top-[var(--chrome-top,82px)]", "bg-background"]));
     // Plain flow at lg+: no unprefixed sticky.
     expect(cls).not.toContain("sticky");
   });
@@ -528,7 +528,8 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     params = { category: "7" };
     render(<ProducersClient {...props(items(3))} />);
     const toolbar = screen.getByTestId("producers-results-toolbar");
-    expect(screen.getByTestId("producers-filter-bar")).toContainElement(toolbar);
+    expect(screen.getByTestId("producers-filter-bar")).not.toContainElement(toolbar);
+    expect(screen.getByTestId("producers-control-line")).toHaveClass("max-md:sticky");
     expect(toolbar).toContainElement(screen.getByTestId("producers-map-link"));
     expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
     expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();

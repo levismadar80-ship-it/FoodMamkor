@@ -1100,14 +1100,12 @@ export default function ProducersClient({
           lg:flex-wrap so the MEH-2598 service chips wrap instead of pushing
           the row past the viewport at 200% text (WCAG 1.4.4, 44-text-scale;
           same as /map ServiceChipRow). */}
-      {/* MEH-3075 (Sapir 13/11): below lg the filter row and its day panel stay
-          under the header while the list scrolls (Baymard: keep filters
-          reachable mid-list; Wolt / Etsy do the same). --chrome-top is the
-          header's live height (Header.jsx, MEH-1202). Bare z-30: above the
-          cards' own layers, below the header (1050), BottomNav (1000) and the
-          sheet (1200, portalled). lg+ is plain flow, as before. */}
+      {/* On phones the discovery header already owns the filter button.
+          Let the browsable category rail scroll away, leaving only one slim
+          results action row under that header. Tablet keeps the existing
+          filter rail because it still owns its own filter button. */}
       <div
-        className="-mx-4 px-4 mb-3 bg-background max-lg:sticky max-lg:top-[var(--chrome-top,82px)] max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
+        className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
       >
       <div
@@ -1239,10 +1237,12 @@ export default function ProducersClient({
           screen would be unreachable — cap it and let it scroll. */}
       <div ref={setDayPanelHost} className="mt-3 empty:hidden max-lg:max-h-[60vh] max-lg:overflow-y-auto" data-testid="producers-day-panel-host" />
 
-      {/* Keep view and sort in the same sticky region as categories. Moving
-          the controls, instead of duplicating them, keeps the native select state. */}
+      </div>
+
+      {/* One mount of each action. Categories stay in their place at the top,
+          while this row sticks on phones; at other sizes the row stays inline. */}
       {(counterText || hasActiveChips) && (
-        <div className="mt-2 pb-2 text-sm" data-testid="producers-control-line">
+        <div className="mb-3 text-sm max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
             <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
               {counterText}
@@ -1269,8 +1269,6 @@ export default function ProducersClient({
 
         </div>
       )}
-
-      </div>
 
       {/* Content area */}
       {loading ? (

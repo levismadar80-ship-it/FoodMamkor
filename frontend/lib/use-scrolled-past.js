@@ -12,7 +12,7 @@
  *           arrive), and a `[ref]` effect would never see it.
  * History:  MEH-3080 follow-up (Sapir 11/12): one category row on home.
  */
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 /**
  * @returns {[(el: Element | null) => void, boolean]} a callback ref for the
@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance = 0 } = {}) {
   const [el, setEl] = useState(/** @type {Element | null} */ (null));
   const [past, setPast] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
     const header = document.querySelector("[data-chrome-track]");
     const mobile = window.matchMedia?.("(max-width: 767px)");
@@ -50,17 +50,22 @@ export function useScrolledPast(extraTop = 0, { mobileToolbar = false, clearance
         { rootMargin: `-${topInset}px 0px 0px 0px` },
       );
       watcher.observe(el);
+      if (el.getClientRects().length) check();
     };
     const resize = header && typeof ResizeObserver !== "undefined" ? new ResizeObserver(watch) : null;
     if (resize && header) resize.observe(header);
     mobile?.addEventListener?.("change", watch);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("popstate", onScroll);
+    window.addEventListener("pageshow", onScroll);
     watch();
     return () => {
       watcher?.disconnect();
       resize?.disconnect();
       mobile?.removeEventListener?.("change", watch);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("popstate", onScroll);
+      window.removeEventListener("pageshow", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [el, extraTop, mobileToolbar, clearance]);
