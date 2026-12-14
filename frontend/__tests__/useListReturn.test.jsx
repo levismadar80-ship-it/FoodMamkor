@@ -13,8 +13,8 @@ import { useListReturn, MAX_RESTORED_ITEMS } from "@/lib/use-list-return";
 
 const KEY = "list-return:test";
 
-function List({ enabled = true, items = [{ id: "p25" }], restore = () => {} }) {
-  useListReturn({ key: "test", enabled, pages: { items, nextPage: 3, hasMore: true, total: 60 }, restore });
+function List({ enabled = true, items = [{ id: "p25" }], restore = () => {}, rememberFirstPage = false }) {
+  useListReturn({ key: "test", enabled, rememberFirstPage, pages: { items, nextPage: 3, hasMore: true, total: 60 }, restore });
   return <a href="/producer/p25">card</a>;
 }
 
@@ -60,6 +60,24 @@ describe("useListReturn (MEH-3810)", () => {
     expect(JSON.parse(window.sessionStorage.getItem(KEY)).pages.items).toEqual([{ id: "p25" }]);
   });
 
+  it("a first-page filtered list retains its scroll snapshot and exact query", () => {
+    window.history.replaceState(null, "", "/producers?has_delivery=1&sort=name");
+    leaveByCard({ items: [], rememberFirstPage: true });
+    expect(JSON.parse(window.sessionStorage.getItem(KEY)).href).toBe("/producers?has_delivery=1&sort=name");
+    historyReturn = true;
+    const restore = vi.fn();
+    render(<List items={[]} rememberFirstPage restore={restore} />);
+    expect(restore).toHaveBeenCalledWith({ items: [], nextPage: 3, hasMore: true, total: 60 });
+  });
+
+  it("leaving by popstate stores the prior listing URL, not the destination", () => {
+    window.history.replaceState(null, "", "/producers?has_delivery=1");
+    render(<List />);
+    window.history.replaceState(null, "", "/business");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(JSON.parse(window.sessionStorage.getItem(KEY)).href).toBe("/producers?has_delivery=1");
+  });
+
   it("a fresh arrival (a link, not Back) starts the list over", () => {
     leaveByCard({});
     const restore = vi.fn();
@@ -101,7 +119,7 @@ describe("useListReturn (MEH-3810)", () => {
 
     cleanup();
     vi.mocked(trackEvent).mockClear();
-    Object.defineProperty(window, "scrollY", { value: 880, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: 899, configurable: true });
     window.sessionStorage.setItem(KEY, JSON.stringify(stash));
     historyReturn = true;
     render(<List items={[]} />);

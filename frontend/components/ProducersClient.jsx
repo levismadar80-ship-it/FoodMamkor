@@ -266,9 +266,13 @@ export default function ProducersClient({
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
-    enabled: !hasActiveChips && effectiveSort === SORT_DEFAULT,
-    pages: { items: appendItems, nextPage, hasMore, total: liveTotal },
-    restore: (p) => { setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total); },
+    enabled: !loading || displayItems.length > 0,
+    rememberFirstPage: true,
+    pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
+    restore: (p) => {
+      if (hasActiveChips) { setFilteredItems(p.items); return; }
+      setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total);
+    },
   });
   // A selected service can sit off-screen in the category rail on a phone.
   // Keep it in the visible summary; the desktop quick control stays put.

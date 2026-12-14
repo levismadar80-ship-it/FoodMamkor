@@ -26,7 +26,7 @@ import { restoreScrollTo } from "@/lib/restore-scroll";
 const PREFIX = "list-return:";
 /** Above this many loaded rows nothing is saved: the list starts over. */
 export const MAX_RESTORED_ITEMS = 240;
-const RESTORE_TOLERANCE_PX = 100;
+const RESTORE_TOLERANCE_PX = 2;
 /** A stash older than this is another visit: the list starts over (the same
  *  bound as `meh_order_again`, docs/SYSTEM_MAP.md). */
 const MAX_AGE_MS = 30 * 60 * 1000;
@@ -39,28 +39,32 @@ const REACH_WAIT_FRAMES = 120;
  *   key: string,
  *   enabled: boolean,
  *   pages: ListPages,
+ *   rememberFirstPage?: boolean,
  *   restore: (saved: ListPages) => void,
  * }} opts
  *  `enabled` false (a filter or a non-default sort is on) clears the stash, so
  *  a filtered list is never restored as the plain one.
  */
-export function useListReturn({ key, enabled, pages, restore }) {
-  const latest = useRef({ enabled, pages, restore });
+export function useListReturn({ key, enabled, pages, restore, rememberFirstPage = false }) {
+  const latest = useRef({ enabled, pages, restore, rememberFirstPage, href: "" });
   // Read by the click stash, which runs after every render that matters.
   useEffect(() => {
-    latest.current = { enabled, pages, restore };
+    latest.current = { enabled, pages, restore, rememberFirstPage, href: window.location.pathname + window.location.search };
   });
-  const ran = useRef(false);
+  const pending = useRef(/** @type {ReturnType<typeof readSaved>} */ (null));
 
   useEffect(() => {
-    // consumeHistoryReturn() consumes module state; StrictMode runs this twice.
-    if (ran.current) return;
-    ran.current = true;
-    if (!consumeHistoryReturn()) return;
-    const saved = readSaved(key);
-    if (!saved) return;
-    latest.current.restore(saved.pages);
-    return scrollWhenReachable(key, saved.y);
+    if (consumeHistoryReturn()) {
+      pending.current = readSaved(key);
+      if (pending.current) latest.current.restore(pending.current.pages);
+    }
+    // An Activity re-show re-runs this effect without a new mount. A StrictMode
+    // replay cancels the old animation frame but may continue the same restore.
+    if (!pending.current) return;
+    const destination = pending.current;
+    return scrollWhenReachable(key, destination.y, () => {
+      if (pending.current === destination) pending.current = null;
+    });
   }, [key]);
 
   useEffect(() => {
@@ -85,14 +89,14 @@ export function useListReturn({ key, enabled, pages, restore }) {
   }, [key]);
 }
 
-/** @param {string} key @param {{ enabled: boolean, pages: ListPages }} cur */
-function writeSaved(key, { enabled, pages }) {
+/** @param {string} key @param {{ enabled: boolean, pages: ListPages, rememberFirstPage?: boolean, href: string }} cur */
+function writeSaved(key, { enabled, pages, rememberFirstPage, href }) {
   try {
-    if (!enabled || pages.items.length === 0 || pages.items.length > MAX_RESTORED_ITEMS) {
+    if (!enabled || (!rememberFirstPage && pages.items.length === 0) || pages.items.length > MAX_RESTORED_ITEMS) {
       window.sessionStorage.removeItem(PREFIX + key);
       return;
     }
-    const entry = { search: window.location.search, y: window.scrollY, at: Date.now(), pages };
+    const entry = { href, search: href.slice(href.indexOf("?") < 0 ? href.length : href.indexOf("?")), y: window.scrollY, at: Date.now(), pages };
     window.sessionStorage.setItem(PREFIX + key, JSON.stringify(entry));
   } catch {
     // private mode or a full quota — Back then starts the list over, as before.
@@ -106,7 +110,7 @@ function readSaved(key) {
     const raw = window.sessionStorage.getItem(PREFIX + key);
     const e = raw ? JSON.parse(raw) : null;
     // Another query (a filter, ?page=N) is another list.
-    if (!e || e.search !== window.location.search) return null;
+    if (!e || (e.href ? e.href !== window.location.pathname + window.location.search : e.search !== window.location.search)) return null;
     if (!Number.isFinite(e.at) || Date.now() - e.at > MAX_AGE_MS) return null;
     const p = e.pages;
     const ok =
@@ -122,24 +126,26 @@ function readSaved(key) {
  *  native restore alone (overriding it moved the card, MEH-2714). Gives up
  *  when the reader scrolls or taps herself, or the list unmounts.
  *  @returns {() => void} cancel */
-function scrollWhenReachable(/** @type {string} */ key, /** @type {number} */ y) {
+function scrollWhenReachable(/** @type {string} */ key, /** @type {number} */ y, /** @type {() => void} */ done) {
   let frames = 0;
   let raf = 0;
   const INPUT = ["wheel", "touchstart", "keydown", "pointerdown"];
   const cancel = () => {
     cancelAnimationFrame(raf);
-    for (const ev of INPUT) window.removeEventListener(ev, cancel, true);
+    for (const ev of INPUT) window.removeEventListener(ev, userInput, true);
   };
+  const userInput = () => { cancel(); done(); };
   const tick = () => {
     const reachable = document.documentElement.scrollHeight - window.innerHeight >= y;
     if (reachable || frames++ >= REACH_WAIT_FRAMES) {
       cancel();
       if (Math.abs(window.scrollY - y) > RESTORE_TOLERANCE_PX) restoreScrollTo(key, y);
+      done();
       return;
     }
     raf = requestAnimationFrame(tick);
   };
-  for (const ev of INPUT) window.addEventListener(ev, cancel, { capture: true, passive: true });
+  for (const ev of INPUT) window.addEventListener(ev, userInput, { capture: true, passive: true });
   raf = requestAnimationFrame(tick);
   return cancel;
 }

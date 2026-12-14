@@ -8,21 +8,30 @@ describe("public business action icons", () => {
     expect(BUSINESS_ACTION_BUTTON).toMatch(/\bsize-11\b.*\bbg-transparent\b.*\bfocus-ring\b/);
     expect(BUSINESS_ACTION_SIZE).toBe(22);
     expect(BUSINESS_ACTION_ICON).toContain("business-action-ink");
-    for (const name of ["FavoriteButton", "ShareButton", "ProducerUpdatesButton"]) {
+    for (const name of ["ShareButton", "ProducerUpdatesButton"]) {
       const code = read(`../components/${name}.jsx`);
       expect(code).toContain("className={BUSINESS_ACTION_ICON}");
       expect(code).toContain("size={BUSINESS_ACTION_SIZE}");
     }
   });
 
-  it("uses the theme ink on the plain surfaces and separate contrast treatment on photos", () => {
+  it("uses one heart path in both the card and the page", () => {
+    const glyph = read("../components/ui/BusinessHeartGlyph.jsx");
+    expect(glyph.match(/<path\b/g)).toHaveLength(1);
+    expect(glyph).toContain('stroke="currentColor"');
+    expect(read("../components/CardHeart.jsx")).toContain("<BusinessHeartGlyph");
+    expect(read("../components/FavoriteButton.jsx")).toContain("<BusinessHeartGlyph");
+  });
+
+  it("keeps the ink green on photos, with backing instead of a second stroke", () => {
     const gallery = read("../components/ImageGallery.jsx");
     const header = read("../app/[locale]/producer/[id]/components/ProducerHeader.jsx");
     const css = read("../app/globals.css");
     expect(gallery).toContain('data-business-actions="plain"');
     expect(gallery).toContain('data-business-actions="photo"');
     expect(header).toContain('data-business-actions="plain"');
-    expect(css).toMatch(/\[data-business-actions\] \.business-action\s*\{\s*color: rgb\(var\(--ink-text\)\)/);
-    expect(css).toMatch(/\[data-business-actions="photo"\] \.business-action-ink\s*\{\s*filter: drop-shadow/);
+    expect(css).toContain("color: #2e6853");
+    expect(css).toContain('.business-action[data-photo]::before');
+    expect(css).toContain('background: #f6f2e9');
   });
 });

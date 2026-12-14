@@ -33,6 +33,7 @@ import {
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
 import Pressable from "@/components/ui/Pressable";
+import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -197,8 +198,7 @@ export default function FavoriteButton({
     button = (
       <Pressable type="submit" {...commonProps} aria-label={accessibleName}
         title={accessibleName} className={BUSINESS_ACTION_BUTTON}>
-        <HeartStraight size={BUSINESS_ACTION_SIZE} weight={favorited ? "fill" : "regular"}
-          className={BUSINESS_ACTION_ICON} aria-hidden="true" />
+        <BusinessHeartGlyph filled={favorited} />
       </Pressable>
     );
   } else if (variant === "gallery") {

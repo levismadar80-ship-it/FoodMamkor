@@ -936,8 +936,8 @@ describe("ProducerCard — heart (Phase C)", () => {
     expect(heart.className).not.toMatch(/\bstart-[23]\b/);
     const glyph = screen.getByTestId("card-heart-glyph");
     expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "none");
-    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "#fff");
-    expect(glyph.querySelector("[data-ink]").getAttribute("d")).toBe(glyph.querySelector("path").getAttribute("d"));
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "currentColor");
+    expect(glyph.querySelectorAll("path")).toHaveLength(1);
   });
 
   it("does not draw white ink on a card with no photo and fills visibly when selected", () => {
@@ -945,9 +945,9 @@ describe("ProducerCard — heart (Phase C)", () => {
     render(<ProducerCard producer={{ ...fullProducer, images: [], cover_image_url: null }} />);
     const glyph = screen.getByTestId("card-heart-glyph");
     expect(glyph.querySelectorAll("path")).toHaveLength(1);
-    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "rgb(var(--color-primary))");
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("stroke", "currentColor");
     fireEvent.click(screen.getByTestId("card-heart"));
-    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "rgb(var(--color-primary))");
+    expect(glyph.querySelector("[data-ink]")).toHaveAttribute("fill", "currentColor");
   });
 
   it("guest tap opens sign-in without filling; dismissal cancels the intended save", () => {

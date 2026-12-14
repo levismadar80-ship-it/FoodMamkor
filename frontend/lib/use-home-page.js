@@ -68,7 +68,7 @@ let statsMemo = null;
 export const LOAD_MORE_CAP = PAGE_SIZE * 2;
 // MEH-2714: how far the native back-restore may sit from the stash before the
 // hook corrects it (a sub-card drift is the browser's own scroll anchoring).
-const RESTORE_TOLERANCE_PX = 120;
+const RESTORE_TOLERANCE_PX = 2;
 // MEH-521: minimum approved count before showing numeric stats.
 const STATS_DISPLAY_THRESHOLD = 5;
 // MEH-1269: "קרוב אליי" geo radius (km). First pass at 15; the empty-guard
@@ -237,7 +237,6 @@ export function useHomePage({
   // MEH-3139: the old flat-key remap is gone; callers pass next-intl keys.
   const t = useTranslations();
   // MEH-2714: set once by the mount effect — read by the scroll restore below.
-  const historyReturnRef = useRef(null);
   // MEH-2863: home is kept alive on Back (React Activity), so the mount effect
   // below runs again when it is shown again. Train 11 (v1.5.47) caught one
   // step of it that must not run then: see «recently viewed» in that effect.
@@ -478,14 +477,13 @@ export function useHomePage({
   // DO NOT move these back to useEffect / requestAnimationFrame (MEH-3983).
   const pendingRestoreRef = useRef(/** @type {{ y: number, count: number } | null} */ (null));
   useIsomorphicLayoutEffect(() => {
-    // Guarded: consumeHistoryReturn() consumes module state, and StrictMode
-    // runs this effect twice in dev — the second call would read `false`.
-    // The stash is read once too: between the two runs the write effect below
-    // has already stored the first page (8), which would overwrite the target.
-    if (historyReturnRef.current !== null) return;
-    historyReturnRef.current = consumeHistoryReturn();
-    if (!historyReturnRef.current) return;
-    // eslint-disable-next-line no-restricted-syntax -- restores the grid and scroll on Back only, the state the visitor left (MEH-1387)
+    // This runs on a kept-alive page being shown again too; consume the new
+    // history step each time instead of only on the first mount.
+    if (!consumeHistoryReturn()) return;
+    // eslint-disable-next-line no-restricted-syntax -- a different URL has a different history offset
+    const savedUrl = window.sessionStorage?.getItem("home_return_url");
+    if (savedUrl && savedUrl !== window.location.pathname + window.location.search) return;
+    // eslint-disable-next-line no-restricted-syntax -- restore the visible cards only on history return
     const savedCount = Number(window.sessionStorage?.getItem("home_visible_count"));
     // eslint-disable-next-line no-restricted-syntax -- restores the grid and scroll on Back only, the state the visitor left (MEH-1387)
     const savedY = Number(window.sessionStorage?.getItem("home_scroll_y"));
@@ -523,6 +521,7 @@ export function useHomePage({
     const stash = () => {
       try {
         window.sessionStorage.setItem("home_scroll_y", String(window.scrollY));
+        window.sessionStorage.setItem("home_return_url", window.location.pathname + window.location.search);
       } catch {
         // ignore
       }

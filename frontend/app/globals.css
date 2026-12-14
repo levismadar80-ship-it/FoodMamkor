@@ -1485,26 +1485,32 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   }
 }
 
-/* Circle-free business actions: readable on the theme surface or any photo.
-   Only the glyph casts a dark silhouette, so there is no visible button disc. */
+/* One business-action treatment across cards and the detail page.
+   Photos get a small matte backing, never a second icon stroke or circle. */
+.business-action {
+  color: #2e6853;
+  isolation: isolate;
+}
 [data-business-actions] .business-action {
-  color: rgb(var(--ink-text));
+  position: relative;
 }
-[data-business-actions] .business-action:is(:hover, [aria-pressed="true"]) {
+[data-business-actions="photo"] .business-action::before,
+.business-action[data-photo]::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 6px;
+  background: #f6f2e9;
+  pointer-events: none;
+  z-index: -1;
+}
+.business-action:not([data-photo]):focus-visible {
+  outline-offset: 1px;
+}
+:root[data-theme="dark"] .business-action {
   color: rgb(var(--ink-primary));
 }
-[data-business-actions="photo"] .business-action,
-[data-business-actions="photo"] .business-action:is(:hover, :focus-visible) {
-  color: #fff;
-}
-[data-business-actions="photo"] .business-action[aria-pressed="true"] .business-action-ink {
-  color: rgb(var(--ink-primary));
-}
-[data-business-actions="photo"] .business-action-ink {
-  filter: drop-shadow(1px 0 #15201b) drop-shadow(-1px 0 #15201b)
-          drop-shadow(0 1px #15201b) drop-shadow(0 -1px #15201b);
-}
-[data-business-actions="photo"] .business-action[aria-pressed="true"] .business-action-ink {
-  filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff)
-          drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff);
+:root[data-theme="dark"] [data-business-actions="photo"] .business-action::before,
+:root[data-theme="dark"] .business-action[data-photo]::before {
+  background: #192620;
 }

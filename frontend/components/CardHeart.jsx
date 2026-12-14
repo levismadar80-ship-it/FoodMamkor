@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HeartStraight } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
+import { BUSINESS_ACTION_BUTTON } from "@/components/ui/overlay-icon-button";
 import LoginPromptModal from "@/components/LoginPromptModal";
 import { playSaveBloom } from "@/lib/save-bloom";
 import { useAuth } from "@/lib/auth-context";
@@ -12,8 +14,6 @@ import { cancelFavoriteOnLogin, enqueueFavoriteOnLogin } from "@/lib/post-login-
 import { setFavoritedLocal } from "@/lib/favorites-cache";
 import { watchFavorited } from "@/lib/watch-favorited";
 import api from "@/lib/api";
-
-const HEART_PATH = "M12 20.2 4.5 12.8a4.6 4.6 0 0 1 6.5-6.5l1 1 1-1a4.6 4.6 0 0 1 6.5 6.5L12 20.2Z";
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -88,8 +88,7 @@ export default function CardHeart({ producer, onCountChange = undefined, onPhoto
     }
   };
 
-  // The heart is the only visible shape, with a full 44px button behind it.
-  // A dark silhouette keeps the white glyph visible on bright photos.
+  // The same green glyph and 44px button as the business page.
   return (
     <>
     <Pressable
@@ -103,20 +102,9 @@ export default function CardHeart({ producer, onCountChange = undefined, onPhoto
       title={t("producer.card.favorites.aria")}
       data-testid="card-heart"
       data-photo={onPhoto || undefined}
-      className="absolute top-2 end-2 sm:top-3 sm:end-3 z-10 grid size-11 place-items-center rounded-lg bg-transparent focus-ring"
+      className={`absolute top-2 end-2 sm:top-3 sm:end-3 z-10 ${BUSINESS_ACTION_BUTTON}`}
     >
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"
-        className="block shrink-0" data-testid="card-heart-glyph">
-        {/* Same geometry for both strokes. No stacking or SVG weight differences
-            between the ink and its outline, even on a nearly black photo. */}
-        {onPhoto && <path d={HEART_PATH} fill="none" stroke="#15201b" strokeWidth="4.4"
-          strokeLinejoin="round" strokeLinecap="round" />}
-        <path d={HEART_PATH}
-          fill={filled ? "rgb(var(--color-primary))" : "none"}
-          stroke={onPhoto ? "#fff" : "rgb(var(--color-primary))"}
-          strokeWidth={onPhoto && filled ? "1.5" : "2.15"}
-          strokeLinejoin="round" strokeLinecap="round" data-ink="" />
-      </svg>
+      <BusinessHeartGlyph filled={filled} testId="card-heart-glyph" />
     </Pressable>
     {showLogin && <LoginPromptModal open reason="favorite"
       nextPath={window.location.pathname + window.location.search}
