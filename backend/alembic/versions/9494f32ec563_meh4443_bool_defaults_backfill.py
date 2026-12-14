@@ -25,6 +25,12 @@ never meets it. This revision:
    - everything else: False, which is how NULL reads.
 The update touches only NULL rows and is idempotent.
 
+The Contract revision (SET NOT NULL) must run the same UPDATEs again first:
+an older app version can still write NULL between this deploy and the new
+code going live (the update routes' setattr loops), and only the new code
+answers null with 422. Its rows then leave the exempt list.
+LEGACY(2027-01-31, MEH-4443) — the Contract revision is due by then.
+
 Downgrade drops the server defaults (the three that had one before get it back). The backfilled values stay: the old
 NULLs cannot be told apart from real values, and they mean the same.
 """
@@ -70,9 +76,12 @@ FLAGS = (
 
 
 def upgrade() -> None:
-    for table, column, default, null_means in FLAGS:
-        op.execute(f"ALTER TABLE {table} ALTER COLUMN {column} SET DEFAULT {default}")
+    # Updates first (row locks only), then the ALTERs: an ALTER holds ACCESS
+    # EXCLUSIVE until commit, so doing it last keeps that window short.
+    for table, column, _default, null_means in FLAGS:
         op.execute(f"UPDATE {table} SET {column} = {null_means} WHERE {column} IS NULL")
+    for table, column, default, _null_means in FLAGS:
+        op.execute(f"ALTER TABLE {table} ALTER COLUMN {column} SET DEFAULT {default}")
 
 
 # These three had `server_default true` before this revision (c8f3a6d1e9b2,

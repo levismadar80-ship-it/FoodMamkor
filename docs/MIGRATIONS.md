@@ -105,6 +105,7 @@ LEGACY(YYYY-MM-DD, MEH-1234)
 | `producer_me.py:418` | MEH-1854 | dual-write של MEH-291 — חלון 7 ימים שנמשך ~14 חודשים |
 | ~~`models.py:119`~~ | MEH-1855 | ~~`starting_price_label` — alias שהבעלות עליו **התהפכה**~~ — **הוסר (03/09, chunk 2, revision `9849fab1637a`)**: ה-contract בוצע, העמודה נמחקה והמרקר איתה. הדוגמה הראשונה בריפו של מרקר שהגיע ל-contract לפני התאריך שלו |
 | `models/catalog.py:45` | MEH-1857 | `products.price_range` — ה-follow-up שהוא מפנה אליו מעולם לא נפתח; מפנה לטיקט הזה עד שייפתח אחד אמיתי |
+| `alembic/versions/9494f32ec563_meh4443_bool_defaults_backfill.py` | MEH-4443 | Expand של 26 עמודות כן/לא (ברירת מחדל בשרת + מילוי NULL, 14/12). ה-Contract (`SET NOT NULL`, מריץ שוב את ה-UPDATE, מוציא את שורות `bool_null` מ-`tests/table_rules_exempt.txt`) עד 31/01/2027, שחרור אחרי ה-Expand |
 
 ### הרצה
 
