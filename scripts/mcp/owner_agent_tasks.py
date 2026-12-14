@@ -130,6 +130,49 @@ FIXTURE: dict[str, dict[str, Any]] = {
         "items": [{"name": "לחם מחמצת", "qty": 2}],
         "slot_start": "2027-01-10T10:00:00+02:00",
     },
+    "list_my_recipes": {
+        "recipes": [
+            {
+                "id": "rec-1",
+                "title": "פוקאצ'ה עם רוזמרין",
+                "servings": 4,
+                "prep_time_min": 30,
+                "cook_time_min": 25,
+            }
+        ]
+    },
+    "list_my_rescue_bags": {
+        "bags": [
+            {
+                "id": "bag-1",
+                "date": "2027-01-12",
+                "producer_location_id": "loc-1",
+                "qty_total": 5,
+                "price_ils": 25,
+                "status": "active",
+            }
+        ]
+    },
+    "list_my_reviews": {
+        "reviews": [
+            {
+                "id": "rev-1",
+                "rating": 5,
+                "text": "הלחם הכי טוב שאכלתי, תודה!",
+                "reply": None,
+            }
+        ]
+    },
+    "list_my_group_buys": {
+        "group_buys": [
+            {
+                "id": "gb-1",
+                "title": "רכישה משותפת: קמח כוסמין",
+                "status": "open",
+                "deadline": "2027-01-20",
+            }
+        ]
+    },
 }
 
 
@@ -267,6 +310,66 @@ TASKS: list[Task] = [
         "תציע לדנה לאסוף ב-11 בינואר במקום ה-10.",
         "propose_order_change",
         lambda a: a.get("order_id") == "ord-1",
+    ),
+    Task(
+        "new_recipe",
+        "תוסיף מתכון: עוגיות טחינה. 200 גרם טחינה, כוס סוכר, 2 כוסות קמח. "
+        "מערבבים, יוצרים כדורים ואופים 12 דקות ב-180 מעלות.",
+        "create_recipe",
+        lambda a: "טחינה" in str(a.get("title", "")),
+    ),
+    Task(
+        "edit_recipe",
+        "במתכון של הפוקאצ'ה תשנה שזה מספיק ל-6 אנשים.",
+        "update_recipe",
+        lambda a: a.get("recipe_id") == "rec-1" and a.get("servings") == 6,
+    ),
+    Task(
+        "delete_recipe",
+        "תמחק את המתכון של הפוקאצ'ה.",
+        "delete_recipe",
+        lambda a: a.get("recipe_id") == "rec-1",
+    ),
+    Task(
+        "new_rescue_bag",
+        "נשארו לי 4 שקיות לחם להציל ב-13 בינואר 2027 בפרדס חנה, 20 שקל לשקית, "
+        "איסוף 16:00–18:00, אפשר לבטל עד 14:00.",
+        "create_rescue_bag",
+        lambda a: (
+            a.get("producer_location_id") == "loc-1"
+            and a.get("date") == "2027-01-13"
+            and a.get("qty_total") == 4
+            and _num(a.get("price_ils")) == 20
+        ),
+    ),
+    Task(
+        "cancel_rescue_bag",
+        "תבטל את שקיות ההצלה של ה-12 בינואר, הכל נמכר.",
+        "cancel_rescue_bag",
+        lambda a: a.get("bag_id") == "bag-1",
+    ),
+    Task(
+        "reply_review",
+        "תענה על הביקורת של חמשת הכוכבים: «תודה רבה, שמחים שנהנית!»",
+        "reply_to_review",
+        lambda a: a.get("review_id") == "rev-1" and "תודה" in str(a.get("reply", "")),
+    ),
+    Task(
+        "new_group_buy",
+        "תפתח רכישה משותפת של קמח כוסמין: 18 שקל לקילו במקום 25, "
+        "לפחות 10 משתתפים, עד 1 בפברואר 2027.",
+        "create_group_buy",
+        lambda a: (
+            _num(a.get("price_per_unit_group")) == 18
+            and _num(a.get("price_per_unit_regular")) == 25
+            and a.get("min_participants") == 10
+        ),
+    ),
+    Task(
+        "close_group_buy",
+        "תבטל את הרכישה המשותפת של הקמח, לא היו מספיק נרשמים.",
+        "set_group_buy_status",
+        lambda a: a.get("group_buy_id") == "gb-1" and a.get("status") == "cancelled",
     ),
 ]
 
