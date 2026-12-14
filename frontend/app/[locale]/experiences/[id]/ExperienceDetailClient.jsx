@@ -275,7 +275,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             ]}
             className="mb-3"
             // «→ חזרה» above shows on every width, so the component adds none.
-            phoneBack={false}
           />
 
           {justSubmitted && ex.status === "pending" && (

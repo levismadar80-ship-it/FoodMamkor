@@ -956,7 +956,6 @@ export default function ProducersClient({
           ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }] : []),
         ]}
         className="mb-4"
-        phoneBack={false}
       />
       {/* Keep the page landmark without repeating an already visible
           category on phones. A committed text query still gets its heading. */}

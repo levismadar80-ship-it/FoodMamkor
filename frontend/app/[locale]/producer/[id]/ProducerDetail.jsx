@@ -87,7 +87,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   // useSearchParams — for the same reason useProducerData.js:113 does: this
   // route is ISR-static and a render-time search-param read would need a
   // Suspense boundary; an effect also cannot mismatch hydration (MEH-517).
-  // MEH-3019: before paint (like HistoryBackLink's own read), so a map arrival
+  // MEH-3019: before paint, so a map arrival
   // never paints «→ חזרה» for a frame before «חזרה למפה» replaces it.
   // MEH-3856: null until that read — the server HTML and the first client
   // render then carry the row marked data-from-map-only, which globals.css
@@ -234,7 +234,6 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       <div className="lg:mb-4 lg:relative" data-testid="producer-breadcrumb-block">
         <Breadcrumb
           className="lg:pe-40"
-          phoneBack={false}
           items={[
             { href: "/", label: t("producer.detail.breadcrumb_home") },
             ...(primaryCategory

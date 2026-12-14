@@ -224,7 +224,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
             ]}
             className="mb-3"
             // «→ חזרה» above shows on every width, so the component adds none.
-            phoneBack={false}
           />
           {/* MEH-2675: a known category opens the events list filtered to it
               (?category= deep link, EventsClient.jsx); a legacy value outside

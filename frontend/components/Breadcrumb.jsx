@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 /** Desktop hierarchy; mobile uses the system Back and the site's navigation.
- * @param {{ items?: { href?: string, label: string }[], className?: string, phoneBack?: boolean }} props
+ * @param {{ items?: { href?: string, label: string }[], className?: string }} props
  */
 export default function Breadcrumb({
   items = [],
