@@ -226,6 +226,11 @@ describe("settings body", () => {
       // MEH-4389: off unless switched on, with the server's default 3 days.
       custom_requests: false,
       custom_lead_days: 3,
+      // MEH-4293: nationwide shipping, off with nothing filled in.
+      shipping_enabled: false,
+      shipping_fee_agorot: null,
+      shipping_free_above_agorot: null,
+      shipping_transit_days: null,
     });
   });
   it("auto-confirm without a cap, or a junk amount, is stopped before the request", () => {
