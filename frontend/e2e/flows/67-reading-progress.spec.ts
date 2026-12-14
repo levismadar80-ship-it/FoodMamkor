@@ -25,6 +25,8 @@ async function scrollArticleEndTo(page: Page, offset: number) {
 }
 
 test("the reading line grows with the article and is full where the article ends", async ({ page }) => {
+  // The suite runs with reduced motion on; the line is off then (previous test), so this one asks for motion.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(ARTICLE);
   const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move; the next test covers the other engines
