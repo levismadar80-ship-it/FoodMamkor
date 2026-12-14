@@ -524,6 +524,16 @@ describe("MEH-3075 — one sticky filter row on the phone, and a map link that k
     expect(screen.getByRole("heading", { level: 1 })).toHaveClass("max-md:sr-only");
   });
 
+  it("keeps just the view actions when a category alone is active", () => {
+    params = { category: "7" };
+    render(<ProducersClient {...props(items(3))} />);
+    const toolbar = screen.getByTestId("producers-results-toolbar");
+    expect(toolbar).toContainElement(screen.getByTestId("producers-map-link"));
+    expect(toolbar).toContainElement(screen.getByTestId("producers-sort"));
+    expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("producers-active-refinements")).not.toBeInTheDocument();
+  });
+
   it("carries committed text to the map and keeps the search heading", () => {
     params = { q: "גבינה" };
     render(<ProducersClient {...props(items(3))} />);

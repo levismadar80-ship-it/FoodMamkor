@@ -271,8 +271,12 @@ describe("/producers category axis (MEH-1081)", () => {
     // re-select a real category → push carries the id.
     fireEvent.click(within(row).getByText(PANTRY));
     expect(lastPushUrl()).toContain("category=18");
-    // clear everything via the active-strip clear-all → replace, category gone.
-    fireEvent.click(screen.getByText("producers.filters.clear_all"));
+    // Selecting only a category already has a reset in its category row.
+    expect(screen.queryByTestId("producers-clear-all")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("producers-filters-button"));
+    fireEvent.click(screen.getByTestId("chip-gluten_free"));
+    // With two different refinements, the combined reset is useful.
+    fireEvent.click(screen.getByTestId("producers-clear-all"));
     expect(lastReplaceUrl()).not.toContain("category=");
   });
 });

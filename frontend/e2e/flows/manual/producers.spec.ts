@@ -519,7 +519,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   //   removable chips (filter ×, search ×) + «נקו הכל» in the same row.
   //   A category is NOT a removable tag (MEH-1465 rule) — asserted in the
   //   MEH-1465 block below.
-  test("one control line: counter · removable filter × · search × · «נקו הכל» share a row, and «נקו הכל» resets everything", async ({
+  test("results toolbar and refinement row separate view controls from reset", async ({
     page,
   }) => {
     const q = P_BADGES.name;
@@ -527,7 +527,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     const line = scope(page).getByTestId("producers-control-line");
     await expect(line).toHaveCount(1);
     await expect(line.getByTestId("producers-results-counter")).toHaveText(
-      icu(P_HE.discovery.found_count, PRODUCERS.length),
+      icu(P_HE.discovery.result_count, PRODUCERS.length),
     );
     // The removable chips are descendants of the SAME line as the counter.
     const vegChip = line.getByRole("button", { name: AXES.vegetarian.label });

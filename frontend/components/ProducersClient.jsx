@@ -109,6 +109,7 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const tNav = useTranslations("nav");
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
   const searchParams = useSearchParams();
@@ -928,7 +929,7 @@ export default function ProducersClient({
 
   const counterText = (() => {
     if (!showGrid) return null;
-    if (hasActiveChips) return t("discovery.found_count", { count: filteredItems?.length ?? 0 });
+    if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
     // MEH-1483: baseItems (SSR page, or sorted page 1 when a non-default sort
     // is active) is the effective unfiltered base — matches displayItems. In
     // the default flow baseItems === initialItems (byte-identical).
@@ -937,9 +938,13 @@ export default function ProducersClient({
     // MEH-159: use liveTotal (refreshed on scroll + tab focus) so the counter
     // stays correct after admin deletes producers mid-session.
     return loaded >= liveTotal
-      ? t("discovery.all_count", { count: liveTotal })
+      ? t("discovery.result_count", { count: liveTotal })
       : t("discovery.showing_count", { loaded, total: liveTotal });
   })();
+
+  const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
+  const showReset = activeRefinements > 1;
+  const showFilterSummary = activeChipDefs.length > 0 || Boolean(searchQ) || showReset;
 
   return (
     <>
@@ -1189,92 +1194,84 @@ export default function ProducersClient({
       <div ref={setDayPanelHost} className="mt-3 empty:hidden max-lg:max-h-[60vh] max-lg:overflow-y-auto" data-testid="producers-day-panel-host" />
       </div>
 
-      {/* Results counter + active filters — MEH-1186: one control line.
-          The removable chips (toggle ×, search ×) and
-          "נקו הכל" sit beside the counter, replacing the full-bleed green
-          filter strip. In the zero-result state counterText is null but the
-          chips still render so the user can escape the empty state. */}
+      {/* The top row switches views or sort. Applied filters and reset only
+          take another line when there is something actionable to show. */}
       {(counterText || hasActiveChips) && (
-        <div className="flex flex-wrap items-center gap-2 mb-4 text-sm" data-testid="producers-control-line">
-          {counterText && <span className="text-fg-muted" data-testid="producers-results-counter" aria-live="polite">{counterText}</span>}
-          <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
-          {counterText && hasActiveChips && (
-            <span aria-hidden="true" className="text-border">·</span>
+        <div className="mb-4 text-sm" data-testid="producers-control-line">
+          <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
+            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
+              {counterText}
+            </span>
+            <DiscoveryMapLink href={mapHref} label={t("title.map_link")} shortLabel={tNav("map")} testId="producers-map-link" />
+            <SortSelect
+              label={t("sort.label")} compactLabel={t("sort.short_label")}
+                value={effectiveSort}
+                onChange={handleSortChange}
+                disabled={geoSortPending}
+                aria-busy={geoSortPending || undefined}
+                aria-label={t("sort.aria_label")}
+                data-testid="producers-sort"
+            >
+                <option value="newest">{t("sort.newest")}</option>
+                {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
+                {/* MEH-2616: never disabled — picking it without a fix asks for
+                    one (requestDistanceSort). */}
+                <option value={SORT_DISTANCE} data-testid="producers-sort-distance">
+                  {t("sort.distance")}
+                </option>
+            </SortSelect>
+          </div>
+          {showFilterSummary && (
+            <div className="flex flex-wrap items-center gap-2" data-testid="producers-active-refinements">
+              {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
+                  mirrored as a removable tag on /producers — its exit affordance is
+                  the "הכל" chip or re-tapping the coloured category chip. Only
+                  attribute/city/search chips remain removable here; "נקו הכל" still
+                  clears both dimensions. */}
+              {activeChipDefs.map(withChipCopy).map((chip) => (
+                <Pressable
+                  key={chip.key}
+                  type="button"
+                  onClick={() => toggleChip(chip.key)}
+                  className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
+                >
+                  <span aria-hidden="true" className="text-2xs font-bold">×</span>
+                  {chip.label}
+                </Pressable>
+              ))}
+              {/* MEH-2428: no city × here. The city chip in the row above is
+                  lit with the city's name and is its one control — tapping it
+                  clears the city AND its delivery day (MEH-1825). The tag that
+                  stood here repeated the filter and cleared only the city. */}
+              {searchQ && (
+                <Pressable
+                  type="button"
+                  data-testid="active-search-chip"
+                  onClick={() => {
+                    // MEH-1470: thread categoryFilter through so removing the search
+                    // chip doesn't silently drop the active category selection.
+                    setSearchQ("");
+                    syncUrl(chips, cityFilter, "", categoryFilter);
+                    fetchFiltered(chips, cityFilter, "", categoryFilter);
+                  }}
+                  className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium max-w-full min-w-0"
+                >
+                  <span aria-hidden="true" className="text-2xs font-bold">×</span>
+                  <MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" /><span className="truncate">{searchQ}</span>
+                </Pressable>
+              )}
+              {showReset && (
+                <Pressable
+                  type="button"
+                  onClick={clearAll}
+                  data-testid="producers-clear-all"
+                  className="min-h-10 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
+                >
+                  {t("filters.clear_all")}
+                </Pressable>
+              )}
+            </div>
           )}
-          {/* MEH-1465 / MEH-1181-A tag-strip rule: a category SELECTION is never
-              mirrored as a removable tag on /producers — its exit affordance is
-              the "הכל" chip or re-tapping the coloured category chip. Only
-              attribute/city/search chips remain removable here; "נקו הכל" still
-              clears both dimensions. */}
-          {activeChipDefs.map(withChipCopy).map((chip) => (
-            <Pressable
-              key={chip.key}
-              type="button"
-              onClick={() => toggleChip(chip.key)}
-              className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
-            >
-              <span aria-hidden="true" className="text-2xs font-bold">×</span>
-              {chip.label}
-            </Pressable>
-          ))}
-          {/* MEH-2428: no city × here. The city chip in the row above is
-              lit with the city's name and is its one control — tapping it
-              clears the city AND its delivery day (MEH-1825). The tag that
-              stood here repeated the filter and cleared only the city. */}
-          {searchQ && (
-            <Pressable
-              type="button"
-              data-testid="active-search-chip"
-              onClick={() => {
-                // MEH-1470: thread categoryFilter through so removing the search
-                // chip doesn't silently drop the active category selection.
-                setSearchQ("");
-                syncUrl(chips, cityFilter, "", categoryFilter);
-                fetchFiltered(chips, cityFilter, "", categoryFilter);
-              }}
-              className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
-            >
-              <span aria-hidden="true" className="text-2xs font-bold">×</span>
-              <MagnifyingGlass size={14} weight="bold" aria-hidden="true" />{searchQ}
-            </Pressable>
-          )}
-          {hasActiveChips && (
-            <Pressable
-              type="button"
-              onClick={clearAll}
-              data-testid="producers-clear-all"
-              className="text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
-            >
-              {t("filters.clear_all")}
-            </Pressable>
-          )}
-          {/* MEH-1483: backend-driven sort — pushed to the inline-end. Changing
-              it re-syncs ?sort=, resets pagination, and refetches (both the
-              filtered fetch and infinite-scroll pages). Mirrors the /map sort
-              control shape (MapClient.jsx).
-              MEH-1864: "rating" is offered only above the rating-data
-              threshold. Below it the control used to disappear entirely; since
-              MEH-2616 it stays with newest + distance (see below). */}
-          {/* MEH-2616: always rendered — "מרחק" is a trigger now, so even below
-              the rating threshold there are two real choices (newest +
-              distance), the same shape /map keeps. */}
-          <SortSelect
-            label={t("sort.label")} className="ms-auto"
-              value={effectiveSort}
-              onChange={handleSortChange}
-              disabled={geoSortPending}
-              aria-busy={geoSortPending || undefined}
-              aria-label={t("sort.aria_label")}
-              data-testid="producers-sort"
-            >
-              <option value="newest">{t("sort.newest")}</option>
-              {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
-              {/* MEH-2616: never disabled — picking it without a fix asks for
-                  one (requestDistanceSort). */}
-              <option value={SORT_DISTANCE} data-testid="producers-sort-distance">
-                {t("sort.distance")}
-              </option>
-          </SortSelect>
         </div>
       )}
 

@@ -4805,6 +4805,7 @@
       "submit": "Search"
     },
     "discovery": {
+      "result_count": "{count, plural, one {1 business} other {# businesses}}",
       "found_count": "{count, plural, =0 {No businesses found} one {1 business found} other {{count} businesses found}}",
       "all_count": "{count, plural, one {The only business} other {All {count} businesses}}",
       "showing_count": "Showing {loaded} of {total} businesses",
@@ -4820,6 +4821,7 @@
     },
     "sort": {
       "label": "Sort:",
+      "short_label": "Sort",
       "aria_label": "Sort businesses",
       "newest": "Newest",
       "top_rated": "Top rated",
@@ -10195,7 +10197,7 @@
     "meat": "Meat & fish",
     "produce": "Fruit & vegetables",
     "dairy": "Dairy & eggs",
-    "bread": "Bakery & desserts",
+    "bread": "Bakery",
     "pantry": "Pantry",
     "care": "Care & home"
   },

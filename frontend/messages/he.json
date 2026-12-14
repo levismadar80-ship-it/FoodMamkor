@@ -4802,6 +4802,7 @@
       "submit": "חיפוש"
     },
     "discovery": {
+      "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",
       "found_count": "{count, plural, =0 {לא נמצאו בתי עסק} one {נמצא בית עסק אחד} two {נמצאו {count} בתי עסק} other {נמצאו {count} בתי עסק}}",
       "all_count": "{count, plural, one {כל בית עסק} two {כל שני בתי העסק} other {כל {count} בתי העסק}}",
       "showing_count": "מוצגים {loaded} מתוך {total} בתי עסק",
@@ -4817,6 +4818,7 @@
     },
     "sort": {
       "label": "מיון:",
+      "short_label": "מיון",
       "aria_label": "מיון בתי עסק",
       "newest": "הצטרפו לאחרונה",
       "top_rated": "הכי מדורגים",
@@ -10184,7 +10186,7 @@
     "meat": "בשר ודגים",
     "produce": "ירקות ופירות",
     "dairy": "חלב וביצים",
-    "bread": "מאפים וקינוחים",
+    "bread": "מאפים",
     "pantry": "מזווה",
     "care": "טיפוח ובית"
   },

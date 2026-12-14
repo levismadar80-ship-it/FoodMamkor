@@ -43,6 +43,9 @@ const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group 
 // the business's first image (producer_image_url) — a group buy has none of
 // its own; none, or one that fails to load → the cart on green-50.
 function GroupBuyCard({ gb }) {
+  // The page already identifies the offer type; drop only a known prefix
+  // with an explicit separator. Keep the seller’s stored title untouched.
+  const title = gb.title?.replace(/^(?:(?:קבוצת רכישה|group buy)\s*[:：–—-]\s*)+/iu, "").trim() || gb.title;
   const t = useTranslations("group_buys.card");
   const td = useTranslations("group_buys.detail");
   const locale = useLocale();
@@ -105,11 +108,11 @@ function GroupBuyCard({ gb }) {
           {[gb.producer_name, gb.city].filter(Boolean).join(" · ")}
         </p>
         <h2 className="font-headline-md text-lg font-bold text-text leading-snug line-clamp-2">
-          {gb.title}
+          {title}
         </h2>
         {/* MEH-2472: what is being bought. */}
         {/* MEH-4451: hidden when it only repeats the title. */}
-        {distinctFrom(gb.product_name, gb.title) && (
+        {distinctFrom(gb.product_name, title) && (
           <p className="text-sm text-text" data-testid="group-buy-product-name">
             {gb.product_name}
           </p>
