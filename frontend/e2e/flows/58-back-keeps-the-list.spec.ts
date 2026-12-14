@@ -441,3 +441,33 @@ test("mobile home, directory and map show the same active services above categor
     await expect(page.getByTestId(filter)).toHaveAccessibleName(/1$/);
   }
 });
+
+
+test("mobile card keeps one description row across home, business and Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  const grid = page.getByTestId("home-producers-grid");
+  await expect(grid.getByTestId("producer-card").first()).toBeVisible();
+  const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-mobile-tagline") }).first();
+  test.skip((await tagged.count()) === 0, "The preview's first results have no published, unique short description.");
+  const context = tagged.getByTestId("card-context");
+  const description = context.getByTestId("card-mobile-tagline");
+  await expect(description).toBeVisible();
+  await expect(context.getByTestId("location-line")).toBeHidden();
+  await expect(tagged.getByTestId("card-description")).toBeHidden();
+  const published = (await description.innerText()).trim();
+  const height = await context.evaluate(el => el.getBoundingClientRect().height);
+  expect(height).toBeLessThanOrEqual(22);
+  const heading = tagged.getByRole("heading", { level: 3 });
+  const name = await heading.innerText();
+  await heading.click();
+  const profile = page.getByTestId("producer-header");
+  await expect(profile).toBeVisible();
+  // Cards ellipsize; the business page always keeps the published full text.
+  await expect(profile.getByText(published.replace(/…$/, ""), { exact: false }).first()).toBeVisible();
+  await page.goBack({ waitUntil: "commit" });
+  await expect(tagged.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(description).toHaveText(published);
+});

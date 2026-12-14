@@ -132,6 +132,15 @@ describe("MapProducerCard — meta line (🔒 §3 category-first, distance-last)
     expect(meta.textContent).not.toContain("ממך");
   });
 
+  it("shows the same short description in the existing map row without displacing distance", () => {
+    window.localStorage.setItem("user_location", JSON.stringify(GEO));
+    render(<MapProducerCard producer={{ ...producer, short_description: "דבש מפרחי בר", categories: [{ name: "דבש" }] }} />);
+    const row = screen.getByTestId("map-meta-line");
+    expect(row).toContainElement(screen.getByTestId("map-card-tagline"));
+    expect(row).toHaveTextContent(/^דבש מפרחי בר/);
+    expect(row).toContainElement(screen.getByTestId("map-distance-pill"));
+  });
+
   it("category text truncates; the distance token never shrinks", () => {
     window.localStorage.setItem("user_location", JSON.stringify(GEO));
     render(

@@ -44,6 +44,7 @@ import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
+import { producerCardTagline } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
 
@@ -254,6 +255,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-2440: the line under the name holds the category, plus the distance
   // only when there is no city line to carry it. With neither, it is skipped
   // instead of rendering an empty row (claude[bot] review on #3694).
+  const mobileTagline = producerCardTagline(producer, category);
   const hasLocationText = Boolean(category || (!producer.city && distanceLabel));
 
   // MEH-1880 — derived "open for orders" line.
@@ -672,19 +674,26 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           )}
         </div>
 
-        {(hasLocationText || producer.city) && (
-          <div className="min-w-0 text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
+        {(mobileTagline || hasLocationText || producer.city) && (
+          <div className={`min-w-0 text-xs font-medium leading-snug text-fg-muted ${mobileTagline ? "max-sm:flex max-sm:items-baseline max-sm:gap-1" : ""}`} data-testid="card-context">
+            {mobileTagline && (
+              <span dir="auto" className="min-w-0 truncate sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</span>
+            )}
             {hasLocationText && (
-              <span data-testid="location-line">
+              <span data-testid="location-line" className={mobileTagline ? "max-sm:hidden" : undefined}>
                 {category}
                 {!producer.city && distanceLabel && (
                   <>{category ? " · " : null}<span data-testid="distance-pill">{distanceLabel}</span></>
                 )}
               </span>
             )}
-            {hasLocationText && producer.city && <span aria-hidden="true">{" · "}</span>}
+            {hasLocationText && producer.city && <span aria-hidden="true" className={mobileTagline ? "max-sm:hidden" : undefined}>{" · "}</span>}
+            {mobileTagline && (producer.city || distanceLabel) && <span className="shrink-0 sm:hidden" aria-hidden="true">·</span>}
+            {mobileTagline && !producer.city && distanceLabel && (
+              <span className="shrink-0 sm:hidden">{distanceLabel}</span>
+            )}
             {producer.city && (
-              <span data-testid="card-place">
+              <span data-testid="card-place" className={mobileTagline ? "max-sm:shrink-0 max-sm:max-w-[58%] max-sm:truncate" : undefined}>
                 {producer.city}
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>
@@ -713,8 +722,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
 
         {descriptionText && (
-          // MEH-1028 (CARD-27): description hidden on mobile (<640px), visible
-          // sm: up — part of the mobile density variant. MEH-2487: at most two
+          // Mobile uses one concise row above; keep the existing roomy desktop description. MEH-2487: at most two
           // lines. The sm: display must be -webkit-box, never `block`: line-clamp
           // only works on -webkit-box, and `sm:block` silently switched it off.
           <p

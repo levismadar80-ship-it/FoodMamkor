@@ -645,6 +645,27 @@ describe("ProducerCard — Phase B anatomy", () => {
     expect(desc.textContent).toMatch(/גבינות עיזים/);
   });
 
+  it("reuses the existing mobile context row for the short description and keeps the place", () => {
+    render(<ProducerCard producer={fullProducer} />);
+    const context = screen.getByTestId("card-context");
+    const tagline = screen.getByTestId("card-mobile-tagline");
+    expect(context).toContainElement(tagline);
+    expect(tagline).toHaveTextContent(fullProducer.short_description);
+    expect(tagline).toHaveClass("truncate", "sm:hidden");
+    expect(screen.getByTestId("location-line")).toHaveClass("max-sm:hidden");
+    expect(context).toContainElement(screen.getByTestId("card-place"));
+  });
+
+  it.each([null, "   ", "חוות השקמה", "חלב וגבינות", "חלב וגבינות · רחובות!"])(
+    "keeps the category and place when the short description is absent or repeats %s",
+    (short_description) => {
+      render(<ProducerCard producer={{ ...fullProducer, short_description }} />);
+      expect(screen.queryByTestId("card-mobile-tagline")).not.toBeInTheDocument();
+      expect(screen.getByTestId("location-line")).not.toHaveClass("max-sm:hidden");
+      expect(screen.getByTestId("card-place")).toHaveTextContent(fullProducer.city);
+    },
+  );
+
   it("falls back to top_product_name when short_description is null", () => {
     render(
       <ProducerCard producer={{ ...fullProducer, short_description: null }} />,
