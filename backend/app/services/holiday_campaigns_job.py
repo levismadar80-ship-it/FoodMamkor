@@ -13,6 +13,7 @@ History:  MEH-4210 (creation, 04/12/2026)
 import logging
 from typing import Any
 
+from app.market import MARKET  # MEH-4444
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 
@@ -20,7 +21,7 @@ log = logging.getLogger(__name__)
 
 JOB_ID = "meh_4210_holiday_campaigns"
 CAMPAIGN_CRON = "5 10-19 * * *"
-CAMPAIGN_TZ = "Asia/Jerusalem"
+CAMPAIGN_TZ = MARKET.time_zone
 
 
 # REUSES: app/services/product_order_repeat_job.py — heartbeat + fresh session,

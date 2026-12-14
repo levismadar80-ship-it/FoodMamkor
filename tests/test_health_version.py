@@ -13,7 +13,8 @@ Three properties are load-bearing and each has a test here:
    set is deliberately closed.
 2. A completely unset environment still returns 200 with "unknown" everywhere.
    A health endpoint that 500s is worse than one that admits it does not know,
-   and this endpoint is what Railway's healthcheck polls (`railway.json:8`).
+   and this endpoint was what Railway's healthcheck polled until MEH-1905 moved it
+   to `/health/readiness` (now set in `.railway/railway.ts`, MEH-2955).
 3. The pre-existing `status` / `db_init` keys are unchanged in name AND type.
    The change is additive; `tests/test_lifespan_init.py:29` polls `db_init`.
 
@@ -134,7 +135,8 @@ def test_empty_string_env_var_is_treated_as_unset(
 def test_preexisting_keys_unchanged_in_name_and_type(client: TestClient, clean_state):
     """Additive only: `status` and `db_init` keep their names, values and types.
 
-    Guards the Railway healthcheck (`railway.json:8` points at `/health`) and
+    Guards callers of `/health` (Railway's healthcheck until MEH-1905; it now
+    polls `/health/readiness`, set in `.railway/railway.ts`) and
     `tests/test_lifespan_init.py:29`, which polls `body["db_init"]` as a string.
     """
     app.state.db_init_status = "ready"

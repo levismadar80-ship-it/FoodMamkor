@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ShareNetwork } from "@phosphor-icons/react";
 import { getWhatsAppHref } from "@/lib/utils";
 import { producerPath } from "@/lib/producer-path";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * WhatsApp share button for producer pages — the viral loop.
@@ -26,10 +27,9 @@ export default function WhatsAppShareButton({ producer, url }) {
   const href = getWhatsAppHref("", text);
 
   return (
-    <a
+    <ExternalLink
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-touch rounded-md text-sm font-medium border border-border bg-surface text-text hover:bg-background transition"
       aria-label={t("share_aria")}
     >
@@ -38,6 +38,6 @@ export default function WhatsAppShareButton({ producer, url }) {
           WhatsApp contact path next to the primary contact CTA. */}
       <ShareNetwork size={18} aria-hidden="true" />
       {t("share_to_friend")}
-    </a>
+    </ExternalLink>
   );
 }

@@ -311,9 +311,13 @@ BASE_ARG_AXES: dict[str, frozenset[str]] = {
     "region": frozenset({"cities"}),
     "category": frozenset({"category"}),
     "kosher": frozenset({"kosher"}),
+    "open_saturday": frozenset({"open_saturday"}),  # MEH-4475
+    "no_kashrut_certificate": frozenset({"no_kashrut_certificate"}),  # MEH-4476
     "delivery_day": frozenset({"delivery_day"}),
     "limit": frozenset({"limit"}),
     "offset": frozenset({"offset"}),
+    # MEH-4548: the cursor carries the offset and the moment of page 1.
+    "cursor": frozenset({"offset", "created_before"}),
 }
 
 # Axes of the public list an agent does not get, and why.
@@ -329,6 +333,7 @@ NOT_EXPOSED: dict[str, str] = {
     "low_carb": "Withdrawn as a claim (MEH-2047); not shown on the site either.",
     "exclude": "Internal: the business page's «similar businesses».",
     "ids": "Internal: set by the meaning-based fallback, never by a request.",
+    "updated_since": "For keeping a copy in sync through the API, not a question a person asks.",
 }
 
 

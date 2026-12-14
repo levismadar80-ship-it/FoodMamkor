@@ -26,3 +26,70 @@ e2e/flows/manual/producer-detail.spec.ts
 e2e/flows/manual/dashboard-shell.spec.ts
 # MEH-4165: green in the 2/12 nightly WebKit run (its first night on staging).
 e2e/flows/58-back-keeps-the-list.spec.ts
+
+# 13/12/2026 (Sapir: «להכין», make the iPhone checks block): the visitor-side
+# specs that were green in WebKit on all four nightly runs 10–13/12
+# (48449957424, 48691585499, 48913888192, 49052013199). Left out: admin and
+# owner-dashboard specs (time: the job has 30 minutes), self-tests, and the nine
+# files with a red on any of those nights (66-hub-lands-at-top,
+# 70-drag-on-card-scrolls, manual/admin-producers-decisions,
+# manual/dashboard-manage-events, manual/home-01, manual/home-02,
+# manual/join, manual/map-01, manual/map-02).
+# Also out: 26-delivery-checker — green all four nights, but flaky on this PR's
+# own WebKit run 49123425044 (the verdict stayed "none" after Enter; passed on
+# retry). It goes back in once that race is found and fixed.
+e2e/flows/02-search-producer.spec.ts
+e2e/flows/06-lightbox.spec.ts
+e2e/flows/08-calendar-view.spec.ts
+e2e/flows/09-login-console-clean.spec.ts
+e2e/flows/10-producer-oauth-409.spec.ts
+e2e/flows/11-password-policy.spec.ts
+e2e/flows/13-static-pages-render.spec.ts
+e2e/flows/17-producers-search.spec.ts
+e2e/flows/18-producer-register-wizard.spec.ts
+e2e/flows/22-register-personas.spec.ts
+e2e/flows/23-ai-artifact-probe.spec.ts
+e2e/flows/24-producer-locations.spec.ts
+e2e/flows/25-role-reachability.spec.ts
+e2e/flows/27-register-draft-banner.spec.ts
+e2e/flows/28-register-success-state.spec.ts
+e2e/flows/29-register-journey-a.spec.ts
+e2e/flows/30-login-journey-c.spec.ts
+e2e/flows/31-favorites-journey-d.spec.ts
+e2e/flows/32-register-journey-b-oauth.spec.ts
+e2e/flows/34-draft-submit-review.spec.ts
+e2e/flows/35-archetype-channel-smoke.spec.ts
+e2e/flows/38-register-delivery-axis.spec.ts
+e2e/flows/39-en-locale-direction.spec.ts
+e2e/flows/40-register-city-known.spec.ts
+e2e/flows/41-not-found-chrome.spec.ts
+e2e/flows/42-ios-status-bar.spec.ts
+e2e/flows/43-minimap-buttons-over-tiles.spec.ts
+e2e/flows/44-color-theme-choice.spec.ts
+e2e/flows/44-text-scale.spec.ts
+e2e/flows/46-hub-tab-switch.spec.ts
+e2e/flows/47-products-show-all.spec.ts
+e2e/flows/49-saved-city-no-flip.spec.ts
+e2e/flows/51-footer-waits-for-page.spec.ts
+e2e/flows/52-streamed-page-hydrates.spec.ts
+e2e/flows/55-optional-chunk-failure.spec.ts
+e2e/flows/57-first-frame-controls.spec.ts
+e2e/flows/58-visitor-contact-review-journey.spec.ts
+e2e/flows/60-first-load-js-budget.spec.ts
+e2e/flows/61-reveal-fails-visible.spec.ts
+e2e/flows/62-producer-video.spec.ts
+e2e/flows/67-presence-check.spec.ts
+e2e/flows/68-minimap-reserves-its-box.spec.ts
+e2e/flows/manual/about.spec.ts
+e2e/flows/manual/auth.spec.ts
+e2e/flows/manual/footer-nav-clearance.spec.ts
+e2e/flows/manual/holiday-calendar.spec.ts
+e2e/flows/manual/home-03.spec.ts
+e2e/flows/manual/legal.spec.ts
+e2e/flows/manual/map-banner-controls.spec.ts
+e2e/flows/manual/mcp-docs.spec.ts
+e2e/flows/manual/nav-throttled.spec.ts
+e2e/flows/manual/producers.spec.ts
+e2e/flows/manual/register-producer.spec.ts
+e2e/flows/manual/share.spec.ts
+e2e/flows/meh-2923-farmer-declaration-repro.spec.ts

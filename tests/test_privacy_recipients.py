@@ -30,7 +30,7 @@ HE_JSON = ROOT / "frontend/messages/he.json"
 NONE = "none"
 # Rows still waiting for approved copy on /privacy. Only shrinks: lower it when a
 # pending recipient is named on the page; raising it hides a new gap.
-PENDING_CEILING = 4
+PENDING_CEILING = 1
 
 _PY_ENV = re.compile(
     r"os\.(?:getenv|environ\.get)\(\s*[\"']([A-Z][A-Z0-9_]+)[\"']|os\.environ\[\s*[\"']([A-Z][A-Z0-9_]+)[\"']"

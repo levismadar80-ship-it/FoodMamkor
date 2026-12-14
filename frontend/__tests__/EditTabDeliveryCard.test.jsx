@@ -102,6 +102,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_areas: [],
         delivery_excluded_cities: [],
         partner_stores: [], // MEH-3977
+        sells_at_markets: false, // MEH-4423
         // MEH-1577: the card always sends both cost fields; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -148,6 +149,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         delivery_areas: [],
         delivery_excluded_cities: ["אילת"],
         partner_stores: [], // MEH-3977
+        sells_at_markets: false, // MEH-4423
         delivery_fee: null,
         free_delivery_above: null,
         delivery_min_order: null,
@@ -248,6 +250,7 @@ describe("Edit-tab DeliveryCard (isolation)", () => {
         ],
         delivery_excluded_cities: [],
         partner_stores: [], // MEH-3977
+        sells_at_markets: false, // MEH-4423
         // MEH-1577: every save now carries the cost pair; null = not stated.
         delivery_fee: null,
         free_delivery_above: null,
@@ -481,6 +484,7 @@ describe("MEH-1821 DeliveryCard defaults-first", () => {
         ],
         delivery_excluded_cities: [],
         partner_stores: [], // MEH-3977
+        sells_at_markets: false, // MEH-4423
         delivery_fee: 40,
         free_delivery_above: 250,
         delivery_min_order: null,

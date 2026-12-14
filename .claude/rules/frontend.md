@@ -52,17 +52,18 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Need | Owner (`frontend/lib/`) | Exports |
 |---|---|---|
 | Print a date | `format-date.js` | `formatDate`, `formatEventDate` |
+| Build an Intl formatter (date, number, list, collator) | `intl-cache.js` | `dateTimeFormat`, `numberFormat`, `listFormat`, `collator` |
 | "Today" in Israel time · in another region's zone (MEH-4351) | `israel-date.js` | `israelToday`, `calendarDayIn` |
 | "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export), `useNow` ("now" in a component body, MEH-3987) |
 | Price, price range | `utils.js` | `formatPrice`, `formatPriceRange` |
 | Agorot ↔ shekels (API prices are agorot) | `money.js` | `formatAgorot`, `agorotToShekels`, `shekelsToAgorot` |
-| Phone: normalise · validate | `utils.js` · `validators.js` | `normalizePhone` · `validateIsraeliPhone` |
+| Phone: read any notation (market rules, MEH-4465) · normalise · validate | `phone.js` · `utils.js` · `validators.js` | `marketNational`, `nationalFor` · `normalizePhone` · `validateIsraeliPhone` |
 | Email / password rules | `validators.js` | `validateEmail`, `passwordRules` |
 | WhatsApp link | `utils.js` | `getWhatsAppHref`, `getWhatsAppChatHref` (no prefilled text) |
 | A business's contact button (href, label) | `contact-method.js` | `getPrimaryContactHref`, `getPrimaryContactLabel` |
 | Phone call link (`tel:`) | `contact-method.js` | `telHref` |
 | Opening hours: parse, open-now | `hours.js` | `parseHours`, `computeStatus` |
-| Distance in km | `distance.js` | `haversineKm`, `formatDistance` |
+| Distance in km | `distance.js` | `haversineKm`, `approxKm` |
 | Street + city on one line (no city printed twice) | `address-line.js` | `addressLine` |
 | Share / copy a link | `share-link.js` · `clipboard.js` | `shareOrCopy` · `copyText` |
 | API error → Hebrew message / toast | `errors.js` | `errorMessage` (reads error.api.CODE via `defaultCodeResolver`, MEH-1943), `detailToMessage`, `showErrorToast` |
@@ -70,6 +71,10 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Login link that returns here · safe redirect target | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component (MEH-3536) | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
+| A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (MEH-4467; never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
+| One read per key (retry counter, id) with the plain `api` client, no state reset in an effect (MEH-4467) | `use-keyed-read.js` | `useKeyedRead` |
+| Editable state seeded from a prop, re-seeded when the stored value changes (MEH-4467) | `use-seeded-state.js` | `useSeededState` |
+| A signed-in list screen's read: rows, first-load flag, error, reload after a write (MEH-4467) | `use-admin-list.js` | `useAdminList` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
 
 ---
@@ -279,3 +284,38 @@ component under `app/[locale]/**/page` must be right on that second run:
 - Before merging a PR that changes visible UI, capture and read the phone +
   desktop screenshots (sizes: workflow rule 38; rule 23). There is no human
   mobile pass.
+
+---
+
+## Launch tier (/join tool list) — MEH-2830
+`frontend/lib/business-features.js` feeds the tool list on /join (MEH-2791).
+Its test catches a tool that was **removed**, not one that was **added and
+never listed** — so every PR that adds or changes something a **business** can
+use states its tier in the PR body:
+
+- **א׳ new tool** → add an entry to `frontend/lib/business-features.js`, with
+  the he/en copy from the issue's approved table. No tile unless the issue says
+  so (max 4 tiles per group — Sapir decides).
+- **ב׳ change to an existing tool** → update that entry's copy / `codeRef`. A new `codeRef` file with the same copy fails `tool-copy-sync-guard.sh` (MEH-3643); a tool going live owes a line in `docs/release/whats-new-pending.md` (`whats-new-pending-guard.sh`).
+- **ג׳ internal** (bug, design, perf) → no registry change; CHANGELOG only.
+
+If the issue states no tier and the PR touches a business-facing tool →
+**STOP and ask.** No registry copy without word-by-word approval in the issue.
+
+---
+
+## Dashboard placement (/producer/dashboard) — MEH-2885
+Every tool lives where its frequency says: daily → the dashboard home, weekly →
+a tab, one-time → «כלים» or «עריכה» (audit:
+`docs/audits/2026-11-dashboard-placement.md`). Two parts:
+
+- **Enforced:** `frontend/__tests__/DashboardPlacementGuard.test.js` (its
+  header says what it counts). A new dashboard page gets its place in
+  `frontend/lib/business-features.js` in the same PR: `dashboard: { home, href }`
+  for a tool's landing page, `DASHBOARD_SUBPAGES` for a form or print view, or
+  `DASHBOARD_PAGES_WITHOUT_ENTRY` with the reason.
+- **Reviewed:** a card for any PR that touches `/producer/dashboard` carries the
+  «מיקום בלוח הבקרה» block (template 06): tool · frequency · where · entry
+  (href) · taps from home at 390 · inbound links · empty state. The fresh
+  reviewer (rule 5a) checks the block against what was built, and the PR body
+  says where each changed surface landed.

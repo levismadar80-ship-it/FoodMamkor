@@ -108,7 +108,7 @@ cause was that the existing thing could not be found.
 
 | Kind of thing | The list (one home) | What fails when the list and the code part |
 |---|---|---|
-| Code module (helper, hook, component, service, router) | `docs/CODE_INDEX.md` — generated from each file's header | `tests/test_meh3604_code_index.py` |
+| Code module (helper, hook, component, service, router) | `docs/CODE_INDEX.md` — how to search; the rows are computed from each file's header by `scripts/code_index.py` (not kept in git, MEH-4440) | `tests/test_meh3604_code_index.py` |
 | Which shared UI component to use | `frontend/components/CLAUDE.md` «Shared components» | `frontend/__tests__/ComponentCatalogGuard.test.js` |
 | Central components (extra review) | `.claude/central-components.json` | `scripts/validate-registry-paths.py` |
 | Page on the site | `docs/FEATURES.md` «route inventory» | `scripts/checks/features-route-guard.sh` |
@@ -117,6 +117,7 @@ cause was that the existing thing could not be found.
 | Feature (what it does, routes, files, flags, tests) | `docs/features/README.md` | `scripts/checks/feature-docs-guard.sh` (paths only, not prose) |
 | API path | `docs/DATA.md` «API Endpoints» | `scripts/checks/api-docs-route-guard.sh` |
 | Catalog sync contract (snapshot shape, open Catalog API, not served yet) | `docs/api/catalog-v1.openapi.yaml` (ADR-044) | — (reviewer question: a catalog connector or ingest change matches the spec) |
+| Who may call each API path (anyone · signed in · owner · admin), and why each open write is open | `docs/ROUTE_ACCESS.md` — generated from the mounted app; reasons in `docs/route-access-public.tsv` (MEH-4454) | `tests/test_meh4454_route_access_map.py` |
 | API path with no caller on the site | `scripts/checks/unwired-route-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
 | DB table | `docs/DATA.md` «DB Schema» | `tests/test_meh3604_map_of_maps.py` |
 | DB column, type, CHECK, index, privacy category | `docs/DB_SCHEMA.md` — generated (MEH-3929) | `tests/test_db_schema_doc.py` |
@@ -124,8 +125,9 @@ cause was that the existing thing could not be found.
 | Per-business cap on a table | `backend/app/limits.py` | `tests/test_meh3022_resource_caps.py` |
 | Env var / feature flag (`*_ENABLED`) | `docs/ENVIRONMENT.md` — generated (MEH-3598, PR #5056); owner, purpose, secret, where set: `docs/env-registry.toml` (MEH-4234) | `tests/test_meh3598_env_map.py`; `tests/test_meh4234_env_registry.py`; `scripts/check_env_drift.sh` (`.env.example`) |
 | Scheduled job (server + GitHub cron) | `docs/JOBS.md` — generated (MEH-3599, PR #5058) | `tests/test_meh3599_jobs_map.py` |
-| CI workflow (`.github/workflows/`) | `docs/CI_CATALOG.md` — generated from the workflows + `docs/ci/catalog.tsv` (MEH-4226) | `tests/test_ci_catalog.py` |
+| CI workflow (`.github/workflows/`) | `docs/CI_CATALOG.md` — generated from the workflows + `docs/ci/catalog.tsv` (MEH-4226); its test-layers table (L0–L3) from `docs/ci/test-layers.tsv` (MEH-4248) | `tests/test_ci_catalog.py` |
 | Email / WhatsApp / push a user receives | `docs/NOTIFICATIONS.md` — generated (MEH-3594, PR #5052) | `tests/test_meh3594_notifications_map.py` |
+| Analytics event sent to PostHog, and what it measures | `docs/analytics-events.tsv` (MEH-4456) | `tests/test_meh4456_analytics_events.py` |
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |
 | Repo guard | `scripts/checks/README.md` | — (`scripts/checks/run-all.sh` runs every executable `*.sh`) |

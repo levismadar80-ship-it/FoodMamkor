@@ -19,8 +19,9 @@
  * History:  MEH-2824 (extracted from /join, markup unchanged there).
  *
  * No "use client": it renders from /join's server page and from client
- * components alike. useTranslations works in both; the `join` namespace ships
- * to the client (lib/client-messages.js omits only route-scoped/server-only).
+ * components alike. useTranslations works in both. The root provider ships the
+ * two `join` keys it reads (CORE_SUBTREES in lib/client-messages.js, MEH-4519),
+ * so they are spelled out in full here.
  */
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -37,15 +38,15 @@ const BODY_CLASS = "text-base leading-relaxed text-background/90 max-w-[46ch] mx
 // «שאלה לפני? כתבו לנו» → /contact. Its own component so the hook only runs
 // where the line is shown.
 function ContactLine() {
-  const tJoin = useTranslations("join");
+  const tJoin = useTranslations();
   return (
     <p className="mt-4 text-sm text-background">
-      {tJoin("closing.question")}{" "}
+      {tJoin("join.closing.question")}{" "}
       <Link
         href="/contact"
         className="underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
       >
-        {tJoin("draft.cta")}
+        {tJoin("join.draft.cta")}
       </Link>
     </p>
   );

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -13,6 +13,10 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -26,9 +30,13 @@ export default function AdminExperiencesPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
   const [tab, setTab] = useState("pending");
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that
+  // an effect calls; `reload` after a write.
+  const list = useAdminList("/admin/experiences", { params: { status: tab } });
+  const { rows, loading } = list;
+  const error = list.error
+    ? detailToMessage(list.error.response?.data?.detail) || t("experiences.error_loading")
+    : "";
 
   // Modal state for request-changes / reject
   const [modalEx, setModalEx] = useState(null);
@@ -36,23 +44,7 @@ export default function AdminExperiencesPage() {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    api
-      .get("/admin/experiences", { params: { status: tab } })
-      .then((r) => {
-        setRows(r.data);
-        setError("");
-      })
-      .catch((e) =>
-        setError(detailToMessage(e.response?.data?.detail) || t("experiences.error_loading"))
-      )
-      .finally(() => setLoading(false));
-  }, [tab, t]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = list.reload;
 
   const approve = async (ex) => {
     setBusy(true);
@@ -108,9 +100,9 @@ export default function AdminExperiencesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-headline-md text-2xl font-bold text-text">
+          <PageTitle kind="tool">
             {t("experiences.title")}
-          </h1>
+          </PageTitle>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}
           </p>
@@ -237,18 +229,18 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
       ? "bg-warning-100 text-warning-800"
       : ex.moderation_status === "APPROVED"
       ? "bg-green-50 text-primary"
-      : "bg-gray-100 text-gray-600";
+      : "bg-background-alt text-fg-muted";
 
   return (
     <>
       <tr className="border-t border-border hover:bg-green-50/30">
         <td className="p-3">
-          <button
+          <Pressable
             onClick={() => setExpanded((v) => !v)}
             className="font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
-          </button>
+          </Pressable>
           {ex.is_active === false && (
             <span className={`ms-2 text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
               {tHost("badge_inactive")}
@@ -269,36 +261,34 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3" data-cell="actions">
           <div className="flex gap-1 flex-wrap">
             {ex.status !== "approved" && (
-              <button
+              <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
                 disabled={busy}
-                className="bg-primary text-white px-3 py-1 rounded-full text-xs hover:bg-primary-dark disabled:opacity-50"
               >
                 {t("experiences.actions.approve")}
-              </button>
+              </Button>
             )}
             {ex.status !== "changes_requested" && (
-              <button
+              <Pressable
                 onClick={() => onChanges(ex)}
                 disabled={busy}
                 className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("experiences.actions.changes")}
-              </button>
+              </Pressable>
             )}
             {ex.status !== "rejected" && (
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => onReject(ex)}
                 disabled={busy}
-                className="bg-danger-600 text-white px-3 py-1 rounded-full text-xs hover:bg-danger-700 disabled:opacity-50"
               >
                 {t("experiences.actions.reject")}
-              </button>
+              </Button>
             )}
             <Link
               href={`/experiences/${ex.id}?preview=1`}
               target="_blank"
-              className="text-primary text-xs px-2 py-1 underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
+              className="text-primary text-xs px-2 py-1 underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current min-h-touch md:min-h-8"
             >
               {t("experiences.actions.view")}
             </Link>

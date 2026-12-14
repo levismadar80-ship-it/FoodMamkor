@@ -76,6 +76,19 @@ describe("MEH-2472 — group buy detail", () => {
     expect(link.textContent).toContain("משק הגליל");
   });
 
+  // Sapir 12/12 (staging review): «מאת …» sat after every section, by the
+  // footer. It now comes with the title, before the details card. Red on the
+  // old placement: there the row FOLLOWS group-buy-details in the DOM.
+  it("the business row comes with the title, before the details card", async () => {
+    api.get.mockResolvedValue({ data: GB });
+    render(<GroupBuyDetailClient id="gb-1" />);
+    const row = await screen.findByTestId("group-buy-producer-link");
+    const title = screen.getByRole("heading", { level: 1, name: "ארגז חורף" });
+    const details = screen.getByTestId("group-buy-details");
+    expect(title.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("no product name → no line; no producer_id → the name stays text", async () => {
     api.get.mockResolvedValue({ data: { ...GB, product_name: null, producer_id: null } });
     render(<GroupBuyDetailClient id="gb-1" />);
@@ -92,6 +105,26 @@ describe("MEH-2472 — group buy card", () => {
       data: [GB, { ...GB, id: "gb-2", title: "שמן זית", product_name: null }],
     });
     render(<GroupBuysClient />, { wrapper: FreshSwr });
+    const names = await screen.findAllByTestId("group-buy-product-name");
+    expect(names).toHaveLength(1);
+    expect(names[0]).toHaveTextContent("ארגז ירקות אורגני");
+  });
+});
+
+// MEH-4451: a product name that only repeats the title is not shown twice.
+describe("MEH-4451 — product name equal to the title", () => {
+  it("detail: same words as the title → no product line", async () => {
+    api.get.mockResolvedValue({ data: { ...GB, title: "ארגז אבוקדו, 5 ק\"ג", product_name: "ארגז  אבוקדו 5 ק״ג" } });
+    render(<GroupBuyDetailClient id="gb-1" />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByTestId("group-buy-product-name")).not.toBeInTheDocument();
+  });
+
+  it("card: the repeating one is hidden, a different one stays", async () => {
+    api.get.mockResolvedValue({
+      data: [GB, { ...GB, id: "gb-2", title: "שמן זית כתית", product_name: "שמן זית כתית" }],
+    });
+    render(<GroupBuysClient />);
     const names = await screen.findAllByTestId("group-buy-product-name");
     expect(names).toHaveLength(1);
     expect(names[0]).toHaveTextContent("ארגז ירקות אורגני");

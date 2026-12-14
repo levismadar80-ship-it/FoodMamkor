@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -40,9 +41,9 @@ export default async function MessagesPage({ params }) {
   return (
     <div className="max-w-2xl mx-auto px-4 py-16 text-center">
       <ChatCircle size={64} className="mx-auto mb-4 text-primary" aria-hidden="true" />
-      <h1 className="font-headline-md text-2xl font-bold text-text mb-3">
+      <PageTitle kind="tool" className="mb-3">
         {t("heading")}
-      </h1>
+      </PageTitle>
       <p className="text-fg-muted leading-relaxed mb-6">
         {t("intro")}
       </p>

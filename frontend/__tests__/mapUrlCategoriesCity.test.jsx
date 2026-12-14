@@ -32,11 +32,11 @@ import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
 
-// Names taken from CATEGORY_CHIPS' `matches` (lib/map-chips.js).
+// Rows as the API sends them: chips match by slug (MEH-4467, lib/map-chips.js).
 const DB_CATEGORIES = [
-  { id: 3, name: "בשר" },
-  { id: 7, name: "חלב וגבינות" },
-  { id: 9, name: "לחמים ואפייה" },
+  { id: 3, name: "בשר", slug: "meat" },
+  { id: 7, name: "חלב וגבינות", slug: "dairy" },
+  { id: 9, name: "לחמים ואפייה", slug: "bread" },
 ];
 
 const roundTrip = (state) =>

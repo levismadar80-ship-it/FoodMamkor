@@ -77,8 +77,9 @@ export function OrderByLine({ slot, leadHours }) {
  */
 export function SendHint({ explained, slot, quote, needsCity, needsPlace = false }) {
   const t = useTranslations("producer.detail.order_sheet");
-  // The order she meets them in the form: the time first, then the city.
-  const key = explained ? null : needsPlace ? "pick_place" : !slot ? "pick_slot" : needsCity ? "needs_city" : !quote ? "quote_pending" : null;
+  // The order she meets them in the form: the city sits above the times
+  // (MEH-4207), so a missing city is named before a missing time (MEH-4231).
+  const key = explained ? null : needsCity ? "needs_city" : needsPlace ? "pick_place" : !slot ? "pick_slot" : !quote ? "quote_pending" : null;
   // The live region is always there and only its text changes: a region
   // mounted already filled is often not announced.
   return (

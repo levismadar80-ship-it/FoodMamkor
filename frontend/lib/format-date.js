@@ -12,11 +12,16 @@
  *           at the call site.
  * History:  MEH-753 (creation)
  */
+import { MARKET, MARKET_TIME_ZONE } from "./site-region.js"; // MEH-4443
+
+// Relative, not @/: __tests__/format-date.test.js loads this file in plain node.
+import { dateTimeFormat } from "./intl-cache.js";
 
 // next-intl locale ("he" | "en") → BCP-47 tag for Intl.toLocaleDateString.
-// "he" MUST resolve to "he-IL" so existing /he date output stays
-// byte-identical; only the en surfaces change (they were Hebrew before).
-const LOCALE_TAG = { he: "he-IL", en: "en-US" };
+// "he" MUST resolve to the market tag (MARKET.locale, "he-IL" in Israel) so
+// existing /he date output stays byte-identical; only the en surfaces change
+// (they were Hebrew before).
+const LOCALE_TAG = { he: MARKET.locale, en: "en-US" };
 
 // Default = the event-card signature EventsClient renders for both events
 // and experiences (one EntryRow since the route-as-tab merge).
@@ -43,7 +48,13 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     // Date, whose toLocaleDateString returns the literal "Invalid Date" (it
     // does not throw). Guard it so callers render nothing instead of garbage.
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString(LOCALE_TAG[locale] ?? "he-IL", day ? { ...options, timeZone: "UTC" } : options);
+    // toLocaleDateString's own rule: options that name no date part get
+    // year/month/day (ECMA-402 ToDateTimeOptions "date", "date"; a style
+    // option counts as naming one, an undefined value does not).
+    const named = ["weekday", "year", "month", "day", "dateStyle", "timeStyle"].some((k) => options[k] !== undefined);
+    /** @type {Intl.DateTimeFormatOptions} */
+    const opts = named ? options : { ...options, year: "numeric", month: "numeric", day: "numeric" };
+    return dateTimeFormat(LOCALE_TAG[locale] ?? MARKET.locale, day ? { ...opts, timeZone: "UTC" } : opts).format(d);
   } catch {
     // A Date input must still come back as a string, per @returns.
     return String(iso);
@@ -88,8 +99,8 @@ export function formatDate(value, locale, style = "numeric") {
   }
   if (Number.isNaN(d.getTime())) return "";
   // guard-ok: display formatting of a stored date or server instant, not a clock read
-  return new Intl.DateTimeFormat(LOCALE_TAG[locale] ?? locale ?? "he-IL", {
+  return dateTimeFormat(LOCALE_TAG[locale] ?? locale ?? MARKET.locale, {
     ...(STYLES[style] ?? STYLES.numeric),
-    timeZone: "Asia/Jerusalem", // guard-ok: display formatting, not a clock read
+    timeZone: MARKET_TIME_ZONE, // guard-ok: display formatting, not a clock read
   }).format(d);
 }

@@ -152,6 +152,9 @@ class TestHeaders:
         assert wos.decode_unsubscribe_token(sent_token) == make_id
 
     def test_send_weekly_summaries_passes_the_headers(self, db, monkeypatch):
+        # The service intentionally skips Shabbat and festivals; this test is
+        # about the headers, so pin its calendar gate to an ordinary day.
+        monkeypatch.setattr(wos.prefs, "rest_day_today", lambda day=None: False)
         producer, _ = _business(db)
         for i in range(wos.MIN_VIEWS):  # MEH-3476: enough views to send
             db.add(

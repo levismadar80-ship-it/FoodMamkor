@@ -12,6 +12,8 @@ import {
   categoryPageExists, regionOnlyPageExists,
 } from "./lib/middleware-exists"; // MEH-2977 siblings
 import staticRoutes from "./lib/static-routes.json";
+import { wantsMarkdown, markdownTwinPath } from "./lib/md-twins";
+import { cachedLookup, existenceFetch } from "./lib/existence-lookup";
 
 /**
  * Module:   middleware
@@ -64,6 +66,9 @@ const intlMiddleware = createMiddleware(routing);
 // deploy reachable) and is called out unverified in the MEH-1906 PR body;
 // this function itself is unchanged from MEH-1521/1899.
 function report(message, err) {
+  // MEH-4605: while the breaker is open (lib/existence-lookup.js) every check
+  // skips its fetch; only the timeout that opened it is logged, not each skip.
+  if (err?.name === "ExistenceBreakerOpen") return;
   console.error(`[middleware/producerExists] ${message}`, err ?? "");
 }
 
@@ -110,8 +115,8 @@ function reportFiveHundredToSentry(url, status) {
 // "slow" into "unreachable" at a fixed 3s, which then rides the identical
 // fail-open path. 3s chosen to comfortably exceed a healthy backend response
 // (typically <200ms) while bounding the worst case to something a page nav
-// can absorb.
-const EXISTENCE_CHECK_TIMEOUT_MS = 3000;
+// can absorb. MEH-4605: the bound now lives in lib/existence-lookup.js
+// (EXISTENCE_TIMEOUT_MS), with the lookup cache and the timeout breaker.
 
 // MEH-2706 / MEH-2977: detail routes whose missing id gets a real 404 here.
 // The page segment equals the backend path (/events/<id>, /group-buys/<id>,
@@ -162,15 +167,17 @@ function isPrefetch(request) {
 // MEH-2977: the same reasoning holds for /group-buys/<id> and /experiences/<id>
 // (anonymous 404 for a non-public one; their pages' own fetch is anonymous too).
 async function entityExists(url) {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(EXISTENCE_CHECK_TIMEOUT_MS) });
-    if (res.status === 404 || res.status === 422) return false;
-    if (!res.ok) report(`backend answered ${res.status} for ${url} — failing open`);
-    return true;
-  } catch (err) {
-    report(`fetch threw for ${url} — failing open`, err);
-    return true;
-  }
+  return cachedLookup(url, async () => {
+    try {
+      const res = await existenceFetch(url);
+      if (res.status === 404 || res.status === 422) return { value: false, keep: true };
+      if (!res.ok) report(`backend answered ${res.status} for ${url} — failing open`);
+      return { value: true, keep: res.ok };
+    } catch (err) {
+      report(`fetch threw for ${url} — failing open`, err);
+      return { value: true, keep: false };
+    }
+  });
 }
 
 // /producers/diet/<slug>: unknown or un-backed slug → absent without a fetch;
@@ -182,7 +189,7 @@ async function dietPageExists(slug) {
   if (!isDietPageBacked(entry)) return false;
   const url = `${API_URL}/producers?${entry.filterParam}=true&limit=1&offset=0`;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(EXISTENCE_CHECK_TIMEOUT_MS) });
+    const res = await existenceFetch(url);
     if (!res.ok) {
       report(`backend answered ${res.status} for ${url} — failing open`);
       return true;
@@ -211,26 +218,29 @@ async function movedSlugFrom(res) {
 export const NOT_FOUND_REWRITE_TAIL = "/__mm_not_found__/-/-/-/-";
 
 async function producerExists(url) {
+  // MEH-4605: answered lookups are reused for 60 s and shared while in flight;
+  // a timeout pauses every check for 30 s (lib/existence-lookup.js). Only an
+  // answer about this business is kept — never a fail-open true.
+  return cachedLookup(url, () => producerLookup(url));
+}
+
+async function producerLookup(url) {
   try {
-    // NOTE: the `next.revalidate` hint below is honored by Next's Data Cache
-    // only in the Node page / Server-Component runtime — NOT in Edge Middleware,
-    // which runs on the native Web fetch. So treat every call here as an UNCACHED
-    // backend lookup: each slug-shaped request (hit OR miss) costs one GET to the
-    // producers API. Abuse is bounded by the backend's slowapi rate limiting, not
-    // by an edge cache. (The hint is kept so the fetch can still ride Vercel's
-    // edge respect of the backend's Cache-Control, if any — best-effort, not relied on.)
-    const res = await fetch(url, {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(EXISTENCE_CHECK_TIMEOUT_MS),
-    });
-    if (res.ok) return true;
+    // NOTE: the `next.revalidate` hint below is NOT honoured in middleware
+    // (the native Web fetch runs here, not Next's Data Cache), so this GET is
+    // uncached by itself; lib/existence-lookup.js is the cache (MEH-4605).
+    // Abuse is bounded by the backend's slowapi rate limiting. (The hint is
+    // kept so the fetch can still ride Vercel's edge respect of the backend's
+    // Cache-Control, if any — best-effort, not relied on.)
+    const res = await existenceFetch(url, { next: { revalidate: 60 } });
+    if (res.ok) return { value: true, keep: true };
 
     // MEH-1899: 404 is the ONLY status that answers the question we asked.
     // Everything else means the backend replied about something other than
     // this producer's existence, and must not be read as "no such business".
     // MEH-3336: a 404 may carry the business's NEW slug (a rename) — the
     // caller then 301s to it. Any body that is not that shape is a plain miss.
-    if (res.status === 404) return movedSlugFrom(res);
+    if (res.status === 404) return { value: await movedSlugFrom(res), keep: true };
 
     // MEH-2534: 410 = a business that was deleted. Not a backend fault, and
     // not a plain miss: the caller rewrites to the business-gone page.
@@ -239,7 +249,7 @@ async function producerExists(url) {
     // from middleware is served as the platform's own `x-vercel-error: GONE`
     // "deployment removed" page (measured on staging 29/10; `next dev` does
     // not reproduce it).
-    if (res.status === 410) return GONE;
+    if (res.status === 410) return { value: GONE, keep: true };
 
     // 5xx · 429 · anything else → fail OPEN, same decision as "unreachable".
     // `return res.ok` used to collapse these onto the 404 branch, so a backend
@@ -248,18 +258,18 @@ async function producerExists(url) {
     // and it gets deindexed; 5xx tells it to retry. A transient fault was
     // therefore presented as a permanent disappearance.
     //
-    // 429 lands here too and that is not hypothetical: the comment above
-    // records that every slug-shaped request costs one LIVE backend GET with no
-    // edge cache, so a burst from one IP is rate-limited by slowapi — and a 429
+    // 429 lands here too and that is not hypothetical: every slug-shaped
+    // request used to cost one LIVE backend GET with no edge cache (cached
+    // since MEH-4605), so a burst from one IP is rate-limited by slowapi — and a 429
     // was previously indistinguishable from "this business does not exist".
     report(`backend answered ${res.status} for ${url} — failing open`);
     if (res.status >= 500) reportFiveHundredToSentry(url, res.status);
-    return true;
+    return { value: true, keep: false };
   } catch (err) {
     // Backend unreachable → fail OPEN (let the page handle it) rather than
     // false-404 a possibly-valid page on a transient blip.
     report(`fetch threw for ${url} — failing open`, err);
-    return true;
+    return { value: true, keep: false };
   }
 }
 
@@ -318,10 +328,26 @@ function agentMcpRewrite(request) {
   return NextResponse.rewrite(url, { request: { headers: edgeStampedHeaders(request) } });
 }
 
+// MEH-2109 (ora: markdown-negotiation, agent-ua-markdown): an agent that asks
+// for Markdown gets the page's twin at the page's own URL. lib/md-twins.js
+// decides who asks and which pages have one.
+export function markdownTwin(request) {
+  const h = request.headers;
+  if (!wantsMarkdown(request.method, h.get("accept"), h.get("user-agent"))) return null;
+  const target = markdownTwinPath(request.nextUrl.pathname);
+  if (!target) return null;
+  const res = NextResponse.rewrite(new URL(target, request.url));
+  // User-Agent too: an assistant UA with */* gets Markdown (lib/md-twins.js).
+  res.headers.set("Vary", "Accept, User-Agent");
+  return res;
+}
+
 export default async function middleware(request) {
   // MEH-2298: API calls never reach locale routing or the slug check.
   if (request.nextUrl.pathname.startsWith("/api/")) return apiPassThrough(request);
   if (isAgentMcpRequest(request)) return agentMcpRewrite(request);
+  const twin = markdownTwin(request);
+  if (twin) return twin;
 
   const intlResponse = intlMiddleware(request);
   // next-intl issued a redirect (locale negotiation) — never existence-check it.
@@ -332,6 +358,9 @@ export default async function middleware(request) {
   // here, not in next.config headers(): next-intl writes its own hreflang
   // `Link` on this response, and that one replaced the config's.
   if (HOME_PATHS.includes(pathname)) intlResponse.headers.append("Link", AGENT_LINKS);
+  // MEH-2109: the same URL answers Markdown to an agent (markdownTwin), so a
+  // cache must key on Accept.
+  if (markdownTwinPath(pathname)) intlResponse.headers.append("Vary", "Accept");
   const parts = pathname.split("/").filter(Boolean);
   const locale = routing.locales.includes(parts[0]) ? parts[0] : null;
   const segs = locale ? parts.slice(1) : parts;
@@ -364,8 +393,9 @@ export default async function middleware(request) {
   // DO NOT add a static route under /events/ (e.g. /events/new) without
   // excluding it here: the backend would 404/422 it and this would mint a
   // real 404 for a real page. app/[locale]/events/ today holds only [id].
-  // Cost: one uncached backend GET (≤3 s, then fail-open) per request on
-  // these routes — the same trade the slug check already makes. The fetch
+  // Cost: one backend GET (≤3 s, then fail-open) per request on these
+  // routes, reused for 60 s once answered (MEH-4605) — the same trade the
+  // slug check makes. The fetch
   // comes from Vercel's IP, so it shares the backend's 120/min per-IP bucket
   // with the pages' own server fetches; a <Link> prefetch is therefore
   // skipped (MEH-2977) — its status code is never shown to anyone.

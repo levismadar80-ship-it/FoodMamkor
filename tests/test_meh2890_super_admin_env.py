@@ -130,13 +130,26 @@ def test_delete_of_the_owner_is_refused(client, db, owner_configured):
     assert db.query(User).filter(User.id == owner.id).first() is not None
 
 
+
+def _old_spelling(db, user, email):
+    """A row stored before addresses were lowercased (Refs MEH-4259): only a
+    raw UPDATE can still write capitals."""
+    from sqlalchemy import text
+
+    db.execute(text("UPDATE users SET email = :e WHERE id = :i"), {"e": email, "i": user.id})
+    db.commit()
+    db.refresh(user)
+    return user
+
+
 def test_a_case_variant_registered_by_someone_else_is_not_protected(
     client, db, owner_configured
 ):
     """The hole a case-insensitive match would open: «Owner@…» is a different,
     registrable account, and must not inherit the owner's protection."""
     admin = make_user(db, role="admin")
-    impostor = make_user(db, role="consumer", email="Owner@example.com")
+    impostor = make_user(db, role="consumer")
+    _old_spelling(db, impostor, "Owner@example.com")  # Refs MEH-4259: stored lowercased now
 
     r = client.delete(f"/admin/users/{impostor.id}", headers=auth_header(admin))
 
@@ -175,7 +188,7 @@ def test_unset_protects_nobody(client, db, monkeypatch):
 def test_list_flags_only_the_owner(client, db, owner_configured):
     admin = make_user(db, role="admin")
     make_user(db, role="producer", email=OWNER)
-    make_user(db, role="consumer", email="OWNER@example.com")
+    _old_spelling(db, make_user(db, role="consumer"), "OWNER@example.com")  # Refs MEH-4259
     make_user(db, role="consumer")
 
     r = client.get("/admin/users", headers=auth_header(admin))

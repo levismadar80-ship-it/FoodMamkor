@@ -16,6 +16,9 @@
  * nothing at runtime lists it. A read is a literal "<ns>." anywhere in a file
  * (a key, or a key prefix in a registry), or useTranslations("<ns>").
  * ClientMessagesScope.test.jsx fails on a non-literal useTranslations(...).
+ * MEH-4519: for a namespace in CORE_SUBTREES (shipped by the root only in
+ * part) a read counts only when it reaches outside those subtrees
+ * (readsBeyondSubtrees); a read inside them is served by the root.
  * /admin and /producer/dashboard get the whole client catalog
  * (routeScopedMessages) and are not walked here.
  * DISCRIMINATION: drop "gallery" from ROUTE_NAMESPACES["producer/[id]"], or
@@ -28,6 +31,7 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import {
   CORE_NAMESPACES,
+  CORE_SUBTREES,
   PAGE_NAMESPACES,
   ROUTE_NAMESPACES,
   ROUTE_SCOPED_NAMESPACES,
@@ -39,6 +43,9 @@ const LOCALE = path.join(ROOT, "app/[locale]");
 const BOUNDARY = /^(page|layout|loading|error|not-found|template)\.(js|jsx)$/;
 const FULL_CATALOG = /^(admin|producer\/dashboard)(\/|$)/;
 const NOT_CLIENT = new Set([...ROUTE_SCOPED_NAMESPACES, ...SERVER_ONLY_NAMESPACES]);
+// MEH-4519: what the root provider ships whole. A namespace in CORE_SUBTREES
+// is shipped only in part, so reading the rest of it is a route's own need.
+const WHOLE_CORE = CORE_NAMESPACES.filter((ns) => !(ns in CORE_SUBTREES));
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -75,12 +82,49 @@ const imports = new Map(
   ]),
 );
 
+const pathRe = new Map(
+  Object.keys(CORE_SUBTREES).map((ns) => [ns, new RegExp(`["'\`]${ns}\\.([A-Za-z0-9_.]*)`, "g")]),
+);
+const wholeHookRe = new Map(
+  Object.keys(CORE_SUBTREES).map((ns) => [ns, new RegExp(`useTranslations\\(\\s*["'\`]${ns}["'\`]`)]),
+);
+
+/**
+ * MEH-4519: does this file read a partly-shipped namespace beyond the subtrees
+ * the root ships? A whole-namespace hook, a bare "<ns>." prefix, or a key
+ * outside the subtrees counts; a literal whose first segment is not a key of
+ * the namespace ("auth.py" in a comment) does not.
+ */
+function readsBeyondSubtrees(ns, text) {
+  if (wholeHookRe.get(ns).test(text)) return true;
+  const top = he[ns];
+  for (const m of text.matchAll(pathRe.get(ns))) {
+    const p = m[1].replace(/\.+$/, "");
+    if (!p) return true;
+    if (!(p.split(".")[0] in top)) continue;
+    if (!CORE_SUBTREES[ns].some((s) => p === s || p.startsWith(`${s}.`))) return true;
+  }
+  return false;
+}
+
 const perFile = new Map();
-/** Client namespaces one file reads (memoised: the walk visits files many times). */
+/**
+ * Client namespaces one file needs from outside the root provider's whole
+ * namespaces (memoised: the walk visits files many times). A read that stays
+ * inside CORE_SUBTREES is served by the root and is not listed.
+ */
 function fileReads(f) {
   if (!perFile.has(f)) {
     const text = src.get(f);
-    perFile.set(f, NAMESPACES.filter((ns) => !NOT_CLIENT.has(ns) && readRe.get(ns).test(text)));
+    perFile.set(
+      f,
+      NAMESPACES.filter(
+        (ns) =>
+          !NOT_CLIENT.has(ns) &&
+          readRe.get(ns).test(text) &&
+          (!(ns in CORE_SUBTREES) || readsBeyondSubtrees(ns, text)),
+      ),
+    );
   }
   return perFile.get(f);
 }
@@ -120,7 +164,7 @@ const routeDirs = [
 
 /** What the folder layouts give `dir` (MEH-4088: minus what a page mounts itself). */
 function providedFor(dir) {
-  const have = new Set(CORE_NAMESPACES);
+  const have = new Set(WHOLE_CORE);
   for (let d = dir; d.startsWith(LOCALE + path.sep); d = path.dirname(d)) {
     const k = providedKey(d);
     const own = new Set(PAGE_NAMESPACES[k] ?? []);
@@ -141,18 +185,34 @@ describe("route message namespaces (MEH-4088)", () => {
     expect(routeDirs.length).toBeGreaterThan(40);
   });
 
+  // MEH-4519: the classifier itself, against literals and a real file.
+  it("control: a read inside the shipped subtrees is core, any other read is not", () => {
+    expect(readsBeyondSubtrees("auth", 'useTranslations("auth.verify")')).toBe(false);
+    expect(readsBeyondSubtrees("auth", 't("auth.toasts.saved")')).toBe(false);
+    expect(readsBeyondSubtrees("auth", "see backend/app/auth.py")).toBe(false);
+    expect(readsBeyondSubtrees("auth", 'useTranslations("auth")')).toBe(true);
+    expect(readsBeyondSubtrees("auth", 'useTranslations("auth.passwordRecovery")')).toBe(true);
+    expect(readsBeyondSubtrees("auth", 'useTranslations("auth.register")')).toBe(true);
+    expect(readsBeyondSubtrees("auth", 'const k = "auth." + name')).toBe(true);
+    expect(readsBeyondSubtrees("terms", 't("terms.sections.pricing.title")')).toBe(false);
+    expect(readsBeyondSubtrees("terms", 't("terms.sections.privacy.title")')).toBe(true);
+    const banner = src.get(path.join(ROOT, "components/VerifyBanner.jsx"));
+    expect(readRe.get("auth").test(banner)).toBe(true);
+    expect(readsBeyondSubtrees("auth", banner)).toBe(false);
+  });
+
   it("the root layout and its error / not-found / loading read only core namespaces", () => {
     const rootFiles = ["layout.js", "error.js", "not-found.js", "loading.js"]
       .map((n) => path.join(LOCALE, n))
       .filter((f) => src.has(f));
-    const missing = [...reads(rootFiles)].filter((ns) => !CORE_NAMESPACES.includes(ns));
-    expect(missing, "add these to CORE_NAMESPACES in lib/client-messages.js").toEqual([]);
+    const missing = [...reads(rootFiles)].filter((ns) => !WHOLE_CORE.includes(ns));
+    expect(missing, "add these to CORE_NAMESPACES, or the keys to CORE_SUBTREES, in lib/client-messages.js").toEqual([]);
   });
 
   it("the home page gets what it reads", () => {
     const home = path.join(LOCALE, "page.js");
     expect(src.get(home)).toMatch(/routeMessages\("\/"\)/);
-    const have = new Set([...CORE_NAMESPACES, ...ROUTE_NAMESPACES["/"]]);
+    const have = new Set([...WHOLE_CORE, ...ROUTE_NAMESPACES["/"]]);
     const missing = [...reads([home])].filter((ns) => !have.has(ns));
     expect(missing, 'add these to ROUTE_NAMESPACES["/"]').toEqual([]);
   });
@@ -188,7 +248,7 @@ describe("route message namespaces (MEH-4088)", () => {
       for (const ns of list) {
         expect(he, `${route}: ${ns}`).toHaveProperty(ns);
         expect(en, `${route}: ${ns}`).toHaveProperty(ns);
-        expect(CORE_NAMESPACES, `${route}: ${ns} is already core`).not.toContain(ns);
+        expect(WHOLE_CORE, `${route}: ${ns} is already core`).not.toContain(ns);
         expect(NOT_CLIENT.has(ns), `${route}: ${ns} is not a client namespace`).toBe(false);
       }
     }

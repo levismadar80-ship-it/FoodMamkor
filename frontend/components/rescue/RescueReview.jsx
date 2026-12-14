@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { submitReview } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   RescueReview
@@ -49,7 +50,7 @@ export default function RescueReview({ orderId, onDone }) {
 
       <div className="flex gap-1 mt-2" role="radiogroup" aria-label={t("review.title")}>
         {STARS.map((n) => (
-          <button
+          <Pressable
             key={n}
             type="button"
             role="radio"
@@ -62,7 +63,7 @@ export default function RescueReview({ orderId, onDone }) {
             }`}
           >
             ★
-          </button>
+          </Pressable>
         ))}
       </div>
 
@@ -72,7 +73,7 @@ export default function RescueReview({ orderId, onDone }) {
       <p className="font-body-sm text-sm text-fg-muted mt-3">{t("review.contents")}</p>
       <div className="flex flex-wrap gap-2 mt-1">
         {CONTENT_TAGS.map((tag) => (
-          <button
+          <Pressable
             key={tag}
             type="button"
             aria-pressed={tags.includes(tag)}
@@ -83,7 +84,7 @@ export default function RescueReview({ orderId, onDone }) {
             }`}
           >
             {t(`review.tag.${tag}`)}
-          </button>
+          </Pressable>
         ))}
       </div>
 

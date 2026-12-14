@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Link from "@/components/ui/Link";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * PhoneVerifyCard — producer-facing WhatsApp OTP flow.
@@ -225,14 +226,14 @@ export default function PhoneVerifyCard({ onVerified, variant = "submit", title,
       )}
 
       {/* MEH-1103: send + confirm gain min-h-touch (WCAG 2.5.5). */}
-      <button
+      <Pressable
         type="button"
         onClick={handleSend}
         disabled={sending || cooldown > 0}
         className="btn-whatsapp-outline min-h-touch text-sm rounded-sm px-4 py-2 disabled:opacity-50"
       >
         {sendLabel}
-      </button>
+      </Pressable>
 
       {codeSent && (
         <div className="mt-4">

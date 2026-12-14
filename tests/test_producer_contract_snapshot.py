@@ -94,7 +94,9 @@ def _served_keys(model) -> list[str]:
     wire name, so the wire name is what the snapshot must carry.
     """
     return sorted(
-        (f.serialization_alias or name) for name, f in model.model_fields.items()
+        (f.serialization_alias or name)
+        for name, f in model.model_fields.items()
+        if not f.exclude  # MEH-4476: read in, never sent, so not on the wire
     )
 
 
@@ -114,14 +116,21 @@ def _nested_contract(cls) -> dict[str, list[str]]:
     return out
 
 
+def _top_level(model) -> list[str]:
+    """Attribute names the model serves. A field with `exclude=True` is read
+    in but never written to the response (MEH-4476 kashrut_none_declared_at),
+    so no Zod schema can strip it and it is not part of the contract."""
+    return sorted(name for name, f in model.model_fields.items() if not f.exclude)
+
+
 def _current_contract() -> dict:
     nested = {}
     nested.update(_nested_contract(ProducerListOut))
     nested.update(_nested_contract(ProducerDetailOut))
     return {
         "_README": _HEADER,
-        "ProducerListOut": sorted(ProducerListOut.model_fields),
-        "ProducerDetailOut": sorted(ProducerDetailOut.model_fields),
+        "ProducerListOut": _top_level(ProducerListOut),
+        "ProducerDetailOut": _top_level(ProducerDetailOut),
         "nested": dict(sorted(nested.items())),
     }
 

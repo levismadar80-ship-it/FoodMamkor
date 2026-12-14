@@ -48,6 +48,39 @@ describe("ui/Tooltip", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
+  // Keyboard reach (WCAG 2.1.1): every consumer passes a plain pill, so the
+  // trigger itself must take focus. jsdom's focus() is a no-op on an element
+  // that is not focusable, so activeElement discriminates.
+  it("the trigger is a Tab stop: focus() lands on it and links the bubble as its description", () => {
+    render(
+      <Tooltip content="הסבר">
+        <span>טריגר</span>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "טריגר" });
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.focus(trigger); // jsdom's focus() does not reach React's handler
+    const bubble = screen.getByRole("tooltip");
+    expect(trigger).toHaveAttribute("aria-describedby", bubble.id);
+    expect(trigger).toHaveAccessibleDescription("הסבר");
+  });
+
+  it("Enter and Space toggle the bubble from the keyboard", () => {
+    render(
+      <Tooltip content="הסבר">
+        <span>טריגר</span>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "טריגר" });
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("הסבר");
+    fireEvent.keyDown(trigger, { key: " " });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    fireEvent.keyDown(trigger, { key: "a" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
   it("toggles on click (touch fallback)", () => {
     render(
       <Tooltip content="הסבר">

@@ -61,6 +61,7 @@ const ROUTES = [
   "/about/for-businesses/guides/whatsapp-replies",
   "/about/for-businesses/guides/events-workshops",
   "/about/for-businesses/guides/getting-paid",
+  "/about/for-businesses/guides/self-check",
   "/accessibility",
   "/privacy",
   "/terms",

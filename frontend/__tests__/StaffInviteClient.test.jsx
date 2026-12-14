@@ -53,6 +53,8 @@ describe("MEH-3526 /staff-invite", () => {
   it("with no token in the tab, says the link is not valid", async () => {
     renderPage();
     expect(await screen.findByTestId("staff-invite-invalid")).toBeInTheDocument();
+    // Like every other link page: one way on (design pass 3, 10/12).
+    expect(screen.getByRole("link", { name: he.staff_invite.home }).getAttribute("href")).toBe("/");
   });
 
   it("a guest is sent to sign in and back to the token-less address", async () => {

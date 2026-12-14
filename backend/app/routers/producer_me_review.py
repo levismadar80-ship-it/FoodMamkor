@@ -28,6 +28,8 @@ import logging
 from app.models.models import KashrutBadgeRequest
 from app.services.claim_phone_code import issue_claim_code, spend_claim_code
 from app.schemas.schemas import (
+    KashrutNoneIn,
+    KashrutNoneOut,
     KashrutRequestCreate,
     KashrutRequestOut,
     OtpConfirmIn,
@@ -44,6 +46,11 @@ from app.services.business_identity import (  # MEH-3884
 )
 from app.services.submission_gate import submission_missing_items
 from app.services.trust_tier import REQUESTABLE_BADGE_CODES
+from app.services.kashrut_status import (  # MEH-4476
+    kashrut_current,
+    kashrut_status,
+    set_no_certificate,
+)
 from app.services.review_invite import review_invite_url
 from app.routers.producer_me import (
     OTP_NOT_SENT,
@@ -330,11 +337,55 @@ def request_kashrut_badge(
         cert_url=body.cert_url,
     )
     db.add(req)
+    # MEH-4476: she is sending a certificate, so «בלי תעודת כשרות» ends now.
+    set_no_certificate(producer, False)
     db.commit()
     db.refresh(req)
     out = KashrutRequestOut.model_validate(req)
     out.producer_name = producer.name  # type: ignore[assignment]
     return out
+
+
+@router.put("/kashrut-none", response_model=KashrutNoneOut)
+@limiter.limit("30/hour")
+def set_kashrut_none(
+    request: Request,
+    body: KashrutNoneIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> KashrutNoneOut:
+    """MEH-4476: «בלי תעודת כשרות». Only the owner says it (require_producer,
+    her own business); it is never a tag on the page. A verified certificate
+    wins over it, so the answer is the derived yes/no, not the switch."""
+    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
+    if not producer:
+        # The one he.json key with these words (error.api); its name is the
+        # route that added it first, the sentence is the same for any route.
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+        )
+    certified = kashrut_current(
+        producer.kashrut_verified_at,  # type: ignore[arg-type]
+        producer.kashrut_expires_at,  # type: ignore[arg-type]
+    )
+    # A current certificate wins: storing «none» beside it would turn into
+    # «בלי תעודת כשרות» the day it expires. The switch is hidden then anyway.
+    if not (certified and body.declared):
+        set_no_certificate(producer, body.declared)
+        log.info(
+            "kashrut_none %s producer=%s user=%s",
+            "set" if body.declared else "cleared",
+            producer.id,
+            user.id,
+        )
+    db.commit()
+    status = kashrut_status(
+        producer.kashrut_none_declared_at,  # type: ignore[arg-type]
+        producer.kashrut_verified_at,  # type: ignore[arg-type]
+        producer.kashrut_expires_at,  # type: ignore[arg-type]
+    )
+    return KashrutNoneOut(no_kashrut_certificate=status == "no_certificate")
 
 
 @router.get("/kashrut-requests", response_model=list[KashrutRequestOut])

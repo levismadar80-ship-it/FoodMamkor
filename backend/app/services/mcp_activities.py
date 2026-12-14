@@ -19,12 +19,14 @@ History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות
           added the same evening, «וגם חוויות צריך»).
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
+from app.market import MARKET  # MEH-4444
+from app.services import mcp_apps
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
@@ -39,7 +41,7 @@ from app.services.mcp_directory import (
     site_url,
 )
 from app.services.producer_listing import is_business
-from app.utils.clock import ISRAEL_TZ, israel_today
+from app.utils.clock import israel_iso, israel_today
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
 # MEH-2109: all four hints explicit — ChatGPT app review requires readOnly,
@@ -132,6 +134,10 @@ def _event_filters(query: Query[Event], arguments: dict[str, Any]) -> Query[Even
     return query
 
 
+def _coord(value: Any) -> float | None:
+    return round(float(value), 5) if value is not None else None
+
+
 def _event_row(ev: Any) -> dict[str, Any]:
     return {
         "title": ev.title,
@@ -141,6 +147,9 @@ def _event_row(ev: Any) -> dict[str, Any]:
         "end_time": ev.end_time.isoformat() if ev.end_time else None,
         "city": ev.city,
         "place": ev.location,
+        # The fullscreen map's pin: the event's own point, as its page shows.
+        "lat": _coord(ev.lat),
+        "lng": _coord(ev.lng),
         "category": ev.category,
         # MEH-4423: «מחיר בפנייה» is no price, never 0 (= free).
         "price_ils": None if ev.price_on_request else ev.price,
@@ -278,8 +287,15 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "regular": _amount(gb.price_per_unit_regular),
             # MEH-4416: the price now (tiers / frozen), not the base group price.
             "group": _amount(data["current_unit_price"]),
-            "currency": "ILS",
+            "currency": MARKET.currency,
         },
+        # MEH-4439: a lower price for one order of at least min_units, or None.
+        "bulk_price": {
+            "min_units": data["bulk_min_units"],
+            "per_unit": _amount(data["bulk_price_per_unit"]),
+        }
+        if data.get("bulk_min_units")
+        else None,
         "participants": {
             "joined": data["commits_count"],
             "needed": gb.min_participants,
@@ -327,11 +343,7 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _israel_iso(value: datetime | None) -> str | None:
     """A stored naive-UTC instant as Israel time with its offset."""
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(ISRAEL_TZ).isoformat()
+    return israel_iso(value)
 
 
 def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
@@ -341,12 +353,12 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         value = {
             "min": row["value_min_agorot"] / 100,
             "max": (row["value_max_agorot"] or row["value_min_agorot"]) / 100,
-            "currency": "ILS",
+            "currency": MARKET.currency,
         }
     return {
         "url": site_url(f"rescue/{row['id']}"),
         "date": row["date"].isoformat(),
-        "price": {"amount": row["price_agorot"] / 100, "currency": "ILS"},
+        "price": {"amount": row["price_agorot"] / 100, "currency": MARKET.currency},
         "worth": value,
         "bags_left": row["qty_left"],
         "pickup": {
@@ -355,6 +367,9 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
             "city": biz["location_city"],
             "address": biz["location_address"],
         },
+        # The pickup pin: exact points only, as on the bag's own page.
+        "lat": _coord(row.get("lat")),
+        "lng": _coord(row.get("lng")),
         "typical_items": row["typical_items"],
         "allergens": row["allergens"],
         "business": _owner_link(biz["name"], biz["slug"]),
@@ -477,6 +492,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_experiences",
@@ -499,6 +515,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_group_buys",
@@ -520,6 +537,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_rescue_bags",
@@ -538,6 +556,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_recipes",
