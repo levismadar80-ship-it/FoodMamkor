@@ -23,7 +23,8 @@ const pending = new Map();
 
 function signedIn() {
   try {
-    return typeof window !== "undefined" && localStorage.getItem("token") !== null;
+    // eslint-disable-next-line no-restricted-syntax -- decides whether to send a write after a tap; nothing on screen reads it
+    return typeof globalThis.window !== "undefined" && localStorage.getItem("token") !== null;
   } catch {
     return false;
   }

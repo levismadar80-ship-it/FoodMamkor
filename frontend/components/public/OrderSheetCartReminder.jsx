@@ -25,7 +25,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { useOptionalAuth } from "@/lib/auth-context";
-import { useUserApi } from "@/lib/use-api";
+import { useApi } from "@/lib/use-api";
 
 export const CART_REMINDER_PATH = "/users/me/cart-reminder";
 
@@ -33,7 +33,9 @@ export default function OrderSheetCartReminder() {
   const t = useTranslations("producer.detail.order_sheet");
   const user = /** @type {any} */ (useOptionalAuth())?.user ?? null;
   const verified = Boolean(user) && user.email_verified !== false;
-  const { data } = useUserApi(verified ? CART_REMINDER_PATH : null);
+  // useApi, not useUserApi: the order sheet also renders without the
+  // AuthProvider (useOptionalAuth); a guest never sends the read.
+  const { data } = useApi(verified ? CART_REMINDER_PATH : null, { dedupingInterval: 0 });
   const [checked, setChecked] = useState(/** @type {boolean | null} */ (null));
   const [failed, setFailed] = useState(false);
   // Shown only while the server says off; a tick here keeps it on screen.
