@@ -10,8 +10,7 @@ import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuic
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 
 export default function DiscoveryLocationFilters({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null, onClearCity = undefined, showHeading = false, showDays = true, cityInputId = "home-filter-city", fieldTestId = "home-sheet-day", onRequestNearMe = undefined }) {
-  const t = useTranslations("home.producers");
-  const location = useTranslations("home.location");
+  const t = useTranslations();
   const modal = useTranslations("modals.location");
   const geoRequest = useRef(/** @type {AbortController | null} */ (null));
   const [geoPending, setGeoPending] = useState(false);
@@ -79,11 +78,11 @@ export default function DiscoveryLocationFilters({ city, days, onSelectDay, onCl
         if (event.key === "Escape" && event.target instanceof HTMLInputElement
           && event.target.getAttribute("aria-expanded") === "true") event.stopPropagation();
       }}>
-      {showHeading && <h3 className="mt-3 text-sm font-medium text-text">{location("delivery_panel_title")}</h3>}
+      {showHeading && <h3 className="mt-3 text-sm font-medium text-text">{t("home.location.delivery_panel_title")}</h3>}
       {combined && (
         <div className="space-y-2 py-2">
           {geoError && <InlineMessage ref={geoNoticeRef} tabIndex={-1}>{geoError}</InlineMessage>}
-          <CitySearch id={cityInputId} label={location("city")} openOnFocus={false}
+          <CitySearch id={cityInputId} label={t("home.location.city")} openOnFocus={false}
             onClear={() => { setQuery(null); setGeoError(""); onClearCity?.(); }}
             value={query ?? city ?? ""} onChange={(value) => { setQuery(value); setGeoError(""); }} onSubmit={selectCity} />
           {(!city || query === "") && !query?.trim() && (
@@ -97,9 +96,9 @@ export default function DiscoveryLocationFilters({ city, days, onSelectDay, onCl
           )}
           {(onNearMe || onRequestNearMe) && (
             <LocationNearMe onClick={onRequestNearMe ?? chooseNearMe} pending={geoPending} pendingLabel={modal("geo_loading")}
-              label={location("near_me")} testId="home-delivery-near-me" />
+              label={t("home.location.near_me")} testId="home-delivery-near-me" />
           )}
-          {showDays && !city && <p className="pt-1 text-sm text-muted" data-testid="home-delivery-day-city-hint">{t("day_choose_city")}</p>}
+          {showDays && !city && <p className="pt-1 text-sm text-muted" data-testid="home-delivery-day-city-hint">{t("home.producers.day_choose_city")}</p>}
         </div>
       )}
       {showDays && (!combined || city) && (
@@ -107,7 +106,7 @@ export default function DiscoveryLocationFilters({ city, days, onSelectDay, onCl
           onSelectDay={city ? onSelectDay : () => setNeedCity(true)} inRow sheetRow autoOpen={autoOpen} />
       )}
       {showDays && !combined && !city && needCity && (
-        <CitySearch id="home-filter-city" label={t("day_choose_city")} value={query ?? ""}
+        <CitySearch id="home-filter-city" label={t("home.producers.day_choose_city")} value={query ?? ""}
           onChange={setQuery} onSubmit={selectCity} className="mb-3" />
       )}
     </div>
