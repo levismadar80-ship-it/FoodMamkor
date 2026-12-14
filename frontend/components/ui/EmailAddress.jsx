@@ -1,6 +1,4 @@
 // @ts-check
-import { Fragment } from "react";
-
 /**
  * EmailAddress — an email address as text that breaks before the «@» on a
  * narrow screen, never in the middle of a word (MEH-2109).
@@ -26,6 +24,7 @@ import { Fragment } from "react";
  * @example
  * <ExternalLink href={`mailto:${email}`} dir="ltr"><EmailAddress email={email} /></ExternalLink>
  */
+import { Fragment } from "react";
 
 /**
  * Splits at the last «@»: ["name", "@domain"]. No «@» → the whole string.
