@@ -215,7 +215,7 @@ describe("MEH-4280 — a quote in the photo URL cannot add an attribute", () => 
     const imgs = markerImages();
     expect(imgs.length).toBeGreaterThan(0);
     for (const img of imgs) {
-      expect(img.getAttribute("src")).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\/f_auto,q_auto,c_fill,g_auto,ar_1:1,w_72\/v1\/x\.jpg$/);
+      expect(img.getAttribute("src")).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\/f_auto,q_auto,c_fill,g_auto,ar_1:1,w_320\/v1\/x\.jpg$/);
     }
   });
 });

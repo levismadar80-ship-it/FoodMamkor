@@ -137,11 +137,13 @@ export function loadImage(src) {
   });
 }
 
+// One fixed transformation, on Cloudinary's strict allowlist (MEH-4190,
+// backend/app/data/cloudinary_allowed_transformations.json).
+export const STORY_PHOTO_TRANSFORM = `f_auto,q_auto,w_${W},h_${PHOTO_H},c_fill,g_auto`;
+
 function photoSrc(url) {
   // g_auto: Cloudinary picks the crop around the subject, not the centre.
-  return isCloudinaryUrl(url)
-    ? url.replace("/upload/", `/upload/f_auto,q_auto,w_${W},h_${PHOTO_H},c_fill,g_auto/`)
-    : url;
+  return isCloudinaryUrl(url) ? url.replace("/upload/", `/upload/${STORY_PHOTO_TRANSFORM}/`) : url;
 }
 
 // Draws img over (x, y, w, h) like CSS object-fit: cover.
