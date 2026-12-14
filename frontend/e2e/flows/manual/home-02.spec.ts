@@ -326,15 +326,19 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
   test("an empty near-me result retries once at 30 km, then falls back to the full list with a notice", async ({ page, context }) => {
     await installGeo(page);
     await grantGps(context);
-    const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [] : PRODUCERS));
+    // Sapir 13/12: the fallback lists everyone nearest first (sort=distance,
+    // lat/lng, no radius), so only a radius query answers empty.
+    const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("radius_km") ? [] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
     await pressNearMe(page);
     await expect(scope(page).getByTestId("geo-empty-notice")).toBeVisible(FIRST_PAINT);
     await expect(scope(page).getByTestId("geo-empty-notice")).toHaveText(PROD.geo_empty);
     await expect(scope(page).getByTestId("location-filter-chip"), "the location chip is dropped").toHaveCount(0);
     await expect(cards(page), "the grid is never left empty").toHaveCount(PAGE_SIZE);
-    const radii = seen.producers.filter((u) => u.searchParams.has("lat")).map((u) => u.searchParams.get("radius_km"));
+    const radii = seen.producers.filter((u) => u.searchParams.has("radius_km")).map((u) => u.searchParams.get("radius_km"));
     expect(radii, "exactly one widening retry, 15 → 30 (use-home-page.js:66-67)").toEqual(["15", "30"]);
+    const fallback = seen.producers.filter((u) => u.searchParams.has("lat") && !u.searchParams.has("radius_km"));
+    expect(fallback.map((u) => u.searchParams.get("sort")), "the fallback lists everyone, nearest first").toEqual(["distance"]);
   });
 
   // MT:1269:8 — a fix already in storage filters IMMEDIATELY, with no second

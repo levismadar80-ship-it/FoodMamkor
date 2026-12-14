@@ -91,7 +91,7 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(FIX));
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.producersLoading).toBe(false));
-    act(() => result.current.handleNearMe());
+    act(() => { result.current.handleNearMe(); });
     expect(Number(localStorage.getItem(NEAR_ME_KEY))).toBeGreaterThan(0);
     act(() => result.current.handleClearLocation());
     expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull();

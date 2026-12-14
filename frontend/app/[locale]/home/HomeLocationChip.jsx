@@ -23,6 +23,7 @@ import { CaretDown, Crosshair, MapPin, Truck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Pressable from "@/components/ui/Pressable";
+import { homeLocationLabel } from "@/lib/home-location-store";
 import HomeLocationSheet from "./HomeLocationSheet";
 
 // A segment at the START of a search pill (Airbnb's «Where»): no border of
@@ -32,16 +33,10 @@ const SEGMENT = "inline-flex min-w-0 max-w-[60%] items-center gap-1 whitespace-n
 const IDLE = "text-text font-medium";
 const ACTIVE = "text-primary font-semibold";
 
-/**
- * @param {{ geoLoading?: boolean, geoActive?: boolean, cityActive?: string | null | false }} p
- * @returns {{ key: string, values?: Record<string, string>, Icon: any }}
- */
-function chipLabel({ geoLoading, geoActive, cityActive }) {
-  if (geoLoading) return { key: "searching", Icon: Crosshair };
-  if (geoActive) return { key: "near_me", Icon: Crosshair };
-  if (cityActive) return { key: "city_set", values: { city: String(cityActive) }, Icon: Truck };
-  return { key: "label", Icon: MapPin };
-}
+const ICONS = { searching: Crosshair, near_me: Crosshair, city_set: Truck, label: MapPin };
+// In the phone header's search sheet the chip stands on its own line under
+// the field (Sapir 14/12, Airbnb's collapsed search): a bordered pill.
+const ROW = "inline-flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap px-4 min-h-11 rounded-full border border-border bg-surface text-sm transition hover:border-primary focus-ring";
 
 /**
  * @param {{
@@ -49,16 +44,18 @@ function chipLabel({ geoLoading, geoActive, cityActive }) {
  *   geoActive?: boolean,
  *   cityActive?: string | null | false,
  *   userCity?: string | null,
- *   onNearMe: () => void,
+ *   onNearMe: (opts?: { inPlace?: boolean }) => Promise<"ok" | "denied" | "failed"> | void,
  *   onCity: () => void,
  *   onPickCity: () => void,
  *   onSelectCity: (city: string) => void,
+ *   look?: "segment" | "row",
  * }} props
  */
-export default function HomeLocationChip(props) {
+export default function HomeLocationChip({ look = "segment", ...props }) {
   const t = useTranslations("home.location");
   const [open, setOpen] = useState(false);
-  const { key, values, Icon } = chipLabel(props);
+  const { key, values } = homeLocationLabel(props);
+  const Icon = ICONS[key];
   const active = Boolean(props.geoActive || props.cityActive);
   return (
     <>
@@ -68,7 +65,7 @@ export default function HomeLocationChip(props) {
         aria-expanded={open}
         data-testid="home-location-chip"
         data-active={active ? "" : undefined}
-        className={`${SEGMENT} ${active ? ACTIVE : IDLE}`}
+        className={`${look === "row" ? ROW : SEGMENT} ${active ? ACTIVE : IDLE}`}
       >
         <Icon size={16} weight="bold" aria-hidden="true" />
         <span className="truncate min-w-0">{t(key, values)}</span>

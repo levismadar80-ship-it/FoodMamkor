@@ -28,7 +28,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { useHomeLocation } from "@/lib/home-location-store";
+import { homeLocationLabel, useHomeLocation } from "@/lib/home-location-store";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -41,7 +41,7 @@ import { optionalChunk } from "@/lib/optional-chunk";
 // Loaded only when the home page publishes a location (null on every other
 // route and on the server), so the chip and its panel stay out of the header
 // bundle of every page.
-const HomeLocationChip = dynamic(() => import("@/app/[locale]/home/HomeLocationChip"), { ssr: false });
+const HomeLocationChip = dynamic(optionalChunk(() => import("@/app/[locale]/home/HomeLocationChip"), "HomeLocationChip"), { ssr: false });
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
 // optionalChunk (MEH-3946): if the chunk fails to load, the header stays and
 // only the sheet is missing.
@@ -249,6 +249,8 @@ export default function Header() {
   // Off home a location left from a kept-alive home page is not drawn.
   const publishedLocation = useHomeLocation();
   const homeLocation = pathname === "/" ? publishedLocation : null;
+  const whereLabel = homeLocation ? homeLocationLabel(homeLocation) : null;
+  const whereLine = whereLabel ? t(`home.location.${whereLabel.key}`, whereLabel.values) : "";
   const openSearch = (/** @type {HTMLElement | null} */ opener) => {
     if (onProducers) {
       router.push("/producers?focus=1");
@@ -550,27 +552,30 @@ export default function Header() {
             {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            {/* Sapir 14/12: inside the header's own pill the search is a soft
-                field, not a second bordered pill, and its magnifier is a plain
-                icon (the filled circle is the hero's submit). */}
-            <SearchWithLocation location={homeLocation} className={`md:hidden flex flex-1 h-11 ${PHONE_FIELD}${homeSearchGate}`}>
-              <Pressable
-                onClick={(e) => openSearch(e.currentTarget)}
-                aria-label={t("home.search.sr_label")}
-                aria-haspopup={onProducers ? undefined : "dialog"}
-                className={homeLocation ? `flex flex-1 min-w-11 overflow-hidden ${bare(SEARCH_PILL_CLASS).replace("ps-1.5 ", "ps-3 ")}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
-                data-testid="header-search-mobile"
-              >
-                <SearchPillContent label={t("nav.search_label")} quiet={Boolean(homeLocation)} />
-              </Pressable>
-            </SearchWithLocation>
+            {/* Sapir 14/12 (Airbnb's collapsed search): on home the phone
+                header holds ONE pill, the search on the first line and where
+                the list is on the second; the location is chosen inside the
+                search sheet it opens. No segment squeezes «חיפוש». */}
+            <Pressable
+              onClick={(e) => openSearch(e.currentTarget)}
+              aria-label={homeLocation ? undefined : t("home.search.sr_label")}
+              aria-haspopup={onProducers ? undefined : "dialog"}
+              className={homeLocation ? `md:hidden flex flex-1 ${PHONE_PILL}${homeSearchGate}` : `md:hidden flex flex-1 ${SEARCH_PILL_CLASS}${homeSearchGate}`}
+              data-testid="header-search-mobile"
+            >
+              {homeLocation ? (
+                <PhoneSearchLines title={t("home.search.sr_label")} where={whereLine} />
+              ) : (
+                <SearchPillContent label={t("nav.search_label")} />
+              )}
+            </Pressable>
           </div>
         </nav>
       </div>
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
-      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} />
+      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} location={homeLocation} />
     )}
     </>
   );
@@ -936,11 +941,23 @@ const DESKTOP_SEARCH_CLASS =
 // Sapir 13/12: with the home page's location the pill's frame moves to a
 // wrapper that holds the location segment and the search button side by side.
 const PILL_FRAME = "min-w-0 w-full items-center rounded-full border border-border bg-surface shadow-sm";
-// The phone header's search with the location: a soft field inside the
-// header pill (no border or shadow of its own, so no pill inside a pill).
-const PHONE_FIELD = "min-w-0 w-full items-center rounded-full bg-background-alt";
 /** @param {string} cls */
 const bare = (cls) => cls.replace("border border-border bg-surface shadow-sm ", "");
+// The phone header's search on home (Sapir 14/12): one soft pill, two lines.
+const PHONE_PILL = "min-w-0 items-center gap-3 h-12 ps-4 pe-3 rounded-full bg-background-alt text-start focus-ring hover:bg-green-50 transition-colors duration-fast ease-quart";
+
+/** @param {{ title: string, where: string }} props */
+function PhoneSearchLines({ title, where }) {
+  return (
+    <>
+      <MagnifyingGlass size={20} weight="bold" aria-hidden="true" className="shrink-0 text-primary" />
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-sm font-semibold text-text">{title}</span>
+        <span className="truncate text-xs text-fg-muted">{where}</span>
+      </span>
+    </>
+  );
+}
 
 /**
  * The header search, with the home page's «איפה אתם?» at its start when
@@ -961,18 +978,8 @@ const SEARCH_PILL_CLASS =
   "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
   "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
 
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean }} props */
-function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false }) {
-  // Sapir 14/12: in the phone header's soft field, a plain green magnifier
-  // and a placeholder-weight label.
-  if (quiet) {
-    return (
-      <>
-        <MagnifyingGlass size={20} weight="bold" aria-hidden="true" className="shrink-0 text-primary" />
-        <span className={`truncate text-base text-fg-muted ${labelClassName}`}>{label}</span>
-      </>
-    );
-  }
+/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean }} props */
+function SearchPillContent({ label, labelClassName = "", iconEnd = false }) {
   const icon = (
     <span
       className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}

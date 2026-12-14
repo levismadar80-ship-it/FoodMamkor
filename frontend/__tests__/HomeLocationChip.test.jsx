@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import HomeLocationChip from "@/app/[locale]/home/HomeLocationChip";
 
 // Sapir 13/12 (decision card, option ג): the home page's location question is
@@ -37,14 +37,14 @@ describe("HomeLocationChip (Sapir 13/12)", () => {
     expect(chip()).toHaveTextContent("home.location.searching");
   });
 
-  it("opens the location sheet; a choice runs it and closes the sheet", () => {
-    const onNearMe = vi.fn();
+  it("opens the location sheet; a choice runs it and closes the sheet", async () => {
+    const onNearMe = vi.fn(() => Promise.resolve("ok"));
     render(<HomeLocationChip {...base} onNearMe={onNearMe} />);
     expect(screen.queryByTestId("home-location-panel")).toBeNull();
     fireEvent.click(chip());
     expect(chip()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByTestId("home-location-panel")).toContainElement(screen.getByTestId("home-location-near-me"));
-    fireEvent.click(screen.getByTestId("home-location-near-me"));
+    await act(async () => fireEvent.click(screen.getByTestId("home-location-near-me")));
     expect(onNearMe).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("home-location-panel")).toBeNull();
   });

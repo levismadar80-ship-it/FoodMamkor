@@ -36,6 +36,7 @@ export function rememberNearMe(on) {
  */
 export function rememberedNearMe() {
   try {
+    // eslint-disable-next-line no-restricted-syntax -- read on mount only to choose the grid's feed; the grid already shows its loading frame then, the location chip keeps its slot, and spec 50 seeds this key
     const setAt = Number(window.localStorage.getItem(NEAR_ME_KEY));
     if (!Number.isFinite(setAt) || setAt <= 0) return null;
     if (Date.now() - setAt > NEAR_ME_MAX_AGE_MS) {

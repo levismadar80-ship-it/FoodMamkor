@@ -19,12 +19,26 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
  *   geoActive?: boolean,
  *   cityActive?: string | null | false,
  *   userCity?: string | null,
- *   onNearMe: () => void,
+ *   onNearMe: (opts?: { inPlace?: boolean }) => Promise<"ok" | "denied" | "failed"> | void,
  *   onCity: () => void,
  *   onPickCity: () => void,
  *   onSelectCity: (city: string) => void,
  * }} HomeLocation
  */
+
+/**
+ * Which home.location string says where the list is: «בחיפוש…», «קרוב אליי»,
+ * «משלוח ל…», or the question «איפה אתם?». One owner for the chip and the
+ * phone header's second line.
+ * @param {{ geoLoading?: boolean, geoActive?: boolean, cityActive?: string | null | false }} p
+ * @returns {{ key: "searching" | "near_me" | "city_set" | "label", values?: Record<string, string> }}
+ */
+export function homeLocationLabel({ geoLoading, geoActive, cityActive }) {
+  if (geoLoading) return { key: "searching" };
+  if (geoActive) return { key: "near_me" };
+  if (cityActive) return { key: "city_set", values: { city: String(cityActive) } };
+  return { key: "label" };
+}
 
 /** @type {HomeLocation | null} */
 let current = null;
@@ -70,7 +84,8 @@ export function usePublishHomeLocation(next) {
       geoActive,
       cityActive,
       userCity,
-      onNearMe: () => latest.current.onNearMe(),
+      /** @param {{ inPlace?: boolean }} [opts] */
+      onNearMe: (opts) => latest.current.onNearMe(opts),
       onCity: () => latest.current.onCity(),
       onPickCity: () => latest.current.onPickCity(),
       /** @param {string} city */

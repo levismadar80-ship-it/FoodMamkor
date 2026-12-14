@@ -830,10 +830,21 @@ export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-se
  *  On home the header's search shows only once the hero's has scrolled away
  *  (Sapir 13/12, Fiverr), so scroll past the hero first. */
 export async function openSearch(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const hero = document.querySelector('[data-testid="home-hero"]');
-    if (hero) window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY);
-  });
+  // Scroll until the hero has set <html data-hero-search-past> (a late layout
+  // shift can move the hero after one scroll; the header pill is invisible
+  // until the attribute is there).
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const hero = document.querySelector('[data-testid="home-hero"]');
+          if (!hero) return true;
+          window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY + 40);
+          return document.documentElement.hasAttribute("data-hero-search-past");
+        }),
+      { message: "the header search shows once the hero search has scrolled away", ...FIRST_PAINT },
+    )
+    .toBe(true);
   await page
     .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true })

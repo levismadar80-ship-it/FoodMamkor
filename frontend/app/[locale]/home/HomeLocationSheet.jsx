@@ -21,33 +21,23 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Crosshair, MapPin, Truck, X } from "@phosphor-icons/react";
-import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import FullScreenSheet from "@/components/ui/FullScreenSheet";
+import Heading from "@/components/ui/Heading";
 import CitySearch from "@/components/CitySearch";
 import { POPULAR_CITIES } from "@/components/LocationModal";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
+import InlineMessage from "@/components/ui/InlineMessage";
+import MapContourMark from "@/components/ui/MapContourMark";
 import Pressable from "@/components/ui/Pressable";
 
-const ROW = "w-full flex items-center gap-3 min-h-14 px-4 rounded-xl border text-start text-base font-medium transition focus-ring";
+const ROW = "w-full flex items-center gap-3 min-h-14 px-4 rounded-lg border text-start text-base font-medium transition focus-ring";
 const ROW_IDLE = "bg-surface border-border text-text hover:border-primary";
 const ROW_ON = "bg-green-50 border-primary text-primary";
 const CITY_CHIP = "w-full sm:w-auto inline-flex items-center justify-center min-h-11 px-4 rounded-full border border-border bg-surface text-sm font-medium text-text hover:border-primary hover:text-primary transition focus-ring";
-
-/** The page behind a modal does not scroll (same as ui/Dialog.jsx). @param {boolean} open */
-function useLockScroll(open) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
-}
 
 /**
  * @param {{
@@ -57,18 +47,16 @@ function useLockScroll(open) {
  *   geoActive?: boolean,
  *   cityActive?: string | null | false,
  *   userCity?: string | null,
- *   onNearMe: () => void,
+ *   onNearMe: (opts?: { inPlace?: boolean }) => Promise<"ok" | "denied" | "failed"> | void,
  *   onSelectCity: (city: string) => void,
  * }} props
  */
 export default function HomeLocationSheet({ open, onClose, ...p }) {
   const t = useTranslations();
-  const ref = useRef(null);
   const [typed, setTyped] = useState("");
-  useDialogFocus(ref, open);
-  useDialogEscape(open, onClose);
-  useLockScroll(open);
-  if (!open) return null;
+  // Sapir 14/12 (what LocationModal did): the screen stays open while the
+  // browser looks, and a denial is said here, with the city field focused.
+  const [geoError, setGeoError] = useState("");
   /** @param {string} city */
   const pick = (city) => {
     const c = city.trim();
@@ -77,26 +65,29 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
     onClose();
   };
   const saved = p.cityActive || p.userCity;
-  return createPortal(
-    <div
-      role="presentation"
-      className="fixed inset-0 z-modal md:bg-black/40"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+  const nearMe = async () => {
+    setGeoError("");
+    const result = await p.onNearMe({ inPlace: true });
+    if (!result || result === "ok") {
+      onClose();
+      return;
+    }
+    setGeoError(t(result === "denied" ? "modals.location.geo_denied" : "modals.location.geo_failure"));
+    document.getElementById("home-location-city-search")?.focus();
+  };
+  return (
+    <FullScreenSheet
+      open={open}
+      onClose={onClose}
+      labelledBy="home-location-title"
+      testId="home-location-panel"
+      className="relative pb-8 md:max-h-[80vh] md:max-w-md md:p-5"
     >
-      <div
-        ref={ref}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="home-location-title"
-        data-testid="home-location-panel"
-        className="h-dvh overflow-y-auto overscroll-contain w-full bg-background px-4 pb-8 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:max-h-[80vh] md:max-w-md md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-5 md:shadow-xl"
-      >
-        <div className="flex items-center justify-between gap-2 mb-4">
-          <h2 id="home-location-title" className="font-headline-md text-xl font-bold text-text">
+        <MapContourMark />
+        <div className="relative flex items-center justify-between gap-2">
+          <Heading level={2} size={3} id="home-location-title">
             {t("home.location.label")}
-          </h2>
+          </Heading>
           <IconButton
             onClick={onClose}
             label={t("common.aria.close")}
@@ -106,12 +97,10 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
             <X size={24} weight="regular" aria-hidden="true" />
           </IconButton>
         </div>
-        <div className="flex flex-col gap-2">
+        <p className="relative text-sm text-fg-muted mt-1 mb-5 pe-10">{t("modals.location.subtitle")}</p>
+        <div className="relative flex flex-col gap-2">
           <Pressable
-            onClick={() => {
-              p.onNearMe();
-              onClose();
-            }}
+            onClick={nearMe}
             disabled={p.geoLoading}
             aria-pressed={Boolean(p.geoActive)}
             data-testid="home-location-near-me"
@@ -132,17 +121,21 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
             </Pressable>
           )}
         </div>
-        <div className="mt-5">
+        {geoError && <InlineMessage className="relative mt-3">{geoError}</InlineMessage>}
+        <div className="relative mt-5">
           <CitySearch
             id="home-location-city-search"
             label={t("modals.location.search_label")}
             value={typed}
-            onChange={(v) => setTyped(v)}
+            onChange={(v) => {
+              setTyped(v);
+              if (geoError) setGeoError("");
+            }}
             onSubmit={(v) => pick(typeof v === "string" ? v : typed)}
             placeholder={t("modals.location.search_placeholder")}
           />
         </div>
-        <ul className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label={t("modals.location.aria_label")}>
+        <ul className="relative mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" aria-label={t("modals.location.aria_label")}>
           {POPULAR_CITIES.map(({ key, canonical }) => (
             <li key={key}>
               <Pressable onClick={() => pick(canonical)} className={CITY_CHIP} data-testid={`home-location-popular-${key}`}>
@@ -152,8 +145,6 @@ export default function HomeLocationSheet({ open, onClose, ...p }) {
             </li>
           ))}
         </ul>
-      </div>
-    </div>,
-    document.body,
+    </FullScreenSheet>
   );
 }

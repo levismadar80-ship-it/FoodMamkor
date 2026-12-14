@@ -33,11 +33,29 @@ describe("HomeLocationSheet (Sapir 14/12)", () => {
     expect(buttons[1]).toBe(screen.getByTestId("home-location-near-me"));
   });
 
-  it("«קרוב אליי» runs the page's near-me and closes", () => {
-    const p = setup();
+  it("«קרוב אליי» runs the page's near-me in place, and closes once it is found", async () => {
+    let found;
+    const p = setup({ onNearMe: vi.fn(() => new Promise((r) => { found = r; })) });
     fireEvent.click(screen.getByTestId("home-location-near-me"));
-    expect(p.onNearMe).toHaveBeenCalledTimes(1);
+    expect(p.onNearMe).toHaveBeenCalledWith({ inPlace: true });
+    // Still looking: the screen stays open (Sapir 14/12, as LocationModal did).
+    expect(p.onClose).not.toHaveBeenCalled();
+    await act(async () => found("ok"));
     expect(p.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("a denied location is said in the screen, which stays open with the city field focused", async () => {
+    const p = setup({ onNearMe: vi.fn(() => Promise.resolve("denied")) });
+    await act(async () => fireEvent.click(screen.getByTestId("home-location-near-me")));
+    expect(p.onClose).not.toHaveBeenCalled();
+    expect(screen.getByText("modals.location.geo_denied")).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.getElementById("home-location-city-search"));
+  });
+
+  it("any other failure says so too", async () => {
+    setup({ onNearMe: vi.fn(() => Promise.resolve("failed")) });
+    await act(async () => fireEvent.click(screen.getByTestId("home-location-near-me")));
+    expect(screen.getByText("modals.location.geo_failure")).toBeInTheDocument();
   });
 
   it("no saved city: no city row", () => {

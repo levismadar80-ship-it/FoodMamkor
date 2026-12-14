@@ -176,20 +176,25 @@ describe("Header", () => {
     const loc = { onNearMe: vi.fn(), onCity: vi.fn(), onPickCity: vi.fn(), cityActive: "חיפה" };
     afterEach(() => act(() => publishHomeLocation(null)));
 
-    it("on home, with the page's location published, both header searches hold it", async () => {
+    // Sapir 14/12 (Airbnb's collapsed search): the desktop pill holds the
+    // chip; the phone pill is one button whose second line says where the
+    // list is, and the location is chosen in the sheet it opens.
+    it("on home, desktop holds the chip and the phone pill names the location", async () => {
       pathnameRef.current = "/";
       render(<Header />);
       expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
       act(() => publishHomeLocation(loc));
       // The chip is a lazy chunk (next/dynamic): it arrives a tick later.
       const chips = await screen.findAllByTestId("mock-location-chip");
-      expect(chips).toHaveLength(2);
-      for (const [chip, id] of [[chips[0], "header-search"], [chips[1], "header-search-mobile"]]) {
-        expect(chip.parentElement.contains(screen.getByTestId(id)), id).toBe(true);
-        expect(chip).toHaveTextContent("חיפה");
-      }
+      expect(chips).toHaveLength(1);
+      expect(chips[0].parentElement.contains(screen.getByTestId("header-search"))).toBe(true);
+      expect(chips[0]).toHaveTextContent("חיפה");
+      const phone = screen.getByTestId("header-search-mobile");
+      expect(phone).toHaveTextContent("חיפוש בתי עסק וערים");
+      expect(phone).toHaveTextContent("home.location.city_set");
       act(() => publishHomeLocation(null));
       expect(screen.queryAllByTestId("mock-location-chip")).toHaveLength(0);
+      expect(screen.getByTestId("header-search-mobile")).not.toHaveTextContent("home.location");
     });
 
     it("off home, a stale published location is not drawn", () => {

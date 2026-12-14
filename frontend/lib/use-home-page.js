@@ -847,46 +847,55 @@ export function useHomePage({
   // immediately; otherwise the click IS explicit consent, so we prompt the
   // browser directly. PERMISSION_DENIED (code 1) falls back to the existing
   // city modal; technical failures (codes 2/3) toast and stay put.
-  const handleNearMe = () => {
+  // Sapir 14/12: the location screen stays open while the browser looks, and
+  // shows a denial in place. So the press reports how it ended: "ok", or
+  // "denied" / "failed". With `{ inPlace: true }` the caller shows the
+  // failure itself, and no second dialog or toast opens over it.
+  /** @param {{ inPlace?: boolean }} [opts] @returns {Promise<"ok" | "denied" | "failed">} */
+  const handleNearMe = ({ inPlace = false } = {}) => {
     // MEH-1293: idempotence guard — if a geo filter is already active, another
     // near-me click must NOT re-fetch or re-write history (that was the
     // multi-click storm). Just re-scroll to the already-filtered grid. The
     // chip ✕ (handleClearLocation) stays the only reset path.
     if (geoFilter) {
       scrollToProducers();
-      return;
+      return Promise.resolve("ok");
     }
     const cached = getUserLocation();
     if (cached) {
       applyGeoFilter(cached);
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
-      return;
+      return Promise.resolve("ok");
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setLocationModalOpen(true);
-      return;
+      if (!inPlace) setLocationModalOpen(true);
+      return Promise.resolve("failed");
     }
     setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        // MEH-3219 (B17): round before it is stored or sent to the API.
-        const latitude = roundCoord(pos.coords.latitude);
-        const longitude = roundCoord(pos.coords.longitude);
-        // Persist the GPS fix → card distance labels light up (ProducerCard.jsx
-        // reads it via useUserLocation), same contract as LocationModal.
-        setUserLocation(latitude, longitude);
-        applyGeoFilter({ lat: latitude, lng: longitude });
-        loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
-      },
-      (err) => {
-        setGeoLoading(false);
-        if (err?.code === 1) {
-          setLocationModalOpen(true);
-        } else {
-          showToast.info(t("home.hero.geo_failure"));
-        }
-      },
-    );
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          // MEH-3219 (B17): round before it is stored or sent to the API.
+          const latitude = roundCoord(pos.coords.latitude);
+          const longitude = roundCoord(pos.coords.longitude);
+          // Persist the GPS fix → card distance labels light up (ProducerCard.jsx
+          // reads it via useUserLocation), same contract as LocationModal.
+          setUserLocation(latitude, longitude);
+          applyGeoFilter({ lat: latitude, lng: longitude });
+          loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
+          resolve("ok");
+        },
+        (err) => {
+          setGeoLoading(false);
+          const denied = err?.code === 1;
+          if (!inPlace) {
+            if (denied) setLocationModalOpen(true);
+            else showToast.info(t("home.hero.geo_failure"));
+          }
+          resolve(denied ? "denied" : "failed");
+        },
+      );
+    });
   };
 
   const handleCitySelected = (city) => {
