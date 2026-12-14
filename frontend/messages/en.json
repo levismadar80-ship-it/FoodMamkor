@@ -7090,6 +7090,21 @@
             "missing": "Your description is very short."
           }
         },
+        "ai_visibility": {
+          "title": "How AI chats answer about you",
+          "intro": "{count, plural, one {We asked Gemini and Claude one question customers ask about a business like yours (checked {date}).} other {We asked Gemini and Claude # questions customers ask about a business like yours (checked {date}).}}",
+          "model": {
+            "gemini": "Gemini named you in",
+            "claude": "Claude named you in"
+          },
+          "rate_label": "of answers",
+          "position": "of answers, on average #{position} in the list",
+          "question_hit": "Named in {mentioned} of {answers} answers",
+          "question_miss": "Not named in the answers to this question",
+          "competitors": "Businesses the chats named: {names}",
+          "sources": "Where they took information from: {names}",
+          "action": "Fill in details that help AI chats"
+        },
         "search_terms": {
           "title": "What people searched when they found you",
           "tooltip": "The site searches that showed your business, and what happened next: how many opened your page and how many contacted you. A search made fewer than five times shows without numbers, so it cannot point to one person. Google searches never reach us.",
