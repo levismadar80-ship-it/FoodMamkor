@@ -64,6 +64,17 @@ test("an engine without scroll-driven animation draws no reading line", async ({
   await expect(page.getByTestId("reading-progress")).toBeHidden();
 });
 
+test("reduced motion hides the reading line before and after scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(ARTICLE);
+  const line = page.getByTestId("reading-progress");
+  await expect(line).toBeAttached();
+  await expect(line).toHaveCSS("display", "none");
+  await scrollArticleEndTo(page, 50);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(line).toHaveCSS("display", "none");
+});
+
 test("selected text, the text cursor and native checkboxes take the brand green", async ({ page }) => {
   await page.goto(ARTICLE);
   const colours = await page.evaluate(() => {

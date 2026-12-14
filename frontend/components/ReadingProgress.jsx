@@ -7,7 +7,8 @@
  *           scroll-driven animation (`.reading-progress` in app/globals.css),
  *           measured against the <article> it sits in, so it ends where the
  *           article ends and not at the footer. A browser without
- *           `animation-timeline` support shows nothing. Not the navigation bar
+ *           `animation-timeline` support or with reduced motion shows nothing.
+ *           Not the navigation bar
  *           (components/NavigationProgress.jsx), which sits one layer above it.
  * Related:  app/globals.css «Reading progress» · e2e/flows/67-reading-progress.spec.ts
  * History:  Sapir 07/12/2026, thread «Add small delightful touches to the site».

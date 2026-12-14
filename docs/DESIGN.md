@@ -1541,7 +1541,7 @@ brand green, and costs no JavaScript where CSS can do it.
   `frontend/components/ReadingProgress.jsx`, a 3px green line at the top edge
   that grows from the inline start through the article and is full where the
   article ends. CSS scroll-driven animation on the article's view timeline; a
-  browser without it (Firefox today) draws nothing. Guard:
+  browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
 
 ## References

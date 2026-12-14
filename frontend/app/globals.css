@@ -1438,21 +1438,23 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    it sits in. Its timeline is the article's own view timeline, from the moment
    the article's top reaches the top of the screen to the moment its end
    reaches the bottom, so the line is full where the text ends, not at the
-   footer. Without scroll-driven animation (Firefox today) it is not drawn.
-   It follows the reader's own scroll, so it stays under reduced motion. */
+   footer. It is hidden when scroll-driven animation is unsupported or the
+   reader has asked for reduced motion. */
 .reading-progress {
   display: none;
 }
-@supports (animation-timeline: view()) {
-  article:has(> .reading-progress) {
-    view-timeline: --reading block;
-  }
-  .reading-progress {
-    display: block;
-    inline-size: 0;
-    animation: reading-progress-grow linear both;
-    animation-timeline: --reading;
-    animation-range: contain 0% contain 100%;
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    article:has(> .reading-progress) {
+      view-timeline: --reading block;
+    }
+    .reading-progress {
+      display: block;
+      inline-size: 0;
+      animation: reading-progress-grow linear both;
+      animation-timeline: --reading;
+      animation-range: contain 0% contain 100%;
+    }
   }
 }
 @keyframes reading-progress-grow {
