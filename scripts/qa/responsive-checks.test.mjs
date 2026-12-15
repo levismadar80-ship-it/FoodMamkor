@@ -109,6 +109,18 @@ test("the same layout without the faults: no layout finding", async () => {
   assert.deepEqual(only(p, /Overlap|Past/), [], p.join("\n"));
 });
 
+// Not collisions: a button laid over a card link on purpose (wholly inside
+// it), and two inline links that wrap onto the same lines.
+const NOT_COLLISIONS = shell(`<main><div style="position:relative;width:300px">
+  <a href="/p" style="display:block;height:200px">כרטיס</a>
+  <button style="position:absolute;top:8px;inset-inline-end:8px;width:44px">לב</button></div>
+  <p style="width:120px">קראו את <a href="/t">לתנאי השימוש של האתר</a> ואת <a href="/p">למדיניות הפרטיות שלנו</a></p></main>`);
+
+test("a control laid wholly over a card link, and wrapped inline links, are not overlaps", async () => {
+  const p = R.crossWidth(await measure(NOT_COLLISIONS));
+  assert.deepEqual(only(p, /Overlap/), [], p.join("\n"));
+});
+
 test("crossWidth: fewer than two widths compares nothing; a missing width is left out", () => {
   const L = { header: [], main: ["א"], sheet: null, out: [], rows: [] };
   assert.deepEqual(R.crossWidth({ 390: L }), []);

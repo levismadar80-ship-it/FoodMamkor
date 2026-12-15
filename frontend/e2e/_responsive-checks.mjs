@@ -97,7 +97,8 @@ function layoutFailures() {
     const owner = el.closest("[data-testid]");
     const own = el.getAttribute("data-testid") || el.id || el.getAttribute("aria-label") || (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 24);
     const where = owner && owner !== el ? owner.getAttribute("data-testid") + ">" : "";
-    return `${where}${el.tagName.toLowerCase()}${own ? `«${own.replace(/[\d₪]+/g, "#")}»` : ""}`;
+    // React's useId (`_R_…`) differs per render: not part of a name.
+    return `${where}${el.tagName.toLowerCase()}${own ? `«${own.replace(/_R_[\w#:-]*/g, "id").replace(/[\d₪]+/g, "#")}»` : ""}`;
   };
   const clips = (el) => {
     const cs = getComputedStyle(el);
@@ -144,22 +145,32 @@ function layoutFailures() {
   }
   // Collision: two controls or headings that overlap, neither inside the
   // other, and the top one at the overlap is one of the two (not a layer
-  // beneath). Sticky and fixed bars are discovery-states' (a).
+  // beneath). Sticky and fixed bars are discovery-states' (a). Measured on
+  // each line box (getClientRects), so two inline links that wrap onto the
+  // same lines do not count. A box that lies wholly inside the other is a
+  // control placed on purpose over a larger one (a heart on a card link, an
+  // eye in a password field), not a collision: ReDeCheck counts only
+  // partial overlaps too.
   const ctl = items.filter((el) => !/^img$/i.test(el.tagName) && !fixedish(el));
+  const inside = (p, q) => p.left >= q.left - 1 && p.right <= q.right + 1 && p.top >= q.top - 1 && p.bottom <= q.bottom + 1;
   for (let i = 0; i < ctl.length; i++) {
     const a = ctl[i], ra = a.getBoundingClientRect();
     for (let j = i + 1; j < ctl.length; j++) {
       const b = ctl[j];
       if (a.contains(b) || b.contains(a)) continue;
       const rb = b.getBoundingClientRect();
-      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
-      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (w <= 4 || h <= 4) continue;
-      const x = Math.max(ra.left, rb.left) + w / 2, y = Math.max(ra.top, rb.top) + h / 2;
-      if (y < 0 || y > innerHeight || x < 0 || x > W) continue;
-      const top = document.elementFromPoint(x, y);
+      if (Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) <= 4 || Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) <= 4) continue;
+      if (inside(ra, rb) || inside(rb, ra)) continue;
+      let hit = null;
+      for (const p of a.getClientRects()) for (const q of b.getClientRects()) {
+        const w = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+        const h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+        if (w > 4 && h > 4 && (!hit || w * h > hit.w * hit.h)) hit = { w, h, x: Math.max(p.left, q.left) + w / 2, y: Math.max(p.top, q.top) + h / 2 };
+      }
+      if (!hit || hit.y < 0 || hit.y > innerHeight || hit.x < 0 || hit.x > W) continue;
+      const top = document.elementFromPoint(hit.x, hit.y);
       if (!top || !(a.contains(top) || b.contains(top))) continue;
-      out.push({ kind: "collision", sig: `${sig(a)} × ${sig(b)}`, detail: `${Math.round(w)}×${Math.round(h)}px` });
+      out.push({ kind: "collision", sig: `${sig(a)} × ${sig(b)}`, detail: `${Math.round(hit.w)}×${Math.round(hit.h)}px` });
     }
   }
   // Rows: a flex row whose in-flow children sit on more than one line. The
@@ -267,14 +278,16 @@ export function crossWidth(byWidth) {
   for (const w of widths) {
     for (const f of byWidth[w].out || []) {
       const key = `${f.kind}\u0000${f.sig}`;
-      if (!fail.has(key)) fail.set(key, { ...f, ws: [] });
-      fail.get(key).ws.push(`${w} (${f.detail})`);
+      if (!fail.has(key)) fail.set(key, { ...f, by: new Map() });
+      const by = fail.get(key).by;
+      by.set(w, { detail: f.detail, n: (by.get(w)?.n ?? 0) + 1 });
     }
   }
   const NAME = { viewport: "Past the screen edge", container: "Past its container", collision: "Overlap" };
   for (const f of fail.values()) {
-    const small = f.ws.length === 1 && widths.length >= 3 ? "[SMALL RANGE] " : "";
-    problems.push(`[HIGH] ${small}${NAME[f.kind]}: ${f.sig} at ${f.ws.join(", ")}`);
+    const small = f.by.size === 1 && widths.length >= 3 ? "[SMALL RANGE] " : "";
+    const at = [...f.by].map(([w, { detail, n }]) => `${w} (${detail}${n > 1 ? ` ×${n}` : ""})`).join(", ");
+    problems.push(`[HIGH] ${small}${NAME[f.kind]}: ${f.sig} at ${at}`);
   }
   // A row that is one line at some widths and wraps at others.
   const rows = new Map();
