@@ -126,8 +126,9 @@ TERMS_VERSION: str = "2026-12-v6"
 # the reminder about an unpaid charge until opening new paid bookings closes;
 # also the days to answer a good-faith dispute, and to settle after the answer.
 # Here and not in pricing.PRICE_LISTS: price list 1 is frozen, and this is a
-# deadline, not a price. Etsy closes a shop 5 days after an unpaid bill; 14
-# matches pricing dispute_days, the window a business already has. Nothing
+# deadline, not a price. Etsy restricts a shop for 5 days of nonpayment, then
+# suspends it (help.etsy.com/hc/en-us/articles/115015777048, read 15/12/2026);
+# 14 matches pricing dispute_days, the window a business already has. Nothing
 # reads it yet: the reminder is the switch blocker «terms11-unpaid-reminder».
 UNPAID_SETTLE_DAYS: int = 14
 
