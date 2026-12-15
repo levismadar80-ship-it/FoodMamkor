@@ -9,7 +9,7 @@
  *           (app/[locale]/join/tools/page.js), fed by lib/business-features.js.
  * Related:  app/[locale]/join/page.js · components/join/JoinFeatures.jsx.
  * History:  MEH-4024 (creation — /join shortened from about seven phone
- *           screens to five).
+ *           screens to five) · MEH-4406 (a pain question above each benefit).
  */
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ChatCircleText, MagnifyingGlass, SquaresFour } from "@phosphor-icons/react/ssr";
@@ -41,8 +41,13 @@ export default function JoinBenefits() {
               <Icon size={24} aria-hidden="true" />
             </span>
             <div>
+              {/* MEH-4406 (Sapir 14/12, Edentory's /sell): each benefit opens
+                  with the owner's pain as a question, then the answer. */}
+              <p className="text-sm font-medium text-accent mb-1" data-testid="join-benefit-pain">
+                {t(`benefits.${key}_pain`)}
+              </p>
               <Heading level={3} className="mb-1">{t(`benefits.${key}_title`)}</Heading>
-              <p className="text-text/85 leading-relaxed">{t(`benefits.${key}_text`)}</p>
+              <p className="text-text/85 leading-relaxed" data-testid="join-benefit-text">{t(`benefits.${key}_text`)}</p>
             </div>
           </li>
         ))}

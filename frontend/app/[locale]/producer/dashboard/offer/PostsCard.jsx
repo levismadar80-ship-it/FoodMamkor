@@ -34,6 +34,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PillChoice from "@/components/ui/PillChoice";
 import Pressable from "@/components/ui/Pressable";
 import Textarea from "@/components/ui/Textarea";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // Mirrors backend POST_MAX_CHARS (models/producer_posts.py) and MAX_LIVE_POSTS
 // (limits.py). The server enforces both; these only drive the counter and the
@@ -196,7 +197,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                  /placeholder-image.png fallback; authenticated chrome, 64px. */
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={imageUrl}
+                src={optimizeCloudinary(imageUrl, { width: 320 })}
                 alt=""
                 className="w-16 h-16 rounded-md object-cover border border-border"
                 data-testid="posts-image-preview"
@@ -305,7 +306,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
               <li key={post.id} className="py-3 flex gap-3" data-testid="posts-item">
                 {post.image_url && (
                   /* eslint-disable-next-line @next/next/no-img-element */
-                  <img src={post.image_url} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
+                  <img src={optimizeCloudinary(post.image_url, { width: 320 })} alt="" className="w-12 h-12 rounded-md object-cover border border-border shrink-0" />
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm whitespace-pre-line break-words">{post.body}</p>

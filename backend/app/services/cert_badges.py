@@ -18,9 +18,11 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import KashrutBadgeRequest
+from app.models.models import Category, Producer
 from app.services.producer_queries import attach_rescue_saving
 from app.services.trust_tier import CERT_BADGE_CODES
 from app.utils.clock import israel_today
@@ -111,6 +113,33 @@ def attach_in_season(producers: list[Any]) -> list[Any]:
             slugs.discard("oil")
         p.in_season = season_for(sorted(s for s in slugs if s), today)
     return producers
+
+
+def in_season_now_clause(today: date | None = None) -> Any:
+    """SQL condition for "in season now", the one meaning across the site
+    (MEH-4406): an editor's mark that has not expired, OR a category whose
+    calendar season (SEASON_MONTHS) is this month. The «שמנים» category counts
+    only with «זית» in the business's own words, as on the card badge.
+
+    Never NULL, so its negation partitions the table (`?in_season=false`)."""
+    day = today or israel_today()
+    mark = Producer.in_season_until.is_not(None) & (Producer.in_season_until >= day)
+    by_calendar = []
+    for slug, months in SEASON_MONTHS.items():
+        if day.month not in months:
+            continue
+        cond = Producer.categories.any(Category.slug == slug)
+        if slug == "oil":
+            words = (
+                func.coalesce(Producer.name, "")
+                + " "
+                + func.coalesce(Producer.short_description, "")
+                + " "
+                + func.coalesce(Producer.description, "")
+            )
+            cond = cond & words.contains("זית")
+        by_calendar.append(cond)
+    return or_(mark, *by_calendar) if by_calendar else mark
 
 
 def attach_page_badges(producers: list[Any], db: Session) -> list[Any]:

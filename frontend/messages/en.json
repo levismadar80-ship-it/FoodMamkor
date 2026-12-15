@@ -720,7 +720,8 @@
       "searching": "Searching…"
     },
     "seasonal": {
-      "heading": "In season now"
+      "heading": "In season now",
+      "all_link": "To the page: what's in season now"
     },
     "seasonal_recipes": {
       "heading": "Recipes from the season",
@@ -2553,7 +2554,7 @@
           "license_expires_at": "License valid until (from the document)",
           "license_expires_at_hint": "The date printed on the license document. Businesses whose license expires within 30 days appear in the reminder list.",
           "in_season_until": "In season until",
-          "in_season_until_hint": "The last day this business appears in the \"In season now\" module on the homepage. Empty means not marked. The module only shows when three or more businesses are marked.",
+          "in_season_until_hint": "Until this date, inclusive, the business appears on the \"What's in season now\" page and in the \"In season now\" module on the homepage. With no date it appears there only if it sells honey (August and September) or olive oil (November to January). The module only shows when three or more businesses are in season.",
           "place_onsite": "Buy or pick up on site",
           "place_when": "When can they come?",
           "when_onsite": "At set hours",
@@ -5489,6 +5490,9 @@
       "group_buys": "How to open a group buy"
     },
     "benefits": {
+      "found_pain": "Hard for new customers to find you?",
+      "direct_pain": "Customers do not know how to reach you?",
+      "one_place_pain": "Orders arrive as messages and get lost?",
       "found_title": "Easy to find",
       "found_text": "Your page appears on the site's map and in its search.",
       "direct_title": "Customers contact you directly",
@@ -9271,6 +9275,18 @@
     "breadcrumb_producers": "Businesses",
     "back_to_hub": "All businesses",
     "offers_heading": "Ahead of {name}: events and group buys"
+  },
+  "season_page": {
+    "meta_title": "What's in season now: businesses, recipes and holidays",
+    "meta_description": "Honey at the end of summer, new olive oil in winter, and what's ready for each holiday. Every business on the site was checked before it went up.",
+    "heading": "What's in season now",
+    "intro": "Honey, new olive oil and other produce of the month, recipes from the season, and when each holiday falls.",
+    "businesses_heading": "What you can buy now",
+    "businesses_note": "Our team marked some of these businesses because they have seasonal produce now. The others sell something whose season is now: honey in August and September, olive oil from November to January.",
+    "businesses_empty": "No businesses have seasonal produce right now.",
+    "holidays_heading": "Coming holidays",
+    "owners_text": "Customers look for holiday products a few weeks ahead. Our guide says what to prepare for each holiday and when to start.",
+    "owners_link": "To the guide: a holiday calendar"
   },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
