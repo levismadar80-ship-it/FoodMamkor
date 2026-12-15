@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
@@ -53,7 +53,6 @@ beforeEach(() => {
   auth.user = null;
   auth.loading = true;
 });
-afterEach(cleanup);
 
 describe("the inline flags script", () => {
   // MEH-3856: the business page's «חזרה למפה» row reads this flag before paint.

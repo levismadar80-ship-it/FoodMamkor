@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -53,7 +53,6 @@ const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
 
 describe("CustomerQuestions", () => {
   beforeEach(() => put.mockReset());
-  afterEach(cleanup);
 
   it("renders nothing when every question is answered", () => {
     const { container } = render(<Card producer={producer([])} />);
@@ -132,13 +131,13 @@ describe("CustomerQuestions", () => {
     expect(menus()).toHaveLength(2);
     expect(screen.queryByRole("button", { name: Q.not_relevant })).toBeNull();
     notRelevant(0);
-    await waitFor(() => expect(screen.getByText(Q.hidden)).toBeTruthy());
+    expect(await screen.findByText(Q.hidden)).toBeTruthy();
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: true });
     expect(screen.queryByText(Q.items.prices.q)).toBeNull();
 
     put.mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["prices", "payment"] } });
     fireEvent.click(screen.getByRole("button", { name: he.rescue.dashboard.leftover_undo }));
-    await waitFor(() => expect(screen.getByText(Q.items.prices.q)).toBeTruthy());
+    expect(await screen.findByText(Q.items.prices.q)).toBeTruthy();
     expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: false });
   });
 

@@ -49,7 +49,7 @@ describe("cancel page", () => {
   it("already cancelled → «ההרשמה בוטלה.», no button", async () => {
     api.get.mockResolvedValue({ data: { ...INFO, kind: "event", status: "cancelled" } });
     page();
-    await waitFor(() => expect(screen.getByTestId("registration-cancel-done")).toBeInTheDocument());
+    expect(await screen.findByTestId("registration-cancel-done")).toBeInTheDocument();
     expect(screen.queryByTestId("registration-cancel-confirm")).toBeNull();
     expect(screen.getByText(X.back_event).getAttribute("href")).toBe("/events/x1");
   });
@@ -86,7 +86,7 @@ describe("cancel page", () => {
     page();
     await waitFor(() => expect(screen.getByTestId("registration-cancel-missing").textContent).toBe(X.generic));
     fireEvent.click(screen.getByTestId("registration-cancel-retry"));
-    await waitFor(() => expect(screen.getByTestId("registration-cancel-confirm")).toBeInTheDocument());
+    expect(await screen.findByTestId("registration-cancel-confirm")).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 
@@ -96,7 +96,7 @@ describe("cancel page", () => {
     page();
     await waitFor(() => screen.getByTestId("registration-cancel-confirm"));
     fireEvent.click(screen.getByTestId("registration-cancel-confirm"));
-    await waitFor(() => expect(screen.getByText(X.generic)).toBeInTheDocument());
+    expect(await screen.findByText(X.generic)).toBeInTheDocument();
     expect(screen.getByTestId("registration-cancel-confirm")).toBeInTheDocument();
   });
 });

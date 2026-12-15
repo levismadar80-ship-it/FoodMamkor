@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import api from "@/lib/api";
 
@@ -40,7 +40,7 @@ describe("UnverifiedEmailNotice (MEH-1164 B)", () => {
     api.post.mockResolvedValueOnce({});
     render(<UnverifiedEmailNotice />);
     fireEvent.click(screen.getByRole("button", { name: RESEND_TEXT }));
-    await waitFor(() => expect(screen.getByText(SENT_TEXT)).toBeInTheDocument());
+    expect(await screen.findByText(SENT_TEXT)).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith("/auth/resend-verify");
     expect(screen.queryByRole("button", { name: RESEND_TEXT })).toBeNull();
   });
@@ -49,7 +49,7 @@ describe("UnverifiedEmailNotice (MEH-1164 B)", () => {
     api.post.mockRejectedValueOnce({ response: { status: 429 } });
     render(<UnverifiedEmailNotice />);
     fireEvent.click(screen.getByRole("button", { name: RESEND_TEXT }));
-    await waitFor(() => expect(screen.getByText(RATE_LIMITED_TEXT)).toBeInTheDocument());
+    expect(await screen.findByText(RATE_LIMITED_TEXT)).toBeInTheDocument();
     expect(screen.queryByText(SENT_TEXT)).toBeNull();
   });
 });

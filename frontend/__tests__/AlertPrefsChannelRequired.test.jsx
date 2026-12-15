@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -105,7 +105,7 @@ describe("MEH-2526 · channel-required message", () => {
     setPushPermission("granted");
     renderPanel();
     await loaded();
-    await waitFor(() => expect(screen.getByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument());
+    expect(await screen.findByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument();
     expect(screen.queryByTestId("alert-channel-required")).toBeNull();
   });
 
@@ -114,7 +114,7 @@ describe("MEH-2526 · channel-required message", () => {
     setPushPermission("granted");
     renderPanel();
     await loaded();
-    await waitFor(() => expect(screen.getByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument());
+    expect(await screen.findByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument();
     expect(screen.queryByTestId("alert-channel-required")).toBeNull();
   });
 
@@ -129,9 +129,7 @@ describe("MEH-2526 · channel-required message", () => {
     await loaded();
     expect(screen.queryByTestId("alert-channel-required")).toBeNull();
     resolveKey("vapid-key");
-    await waitFor(() =>
-      expect(screen.getByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText(he.sweep_tail.alert_prefs.push_active)).toBeInTheDocument();
     expect(screen.queryByTestId("alert-channel-required")).toBeNull();
     push.pending = null;
   });

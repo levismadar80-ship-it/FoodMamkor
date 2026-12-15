@@ -494,8 +494,8 @@ describe("what was not collected", () => {
     const share = await screen.findByTestId("rescue-leftover-share");
     expect(share.tagName).toBe("BUTTON");
     expect(share.textContent).toBe(lookup("share.trigger"));
+    fireEvent.click(screen.getByTestId("rescue-leftover-share"));
     await waitFor(() => {
-      fireEvent.click(screen.getByTestId("rescue-leftover-share"));
       expect(shareSpy.mock.calls.at(-1)?.[0]?.text ?? "").toContain("מאפיית הכרמל");
     });
     const text = shareSpy.mock.calls.at(-1)[0].text;

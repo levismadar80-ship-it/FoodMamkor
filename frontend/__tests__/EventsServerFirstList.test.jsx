@@ -6,8 +6,8 @@
  * before — which keeps MEH-3463's "one request per tab switch / Back" true
  * (e2e/flows/46-hub-tab-switch.spec.ts counts those requests).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
 import { renderToString } from "react-dom/server";
 
@@ -79,7 +79,6 @@ beforeEach(() => {
   api.get.mockResolvedValue({ data: ROWS });
   window.history.replaceState(null, "", "/");
 });
-afterEach(cleanup);
 
 describe("server-first list (MEH-2233)", () => {
   it("the server HTML already holds the rows — no skeleton", () => {
@@ -120,7 +119,7 @@ describe("server-first list (MEH-2233)", () => {
     expect(api.get.mock.calls[0][1].params).toEqual({});
     expect(container.querySelector('[aria-busy="true"]')).toBeNull();
     // the fresh answer replaces the cached one (a Back replays an old list)
-    await waitFor(() => expect(screen.getByText("event fresh")).toBeTruthy());
+    expect(await screen.findByText("event fresh")).toBeTruthy();
     expect(screen.queryByText("event today")).toBeNull();
   });
 
@@ -179,7 +178,7 @@ describe("server-first list (MEH-2233)", () => {
     expect(api.get.mock.calls[1][0]).toBe("/experiences");
     expect(api.get.mock.calls[1][1].params).toEqual({});
     resolveExp({ data: [row("exp-2", "2026-11-19", "סדנה")] });
-    await waitFor(() => expect(screen.getByText("event exp-2")).toBeTruthy());
+    expect(await screen.findByText("event exp-2")).toBeTruthy();
     expect(api.get).toHaveBeenCalledTimes(2);
   });
 

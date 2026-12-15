@@ -73,7 +73,7 @@ const BASE = {
 async function page(extra = {}) {
   api.get.mockResolvedValue({ data: { ...BASE, ...extra } });
   wrap(<ExperienceDetailClient />);
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -135,7 +135,7 @@ describe("«אני רוצה להשתתף» by sign-up method", () => {
     fill();
     fireEvent.change(screen.getByLabelText(S.party_size_optional), { target: { value: "3" } });
     fireEvent.click(screen.getByTestId("registration-submit"));
-    await waitFor(() => expect(screen.getByTestId("registration-success")).toBeInTheDocument());
+    expect(await screen.findByTestId("registration-success")).toBeInTheDocument();
     expect(api.post.mock.calls[0][0]).toBe("/experiences/x1/registrations");
     expect(api.post.mock.calls[0][1].party_size).toBe(3);
     expect(screen.getByTestId("registration-success").textContent).toBe(

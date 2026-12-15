@@ -69,7 +69,7 @@ describe("LogoCard", () => {
     const file = new File(["x"], "logo.png", { type: "image/png" });
     fireEvent.change(screen.getByTestId("logo-input"), { target: { files: [file] } });
 
-    await waitFor(() => expect(screen.getByText("אפשר לשמור רק תמונות שהעליתם בעצמכם")).toBeTruthy());
+    expect(await screen.findByText("אפשר לשמור רק תמונות שהעליתם בעצמכם")).toBeTruthy();
     expect(screen.getByTestId("logo-preview").getAttribute("src")).toBe("https://cdn/old.png");
   });
 });

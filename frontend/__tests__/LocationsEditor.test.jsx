@@ -143,9 +143,7 @@ async function openEditForm(row) {
 describe("LocationsEditor (MEH-1421)", () => {
   it("renders the empty state when there are no locations", async () => {
     render(<LocationsEditor />);
-    await waitFor(() =>
-      expect(screen.getByText("settings.locations.empty_title")).toBeTruthy(),
-    );
+    expect(await screen.findByText("settings.locations.empty_title")).toBeTruthy();
     expect(apiMock.get).toHaveBeenCalledWith(LOCATIONS_URL);
   });
 

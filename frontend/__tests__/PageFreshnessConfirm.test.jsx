@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import ConfirmClient from "@/app/[locale]/freshness/confirm/ConfirmClient";
@@ -44,7 +44,7 @@ describe("page freshness confirm page", () => {
     post.mockResolvedValue({ data: {} });
     renderPage("tok-2");
     fireEvent.click(screen.getByRole("button", { name: t.cta_yes }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.done_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.done_title })).toBeTruthy();
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith("/page-freshness/confirm", { token: "tok-2" });
   });
@@ -53,7 +53,7 @@ describe("page freshness confirm page", () => {
     post.mockRejectedValue({ response: { status } });
     renderPage("old");
     fireEvent.click(screen.getByRole("button", { name: t.cta_yes }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.dead_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.dead_title })).toBeTruthy();
     expect(screen.getByRole("link", { name: t.cta_update }).getAttribute("href")).toBe("/producer/dashboard");
   });
 
@@ -69,9 +69,9 @@ describe("page freshness confirm page", () => {
     post.mockRejectedValueOnce({ response: { status: 500 } }).mockResolvedValueOnce({ data: {} });
     renderPage("tok-3");
     fireEvent.click(screen.getByRole("button", { name: t.cta_yes }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: tErr.generic })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: tErr.generic })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: tErr.retry }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.done_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.done_title })).toBeTruthy();
     expect(post).toHaveBeenCalledTimes(2);
   });
 

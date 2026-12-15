@@ -1,6 +1,6 @@
 // MEH-3641 — «הפרופיל שלכם בגוגל»: every state of the tool, the server mocked.
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -168,7 +168,7 @@ describe("GoogleProfileTool", () => {
     serve({ "/producers/me/google-profile": { available: false, google_place_id: null }, "/producers/me": { ...ME, status: "pending" } });
     renderTool();
     await screen.findByTestId("google-profile-guide");
-    await waitFor(() => expect(screen.getByText(t.link_after_approval)).toBeTruthy());
+    expect(await screen.findByText(t.link_after_approval)).toBeTruthy();
     expect(screen.queryByTestId("google-profile-copy-link")).toBeNull();
   });
 

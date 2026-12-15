@@ -39,7 +39,7 @@ describe("AdminVerifiedPanel", () => {
     fireEvent.click(screen.getByTestId("verified-revoke"));
     expect(api.post).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId("verified-revoke-yes"));
-    await waitFor(() => expect(screen.getByTestId("verified-state-off")).toBeInTheDocument());
+    expect(await screen.findByTestId("verified-state-off")).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith("/admin/producers/p-9/revoke-verified");
     expect(screen.getByTestId("verified-done")).toHaveTextContent(copy.done_revoked);
   });

@@ -162,7 +162,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
 
     await selectFile(fileInput());
 
-    await waitFor(() => expect(screen.getByText(T.error_image_upload)).toBeInTheDocument());
+    expect(await screen.findByText(T.error_image_upload)).toBeInTheDocument();
     // Wired to the field, not floating: aria-describedby must point at it.
     expect(screen.getByText(T.error_image_upload)).toHaveAttribute(
       "id",
@@ -187,7 +187,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
     api.post.mockRejectedValueOnce({ response: { data: {} } });
     renderForm();
     await selectFile(fileInput());
-    await waitFor(() => expect(screen.getByText(T.error_image_upload)).toBeInTheDocument());
+    expect(await screen.findByText(T.error_image_upload)).toBeInTheDocument();
 
     expect(fileInput()).not.toBeDisabled();
     expect(fileInput()).toHaveValue("");
@@ -203,7 +203,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
 
     await selectFile(fileInput());
 
-    await waitFor(() => expect(screen.getByText(detail)).toBeInTheDocument());
+    expect(await screen.findByText(detail)).toBeInTheDocument();
   });
 
   it("blocks submit while an upload is in flight", async () => {

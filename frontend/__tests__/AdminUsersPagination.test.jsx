@@ -179,7 +179,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     fireEvent.click(screen.getByText("הבא")); // page 2
     expect(screen.getByText("עמוד 2 מתוך 3")).toBeInTheDocument();
     fireEvent.change(screen.getByDisplayValue("כל התפקידים"), { target: { value: "consumer" } });
-    await waitFor(() => expect(screen.getByText("עמוד 1 מתוך 3")).toBeInTheDocument());
+    expect(await screen.findByText("עמוד 1 מתוך 3")).toBeInTheDocument();
     expect(screen.getByText("user1@example.com")).toBeInTheDocument();
   });
 
@@ -187,7 +187,7 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     await renderPage();
     fireEvent.click(screen.getByText("הבא")); // page 2
     fireEvent.keyDown(screen.getByPlaceholderText("חיפוש..."), { key: "Enter" });
-    await waitFor(() => expect(screen.getByText("עמוד 1 מתוך 3")).toBeInTheDocument());
+    expect(await screen.findByText("עמוד 1 מתוך 3")).toBeInTheDocument();
   });
 
   it("single-page result set renders controls with both bounds disabled", async () => {

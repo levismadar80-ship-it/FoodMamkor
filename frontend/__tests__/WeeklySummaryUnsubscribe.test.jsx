@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -44,7 +44,7 @@ describe("weekly summary unsubscribe page", () => {
   it("valid token → posts it once and shows the confirmation with a link to insights", async () => {
     post.mockResolvedValue({ data: {} });
     renderPage("tok-123");
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.success_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith("/weekly-summary/unsubscribe", { token: "tok-123" });
     expect(screen.getByText(t.success_body)).toBeTruthy();
@@ -56,18 +56,18 @@ describe("weekly summary unsubscribe page", () => {
   it("rejected token → the error state with a link home", async () => {
     post.mockRejectedValue({ response: { status: 400 } });
     renderPage("bad");
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.error_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.error_title })).toBeTruthy();
     expect(screen.getByRole("link", { name: t.cta_home }).getAttribute("href")).toBe("/");
   });
 
   it("429 → the try-again state (not the invalid-link copy), and retry re-posts", async () => {
     post.mockRejectedValueOnce({ response: { status: 429 } });
     renderPage("tok-429");
-    await waitFor(() => expect(screen.getByRole("heading", { name: tErr.generic })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: tErr.generic })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: t.error_title })).toBeNull();
     post.mockResolvedValueOnce({ data: {} });
     fireEvent.click(screen.getByRole("button", { name: tErr.retry }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.success_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
     expect(post).toHaveBeenCalledTimes(2);
   });
 
@@ -77,14 +77,14 @@ describe("weekly summary unsubscribe page", () => {
   ])("%s → the try-again state", async (_name, err) => {
     post.mockRejectedValue(err);
     renderPage("tok-x");
-    await waitFor(() => expect(screen.getByRole("heading", { name: tErr.generic })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: tErr.generic })).toBeTruthy();
   });
 
   it("drops ?token= from the address bar, keeping the localized path", async () => {
     window.history.replaceState(null, "", "/en/unsubscribe/weekly?token=tok-url&utm=x");
     post.mockResolvedValue({ data: {} });
     renderPage("tok-url");
-    await waitFor(() => expect(screen.getByRole("heading", { name: t.success_title })).toBeTruthy());
+    expect(await screen.findByRole("heading", { name: t.success_title })).toBeTruthy();
     expect(window.location.pathname).toBe("/en/unsubscribe/weekly");
     expect(window.location.search).toBe("?utm=x");
     expect(window.location.href).not.toContain("tok-url");

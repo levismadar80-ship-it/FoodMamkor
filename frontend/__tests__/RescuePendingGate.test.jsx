@@ -6,7 +6,7 @@
  * (Sapir's screenshot, 6/11). Keys resolve against the real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 import heMessages from "../messages/he.json";
 
@@ -79,6 +79,6 @@ describe("RescueTab — approval gate (MEH-2784)", () => {
           : Promise.resolve({ data: [] }),
     );
     render(<RescueTab />);
-    await waitFor(() => expect(screen.getByTestId("rescue-publish-tomorrow")).toBeTruthy());
+    expect(await screen.findByTestId("rescue-publish-tomorrow")).toBeTruthy();
   });
 });

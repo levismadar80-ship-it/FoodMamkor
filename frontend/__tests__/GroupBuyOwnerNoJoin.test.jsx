@@ -6,7 +6,7 @@
  * and owner / consumer × full group (the waitlist panel).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 
 vi.mock("@/i18n/navigation", () => ({
@@ -66,7 +66,7 @@ vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a), post: vi.fn()
 async function joinButtons() {
   render(<GroupBuyDetailClient id="gb-1" />);
   // The share button renders for every viewer once the group loaded; gate on it.
-  await waitFor(() => expect(screen.getByTestId("group-buy-share")).toBeTruthy());
+  expect(await screen.findByTestId("group-buy-share")).toBeTruthy();
   return screen.queryAllByText("group_buys.detail.submit_join").length;
 }
 

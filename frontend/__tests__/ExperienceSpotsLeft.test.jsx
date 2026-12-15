@@ -51,7 +51,7 @@ function intl(ui) {
 async function page(extra) {
   api.get.mockResolvedValue({ data: { ...BASE, ...extra } });
   intl(<ExperienceDetailClient />);
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument());
+  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -105,7 +105,7 @@ describe("dashboard — «כמה כבר נרשמו»", () => {
   async function dash(rows) {
     api.get.mockResolvedValue({ data: rows });
     intl(<ManageExperiencesPage />);
-    await waitFor(() => expect(screen.getByText(rows[0].title)).toBeInTheDocument());
+    expect(await screen.findByText(rows[0].title)).toBeInTheDocument();
   }
 
   it("approved + cap → field with hint; saves a bare participants_count", async () => {

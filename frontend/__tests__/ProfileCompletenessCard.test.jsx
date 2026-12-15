@@ -354,7 +354,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
     render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
     expect(counter()).toBe("6 מתוך 7");
     dismissRow("hours");
-    await waitFor(() => expect(screen.getByTestId("completeness-row-hidden")).toBeInTheDocument());
+    expect(await screen.findByTestId("completeness-row-hidden")).toBeInTheDocument();
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: true });
     expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
     expect(screen.getByTestId("dismissed-hints-restore")).toBeInTheDocument();
@@ -377,7 +377,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
     dismissRow("hours");
     const notice = await screen.findByTestId("completeness-row-hidden");
     fireEvent.click(within(notice).getByRole("button"));
-    await waitFor(() => expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument());
+    expect(await screen.findByTestId("completeness-open-hours")).toBeInTheDocument();
     expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false });
     expect(screen.queryByTestId("completeness-row-hidden")).toBeNull();
     cleanup();
@@ -395,7 +395,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
     );
     expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
     fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
-    await waitFor(() => expect(screen.getByTestId("customer-question-payment")).toBeInTheDocument());
+    expect(await screen.findByTestId("customer-question-payment")).toBeInTheDocument();
     expect(put).toHaveBeenCalledTimes(2);
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false });
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });

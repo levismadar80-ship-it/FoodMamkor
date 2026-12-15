@@ -1,7 +1,7 @@
 // MEH-4182: a signed-in visitor reports one recipe / experience / event /
 // group buy, and the admin list says what was reported.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import ReportButton from "@/components/ReportButton";
 import AdminReportsPage from "@/app/[locale]/admin/reports/page";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -122,7 +122,7 @@ describe("Admin reports list names the item", () => {
   it("a business report has no item line", async () => {
     apiMock.groups = group([report()]);
     render(<AdminReportsPage />, { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getByText("תוכן פוגעני")).toBeInTheDocument());
+    expect(await screen.findByText("תוכן פוגעני")).toBeInTheDocument();
     expect(screen.queryByTestId("report-item")).toBeNull();
   });
 });

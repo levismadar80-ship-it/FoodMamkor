@@ -107,9 +107,7 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
     setup();
     expect(form()).toBeNull();
     commitCity("חיפה");
-    await waitFor(() =>
-      expect(screen.getByText("כן, מגיעים לחיפה")).toBeTruthy(),
-    );
+    expect(await screen.findByText("כן, מגיעים לחיפה")).toBeTruthy();
     expect(form()).toBeNull();
   });
 
@@ -161,9 +159,7 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
     expect(input.value).toBe("");
     fireEvent.change(input, { target: { value: " Dana@Example.com " } });
     fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() =>
-      expect(screen.getByTestId("delivery-waitlist-done")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("delivery-waitlist-done")).toBeTruthy();
     expect(post).toHaveBeenCalledWith(
       `/producers/${PRODUCER.id}/delivery-waitlist`,
       {
@@ -202,11 +198,9 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
       "member@example.com",
     );
     fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("delivery-waitlist-whatsapp-hint"),
-      ).toBeTruthy(),
-    );
+    expect(
+        await screen.findByTestId("delivery-waitlist-whatsapp-hint"),
+      ).toBeTruthy();
   });
 
   it("'exists' (200) lands on the same confirmation as a new entry", async () => {
@@ -217,9 +211,7 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
       target: { value: "a@b.co" },
     });
     fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() =>
-      expect(screen.getByTestId("delivery-waitlist-done")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("delivery-waitlist-done")).toBeTruthy();
   });
 
   it("a failed post keeps the form open with the error line", async () => {
@@ -230,9 +222,7 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
       target: { value: "a@b.co" },
     });
     fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() =>
-      expect(screen.getByTestId("delivery-waitlist-error")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("delivery-waitlist-error")).toBeTruthy();
     expect(screen.getByTestId("delivery-waitlist-email").value).toBe("a@b.co");
     expect(screen.queryByTestId("delivery-waitlist-done")).toBeNull();
   });
@@ -258,13 +248,9 @@ describe("DeliveryWaitlistForm on the checker's negative verdict (MEH-2618)", ()
       target: { value: "a@b.co" },
     });
     fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() =>
-      expect(screen.getByTestId("delivery-waitlist-done")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("delivery-waitlist-done")).toBeTruthy();
     commitCity("אשדוד");
-    await waitFor(() =>
-      expect(screen.getByTestId("delivery-waitlist-cta")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("delivery-waitlist-cta")).toBeTruthy();
     expect(form().dataset.phase).toBe("idle");
     expect(screen.getByTestId("delivery-checker-result").textContent).toContain(
       "עדיין לא מגיעים לאשדוד",
@@ -286,9 +272,7 @@ describe("DeliveryWaitlistForm host checkbox (MEH-2674)", () => {
   }
   async function submitAndWaitDone() {
     fireEvent.click(screen.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() =>
-      expect(screen.getByTestId("delivery-waitlist-done")).toBeTruthy(),
-    );
+    expect(await screen.findByTestId("delivery-waitlist-done")).toBeTruthy();
   }
   const hostLine = () => screen.queryByTestId("delivery-waitlist-host-status");
 
@@ -354,7 +338,7 @@ describe("DeliveryWaitlistForm host checkbox (MEH-2674)", () => {
     fireEvent.change(second.getByTestId("delivery-waitlist-email"), { target: { value: "c@d.co" } });
     fireEvent.click(second.getByTestId("delivery-waitlist-host"));
     fireEvent.click(second.getByTestId("delivery-waitlist-submit"));
-    await waitFor(() => expect(second.getByTestId("delivery-waitlist-done")).toBeTruthy());
+    expect(await second.findByTestId("delivery-waitlist-done")).toBeTruthy();
     expect(second.queryByTestId("delivery-waitlist-host-status")).toBeNull();
   });
 });

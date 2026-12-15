@@ -122,7 +122,7 @@ describe("«יש לכם מודעה על קבוצת הרכישה?»", () => {
     await openForm();
     fireEvent.change(label(F.title_label), { target: { value: "השם שלי" } });
     await fillFrom({ ...EMPTY, price_per_unit_group: 55 });
-    await waitFor(() => expect(screen.getByDisplayValue("55")).toBeInTheDocument());
+    expect(await screen.findByDisplayValue("55")).toBeInTheDocument();
     expect(label(F.title_label).value).toBe("השם שלי");
   });
 

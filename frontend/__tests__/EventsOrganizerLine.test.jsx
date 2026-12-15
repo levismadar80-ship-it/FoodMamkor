@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
@@ -141,7 +141,6 @@ beforeEach(() => {
   filteredRows = [];
   window.history.replaceState(null, "", "/events");
 });
-afterEach(cleanup);
 
 describe("MEH-2461 — organizer line on the events card", () => {
   it("organizer-owned event: «מארגן: {name}» with the organizer's name", async () => {

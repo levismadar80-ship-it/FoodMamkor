@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 
 /**
@@ -25,7 +25,6 @@ import MapBottomSheet from "@/components/MapBottomSheet";
 
 const base = { snap: 50, onSnapChange: () => {}, count: 0, children: <div data-testid="rows" /> };
 
-afterEach(cleanup);
 
 describe("MapBottomSheet peek row (MEH-2639)", () => {
   it("city with nothing in it → names the town, and offers NO way to clear", () => {

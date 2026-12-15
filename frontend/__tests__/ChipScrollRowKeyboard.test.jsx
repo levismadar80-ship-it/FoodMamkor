@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import ChipScrollRow from "@/components/ChipScrollRow";
 
 // MEH-2199 chunk 1 — ChipScrollRow declares role="toolbar" (ChipScrollRow.jsx:252,
@@ -59,7 +59,6 @@ beforeEach(() => {
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(cleanup);
 
 describe("ChipScrollRow — the keyboard its role=toolbar promises (MEH-2199 chunk 1)", () => {
   it("CONTROL — the toolbar and all three chips actually render", () => {

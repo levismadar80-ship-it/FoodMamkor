@@ -4,7 +4,7 @@
  * are lower than the views — behind an info button next to the title.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -40,11 +40,11 @@ describe("insights: how top cities are counted (MEH-4459)", () => {
         <InsightsPage />
       </NextIntlClientProvider>,
     );
-    const title = await waitFor(() => screen.getByRole("heading", { name: new RegExp(A.top_cities_title) }));
+    const title = await screen.findByRole("heading", { name: new RegExp(A.top_cities_title) });
     const trigger = title.querySelector(`button[aria-label="${A.top_cities_tooltip_title}"]`);
     expect(trigger).not.toBeNull();
     fireEvent.click(trigger);
-    await waitFor(() => expect(screen.getByText(A.top_cities_tooltip)).toBeInTheDocument());
+    expect(await screen.findByText(A.top_cities_tooltip)).toBeInTheDocument();
     expect(A.windowed.profile_views_tooltip).toContain("כניסות שלכם כשאתם מחוברים, של צוות מהמקור ושל תוכנות אוטומטיות לא נספרות.");
   });
 });

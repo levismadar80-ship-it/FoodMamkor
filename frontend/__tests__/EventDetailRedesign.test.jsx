@@ -181,7 +181,7 @@ describe("MEH-2548 — an event that already happened", () => {
       [other("e2", "2026-11-27"), other("e3", "2026-12-04")],
     );
     const notice = await screen.findByTestId("event-past-notice");
-    await waitFor(() => expect(screen.getByTestId("event-past-next")).toBeTruthy());
+    expect(await screen.findByTestId("event-past-next")).toBeTruthy();
     expect(notice.querySelector("p").textContent).toBe(
       "events.detail.past_notice events.detail.past_next שוק גלם",
     );

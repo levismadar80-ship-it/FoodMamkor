@@ -132,7 +132,7 @@ describe("PricingAiFill on the calculator", () => {
   it("a malformed answer is the failure message, not a crash", async () => {
     renderCalc();
     await fill({ ingredients: "lots" });
-    await waitFor(() => expect(screen.getByText(AI.failed)).toBeInTheDocument());
+    expect(await screen.findByText(AI.failed)).toBeInTheDocument();
   });
 
   it("a photo of the message: its text goes in the box and the calculator fills from it", async () => {

@@ -4,7 +4,7 @@
  * empty state instead of a blank section.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 
 // ── Shared icon mock ────────────────────────────────────────────────────────
 vi.mock("@phosphor-icons/react", () => ({
@@ -106,7 +106,7 @@ describe("AdminDashboard — null array guards (MEH-147)", () => {
     render(<AdminDashboardProvider><AdminDashboard /></AdminDashboardProvider>);
     // MEH-729: admin/page migrated to next-intl (MEH-475); the identity mock
     // above renders the i18n *key*, so assert on keys, not the Hebrew literals.
-    await waitFor(() => expect(screen.getByText("dashboard.title")).toBeInTheDocument());
+    expect(await screen.findByText("dashboard.title")).toBeInTheDocument();
     expect(screen.getByText("dashboard.pending_panel.empty")).toBeInTheDocument();
     // MEH-2359: the activity feed left the home page; the queues block is the
     // second thing a null-heavy payload must still render. This payload has
@@ -126,7 +126,7 @@ describe("AdminDashboard — null array guards (MEH-147)", () => {
     const { default: AdminDashboard } = await import("@/app/[locale]/admin/page");
     const { AdminDashboardProvider } = await import("@/app/[locale]/admin/dashboard-data");
     render(<AdminDashboardProvider><AdminDashboard /></AdminDashboardProvider>);
-    await waitFor(() => expect(screen.getByText("חוות האגס")).toBeInTheDocument());
+    expect(await screen.findByText("חוות האגס")).toBeInTheDocument();
   });
 });
 
@@ -140,7 +140,7 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     apiResponseRef.current = { data: minAnalytics() };
     const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
-    await waitFor(() => expect(screen.getByText("analytics.title")).toBeInTheDocument());
+    expect(await screen.findByText("analytics.title")).toBeInTheDocument();
     // All three null arrays should render the empty state (MEH-729: identity
     // mock → key; top_cities/top_producers/geographic share analytics.no_data_display).
     const emptyMsgs = screen.getAllByText("analytics.no_data_display");
@@ -157,7 +157,7 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     };
     const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
-    await waitFor(() => expect(screen.getByText("תל אביב")).toBeInTheDocument());
+    expect(await screen.findByText("תל אביב")).toBeInTheDocument();
     expect(screen.getByText("ירושלים")).toBeInTheDocument();
   });
 
@@ -168,7 +168,7 @@ describe("AdminAnalyticsPage — null array guards (MEH-147)", () => {
     };
     const { default: AdminAnalyticsPage } = await import("@/app/[locale]/admin/analytics/page");
     render(<AdminAnalyticsPage />);
-    await waitFor(() => expect(screen.getByText("שמן זית אשדוד")).toBeInTheDocument());
+    expect(await screen.findByText("שמן זית אשדוד")).toBeInTheDocument();
   });
 });
 
@@ -182,10 +182,8 @@ describe("CategoriesEditor — empty state (MEH-147)", () => {
     apiResponseRef.current = { data: [] };
     const { default: AdminContentPage } = await import("@/app/[locale]/admin/content/page");
     render(<AdminContentPage />);
-    await waitFor(() =>
-      // MEH-729: content/page migrated to next-intl; identity mock → key.
-      expect(screen.getByText("content.categories.empty")).toBeInTheDocument(),
-    );
+    // MEH-729: content/page migrated to next-intl; identity mock → key.
+    expect(await screen.findByText("content.categories.empty")).toBeInTheDocument();
   });
 
   it("renders category rows when list is non-empty", async () => {
@@ -194,8 +192,6 @@ describe("CategoriesEditor — empty state (MEH-147)", () => {
     };
     const { default: AdminContentPage } = await import("@/app/[locale]/admin/content/page");
     render(<AdminContentPage />);
-    await waitFor(() =>
-      expect(screen.getByDisplayValue("חלב ומוצריו")).toBeInTheDocument(),
-    );
+    expect(await screen.findByDisplayValue("חלב ומוצריו")).toBeInTheDocument();
   });
 });

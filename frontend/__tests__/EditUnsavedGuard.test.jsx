@@ -81,9 +81,7 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
       </NextIntlClientProvider>,
     );
     const Q = he.dashboard.producer.custom_questions;
-    await waitFor(() =>
-      expect(screen.getByPlaceholderText(Q.placeholder_1)).toBeInTheDocument(),
-    );
+    expect(await screen.findByPlaceholderText(Q.placeholder_1)).toBeInTheDocument();
 
     // Clean page: no banner.
     expect(screen.queryByTestId("unsaved-banner")).not.toBeInTheDocument();
@@ -131,9 +129,7 @@ describe("Edit page unsaved-changes guard (MEH-1100)", () => {
     );
     const Q = he.dashboard.producer.custom_questions;
     const D = he.dashboard.producer.description_card;
-    await waitFor(() =>
-      expect(screen.getByTestId("accordion-questions")).toBeInTheDocument(),
-    );
+    expect(await screen.findByTestId("accordion-questions")).toBeInTheDocument();
 
     // Dirty two cards (they stay mounted when collapsed, so both flags persist).
     fireEvent.click(screen.getByTestId("accordion-questions"));

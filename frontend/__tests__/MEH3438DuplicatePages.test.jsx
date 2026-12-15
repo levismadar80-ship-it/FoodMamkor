@@ -7,8 +7,8 @@
  * The forms are stubbed to expose `initial`: what they do with it is their
  * seed() whitelist (EventForm.jsx / ExperienceForm.jsx), unchanged here.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -35,7 +35,6 @@ beforeEach(() => {
   get.mockReset();
   window.history.replaceState(null, "", "/");
 });
-afterEach(cleanup);
 
 describe("events/new with ?from (MEH-3438)", () => {
   it("own id: the form opens seeded, date empty, id dropped, with the copied-from line", async () => {

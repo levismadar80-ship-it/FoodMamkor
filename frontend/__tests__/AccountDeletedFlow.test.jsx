@@ -123,7 +123,6 @@ describe("deleteAccount leaves for the confirmation page", () => {
 });
 
 describe("the confirmation page tells the truth", () => {
-  afterEach(cleanup);
 
   it.each([
     ["he", he],

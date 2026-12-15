@@ -191,9 +191,7 @@ describe("AdminOutreachPage", () => {
   it("empty state when no leads", async () => {
     listRef.current = { data: [] };
     render(<AdminOutreachPage />, { wrapper: FreshSwr });
-    await waitFor(() =>
-      expect(screen.getByText(/אין לידים להצגה/)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText(/אין לידים להצגה/)).toBeInTheDocument();
   });
 
   it('"+ ליד חדש" opens the add-lead modal', async () => {

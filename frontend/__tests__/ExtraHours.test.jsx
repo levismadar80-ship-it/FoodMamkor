@@ -229,7 +229,7 @@ describe("MEH-4563 review fixes", () => {
     renderEditor(null);
     fireEvent.click(screen.getByTestId("extra-hours-add"));
     fireEvent.click(screen.getByTestId("extra-hours-save"));
-    await waitFor(() => expect(screen.getByText("save_error")).toBeTruthy());
+    expect(await screen.findByText("save_error")).toBeTruthy();
     expect(screen.getByTestId("extra-hours-form")).toBeTruthy();
   });
 

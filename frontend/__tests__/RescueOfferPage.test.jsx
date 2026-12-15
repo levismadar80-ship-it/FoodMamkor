@@ -377,7 +377,7 @@ describe("RescueOfferPage — reserving", () => {
     });
     await renderWith(offer());
     fireEvent.click(screen.getAllByTestId("rescue-reserve")[0]);
-    await waitFor(() => expect(screen.getByTestId("rescue-offer-reserved")).toBeTruthy());
+    expect(await screen.findByTestId("rescue-offer-reserved")).toBeTruthy();
     expect(reserveBag).toHaveBeenCalledWith({ offerId: "o1" });
     expect(screen.getByTestId("rescue-offer-reserved").textContent).toContain("4821");
     expect(screen.queryByTestId("rescue-offer-action")).toBeNull();
@@ -426,7 +426,7 @@ describe("RescueOfferPage — reserving", () => {
       },
     ]);
     await renderWith(offer());
-    await waitFor(() => expect(screen.getByTestId("rescue-offer-reserved")).toBeTruthy());
+    expect(await screen.findByTestId("rescue-offer-reserved")).toBeTruthy();
     expect(screen.queryByTestId("rescue-offer-add-to-calendar")).toBeNull();
   });
 

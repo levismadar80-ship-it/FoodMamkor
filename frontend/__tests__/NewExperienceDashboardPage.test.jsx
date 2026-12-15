@@ -11,8 +11,8 @@
  * neither (no premature bounce).
  */
 import React from "react";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 
@@ -53,7 +53,6 @@ const wrap = () =>
   );
 
 beforeEach(() => pushMock.mockClear());
-afterEach(cleanup);
 
 describe("/producer/dashboard/experiences/new (MEH-2249)", () => {
   it("producer: renders ExperienceForm, cancels back to the dashboard list, no redirect", () => {

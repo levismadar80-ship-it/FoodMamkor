@@ -6,8 +6,8 @@
  * first paint when storage holds a recent view, and it keeps empty frames
  * until the businesses load.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
@@ -27,7 +27,6 @@ import { STORAGE_KEY, TTL_MS } from "@/lib/recently-viewed";
 const store = (entries) => localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 
 beforeEach(() => localStorage.clear());
-afterEach(() => cleanup());
 
 describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
   it("server HTML: a hidden frame with the pre-paint script after it", () => {

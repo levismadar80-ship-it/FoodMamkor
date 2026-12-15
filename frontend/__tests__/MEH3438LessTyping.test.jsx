@@ -9,8 +9,8 @@
  * 3. Group buy «מילוי ממוצר קיים»: 0 products → nothing rendered; 1+ → a pick
  *    fills the name and regular price, and the fields stay editable.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, renderHook, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor, renderHook } from "@testing-library/react";
 
 const apiMock = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
@@ -33,7 +33,6 @@ beforeEach(() => {
   apiMock.get.mockReset();
   window.history.replaceState(null, "", "/");
 });
-afterEach(cleanup);
 
 describe("MEH-3438 · opening hours — same hours for all open days", () => {
   it("0 open days: no button", () => {

@@ -6,8 +6,8 @@
  * The clock is frozen (testing.md, Israel clock): today = Wednesday 2026-11-18,
  * so tomorrow = 19/11 and the weekend = Fri 20/11 + Sat 21/11.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { matchesWhen } from "@/lib/event-date-filter";
@@ -84,7 +84,6 @@ beforeEach(() => {
   api.get.mockReset();
   api.get.mockResolvedValue({ data: ROWS });
 });
-afterEach(cleanup);
 
 describe("approved copy (MEH-3118 rows 7–9)", () => {
   it("is word for word", () => {
@@ -195,7 +194,7 @@ describe("the chips on the list", () => {
     await screen.findByText("event today");
     fireEvent.click(chip("when:today"));
     fireEvent.click(chip("טעימות"));
-    await waitFor(() => expect(screen.getByText("events.list.no_results_cta")).toBeTruthy());
+    expect(await screen.findByText("events.list.no_results_cta")).toBeTruthy();
     expect(chip("when:today")).not.toBeNull(); // the way back is still there
     expect(chip("when:today").dataset.active).toBe("true");
   });
