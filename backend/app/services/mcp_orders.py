@@ -260,7 +260,9 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "why_not": None if can_order else _why_not(custom_days),
         "custom_request_days_ahead": custom_days,
         "payment": "Paid directly to the business, not on Mehamakor.",
-        "approval": "The business approves or declines each order.",
+        # The order sheet tells the buyer the same before she sends.
+        "approval": _APPROVAL_AUTO if menu["auto_confirm"] else _APPROVAL_BY_HAND,
+        "auto_confirm": menu["auto_confirm"],
         # Shown to the buyer before ordering, as on the order sheet (§14ג).
         "business_id_number": menu["business_id_number"],
         "min_order_ils": _ils(menu["min_order_agorot"]),
@@ -277,6 +279,14 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             for p in menu["pickup_points"]
         ],
     }
+
+
+_APPROVAL_BY_HAND = "The business approves or declines each order."
+_APPROVAL_AUTO = (
+    "The business approves orders automatically: an order for a time that is "
+    "still open is confirmed the moment it is sent. An order with a "
+    "weight-priced product still waits for the business to approve it."
+)
 
 
 def _why_not(custom_days: int | None) -> str:

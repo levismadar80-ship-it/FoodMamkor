@@ -357,7 +357,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(manual ? "manual_after_send" : "after_send")}</p>}
+        {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
@@ -392,6 +392,14 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
     }, QUOTE_DELAY_MS);
     return () => { live = false; clearTimeout(timer); };
   }, [body, setAnswer, setError, onStale, manual]);
+}
+
+/** Who confirms the order, said before the buyer sends. A business that
+ * confirms by itself (menu.auto_confirm) still confirms a weighed order by
+ * hand, as the create path does (product_order_create._may_auto_confirm). */
+function afterSendKey(menu, quote, manual) {
+  if (manual) return "manual_after_send";
+  return menu.auto_confirm && !quote?.has_estimate ? "auto_after_send" : "after_send";
 }
 
 /** «שליחת הבקשה · 56 ₪» once the server priced what is on the form (MEH-3658).

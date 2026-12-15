@@ -121,6 +121,19 @@ def takes_orders(producer: Producer | None, row: ProducerOrderSettings | None) -
     )
 
 
+def auto_confirms(row: ProducerOrderSettings) -> bool:
+    """The business confirms by itself: the switch on with her cap per slot,
+    and hours to pick (a day order waits for her to agree an hour, MEH-4012).
+    The one rule the create path and the buyer's menu share, so the order
+    sheet cannot promise an automatic answer the create path would not give.
+    A weighed line still waits for her (the create path checks the lines)."""
+    return bool(
+        row.auto_confirm
+        and row.auto_confirm_slot_cap is not None
+        and row.time_mode != "day"
+    )
+
+
 def seller_id_number(db: Session, producer_id: Any) -> str | None:
     """MEH-4008: the number the buyer was shown before ordering, for the
     written record after it (Consumer Protection Law §14ג): the confirmation
