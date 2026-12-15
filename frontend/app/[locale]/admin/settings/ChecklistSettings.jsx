@@ -223,7 +223,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   (32px from md), stacked with no gap, so the hit areas meet but never
                   overlap. */}
               <div className="flex flex-col">
-                <button
+                <Pressable
                   type="button"
                   onClick={() => move(index, -1)}
                   disabled={index === 0}
@@ -231,8 +231,8 @@ export default function ChecklistSettings({ preload } = {}) {
                   className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
                 >
                   <ArrowUp size={ICON} weight="bold" aria-hidden="true" />
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   type="button"
                   onClick={() => move(index, 1)}
                   disabled={index === items.length - 1}
@@ -240,7 +240,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   className="min-h-touch min-w-touch md:min-h-8 md:min-w-8 flex items-center justify-center text-muted hover:text-primary disabled:opacity-50"
                 >
                   <ArrowDown size={ICON} weight="bold" aria-hidden="true" />
-                </button>
+                </Pressable>
               </div>
 
               <div className="flex-1 space-y-2">

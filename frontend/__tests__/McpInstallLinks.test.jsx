@@ -1,0 +1,80 @@
+/**
+ * MEH-3200 (Sapir 12/12): /mcp gets one-click install links for the editors
+ * whose own docs publish one, built from the public server address.
+ *
+ * Formats, as their docs give them (checked 12/12/2026):
+ * - Cursor: cursor://anysphere.cursor-deeplink/mcp/install?name=$NAME&config=$BASE64_ENCODED_CONFIG,
+ *   config = base64(JSON.stringify(server object)); a remote server is { url }.
+ * - VS Code: vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, type: "http", url }))},
+ *   on a web page through https://vscode.dev/redirect?url=<url-encoded vscode URL>.
+ *
+ * DISCRIMINATION: each case decodes the link back to its parts, so a wrong
+ * scheme, a config that wraps the name (Cursor wants the server object only),
+ * a missing `type` (VS Code needs it) or a raw custom scheme on the page goes red.
+ */
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import he from "../messages/he.json";
+import en from "../messages/en.json";
+import InstallLinks, { SERVER_NAME, cursorInstallHref, vscodeInstallHref } from "@/components/mcp/InstallLinks";
+
+const URL_ = "https://mehamakor.co.il/api/mcp";
+
+describe("cursorInstallHref", () => {
+  it("is Cursor's documented install deeplink with the server object base64-encoded", () => {
+    const href = cursorInstallHref(SERVER_NAME, URL_);
+    expect(href.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?")).toBe(true);
+    const params = new URL(href).searchParams;
+    expect([...params.keys()]).toEqual(["name", "config"]);
+    expect(params.get("name")).toBe("mehamakor");
+    expect(JSON.parse(atob(params.get("config") ?? ""))).toEqual({ url: URL_ });
+  });
+});
+
+describe("vscodeInstallHref", () => {
+  it("is VS Code's mcp/install link inside the documented vscode.dev redirect", () => {
+    const href = vscodeInstallHref(SERVER_NAME, URL_);
+    const outer = new URL(href);
+    expect(outer.origin + outer.pathname).toBe("https://vscode.dev/redirect");
+    const inner = outer.searchParams.get("url") ?? "";
+    expect(inner.startsWith("vscode:mcp/install?")).toBe(true);
+    const json = decodeURIComponent(inner.slice("vscode:mcp/install?".length));
+    expect(JSON.parse(json)).toEqual({ name: "mehamakor", type: "http", url: URL_ });
+  });
+});
+
+describe("InstallLinks", () => {
+  const labels = (copy) => ({
+    title: copy.title,
+    cursor: copy.cursor.replaceAll(/<\/?ui>/g, ""),
+    vscode: copy.vscode.replaceAll(/<\/?ui>/g, ""),
+    note: copy.note,
+    newWindow: he.a11y.new_window,
+  });
+
+  it("renders one link per editor, pointing at the given server", () => {
+    render(<InstallLinks url={URL_} labels={labels(he.mcp_docs.install)} />);
+    const cursor = screen.getByTestId("mcp-install-cursor");
+    const vscode = screen.getByTestId("mcp-install-vscode");
+    expect(cursor.tagName).toBe("A");
+    expect(cursor).toHaveAttribute("href", cursorInstallHref(SERVER_NAME, URL_));
+    expect(cursor).toHaveTextContent("הוספה ל-Cursor");
+    // The custom scheme opens the app; a new tab would stay blank.
+    expect(cursor).not.toHaveAttribute("target");
+    expect(vscode).toHaveAttribute("href", vscodeInstallHref(SERVER_NAME, URL_));
+    expect(vscode).toHaveAttribute("target", "_blank");
+    expect(vscode.getAttribute("rel")).toMatch(/noopener/);
+    // A screen reader is told the redirect page opens in a new window.
+    expect(vscode).toHaveAccessibleName(`הוספה ל-VS Code, ${he.a11y.new_window}`);
+    expect(screen.getByTestId("mcp-install")).toHaveTextContent(he.mcp_docs.install.note);
+  });
+
+  it.each([
+    ["he", he.mcp_docs.install],
+    ["en", en.mcp_docs.install],
+  ])("%s has every label, and names each editor", (_locale, copy) => {
+    expect(Object.keys(copy).toSorted()).toEqual(["cursor", "note", "title", "vscode"]);
+    expect(copy.cursor).toContain("<ui>Cursor</ui>");
+    expect(copy.vscode).toContain("<ui>VS Code</ui>");
+  });
+});

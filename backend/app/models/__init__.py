@@ -1,4 +1,5 @@
 from app.models.catalog import ProductOptionGroup, ProductOptionLink  # MEH-4572
+from app.models.product_order_feeds import ProducerOrderFeed  # noqa: F401  MEH-3962: a business's private calendar link
 from app.models.models import (
     AdminSetting,
     AlertLog,

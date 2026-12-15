@@ -56,6 +56,8 @@ ADMIN_TOOLS = {
     "admin_prepare_claim_link",
     "admin_prepare_publish_with_consent",
     "admin_prepare_thank_suggester",
+    # MEH-297 (tests/test_meh297_admin_scan.py)
+    "admin_scan_website",
 }
 
 

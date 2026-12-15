@@ -26,6 +26,7 @@ import { detailToMessage } from "@/lib/errors";
 import { photoFile } from "@/lib/extension-import";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 /**
  * @param {{ url: string | null, onChange: (v: string | null) => void,
@@ -94,7 +95,7 @@ export default function AdminLogoField({ url, onChange, candidate = null }) {
              /placeholder-image.png fallback; admin chrome, 64px. */
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={url}
+            src={optimizeCloudinary(url, { width: 320 })}
             alt={t("label")}
             className="w-16 h-16 rounded-full object-contain bg-surface border border-border"
             data-testid="admin-logo-preview"

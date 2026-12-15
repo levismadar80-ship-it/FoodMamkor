@@ -7,8 +7,9 @@
  *           of the one seasonal section (HomeHolidayShelf.jsx).
  * Touches:  Nothing. Pure presentation over the rows the server shell already
  *           fetched from GET /producers?in_season=true.
- * Does NOT: decide WHO is in season (that is `producers.in_season_until`, set
- *           by an admin) and does NOT filter by date — the API answered that
+ * Does NOT: decide WHO is in season (MEH-4406: an admin's unexpired
+ *           `producers.in_season_until`, or the category's calendar season,
+ *           cert_badges.in_season_now_clause) and does NOT filter by date — the API answered that
  *           question already, against the Israel calendar day.
  * Related:  app/[locale]/page.js (the fetch), home/HomeHolidayShelf.jsx (the section),
  *           home/HomeStaticBlocks.jsx:19 (HomeRecentlyViewed — the self-hiding
