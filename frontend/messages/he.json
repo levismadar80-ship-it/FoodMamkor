@@ -5116,8 +5116,10 @@
   "search": {
     "offer_scope": {
       "groups_label": "חיפוש בקבוצות רכישה",
+      "groups_short": "חיפוש בקבוצות",
       "groups_placeholder": "שם מוצר, בית עסק או עיר",
       "bags_label": "חיפוש בסלי הפתעה",
+      "bags_short": "חיפוש סלים",
       "bags_placeholder": "שם סל, פריט, בית עסק או עיר",
       "scope_hint": "החיפוש מתבצע רק בתוצאות שמוצגות עכשיו.",
       "submit": "הצגת תוצאות",

@@ -5119,8 +5119,10 @@
   "search": {
     "offer_scope": {
       "groups_label": "Search group buys",
+      "groups_short": "Search groups",
       "groups_placeholder": "Product, business or town",
       "bags_label": "Search surprise bags",
+      "bags_short": "Search bags",
       "bags_placeholder": "Bag, item, business or town",
       "scope_hint": "Searches this list with your current filters.",
       "submit": "Show results",

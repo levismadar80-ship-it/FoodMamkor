@@ -203,7 +203,10 @@ export default function Header() {
   // was cut to «חפשו מוצר או בי…» at 390px; Amazon «Search Amazon», Wolt
   // «חיפוש באתר»: a placeholder fits its box). The long words stay in its
   // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel ?? t("nav.search_label"));
+  // A scoped page (group buys, bags) keeps its scope in a short form that fits
+  // the 375px pill: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» (15/12).
+  const shortScopeLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey.replace("_label", "_short")}`) : null;
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : shortScopeLabel ?? searchLabel ?? t("nav.search_label"));
   const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
