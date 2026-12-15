@@ -802,6 +802,12 @@ export default function MapPage({ initialChipGate = null }) {
       scopeLabel={singleRow && discovery.days.length ? discovery.days.join(" · ") : undefined}
       scopeDetails={scopeDetails(singleRow)}
       matchingListLink={matchingListLink}
+      // MEH-3080: md..lg keeps the phone layout but not the header's city
+      // button, so the city line of the desktop shell sits above the row.
+      tabletCity={singleRow ? (
+        <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" />
+      ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
           city={filters.urlCity} days={discovery.days} savedCity={userCityCtx.city}

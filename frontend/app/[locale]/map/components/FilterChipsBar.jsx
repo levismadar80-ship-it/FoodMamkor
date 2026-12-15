@@ -97,6 +97,9 @@ function FilterChipsBarLayout({
   singleRow = false,
   connected = false,
   mobileCitySearch = null,
+  // MEH-3080: the city line for md..lg, where the header's city button is
+  // gone and the phone layout stays (the desktop shell starts at lg).
+  tabletCity = null,
   scopeDetails = null,
   matchingListLink = null,
   sheetOpen,
@@ -223,6 +226,8 @@ function FilterChipsBarLayout({
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
+      phoneBelow={1024}
+      railKeys={SERVICE_CHIP_KEYS}
       areaPickerOutside={!singleRow}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
@@ -284,6 +289,7 @@ function FilterChipsBarLayout({
           gone; every attribute filter now lives only in FilterSheet. */}
       {singleRow ? (
         <>
+          {connected && tabletCity && <div className="hidden md:block mb-2">{tabletCity}</div>}
           <div data-testid="map-service-row" className="flex items-center gap-2 min-w-0">
             <div data-discovery-fallback="map" className={connected ? "hidden md:block relative shrink-0" : "relative shrink-0"}>
               {filtersButton}

@@ -1205,6 +1205,7 @@ export default function ProducersClient({
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
+            railKeys={SERVICE_CHIP_KEYS}
             areaPickerOutside={headerConnected}
             beforeGroups={headerConnected ? <div className="mt-4 space-y-3" data-testid="producers-sheet-when">
               {/* The row's city control picks the city and delivery/pickup;

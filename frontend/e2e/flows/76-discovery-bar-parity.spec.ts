@@ -145,8 +145,8 @@ async function stableChoices(page: Page, root: string): Promise<string[]> {
   return read;
 }
 
-async function readChoices(browser: Browser, route: string, side: Side): Promise<Read> {
-  const ctx = await openContext(browser, side);
+async function readChoices(browser: Browser, route: string, side: Side, width = 1280): Promise<Read> {
+  const ctx = await openContext(browser, side, width);
   try {
     const page = await ctx.newPage();
     const res = await page.goto(route);
@@ -158,7 +158,7 @@ async function readChoices(browser: Browser, route: string, side: Side): Promise
         ? page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first()
         : page
             .locator(
-              '[data-discovery-slot="filter"] button:visible, [data-testid="producers-filters-button"]:visible',
+              '[data-discovery-slot="filter"] button:visible, [data-testid="producers-filters-button"]:visible, [data-discovery-fallback] button:visible',
             )
             .first();
     let sheet: string[] = [];
@@ -184,7 +184,7 @@ async function readChoices(browser: Browser, route: string, side: Side): Promise
       route === "/" && side === "desktop"
         ? (await page.locator('[data-testid="home-category-grid"] a:visible').allInnerTexts()).map((t) => t.trim()).filter(Boolean)
         : [];
-    return { row: row.filter((l) => !sheet.includes(l) || side === "desktop"), sheet, city, tiles, hasCity };
+    return { row, sheet, city, tiles, hasCity };
   } finally {
     await ctx.close();
   }
@@ -255,23 +255,34 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
     });
 
     test(`${route}: the phone and the desktop offer the same filter choices, none twice`, async ({ browser }) => {
-      test.setTimeout(90_000);
+      test.setTimeout(150_000);
       const phone = await readChoices(browser, route, "phone");
       const desktop = await readChoices(browser, route, "desktop");
+      // 768: the narrowest desktop row, and on /map the phone layout without
+      // the header's city button (the sweep found the city only in «סינון»).
+      const tablet = await readChoices(browser, route, "desktop", 768);
       // Control: a dead selector reads nothing at both widths and the sets would
       // be equal. Every discovery page offers at least one choice somewhere.
       expect(phone.row.length + phone.sheet.length, `${route}: the phone read must find choices`).toBeGreaterThan(0);
       expect(desktop.row.length + desktop.sheet.length, `${route}: the desktop read must find choices`).toBeGreaterThan(0);
       // Every width has a city control; a dead selector would hide delivery/pickup.
-      expect([phone.hasCity, desktop.hasCity], `${route}: [phone, desktop] city control found`).toEqual([true, true]);
+      expect([phone.hasCity, tablet.hasCity, desktop.hasCity], `${route}: [phone, 768, desktop] city control found`).toEqual([true, true, true]);
       const p = new Set([...phone.row, ...phone.sheet, ...phone.city]);
       const d = new Set([...desktop.row, ...desktop.sheet, ...desktop.city, ...desktop.tiles]);
       const onlyPhone = [...p].filter((l) => !d.has(l) && !explained(route, "phone", l));
       const onlyDesktop = [...d].filter((l) => !p.has(l) && !explained(route, "desktop", l));
       expect(onlyPhone, `${route}: a choice only the phone offers`).toEqual([]);
       expect(onlyDesktop, `${route}: a choice only desktop offers`).toEqual([]);
-      const twice = desktop.row.filter((l) => desktop.sheet.includes(l));
-      expect(twice, `${route}: a desktop choice both on the row and in «סינון»`).toEqual([]);
+      // None twice at any width: a choice on the row is not also in «סינון»
+      // (Sapir 15/12, «אין פעולה פעמיים»). The phone's row read covers the header too.
+      const twice = (r: Read, side: Side) => r.row.filter((l) => r.sheet.includes(l) && !explained(route, side, l));
+      expect(
+        { phone: twice(phone, "phone"), 768: twice(tablet, "desktop"), 1280: twice(desktop, "desktop") },
+        `${route}: a choice both on the row and in «סינון»`,
+      ).toEqual({ phone: [], 768: [], 1280: [] });
+      const t = new Set([...tablet.row, ...tablet.sheet, ...tablet.city, ...tablet.tiles]);
+      expect([...d].filter((l) => !t.has(l) && !explained(route, "desktop", l)), `${route}: a choice 1280 offers and 768 does not`).toEqual([]);
+      expect([...t].filter((l) => !d.has(l) && !explained(route, "desktop", l)), `${route}: a choice 768 offers and 1280 does not`).toEqual([]);
     });
   }
 });

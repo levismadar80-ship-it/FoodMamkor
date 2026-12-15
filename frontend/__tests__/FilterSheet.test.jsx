@@ -572,3 +572,42 @@ describe("FilterSheet — page hidden while open", () => {
     expect(p.onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("MEH-3080 — no choice twice: the phone row's chips leave the sheet", () => {
+  const atWidth = (width, fn) => {
+    const prev = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => {
+      const max = /max-width: (\d+)px/.exec(query);
+      const min = /min-width: (\d+)px/.exec(query);
+      return {
+        matches: max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false,
+        media: query, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+        addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+      };
+    });
+    try { fn(); } finally { window.matchMedia = prev; }
+  };
+  const rail = { separatePhoneFulfillment: true, railKeys: ["has_delivery", "pickup_points", "site_orders"] };
+
+  it("on the phone «הזמנה במהמקור» is on the row only", () => {
+    atWidth(390, () => {
+      renderSheet(rail);
+      expect(screen.queryByTestId("chip-site_orders")).toBeNull();
+      expect(screen.getByTestId("chip-verified")).toBeInTheDocument();
+    });
+  });
+
+  it("/map keeps its phone row up to lg (phoneBelow 1024): at 768 the sheet still leaves it out", () => {
+    atWidth(768, () => {
+      renderSheet({ ...rail, phoneBelow: 1024 });
+      expect(screen.queryByTestId("chip-site_orders")).toBeNull();
+    });
+  });
+
+  it("from md up on a page whose row ends at md, the sheet offers it", () => {
+    atWidth(768, () => {
+      renderSheet(rail);
+      expect(screen.getByTestId("chip-site_orders")).toBeInTheDocument();
+    });
+  });
+});
