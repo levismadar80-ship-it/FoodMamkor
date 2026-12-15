@@ -236,6 +236,7 @@ export default function AdminOutreachPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("outreach.filters.city_placeholder")}
+          aria-label={t("outreach.filters.city_placeholder")}
           value={cityFilter}
           onChange={(e) => filterBy(setCityFilter)(e.target.value)}
           className="flex-1"
@@ -529,7 +530,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
 
 function StatusChip({ id, label, count, active, onClick }) {
   return (
-    <button
+    <Pressable
       type="button"
       onClick={onClick}
       aria-pressed={active}
@@ -544,7 +545,7 @@ function StatusChip({ id, label, count, active, onClick }) {
       <span className={`numeric text-xs font-bold ${active ? "text-white/85" : "text-fg-muted"}`}>
         {count ?? 0}
       </span>
-    </button>
+    </Pressable>
   );
 }
 
