@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-// MEH-4380: the site logo follows the site language. /he keeps the Hebrew
-// lockup images (light + MEH-4353 dark); /en shows the seeds + «Mehamakor».
+// MEH-4380: the site logo follows the site language. /he shows the seeds +
+// «מהמקור» in Rubik (MEH-3080, 15/12; it was the logo.png images before);
+// /en shows the seeds + «Mehamakor».
 vi.mock("next/image", () => ({
   default: ({ priority: _p, ...props }) => <img alt={props.alt ?? ""} {...props} />,
 }));
@@ -10,11 +11,24 @@ vi.mock("next/image", () => ({
 import LogoLockup from "@/components/brand/LogoLockup";
 
 describe("LogoLockup follows the locale (MEH-4380)", () => {
-  it("he: the two Hebrew lockup images, no Latin word", () => {
+  it("he: seed mark + «מהמקור» in Rubik, no lockup image, no Latin word, same box", () => {
     const { container } = render(<LogoLockup locale="he" width={111} height={42} />);
-    const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
-    expect(srcs).toEqual(["/logo.png", "/logo-dark.png"]);
-    expect(container.textContent).not.toContain("Mehamakor");
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    const lockup = container.querySelector('[data-logo-locale="he"]');
+    expect(lockup?.getAttribute("dir")).toBe("rtl");
+    expect(lockup?.textContent).toBe("מהמקור");
+    expect(lockup?.textContent).not.toContain("Mehamakor");
+    // Mark first in reading order (the start, right side in RTL).
+    expect(lockup?.firstElementChild?.querySelector("svg") ?? lockup?.firstElementChild).toBeTruthy();
+    expect(lockup?.querySelector("svg")).not.toBeNull();
+    // The word is set in the site's type, not the headline serif.
+    const word = lockup?.lastElementChild;
+    expect(word?.getAttribute("style")).toContain("var(--font-ui)");
+    expect(word?.className).toContain("font-extrabold");
+    // The box the 111×42 image held, so the header does not move.
+    expect(lockup?.getAttribute("style")).toContain("width: 111px");
+    expect(lockup?.getAttribute("style")).toContain("height: 42px");
+    expect(lockup?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("en: seed mark + «Mehamakor», no Hebrew lockup image, mark first in LTR", () => {
