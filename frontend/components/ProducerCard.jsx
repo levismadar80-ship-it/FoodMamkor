@@ -703,12 +703,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 )}
               </span>
             )}
-            {hasLocationText && producer.city && <span aria-hidden="true" className={mobileTagline ? "max-sm:hidden" : undefined}>{" ·\u00a0"}</span>}
-            {mobileTagline && (producer.city || distanceLabel) && <span className="sm:hidden" aria-hidden="true">{" ·\u00a0"}</span>}
+            {mobileTagline && !producer.city && distanceLabel && <span className="sm:hidden" aria-hidden="true">{" ·\u00a0"}</span>}
             {mobileTagline && !producer.city && distanceLabel && (
               <span className="sm:hidden">{distanceLabel}</span>
             )}
             </span>
+            {/* The dot sits outside the truncating text, so «…» never
+                swallows it: «לחמים וא… · בנימינה». */}
+            {producer.city && (mobileTagline || hasLocationText) && (
+              <span aria-hidden="true" className={`shrink-0 ${hasLocationText ? "" : "sm:hidden"}`}>{"\u00a0·\u00a0"}</span>
+            )}
             {producer.city && (
               <span data-testid="card-place" className="shrink-0 max-w-[70%] truncate">
                 <bdi>{producer.city}</bdi>
