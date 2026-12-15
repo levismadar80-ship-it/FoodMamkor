@@ -61,6 +61,11 @@
 * `backend/app/services/semantic_search.py` — חיפוש לפי משמעות כשאף מילה לא נמצאה (MEH-4369): embedding של Gemini לכל עסק (מתעדכן כל שעה) ולשאילתה, השוואה ב-Python, ואז כל שאר המסננים. בלי `GEMINI_API_KEY` כבוי.
 * `backend/app/services/llm_query_fallback.py` — הצעד האחרון כשגם המילים וגם המשמעות לא מצאו כלום (MEH-4341): Haiku כותב עד 3 ביטויי חיפוש קצרים, וכל ביטוי עובר באותה התאמת מילים, ואז כל שאר המסננים. המודל לא בוחר עסקים, רק מילים. רק בעמוד התוצאות וב-MCP, לא בחלונית. 500 קריאות ביום (`ai_budget`, השכבה `search`), ובלי `ANTHROPIC_API_KEY` כבוי.
 
+* `frontend/components/SearchResultsTitle.jsx` · `frontend/lib/corrected-query.js` — כותרת דף התוצאות (סקירה 15/12, Baymard): הכותרת «תוצאות חיפוש» והפירור «חיפוש», והשאילתה מופיעה רק בשדה. כשהשורות הגיעו מחיפוש לפי משמעות או מ-Haiku (`SearchResult.related` ב-`backend/app/services/search_service.py`), `GET /producers` שולח `X-Search-Related: 1`, והעמוד אומר קודם «לא מצאנו בתי עסק שמתאימים לחיפוש» ואז «בתי עסק שקרובים למה שחיפשתם:» (`tests/test_search_related_header.py`, `frontend/__tests__/ProducersClientSearch.test.jsx`).
+* `dropdown_producers` ב-`backend/app/services/search_service.py` — סדר בתי העסק בחלונית: שם זהה, שם שמתחיל בשאילתה, שם שמכיל אותה, ואז השאר לפי א״ב (`tests/test_search_dropdown_rank.py`).
+* `frontend/lib/category-param.js` — `/producers?category=<slug>` מפנה בשרת למזהה, וערך לא מוכר נשמט, כדי שלא יוצג «0 תוצאות» תחת «הכל» (`frontend/__tests__/CategoryParam.test.js`).
+* `frontend/lib/fulfillment-icons.js` · `frontend/lib/location-icons.js` — אייקון אחד לכל משמעות: איסוף עצמי הולך רגל (כמו Wolt), משלוח משאית, חוויה כרטיס, סדנה מורה, «המיקום שלי» כוונת (`frontend/__tests__/OneIconPerMeaning.test.jsx`).
+
 **Flags.** אין.
 
 **טסטים**

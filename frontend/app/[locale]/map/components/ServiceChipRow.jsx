@@ -13,7 +13,7 @@ import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
  *           FilterSheet (FilterChipsBar owns the anchor wrapper so the md+
  *           panel keeps positioning off the button), or scroll — see below.
  * Related:  frontend/components/ChipScrollRow.jsx:307 (the chip visual this
- *           mirrors); frontend/lib/chip-icons.js (Truck / Package);
+ *           mirrors); frontend/lib/chip-icons.js (Truck / PickupIcon);
  *           frontend/app/[locale]/map/components/FilterChipsBar.jsx (parent).
  * History:  MEH-2046.
  *

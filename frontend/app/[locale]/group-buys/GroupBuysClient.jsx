@@ -203,6 +203,14 @@ function GroupBuyCard({ gb }) {
  *   null or absent = the client fetches, as before. MEH-3076: `serverSupply`
  *   is the rescue tab's count read on the server, for the hub tab row.
  */
+/** One or two OPEN group buys, with no search typed, get «how to hear about
+ * the next one» beside them (review 15/12, Baymard: a short list needs a next
+ * step). Not under a search (the next one would not match it) and not on the
+ * funded / fulfilled tabs (those are history, not a wait). */
+export function showFewGroupBuysHint({ status, query, count }) {
+  return status === "open" && !query.trim() && count > 0 && count < 3;
+}
+
 export default function GroupBuysClient({ initialItems = null, initialCounts = null, serverSupply = null }) {
   const t = useTranslations("group_buys.list");
   const tSearch = useTranslations("search.offer_scope");
@@ -408,7 +416,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             {/* Review 15/12: one or two cards left the row empty beside them.
                 Fewer than 3 results get the way to hear about the next one
                 in the free cell (Baymard «few results»: offer a next step). */}
-            {searchResults.length < 3 && (
+            {showFewGroupBuysHint({ status: statusFilter, query: searchQuery, count: searchResults.length }) && (
               <div className="flex items-center justify-center rounded-2xl border border-dashed border-border p-6" data-testid="group-buys-few-hint">
                 <HubAlertHint kind="group_buys" />
               </div>

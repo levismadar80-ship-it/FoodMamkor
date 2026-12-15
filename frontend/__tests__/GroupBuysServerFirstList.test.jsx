@@ -6,7 +6,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import GroupBuysClient, { showFewGroupBuysHint } from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { FreshSwr } from "./helpers/fresh-swr";
 
@@ -78,6 +78,13 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     expect(one).toContain('data-testid="group-buys-few-hint"');
     const three = renderToString(<GroupBuysClient initialItems={[GB, { ...GB, id: "b" }, { ...GB, id: "c" }]} initialCounts={COUNTS} />);
     expect(three).not.toContain('data-testid="group-buys-few-hint"');
+  });
+
+  it("the hint is for open group buys only, and not under a search", () => {
+    expect(showFewGroupBuysHint({ status: "open", query: "", count: 2 })).toBe(true);
+    expect(showFewGroupBuysHint({ status: "open", query: "קמח", count: 2 })).toBe(false);
+    expect(showFewGroupBuysHint({ status: "funded", query: "", count: 1 })).toBe(false);
+    expect(showFewGroupBuysHint({ status: "open", query: "", count: 3 })).toBe(false);
   });
 
   it("without server data the server HTML is the skeleton, as before", () => {

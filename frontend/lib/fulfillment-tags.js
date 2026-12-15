@@ -1,5 +1,6 @@
 // @ts-check
-import { Truck, Package, Storefront } from "@phosphor-icons/react";
+import { Truck, Storefront } from "@phosphor-icons/react";
+import { PickupIcon } from "@/lib/fulfillment-icons";
 
 // MEH-2561: moved here verbatim from MapProducerCard.jsx so the owner dashboard
 // (DeliveryCard's "בכרטיס במפה יופיע" preview) renders the SAME tag the /map
@@ -98,7 +99,7 @@ export function fulfillmentTags(
   }
   if (offersPickup) {
     const key = solo ? "pickup_only" : "pickup";
-    tags.push({ key, label: t(`fulfillment.${key}`), Icon: Package, neutral: false });
+    tags.push({ key, label: t(`fulfillment.${key}`), Icon: PickupIcon, neutral: false });
   }
   if (storeWithHours) {
     tags.push({ key: "on_site", label: t("fulfillment.on_site"), Icon: Storefront, neutral: false });

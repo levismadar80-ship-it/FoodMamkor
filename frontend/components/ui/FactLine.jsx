@@ -7,7 +7,7 @@
  * Purpose:  The only way a fact line on the business page gets an icon, so
  *           every such icon has the same size, colour and spacing. Kinds in
  *           use: delivery fee → Truck, order cutoff / hours → Clock, city →
- *           MapPin, self-pickup → Package.
+ *           MapPin, self-pickup → PickupIcon (lib/fulfillment-icons.js).
  *           No `icon` → the same row with no icon (a line whose kind already
  *           has its icon nearby, e.g. the one-day form of the day labels).
  * Does NOT: style the text beyond the shared row (`className` carries the text
