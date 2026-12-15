@@ -450,7 +450,7 @@ text (`LogoLockup.jsx`). Code and order identifiers (`.font-mono`) and the /en
 lockup keep their own faces. The families named in the rest of this section
 and in the token block above are what Rubik replaced; they stay declared for
 canvas images and OG cards, which draw their own text, and are not preloaded.
-Moving the token stacks themselves to Rubik is a follow-up.
+Moving the token stacks themselves to Rubik, and deleting the rule, is a follow-up tracked on MEH-3080 (ADR-039, amendment 15/12).
 
 Before 15/12: two families carried the whole system. **Frank Ruhl Libre** — a Hebrew serif —
 for headlines, set at weight **900** for editorial gravitas (the canonical

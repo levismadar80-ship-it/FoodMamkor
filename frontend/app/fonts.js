@@ -58,7 +58,7 @@ const frankRuhlLibre = localFont({
   ],
   display: "swap",
   // MEH-3080: Rubik sets every text role now; this face loads only where
-  // something still names it (canvas images, OG cards), so no preload.
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
   preload: false,
   variable: "--font-headline",
   declarations: [
@@ -79,7 +79,7 @@ const frankRuhlLibreLatin = localFont({
   ],
   display: "swap",
   // MEH-3080: Rubik sets every text role now; this face loads only where
-  // something still names it (canvas images, OG cards), so no preload.
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
   preload: false,
   variable: "--font-headline-latin",
   declarations: [
@@ -126,7 +126,7 @@ const dmSans = localFont({
   ],
   display: "swap",
   // MEH-3080: Rubik sets every text role now; this face loads only where
-  // something still names it (canvas images, OG cards), so no preload.
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
   preload: false,
   variable: "--font-body",
   declarations: [
@@ -158,7 +158,7 @@ const heebo = localFont({
   ],
   display: "swap",
   // MEH-3080: Rubik sets every text role now; this face loads only where
-  // something still names it (canvas images, OG cards), so no preload.
+  // something still names it (the English lockup, an element outside the shared text roles), so no preload.
   preload: false,
   variable: "--font-hebrew",
   declarations: [
@@ -235,7 +235,7 @@ const cormorantGaramond = localFont({
 // copied byte for byte from the preview branch. It replaces the brand families
 // for every text role through the `--font-ui` stack in globals.css; sizes,
 // weights and line heights are untouched. The families above stay declared for
-// what still names them (canvas images, OG cards) and are no longer preloaded.
+// what still names them (the English lockup, an element outside the shared text roles) and are no longer preloaded.
 const rubik = localFont({
   src: [
     { path: "./fonts/rubik-hebrew.woff2", weight: "400", style: "normal" },

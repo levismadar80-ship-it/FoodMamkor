@@ -4,8 +4,8 @@
  *
  * he: the five-seed mark + «מהמקור» set in Rubik 800 (MEH-3080, Sapir 15/12:
  *     the site's type moved to Rubik, and the wordmark with it; the word
- *     itself is ADR-012's, unchanged). Live text, like /en, so it follows the
- *     theme's ink colour and needs no dark-mode asset. Same box as the image
+ *     itself is ADR-012's, unchanged). Live text, like /en, so the word follows
+ *     the theme's ink colour; the mark swaps to its on-dark set. Same box as the image
  *     it replaced (width × height), so nothing around it moves.
  * en: the same five-seed mark + «Mehamakor» set in the headline face
  *     (Frank Ruhl Libre 900, already loaded for the English headings), mark
@@ -64,7 +64,10 @@ export default function LogoLockup({ locale, width, height, className = "" }) {
       aria-hidden="true"
       style={{ width, height }}
     >
-      <SeedMark size={Math.round(height * MARK_SHARE)} />
+      {/* The mark is never recoloured: the light set on cream, the on-dark
+          set in dark mode (as the phone mark in Header.jsx). */}
+      <SeedMark size={Math.round(height * MARK_SHARE)} className="theme-light-only" />
+      <SeedMark size={Math.round(height * MARK_SHARE)} variant="dark" className="theme-dark-only" />
       <span
         className="whitespace-nowrap font-extrabold leading-none text-text"
         style={{ fontFamily: "var(--font-ui)", fontSize: Math.round(height * HE_WORD_SHARE) }}

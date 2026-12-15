@@ -245,7 +245,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 □ כרטיסיות עסקים — תמונה, שם, badges, כפתורים
 □ Footer — Instagram + ניוזלטר + "שקיפות ואמון"
 □ RTL — כל הטקסט מיושר ימין
-□ פונטים — Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים — Rubik בכותרות ובגוף (MEH-3080)
 □ צבעים — background #F5F0E8 (לא לבן!)
 □ מובייל — bottom nav מוצג, כל הכרטיסיות נראות טוב
 ```
@@ -358,7 +358,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 
 **עברית + RTL + iOS**
 ```bash
-□ פונטים נטענים: Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים נטענים: Rubik בכותרות ובגוף (MEH-3080)
 □ כל העמודים RTL — אין דלף LTR בטופס / בטאב בר / במודל
 □ iOS Safari על iPhone: אין zoom אוטומטי על שדות (font-size ≥ 16px)
 □ טקסט פמיני עקבי: הגישי, טוענת, אישרי, דחי

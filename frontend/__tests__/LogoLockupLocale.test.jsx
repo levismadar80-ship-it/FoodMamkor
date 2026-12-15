@@ -1,13 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 
 // MEH-4380: the site logo follows the site language. /he shows the seeds +
 // «מהמקור» in Rubik (MEH-3080, 15/12; it was the logo.png images before);
 // /en shows the seeds + «Mehamakor».
-vi.mock("next/image", () => ({
-  default: ({ priority: _p, ...props }) => <img alt={props.alt ?? ""} {...props} />,
-}));
-
 import LogoLockup from "@/components/brand/LogoLockup";
 
 describe("LogoLockup follows the locale (MEH-4380)", () => {
@@ -17,10 +13,14 @@ describe("LogoLockup follows the locale (MEH-4380)", () => {
     const lockup = container.querySelector('[data-logo-locale="he"]');
     expect(lockup?.getAttribute("dir")).toBe("rtl");
     expect(lockup?.textContent).toBe("מהמקור");
-    expect(lockup?.textContent).not.toContain("Mehamakor");
-    // Mark first in reading order (the start, right side in RTL).
-    expect(lockup?.firstElementChild?.querySelector("svg") ?? lockup?.firstElementChild).toBeTruthy();
-    expect(lockup?.querySelector("svg")).not.toBeNull();
+    // Mark first in reading order (the start, right side in RTL), the word
+    // last; one mark per theme, so dark mode gets the on-dark seeds.
+    const kids = [...(lockup?.children ?? [])];
+    expect(kids.map((el) => el.tagName.toLowerCase())).toEqual(["svg", "svg", "span"]);
+    expect(kids.slice(0, 2).map((el) => [el.getAttribute("data-seed-mark"), el.getAttribute("class")])).toEqual([
+      ["light", expect.stringContaining("theme-light-only")],
+      ["dark", expect.stringContaining("theme-dark-only")],
+    ]);
     // The word is set in the site's type, not the headline serif.
     const word = lockup?.lastElementChild;
     expect(word?.getAttribute("style")).toContain("var(--font-ui)");

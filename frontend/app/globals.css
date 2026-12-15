@@ -431,10 +431,13 @@ html :is(
   .font-english, .font-sans, .font-serif
 ):not([data-logo-locale], [data-logo-locale] *, .font-mono) {
   font-family: var(--font-ui);
+  /* Rubik ships upright only. An `italic` on a Latin island (.font-english)
+     must not make the browser fake a slant: it renders upright. */
+  font-synthesis-style: none;
 }
 
-/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Frank Ruhl Libre,
-   Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
+/* MEH-2487: Hebrew is never slanted. No Hebrew face we ship (Rubik, Frank Ruhl
+   Libre, Heebo) has an italic, so `italic` / <em> on Hebrew made the browser fake a
    slant. Emphasis on Hebrew is carried by colour or weight instead.
    Plain [dir] selectors on purpose, not :dir(rtl): the CSS minifier rewrites
    :dir() into :lang(he), which would also straighten the dir="ltr" islands.
