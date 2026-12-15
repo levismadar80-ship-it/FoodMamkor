@@ -32,6 +32,7 @@ from joserfc.errors import JoseError
 from joserfc.jwk import OctKey
 
 from app.config import settings
+from app.models.utc_datetime import as_utc
 from app.services.hebrew_calendar import is_rest_day
 from app.utils.clock import israel_today
 
@@ -161,7 +162,7 @@ def rest_day_today(today: date | None = None) -> bool:
 def mailed_recently(producer: Any, now: datetime | None = None) -> bool:
     """Whether this business already got a non-transactional email within
     DAILY_GAP. Reads the stamps already on the row, so no new state."""
-    now = now or datetime.now(timezone.utc)
+    now = as_utc(now or datetime.now(timezone.utc))  # MEH-4443 C3
     for column in _STAMP_COLUMNS:
         stamp = getattr(producer, column, None)
         if stamp is None:

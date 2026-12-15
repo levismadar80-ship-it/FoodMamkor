@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.schemas.payment_link import prepay_link
 from app.data.cities import canonical_city
+from app.models.utc_datetime import as_utc
 from app.models.models import (
     Producer,
     ProducerLocation,
@@ -205,11 +206,11 @@ def _exact_pin(location: ProducerLocation) -> tuple[Any, Any]:
 def kosher_verified(producer: Producer) -> bool:
     """The certificate test of `producer_listing._kosher_condition`, on one
     loaded row: verified by an admin and not past its expiry (legacy rows
-    without an expiry stay valid). Naive UTC, as that condition compares."""
+    without an expiry stay valid). Aware UTC (MEH-4443 C3)."""
     if producer.kashrut_verified_at is None:
         return False
     expires: datetime | None = producer.kashrut_expires_at  # type: ignore[assignment]
-    return expires is None or expires > utc_now()
+    return expires is None or as_utc(expires) > utc_now()
 
 
 def _public_row(

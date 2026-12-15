@@ -97,7 +97,10 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        connect_args={"options": f"-c lock_timeout={MIGRATION_LOCK_TIMEOUT}"},
+        connect_args={
+            # MEH-4443 C3: now() in a data migration stores UTC, as in the app.
+            "options": f"-c lock_timeout={MIGRATION_LOCK_TIMEOUT} -c timezone=UTC"
+        },
     )
     with connectable.connect() as connection:
         # MEH-273: serialize concurrent `alembic upgrade` runs. Two runners
