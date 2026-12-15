@@ -264,12 +264,13 @@ function DevTimeRange() {
 
 /** MEH-3958: the date field, empty and filled (was <Input type="date">). */
 function DevDates() {
+  const t = useTranslations("rescue.schedule");
   const [opening, setOpening] = useState("");
   const [until, setUntil] = useState("2026-12-24");
   return (
     <>
-      <DateField label="תאריך פתיחה" helperText="אפשר להשאיר ריק" value={opening} onChange={setOpening} testId="dev-date-empty" />
-      <DateField label="עד מתי החופשה?" required min="2026-12-01" max="2027-03-01" value={until} onChange={setUntil} testId="dev-date-filled" />
+      <DateField label={t("holiday_from")} value={opening} onChange={setOpening} testId="dev-date-empty" />
+      <DateField label={t("holiday_to")} required min="2026-12-01" max="2027-03-01" value={until} onChange={setUntil} testId="dev-date-filled" />
     </>
   );
 }
