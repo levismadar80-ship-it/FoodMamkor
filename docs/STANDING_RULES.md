@@ -146,11 +146,41 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   it into staging when its required checks are green, one PR at a time. It
   does not fix conflicts: a PR that conflicts leaves the queue, and its own
   thread merges staging in and pushes once. Releases to main stay manual.
+- **Stale CI runs are cancelled without asking (Sapir 15/12/2026, every
+  account).** When the Actions queue is slowing merges, a thread cancels the
+  queued `PR Checks`, `Deploy` and `E2E Tests` runs whose commit is no longer
+  the head of its branch (`POST actions/runs/<id>/cancel`), and says in one
+  line how many it cancelled. Never a run on a current head, a staging push
+  or the nightly. Her words: «תבטל אם אתה צריך בלי אישור שלי ... גם אם אני
+  אעבור חשבון». Until 15/12 each cancel batch waited for her yes.
+- **Queued runs of draft PRs are cancelled without asking too (Sapir
+  15/12/2026 22:37 Israel, every account).** When the queue is slowing
+  merges, a thread also cancels queued runs whose branch belongs to a draft
+  PR. Marking a draft ready starts a full run anyway, so nothing is lost.
+  Same report line, same exclusions (a staging push, the nightly). Her words:
+  «מאשרת אוטומטית לבטל את הריצות האלו בלי שאני אצטרך לאשר».
+- **Waiting for CI costs no tokens (Sapir 15/12/2026, every account, «תמיד
+  תדע לחסוך בטוקנים» and «גם אם אני עוברת מהחשבון»).** A thread that waits
+  for CI sets one `send_later` check for when the run should end, and no
+  more. It does not subscribe to PR activity just to wait: every bot comment
+  and status (Mergify, `Staging health`) wakes the session, which reads as
+  polling. No duplicate reminders.
+- **GitHub auto-merge does the waiting (15/12/2026).** A PR that is done
+  (rule 38 self-check, reviewer, evidence lines, and an E2E run that passed
+  and is quoted, rule 40) is armed with
+  `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/ccr/auto_merge -f merge_method=squash`
+  (`merge` for a train PR). GitHub merges it when `CI gate`, `Deploy gate`
+  and `Staging health` are green. `staging-health.yml` posts `Staging health`
+  on every open PR after each staging E2E run, so an armed PR waits by itself
+  while staging is red (rule 41). `E2E gate` is not a required check, so a PR
+  whose E2E has not passed yet is never armed. A PR that fixes a red staging
+  also gets the label `fixes-staging-red`. Disarm with `-X DELETE` on the
+  same path.
 - **Token rules held in code (09/12, MEH-4467, Sapir's card «1+2+3»).**
   `scripts/hooks/token_guard.py` refuses a wait inside the turn: a `sleep`
   over 60 s, `gh run watch`, `gh pr checks --watch`, `watch`, a loop that
   polls CI, and the 4th CI-status read by one session within 10 minutes.
-  Wait by ending the turn (send_later, a PR subscription, a background run).
+  Wait by ending the turn (one send_later, a background run, GitHub auto-merge).
   A wait that is really needed carries `# wait-ok: <reason>`, which is logged.
   A subagent started with no model runs on Sonnet
   (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); a search or

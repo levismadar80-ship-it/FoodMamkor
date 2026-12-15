@@ -713,6 +713,16 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     in-view hook was half written for MEH-3987 before the search showed the
     installed framer-motion has a documented `useInView`, and that motion
     14.9 has an undocumented switch for the same case.
+    **The same holds for a check, a checklist, a review or a process (Sapir
+    15/12/2026).** Before building one, look for a ready-made skill first:
+    github.com/vercel-labs/agent-skills, github.com/anthropics/skills,
+    skills.sh, claude-plugins.dev. A fitting one is read and vetted under
+    [skills.md](./skills.md) and used or proposed to Sapir; the PR's
+    `Existing solution:` line names what was searched. Precedent: Vercel's
+    web-design-guidelines and react-best-practices skills were public
+    while the repo grew its own page checks, and nobody recommended them
+    (PR #6646). A monthly scan for new skills is in
+    `docs/ops/recurring-checks.md`.
 46. **A PR opens as a draft with its whole body and every label, and is
     marked ready once (Sapir 02/12, MEH-4173).** Every label, unlabel and body
     edit on a ready PR starts its own `PR Checks` run, and `run-e2e` added after

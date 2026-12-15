@@ -157,7 +157,7 @@ def test_the_retry_after_a_slug_race_keeps_the_typed_address(client, db, monkeyp
         if state["armed"]:
             state["armed"] = False
             state["fired"] = True
-            raise _integrity_error("producers_slug_key")
+            raise _integrity_error("uq_producers_slug")
         return real_commit(self, *args, **kwargs)
 
     monkeypatch.setattr(producer_approval, "_mint_slug_if_absent", arming_mint)

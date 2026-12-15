@@ -156,7 +156,7 @@ route `loading.js` files, it sampled the loader instead.
 
 ### Golden path — the `golden` project (MEH-2897, anchor plan §C.2)
 
-`frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
+`frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`), then `08-owner-sweep-and-privacy`: as each of the five business personas, every owner-dashboard page (the list and checks of `frontend/e2e/flows/_owner-sweep.ts`, shared with flows/73), and that one business cannot edit another's product, event or location or read `/admin/producers` (MEH-4503). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
 
 - **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
 - **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
@@ -245,7 +245,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 □ כרטיסיות עסקים — תמונה, שם, badges, כפתורים
 □ Footer — Instagram + ניוזלטר + "שקיפות ואמון"
 □ RTL — כל הטקסט מיושר ימין
-□ פונטים — Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים — Rubik בכותרות ובגוף (MEH-3080)
 □ צבעים — background #F5F0E8 (לא לבן!)
 □ מובייל — bottom nav מוצג, כל הכרטיסיות נראות טוב
 ```
@@ -358,7 +358,7 @@ python scripts/test_related.py backend/app/routers/admin_kashrut.py
 
 **עברית + RTL + iOS**
 ```bash
-□ פונטים נטענים: Frank Ruhl Libre בכותרות, DM Sans בגוף
+□ פונטים נטענים: Rubik בכותרות ובגוף (MEH-3080)
 □ כל העמודים RTL — אין דלף LTR בטופס / בטאב בר / במודל
 □ iOS Safari על iPhone: אין zoom אוטומטי על שדות (font-size ≥ 16px)
 □ טקסט פמיני עקבי: הגישי, טוענת, אישרי, דחי

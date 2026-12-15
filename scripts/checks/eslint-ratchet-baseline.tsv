@@ -10,7 +10,6 @@ frontend/app/[locale]/admin/analytics/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/analytics/page.js	jsx-a11y/no-noninteractive-tabindex	1
 frontend/app/[locale]/admin/billing/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/content/page.js	design-system/no-html-radio	1
-frontend/app/[locale]/admin/content/page.js	react-hooks/immutability	1
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-heading	4
@@ -23,11 +22,9 @@ frontend/app/[locale]/admin/reports/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/ChecklistSettings.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/PasskeySettings.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/settings/page.js	design-system/no-html-heading	5
-frontend/app/[locale]/claim/ClaimClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/join/page.js	design-system/no-html-heading	2
@@ -42,14 +39,12 @@ frontend/app/[locale]/map/components/MapPane.jsx	no-restricted-syntax	1
 frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/map/state/useMapSync.js	sonarjs/no-unused-vars	2
 frontend/app/[locale]/messages/page.js	design-system/no-html-heading	1
-frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx	design-system/no-html-radio	1
@@ -63,7 +58,6 @@ frontend/app/[locale]/producer/dashboard/insights/page.js	design-system/no-html-
 frontend/app/[locale]/producer/dashboard/orders/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/page.js	jsx-a11y/no-redundant-roles	1
-frontend/app/[locale]/producer/dashboard/page.js	react-hooks/set-state-in-effect	3
 frontend/app/[locale]/producer/dashboard/recipes/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/tools/page.js	design-system/no-html-heading	4
@@ -100,7 +94,6 @@ frontend/components/FormFillBox.jsx	design-system/no-html-heading	1
 frontend/components/FridayDeliveryStrip.jsx	design-system/no-html-heading	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	1
 frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
-frontend/components/HeroSearch.jsx	react-hooks/set-state-in-effect	2
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
@@ -141,7 +134,6 @@ frontend/components/ReportInfoModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-heading	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
-frontend/components/ReviewsSection.jsx	react-hooks/refs	1
 frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	2
 frontend/components/SaveButton.jsx	react-hooks/refs	1
 frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1

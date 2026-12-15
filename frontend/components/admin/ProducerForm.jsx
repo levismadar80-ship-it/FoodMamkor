@@ -26,6 +26,9 @@ import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 // MEH-3333: the owner's locations editor, reused with an admin base path.
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
+// MEH-4423: the stand rows of registration step 2, reused on admin create.
+import MarketStandsField from "@/app/[locale]/register/producer/steps/MarketStandsField";
+import { marketStandsForPayload, marketStandsProblem } from "@/app/[locale]/register/producer/registerProducerShared";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
@@ -281,6 +284,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // address search — no new i18n keys (see dashboard.producer.location).
   const tLoc = useTranslations("dashboard.producer.location");
   const tStands = useTranslations("market_stands"); // MEH-4423
+  const tRoot = useTranslations(); // MEH-4423: MarketStandsField reads full keys
   // MEH-1508 ch2: the admin cross-check selects reuse the owner form's locked
   // dietary-scope copy (§6.5) — one SoT, no admin-specific strings.
   const tDiet = useTranslations("dashboard.producer.dietaryScope");
@@ -509,6 +513,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       ...(producerId ? {} : { partner_stores: form.partner_stores }), // MEH-3977: create only
       // MEH-4423: create only too — the edit page's DeliveryCard sends it there.
       ...(producerId ? {} : { sells_at_markets: form.sells_at_markets }),
+      ...(!producerId && form.sells_at_markets ? { market_stands: marketStandsForPayload(form.market_stands) } : {}),
       // MEH-1255: exclusion list only meaningful in nationwide mode; the
       // toggle already clears it otherwise, and the backend guard enforces it.
       delivery_excluded_cities: form.delivery_nationwide
@@ -1135,6 +1140,27 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           >
             {tStands("field_label")}
           </Checkbox>
+          {form.sells_at_markets && (() => {
+            // Same rule as registration step 2; save stays off until it holds,
+            // so the reason is shown, as the location-mode line below does.
+            const standsProblem = marketStandsProblem(form.market_stands);
+            return (
+              <>
+                <MarketStandsField
+                  stands={form.market_stands}
+                  problem={standsProblem}
+                  errorId="admin-market-stands-error"
+                  onChange={(next) => update("market_stands", next)}
+                  t={tRoot}
+                />
+                {standsProblem && (
+                  <p id="admin-market-stands-error" className="text-xs text-danger-600" data-testid="admin-market-stands-error">
+                    {tRoot(standsProblem.messageKey)}
+                  </p>
+                )}
+              </>
+            );
+          })()}
           {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets && (
             <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
           )}
@@ -1344,7 +1370,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             // MEH-3915: a save mid-upload wrote the gallery without the photos
             // still on their way and left the page.
             gallery.busy ||
-            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets)
+            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets) ||
+            // MEH-4423: a stand-only business needs at least one complete stand.
+            (!producerId && form.sells_at_markets && marketStandsProblem(form.market_stands) !== null)
           }
           variant="primary" size="lg"
         >

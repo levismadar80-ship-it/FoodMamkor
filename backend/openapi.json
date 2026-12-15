@@ -3720,6 +3720,17 @@
             ],
             "title": "Pickup Code"
           },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -5574,6 +5585,14 @@
       },
       "DismissHintOut": {
         "properties": {
+          "customer_questions_asked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Asked",
+            "type": "array"
+          },
           "customer_questions_missing": {
             "items": {
               "type": "string"
@@ -12553,6 +12572,17 @@
             ],
             "title": "Pickup Code"
           },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -16948,6 +16978,11 @@
             "title": "Name",
             "type": "string"
           },
+          "price_unit": {
+            "default": "unit",
+            "title": "Price Unit",
+            "type": "string"
+          },
           "product_id": {
             "anyOf": [
               {
@@ -17653,6 +17688,14 @@
               }
             ],
             "title": "Logo Url"
+          },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
           },
           "name": {
             "maxLength": 200,
@@ -23709,6 +23752,14 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "customer_questions_asked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Asked",
+            "type": "array"
+          },
           "customer_questions_missing": {
             "default": [],
             "items": {
@@ -26560,6 +26611,108 @@
           }
         },
         "title": "ProducerViewIn",
+        "type": "object"
+      },
+      "ProductCardOut": {
+        "description": "A product card on the search results page (GET /search/products).\n\n`can_add`: one tap can put it in its business's cart (the business takes\nsite orders, the product needs no size, option or weight); otherwise the\ncard opens the business page. Prices are shekels, as on the product row.",
+        "properties": {
+          "can_add": {
+            "default": false,
+            "title": "Can Add",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Unit"
+          },
+          "producer_city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer City"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "producer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Slug"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "producer_id",
+          "producer_name"
+        ],
+        "title": "ProductCardOut",
         "type": "object"
       },
       "ProductCreate": {
@@ -34658,7 +34811,7 @@
         ]
       },
       "put": {
-        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `categories_name_key` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
+        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `uq_categories_name` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
         "operationId": "update_category_admin_categories__category_id__put",
         "parameters": [
           {
@@ -56915,6 +57068,77 @@
           }
         },
         "summary": "Smart Search",
+        "tags": [
+          "search"
+        ]
+      }
+    },
+    "/search/products": {
+      "get": {
+        "description": "Products across businesses for the results page (14/12/2026).\n\nAt most CARDS_MAX cards, PER_BUSINESS of one business, each with\n`can_add` when one tap can put it in its business's cart. A query that\nfinds nothing as typed is retried the way GET /search retries it (other\nkeyboard layout, spelling, one word less), unless `as_typed`.",
+        "operationId": "search_products_search_products_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "maximum": 8,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_typed",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "As Typed",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCardOut"
+                  },
+                  "title": "Response Search Products Search Products Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Products",
         "tags": [
           "search"
         ]

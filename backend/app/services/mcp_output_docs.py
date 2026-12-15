@@ -20,6 +20,16 @@ from typing import Any
 from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
 
+
+# MEH-2109 (14/12): the category words come from the site's list, so a renamed
+# category can't leave the agent reading the old word here.
+def _event_categories_doc() -> str:
+    from app.routers.events import EVENT_CATEGORIES
+
+    keys = [key for key, _label in EVENT_CATEGORIES]
+    return ", ".join(keys[:-1]) + " or " + keys[-1] + "."
+
+
 # MEH-4444: the currency sign of the market, not a literal.
 _CUR = MARKET.currency_symbol
 
@@ -237,6 +247,10 @@ _OWNER_ORDER_FIELDS: Docs = {
     "items[].qty": "How many.",
     "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": "True when the price depends on weight.",
+    "items[].price_unit": (
+        "unit, kg or 100g. For kg, qty is kilos; for 100g, qty is steps of 100 g "
+        "(qty 3 = 300 g), so say the weight, never «3 ×»."
+    ),
     "items[].note": "The customer's note on this item.",
     "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
     "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
@@ -492,7 +506,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         **_ENVELOPE,
         "results[].title": "The event's name (Hebrew).",
         "results[].url": "Its page on Mehamakor.",
-        "results[].category": "שוק, קטיף, טעימות or אחר.",
+        "results[].category": _event_categories_doc(),
         "results[].date": "The day (YYYY-MM-DD).",
         "results[].start_time": "Start time (Israel); null when not set.",
         "results[].end_time": "End time; null when not set.",

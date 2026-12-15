@@ -443,8 +443,8 @@ export default function Header() {
               {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
                   en «Mehamakor — Home page», same key as the Footer), so the
                   lockup is decorative. MEH-4380: the lockup follows the site
-                  language — Hebrew images on /he (light + MEH-4353 dark),
-                  seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
+                  language — on /he the seeds + «מהמקור» in Rubik 800, live
+                  text since MEH-3080; seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
               {/* MEH-3200 (Sapir 12/12): on a phone the five-seed mark alone,
                   32px — the 111×42 lockup took a third of the bar beside the
                   search. The mark is the logo (never recoloured: the light
@@ -455,7 +455,7 @@ export default function Header() {
                 <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
               <span className="hidden md:inline-flex items-center" data-testid="header-logo-lockup">
-                <LogoLockup locale={locale} width={111} height={42} priority />
+                <LogoLockup locale={locale} width={111} height={42} />
               </span>
             </Link>
           </div>

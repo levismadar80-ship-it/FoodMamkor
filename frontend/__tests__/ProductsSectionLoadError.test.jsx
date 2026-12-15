@@ -67,6 +67,9 @@ describe("ProductsSection load error (MEH-1261 F1)", () => {
     await waitFor(() =>
       expect(screen.queryByTestId("products-load-error")).not.toBeInTheDocument(),
     );
-    expect(api.get).toHaveBeenCalledTimes(2);
+    // Count the product-list reads only: the catalog-sync block (MEH-4425)
+    // mounts once the list loads and makes its own read.
+    const productReads = api.get.mock.calls.filter(([url]) => url === "/producers/me/products");
+    expect(productReads).toHaveLength(2);
   });
 });

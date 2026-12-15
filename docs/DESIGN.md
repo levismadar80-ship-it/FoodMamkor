@@ -123,12 +123,12 @@ typography:
   headline-display:
     fontFamily: '"Frank Ruhl Libre", "David Libre", Georgia, serif'
     fontSize: 48px
-    fontWeight: 900
+    fontWeight: 700
     lineHeight: 1.2
   headline-lg:
     fontFamily: '"Frank Ruhl Libre", "David Libre", Georgia, serif'
     fontSize: 32px
-    fontWeight: 900
+    fontWeight: 700
     lineHeight: 1.25
   headline-md:
     fontFamily: '"Frank Ruhl Libre", "David Libre", Georgia, serif'
@@ -441,7 +441,22 @@ literal `id`/`name`/`placeholder`/`aria-label` names "city"/"address"/"עיר"/
 exception (e.g. an admin raw-coordinates override)? Mark it `// address-field-ok`
 + `eslint-disable-next-line`.
 
-Two families carry the whole system. **Frank Ruhl Libre** — a Hebrew serif —
+**Since 15/12/2026 (Sapir, MEH-3080) one family sets every text role on the
+site: Rubik** (Google's Rubik, OFL, self-hosted, Hebrew and Latin halves).
+`globals.css` owns it through one variable, `--font-ui`, and one rule that
+changes the family only: sizes, tracking and line heights below are
+unchanged. Headline weight moved from 900 to **700** with Rubik (Sapir asked
+15/12 why the titles looked heavier): 900 was right for a thin-stroked serif,
+and Rubik Black at the same number reads about twice as dark. So there is no
+`font-black` in product code; a heading is `font-bold` at most
+(`FontWeightCeiling.test.js`). The Hebrew logo is the five seeds + «מהמקור» in Rubik 800, live
+text (`LogoLockup.jsx`). Code and order identifiers (`.font-mono`) and the /en
+lockup keep their own faces. The families named in the rest of this section
+and in the token block above are what Rubik replaced; they stay declared for
+canvas images and OG cards, which draw their own text, and are not preloaded.
+Moving the token stacks themselves to Rubik, and deleting the rule, is a follow-up tracked on MEH-3080 (ADR-039, amendment 15/12).
+
+Before 15/12: two families carried the whole system. **Frank Ruhl Libre** — a Hebrew serif —
 for headlines, set at weight **900** for editorial gravitas (the canonical
 headline weight per CONTEXT.md §5 and BRAND.md §3). **DM Sans** for all body,
 labels, navigation and buttons. No more than three visible weights on one

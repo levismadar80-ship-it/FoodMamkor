@@ -194,7 +194,7 @@ export default function OrdersPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6" data-testid="orders-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
+        <h1 className="font-headline-md text-xl font-bold text-text">{t("title")}</h1>
         {!staffOf && <div className="flex flex-wrap items-center gap-2">
         {/* MEH-3746: the order form as a buyer sees it, before ordering is on. */}
         <Link

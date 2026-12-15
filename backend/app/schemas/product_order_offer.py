@@ -354,6 +354,8 @@ class PrepLineOut(BaseModel):
     variant_name: str | None = None
     confirmed: int
     waiting: int
+    # MEH-3962: kg / 100g → the screen prints a weight, not a count.
+    price_unit: str = "unit"
     limit: int | None = None
     product_limit: int | None = None
     # MEH-4572: units of each add-on over the line's orders, for the kitchen.

@@ -73,7 +73,7 @@ The **tagline** has no rendered surface on the site since MEH-3200 (12/12/2026, 
 - Primary green `#2e6853` · cream background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`
 - Seed layer (MEH-2833, 08/11): the logo's five seed colours appear only as decoration in the seed shape — never text/buttons/links/status; green stays the only action colour. Rules: `docs/DESIGN.md` → *Seed layer*
 - Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#367A61`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
-- Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body
+- Rubik for every text role since 15/12/2026 (Sapir, MEH-3080), headlines at 700; before that Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body. Details: `docs/DESIGN.md` → typography
 - No pure white `#ffffff` anywhere
 - No gradient orbs, blurred backgrounds, glassmorphism (signals "app", opposite of "magazine")
 - No shadow lift on hover (SaaS pattern)
@@ -131,7 +131,7 @@ Design **patterns** (component-level decisions like navbar shape, hero layout, c
 | Hero direction hierarchy (A canonical, B campaign-only) | ADR-018 + MEH-656 (canceled, content absorbed) | LOCKED |
 | ProducerCard state token compliance (opacity-on-cream + --fg-muted) | ADR-019 + MEH-656 (canceled, content absorbed) | LOCKED |
 | Logo lockup (5-pomegranate-seed) | MEH-637 | Done 2026-05-22 (+ MEH-664 DoD fix). Meaning shown on /about since MEH-3988: five seeds, each its own colour, one flower; the pomegranate is one of the Seven Species; each business its own story, together one whole |
-| English lockup on /en (seeds + «Mehamakor», Frank Ruhl Libre 900; /he keeps the Hebrew images) | MEH-4380 | `frontend/components/brand/LogoLockup.jsx` — header, error page; the footer brand name follows the locale too. The Hebrew wordmark itself stays as ADR-012 locks it |
+| English lockup on /en (seeds + «Mehamakor», Frank Ruhl Libre 900; /he was the Hebrew images until 15/12/2026; since then seeds + «מהמקור» in Rubik 800, live text, Sapir MEH-3080) | MEH-4380 | `frontend/components/brand/LogoLockup.jsx` — header, error page; the footer brand name follows the locale too. The Hebrew wordmark itself stays as ADR-012 locks it |
 | Category glyph system | ADR-013 Amendment + PR #2026 (hand-drawn MEH-683/666 archived) | LOCKED v2.1 |
 | Join page: feature groups (phone shelf / desktop list+stage), tiles, toggletip, sticky join bar | MEH-2799 | Done 2026-11-07 (#4123) |
 | Closing CTA band (site-wide, shared component) — full-green band that ends every page closing on a business call to action | MEH-2824 | In progress |
