@@ -16,19 +16,19 @@
 
 | Rows | Count | covered | weak | GAP | n/a |
 |---|---|---|---|---|---|
-| API routes (actor actions) | 510 | 474 | 18 | 18 | 0 |
-| — negative cell of gated routes (401/403) | 378 | 248 | 0 | 130 | 0 |
+| API routes (actor actions) | 514 | 478 | 18 | 18 | 0 |
+| — negative cell of gated routes (401/403) | 381 | 249 | 0 | 132 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 65 | 62 | 2 | 1 | 0 |
-| Pages — public | 93 | 77 | 0 | 16 | 0 |
+| Pages — public | 94 | 78 | 0 | 16 | 0 |
 | Pages — dashboard | 28 | 24 | 0 | 4 | 0 |
 | Pages — admin | 25 | 21 | 0 | 4 | 0 |
 | State-machine rows (audit, every non-exempt section) | 45 | 38 | 1 | 6 | 0 |
 | Mandatory extra rows (§B.3) | 25 | 23 | 1 | 1 | 0 |
 
-Pages opened by a CI-run Playwright spec: **51 / 146** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
+Pages opened by a CI-run Playwright spec: **51 / 147** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
-**GAP cells in total: 180** (route positive 18 · route negative 130 · tools 1 · pages 24 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
+**GAP cells in total: 182** (route positive 18 · route negative 132 · tools 1 · pages 24 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
 ## Top gaps by risk
 
@@ -63,7 +63,7 @@ Score: see «Risk score» at the end. Routes whose verdict is not `covered` or w
 | 25 | 10 | `DELETE /producers/me/recipes/{recipe_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_indexnow.py:767` · neg GAP |
 | 26 | 10 | `DELETE /producers/me/testimonials/{testimonial_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4271_testimonials.py:125` · neg GAP |
 | 27 | 10 | `PATCH /group-buys/{group_buy_id}/status` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), no 401/403 test | pos `tests/_test_group_buys_api__p02.py:555` · neg GAP |
-| 28 | 10 | `POST /auth/passkey/step-up/options` | admin | auth, only weak | pos weak `tests/test_admin_mcp.py:240` (no success asserted) · neg `tests/test_admin_mcp.py:248` |
+| 28 | 10 | `POST /auth/passkey/step-up/options` | admin | auth, only weak | pos weak `tests/test_admin_mcp.py:242` (no success asserted) · neg `tests/test_admin_mcp.py:250` |
 | 29 | 10 | `POST /owner-emails/unsubscribe/one-click` | anonymous (token in request) | public write, sends email/WhatsApp, no test | pos GAP · neg n/a |
 | 30 | 10 | `POST /producers/me/verify-phone/confirm` | business/organizer | auth, no 401/403 test | pos `tests/test_meh2231_otp_test_numbers.py:116` · neg GAP |
 
@@ -90,7 +90,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 15 | POST | `/auth/register/producer` | `auth_register_producer.register_producer` | anonymous (optional auth) | `tests/_test_api__p01.py:115` | n/a | e2e-mock `frontend/e2e/flows/18-producer-register-wizard.spec.ts:42` | 9 |
 | 16 | POST | `/auth/register/producer/oauth` | `auth_register_producer.register_producer_oauth` | anonymous | `tests/test_email_verified_creation_paths.py:131` | n/a | e2e-mock `frontend/e2e/flows/10-producer-oauth-409.spec.ts:31` | 7 |
 | 17 | GET | `/auth/passkey` | `admin_passkey.list_passkeys` | admin | `tests/test_meh3305_admin_passkeys_routes.py:370` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:192` | 8 |
-| 18 | POST | `/auth/passkey/step-up/options` | `admin_passkey.step_up_options` | admin | weak `tests/test_admin_mcp.py:240` (no success asserted) | `tests/test_admin_mcp.py:248` | — | 10 |
+| 18 | POST | `/auth/passkey/step-up/options` | `admin_passkey.step_up_options` | admin | weak `tests/test_admin_mcp.py:242` (no success asserted) | `tests/test_admin_mcp.py:250` | — | 10 |
 | 19 | POST | `/auth/passkey/register/options` | `admin_passkey.register_options` | admin | `tests/test_meh3305_admin_passkeys_routes.py:176` | `tests/test_meh3305_admin_passkeys_routes.py:249` | — | 8 |
 | 20 | POST | `/auth/passkey/register/verify` | `admin_passkey.register_verify` | admin | `tests/test_meh3305_admin_passkeys_routes.py:181` | `tests/test_meh3305_admin_passkeys_routes.py:578` | — | 8 |
 | 21 | POST | `/auth/passkey/{passkey_id}/delete` | `admin_passkey.delete_passkey` | admin | `tests/test_meh3305_admin_passkeys_routes.py:393` | `tests/test_meh3305_admin_passkeys_routes.py:390` | — | 8 |
@@ -311,8 +311,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 236 | GET | `/events/upcoming` | `events.upcoming_events` | anonymous | `tests/test_meh1161_event_producer_gate.py:118` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 1 |
 | 237 | GET | `/events/mine` | `events.list_my_events` | business/organizer | `tests/test_events_mine.py:46` | `tests/test_events_mine.py:69` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 3 |
 | 238 | GET | `/events/{event_id}` | `events.get_event` | anonymous (optional auth) | `tests/test_event_end_time.py:62` | n/a | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 1 |
-| 239 | POST | `/events` | `events.create_event` | business/organizer · verified email | `tests/test_event_end_time.py:52` | `tests/test_meh3180_billing_state.py:420` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 5 |
-| 240 | PUT | `/events/{event_id}` | `events.update_event` | business/organizer | `tests/test_event_end_time.py:118` | `tests/test_meh3180_billing_state.py:451` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 7 |
+| 239 | POST | `/events` | `events.create_event` | business/organizer · verified email | `tests/test_event_end_time.py:52` | `tests/test_meh3180_billing_state.py:422` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 5 |
+| 240 | PUT | `/events/{event_id}` | `events.update_event` | business/organizer | `tests/test_event_end_time.py:118` | `tests/test_meh3180_billing_state.py:453` | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 7 |
 | 241 | DELETE | `/events/{event_id}` | `events.delete_event` | registered user | `tests/test_events_cross_owner.py:99` | GAP | e2e-mock `frontend/e2e/flows/08-calendar-view.spec.ts:18` | 9 |
 | 242 | POST | `/experiences/validate` | `experiences.validate_endpoint` | anonymous | `tests/_test_experiences__p01.py:222` | n/a | e2e-mock `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:148` | 4 |
 | 243 | GET | `/experiences` | `experiences.list_experiences` | anonymous | `tests/_test_experiences__p01.py:377` | n/a | — | 1 |
@@ -338,7 +338,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 263 | GET | `/producers/me/recipes/{recipe_id}` | `producer_recipes.get_my_recipe` | business/organizer | weak `tests/test_meh997_e2e_journeys.py:727` (only error-path calls) | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 7 |
 | 264 | PATCH | `/producers/me/recipes/{recipe_id}` | `producer_recipes.update_my_recipe` | business/organizer | `tests/test_indexnow.py:734` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 11 |
 | 265 | DELETE | `/producers/me/recipes/{recipe_id}` | `producer_recipes.delete_my_recipe` | business/organizer | `tests/test_indexnow.py:767` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 10 |
-| 266 | GET | `/recipes/in-season` | `producer_recipes.list_in_season_recipes` | anonymous | `tests/test_meh4447_seasonal_recipes.py:43` | n/a | — | 1 |
+| 266 | GET | `/recipes/in-season` | `producer_recipes.list_in_season_recipes` | anonymous | `tests/test_meh4406_in_season_unified.py:106` | n/a | — | 1 |
 | 267 | GET | `/producers/{slug}/recipes` | `producer_recipes.list_public_recipes` | anonymous | `tests/test_meh2952_is_test_exclusion.py:461` | n/a | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 1 |
 | 268 | GET | `/producers/{slug}/recipes/{recipe_id}` | `producer_recipes.get_public_recipe` | anonymous | `tests/test_meh3342_recipe_old_slug.py:49` | n/a | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 1 |
 | 269 | GET | `/producers/me/posts` | `producer_posts.list_my_posts` | business/organizer | `tests/test_meh4569_producer_posts.py:317` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 5 |
@@ -392,22 +392,22 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 317 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | `oauth.protected_resource` | anonymous | `tests/test_owner_mcp_oauth.py:117` | n/a | — | 4 |
 | 318 | GET | `/.well-known/oauth-protected-resource` | `oauth.protected_resource` | anonymous | GAP | n/a | — | 8 |
 | 319 | GET | `/.well-known/oauth-protected-resource/api/mcp/customer` | `oauth.protected_resource_customer` | anonymous | `tests/test_meh2109_customer_server.py:134` | n/a | — | 4 |
-| 320 | GET | `/.well-known/oauth-protected-resource/api/mcp/admin` | `oauth.protected_resource_admin` | anonymous | `tests/test_admin_mcp.py:344` | n/a | — | 4 |
-| 321 | GET | `/.well-known/oauth-authorization-server` | `oauth.authorization_server` | anonymous | `tests/test_admin_mcp.py:321` | n/a | — | 4 |
+| 320 | GET | `/.well-known/oauth-protected-resource/api/mcp/admin` | `oauth.protected_resource_admin` | anonymous | `tests/test_admin_mcp.py:346` | n/a | — | 4 |
+| 321 | GET | `/.well-known/oauth-authorization-server` | `oauth.authorization_server` | anonymous | `tests/test_admin_mcp.py:323` | n/a | — | 4 |
 | 322 | POST | `/oauth/register` | `oauth.oauth_register` | anonymous | `tests/test_meh2109_more_assistants.py:20` | n/a | — | 7 |
-| 323 | POST | `/oauth/authorize/check` | `oauth.authorize_check` | anonymous | `tests/test_admin_mcp.py:318` | n/a | — | 7 |
+| 323 | POST | `/oauth/authorize/check` | `oauth.authorize_check` | anonymous | `tests/test_admin_mcp.py:320` | n/a | — | 7 |
 | 324 | POST | `/oauth/authorize/approve` | `oauth.authorize_approve` | registered user | `tests/test_meh2109_customer_connection_ends.py:45` | `tests/test_owner_mcp_oauth.py:315` | — | 11 |
-| 325 | POST | `/oauth/authorize/passkey-options` | `oauth.authorize_passkey_options` | registered user | `tests/test_admin_mcp.py:99` | GAP | — | 9 |
+| 325 | POST | `/oauth/authorize/passkey-options` | `oauth.authorize_passkey_options` | registered user | `tests/test_admin_mcp.py:101` | GAP | — | 9 |
 | 326 | POST | `/oauth/authorize/deny` | `oauth.authorize_deny` | anonymous | weak `tests/test_owner_mcp_oauth.py:329` (no success asserted) | n/a | — | 9 |
-| 327 | POST | `/oauth/token` | `oauth.oauth_token` | anonymous | `tests/test_admin_mcp.py:141` | n/a | — | 7 |
-| 328 | POST | `/oauth/revoke` | `oauth.oauth_revoke` | anonymous | `tests/test_owner_mcp_oauth.py:570` | n/a | — | 9 |
+| 327 | POST | `/oauth/token` | `oauth.oauth_token` | anonymous | `tests/test_admin_mcp.py:143` | n/a | — | 7 |
+| 328 | POST | `/oauth/revoke` | `oauth.oauth_revoke` | anonymous | `tests/test_owner_mcp_oauth.py:583` | n/a | — | 9 |
 | 329 | GET | `/oauth/connections` | `oauth.list_connections` | registered user | `tests/test_meh2109_connected_apps.py:24` | `tests/test_meh2109_connected_apps.py:80` | — | 5 |
 | 330 | DELETE | `/oauth/connections/{grant_id}` | `oauth.disconnect` | registered user | `tests/test_meh2109_connected_apps.py:57` | `tests/test_meh2109_connected_apps.py:59` | — | 10 |
 | 331 | POST | `/mcp/owner` | `mcp_owner.mcp_owner_post` | anonymous | `tests/test_meh2109_customer_grant_schema.py:83` | n/a | — | 4 |
 | 332 | GET | `/mcp/owner` | `mcp_owner.mcp_owner_get` | anonymous | GAP | n/a | — | 5 |
 | 333 | POST | `/mcp/customer` | `mcp_customer.mcp_customer_post` | anonymous | `tests/test_meh2109_mcp_core.py:202` | n/a | — | 4 |
 | 334 | GET | `/mcp/customer` | `mcp_customer.mcp_customer_get` | anonymous | GAP | n/a | — | 5 |
-| 335 | POST | `/mcp/admin` | `mcp_admin.mcp_admin_post` | anonymous | weak `tests/test_admin_mcp.py:312` (only error-path calls) | n/a | — | 6 |
+| 335 | POST | `/mcp/admin` | `mcp_admin.mcp_admin_post` | anonymous | weak `tests/test_admin_mcp.py:314` (only error-path calls) | n/a | — | 6 |
 | 336 | GET | `/mcp/admin` | `mcp_admin.mcp_admin_get` | anonymous | GAP | n/a | — | 5 |
 | 337 | PATCH | `/users/me` | `users_me.update_profile` | registered user | `tests/_test_api__p04.py:200` | `tests/test_meh3247_own_uploads_only.py:214` | — | 6 |
 | 338 | PATCH | `/users/me/password` | `users_me.change_password` | registered user | `tests/test_auth.py:220` | `tests/test_auth.py:175` | — | 9 |
@@ -451,7 +451,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 376 | GET | `/group-buys/{group_buy_id}` | `group_buys.get_group_buy` | anonymous (optional auth) | `tests/_test_group_buys_api__p01.py:83` | n/a | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 1 |
 | 377 | POST | `/group-buys/{group_buy_id}/commit` | `group_buys.commit_to_group_buy` | registered user | `tests/_test_group_buys_api__p01.py:190` | `tests/_test_group_buys_api__p01.py:574` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 11 |
 | 378 | DELETE | `/group-buys/{group_buy_id}/commit` | `group_buys.cancel_commit` | registered user | `tests/_test_group_buys_api__p01.py:196` | `tests/test_meh2943_group_buy_commit_scoping.py:225` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 10 |
-| 379 | POST | `/group-buys` | `group_buys.create_group_buy` | business (organizer refused) · verified email | `tests/_test_group_buys_api__p01.py:293` | `tests/_test_group_buys_api__p01.py:301` | e2e-mock `frontend/e2e/flows/37-outreach-prefill.spec.ts:270` | 5 |
+| 379 | POST | `/group-buys` | `group_buys.create_group_buy` | business/organizer · verified email | `tests/_test_group_buys_api__p01.py:293` | `tests/_test_group_buys_api__p01.py:301` | e2e-mock `frontend/e2e/flows/37-outreach-prefill.spec.ts:270` | 5 |
 | 380 | PATCH | `/group-buys/{group_buy_id}/status` | `group_buys.update_group_buy_status` | registered user | `tests/_test_group_buys_api__p02.py:555` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 10 |
 | 381 | GET | `/admin/group-buys` | `group_buys.admin_list_group_buys` | admin | GAP | GAP | — | 9 |
 | 382 | PATCH | `/admin/group-buys/{group_buy_id}/status` | `group_buys.admin_update_status` | admin | `tests/_test_group_buys_api__p02.py:696` | GAP | — | 9 |
@@ -516,7 +516,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 451 | PUT | `/producers/me/order-settings` | `product_orders.put_my_order_settings` | business/organizer | `tests/test_meh3216_business_id.py:25` | `tests/test_meh3218_product_orders.py:426` | e2e-mock `frontend/e2e/flows/34-draft-submit-review.spec.ts:8` | 5 |
 | 452 | GET | `/admin/producers/{producer_id}/order-settings` | `product_orders.get_order_settings_as_admin` | admin | `tests/test_meh3218_product_orders.py:566` | `tests/test_meh3218_product_orders.py:594` | e2e-mock `frontend/e2e/flows/manual/admin-producer-form-licence.spec.ts:242` | 3 |
 | 453 | PUT | `/admin/producers/{producer_id}/order-settings/alcohol` | `product_orders.set_alcohol_licensed` | admin | `tests/test_meh3218_product_orders.py:460` | `tests/test_meh3218_product_orders.py:451` | — | 5 |
-| 454 | GET | `/admin/producers/{producer_id}/orders-on-behalf` | `admin_order_on_behalf.get_orders_on_behalf` | admin | `tests/test_meh4022_admin_orders_on_behalf.py:240` | `tests/test_meh4022_admin_orders_on_behalf.py:204` | — | 3 |
+| 454 | GET | `/admin/producers/{producer_id}/orders-on-behalf` | `admin_order_on_behalf.get_orders_on_behalf` | admin | `tests/test_meh4022_admin_orders_on_behalf.py:245` | `tests/test_meh4022_admin_orders_on_behalf.py:204` | — | 3 |
 | 455 | PUT | `/admin/producers/{producer_id}/orders-on-behalf` | `admin_order_on_behalf.put_orders_on_behalf` | admin | `tests/test_meh4022_admin_orders_on_behalf.py:59` | GAP | — | 7 |
 | 456 | GET | `/producers/me/order-windows` | `product_order_offer.get_my_order_windows` | business/organizer | `tests/test_meh3262_order_windows.py:310` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 5 |
 | 457 | PUT | `/producers/me/order-windows` | `product_order_offer.put_my_order_windows` | business/organizer | `tests/test_meh3262_order_windows.py:304` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 7 |
@@ -567,22 +567,26 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 502 | POST | `/producers/me/product-orders/{order_id}/payments` | `product_order_payments.add_order_payment` | registered user | `tests/test_order_margin.py:298` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
 | 503 | DELETE | `/producers/me/product-orders/{order_id}/payments/{payment_id}` | `product_order_payments.delete_order_payment` | registered user | `tests/test_order_payments.py:108` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 9 |
 | 504 | GET | `/producers/me/product-orders/month` | `product_order_month_report.get_orders_month` | business/organizer | `tests/test_order_month_report.py:91` | `tests/test_order_month_report.py:172` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 3 |
-| 505 | GET | `/producers/me/staff` | `producer_staff.list_staff` | business/organizer | `tests/test_meh4138_staff_to_owner.py:73` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 5 |
-| 506 | POST | `/producers/me/staff` | `producer_staff.invite_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:41` | `tests/test_producer_staff.py:375` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 7 |
-| 507 | DELETE | `/producers/me/staff/{staff_id}` | `producer_staff.remove_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:106` | `tests/test_producer_staff.py:377` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 8 |
-| 508 | POST | `/staff-invites/preview` | `producer_staff.preview_staff_invite` | anonymous | `tests/test_meh4137_staff_invite_preview.py:49` | n/a | — | 4 |
-| 509 | POST | `/staff-invites/accept` | `producer_staff.accept_staff_invite` | registered user · verified email | `tests/test_meh4137_staff_invite_preview.py:69` | `tests/test_meh4137_staff_invite_preview.py:127` | — | 4 |
-| 510 | DELETE | `/users/me/staff-membership` | `producer_staff.leave_staff` | registered user | `tests/test_producer_staff.py:363` | GAP | — | 7 |
-| 511 | PATCH | `/group-buys/{group_buy_id}/commit` | `group_buy_capacity.update_commit` | registered user | `tests/test_meh3592_group_buy_capacity.py:126` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 11 |
-| 512 | POST | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.join_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:177` | `tests/test_meh3691_no_self_buying.py:108` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 6 |
-| 513 | DELETE | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.leave_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:219` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 9 |
-| 514 | PATCH | `/group-buys/{group_buy_id}/settings` | `group_buy_capacity.update_group_buy_settings` | registered user | `tests/test_meh3592_group_buy_capacity.py:85` | `tests/test_meh3592_group_buy_capacity.py:113` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 8 |
-| 515 | GET | `/users/me/group-buys` | `group_buy_mine.list_own_group_buys` | registered user | `tests/test_meh3609_my_group_buys.py:23` | `tests/test_meh3609_my_group_buys.py:18` | — | 2 |
-| 516 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | `group_buy_pickup.list_pickups` | registered user | `tests/test_meh3735_group_buy_no_show.py:92` | `tests/test_meh3735_group_buy_no_show.py:109` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:134` | 2 |
-| 517 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | `group_buy_pickup.mark_group_buy_handed` | registered user | `tests/test_meh3735_group_buy_no_show.py:132` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 8 |
-| 518 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_meh3735_group_buy_no_show.py:67` | `tests/test_meh4461_staff_hand_over.py:202` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 6 |
-| 519 | POST | `/admin/group-buys/users/{user_id}/clear-block` | `group_buy_pickup.clear_group_buy_block` | admin | `tests/test_meh3735_group_buy_no_show.py:233` | `tests/test_meh3735_group_buy_no_show.py:232` | — | 5 |
-| 520 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:200` | 2 |
+| 505 | GET | `/producers/me/orders-calendar` | `product_order_feed.get_feed_state` | business/organizer | `tests/test_order_feed.py:75` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 5 |
+| 506 | POST | `/producers/me/orders-calendar` | `product_order_feed.create_feed` | business/organizer | `tests/test_order_feed.py:28` | `tests/test_order_feed.py:128` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 5 |
+| 507 | DELETE | `/producers/me/orders-calendar` | `product_order_feed.delete_feed` | business/organizer | `tests/test_order_feed.py:91` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 8 |
+| 508 | GET,HEAD | `/calendar/orders/{token}.ics` | `product_order_feed.get_feed` | anonymous (token in request) | `tests/test_order_feed.py:85` | n/a | — | 4 |
+| 509 | GET | `/producers/me/staff` | `producer_staff.list_staff` | business/organizer | `tests/test_meh4138_staff_to_owner.py:73` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 5 |
+| 510 | POST | `/producers/me/staff` | `producer_staff.invite_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:41` | `tests/test_producer_staff.py:375` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 7 |
+| 511 | DELETE | `/producers/me/staff/{staff_id}` | `producer_staff.remove_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:106` | `tests/test_producer_staff.py:377` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 8 |
+| 512 | POST | `/staff-invites/preview` | `producer_staff.preview_staff_invite` | anonymous | `tests/test_meh4137_staff_invite_preview.py:49` | n/a | — | 4 |
+| 513 | POST | `/staff-invites/accept` | `producer_staff.accept_staff_invite` | registered user · verified email | `tests/test_meh4137_staff_invite_preview.py:69` | `tests/test_meh4137_staff_invite_preview.py:127` | — | 4 |
+| 514 | DELETE | `/users/me/staff-membership` | `producer_staff.leave_staff` | registered user | `tests/test_producer_staff.py:363` | GAP | — | 7 |
+| 515 | PATCH | `/group-buys/{group_buy_id}/commit` | `group_buy_capacity.update_commit` | registered user | `tests/test_meh3592_group_buy_capacity.py:126` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 11 |
+| 516 | POST | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.join_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:177` | `tests/test_meh3691_no_self_buying.py:108` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 6 |
+| 517 | DELETE | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.leave_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:219` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 9 |
+| 518 | PATCH | `/group-buys/{group_buy_id}/settings` | `group_buy_capacity.update_group_buy_settings` | registered user | `tests/test_meh3592_group_buy_capacity.py:85` | `tests/test_meh3592_group_buy_capacity.py:113` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 8 |
+| 519 | GET | `/users/me/group-buys` | `group_buy_mine.list_own_group_buys` | registered user | `tests/test_meh3609_my_group_buys.py:23` | `tests/test_meh3609_my_group_buys.py:18` | — | 2 |
+| 520 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | `group_buy_pickup.list_pickups` | registered user | `tests/test_meh3735_group_buy_no_show.py:92` | `tests/test_meh3735_group_buy_no_show.py:109` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:134` | 2 |
+| 521 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | `group_buy_pickup.mark_group_buy_handed` | registered user | `tests/test_meh3735_group_buy_no_show.py:132` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 8 |
+| 522 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_meh3735_group_buy_no_show.py:67` | `tests/test_meh4461_staff_hand_over.py:202` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:384` | 6 |
+| 523 | POST | `/admin/group-buys/users/{user_id}/clear-block` | `group_buy_pickup.clear_group_buy_block` | admin | `tests/test_meh3735_group_buy_no_show.py:233` | `tests/test_meh3735_group_buy_no_show.py:232` | — | 5 |
+| 524 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:200` | 2 |
 
 ### Internal routes (allowlisted — not actor actions)
 
@@ -633,7 +637,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `primary_cta` | contact | live | — | n/a | `frontend/__tests__/ContactCard.test.jsx:75` | n/a | covered |
 | `wa_prefill` | contact | live | — | n/a | `frontend/__tests__/ContactCard.test.jsx:75` | n/a | covered |
 | `product_wa` | contact | live | — | n/a | `frontend/__tests__/ProducerSectionsProducts.test.jsx:112` | n/a | covered |
-| `faq_answers` | contact | live | — | n/a | `frontend/__tests__/BadgeRequestLine.test.jsx:7` | `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:189` | covered |
+| `faq_answers` | contact | live | — | n/a | `frontend/__tests__/BadgeRequestLine.test.jsx:7` | `frontend/e2e/flows/73-owner-dashboard-sweep.spec.ts:181` | covered |
 | `delivery_areas` | contact | live | — | n/a | `frontend/__tests__/LocationFormDisclosure.test.jsx:25` | n/a | covered |
 | `delivery_checker` | contact | live | — | n/a | `frontend/__tests__/CoverageRequestCta.test.jsx:49` | n/a | covered |
 | `product_orders` | contact | live | — | `tests/_test_meh3263_order_route__common.py:140` (9/9 routes in file) | `frontend/__tests__/ManualFreeLines.test.jsx:18` | n/a | covered |
@@ -754,6 +758,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:61` | covered |
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/LaunchHardening.test.jsx:82` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |
+| `/producers/season` | GAP | `frontend/__tests__/SeasonHubPage.test.jsx:42` | covered |
 | `/recommend` | `frontend/e2e/flows/manual/share.spec.ts:117` | `frontend/__tests__/OwnBusinessRequest.test.jsx:9` | covered |
 | `/register/organizer` | GAP | `frontend/__tests__/RegisterOrganizerMeta.test.js:18` | covered |
 | `/register` | `frontend/e2e/flows/09-login-console-clean.spec.ts:146` | `frontend/__tests__/title-pattern.test.js:165` | covered |
@@ -777,7 +782,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 
 | Route | E2E (`goto`) | Unit (import) | Verdict |
 |---|---|---|---|
-| `/producer/dashboard/edit` | `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:189` | `frontend/__tests__/BadgeRequestLine.test.jsx:7` | covered |
+| `/producer/dashboard/edit` | `frontend/e2e/flows/73-owner-dashboard-sweep.spec.ts:181` | `frontend/__tests__/BadgeRequestLine.test.jsx:7` | covered |
 | `/producer/dashboard/events/[id]/edit` | `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:354` | GAP | covered |
 | `/producer/dashboard/events/new` | GAP | `frontend/__tests__/EventExperienceAddress.test.jsx:76` | covered |
 | `/producer/dashboard/events` | `frontend/e2e/flows/manual/dashboard-manage-events.spec.ts:229` | `frontend/__tests__/ManageEventsPage.test.jsx:48` | covered |
@@ -851,17 +856,17 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 1 | `pending` → `pending` + feedback | — | `POST /admin/producers/{producer_id}/request-changes` | `tests/test_changes_requested_whatsapp.py:59` | — |
 | 1 | any → any via admin PUT | admin.py:655 | — | GAP | — |
 | 2 | ∅ → `open` | group_buys.py:396 | `POST /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:190` | — |
-| 2 | `open` → `funded` | group_buys.py:295 | `POST /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:190` | — |
+| 2 | `open` → `funded` | group_buys.py:295 | `POST /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:190` | nearest function — audit line may have drifted |
 | 2 | `funded` → `open` | group_buys.py:340 | `POST /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:190` | — |
 | 2 | `funded` → `open` | group_buy_delist.py:102 | — | GAP | — |
 | 2 | `open`/`funded` → `cancelled`, `funded` → `fulfilled` | group_buys.py:516 | `DELETE /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:196` | — |
 | 2 | `open`/`funded` → `cancelled` | group_buy_delist.py:61 | — | GAP | — |
 | 2 | **any → any** | group_buys.py:563 | `DELETE /group-buys/{group_buy_id}/commit` | `tests/_test_group_buys_api__p01.py:196` | a DELETE handler for a non-delete transition — audit line may be off |
-| 3 | ∅ → `active` (offer) | rescue.py:422 | `POST /rescue/offers/{offer_id}/cancel`, `PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}` | `tests/test_meh2738_rescue_business_cancel.py:46` | — |
-| 3 | `active` → `cancelled` (offer) | rescue.py:573 | `POST /rescue/orders/{order_id}/no_show`, `POST /rescue/orders/{order_id}/no-show` | `tests/test_rescue.py:445` | — |
+| 3 | ∅ → `active` (offer) | rescue.py:422 | `POST /rescue/offers/{offer_id}/cancel` | `tests/test_meh2738_rescue_business_cancel.py:46` | — |
+| 3 | `active` → `cancelled` (offer) | rescue.py:573 | `POST /rescue/orders/{order_id}/paid` | `tests/test_meh3897_mark_paid.py:40` | — |
 | 3 | ∅ → `reserved` (order) | rescue.py:285 | `POST /rescue/offers` | `tests/test_meh2679_rescue_utc_times.py:66` | — |
-| 3 | `reserved` → `handed` | rescue.py:901 | `PUT /producers/me/rescue/locations/{location_id}/schedule` | `tests/test_meh3703_rescue_schedule.py:307` | — |
-| 3 | `reserved` → `no_show` | rescue.py:939 | `PUT /producers/me/rescue/schedules/skip-range` | `tests/test_rescue_holiday_range.py:61` | — |
+| 3 | `reserved` → `handed` | rescue.py:901 | `PUT /producers/me/rescue/typical-items` | `tests/test_meh2752_rescue_allergens.py:68` | nearest write handler — audit line may have drifted |
+| 3 | `reserved` → `no_show` | rescue.py:939 | `DELETE /producers/me/rescue/locations/{location_id}/schedule` | `tests/test_meh3703_rescue_schedule.py:547` | a DELETE handler for a non-delete transition — audit line may be off; nearest function — audit line may have drifted |
 | 3 | `reserved` → `cancelled` (buyer) | rescue.py:989 | `PUT /producers/me/rescue/locations/{location_id}/schedule/skips/{day}` | `tests/test_meh3703_rescue_schedule.py:434` | — |
 | 3 | `reserved` → `cancelled` (bulk, offer pulled) | rescue.py:581 | `POST /rescue/orders/{order_id}/no_show`, `POST /rescue/orders/{order_id}/no-show` | `tests/test_rescue.py:445` | — |
 | 4 | ∅ → `(pending, verdict, true)` | experiences.py:459 | `POST /experiences` | `tests/_test_experiences__p01.py:47` | nearest write handler — audit line may have drifted |
@@ -871,7 +876,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 4 | → `changes_requested` | admin_experiences.py:128 | `POST /admin/experiences/{experience_id}/request-changes` | `tests/_test_experiences__p01.py:793` | — |
 | 4 | → `rejected` | admin_experiences.py:164 | `POST /admin/experiences/{experience_id}/reject` | `tests/_test_experiences__p01.py:766` | — |
 | 5 | `(pending, published=False)` | producer_recipes.py:157 | `POST /producers/me/recipes` | `tests/test_meh1000_recipe_admin_notification.py:142` | — |
-| 5 | `(pending, published=False)` — content edit unpublishes | producer_recipes.py:295 | `PATCH /producers/me/recipes/{recipe_id}` | `tests/test_indexnow.py:734` | nearest function — audit line may have drifted |
+| 5 | `(pending, published=False)` — content edit unpublishes | producer_recipes.py:295 | `PATCH /producers/me/recipes/{recipe_id}`, `DELETE /producers/me/recipes/{recipe_id}` | `tests/test_indexnow.py:734` | a DELETE handler for a non-delete transition — audit line may be off |
 | 5 | `(approved, published=True)` | admin_recipes.py:138 | `POST /admin/recipes/{recipe_id}/request-changes` | `tests/test_indexnow.py:542` | nearest function — audit line may have drifted |
 | 5 | `(needs_revision, published=False)` | admin_recipes.py:219 | `POST /admin/recipes/{recipe_id}/reject` | `tests/test_indexnow.py:542` | nearest function — audit line may have drifted |
 | 5 | `(rejected, published=False)` | admin_recipes.py:254 | — | GAP | — |
@@ -882,7 +887,7 @@ A site `file:line` is mapped to the route whose handler contains it (or reaches 
 | 6 | delete (owner/admin) | reviews.py:581 | `POST /producers/{producer_id}/reviews` | `tests/_test_api__p04.py:120` | a delete transition reached no DELETE handler — audit line may be off |
 | 6 | user account deletion (DB cascade) | user_deletion.py:112 | — | weak `tests/test_meh3252_pii_after_account_delete.py:122` (names delete_user_and_data) | — |
 | 7 | §7 — whole section | whatsapp_webhook.py:588 | `POST /webhook/whatsapp` | `tests/test_meh4432_order_destination_verify.py:72` | — |
-| 8 | §8 — whole section | home_products.py:177, router_registry.py:100, router_registry.py:66, home_products.py:228 … | `POST /experiences`, `PATCH /producers/me/recipes/{recipe_id}`, `DELETE /producers/me/recipes/{recipe_id}`, `PUT /admin/categories/{category_id}`, `POST /admin/users/{user_id}/block` | `tests/_test_experiences__p01.py:47` | nearest function — audit line may have drifted |
+| 8 | §8 — whole section | home_products.py:177, router_registry.py:100, router_registry.py:66, home_products.py:228 … | `POST /experiences`, `PATCH /producers/me/recipes/{recipe_id}`, `DELETE /producers/me/recipes/{recipe_id}`, `PUT /admin/categories/{category_id}`, `POST /admin/users/{user_id}/block` | `tests/_test_experiences__p01.py:47` | — |
 | 9 | `registrations.status` | registrations.py:375, registrations.py:377, registrations.py:383, registrations.py:226 … | `POST /events/{event_id}/registrations`, `POST /experiences/{experience_id}/registrations`, `POST /experiences`, `POST /registrations/{token}/cancel` | `tests/test_meh2763_registrations.py:116` | — |
 | 9 | `events` | — | — | GAP | — |
 | 9 | `users` | admin_extra.py:185, auth.py:627, auth.py:830, producer_claim.py:249 | `POST /admin/users/{user_id}/block`, `POST /auth/login`, `POST /auth/reset-password`, `POST /admin/producers/{producer_id}/claim-link` | `tests/_test_api__p03.py:168` | nearest write handler — audit line may have drifted |

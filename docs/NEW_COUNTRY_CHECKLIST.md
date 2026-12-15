@@ -84,9 +84,21 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       in the US works per state.
 - [ ] **Legal entity, bank account, payment provider** for fees on baskets,
       group buys, events and workshops.
-- [ ] **WhatsApp templates.** Approved by Meta in Hebrew
-      (`backend/app/services/whatsapp_templates.py`); each language needs new
-      approval.
+- [ ] **WhatsApp templates.** Approved by Meta in Hebrew. Meta's model is
+      one template name with one approved translation per language, so the
+      names stay and each new language is a translation of each template.
+      Steps: set `whatsapp_language` in `backend/app/market.py`, add that
+      language's dict to `META_BODIES_BY_LANGUAGE` in
+      `backend/app/services/whatsapp_template_bodies.py` (its currency sign
+      and domain are part of that copy), submit every translation in
+      WhatsApp Manager, and check each URL button's base domain there.
+      `tests/test_whatsapp_template_lint.py` fails a market language that
+      lacks an order template. Since 9/12/2026 the file holds the Hebrew
+      text of every template that has a class, copied from WhatsApp Manager
+      (the authentication template `producer_otp_v1` is Meta's own text: a
+      new language picks it in WhatsApp Manager, nothing to write). Two names
+      carry the language (`vacation_response_he_v2`, `favorite_alert_he_v1`)
+      and need a language-free name for a new language.
 - [ ] **Email sender domain, support hours, outreach send hours** (outreach
       starts at 09:00 Israel time).
 - [ ] **Accounts:** Google Business Profile, Meta / Instagram, analytics, ads

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-90 tables, 1126 columns.
+91 tables, 1130 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -67,6 +67,7 @@
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
 | `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
+| `producer_order_feeds` | 4 | producers |
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
@@ -1150,6 +1151,19 @@
 - `ix_producer_order_destinations_producer_id` (producer_id)
 - `ix_producer_order_destinations_staff_id` (staff_id)
 - `uq_producer_order_destinations_address` UNIQUE (producer_id, channel, address) WHERE `removed_at IS NULL`
+
+### `producer_order_feeds`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
+| `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**UNIQUE**
+
+- (token_hash)
 
 ### `producer_order_settings`
 

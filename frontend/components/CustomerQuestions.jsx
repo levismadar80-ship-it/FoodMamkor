@@ -25,6 +25,7 @@ import { CaretLeft } from "@phosphor-icons/react";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
+import Pressable from "@/components/ui/Pressable";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 const MAX_SHOWN = 3;
@@ -74,7 +75,7 @@ export default function CustomerQuestions({ producer, dh }) {
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-muted" data-testid="customer-question-reasons">
           <span>{t("reason_ask")}</span>
           {NOT_RELEVANT_REASONS.map((reason) => (
-            <button
+            <Pressable
               key={reason}
               type="button"
               onClick={() => {
@@ -84,7 +85,7 @@ export default function CustomerQuestions({ producer, dh }) {
               className="min-h-touch rounded-full border border-border px-3 text-text focus-ring"
             >
               {t(`reasons.${reason}`)}
-            </button>
+            </Pressable>
           ))}
         </div>
       )}

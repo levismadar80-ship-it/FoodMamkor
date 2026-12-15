@@ -362,6 +362,8 @@ export default function CitiesAutocomplete({
           onFocus={() => { if (suggestions.length > 0) setOpen(true); else fetchSuggestions(query); }}
           onBlur={handleBlur}
           placeholder={value.length === 0 ? t("placeholder") : ""}
+          // The placeholder empties once a city is picked; the name must not.
+          aria-label={t("placeholder")}
           className="flex-1 min-w-[120px] outline-none text-sm bg-transparent"
           autoComplete="off"
           dir="rtl"

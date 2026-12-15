@@ -1190,6 +1190,13 @@ A business can let up to 5 people handle its orders, and nothing else.
 - **No enumeration.** The invite answer is the same whether or not the address has an account.
 - **Becoming an owner ends it.** A claim, an owner invite or a business registration revokes the account's active membership and deletes pending invites to its address (`services/staff_membership.py`, MEH-4138). Only a proved address deletes invites: an unverified registration waits for `verify_email`, so signing up with someone else's address cannot wipe that person's invites.
 
+## 17b-feed. The owner's private orders calendar link (MEH-3962)
+
+- **The link is the credential.** `GET /calendar/orders/<token>.ics` has no login, because calendar apps cannot sign in. The token is `secrets.token_urlsafe(32)` (`services/one_time_secret.new_token`), stored only as sha256 in `producer_order_feeds.token_hash`, one row per business. Making a new link replaces the hash (the old link answers 404 at once); «הפסקת הקישור» deletes the row; an owner detach deletes it in the same transaction (`forget_feed`), so the old owner's phone stops showing the next owner's orders.
+- **What it shows.** Confirmed / ready / handed orders from 7 days back to 90 ahead: the time, the buyer's first name and the items. No phone, no address, no note, no price (`tests/test_order_feed.py` asserts the exact set of event properties).
+- **Who can make it.** The owner only (`require_producer`); order staff get 403. The raw token is in the POST answer once and never again.
+- **Where it could leak.** The answer is `private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. `_URL_TOKEN_PATTERNS` in `backend/app/utils/pii.py` redacts `/calendar/orders/<token>` from backend Sentry events and access-log URLs. On the dashboard the link is drawn with `data-clarity-mask`, and Sentry replay masks all text. `robots.txt` allows only `/api/calendar/orders/`, because Google Calendar obeys robots.txt when it fetches a subscribed URL. Guessing is bounded by 60/min against 256 bits.
+
 ## 17b-0. The owner links her own Google profile (MEH-3641)
 
 An owner can set `producers.google_place_id` herself (`PUT /producers/me/google-profile`), and that id is what switches on the public Google-rating line. The risk is borrowing a stranger's rating.
