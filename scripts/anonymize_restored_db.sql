@@ -188,7 +188,7 @@ DELETE FROM oauth_grants;
 -- MEH-3962: a restored copy must not answer a business's private calendar
 -- link. The hash is NOT NULL, so it is replaced by one no token produces.
 UPDATE producer_order_feeds SET
-    token_hash = md5('restored-feed-a' || producer_id::text) || md5('restored-feed-b' || producer_id::text);
+    token_hash = md5('restored-feed-a' || random()::text) || md5('restored-feed-b' || random()::text);
 -- MEH-4038: a business's private notes on its customers (an allergy, a
 -- habit) name a real phone; there is no safe fake for what was written.
 DELETE FROM producer_customer_notes;
