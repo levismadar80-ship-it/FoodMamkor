@@ -258,6 +258,11 @@ describe("/producers category axis (MEH-1081)", () => {
     const few = await screen.findByTestId("producers-few-results");
     expect(few.textContent).toContain("producers.few_results.hint");
     expect(within(few).getByRole("button", { name: "producers.title.all" })).toBeTruthy();
+    // The page heading names the category too (desktop showed «כל בתי העסק»
+    // above a chosen «בשר ודגים», 15/12); the phone line keeps the name, desktop
+    // hides it there because the heading already says it.
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(PANTRY);
+    expect(counter.querySelector(".md\\:hidden")?.textContent).toBe(`${PANTRY} · `);
   });
 
   it("no category chosen → the count alone, and no widen hint", async () => {

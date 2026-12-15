@@ -974,7 +974,9 @@ export default function ProducersClient({
   const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = (() => {
     const count = countText();
-    return count && activeCategoryLabels.length ? `${activeCategoryLabels.join(" · ")} · ${count}` : count;
+    // Desktop names the category in the page heading, so its line keeps the
+    // count; the phone's heading is screen-reader only, so its line carries both.
+    return count && activeCategoryLabels.length ? <><span className="md:hidden">{activeCategoryLabels.join(" · ")} · </span>{count}</> : count;
   })();
   function countText() {
     if (!showGrid) return null;
@@ -1000,10 +1002,11 @@ export default function ProducersClient({
       <Breadcrumb
         items={[
           { href: "/", label: t("breadcrumb.home") },
-          searchQ
+          searchQ || activeCategoryLabels.length
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },
-          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }] : []),
+          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }]
+            : activeCategoryLabels.length ? [{ label: activeCategoryLabels.join(" · ") }] : []),
         ]}
         className="mb-4"
       />
@@ -1015,7 +1018,7 @@ export default function ProducersClient({
             {t("title.search_results")}{" "}
             <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
           </>
-        ) : t("title.all")}
+        ) : activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
       </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
