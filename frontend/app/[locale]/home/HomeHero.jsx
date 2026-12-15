@@ -2,7 +2,8 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { CaretDown, MagnifyingGlass, MapPin, Package, Truck } from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import { useSearchExamples, useRotatingSearchExample } from "@/lib/use-search-examples";
 import { useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
@@ -332,22 +333,8 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       <div className="flex flex-col gap-1">
       {discoveryEntry && (
         <div data-testid="home-discovery-entry-scope">
-          <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
-            className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
-            <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
-              <CaretDown size={12} aria-hidden="true" className="shrink-0 text-primary" />
-            </span>
-            <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-fg-muted">
-              {discoveryEntry.fulfillment === "delivery" && <Truck size={16} aria-hidden="true" />}
-              {discoveryEntry.fulfillment === "pickup" && <Package size={16} aria-hidden="true" />}
-              {discoveryEntry.fulfillment === "delivery" ? t("home.location.fulfillment_delivery")
-                : discoveryEntry.fulfillment === "pickup" ? t("home.location.fulfillment_pickup")
-                : discoveryEntry.fulfillment === "both" ? [t("home.location.fulfillment_delivery"), t("home.location.fulfillment_pickup")].join(" + ")
-                : t("home.location.fulfillment_all")}
-            </span>
-          </Pressable>
+          <DiscoveryEntryRow city={discoveryEntry.city} near={discoveryEntry.near} loading={discoveryEntry.loading}
+            fulfillment={discoveryEntry.fulfillment} onPick={discoveryEntry.onPick} />
         </div>
       )}
       <div className="flex items-center gap-1.5">

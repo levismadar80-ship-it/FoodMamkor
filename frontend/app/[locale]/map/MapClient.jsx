@@ -6,7 +6,7 @@ import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from 
 import { useTranslations } from "next-intl";
 import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
-import CitySearch from "@/components/CitySearch";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
@@ -1066,7 +1066,9 @@ export default function MapPage({ initialChipGate = null }) {
           </div>
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
-              <CitySearch id="map-city-search-desktop" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onClear={() => filters.handleCityFilter("")} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
+              {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
+              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>

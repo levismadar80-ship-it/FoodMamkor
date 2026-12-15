@@ -2050,10 +2050,6 @@
         "split_25_75": "תצוגה 25/75",
         "my_location": "קרוב אליי"
       },
-      "city_search": {
-        "label": "סננו לפי עיר",
-        "placeholder": "חפשו עיר…"
-      },
       "business_count": "{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}",
       "subhead": "{region}",
       "sort": {

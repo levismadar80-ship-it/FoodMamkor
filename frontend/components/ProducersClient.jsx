@@ -15,6 +15,7 @@ import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -1103,8 +1104,7 @@ export default function ProducersClient({
           Relocating achieves the card's §1 goal — fewer chips on the surface —
           without removing a single capability. Full rationale on MEH-1862.
 
-          The MEH-1186 micro-label is retired here: it read "סינון" above the
-          row, and the button it now sits beside says "סינון" too. */}
+ */}
       {/* MEH-2569: ONE row, home's (HomeProducersGrid.jsx, MEH-2537) — «סינון»
           leads (inline-start, sticky below lg), then the city chip, then the
           day chip that used to sit alone on the row below (MEH-1825/MEH-2186:
@@ -1148,6 +1148,7 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
+        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
         <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>

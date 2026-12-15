@@ -1,0 +1,52 @@
+"use client";
+/**
+ * Module:   DiscoveryEntryRow
+ * Purpose:  The one «where and how» control of the discovery pages: the city
+ *           (or «near me», or «בחרו עיר») and how the order arrives, in one
+ *           row that opens the location dialog. The same component on the
+ *           phone hero and on the desktop filter bar, so both widths show the
+ *           same words and open the same dialog (MEH-3080, Sapir 15/12: the
+ *           desktop bar said «עיר ומשלוח» and opened another panel).
+ * Does NOT: hold the city or fulfilment state; the page passes both and the
+ *           action.
+ * Related:  app/[locale]/home/HomeHero.jsx · app/[locale]/home/HomeProducersGrid.jsx ·
+ *           components/LocationModal.jsx
+ */
+import { CaretDown, MapPin, Package, Truck } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
+
+/**
+ * @param {{ city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string,
+ *   onPick: () => void, className?: string, testId?: string }} props
+ */
+const HOW_KEYS = new Map([["delivery", ["fulfillment_delivery"]], ["pickup", ["fulfillment_pickup"]], ["both", ["fulfillment_delivery", "fulfillment_pickup"]]]);
+const HOW_ICON = new Map([["delivery", <Truck key="d" size={16} aria-hidden="true" />], ["pickup", <Package key="p" size={16} aria-hidden="true" />]]);
+
+function placeKey({ loading, city, near }) {
+  if (loading) return "searching";
+  if (city) return null;
+  return near ? "near_me" : "choose_locality";
+}
+
+export default function DiscoveryEntryRow({ city = null, near = false, loading = false, fulfillment = "all", onPick, className = "", testId = "home-entry-location" }) {
+  const tr = useTranslations("home.location");
+  const key = placeKey({ loading, city, near });
+  const place = key ? tr(key) : city;
+  const how = (HOW_KEYS.get(fulfillment) || ["fulfillment_all"]).map((msgKey) => tr(msgKey)).join(" + ");
+  const howIcon = HOW_ICON.get(fulfillment) || null;
+  return (
+    <Pressable type="button" data-testid={testId} aria-haspopup="dialog" onClick={onPick}
+      className={`focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt ${className}`}>
+      <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="truncate">{place}</span>
+        <CaretDown size={12} aria-hidden="true" className="shrink-0 text-primary" />
+      </span>
+      <span data-testid="home-entry-fulfillment-summary" className="ms-auto inline-flex shrink-0 items-center gap-1.5 font-medium text-fg-muted">
+        {howIcon}
+        {how}
+      </span>
+    </Pressable>
+  );
+}

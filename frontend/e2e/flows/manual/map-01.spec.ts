@@ -63,7 +63,7 @@ import {
   locationModal,
   cityPicker,
   citySearchInput,
-  openCitySearchIfMobile,
+  openCitySearch,
   box,
   inside,
   hitTestIsSelf,
@@ -340,6 +340,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await picker.getByRole("button", { name: LOC.popular_cities.jerusalem, exact: true }).click();
     await expect(cityPicker(page)).toHaveCount(0);
     await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("delivery_city") === "ירושלים")).toBe(true);
+    await openCitySearch(page, info);
     await expect(citySearchInput(page, info)).toHaveValue("ירושלים");
     await expect(serviceChip(shell, "has_delivery")).toHaveAttribute("aria-pressed", "true");
   });
@@ -386,7 +387,7 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(bar.getByRole("button", { name: NM.aria })).toHaveCount(0);
     await expect(bar.getByTestId("map-filters-button")).toBeHidden();
     await expect(citySearchInput(page, info)).toHaveCount(0);
-    await openCitySearchIfMobile(page, info);
+    await openCitySearch(page, info);
     const panel = locationModal(page);
     await expect(panel.getByRole("combobox")).toBeVisible();
     await expect(citySearchInput(page, info)).toBeVisible();
@@ -718,7 +719,7 @@ test.describe("manual › filter chips two-row layout — scroll + geo fallback"
     await modal.getByRole("button", { name: LOC.popular_cities.haifa, exact: true }).click();
     await expect(locationModal(page)).toHaveCount(0);
     await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("near_city") === "חיפה")).toBe(true);
-    await openCitySearchIfMobile(page, info);
+    await openCitySearch(page, info);
     await expect(citySearchInput(page, info)).toHaveValue("חיפה");
   });
 

@@ -20,7 +20,8 @@ import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
 import FilterSheet from "@/components/FilterSheet";
-import { discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
+import { discoveryFulfillmentMode, discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -420,12 +421,20 @@ export function HomeProducersGrid({
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
       <div className="flex min-w-0 items-center gap-2" data-testid="home-filter-row">
-        {locationControl || <HomeLocationControl {...locationControlProps}
+        {/* MEH-3080 (Sapir 15/12): the same row as the phone hero, opening the
+            same location dialog. The desktop bar used to say «עיר ומשלוח» and
+            open a panel of its own. A test that passes its own control keeps it. */}
+        {locationControl || (unifiedMobile ? (
+          <div className="min-w-0 flex-1 md:max-w-md">
+            <DiscoveryEntryRow city={cityActive} near={geoActive} loading={Boolean(locationControlProps?.geoLoading)}
+              fulfillment={discoveryFulfillmentMode(chips)} onPick={onPickLocation} testId="home-bar-location" />
+          </div>
+        ) : <HomeLocationControl {...locationControlProps}
           onPickCity={() => openFilterPanel(true)} combined
           detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
           daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
           scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityActive : t("home.search.delivery_scope", { city: cityActive })) : undefined}
-          expanded={Boolean(filterSheetOpen && deliveryPanel)} />}
+          expanded={Boolean(filterSheetOpen && deliveryPanel)} />)}
         <div className="relative shrink-0">
           <Pressable
             type="button"

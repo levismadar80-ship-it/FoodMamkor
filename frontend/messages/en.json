@@ -2050,10 +2050,6 @@
         "split_25_75": "25/75 view",
         "my_location": "Near me"
       },
-      "city_search": {
-        "label": "Filter by city",
-        "placeholder": "Search city…"
-      },
       "business_count": "{count, plural, =0 {No local businesses in your area} one {1 local business in your area} other {# local businesses in your area}}",
       "subhead": "{region}",
       "sort": {
