@@ -755,6 +755,10 @@
     }
   },
   "common": {
+    "weighed_line": {
+      "kg": "{kg} kg {name}",
+      "grams": "{grams} g {name}"
+    },
     "cta": {
       "more_info": "More Info"
     },
