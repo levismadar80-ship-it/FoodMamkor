@@ -40,7 +40,7 @@ export default function CityPickerModal({ open, onClose, onSelectCity }) {
         </IconButton>
         <h3 id="city-picker-title" className="font-headline-md text-lg font-bold text-text mb-1 pe-14">{t("map.city_picker.heading")}</h3>
         <p className="text-fg-muted text-sm mb-4">{t("map.city_picker.subheading")}</p>
-        <PopularCityChips onPick={onSelectCity} className="mb-4" />
+        <PopularCityChips onPick={onSelectCity} className="mb-4" grid />
         <CitySearch id="city-picker-search" label={t("map.city_picker.other.label")} value="" onChange={(v) => { if (v.trim()) onSelectCity(v.trim()); }} placeholder={t("map.city_picker.other.placeholder")} />
         <Pressable type="button" onClick={onClose} className="w-full mt-3 text-center text-sm text-fg-muted hover:text-text transition py-2">{t("map.city_picker.skip")}</Pressable>
     </Dialog>

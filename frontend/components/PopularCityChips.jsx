@@ -24,12 +24,17 @@ export const POPULAR_CITIES = [
   { key: "beersheba", canonical: "באר שבע" },
 ];
 
-/** @param {{ onPick: (city: string) => void, className?: string }} props */
-export default function PopularCityChips({ onPick, className = "mb-5" }) {
+/**
+ * @param {{ onPick: (city: string) => void, className?: string, grid?: boolean }} props
+ *   grid: keep the 2×2 grid at every width. For a dialog too narrow for one
+ *   row of four (the /map picker, 336px inside), where a row wraps 3+1.
+ */
+export default function PopularCityChips({ onPick, className = "mb-5", grid = false }) {
   const t = useTranslations("modals.location");
+  // MEH-910: 2×2 grid on mobile balances the 4 chips; sm:flex is one row.
+  const layout = grid ? "grid grid-cols-2" : "grid grid-cols-2 sm:flex sm:flex-wrap";
   return (
-    // MEH-910: 2×2 grid on mobile balances the 4 chips; sm:flex is one row.
-    <div className={`grid grid-cols-2 gap-2 sm:flex sm:flex-wrap ${className}`}>
+    <div className={`${layout} gap-2 ${className}`}>
       {POPULAR_CITIES.map(({ key, canonical }) => (
         <Pressable
           key={key}
