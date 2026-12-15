@@ -17616,6 +17616,14 @@
             ],
             "title": "Logo Url"
           },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
+          },
           "name": {
             "maxLength": 200,
             "title": "Name",
