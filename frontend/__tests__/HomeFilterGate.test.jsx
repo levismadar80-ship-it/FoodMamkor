@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 describe("inline gate ↔ readHomeUrl parity", () => {
-  const chipParams = CHIPS_CONFIG.map((c) => homeParamFor(c.key));
+  const chipParams = [...new Set(CHIPS_CONFIG.flatMap(({ key }) => [key, homeParamFor(key)]))];
   const urls = [
     "",
     "?city=%D7%97%D7%99%D7%A4%D7%94",
@@ -62,6 +62,9 @@ describe("inline gate ↔ readHomeUrl parity", () => {
     "?day=%D7%A9%D7%99%D7%A9%D7%99", // a day without a city is not a filter
     "?utm_source=instagram&fbclid=x", // outreach links are default loads
     "?from=map",
+    "?has_delivery=1&pickup_points=1",
+    "?has_delivery=true&pickup_points=true",
+    "?delivery=1&pickup_points=1",
     ...chipParams.flatMap((p) => [`?${p}=1`, `?${p}=0`, `?${p}=true`]),
   ];
   it.each(urls)("%s", (search) => {

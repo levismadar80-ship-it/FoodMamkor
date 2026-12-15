@@ -43,8 +43,11 @@ vi.mock("@/components/SaveButton", () => ({ default: () => null }));
 vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
 // The shell is not the subject; it only has to hand back the tab switch.
 vi.mock("@/components/HubShell", () => ({
-  default: ({ onSelect }) => (
-    <button data-testid="to-experiences" onClick={(e) => onSelect("experiences", e)}>x</button>
+  default: ({ onSelect, toolbar }) => (
+    <>
+      <button data-testid="to-experiences" onClick={(e) => onSelect("experiences", e)}>x</button>
+      {toolbar}
+    </>
   ),
 }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: (u) => u }));

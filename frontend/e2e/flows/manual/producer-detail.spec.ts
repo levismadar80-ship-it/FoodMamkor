@@ -445,10 +445,8 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
 
   test("arrival from inside the site: «→ חזרה» on every screen, and it goes back", async ({ page }) => {
     const list = await catalog(page);
-    const target = list[0];
-    // A page of the site first, so one is behind the business page.
     await page.goto("/producers");
-    const root = await openProducer(page, target.id);
+    const root = await openProducer(page, list[0].id);
     const block = root.getByTestId("producer-breadcrumb-block");
     await expect(block).toHaveCount(1, FIRST_PAINT);
     await expect(block.locator("nav")).toHaveCount(0);

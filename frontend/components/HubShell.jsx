@@ -64,12 +64,14 @@ const HERO_SCRIM =
  * @param {string} props.eyebrow
  * @param {string} props.title         the page's only H1
  * @param {string} props.subtitle
+ * @param {React.ReactNode} [props.subtitleAction] optional inline action at the end of the subtitle
  * @param {string} [props.image]       optimized hero URL for every width; default = the market photo, phone-sized below md
  * @param {function} [props.onSelect]  passed through to ListingHubTabs
+ * @param {React.ReactNode} [props.toolbar] Events discovery controls for the responsive tab row
  * @param {React.ReactNode} [props.action] passed through to ListingHubTabs
  * @param {{ groupBuys?: number | null, rescue?: number | null }} [props.serverSupply] passed through to ListingHubTabs (MEH-3076)
  */
-export default function HubShell({ active, eyebrow, title, subtitle, image, onSelect = null, action = null, serverSupply = null }) {
+export default function HubShell({ active, eyebrow, title, subtitle, subtitleAction = null, image, onSelect = null, action = null, toolbar = null, serverSupply = null }) {
   const phoneImage = image || HUB_HERO_IMAGE_PHONE;
   const wideImage = image || HUB_HERO_IMAGE;
   return (
@@ -107,12 +109,18 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
             <PageTitle kind="page" tone="onDark" className="mt-1 md:mt-2">
               {title}
             </PageTitle>
-            <p className="text-sm md:text-lg text-background/85 mt-1 md:mt-1.5 leading-snug">{subtitle}</p>
+            {subtitleAction ? (
+              <div className="mt-1 text-sm leading-snug text-background/85 md:mt-1.5 md:text-lg">
+                <span data-testid="hub-hero-subtitle">{subtitle}</span>{" "}{subtitleAction}
+              </div>
+            ) : (
+              <p className="mt-1 text-sm leading-snug text-background/85 md:mt-1.5 md:text-lg">{subtitle}</p>
+            )}
           </div>
         </div>
       </section>
 
-      <ListingHubTabs active={active} onSelect={onSelect} action={action} serverSupply={serverSupply} />
+      <ListingHubTabs active={active} onSelect={onSelect} action={action} toolbar={toolbar} serverSupply={serverSupply} />
     </>
   );
 }

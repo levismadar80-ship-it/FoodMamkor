@@ -250,12 +250,9 @@ export const AXES = Object.fromEntries(
 export type Chip = { key: string; label: string };
 export const HOME_CHIPS = (CHIPS_CONFIG as { key: string }[]).map((c) => ({ ...c, label: AXES[c.key]?.label ?? (he.filter_axes as Record<string, { label: string }>)[c.key].label })) as Chip[];
 
-// MEH-2598: home promotes the shared service trio «משלוח · איסוף עצמי · קנייה
-// במקום» out of CHIPS_CONFIG and files the rest — «מאומת» included — behind the
-// sheet (HomeProducersGrid.jsx:43 PROMOTED_KEYS = SERVICE_CHIP_KEYS). It
-// replaced MEH-2173's «מאומת» + «משלוח» pair. Read from the product constant so
-// the order (PromotedServiceChips renders in SERVICE_CHIP_KEYS order) is too.
-export const PROMOTED = SERVICE_CHIP_KEYS as readonly string[];
+// Home leaves general delivery to the sheet: the destination row already
+// names the serving intent. Other service chips keep their shared order.
+export const PROMOTED = SERVICE_CHIP_KEYS.filter((key) => key !== "has_delivery") as readonly string[];
 
 // DENY-lists — the three expectations that cannot be derived from the copy they
 // forbid, so they are literals on purpose (same shape as chunk 2's
@@ -821,7 +818,7 @@ export async function settledBackgroundColor(l: Locator): Promise<string> {
 }
 
 export const promotedChip = (page: Page, key: string) => scope(page).getByTestId(`home-promoted-chip-${key}`);
-export const filtersButton = (page: Page) => scope(page).getByTestId("home-filters-button");
+export const filtersButton = (page: Page) => page.locator('[data-testid="home-hero-filter-button"]:visible, [data-testid="header-discovery-filters"]:visible, [data-testid="home-filters-button"]:visible');
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
 export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
 // MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's
@@ -831,7 +828,7 @@ export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-se
 /** Tap the header's search control for this viewport and wait for the focused field. */
 export async function openSearch(page: Page): Promise<void> {
   await page
-    .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+    .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
     .filter({ visible: true })
     .click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);

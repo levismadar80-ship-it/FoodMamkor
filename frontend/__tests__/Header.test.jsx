@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import Header from "@/components/Header";
+import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
 const mockLogout = vi.fn();
 const mockPush = vi.fn();
@@ -36,6 +37,7 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
+    "filters.button": "סינון",
     "home.search.sr_label": "חיפוש בתי עסק וערים",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
@@ -76,7 +78,10 @@ vi.mock("next/link", () => ({
 
 // MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
 vi.mock("@/components/HeaderSearchSheet", () => ({
-  default: () => <div data-testid="mock-search-sheet" />,
+  default: ({ initialQuery, onSearch }) => <div data-testid="mock-search-sheet">
+    {initialQuery && <span>{initialQuery}</span>}
+    {onSearch && <button type="button" onClick={() => onSearch("שמן זית")}>בדיקת חיפוש מקומי</button>}
+  </div>,
 }));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
@@ -84,6 +89,8 @@ vi.mock("next/image", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  MapPin: (props) => <svg {...props} />,
+  Faders: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
   // it every test in this file throws at render: a vi.mock() factory replaces
@@ -162,6 +169,47 @@ describe("Header", () => {
     });
   });
 
+  it("uses one compact brand link on mobile home and public routes", () => {
+    pathnameRef.current = "/";
+    const { rerender } = render(<Header />);
+    const links = screen.getAllByRole("link", { name: "מהמקור — דף הבית" });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveClass("w-11");
+    const symbol = screen.getByTestId("header-home-mobile-symbol");
+    expect(symbol).toHaveClass("md:hidden");
+    expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+    expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
+    expect(screen.getByTestId("header-search-mobile")).toHaveClass("flex-1");
+    for (const path of ["/map", "/producers", "/about", "/events"]) {
+      pathnameRef.current = path;
+      rerender(<Header />);
+      expect(screen.getByTestId("header-home-mobile-symbol")).toBeInTheDocument();
+    }
+    pathnameRef.current = "/register";
+    rerender(<Header />);
+    expect(screen.getByTestId("header-home-mobile-symbol")).toBeInTheDocument();
+  });
+
+  it("shows active route scope without stopping a one-tap search or leaking map state", async () => {
+    pathnameRef.current = "/map";
+    const onOpen = vi.fn();
+    function PageToolbar() {
+      useMobileDiscoveryToolbar({ route: "/map", filterLabel: "סינון", scopeLabel: "חיפה", open: false, count: 2, onOpen });
+      return null;
+    }
+    const { rerender } = render(<><Header /><PageToolbar /></>);
+    expect(screen.getByTestId("header-discovery-scope")).toHaveTextContent("חיפה");
+    expect(screen.getByTestId("header-discovery-filters")).toHaveAccessibleName("סינון · חיפה · 2");
+    fireEvent.click(screen.getByTestId("header-discovery-filters"));
+    expect(onOpen).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTestId("header-search-mobile"));
+    expect(await screen.findByTestId("mock-search-sheet")).toBeInTheDocument();
+    pathnameRef.current = "/events";
+    rerender(<><Header /><PageToolbar /></>);
+    expect(screen.queryByTestId("header-discovery-scope")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
+  });
+
   describe("search entry (MEH-819 · MEH-3080)", () => {
     // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
     // Off /producers a tap opens the search sheet; on /producers, which has its
@@ -186,13 +234,25 @@ describe("Header", () => {
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
     });
 
-    it("on /producers, search focuses the page's own field (/producers?focus=1)", () => {
+    it("on /producers the same sheet reuses the listing search commit without navigating", async () => {
       pathnameRef.current = "/producers";
-      render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) fireEvent.click(b);
-      expect(mockPush).toHaveBeenCalledTimes(2);
-      for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
-      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      const onSearch = vi.fn();
+      function ListingSearch() {
+        useMobileDiscoveryToolbar({ route: "/producers", searchQuery: "גבינה", onSearch });
+        return null;
+      }
+      render(<><Header /><ListingSearch /></>);
+      const buttons = screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים · גבינה" });
+      for (const b of buttons) {
+        expect(b).toHaveAttribute("aria-haspopup", "dialog");
+        expect(b).toHaveTextContent("גבינה");
+      }
+      fireEvent.click(buttons[1]);
+      expect(await screen.findByTestId("mock-search-sheet")).toHaveTextContent("גבינה");
+      fireEvent.click(screen.getByRole("button", { name: "בדיקת חיפוש מקומי" }));
+      expect(onSearch).toHaveBeenCalledExactlyOnceWith("שמן זית");
+      expect(screen.queryByTestId("mock-search-sheet")).not.toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
     });
 
     it("a navigation closes the sheet, and coming back does not reopen it", async () => {
@@ -224,12 +284,6 @@ describe("Header", () => {
       }
     });
 
-    it("on /producers the buttons do not announce a dialog", () => {
-      pathnameRef.current = "/producers";
-      render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) expect(b.getAttribute("aria-haspopup")).toBeNull();
-    });
-
     it("never pushes the retired /search route", () => {
       pathnameRef.current = "/producers";
       render(<Header />);
@@ -255,6 +309,20 @@ describe("Header", () => {
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
     });
 
+    it.each(["/", "/about", "/login", "/register", "/account", "/producer/dashboard", "/admin"])(
+      "uses the same compact phone chrome on %s",
+      (path) => {
+        pathnameRef.current = path;
+        const { container } = render(<Header />);
+        const nav = container.querySelector("nav");
+        expect(nav).toHaveClass("w-full", "max-w-none");
+        expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
+        expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
+        expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+        expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
+      },
+    );
+
     it("on desktop the bar is a three-column grid with the search in the centre column (MEH-3080)", () => {
       const { container } = render(<Header />);
       const nav = container.querySelector("nav");
@@ -263,7 +331,7 @@ describe("Header", () => {
       // Order in the DOM = order on the grid: logo cell, search, account.
       const cells = [...nav.children];
       expect(cells).toHaveLength(3);
-      expect(cells[1]).toBe(screen.getByTestId("header-search"));
+      expect(cells[1]).toContainElement(screen.getByTestId("header-search"));
     });
 
     it("does NOT render a מהשכן link (route removed pre-launch, MEH-598)", () => {
@@ -543,38 +611,25 @@ describe("Header", () => {
   });
 });
 
-// MEH-1072: pill geometry is FIXED (gap-8 end-cap, gap-9 lead-group) at
-// every scroll position — the MEH-899 rest-wide→compact width switching
-// (gap-14/px-11/gap-11 at rest) is retired. MEH-1103 recalibrated the fixed
-// end-cap constant px-4 → px-6; the invariant under test is unchanged
-// (geometry is scroll-independent, no width snap). Rendered on /about
-// (non-homepage) so the homepage trust strip never mounts.
-describe("Header fixed pill geometry (MEH-1072)", () => {
+// The lock on geometry applies to the single mobile shell on every route.
+describe("Header fixed mobile geometry", () => {
   beforeEach(() => {
     userRef.current = null;
-    pathnameRef.current = "/about";
+    pathnameRef.current = "/login";
     setScrollY(0);
   });
 
-  it("renders compact geometry (gap-8 px-6) on the nav pill at scrollY=0", () => {
+  it("keeps the same dimensions on the login page at rest and after scrolling", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
-    // The retired MEH-899 rest-wide classes must NOT appear.
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
-  });
-
-  it("keeps gap-8 px-6 after scrolling past 60px (geometry is scroll-independent)", () => {
-    const { container } = render(<Header />);
+    const chrome = container.querySelector("[data-chrome-track]");
+    const classes = nav.className;
+    expect(nav).toHaveClass("gap-2", "w-full", "max-w-none");
+    expect(chrome).toHaveClass("px-4", "py-2");
+    expect(nav).not.toHaveClass("shadow-lg", "rounded-full", "gap-14", "px-11");
     setScrollY(120);
     fireEvent.scroll(window);
-    const nav = container.querySelector("nav");
-    expect(nav.className).toMatch(/gap-8/);
-    expect(nav.className).toMatch(/px-6/);
-    expect(nav.className).not.toMatch(/gap-14/);
-    expect(nav.className).not.toMatch(/px-11/);
+    expect(nav.className).toBe(classes);
   });
 
   // MEH-1072's lead-group gap-9 (logo ↔ links) went with the links (MEH-3080).

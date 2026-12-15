@@ -32,9 +32,10 @@ const WORD_SHARE = 0.53;
  * @param {number} props.width  width of the Hebrew lockup image in px
  * @param {number} props.height height of the Hebrew lockup image in px
  * @param {boolean} [props.priority] preload the light Hebrew image (header)
+ * @param {boolean} [props.onPhoto] use the light wordmark independently of theme
  * @param {string} [props.className] extra classes for each rendered part
  */
-export default function LogoLockup({ locale, width, height, priority = false, className = "" }) {
+export default function LogoLockup({ locale, width, height, priority = false, onPhoto = false, className = "" }) {
   if (locale === "en") {
     return (
       <span
@@ -43,9 +44,9 @@ export default function LogoLockup({ locale, width, height, priority = false, cl
         data-logo-locale="en"
         aria-hidden="true"
       >
-        <SeedMark size={Math.round(height * MARK_SHARE)} />
+        <SeedMark size={Math.round(height * MARK_SHARE)} variant={onPhoto ? "dark" : undefined} />
         <span
-          className="font-headline-md font-black text-text leading-none tracking-tight"
+          className={`font-headline-md font-black leading-none tracking-tight ${onPhoto ? "text-white" : "text-text"}`}
           style={{ fontSize: Math.round(height * WORD_SHARE) }}
         >
           {BRAND_NAME_LATIN}
@@ -53,6 +54,10 @@ export default function LogoLockup({ locale, width, height, priority = false, cl
       </span>
     );
   }
+  if (onPhoto) return (
+    <Image src="/logo-dark.png" alt="" width={width} height={height}
+      loading="eager" className={className} data-logo-locale="he" />
+  );
   return (
     <>
       <Image

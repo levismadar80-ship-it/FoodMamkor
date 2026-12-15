@@ -26,12 +26,12 @@ vi.mock("next-intl", () => ({
 // jsdom has no scrollTo; ChipScrollRow calls it on mount.
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
-const hook = () =>
+const hook = (loadProducers = vi.fn()) =>
   renderHook(() =>
     useMapFilters({
       allProducers: [],
       categories: [],
-      loadProducers: vi.fn(),
+      loadProducers,
       userCity: null,
       setUserCity: vi.fn(),
       setShowCityPicker: vi.fn(),
@@ -152,5 +152,26 @@ describe("MapBottomSheet — zero results", () => {
     );
     expect(screen.getByText('count:{"count":3}')).toBeInTheDocument();
     expect(screen.queryByTestId("sheet-reset-filters")).toBeNull();
+  });
+});
+
+
+describe("city search explicit selection", () => {
+  it("fetches and commits the chosen suggestion, not the previous partial draft", () => {
+    const loadProducers = vi.fn();
+    const result = hook(loadProducers);
+    act(() => result.current.setCityFilter("חיפ", { known: false }));
+    expect(new URLSearchParams(window.location.search).has("city")).toBe(false);
+    loadProducers.mockClear();
+
+    act(() => {
+      result.current.setCityFilter("חיפה", { known: true });
+      result.current.handleCityFilter("חיפה");
+    });
+
+    expect(loadProducers).toHaveBeenCalledTimes(1);
+    expect(loadProducers).toHaveBeenCalledWith(expect.objectContaining({ near_city: "חיפה" }));
+    expect(result.current.cityFilter).toBe("חיפה");
+    expect(new URLSearchParams(window.location.search).get("city")).toBe("חיפה");
   });
 });

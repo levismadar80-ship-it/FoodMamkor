@@ -25,9 +25,8 @@
  *             markers instead of a static Tel-Aviv frame).
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Link } from "@/i18n/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MapContainer, TileLayer, Marker, Tooltip, useMap } from "react-leaflet";
 import RemountWhenShown from "@/components/RemountWhenShown";
@@ -39,6 +38,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 import { fetchCatalogSnapshot } from "@/lib/use-catalog-snapshot";
+import { stashHomeReturnPosition } from "@/lib/home-return-position";
 import { styleForProducer } from "@/lib/category-registry";
 import { primaryPoint } from "@/lib/producer-points";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -114,16 +114,14 @@ function DisableNonClickZoom() {
 // map background (NOT on a marker — marker clicks are stopped on their
 // own handler). Drag-then-release does NOT fire `click`, so this is safe
 // alongside dragging.
-function CanvasClickToFullMap() {
+function CanvasClickToFullMap({ onOpen }) {
   const map = useMap();
-  const router = useRouter();
   useEffect(() => {
-    const onClick = () => router.push("/map");
-    map.on("click", onClick);
+    map.on("click", onOpen);
     return () => {
-      map.off("click", onClick);
+      map.off("click", onOpen);
     };
-  }, [map, router]);
+  }, [map, onOpen]);
   return null;
 }
 
@@ -169,6 +167,11 @@ function PreviewEmpty() {
 export default function HomepageMiniMap() {
   const t = useTranslations("map.homepage_mini");
   const tRoot = useTranslations();
+  const router = useRouter();
+  const openFullMap = useCallback(() => {
+    stashHomeReturnPosition("map");
+    router.push("/map");
+  }, [router]);
   const [shouldLoad, setShouldLoad] = useState(false);
   const [producers, setProducers] = useState(null); // null = not yet fetched
 
@@ -281,7 +284,7 @@ export default function HomepageMiniMap() {
                 referrerPolicy="strict-origin-when-cross-origin"
               />
               <DisableNonClickZoom />
-              <CanvasClickToFullMap />
+              <CanvasClickToFullMap onOpen={openFullMap} />
               <FitToBusinesses points={plottable} />
               {plottable.map((producer) => (
                 <Marker
@@ -324,6 +327,7 @@ export default function HomepageMiniMap() {
           <Link
             href="/map"
             className="tap-area inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
+            onNavigate={event => { event.preventDefault(); openFullMap(); }}
           >
             {t("open_full")}
             {/* MEH-877: bidi-correct CTA arrow (Footer MEH-867 pattern) —

@@ -92,15 +92,22 @@ describe("«שאלות נפוצות» is its own page section (Sapir 20/11)", ()
 
   // MEH-1334 chunk 2 (moved from ContactCard.test, 20/11): cap visible
   // questions at 3, reveal the rest behind «עוד שאלות» (single level).
-  it("caps the questions at 3 and reveals the rest via עוד שאלות", () => {
+  it("keeps the same toggle when expanding and collapsing the extra questions", () => {
     render(
       <WhatsAppQuestionChips
         producer={{ ...producer, offers_delivery: true, payment_info: null, custom_questions: ["ש1", "ש2", "ש3", "ש4", "ש5"] }}
       />,
     );
     expect(screen.getAllByTestId("question-link")).toHaveLength(3);
-    fireEvent.click(screen.getByTestId("more-questions"));
+    const toggle = screen.getByTestId("more-questions");
+    toggle.focus();
+    fireEvent.click(toggle);
     expect(screen.getAllByTestId("question-link")).toHaveLength(5);
-    expect(screen.queryByTestId("more-questions")).not.toBeInTheDocument();
+    expect(screen.getByTestId("more-questions")).toBe(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(screen.getAllByTestId("question-link")).toHaveLength(3);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
   });
 });

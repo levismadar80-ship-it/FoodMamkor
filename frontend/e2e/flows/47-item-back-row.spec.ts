@@ -43,7 +43,7 @@ async function pick(page: Page, path: string): Promise<Item> {
 for (const kind of ["events", "experiences"] as const) {
   const chipId = kind === "events" ? "event-category" : "experience-category";
 
-  test(`${kind}: «חזרה» is on its own row, above the category chip — never beside it`, async ({ page }, testInfo) => {
+  test(`${kind}: system Back restores the list without an extra in-page button`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "desktop: the breadcrumb separates the two, so this geometry cannot fail there");
     const item = await pick(page, `/${kind}`);
     await page.goto(`/${kind}`);
@@ -55,19 +55,9 @@ for (const kind of ["events", "experiences"] as const) {
     await card.click();
     await expect(page).toHaveURL(new RegExp(`/${kind}/${item.id}(?:[?#]|$)`));
 
-    const back = page.getByTestId("history-back");
-    const chip = page.getByTestId(chipId);
-    await expect(back).toBeVisible();
-    await expect(chip).toBeVisible();
-
-    const b = await back.boundingBox();
-    const c = await chip.boundingBox();
-    expect(b && c, "both boxes must be measurable").toBeTruthy();
-    if (!b || !c) return;
-    // The chip starts below the back button's bottom edge — a shared line
-    // (the bug) puts the chip's top inside the button's 44 px band.
-    expect(c.y, `chip top ${c.y} must be at or below back bottom ${b.y + b.height}`).toBeGreaterThanOrEqual(
-      b.y + b.height - 1,
-    );
+    await expect(page.getByTestId("history-back")).toHaveCount(0);
+    await expect(page.getByTestId(chipId)).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/${kind}$`));
   });
 }

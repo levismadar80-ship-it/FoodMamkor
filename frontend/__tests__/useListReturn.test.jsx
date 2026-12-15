@@ -6,7 +6,7 @@ import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let historyReturn = false;
-vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => historyReturn }));
+vi.mock("@/lib/route-memory", async (importOriginal) => ({ ...(await importOriginal()), consumeHistoryReturn: () => historyReturn }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import { trackEvent } from "@/lib/analytics";
 
@@ -14,9 +14,9 @@ import { useListReturn, MAX_RESTORED_ITEMS } from "@/lib/use-list-return";
 
 const KEY = "list-return:test";
 
-function List({ enabled = true, items = [{ id: "p25" }], restore = () => {} }) {
-  useListReturn({ key: "test", enabled, pages: { items, nextPage: 3, hasMore: true, total: 60 }, restore });
-  return <a href="/producer/p25">card</a>;
+function List({ enabled = true, items = [{ id: "p25" }], restore = () => {}, rememberFirstPage = false }) {
+  useListReturn({ key: "test", enabled, rememberFirstPage, pages: { items, nextPage: 3, hasMore: true, total: 60 }, restore });
+  return <article data-testid="producer-card"><a href="/producer/p25">card</a><span>card body</span><button>save</button></article>;
 }
 
 beforeEach(() => {
@@ -58,6 +58,32 @@ describe("useListReturn (MEH-3810)", () => {
   it("Back/Forward away from the list (popstate) also saves it", () => {
     render(<List />);
     window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(JSON.parse(window.sessionStorage.getItem(KEY)).pages.items).toEqual([{ id: "p25" }]);
+  });
+
+  it("a first-page filtered list retains its scroll snapshot and exact query", () => {
+    window.history.replaceState(null, "", "/producers?has_delivery=1&sort=name");
+    leaveByCard({ items: [], rememberFirstPage: true });
+    expect(JSON.parse(window.sessionStorage.getItem(KEY)).href).toBe("/producers?has_delivery=1&sort=name");
+    historyReturn = true;
+    const restore = vi.fn();
+    render(<List items={[]} rememberFirstPage restore={restore} />);
+    expect(restore).toHaveBeenCalledWith({ items: [], nextPage: 3, hasMore: true, total: 60 });
+  });
+
+  it("leaving by popstate stores the prior listing URL, not the destination", () => {
+    window.history.replaceState(null, "", "/producers?has_delivery=1");
+    render(<List />);
+    window.history.replaceState(null, "", "/business");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(JSON.parse(window.sessionStorage.getItem(KEY)).href).toBe("/producers?has_delivery=1");
+  });
+
+  it("remembers a bare card tap but not its save button", () => {
+    const { getByText } = render(<List />);
+    fireEvent.click(getByText("save"));
+    expect(window.sessionStorage.getItem(KEY)).toBeNull();
+    fireEvent.click(getByText("card body"));
     expect(JSON.parse(window.sessionStorage.getItem(KEY)).pages.items).toEqual([{ id: "p25" }]);
   });
 
@@ -104,7 +130,7 @@ describe("useListReturn (MEH-3810)", () => {
 
     cleanup();
     vi.mocked(trackEvent).mockClear();
-    Object.defineProperty(window, "scrollY", { value: 880, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: 899, configurable: true });
     window.sessionStorage.setItem(KEY, JSON.stringify(stash));
     historyReturn = true;
     render(<List items={[]} />);

@@ -10,6 +10,9 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
+
 const NS = "group_buys.list";
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
@@ -23,10 +26,28 @@ vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => Promise.resolve({ data
 
 const hint = () => screen.getByTestId("group-buys-status-hint").textContent;
 
-describe("the status hint under the filter chips", () => {
+describe("the status hint in the hero disclosure", () => {
   it("explains the open tab by default", () => {
     render(<GroupBuysClient />);
     expect(hint()).toBe(`${NS}.status_hint_open`);
+    expect(screen.getByTestId("group-buys-info")).not.toHaveAttribute("open");
+  });
+
+  it("puts the only help control directly after the subtitle", () => {
+    render(<GroupBuysClient />);
+    const hero = screen.getByTestId("hub-hero");
+    const disclosure = screen.getByTestId("group-buys-info");
+    expect(hero).toContainElement(disclosure);
+    expect(disclosure.previousElementSibling).toHaveTextContent(`${NS}.hero_subtitle`);
+    expect(disclosure.querySelector("summary")).toHaveTextContent("search.offer_scope.group_how_it_works");
+    expect(disclosure.querySelector("summary")).toContainElement(screen.getByTestId("group-buys-info-symbol"));
+    expect(screen.getByTestId("group-buys-info-symbol")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByTestId("group-buys-info")).toHaveLength(1);
+  });
+
+  it("uses a question, not warning copy, in both supported languages", () => {
+    expect(he.search.offer_scope.group_how_it_works).toBe("איך זה עובד?");
+    expect(en.search.offer_scope.group_how_it_works).toBe("How does it work?");
   });
 
   it.each([

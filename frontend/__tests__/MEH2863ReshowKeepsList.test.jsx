@@ -21,8 +21,9 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/image", () => ({ default: (props) => <img alt="" {...props} /> }));
 vi.mock("@/components/CitySearch", () => ({
-  default: ({ value, onChange }) => (
-    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)} />
+  default: ({ value, onChange, onSubmit }) => (
+    <input data-testid="city-input" value={value} onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === "Enter") onSubmit(e.currentTarget.value); }} />
   ),
 }));
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
@@ -70,6 +71,7 @@ describe("/group-buys shown again (Back)", () => {
     const { rerender } = render(<Page mode="visible" />);
     // a city filter: a non-seeded list, the case that used to flash the skeleton
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(listCalls().at(-1)[1].params.city).toBe("זכרון יעקב"));
     await waitFor(() => expect(screen.getAllByTestId("group-buy-card")).toHaveLength(1));
     const before = listCalls().length;
@@ -89,6 +91,7 @@ describe("/group-buys shown again (Back)", () => {
       url === "/group-buys/counts" ? Promise.resolve({ data: COUNTS }) : Promise.reject(new Error("down")),
     );
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "זכרון יעקב" } });
+    fireEvent.keyDown(screen.getByTestId("city-input"), { key: "Enter" });
     await waitFor(() => expect(screen.getByTestId("group-buys-error")).toBeTruthy());
 
     // the reload on reshow fails too: the page must still say it failed

@@ -351,11 +351,11 @@ describe("group buy page: no fixed list link and no trail (MEH-2857, 13/12)", ()
   // MEH-4603: Breadcrumb now renders its own phone «→ חזרה». This page shows
   // one on every width, so it passes phoneBack={false}; after an arrival from
   // inside the site there is exactly one link, never two.
-  it("an arrival from inside the site shows exactly one «→ חזרה»", async () => {
+  it("an arrival from inside the site needs no extra «→ חזרה»", async () => {
     Object.defineProperty(window, "navigation", { value: { canGoBack: true }, configurable: true });
     try {
       await renderPage();
-      expect(screen.getAllByTestId("history-back")).toHaveLength(1);
+      expect(screen.queryByTestId("history-back")).toBeNull();
     } finally {
       delete window.navigation;
     }

@@ -422,12 +422,16 @@ export const mapCanvas = (shell: Locator) => shell.locator(".leaflet-container")
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled — unscoped
-export const filtersButton = (shell: Locator) => shell.getByTestId("map-filters-button");
+export const filtersButton = (shell: Locator) =>
+  shell.getByTestId("map-filters-button").or(shell.page().getByTestId("header-discovery-filters")).filter({ visible: true });
+export async function openCitySearchIfMobile(page: Page, info: TestInfo) {
+  if (!isDesktop(info)) await page.getByTestId("header-discovery-location").click();
+}
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
 export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });
-export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#map-city-search-mobile");
-export const citySearchList = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop-listbox" : "#map-city-search-mobile-listbox");
+export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
+export const citySearchList = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop-listbox" : "#location-modal-city-listbox");
 export const zoomIn = (shell: Locator) => shell.locator(".leaflet-control-zoom-in");
 export const attribution = (shell: Locator) => shell.locator(".leaflet-control-attribution");
 export const bottomSheet = (shell: Locator) => shell.getByTestId("map-bottom-sheet");

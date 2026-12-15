@@ -4,8 +4,8 @@
  * Purpose:  The seeds that open from a heart when a business is saved: four
  *           variations (a colourful sprout, the logo's flower, a fountain of
  *           seeds, a turning ring), one per save, in a fixed order.
- * Does NOT: save anything or decide when a save happened (CardHeart in
- *           components/ProducerCard.jsx and components/FavoriteButton.jsx call
+ * Does NOT: save anything or decide when a save happened (components/CardHeart.jsx and
+ *           components/FavoriteButton.jsx call
  *           it on a save only; an unsave stays quiet). Does not colour the
  *           heart: it stays green (MEH-643).
  * Related:  lib/brand-seeds.js (seed shape + logo colours) ·

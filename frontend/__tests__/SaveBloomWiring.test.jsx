@@ -116,12 +116,12 @@ describe("save bloom · card heart", () => {
     expect(bloomSpy).not.toHaveBeenCalled();
   });
 
-  it("a guest tap fills the heart, so it plays the seeds once", () => {
+  it("a guest tap does not celebrate an unconfirmed save", () => {
     render(<ProducerCard producer={producer} />);
     const heart = screen.getByTestId("card-heart");
     fireEvent.click(heart);
     fireEvent.click(heart);
-    expect(bloomSpy).toHaveBeenCalledTimes(1);
+    expect(bloomSpy).not.toHaveBeenCalled();
   });
 });
 

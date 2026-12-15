@@ -18,6 +18,8 @@ import { describe, it, expect, vi } from "vitest";
 import RecipeCard from "@/components/public/RecipeCard";
 import { HomeRecentlyViewed } from "@/app/[locale]/home/HomeStaticBlocks";
 
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
+
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
 }));

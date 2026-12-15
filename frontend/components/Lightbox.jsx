@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { acquireScrollLock } from "@/lib/scroll-lock";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { X, ImageBroken } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -78,9 +79,8 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
 
   useEffect(() => {
     closeRef.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    const releaseScroll = acquireScrollLock(document.body);
+    return () => { releaseScroll(); };
   }, []);
 
   const goNext = useCallback(

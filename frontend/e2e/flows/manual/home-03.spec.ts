@@ -487,11 +487,7 @@ test.describe("manual › recently viewed (task 13)", () => {
 
   // MT:T13:5 + MT:T13:6 + MT:T13:9 — the band renders from storage as a
   //   horizontal row of image+name+city cards, and a card navigates.
-  //   DRIFT, recorded: the row says the section appears ABOVE the main producer
-  //   grid and calls it «ביקרת לאחרונה». MEH-912 demoted it to a band just above
-  //   the closing CTA (BELOW the grid), and the live heading is
-  //   `home.recent.heading`. Both are asserted as they live.
-  test("the recently-viewed band renders from storage, above the grid, and its cards navigate", async ({ page }) => {
+  test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
@@ -501,15 +497,12 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(items).toHaveCount(2);
     await expect(items.first()).toContainText(P1.name);
     await expect(items.first()).toContainText(String(P1.city));
-    // Position (MEH-3080, 11/12): right under the hero, ABOVE the categories
-    // and the producer grid (MEH-912 had it at the foot).
-    const [b, k, g] = [
+    // Keep the discovery list before remembered businesses, even on return.
+    const [b, g] = [
       await box(band),
-      await box(scope(page).getByTestId("home-category-grid")),
       await box(scope(page).getByTestId("home-producers-grid")),
     ];
-    expect(b.y + b.height, "the band ends above the categories").toBeLessThanOrEqual(k.y + 1);
-    expect(b.y, "…and so above the producer grid").toBeLessThan(g.y);
+    expect(b.y, "the band starts below the producer grid").toBeGreaterThanOrEqual(g.y + g.height - 1);
     // MEH-3486 (WebKit, 20/11, passed on retry): the click left the page on «/».
     // The card can move between mousedown and mouseup while the page settles,
     // and the click is lost with no error (MEH-3449). Scroll it in and wait
@@ -543,6 +536,21 @@ test.describe("manual › recently viewed (task 13)", () => {
     } else {
       expect(scrollW, "five 160px cards overflow a phone-width rail, so it scrolls").toBeGreaterThan(clientW);
     }
+  });
+
+  test("recent photo cards use the same white heart and fall back to brand ink when the image fails", async ({ page }) => {
+    await seedStorage(page, "recently_viewed", stamped([P5.id]));
+    await gotoWithFeed(page);
+    const card = scope(page).getByTestId("home-recent-card").first();
+    const surface = card.locator("..");
+    const photo = card.getByTestId("home-recent-card-image");
+    const heart = surface.getByTestId("card-heart").locator("[data-ink]");
+    await expect(surface).toHaveAttribute("data-card-photo", "");
+    await expect(heart).toHaveCSS("stroke", "rgb(255, 255, 255)");
+    await photo.locator("img").dispatchEvent("error");
+    await expect(surface).not.toHaveAttribute("data-card-photo", "");
+    await expect(heart).toHaveCSS("stroke", "rgb(46, 104, 83)");
+    await expect(heart).toHaveCount(1);
   });
 
   // MT:T13:8 — a long name is clipped rather than wrapping the card open.
@@ -805,4 +813,44 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       .catch(() => false);
     expect(stale, "the abandoned request's results must not appear").toBe(false);
   });
+});
+
+test("neighboring business cards keep descriptions with their titles and align service dividers", async ({ page }) => {
+  await consent(page);
+  await gotoWithFeed(page);
+  const grid = scope(page).getByTestId("home-producers-grid");
+  const firstCard = grid.getByTestId("producer-card").first();
+  await expect(firstCard).toBeVisible(FIRST_PAINT);
+  await layoutSettled(firstCard);
+  await page.evaluate(() => document.fonts.ready);
+  const layout = await grid.evaluate((el) => {
+    const cards = [...el.querySelectorAll('[data-testid="producer-card"]')].map((card) => {
+      const context = card.querySelector('[data-testid="card-context-zone"]')!;
+      const details = card.querySelector('[data-testid="card-logistics"]')!;
+      const media = card.querySelector('[data-testid="producer-card-media"]')!;
+      return {
+        top: Math.round(card.getBoundingClientRect().top),
+        divider: details.getBoundingClientRect().top,
+        contextGap: context.getBoundingClientRect().top - context.previousElementSibling!.getBoundingClientRect().bottom,
+        stroke: getComputedStyle(details).borderBlockStartWidth,
+        detailsOverflow: details.scrollWidth - details.clientWidth,
+        mediaHeight: media.getBoundingClientRect().height,
+      };
+    });
+    const namePlates = [...el.querySelectorAll('[data-testid="card-name-plate"]')].map((name) => {
+      const style = getComputedStyle(name);
+      return style.display === "none"
+        || Math.abs(name.getBoundingClientRect().height - parseFloat(style.lineHeight)) <= 1;
+    });
+    return { cards, namePlates, hasSubgrid: CSS.supports("grid-template-rows", "subgrid") };
+  });
+  const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
+  expect(firstRow.length).toBeGreaterThanOrEqual(2);
+  expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
+  expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
+  expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
+  expect(firstRow.every((card) => card.contextGap >= 0 && card.contextGap <= 8),
+    "one- and two-line titles should not reserve a blank title row in their neighbors").toBe(true);
+  const dividers = firstRow.map((card) => card.divider);
+  expect(layout.hasSubgrid ? Math.max(...dividers) - Math.min(...dividers) : 0).toBeLessThanOrEqual(1);
 });

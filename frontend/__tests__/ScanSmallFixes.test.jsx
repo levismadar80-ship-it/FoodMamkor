@@ -22,7 +22,7 @@ const CHIPS = { categoryKeys: [], has_delivery: false, pickup_points: false, ver
 const mobile = (desktop) => {
   window.matchMedia = vi.fn().mockImplementation((q) => ({ matches: desktop, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 };
-const sheet = (open) => <FilterSheet open={open} onClose={() => {}} chipState={CHIPS} onToggleChip={() => {}} resultCount={3} onClearAll={() => {}} />;
+const sheet = (open, onClose = () => {}) => <FilterSheet open={open} onClose={onClose} chipState={CHIPS} onToggleChip={() => {}} resultCount={3} onClearAll={() => {}} />;
 
 describe("FilterSheet — scrolling the sheet does not move the page", () => {
   it("mobile: <html> is locked while open and restored on close; the panel has overscroll-contain", () => {
@@ -33,6 +33,17 @@ describe("FilterSheet — scrolling the sheet does not move the page", () => {
     expect(document.querySelector(".overscroll-contain")).not.toBeNull();
     rerender(sheet(false));
     expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("browser history dismisses the open filter sheet without handling future events once closed", () => {
+    mobile(false);
+    const onClose = vi.fn();
+    const { rerender } = render(sheet(true, onClose));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(onClose).toHaveBeenCalledOnce();
+    rerender(sheet(false, onClose));
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("desktop (lg+): the anchored panel leaves the page alone", () => {
@@ -47,11 +58,13 @@ describe("class fixes (source)", () => {
   const card = src("components/ProducerCard.jsx");
   // The name-plate padding check moved to ProducerCard.test.jsx as a render
   // test (MEH-3894, MEH-3531: a broken source-text test is replaced).
-  it("the heart has a border + small shadow; size and position unchanged", () => {
-    expect(card).toMatch(/absolute top-2 end-2 sm:top-3 sm:end-3 z-10 w-\[34px\] h-\[34px\] sm:w-11 sm:h-11 bg-background\/90 hover:bg-background border border-border shadow-sm rounded-full/);
+  it("the heart delegates to the shared, photo-aware action", () => {
+    expect(card).toMatch(/<BusinessCardActionSurface[\s\S]+<BusinessCardPhoto[\s\S]+<CardHeart/);
+    expect(src("components/CardHeart.jsx")).not.toContain("onPhoto");
+    expect(src("components/CardHeart.jsx")).toContain("BUSINESS_ACTION_BUTTON");
   });
   it("below sm the rating stacks under the name; sm+ side by side; the name keeps line-clamp-2", () => {
-    expect(card).toMatch(/grid grid-cols-1 gap-y-0\.5 sm:grid-cols-\[1fr_auto\] sm:gap-3 items-baseline/);
+    expect(card).toMatch(/grid grid-cols-1 gap-y-0\.5 sm:grid-cols-\[minmax\(0,1fr\)_auto\] sm:gap-3 items-baseline/);
     expect(card).toMatch(/justify-self-start sm:justify-self-auto/);
     expect(card).toMatch(/leading-snug line-clamp-2/);
   });

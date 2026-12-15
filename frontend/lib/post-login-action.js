@@ -44,3 +44,10 @@ export function clearPendingAction() {
     // ignore
   }
 }
+
+
+// Dismissal only cancels this card's request, never a later tap elsewhere.
+export function cancelFavoriteOnLogin(producerId) {
+  const pending = readPendingAction();
+  if (pending?.verb === "favorite" && pending.payload === producerId) clearPendingAction();
+}
