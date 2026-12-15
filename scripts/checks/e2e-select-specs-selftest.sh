@@ -23,7 +23,7 @@ if ! command -v node >/dev/null 2>&1; then
   echo "e2e-select-specs-selftest: node not found — cannot run, failing loud" >&2
   exit 1
 fi
-out="$(node --test scripts/ci/__tests__/e2e-select-specs.test.mjs 2>&1)"
+out="$(node --test --test-reporter=tap scripts/ci/__tests__/e2e-select-specs.test.mjs 2>&1)"
 rc=$?
 pass="$(printf '%s\n' "$out" | sed -n 's/^# pass //p')"
 if [ "$rc" -ne 0 ] || [ -z "$pass" ] || [ "$pass" -eq 0 ]; then
