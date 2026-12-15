@@ -115,15 +115,21 @@ async function fulfillPlaceholder(route: Route): Promise<void> {
 // declaring a new one that shadows it.
 // MEH-3809: `loadGuard` is a new option fixture; `page` is still not declared
 // in the generic, so it still overrides the built-in one.
-export const test = base.extend<{ loadGuard: LoadGuardMode; stateChecks: void }>({
+export const test = base.extend<{
+  loadGuard: LoadGuardMode;
+  stateChecksMode: "off" | "warn" | "fail";
+  stateChecks: void;
+}>({
   loadGuard: ["on", { option: true }],
+  // Default from STATE_CHECKS; an option so the self-test can run the fixture in `fail` mode.
+  stateChecksMode: [((process.env.STATE_CHECKS as "off" | "warn" | "fail") || "warn"), { option: true }],
   // Sapir 15/12 (MEH-3080): layout checks in the states a test reaches (a dialog
   // just opened, a scroll at rest). See _state-checks.ts. WARN only by default;
   // STATE_CHECKS=fail fails the test, STATE_CHECKS=off disables it. Problems come
   // through a context binding, so a navigation or a closed page loses none.
   stateChecks: [
-    async ({ context }, use, testInfo) => {
-      const mode = process.env.STATE_CHECKS || "warn";
+    async ({ context, stateChecksMode }, use, testInfo) => {
+      const mode = stateChecksMode;
       if (mode === "off") {
         await use();
         return;
@@ -134,6 +140,13 @@ export const test = base.extend<{ loadGuard: LoadGuardMode; stateChecks: void }>
       });
       await context.addInitScript({ content: stateChecksInitScript() });
       await use();
+      // Check the state the test ended in; timers still pending are cancelled.
+      for (const p of context.pages()) {
+        if (p.isClosed()) continue;
+        await p
+          .evaluate(() => (window as { __stateChecksRunNow?: () => Promise<unknown> }).__stateChecksRunNow?.())
+          .catch(() => {});
+      }
       if (!found.size) return;
       const spec = testInfo.file.replace(/^.*\/e2e\//, "e2e/");
       const list = [...found];
