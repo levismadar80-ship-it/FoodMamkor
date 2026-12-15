@@ -2,7 +2,7 @@
 /**
  * Module:   OrderOpenLine
  * Purpose:  The line above a business's products that says ordering is open
- *           («אפשר להזמין באתר»), plus «אישור אוטומטי» with a lightning icon
+ *           («אפשר להזמין באתר»), plus «אישור אוטומטי» with a check icon
  *           once the menu says the business confirms orders by itself, as
  *           Airbnb marks Instant Book on the listing, before the booking step.
  * Does NOT: decide auto-confirm (backend `auto_confirms`, menu `auto_confirm`);
@@ -11,7 +11,7 @@
  *           components/public/AutoConfirmNote.jsx
  * History:  MEH-4467 (15/12/2026, Sapir approved the recommendation).
  */
-import { Lightning } from "@phosphor-icons/react";
+import { CheckCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 /** @param {{ autoConfirm?: boolean }} props */
@@ -23,7 +23,7 @@ export default function OrderOpenLine({ autoConfirm = false }) {
       {autoConfirm && (
         <span className="ms-2 inline-flex items-center gap-1 whitespace-nowrap" data-testid="order-auto-confirm-mark">
           <span aria-hidden="true" className="text-fg-muted">·</span>
-          <Lightning aria-hidden="true" weight="fill" className="h-3.5 w-3.5" />
+          <CheckCircle aria-hidden="true" weight="fill" className="h-3.5 w-3.5" />
           {t("order_sheet.auto_title")}
         </span>
       )}
