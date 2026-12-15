@@ -7147,7 +7147,7 @@
             "hint": "Some products have no storage and shelf-life details"
           }
         },
-        "progress": "Already answered on your page: {done} of {total} questions",
+        "progress": "Already answered on your page: {done} of {total, plural, one {# question} other {# questions}}",
         "topic_count": "You answered {done} of {total}",
         "topics": {
           "filters": "Kashrut and allergens",

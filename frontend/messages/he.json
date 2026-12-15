@@ -7140,7 +7140,7 @@
             "hint": "יש מוצרים בלי פרטי אחסון ותוקף"
           }
         },
-        "progress": "כבר יש תשובה בעמוד: {done} מתוך {total} שאלות",
+        "progress": "כבר יש תשובה בעמוד: {done} מתוך {total, plural, one {שאלה אחת} two {שתי שאלות} other {# שאלות}}",
         "topic_count": "עניתם על {done} מתוך {total}",
         "topics": {
           "filters": "כשרות ואלרגנים",
