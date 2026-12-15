@@ -23,14 +23,26 @@
  * for a last check, so this patches the export. Undocumented on purpose: nothing
  * documented reaches the callback, and package.json is not ours to patch.
  * If a version moves the function, the guard test goes red, not quiet.
+ *
+ * A wait the last check saved prints one stderr line naming the test: it was
+ * a pause, not a pass on time, and the slow-finds probe logs it too. The
+ * callback may run up to 20 more times, so keep it free of side effects (a
+ * click inside a waitFor callback repeats on the failure path). Under full
+ * fake timers waitFor never times out on its own, so this never runs there.
  */
 import "@testing-library/react"; // RTL sets its asyncWrapper on import
 import { createRequire } from "node:module";
 import { getConfig } from "@testing-library/dom";
+import { expect } from "vitest";
 
 const require = createRequire(import.meta.url);
 const waitForModule = require("@testing-library/dom/dist/wait-for.js");
 const original = waitForModule.waitFor;
+// dom's own polls run the callback this way, so a failing getBy* skips the
+// pretty-printed DOM until the last error (dist/config.js).
+const {
+  runWithExpensiveErrorDiagnosticsDisabled: quietly,
+} = require("@testing-library/dom/dist/config.js");
 // Taken before any test can fake timers: the last look must not wait on a
 // faked setImmediate.
 const nextTurn = globalThis.setImmediate;
@@ -47,7 +59,12 @@ function waitForWithLastCheck(callback, options) {
       for (let turn = 0; turn < LAST_CHECK_TURNS; turn += 1) {
         await new Promise((resolve) => nextTurn(resolve));
         try {
-          return await callback();
+          const value = await quietly(callback);
+          const { currentTestName = "" } = expect.getState();
+          process.stderr.write(
+            `[waitfor-last-check] saved after ${turn + 1} turn(s): ${currentTestName}\n`,
+          );
+          return value;
         } catch {
           // not yet: the next queued turn may finish the work
         }

@@ -1,6 +1,6 @@
 // MEH-4431 follow-up: waitFor / findBy* get one last look after their timer
 // (helpers/waitfor-last-check.js, loaded by setup.js).
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import { waitFor, screen } from "@testing-library/react";
 
 const PAUSE_MS = 1100; // past waitFor's 1000 ms budget
@@ -26,6 +26,10 @@ function answerAfterPause(answer) {
 }
 
 describe("waitFor gets a last check after a paused worker", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
   it("waitFor passes when the answer was queued while the worker was paused", async () => {
     let ready = false;
     answerAfterPause(() => {
@@ -34,15 +38,16 @@ describe("waitFor gets a last check after a paused worker", () => {
     await waitFor(() => expect(ready).toBe(true));
   });
 
-  it("findBy* passes the same way (it reads waitFor from the same module)", async () => {
+  it("findBy* passes the same way (query-helpers.js reads the patched waitFor)", async () => {
     answerAfterPause(() => {
       document.body.innerHTML = "<p>arrived</p>";
     });
     expect(await screen.findByText("arrived")).toBeTruthy();
-    document.body.innerHTML = "";
   });
 
   it("still fails, with the waited-for error, when the answer never comes", async () => {
-    await expect(waitFor(() => expect("never").toBe("ready"))).rejects.toThrow(/never/);
+    await expect(waitFor(() => expect("never").toBe("ready"))).rejects.toThrow(
+      /never/,
+    );
   });
 });

@@ -150,8 +150,12 @@ run it locally: `npx playwright test <spec> --project=desktop
   dom-testing-library rejects the moment its timer fires, so a worker pause
   failed a wait whose answer was one event-loop turn away (CI run
   49590841875). The last check runs on up to 20 turns of already-queued work,
-  not on a clock, so it is not a budget raise. `WaitForLastCheck.test.js` goes
-  red if a version moves `waitFor` out from under the patch.
+  not on a clock, so it is not a budget raise. A wait it saved prints
+  `[waitfor-last-check] saved after N turn(s): <test>` on stderr: that test
+  lost its 1 s to a pause, so read it like a flaky warning. Keep a waitFor
+  callback free of side effects (it may run 20 more times).
+  `WaitForLastCheck.test.js` goes red if a version stops waitFor or findBy*
+  from reading the patched function.
 - No gate can hold this without flaking itself, so the measurement is a tool:
   `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
   `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
