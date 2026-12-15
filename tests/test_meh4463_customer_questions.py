@@ -40,7 +40,32 @@ def test_fully_answered_bakery_has_no_question():
 
 def test_order_follows_importance():
     b = business(products=[product(price_min=None, allergens=None)])
-    assert missing_questions(b) == ["kosher", "prices", "payment", "allergens"]
+    # The filter questions (kosher, allergens) come before prices (15/12).
+    assert missing_questions(b) == ["kosher", "allergens", "prices", "payment"]
+
+
+def test_no_kashrut_certificate_declaration_answers_kosher():
+    # MEH-4476: «בלי תעודת כשרות» is her answer; the card must not ask again.
+    from datetime import datetime, timezone
+
+    b = business(kashrut_none_declared_at=datetime(2026, 12, 10, tzinfo=timezone.utc))
+    assert "kosher" not in missing_questions(b)
+    assert "kosher" in missing_questions(business())  # control
+
+
+def test_asked_counts_answered_and_missing_but_not_dismissed():
+    from app.services.customer_questions import asked_questions
+
+    b = business(payment_info={"cash": True})
+    asked = asked_questions(b)
+    # A bread business: kosher, allergens, prices, payment (no delivery, not
+    # an ingredients/storage category). Payment is answered, still asked.
+    assert asked == ["kosher", "allergens", "prices", "payment"]
+    assert missing_questions(b) == ["kosher"]
+    b.dismissed_hints = ["question:kosher"]
+    assert asked_questions(b) == ["allergens", "prices", "payment"]
+    assert missing_questions(b) == []
+    assert asked_questions(business(kind="organizer")) == []
 
 
 def test_one_product_without_price_is_enough_to_ask():
@@ -126,6 +151,8 @@ def test_producers_me_exposes_the_missing_questions(client, db):
     db.commit()
     body = client.get("/producers/me", headers=auth_header(user)).json()
     assert "payment" not in body["customer_questions_missing"]
+    # Still asked: the «Y» of the card's «X מתוך Y» counts answered ones too.
+    assert "payment" in body["customer_questions_asked"]
     res = client.put("/producers/me", json={"payment_info": None}, headers=auth_header(user))
     assert res.status_code == 200, res.text
     assert "payment" in res.json()["customer_questions_missing"]
@@ -144,6 +171,14 @@ def test_email_question_skips_kosher_and_names_the_next_one():
     assert email_question(business()) == "איך משלמים?"
     assert email_question(business(kashrut_requests=[NS(status="pending", badge_code="r")],
                                    payment_info={"methods": ["bit"]})) is None
+
+
+def test_email_question_puts_allergens_before_prices_since_15_12():
+    # A bakery missing both gets the filter question first, as on the card.
+    from app.services.customer_questions import QUESTION_TEXT_HE, email_question
+
+    b = business(products=[product(price_min=None, allergens=None)])
+    assert email_question(b) == QUESTION_TEXT_HE["allergens"]
 
 
 def test_build_email_carries_the_line_only_with_a_question():
@@ -231,6 +266,7 @@ def test_dismiss_endpoint_round_trip(client, db):
     assert res.status_code == 200, res.text
     assert res.json()["dismissed_hints"] == ["question:payment"]
     assert "payment" not in res.json()["customer_questions_missing"]
+    assert "payment" not in res.json()["customer_questions_asked"]
     body = client.get("/producers/me", headers=h).json()
     assert body["dismissed_hints"] == ["question:payment"]
     assert "payment" not in body["customer_questions_missing"]

@@ -16,7 +16,10 @@ Related:  frontend/components/CustomerQuestions.jsx (the dashboard list) ·
           backend/app/services/freshness_month_numbers.py (the monthly email
           line) · project files ai-visibility/questions-by-category.md (the
           research: Google / Etsy / Yelp ask by category).
-History:  MEH-4463, 08/12/2026 (Sapir: «מאשרת את ההמלצה תעשה את הכל»).
+History:  MEH-4463, 08/12/2026 (Sapir: «מאשרת את ההמלצה תעשה את הכל»);
+          15/12/2026 upgrades (Sapir 8-9/12, Booking-style): the questions
+          that decide a filter come first, the card counts «X מתוך Y» from
+          `customer_questions_asked`, and «בלי תעודת כשרות» answers kosher.
 """
 
 from __future__ import annotations
@@ -62,6 +65,10 @@ def _answered_kosher(p: Any) -> bool:
     from app.services.trust_tier import CERT_BADGE_CODES
 
     if getattr(p, "kashrut_verified_at", None):
+        return True
+    # MEH-4476: «בלי תעודת כשרות» is her answer too; asking again after it
+    # would ask twice.
+    if getattr(p, "kashrut_none_declared_at", None):
         return True
     return any(
         getattr(r, "status", None) in ("pending", "approved")
@@ -127,13 +134,12 @@ def _answered_storage(p: Any) -> bool:
     )
 
 
-# Order = importance: the first unanswered ones are shown first.
+# Order = importance: the first unanswered ones are shown first. The two
+# that put the business in a site filter come first (kosher: «כשרות מאומתת» /
+# «בלי תעודת כשרות»; allergens: «ללא גלוטן»), then prices, which the AI
+# ordering tools quote (Sapir 8/12: filter and AI questions first).
 QUESTIONS: tuple[Question, ...] = (
     Question("kosher", None, False),
-    Question("prices", None, True),
-    # «כמה עולה משלוח» was a real Google query to the site (GSC, 8/12).
-    Question("delivery_fee", None, False),
-    Question("payment", None, False),
     Question(
         "allergens",
         frozenset(
@@ -141,6 +147,10 @@ QUESTIONS: tuple[Question, ...] = (
         ),
         True,
     ),
+    Question("prices", None, True),
+    # «כמה עולה משלוח» was a real Google query to the site (GSC, 8/12).
+    Question("delivery_fee", None, False),
+    Question("payment", None, False),
     Question(
         "ingredients",
         frozenset({"cosmetics", "care", "prepared", "ferments", "chocolate"}),
@@ -223,8 +233,10 @@ def _applies(
     return bool(slugs & q.categories)
 
 
-def missing_questions(producer: Any) -> list[str]:
-    """Question ids this page does not answer yet, most important first.
+def asked_questions(producer: Any) -> list[str]:
+    """Every question customers ask a business like this one, answered or
+    not, most important first: the «Y» of the card's «X מתוך Y». A question
+    the owner marked «לא רלוונטי» is left out, as in missing_questions.
     An organizer sells nothing, so it is asked nothing."""
     if getattr(producer, "kind", "producer") == "organizer":
         return []
@@ -236,10 +248,16 @@ def missing_questions(producer: Any) -> list[str]:
         for q in QUESTIONS
         if hint_key(q.id) not in dismissed
         and _applies(q, producer, slugs, has_products)
-        and not _ANSWERED[q.id](producer)
     ]
 
 
+def missing_questions(producer: Any) -> list[str]:
+    """Question ids this page does not answer yet, most important first."""
+    return [qid for qid in asked_questions(producer) if not _ANSWERED[qid](producer)]
+
+
 def attach_customer_questions(producer: Any) -> None:
-    """Set the transient `customer_questions_missing` read by ProducerOwnerOut."""
+    """Set the transient `customer_questions_missing` and
+    `customer_questions_asked` read by ProducerOwnerOut."""
+    producer.customer_questions_asked = asked_questions(producer)
     producer.customer_questions_missing = missing_questions(producer)
