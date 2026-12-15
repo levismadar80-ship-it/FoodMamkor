@@ -9201,7 +9201,7 @@
       "group_quality": "Source & quality",
       "group_service": "How you get it",
       "group_ordering": "How to order",
-      "apply": "Show {count} businesses",
+      "apply": "{count, plural, one {Show # business} other {Show # businesses}}",
       "apply_no_count": "Show results",
       "clear": "Clear all",
       "group_offers": "What's on at the businesses"
