@@ -10,6 +10,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
 import OrderCard from "@/components/dashboard/orders/OrderCard";
+import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
 import { weighedAmount } from "@/lib/product-orders";
 import { isolate } from "@/lib/bidi";
 
@@ -45,6 +46,17 @@ describe("a weighed order line names its weight (MEH-3962)", () => {
 
   it("a kilo and more of 100 g steps reads in kilos", () => {
     expect(show([item(TOMATO_1500G)])).toEqual([`1.5 ק״ג ${isolate("עגבניות שרי")}`]);
+  });
+
+  it("the day sheet's pack list, the one printed and packed from, reads the weight too", () => {
+    const line = (name, confirmed, unit) => ({ product_id: null, variant_id: null, name, variant_name: null, confirmed, waiting: 0, price_unit: unit, add_ons: [] });
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderDaySheet groups={{ pickups: [], deliveries: [] }} packFailed={false} packLines={[line("עגבניות שרי", TOMATO_300G.qty, "100g"), line("חלה", 2, "unit")]} />
+      </NextIntlClientProvider>,
+    );
+    const packed = screen.getAllByTestId("order-day-pack-line").map((li) => li.textContent);
+    expect(packed).toEqual([`300 גרם ${isolate("עגבניות שרי")}`, `2 × ${isolate("חלה")}`]);
   });
 
   it("the rule, without a screen", () => {
