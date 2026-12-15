@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArrowSquareOut, Cow, Medal } from "@phosphor-icons/react";
@@ -267,7 +267,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // while this form is open (the locations editor below writes the primary
   // row, which is where city / lat / lng come from).
   // MEH-4208: seeded from the business on the first render, like `form`.
-  const seedRef = useRef(initial ? seedFromInitial(initial) : {
+  const [seed, setSeed] = useState(() => initial ? seedFromInitial(initial) : {
     city: "",
     lat: "",
     lng: "",
@@ -309,10 +309,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // REUSES: app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx errorMsg
   const [saveError, setSaveError] = useState(/** @type {string | null} */ (null));
   // Once every section is saved the note goes, and a section edited after
-  // that brings it back only on the next press of save.
-  useEffect(() => {
-    if (!unsavedSections.length) setBlockedByUnsaved(false);
-  }, [unsavedSections.length]);
+  // that brings it back only on the next press of save. Reset during render
+  // (React's «adjusting state when a prop changes»), not in an effect.
+  if (blockedByUnsaved && !unsavedSections.length) setBlockedByUnsaved(false);
   // MEH-3818: through the shared read cache. The edit and new pages read the
   // same key before they draw the form, so the list is here on the form's
   // first paint instead of being inserted into it a moment later and pushing
@@ -331,14 +330,17 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const [placeSearchState, setPlaceSearchState] = useState(null); // null | "empty" | "error"
 
   // MEH-4208: the form and its seed start from the business (the useState
-  // initialiser and the seedRef above), so this only refills it when the page hands a new `initial`
-  // (after a save or a page fill). On the first run it writes the same values.
-  useEffect(() => {
+  // initialisers above), so this only refills them when the page hands a new
+  // `initial` (after a save or a page fill). Done during render, so the new
+  // values are on screen in the same frame (MEH-4467: was an effect).
+  const [formFor, setFormFor] = useState(initial);
+  if (initial !== formFor) {
+    setFormFor(initial);
     if (initial) {
-      seedRef.current = seedFromInitial(initial);
+      setSeed(seedFromInitial(initial));
       setForm(formFromInitial(initial));
     }
-  }, [initial]);
+  }
 
   // MEH-4049: the extension's values, on the create form only, once.
   useExtensionPrefill(prefill, producerId, setForm, setAsDraft, onPrefillApplied);
@@ -535,7 +537,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           const reservistChanged =
             !!form.reservist_owned !== !!initial?.reservist_owned;
           await api.put(`/admin/producers/${producerId}`, {
-            ...changedOnly(payload, form, seedRef.current),
+            ...changedOnly(payload, form, seed),
             ...(reservistChanged && { reservist_owned: !!form.reservist_owned }),
           });
         } else if (asDraft) {

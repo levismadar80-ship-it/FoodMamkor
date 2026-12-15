@@ -54,6 +54,7 @@ import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const DEFAULTS = {
   title: "",
@@ -655,7 +656,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                   REUSES: components/ExperienceForm.jsx:465-476 (MEH-2012). */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={form.image_url}
+                src={optimizeCloudinary(form.image_url, { width: 320 })}
                 alt={t("image_label")}
                 className="w-24 h-24 object-cover rounded-sm border border-border"
               />

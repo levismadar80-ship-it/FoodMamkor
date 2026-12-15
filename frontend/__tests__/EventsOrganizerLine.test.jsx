@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session.
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -130,7 +131,7 @@ const row = (id, extra = {}) => ({
 });
 
 const mount = async () => {
-  render(<EventsClient initialTab="events" />);
+  render(<EventsClient initialTab="events" />, { wrapper: FreshSwr });
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
 };
 
@@ -202,7 +203,7 @@ describe("MEH-2468 — event cover image on the /events row", () => {
       row(1, { image_url: "https://res.cloudinary.com/x/image/upload/exp.jpg", host: { name: "מארחת" } }),
       row(2, { image_url: null, host: { name: "מארחת" } }),
     ];
-    render(<EventsClient initialTab="experiences" />);
+    render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     const kinds = screen.getAllByTestId("event-row-image").map((el) => el.getAttribute("data-kind"));
     expect(kinds).toEqual(["event", "category"]);
@@ -230,7 +231,7 @@ describe("MEH-2468 — event cover image on the /events row", () => {
     // MEH-2980: the URL names the tab (the path wins over initialTab), so the
     // experiences route is rendered on its own path.
     window.history.replaceState(null, "", "/experiences");
-    render(<EventsClient initialTab="experiences" />);
+    render(<EventsClient initialTab="experiences" />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
     expect(screen.getByText("נועה · חיפה · כל יום שישי")).toBeInTheDocument();
     expect(screen.getByText("דנה · עכו")).toBeInTheDocument();
