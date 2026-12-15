@@ -355,14 +355,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // failed load, or the page claims a dataset it never received.
   const isZero = !busy && !loadError && events.length === 0;
   const datasetEmpty = isZero && !filtersActive;
-  const mobileFilters = useMobileDiscoveryPanel({
-    route: pathname || `/${initialTab}`,
-    filterLabel: tFilters("button"),
-    scopeLabel: city || undefined,
-    locationLabel: city || tLoc("compact_area"), onLocation: () => setLocationOpen(true),
-    count: categories.length + Number(Boolean(when)),
-    enabled: !datasetEmpty,
-  });
   const filteredToZero = isZero && filtersActive;
 
   // MEH-3124: hide a category chip with no results here (a picked one stays).
@@ -414,6 +406,16 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       );
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
+  const mobileFilters = useMobileDiscoveryPanel({
+    route: pathname || `/${initialTab}`,
+    filterLabel: tFilters("button"),
+    scopeLabel: city || undefined,
+    locationLabel: city || tLoc("compact_area"), onLocation: () => setLocationOpen(true),
+    count: categories.length + Number(Boolean(when)),
+    enabled: !datasetEmpty,
+    // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty sheet.
+    filters: showChipRow || !settled,
+  });
   const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
 
   const discoveryToolbar = !datasetEmpty && (
