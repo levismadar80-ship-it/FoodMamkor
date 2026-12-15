@@ -173,13 +173,13 @@ def _business(db, spec: dict) -> Producer:
     return producer
 
 
-def _user(db, email: str, name: str, role: str, password: str) -> User:
+def _user(db, email: str, name: str, role: str, password_hash: str) -> User:
     user = db.query(User).filter(User.email == email).first()
     if user is None:
         user = User(email=email, name=name, role=role)
         db.add(user)
     user.role = role
-    user.password_hash = hash_password(password)
+    user.password_hash = password_hash
     user.email_verified = True  # login refuses an unverified address
     return user
 
@@ -188,16 +188,18 @@ def seed_persona_demos(
     db, owner_password: str, buyer_password: str
 ) -> tuple[Producer, Producer]:
     """Both businesses, their owners and the buyers. Commits."""
+    # bcrypt is slow on purpose: hash each password once, not once per user
+    # (22 hashes pushed the staging reset test past its 60 s limit).
+    owner_hash = hash_password(owner_password)
+    buyer_hash = hash_password(buyer_password)
     found = []
     for spec in BUSINESSES:
         producer = _business(db, spec)
-        owner = _user(
-            db, spec["owner"], f"בעלת {spec['name']}", "producer", owner_password
-        )
+        owner = _user(db, spec["owner"], f"בעלת {spec['name']}", "producer", owner_hash)
         owner.producer_id = producer.id
         found.append(producer)
     for n in range(BUYERS):
-        buyer = _user(db, buyer_email(n), "רונית דמו", "consumer", buyer_password)
+        buyer = _user(db, buyer_email(n), "רונית דמו", "consumer", buyer_hash)
         if buyer.phone != buyer_phone(n) or buyer.phone_verified_at is None:
             buyer.phone = buyer_phone(n)
             buyer.phone_verified_at = utc_now()
