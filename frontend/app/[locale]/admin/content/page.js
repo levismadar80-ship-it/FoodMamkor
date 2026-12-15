@@ -76,8 +76,9 @@ function CategoriesEditor() {
   // open on failure), plus a genuine synchronous double-fire lock.
   const deleting = confirmDelete ? isBusy(`category-delete-${confirmDelete.id}`) : false;
 
-  useEffect(() => { load(); }, []);
   const load = () => api.get("/admin/categories").then((r) => setItems(r.data));
+  // MEH-4467: declared before use (react-hooks/immutability); mount-only read.
+  useEffect(() => { load(); }, []);
 
   const create = (e) => {
     e.preventDefault();

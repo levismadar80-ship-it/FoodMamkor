@@ -98,6 +98,7 @@ const ROUTES = {
   // MEH-4407: the presence check, reached from outreach messages only for now,
   // so noindex and out of the sitemap until it gets a place on /join.
   "/join/check": { kind: "noindex" },
+  "/join/check/s/[score]": { kind: "noindex" },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   // MEH-2109: the public MCP server docs page (see EXCEPTIONS for its inbound links).
