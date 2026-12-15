@@ -668,7 +668,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Speed | `optimize`, `vercel-react-best-practices` |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
-    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance); `security-review` for auth / upload / routers |
+    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits, and for a PR touching `frontend/app` or `frontend/components` also `web-design-guidelines` (UI) and `vercel-react-best-practices` (React/Next performance: its SKILL.md index, then only the `rules/` file that matches the diff, never the whole `REFERENCE.md`); `security-review` for auth / upload / routers |
 
 44. **Three first-frame questions before code that changes a public page
     (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
