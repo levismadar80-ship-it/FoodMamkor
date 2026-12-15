@@ -31,10 +31,10 @@ from app.services.share_links import looks_like_share_code  # MEH-3975
 from app.services.sanitization import sanitize_text
 from app.schemas.catalog import DeliveryAreaCreate
 from app.schemas.market_stands import (  # MEH-4423
-    MARKET_STAND_REQUIRED_DETAIL,
     MAX_MARKET_STANDS,
-    MAX_MARKET_STANDS_DETAIL,
     MarketStandIn,
+    cap_market_stands,
+    stands_follow_flag,
 )
 from app.schemas.partner_stores import LOCATION_MODE_MESSAGE
 from app.schemas.schemas import (
@@ -476,10 +476,9 @@ class ProducerRegister(BaseModel):
             return self
         # MEH-4423: a stand is the declaration plus at least one market; stands
         # sent without the flag are dropped rather than written unasked.
-        if self.sells_at_markets and not self.market_stands:
-            raise ValueError(MARKET_STAND_REQUIRED_DETAIL)
-        if not self.sells_at_markets:
-            self.market_stands = []
+        self.market_stands = stands_follow_flag(
+            self.sells_at_markets, self.market_stands
+        )
         if (
             not self.has_physical_location
             and not self.offers_delivery
@@ -505,7 +504,7 @@ class ProducerRegister(BaseModel):
     @field_validator("market_stands", mode="before")
     @classmethod
     def _cap_market_stands_meh4423(cls, v: Any) -> Any:
-        return cap_list(v, MAX_MARKET_STANDS, MAX_MARKET_STANDS_DETAIL)
+        return cap_market_stands(v)
 
 
 class GoogleAuthRequest(BaseModel):

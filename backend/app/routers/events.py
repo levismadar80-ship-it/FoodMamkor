@@ -473,7 +473,11 @@ def create_event_for(
 
     # MEH-3180: a priced sign-up through the site's form is a paid tool.
     capabilities.require_paid_signup(
-        db, producer_id, price=data.price, method=data.registration_method
+        db,
+        producer_id,
+        price=data.price,
+        method=data.registration_method,
+        on_request=data.price_on_request,  # MEH-4423
     )
 
     rows = [_new_event_row(producer_id, data, day) for day in dates]
@@ -639,6 +643,8 @@ def update_event_row(
         ),
         was_price=event.price,
         was_method=event.registration_method,
+        on_request=changes.get("price_on_request", event.price_on_request),  # MEH-4423
+        was_on_request=event.price_on_request,
         was_running=capabilities.is_running(event.is_active, event.event_date),
         date=changes.get("event_date", event.event_date),
         was_date=event.event_date,
