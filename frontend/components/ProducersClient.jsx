@@ -20,6 +20,7 @@ import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
 import OrderDateRow, { initOrderDate } from "@/components/OrderDateRow"; // MEH-4074
+import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import BackToTop from "@/components/BackToTop";
@@ -66,7 +67,7 @@ import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLi
 import DiscoveryAppliedFilters from "@/components/DiscoveryAppliedFilters";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
-import { useMountMoment } from "@/lib/use-client-store";
+import { useHydrated, useMountMoment } from "@/lib/use-client-store";
 import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
@@ -946,7 +947,9 @@ export default function ProducersClient({
     onOpen: () => setSheetOpen(true),
     open: sheetOpen,
     count: activeAttributeCount,
+    connectedOnServer: true,
   });
+  const hydrated = useHydrated();
   // One-row desktop bar (MEH-3080): what left the bar for «סינון» is counted on it.
   const sheetCount = activeNonServiceCount + (headerConnected ? Number(Boolean(chips.site_orders)) + Number(dayFilters.length > 0) + Number(Boolean(orderDate)) : 0);
   const showFilterEmpty =
@@ -956,8 +959,8 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
   const showGrid = !loading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
-  const renderSort = (testId) => (
-    <SortSelect label={t("sort.label")} value={effectiveSort} onChange={handleSortChange} disabled={geoSortPending}
+  const renderSort = (testId, full = false) => (
+    <SortSelect full={full} label={t("sort.label")} value={effectiveSort} onChange={handleSortChange} disabled={geoSortPending}
       aria-busy={geoSortPending || undefined} aria-label={t("sort.aria_label")} data-testid={testId}>
       <option value="newest">{t("sort.newest")}</option>
       {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
@@ -1008,7 +1011,9 @@ export default function ProducersClient({
       </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
-      {!headerConnected && <form
+      {/* Server HTML keeps it for a visit without Javascript; CSS hides it
+          once the header search is there (html[data-reveal], globals.css). */}
+      {(!headerConnected || !hydrated) && <form
         role="search"
         onSubmit={handleSearchSubmit}
         data-discovery-search-fallback=""
@@ -1184,19 +1189,23 @@ export default function ProducersClient({
             chipState={chips}
             onToggleChip={toggleChip}
             resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
-            leading={headerConnected && <div className="md:hidden mt-4">{renderSort("producers-sort-sheet")}</div>}
+            leading={headerConnected && <div className="md:hidden mt-4">{renderSort("producers-sort-sheet", true)}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
-            beforeGroups={<>
-              <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
+            areaPickerOutside={headerConnected}
+            beforeGroups={headerConnected ? <div className="mt-4 space-y-3" data-testid="producers-sheet-when">
+              {/* The row's city control picks the city and delivery/pickup;
+                  the sheet keeps only «when» (MEH-3080: one city control). */}
+              {!orderDate && <DeliveryDayRow cityActive={cityFilter} daysActive={dayFilters} onSelectDay={handleDaySelected}
+                onClearDays={handleClearDays} inRow sheetRow />}
+              <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
+            </div> : <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
                 city={cityFilter} days={dayFilters} savedCity={savedUserCity}
                 cityInputId="producers-filter-city" fieldTestId="producers-location-filters"
                 onSelectCity={handleCitySelected}
                 onClearCity={cityFilter ? () => handleChipClick("city") : undefined}
-                onSelectDay={handleDaySelected} onClearDays={handleClearDays} />
-              {headerConnected && <div className="mt-4"><OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} /></div>}
-            </>}
+                onSelectDay={handleDaySelected} onClearDays={handleClearDays} />}
             align="start"
           />
         </div>

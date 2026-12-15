@@ -182,8 +182,13 @@ export default function Header() {
   // Every discovery page that hands the bar a city action shows the same
   // city button (MEH-3080, 66-discovery-city-parity): events, experiences and
   // group buys too, not only the business lists.
-  const hasDiscoveryArea = fromHome || pathname === "/producers" || pathname === "/map"
-    || (["/events", "/experiences", "/group-buys", "/rescue"].includes(pathname) && Boolean(mobileToolbar?.onLocation));
+  // Decided by the path, not by the page's registration, so the server HTML
+  // already holds the button and the search slot does not shrink when the
+  // page hydrates (58 «same search slot», MEH-3080). Known gap: events or
+  // experiences with nothing at all to list register no toolbar, so there the
+  // button opens nothing.
+  const hasDiscoveryArea = fromHome || ["/producers", "/map", "/events", "/experiences", "/group-buys"].includes(pathname)
+    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
   // Events, experiences and group buys pick a city only (no delivery or
   // pickup), so the button is named the way their desktop row is.
   const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);

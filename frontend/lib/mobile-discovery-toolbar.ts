@@ -51,7 +51,12 @@ function subscribeToToolbar(listener: () => void) {
 
 /** Route pages own filters. The global chrome receives only a label and an
  * action, never a second copy of their filter state. */
-export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true }: Toolbar) {
+/** `connectedOnServer`: the route's header always mounts the toolbar (the
+ * Header registers it for every pathname), so the server HTML can already
+ * have the connected layout. Without it the first frame shows the fallback
+ * row and hydration removes it, which shifts the page (MEH-3080, CLS 0.12
+ * on /producers desktop). */
+export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, onLocation, filterLabel, open, onOpen, count, panelId, searchQuery, mapHref, onSearch, searchLabel, scopedSearch, askBusiness, enabled = true, connectedOnServer = false }: Toolbar & { connectedOnServer?: boolean }) {
   const owner = useRef({});
   const action = useRef(onOpen);
   const place = useRef(onLocation);
@@ -91,7 +96,7 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
       }
     };
   }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
-  return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => false);
+  return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => enabled && connectedOnServer);
 }
 
 /** Read the route's controls without claiming to be global chrome. */

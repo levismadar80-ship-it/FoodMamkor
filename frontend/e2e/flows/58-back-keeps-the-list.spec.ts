@@ -699,7 +699,11 @@ test("Back and Forward between list and map keep filters, not transient sheets",
   const chrome = (route: string) => page.locator(`[data-discovery-chrome-route="${route}"]`);
   await expect(listFilters.locator(delivery)).toBeVisible();
   await expect(listFilters.locator(pickup)).toBeVisible();
-  await page.getByTestId("producers-map-link").click();
+  // MEH-3080: on a phone the way to the map is the bottom nav, which carries
+  // the list's filters (the list's own «מפה» link is desktop-only).
+  const navMap = page.getByTestId("bottom-nav").locator('a[href^="/map"]');
+  await expect(navMap).toHaveAttribute("href", /has_delivery=1/);
+  await navMap.click();
   await expect(chrome("/map")).toBeAttached();
   await expect(mapFilters.locator(delivery)).toBeVisible();
   await expect(mapFilters.locator(pickup)).toBeVisible();
@@ -900,7 +904,9 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  await expect(page.getByTestId("home-entry-fulfillment-summary")).toHaveText("משלוח או איסוף");
+  // MEH-3080: with no mode chosen the row names none (the dialog does).
+  await expect(page.getByTestId("home-entry-location")).toBeVisible();
+  await expect(page.getByTestId("home-entry-fulfillment-summary")).toHaveCount(0);
   const compactPlace = page.getByTestId("header-home-location");
   const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
   await cards.nth(4).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -973,7 +979,8 @@ test("home and sticky location open the same single fulfillment picker", async (
   const picker = page.getByRole("radiogroup", { name: "איך מקבלים?" });
   await expect(entry.locator("select, input")).toHaveCount(0);
   await expect(picker).toHaveCount(0);
-  await summary.click();
+  await expect(summary).toHaveCount(0);
+  await entry.click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio")).toHaveCount(3);
   await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();

@@ -175,6 +175,9 @@ export default function FilterSheet({
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
+  // The page has its own city dialog that also picks delivery/pickup at
+  // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
+  areaPickerOutside = false,
   onClearAllPhone = undefined,
   serviceExtra = null,
   title = undefined,
@@ -480,7 +483,7 @@ export default function FilterSheet({
 
         {GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips)
-            .filter(chip => !phoneHasAreaPicker || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
+            .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
             .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
           // NOTHING — not a bare heading. This is reachable, not defensive
@@ -690,7 +693,7 @@ export default function FilterSheet({
           </Button>
           <Pressable
             type="button"
-            onClick={phoneHasAreaPicker && onClearAllPhone ? onClearAllPhone : onClearAll}
+            onClick={(phoneHasAreaPicker || areaPickerOutside) && onClearAllPhone ? onClearAllPhone : onClearAll}
             className="min-h-touch lg:min-h-[36px] text-primary text-sm lg:text-sm font-medium hover:opacity-80 transition"
           >
             {clearLabel ?? t("filters.sheet.clear")}
