@@ -75,7 +75,7 @@ export default function RecipeCard({ slug, recipe, byline = null }) {
               className="absolute -top-[36px] -end-[24px] pointer-events-none ltr:-scale-x-100"
             />
             <span
-              className="relative font-headline-lg font-black text-xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
+              className="relative font-headline-lg font-bold text-xl leading-[1.05] text-text line-clamp-3 [word-break:keep-all] [overflow-wrap:anywhere]"
               data-testid="recipe-name-plate"
             >
               {recipe.title}

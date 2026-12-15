@@ -22,7 +22,7 @@ import Pressable from "@/components/ui/Pressable";
 export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
   return (
     <div className="space-y-4" data-testid="register-frame-details">
-            <h2 className="font-headline-md text-lg font-black">{numberedTitle(t("auth.register.producer.steps.business.title"), STEP.DETAILS)}</h2>
+            <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.business.title"), STEP.DETAILS)}</h2>
             <p className="text-sm text-fg-muted">
               {t("auth.register.producer.steps.business.subtitle")}
             </p>
