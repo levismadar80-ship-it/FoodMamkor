@@ -136,6 +136,7 @@ describe("OrderSheet with pickup points", () => {
     fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
     fireEvent.click(screen.getByTestId("order-sheet-send-code"));
     fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.submit(screen.getByTestId("order-sheet"));
     await waitFor(() => expect(vi.mocked(api.post).mock.calls.some(([url]) => url === "/product-orders")).toBe(true));
     const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders")[1];
