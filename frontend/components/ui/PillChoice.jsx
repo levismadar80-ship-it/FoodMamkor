@@ -24,13 +24,13 @@ const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 const ON = "bg-primary text-white border-primary";
 const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
-// MEH-4600: a day tile. On a phone the tiles share the row (a week fits at
-// 360px) and never go under the 44px tap target, past which the row scrolls;
-// from sm up each is a fixed 56px and the row wraps.
+// MEH-4600: a day tile, 56px wide (the date «21.12» fits with room) and a
+// 44px+ tap target. On a phone about five show and the cut-off sixth says the
+// row scrolls sideways, as on Ontopo.
 const TILE =
-  "flex-1 basis-0 sm:flex-none sm:w-14 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch min-w-touch py-1.5 rounded-xl border transition focus-visible:ring-2 focus-visible:ring-primary";
+  "shrink-0 w-14 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-xl border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
-const STRIP = "flex gap-1.5 overflow-x-auto snap-x pb-1 sm:flex-wrap sm:overflow-visible";
+const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
 
