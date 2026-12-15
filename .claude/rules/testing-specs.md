@@ -145,6 +145,13 @@ run it locally: `npx playwright test <spec> --project=desktop
 - **A real delay inside a findBy is a wall-clock budget.** To make time pass
   inside a request, freeze `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`)
   and move it with `vi.setSystemTime`, never `setTimeout(…, 700)`.
+- **Every waitFor / findBy* gets a last check after its 1 s timer**
+  (`frontend/__tests__/helpers/waitfor-last-check.js`, loaded by `setup.js`).
+  dom-testing-library rejects the moment its timer fires, so a worker pause
+  failed a wait whose answer was one event-loop turn away (CI run
+  49590841875). The last check runs on up to 20 turns of already-queued work,
+  not on a clock, so it is not a budget raise. `WaitForLastCheck.test.js` goes
+  red if a version moves `waitFor` out from under the patch.
 - No gate can hold this without flaking itself, so the measurement is a tool:
   `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
   `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
