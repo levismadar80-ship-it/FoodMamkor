@@ -118,7 +118,9 @@ html.fs body{padding:0;overflow:hidden}
   }
   function media(b){
     var box = el("div", "media");
-    if (typeof b.image === "string" && b.image.indexOf("https://res.cloudinary.com/") === 0){
+    var img_ok = typeof b.image === "string" &&
+      (b.image.indexOf(M.img) === 0 || b.image.indexOf("https://res.cloudinary.com/") === 0);
+    if (img_ok){
       var img = el("img"); img.src = b.image; img.alt = b.name || ""; img.loading = "lazy";
       // A broken photo falls back to the initial, never an empty frame.
       img.onerror = function(){ box.textContent = initial(b); };

@@ -23,6 +23,7 @@
 * `backend/app/routers/admin_review_link.py` · `frontend/components/admin/ReviewLinkPanel.jsx` — אותו קישור לבקשת ביקורת, נוצר מעמוד העריכה באדמין לעסק מאושר, כדי לשלוח לבעלים מוכן (MEH-4026). הכתובת נבנית ב-`backend/app/services/review_invite.py`, כמו בצד הבעלים.
 * `frontend/components/ReviewCardCanvas.jsx` — כרטיס שיתוף של ביקורת.
 * `frontend/app/[locale]/home/HomeReviewNudge.jsx` · `frontend/lib/contact-history.js` — כרטיס «איך היה אצל X?» בדף הבית, למי שפנתה לבית עסק לפני 2–14 ימים (MEH-4092). נשמר בדפדפן בלבד; «כתבו ביקורת» מוביל לטופס בדף בית העסק, ואחרי «לא עכשיו» או הכפתור לא שואלים שוב על אותו עסק.
+* `backend/app/services/mcp_owner_reviews.py` — מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): קריאת הביקורות והנתונים של העמוד, ותשובה לביקורת בתצוגה מקדימה ואז אישור, דרך `apply_review_reply` ב-`backend/app/routers/reviews.py`, עם אותה בדיקת AI ואותה מגבלה של 30 בשעה. טסט: `tests/test_owner_mcp_reviews.py`.
 
 **Flags.** אין. בדיקת ה-AI נכשלת פתוח בלי `ANTHROPIC_API_KEY`: ביקורת נשמרת בלי verdict ונבדקת שוב בשמירה הבאה. «הצעת תשובה» בלי מפתח עונה 503 בעברית, ובעלת העסק כותבת בעצמה.
 

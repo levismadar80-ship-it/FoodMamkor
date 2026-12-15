@@ -11,6 +11,7 @@ import api from "@/lib/api";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 import { groupBuyDiscountPct } from "@/lib/group-buy-progress";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("@/i18n/navigation", () => ({
   // MEH-4088: Breadcrumb prefetches on intent (useIntentPrefetch → useRouter).
@@ -85,7 +86,7 @@ describe("groupBuyDiscountPct", () => {
 describe("group-buy card", () => {
   const renderList = async (items) => {
     api.get.mockResolvedValue({ data: items });
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     return screen.findAllByTestId("group-buy-card");
   };
 

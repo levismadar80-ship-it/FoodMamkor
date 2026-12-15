@@ -16,6 +16,7 @@
 import Dialog from "@/components/ui/Dialog";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * @param {{
@@ -48,10 +49,11 @@ export default function AdminFeedbackModal({
           {changes ? t(`${ns}.modal.changes_title`) : t(`${ns}.modal.reject_title`)}
         </h2>
         <p className="text-fg-muted text-sm mb-4">{itemLine}</p>
-        <label className="block text-sm font-medium text-text mb-1">
+        <label htmlFor={`${titleId}-field`} className="block text-sm font-medium text-text mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
         </label>
         <Textarea inline size="sm"
+          id={`${titleId}-field`}
           value={feedback}
           onChange={(e) => onFeedback(e.target.value)}
           rows={5}
@@ -68,15 +70,9 @@ export default function AdminFeedbackModal({
           >
             {t("common.cancel")}
           </Pressable>
-          <button
-            onClick={onSubmit}
-            disabled={busy}
-            className={`px-4 py-2 rounded-sm text-white ${
-              changes ? "bg-accent hover:opacity-90" : "bg-danger-600 hover:bg-danger-700"
-            } disabled:opacity-50`}
-          >
+          <Button variant={changes ? "primary" : "danger"} size="sm" onClick={onSubmit} disabled={busy}>
             {busy ? t("common.sending") : t(`${ns}.modal.submit`)}
-          </button>
+          </Button>
         </div>
     </Dialog>
   );

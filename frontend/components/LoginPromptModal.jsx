@@ -201,6 +201,7 @@ export default function LoginPromptModal({
             she never leaves the page. Hidden when Google is not configured. */}
         <LoginPromptGoogle onSuccess={handleSignedIn} />
 
+        {/* eslint-disable-next-line design-system/no-html-anchor -- initial-focus target (ref) with a bare /login?redirect= href; ui/Link would add its own ink and the locale prefix, a change of its own */}
         <a
           ref={primaryRef}
           href={loginHref}

@@ -174,7 +174,14 @@ export default function ProducerDashboardReviewsPage() {
         </div>
       )}
 
-      {failed ? (
+      {/* MEH-4503: until `/producers/me` answers, one placeholder of its own.
+          The request card above mounts only when it answers (≈310px on a
+          phone); a list skeleton already on screen was pushed down by it,
+          CLS 0.24 measured 3/3 on staging. A placeholder that is replaced
+          rather than moved is not a layout shift. */}
+      {me.data === undefined && !failed ? (
+        <Skeleton key="me" count={3} label={t("loading_data")} className="py-4" />
+      ) : failed ? (
         <div data-testid="owner-reviews-error" className="bg-surface border border-border rounded-lg p-4 flex items-center justify-between gap-3">
           <p className="text-sm text-fg-muted">{t("section_errors.tools")}</p>
           <Pressable type="button" onClick={load} className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0">
@@ -182,7 +189,7 @@ export default function ProducerDashboardReviewsPage() {
           </Pressable>
         </div>
       ) : reviews === null ? (
-        <Skeleton count={3} label={t("loading_data")} className="py-4" />
+        <Skeleton key="list" count={3} label={t("loading_data")} className="py-4" />
       ) : reviews.length === 0 ? (
         <Empty
           icon={Star}

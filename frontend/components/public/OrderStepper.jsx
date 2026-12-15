@@ -4,7 +4,8 @@
  * Module:   OrderStepper
  * Purpose:  The «הוספה» control at the inline end of one product row on a
  *           business page that takes orders: «הוספה» at zero, − n + after,
- *           «אזל להיום» when the business marked it sold out.
+ *           «אזל כרגע» when the business marked it sold out
+ *           (the owner's own word; it stays until she turns it back, MEH-4503).
  * Does NOT: hold state — ProducerDetail owns the picks (lib/use-order-cart.js)
  *           and passes the quantity in. It is a sibling of the row's button,
  *           never inside it: a button inside a button is not reachable.
