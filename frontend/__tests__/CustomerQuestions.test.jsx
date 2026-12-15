@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { IntlMessageFormat } from "intl-messageformat";
 import he from "../messages/he.json";
 
 // MEH-4463: «שאלות שכדאי לענות עליהן בעמוד». The server sends the missing
@@ -9,14 +8,17 @@ import he from "../messages/he.json";
 
 const Q = he.dashboard.producer.questions;
 const PAY = he.whatsapp.question_chips.payment_q;
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => (key, vars) => {
-    const v = [...ns.split("."), ...key.split(".")].reduce((o, k) => o?.[k], he);
-    if (typeof v !== "string") return key;
-    // The real ICU formatter, so plural forms («שאלה אחת») are what ships.
-    return vars ? String(new IntlMessageFormat(v, "he").format(vars)) : v;
-  },
-}));
+vi.mock("next-intl", async () => {
+  const actual = await vi.importActual("next-intl");
+  return {
+    useTranslations: (ns) => (key, vars) => {
+      const v = [...ns.split("."), ...key.split(".")].reduce((o, k) => o?.[k], he);
+      if (typeof v !== "string") return key;
+      // The real ICU formatter, so plural forms («שאלה אחת») are what ships.
+      return actual.createTranslator({ locale: "he", messages: he, namespace: ns })(key, vars);
+    },
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
