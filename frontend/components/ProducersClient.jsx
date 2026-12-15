@@ -24,6 +24,7 @@ import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import BackToTop from "@/components/BackToTop";
+import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
@@ -112,6 +113,8 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
+  const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
   const tGlobal = useTranslations();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
@@ -1148,7 +1151,7 @@ export default function ProducersClient({
           inset keeps the actions below the real (possibly resized) category
           rail. Above the phone breakpoint keep the original layout and
           tablet-only sticky filter bar. */}
-      <div className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background md:contents" data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
       <div
         className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
