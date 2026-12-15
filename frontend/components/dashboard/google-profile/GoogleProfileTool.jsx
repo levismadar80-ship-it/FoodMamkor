@@ -82,7 +82,7 @@ export default function GoogleProfileTool() {
       ) : (
         <InlineMessage tone="info" variant="box" data-testid="google-profile-unavailable">{t("unavailable")}</InlineMessage>
       )}
-      {status.available && linked && <GoogleProfileCheck />}
+      {status.available && status.google_place_id && <GoogleProfileCheck placeId={status.google_place_id} />}
       {guide}
     </div>
   );

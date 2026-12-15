@@ -7,7 +7,8 @@
  *           (MEH-3641): name, phone and website each get a verdict; opening
  *           hours are shown side by side with no verdict, because the two
  *           sides write hours in different formats.
- * Touches:  GET /producers/me/google-profile/check (live; nothing stored).
+ * Touches:  GET /producers/me/google-profile/check (live); our three verdicts
+ *           only go to the dashboard line's localStorage (GoogleDetailsCheck).
  * Does NOT: fix anything — she edits Google or her page herself.
  * History:  MEH-3641 (creation)
  */
@@ -19,6 +20,7 @@ import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { googleErrorMessage } from "./GoogleProfileLink";
+import { saveGoogleCheck, verdictsOf } from "@/components/producer/GoogleDetailsCheck";
 
 const TONE = /** @type {const} */ ({ same: "text-primary", different: "text-warning-800", missing: "text-warning-800" });
 
@@ -26,7 +28,8 @@ const TONE = /** @type {const} */ ({ same: "text-primary", different: "text-warn
  * @typedef {{ field: "name" | "phone" | "website", ours?: string | null, google?: string | null, verdict: "same" | "different" | "missing" }} Row
  * @typedef {{ rows: Row[], hours_ours?: string | null, hours_google: string[] }} Check
  */
-export default function GoogleProfileCheck() {
+/** @param {{ placeId: string }} props */
+export default function GoogleProfileCheck({ placeId }) {
   const t = useTranslations("google_profile");
   const tError = useTranslations("error");
   const [busy, setBusy] = useState(false);
@@ -39,6 +42,8 @@ export default function GoogleProfileCheck() {
     try {
       const { data } = await api.get("/producers/me/google-profile/check");
       setResult(data);
+      // The dashboard's daily line reads the same answer (MEH-4463).
+      saveGoogleCheck(placeId, verdictsOf(data));
     } catch (err) {
       setResult(null);
       setError(googleErrorMessage(err, tError));

@@ -23,10 +23,11 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 const put = vi.fn();
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => {} }));
-vi.mock("@/lib/api", () => ({ default: { put: (...a) => put(...a) } }));
+vi.mock("@/lib/api", () => ({ default: { put: (...a) => put(...a), get: () => new Promise(() => {}) } }));
 vi.mock("@/lib/owner-page-updated", () => ({ openOwnerAssistant: () => {} }));
 
 import CustomerQuestionsCard from "@/components/producer/CustomerQuestionsCard";
+import { saveGoogleCheck } from "@/components/producer/GoogleDetailsCheck";
 
 const producer = (missing, asked = missing, hints = []) => ({
   id: 7,
@@ -36,7 +37,10 @@ const producer = (missing, asked = missing, hints = []) => ({
 });
 
 describe("CustomerQuestionsCard", () => {
-  beforeEach(() => put.mockReset());
+  beforeEach(() => {
+    put.mockReset();
+    window.localStorage.clear();
+  });
   afterEach(cleanup);
 
   it("renders nothing when every question is answered", () => {
@@ -54,6 +58,13 @@ describe("CustomerQuestionsCard", () => {
     fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
     await waitFor(() => expect(screen.getByTestId("customer-questions-card")).toBeInTheDocument());
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });
+  });
+
+  it("every question answered, Google shows another phone: the difference still shows (MEH-4463)", () => {
+    saveGoogleCheck("ChIJabc", { name: "same", phone: "different", website: "same" });
+    render(<CustomerQuestionsCard producer={{ ...producer([], ["payment"]), google_place_id: "ChIJabc" }} />);
+    expect(screen.queryByTestId("customer-questions-card")).toBeNull();
+    expect(screen.getByTestId("google-details")).toHaveAttribute("data-state", "different");
   });
 
   it("only a checklist tip hidden (not a question): nothing", () => {

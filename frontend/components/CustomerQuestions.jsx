@@ -79,7 +79,10 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
   const justHidden = dh.lastHidden?.startsWith("question:") ? dh.lastHidden : null;
   const known = (/** @type {string} */ id) => Boolean(QUESTION_HREF[id]);
   const missing = dh.missingQuestions.filter(known);
-  if (missing.length === 0 && !justHidden) return null;
+  // Nothing open: only a Google difference, if there is one (MEH-4463, 15/12).
+  if (missing.length === 0 && !justHidden) {
+    return <GoogleDetailsCheck producer={producer} quiet className={standalone ? "" : "mt-6 border-t border-border pt-5"} />;
+  }
   // An older server sends no asked list: count only what is missing then.
   const asked = dh.askedQuestions?.length ? dh.askedQuestions.filter(known) : missing;
   const done = (/** @type {string[]} */ ids) => ids.filter((id) => !missing.includes(id)).length;
