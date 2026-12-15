@@ -55,6 +55,7 @@
 - [ ] **תצוגת קישור ב-WhatsApp:** ה-thread מריץ `python scripts/checks/smoke_production.py` אחרי ה-deploy ל-main ומצטט את שורות `WhatsApp link preview`. (ב-«Post-deploy checks» היא רצה רק כשה-push נגע ב-frontend/backend, ועם `continue-on-error` — לכן ירוק של ה-workflow לא מספיק; קוראים את השורה.) דף בית עסק: SKIP עד שיש עסק ב-production
 - [ ] **קוד OTP ב-WhatsApp:** הממשק מכוסה ב-E2E עם מספר בדיקה. המסירה: ה-thread שולח קוד ב-staging למספר אמיתי שלא ב-`OTP_TEST_NUMBERS`, וקורא את סטטוס המסירה מ-Meta (`OutboundMessage.status` = `delivered`/`read`, ‏`admin_whatsapp.py`)
 - [ ] **התחברות Google:** Claude ב-Chrome במחשב של ספיר (קובץ prompt ב-`/mnt/project-files/sapir-tasks/`). כולל הכפתור בתוך החלונית «רוצה לשמור?» בדף בית עסק: אחרי ההתחברות נשארים בדף והעסק שמור (MEH-3661). זו לא בדיקה שלה: היא רק מאשרת את כרטיס החיבור, כמו בכל משימת Chrome. אם המחשב לא זמין, השורה נרשמת «לא נבדק» ולא נשלחת אליה
+- [ ] **יומן ההזמנות (MEH-3962):** אחרי ה-deploy ל-main, ה-thread יוצר קישור בעסק בדיקה, מוסיף אותו ל-Google Calendar ב-«מכתובת URL» בחשבון בדיקה, ומחכה שהזמנת בדיקה תופיע (Google מושך כל כמה שעות; staging לא נגיש ל-Google בגלל ה-Deployment Protection). אחר כך «הפסקת הקישור»
 - [ ] **תמונת HEIC בביקורת (MEH-3034):** ה-thread מעלה ב-staging תמונת HEIC מאייפון עם מיקום ב-`/upload/review-photo`, מוריד את ה-JPEG ש-Cloudinary מגיש ובודק ב-`exiftool` שאין בו GPS ו-EXIF. רק כשהאזור השתנה
 - [ ] **Sentry:** ה-thread דרך Sentry connector — אין issue חדש ב-environment של הגרסה מאז ה-deploy
 
@@ -62,6 +63,7 @@
 
 - מקלדת iOS אמיתית והסרגל התחתון (MEH-2652). הלוגיקה מכוסה ב-`IosViewportPin.test.jsx`; המקלדת עצמה לא קיימת בשום סימולציה בלי Xcode. ראיה ממכשיר אמיתי: אירוע `ios_viewport_drift` ב-PostHog (MEH-3889)
 - «מרגיש חלק» באנימציה ובגלילה במכשיר אמיתי. המדד האוטומטי: Lighthouse ב-«Post-deploy checks»
+- הוספת יומן ההזמנות באנדרואיד (MEH-3962): באפליקציית Google Calendar אין הוספה מכתובת URL, אז הכפתור פותח את Google Calendar בדפדפן; אחרי ההוספה היומן מסתנכרן לאפליקציה. אין סימולציה לזה
 - חלון השיתוף של iOS/Android עצמו. הקריאה ל-`navigator.share` מכוסה ב-`share.spec.ts`
 - התחברות Apple: קוד ה-2FA נשלח למכשיר Apple. רלוונטי רק אם `NEXT_PUBLIC_APPLE_CLIENT_ID` מוגדר (ה-thread בודק ב-Vercel connector)
 - תצוגת המייל באפליקציית Gmail עצמה. ה-HTML מצולם ב-WebKit במקום
