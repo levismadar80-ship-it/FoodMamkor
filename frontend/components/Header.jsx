@@ -954,7 +954,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
 
 // MEH-3080: the header's search entry looks like a field (Airbnb's header
 // pill): a bordered pill holding the brand's filled magnifier and the words
-// «חיפוש בתי עסק וערים». aria-label repeats it, for md where only the circle shows.
+// «חפשו מוצר או בית עסק». aria-label repeats it, for md where only the circle shows.
 // MEH-3080 (Sapir 11/12): the desktop field in the middle of the bar — wider
 // and a touch taller than the phone pill, label start, magnifier end.
 const DESKTOP_SEARCH_CLASS =

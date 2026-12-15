@@ -19,6 +19,8 @@ import {
   Rows,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import LocationModal from "@/components/LocationModal";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
@@ -100,6 +102,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
+  const tLoc = useTranslations("home.location");
+  const [locationOpen, setLocationOpen] = useState(false);
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
   const locale = useLocale();
@@ -357,6 +361,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     scopeLabel: city || undefined,
+    locationLabel: city || tLoc("compact_area"), onLocation: () => setLocationOpen(true),
     count: Number(Boolean(city)) + categories.length + Number(Boolean(when)),
     enabled: !datasetEmpty,
   });
@@ -428,7 +433,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const discoveryToolbar = !datasetEmpty && (
           <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-3 md:pt-4" data-testid="events-discovery-toolbar">
               <div data-discovery-fallback="whats-on" className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
-                {renderCity("events-city")}
+                {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
+                <DiscoveryEntryRow city={city || null} showFulfillment={false}
+                  onPick={() => setLocationOpen(true)} testId="events-bar-location" />
               </div>
               {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
@@ -487,6 +494,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   return (
     <div>
+      <LocationModal open={locationOpen} onClose={() => setLocationOpen(false)} savedCity={savedCity} currentCity={city}
+        onSelectCity={(next) => { setCity(next); setLocationOpen(false); }}
+        onClearLocation={city ? () => setCity("") : undefined} />
       {/* no breadcrumb on this list page — no other top-level list
           (/producers, /group-buys) carries one, and «בית › חוויות» on a
           first-level page only repeats the bottom nav. Detail pages keep theirs. */}

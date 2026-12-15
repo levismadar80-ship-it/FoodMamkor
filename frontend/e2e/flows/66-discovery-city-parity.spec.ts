@@ -6,8 +6,9 @@ import { hydrated } from "./_hydrated";
  * MEH-3080 (Sapir 15/12, «יש הרבה חוסר תיאום… איך אף בדיקה לא עלתה על זה»):
  * the phone got one city control in the top bar, and the desktop kept four
  * forms of its own (home «עיר ומשלוח» opening another panel, a typed field on
- * /map, nothing on /producers). Every test ran one width at a time, so no test
- * could see the two widths disagree.
+ * /map, nothing on /producers). 69-viewport-parity compares the two widths,
+ * but only inside <main>: the top bar, where the phone keeps its city button,
+ * is out of it, and its allowlist had a row for each desktop city form.
  *
  * This spec is the cross-width check: on each discovery page, at the width the
  * project runs, there is exactly ONE visible city control, it opens the same
@@ -16,7 +17,7 @@ import { hydrated } from "./_hydrated";
  * second form or loses the shared one.
  */
 
-const ROUTES = ["/", "/producers", "/map"] as const;
+const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
 const isDesktop = (info: TestInfo) => info.project.name === "desktop";
 
 /** The one city control each width shows (DiscoveryEntryRow on desktop, the header button on the phone). */

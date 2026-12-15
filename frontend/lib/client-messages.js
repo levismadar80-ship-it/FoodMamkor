@@ -104,7 +104,7 @@ export const CORE_NAMESPACES = [
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["badges", "common", "events", "experiences", "favorites", "filters", "map", "product_price"],
+  "(whats-on)": ["badges", "common", "events", "experiences", "favorites", "filters", "home", "map", "product_price"], // home: DiscoveryEntryRow (MEH-3080)
   "/": ["badges", "common", "events", "experiences", "favorites", "filters", "group_buys", "holidays", "home", "map", "opening_hours", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "stories", "trust"],
   "[slug]": [
     "badges",

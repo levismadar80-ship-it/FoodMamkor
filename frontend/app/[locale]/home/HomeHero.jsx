@@ -177,7 +177,7 @@ export const HERO_END_ID = "home-hero-end";
 /** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
-  const searchEntryLabel = t("home.hero.search_entry_label");
+  const searchEntryLabel = t("home.search.sr_label");
   const heroSearchRef = useRef(null);
   const [inView, setInView] = useState(true);
   const [searchFocused, setSearchFocused] = useState(false);

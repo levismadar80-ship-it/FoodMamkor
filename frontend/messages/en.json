@@ -659,13 +659,12 @@
       },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
-      "geo_failure": "We couldn't detect your location — you can pick a city manually",
-      "search_entry_label": "Search for a product or business"
+      "geo_failure": "We couldn't detect your location — you can pick a city manually"
     },
     "search": {
       "delivery_scope": "Delivery to {city}",
       "placeholder": "Search fresh veggies, grass-fed beef…",
-      "sr_label": "Search businesses and cities",
+      "sr_label": "Search for a product or business",
       "submit": "Search",
       "placeholders": {
         "q1": "Try in Hebrew: לחם מחמצת",

@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
+import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import LocationModal from "@/components/LocationModal";
 import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
@@ -218,6 +220,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   const [initialList] = useState(() => (Array.isArray(initialItems) ? initialItems : null));
   const [city, setCity] = useState("");
   const [cityDraft, setCityDraft] = useState("");
+  const [locationOpen, setLocationOpen] = useState(false);
   const changeCityDraft = useCallback((value) => {
     setCityDraft(value);
     // Clearing is itself an explicit change; don't wait for another Enter.
@@ -244,6 +247,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       label={tSearch("groups_label")} placeholder={tSearch("groups_placeholder")}
       searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
     scopeLabel: city || undefined,
+    locationLabel: city || tErr("home.location.compact_area"), onLocation: () => setLocationOpen(true),
     filterLabel: tFilters("button"),
     count: Number(Boolean(city)) + Number(statusFilter !== "open"),
   });
@@ -362,13 +366,18 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         )}
         serverSupply={serverSupply}
       />
+      <LocationModal open={locationOpen} onClose={() => setLocationOpen(false)} savedCity={savedCity} currentCity={city}
+        onSelectCity={(next) => { submitCity(next); setLocationOpen(false); }}
+        onClearLocation={city ? () => submitCity("") : undefined} />
 
       <div className="max-w-5xl mx-auto px-4 pt-4 pb-16">
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
         <div data-discovery-fallback="group-buys" className={connected ? "hidden md:block" : undefined}>
           <div className="flex items-center gap-2 md:gap-3">
-            {renderCitySearch("group-buys-city", "flex-1 md:max-w-xs")}
+            {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
+            <div className="w-full md:w-64"><DiscoveryEntryRow city={city || null} showFulfillment={false}
+              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" /></div>
           </div>
           <div className="pt-3 mb-3" data-testid="group-buys-desktop-status">{renderStatus()}</div>
         </div>
