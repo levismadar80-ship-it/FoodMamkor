@@ -67,13 +67,15 @@ import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } 
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
 import { loadProductsOrdering } from "@/lib/orderable-products";
-import { loadOwnerToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464
+import { loadOwnerToolItems, loadStaffToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464, MEH-4461
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
-/** MEH-3526: what order staff see — the orders, nothing the owner sets up. */
+/** MEH-3526: what order staff see — the orders, nothing the owner sets up.
+ * MEH-4461: and today's bag and group-buy codes, to hand over («נמסר»). */
 async function loadStaff() {
-  return { staff: true, orders: await loadOrders() };
+  const [orders, tools] = await Promise.all([loadOrders(), loadStaffToolItems()]);
+  return { staff: true, orders, tools };
 }
 
 /** Everything the page shows, in one round. `settings: null` = ordering off. */
@@ -231,7 +233,7 @@ export default function OrdersPage() {
         <>
           {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
           <OrderPrepList orders={data.orders} />
-          <OrdersBoard orders={data.orders} onChanged={replace} />
+          <OrdersBoard orders={data.orders} onChanged={replace} tools={toolLists(data.tools)} handOver />
         </>
       )}
       {data?.settings && tabs.section && (
