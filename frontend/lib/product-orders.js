@@ -104,6 +104,23 @@ export function isWeighedUnit(unit) {
   return WEIGHED_UNITS.has(unit ?? "");
 }
 
+const GRAMS_PER_STEP = 100;
+const GRAMS_PER_KG = 1000;
+
+/**
+ * MEH-3962 (persona day, 15/12): what a weighed line's count means — 3 of a
+ * «ל-100 גרם» product is 300 g, 2 of a «לק״ג» product is 2 kg. null for a
+ * counted unit. Same rule as item_line_text (backend product_order_outbox.py).
+ * @param {string | null | undefined} unit @param {number} qty
+ * @returns {{ kg: number } | { grams: number } | null}
+ */
+export function weighedAmount(unit, qty) {
+  if (unit === "kg") return { kg: qty };
+  if (unit !== "100g") return null;
+  const grams = qty * GRAMS_PER_STEP;
+  return grams < GRAMS_PER_KG ? { grams } : { kg: grams / GRAMS_PER_KG };
+}
+
 /**
  * MEH-4572 chunk E: what a decline for «אזל המלאי» can mark sold out on the
  * site — the order's dishes and the add-ons picked on it, each once. A line

@@ -61,6 +61,7 @@ import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 import PageTitle from "@/components/ui/PageTitle";
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only.
@@ -84,6 +85,7 @@ function WhenLine({ start, end, kind, address, where, open = false }) {
 /** @param {{ order: any }} props */
 function Lines({ order }) {
   const t = useTranslations("order_status");
+  const weighed = useWeighedLine();
   // MEH-4389: a custom request has no lines: her guests and what she asked for.
   // Sapir 07/12: her request in one cream block, with the photo she sent.
   if (order.is_custom) {
@@ -109,7 +111,7 @@ function Lines({ order }) {
               photo, as in the order sheet she filled (OrderSheetLines). */}
           <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />
           <span className="min-w-0">
-            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
           </span>
         </li>
