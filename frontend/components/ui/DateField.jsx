@@ -85,6 +85,12 @@ function TodayFirst({ day, modifiers, ...props }) {
   return <button {...props} data-autofocus={modifiers.today || undefined} />;
 }
 
+const ACCENT = /** @type {import("react").CSSProperties} */ ({
+  "--rdp-accent-color": "rgb(var(--color-primary))",
+  "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
+  "--rdp-today-color": "rgb(var(--color-primary))",
+});
+
 const DISPLAY_OPTIONS = /** @type {const} */ ({ weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
 
 /** «יום ה׳, 17.12.2026». @param {Date} d */
@@ -196,7 +202,7 @@ export default function DateField({
       </div>
       {open && (
         <Dialog open onClose={() => setOpen(false)} label={typeof label === "string" ? label : ariaLabel || t("choose")} size="sm" testId={testId ? `${testId}-calendar` : undefined}>
-          <div className="flex flex-col items-center gap-3 [--rdp-accent-color:rgb(var(--color-primary))] [--rdp-accent-background-color:rgb(var(--color-primary)/0.12)]">
+          <div className="flex flex-col items-center gap-3">
             <DayPicker
               mode="single"
               locale={he}
@@ -209,6 +215,9 @@ export default function DateField({
               endMonth={maxDate}
               disabled={disabledDays}
               components={{ DayButton: selected ? ChosenFirst : TodayFirst }}
+              // On the picker root itself: react-day-picker/style.css sets these
+              // on .rdp-root, so a value on a parent never reaches the days.
+              style={ACCENT}
             />
             <div className="flex w-full justify-end gap-2">
               {canClear && value && (
