@@ -1,0 +1,129 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, act, fireEvent } from "@testing-library/react";
+import HeroSearch from "@/components/HeroSearch";
+import api from "@/lib/api";
+
+// MEH-4467: two state resets moved from effects into render. Each test was
+// shown red with its reset line removed.
+vi.mock("next-intl", async () => {
+  const he = (await import("../messages/he.json")).default;
+  const lookup = (path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), he);
+  return {
+    useTranslations: (ns) => {
+      const fn = (key) => lookup(`${ns}.${key}`) ?? `${ns}.${key}`;
+      fn.rich = fn;
+      return fn;
+    },
+    useLocale: () => "he",
+  };
+});
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, prefetch: vi.fn() }),
+}));
+
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+const MANY = {
+  producers: [1, 2, 3, 4, 5].map((n) => ({ id: n, name: `לחם ${n}`, slug: `p${n}`, city: "חיפה", image: null })),
+  products: [],
+  categories: [],
+  cities: [],
+};
+const TWO = {
+  producers: [
+    { id: 8, name: "לבן הכפר", slug: "p8", city: "חיפה", image: null },
+    { id: 9, name: "לבן העמק", slug: "p9", city: "חיפה", image: null },
+  ],
+  products: [],
+  categories: [],
+  cities: [],
+};
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
+
+function setViewport({ desktop }) {
+  window.matchMedia = vi.fn().mockImplementation((query) => ({
+    matches: query.includes("min-width: 768px") ? desktop : false,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }));
+}
+
+async function change(input, value) {
+  await act(async () => {
+    fireEvent.change(input, { target: { value } });
+  });
+}
+async function settle() {
+  await act(async () => {
+    vi.advanceTimersByTime(500);
+    await Promise.resolve();
+  });
+}
+
+describe("HeroSearch state resets (MEH-4467)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setViewport({ desktop: true });
+    api.get.mockImplementation((url, opts) =>
+      Promise.resolve({ data: url === "/search" ? (opts.params.q === "לח" ? MANY : TWO) : [] }),
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  it("dropping under two characters forgets the old rows, so a new query never shows them", async () => {
+    render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.focus(input);
+    });
+    await change(input, "לח");
+    await settle();
+    expect(screen.getByText("ם 1", { exact: false })).toBeInTheDocument();
+
+    await change(input, "ל");
+    await change(input, "לב");
+    // Before the new answer arrives, none of the old query's rows show.
+    expect(screen.queryByText("ם 1", { exact: false })).not.toBeInTheDocument();
+  });
+
+  it("a shorter answer arriving under the active option moves it back to the first row", async () => {
+    render(<HeroSearch placeholder="חיפוש" srLabel="חיפוש" />);
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.focus(input);
+    });
+    await change(input, "לח");
+    await settle();
+    // The next query's rows are still the old answer until its debounce ends:
+    // the owner arrows down through them meanwhile.
+    await change(input, "לבן");
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "ArrowDown" });
+      });
+    }
+    const options = () => screen.getAllByRole("option");
+    expect(input.getAttribute("aria-activedescendant")).toBe(options()[3].id);
+
+    await settle();
+    expect(options()).toHaveLength(2);
+    expect(input.getAttribute("aria-activedescendant")).toBe(options()[0].id);
+  });
+});

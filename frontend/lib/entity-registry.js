@@ -128,6 +128,9 @@ export const NON_ENTITY_ROUTES = {
   // entity; the business it is about keeps its own page.
   "app/[locale]/stories/[slug]": "editorial story (lib/stories.js), not a backend entity",
   "app/[locale]/claim/[token]": "one-time claim link",
+  // MEH-4407 v2. A shared presence-check score: the check itself plus a
+  // preview image of the number, noindex. No backend row behind it.
+  "app/[locale]/join/check/s/[score]": "shared presence-check score (noindex), not a backend entity",
   "app/[locale]/registration/[token]": "one-time registration-management link",
   // MEH-2974. Same shape as the claim link above: a credential in the path,
   // not an entity id. The segment is swapped out of the address on first
