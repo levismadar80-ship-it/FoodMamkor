@@ -41,9 +41,6 @@ TERMS11 = {
         ("blocker", "terms11-notice-sent-record"),
         ("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page"),
     ],
-    # MEH-4467: what a track and the notice period are, and how written
-    # notice is given. Nothing sends or records the notice yet.
-    "tracks": [("blocker", "terms11-notice-sent-record")],
     "scope": [
         ("test", f"{_LEDGER}::test_paid_event_signup_is_counted_with_five_percent"),
         ("test", f"{_LEDGER}::test_a_host_with_no_business_is_not_counted"),
@@ -66,7 +63,10 @@ TERMS11 = {
         ("test", f"{_SUMMARY}::test_free_sign_ups_never_reach_the_threshold"),
         ("test", f"{_SUMMARY}::test_the_month_edge_is_on_the_israel_clock"),
     ],
+    # MEH-4467: «nochoice» now opens by defining a track and the notice
+    # period, and how written notice is given; nothing sends or records it.
     "nochoice": [
+        ("blocker", "terms11-notice-sent-record"),
         ("blocker", "terms11-notice-expiry-to-page-only"),
         (
             "test",

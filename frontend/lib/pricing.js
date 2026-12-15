@@ -179,8 +179,6 @@ export const PRICING_COPY_KEYS = Object.freeze([
   // MEH-3197: the terms of use state the same promises as the price list.
   "terms.sections.pricing.free",
   "terms.sections.pricing.launch",
-  // MEH-4467: what a track and the notice period are, and how notice is given.
-  "terms.sections.pricing.tracks",
   "terms.sections.pricing.scope",
   "terms.sections.pricing.dispute",
   "terms.sections.pricing.early",

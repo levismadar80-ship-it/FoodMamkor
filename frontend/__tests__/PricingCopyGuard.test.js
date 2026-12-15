@@ -112,7 +112,7 @@ describe("PricingCopyGuard (MEH-3166)", () => {
     ["terms.sections.pricing.dispute", ["disputeDays"]],
     // MEH-4467: the notice period is defined with its length; the unpaid
     // deadline names its own number, not the dispute window's.
-    ["terms.sections.pricing.tracks", ["noticeDays"]],
+    ["terms.sections.pricing.nochoice", ["noticeDays"]],
     // Four uses: the reminder window, the dispute deadline, our answer and
     // the settling after the answer.
     ["terms.sections.pricing.unpaid", Array(4).fill("unpaidDays")],

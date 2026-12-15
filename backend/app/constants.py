@@ -116,7 +116,7 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      new string is stamped on the next acceptance only.
 #      Also v6, same release (MEH-4467, Sapir 15/12 «כן תכין»): §1 says the site
 #      passes requests and approves automatically in the business's name instead
-#      of «מציגה מידע בלבד / אינה מתווכת»; §11 «tracks» defines a track, the
+#      of «מציגה מידע בלבד / אינה מתווכת»; §11 «nochoice» first defines a track, the
 #      notice period and how written notice is given; «unpaid» gains
 #      UNPAID_SETTLE_DAYS (below) and a good-faith dispute; §12.2 says an
 #      automatic approval happens on sending. Not a v7: v6 was never released.
