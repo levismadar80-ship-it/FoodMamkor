@@ -205,6 +205,9 @@ function StatusPill({ status }) {
   );
 }
 
+/** The statuses a tap can stamp (backend product_order_arrival._OPEN). */
+const ARRIVAL_OPEN = new Set(["confirmed", "ready"]);
+
 /**
  * MEH-4518: what else is true of the order, as one muted line («לא שולם ·
  * נוספה ידנית») instead of a row of badges that look like the status.
@@ -216,7 +219,8 @@ function OrderMeta({ order }) {
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const parts = [
     // Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף» on the day-before WhatsApp.
-    order.arrival_confirmed_at && (
+    // Only while the order is still open: the stamp stays after a cancel or a no-show.
+    order.arrival_confirmed_at && ARRIVAL_OPEN.has(order.status) && (
       <span key="arrival" className="font-semibold text-primary" data-testid="order-arrival-confirmed">{t("arrival_confirmed")}</span>
     ),
     // MEH-3962: taken on and not marked paid; the one fact here that asks for money.

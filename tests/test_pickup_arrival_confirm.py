@@ -173,9 +173,11 @@ def test_a_v3_meta_has_not_approved_falls_back_to_v2_at_once(db, monkeypatch):
     assert outcome_of(db, row) == ("sent", None, 0)
 
 
-def test_a_meta_outage_on_v3_is_retried_not_downgraded(db, monkeypatch):
+@pytest.mark.parametrize("status", [503, 429])
+def test_a_meta_outage_on_v3_is_retried_not_downgraded(db, monkeypatch, status):
+    # 503 = Meta down, 429 = rate limit: both pass, so v3 is tried again later.
     monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
-    sent = _meta_refuses_v3(monkeypatch, 503)
+    sent = _meta_refuses_v3(monkeypatch, status)
     order = due_order(db, Shop(db), "confirmed")
     row = owe_now(db, order, "day_before", "whatsapp")
     outbox.dispatch_due(db)

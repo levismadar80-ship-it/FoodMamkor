@@ -23,7 +23,7 @@ def test_the_v2_body_invites_no_cancel_and_passes_metas_rules():
     assert body.count("{{") == len(wt.ProductOrderTomorrowV2.model_fields)
 
 
-def test_a_confirmed_order_gets_the_v2_reminder(db, monkeypatch):
+def test_a_confirmed_pickup_order_gets_the_v3_reminder(db, monkeypatch):
     wire = Wire(monkeypatch)
     order = due_order(db, Shop(db), "confirmed")
     row = owe_now(db, order, "day_before", "whatsapp")

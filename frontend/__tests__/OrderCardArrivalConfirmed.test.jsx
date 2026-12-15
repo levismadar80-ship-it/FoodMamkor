@@ -41,6 +41,16 @@ describe("order card: the buyer confirmed she is coming", () => {
     expect(screen.getByTestId("order-arrival-confirmed").textContent).toBe("אישרו שיגיעו");
   });
 
+  it("still says it once the order is ready", () => {
+    show({ status: "ready", arrival_confirmed_at: new Date().toISOString() });
+    expect(screen.getByTestId("order-arrival-confirmed")).toBeTruthy();
+  });
+
+  it.each(["cancelled", "no_show", "handed"])("says nothing once the order is %s", (status) => {
+    show({ status, arrival_confirmed_at: new Date().toISOString() });
+    expect(screen.queryByTestId("order-arrival-confirmed")).toBeNull();
+  });
+
   it("says nothing without a tap", () => {
     show({ arrival_confirmed_at: null });
     expect(screen.queryByTestId("order-arrival-confirmed")).toBeNull();
