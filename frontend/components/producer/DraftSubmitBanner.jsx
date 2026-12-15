@@ -73,6 +73,7 @@ function MissingItemLink({ code, producer, children }) {
   if (!href) return <span>{children}</span>;
   if (href.startsWith("#")) {
     return (
+      // eslint-disable-next-line design-system/no-html-anchor -- in-page #anchor: no navigation, so it stays <a> (ui/ExternalLink.jsx «Does NOT»)
       <a href={href} className={LINK_CLASS} data-testid={testId}>
         {children}
       </a>
