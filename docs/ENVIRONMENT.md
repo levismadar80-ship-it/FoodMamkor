@@ -186,8 +186,8 @@
 | `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
 | `DEMO_CONSUMER_PASSWORD` | `e2e/flows/_persona-shared.ts` |
-| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +3 |
-| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
+| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
+| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/73-search-product-row.spec.ts` +1 |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
@@ -207,7 +207,7 @@
 | `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +8 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
