@@ -186,7 +186,7 @@ describe("home: the closing business section is the shared band", () => {
 
   it("uses the actual community count in a sentence above the action", () => {
     renderHomeCta(33);
-    const line = screen.getByText("33 בתי עסק שהצטרפו עד היום");
+    const line = screen.getByText("33 בתי עסק הצטרפו עד היום");
     const cta = screen.getByRole("link", { name: J.cta });
     expect(line.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText("33 בתי עסק מקומיים באתר")).not.toBeInTheDocument();

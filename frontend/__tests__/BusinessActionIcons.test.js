@@ -30,7 +30,7 @@ describe("public business action icons", () => {
     expect(gallery).toContain('data-business-actions="plain"');
     expect(gallery).toContain('data-business-actions="photo"');
     expect(header).toContain('data-business-actions="plain"');
-    expect(css).toContain("color: #2e6853");
+    expect(css).toContain("color: rgb(var(--color-primary))");
     expect(css).toContain('[data-business-photo]::after');
     expect(css).toContain('background: linear-gradient(rgb(0 0 0 / .7)');
     expect(gallery).toContain('data-business-photo=');
