@@ -43,8 +43,14 @@ None of them knew that «search businesses» is one job.
    `/search` or push `/producers?q=`. Only the owner may carry that signal. The
    copies that exist today are frozen in `known` and only shrink. A new copy
    fails CI with the file, the line and the owner to use. 13 jobs, 1336 files
-   scanned.
-2. **Page layer: `discoveryChecks`** (PR #6608). It flags a search field shown twice
+   scanned. A call wrapped over two or three lines still matches; a trailing
+   comment that names the API does not. If an owner stops matching its own
+   signal, the job is unguarded and the guard goes red. Blind spot: a copy
+   written in a spelling no signal names (the review tried about 40; each
+   signal now carries the variants it found). An ESLint rule
+   (`one-owner/no-second-owner`) reads the same list and shows the same
+   finding in the editor.
+2. **Page layer: `discoveryChecks`** (PR #6608, not yet merged on 15/12). It flags a search field shown twice
    on one screen, the same label on two controls, and the same heading twice.
    This catches the home case even when both copies are the same component.
 
@@ -57,11 +63,11 @@ copies should fold into. **Frozen** means the guard already lists it.
 |---|---|---|---|
 | Device location («near me») | `lib/use-home-page.js`, `ProducersClient.jsx`, `map/MapClient.jsx`, `MapComponent.jsx` | `lib/locate-city.js` (add a `getDeviceFix()`) | yes |
 | City picker modal | `map/components/CityPickerModal.jsx` repeats `LocationModal.jsx` (same 4 popular-city chips plus CitySearch); /map mounts both | `LocationModal.jsx` | yes (popular-cities) |
-| Type-ahead engine (debounce, arrow keys, `aria-activedescendant`) | `HeroSearch.jsx`, `CitySearch.jsx`, `CitiesAutocomplete.jsx`, `AddressSearch.jsx` | a shared `useCombobox` hook | 3 of 4 |
+| Type-ahead engine (debounce, arrow keys, `aria-activedescendant`) | `HeroSearch.jsx`, `CitySearch.jsx`, `CitiesAutocomplete.jsx`, `AddressSearch.jsx` | a shared `useCombobox` hook | 4 of 4 (`AddressSearch` via `role="combobox"`) |
 | Favorite toggle | `ProducerCard.jsx` (CardHeart), `ProducerUpdatesButton.jsx`, `lib/auth-context.js`, `SaveButton.jsx`, `AlertPrefsPanel.jsx` | `FavoriteButton.jsx` / a `useToggleFavorite` | yes |
 | Dialog shell (overlay, Esc, focus) | `LocationModal`, `LoginPromptModal`, `SupportContactSheet`, `ProductsSection` ×2, `RegistrationOverlays`, `ProducerHeader` | `ui/Dialog.jsx` | yes (modal-overlay) |
 | Page scroll lock | 8 files besides `ui/Dialog.jsx` | `ui/Dialog.jsx` / a `useBodyScrollLock` hook | yes |
-| «הועתק» state after copy | 8 files; `ui/CopyButton` has one caller | `ui/CopyButton.jsx` | yes |
+| «הועתק» state after copy | 10 files (2 more, `ReviewCardCanvas` and `StoryCardCanvas`, found when the signal widened to `set*Copied*`); `ui/CopyButton` has one caller | `ui/CopyButton.jsx` | yes |
 | Map marker and tile URL | `HomepageMiniMap.jsx`, `MiniMap.jsx` | `MapComponent.jsx` / `lib/marker-glyph.js` | yes |
 | Haversine distance | `lib/map-chips.js` | `lib/distance.js` | yes |
 | One-time code field | 6 files | `PhoneVerifyCard.jsx` (passkey fields may be a different job) | yes |

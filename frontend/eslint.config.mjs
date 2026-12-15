@@ -268,7 +268,7 @@ export default [
   // written. "warn" here; the guard blocks in CI and the `one-owner/` total
   // is gated by scripts/checks/eslint-ratchet.mjs.
   {
-    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}"],
     plugins: { "one-owner": oneOwner },
     rules: { "one-owner/no-second-owner": "warn" },
   },

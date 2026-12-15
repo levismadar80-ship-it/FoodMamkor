@@ -16,7 +16,7 @@
  *           not here.
  * History:  MEH-4467 (Sapir 15/12/2026: «לא כדאי להוסיף גם eslint?» «בנוסף»).
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { firstHitLine, isScanned } from "../../scripts/checks/lib/one_owner_per_job.mjs";
@@ -26,8 +26,15 @@ const REGISTRY = resolve(REPO_ROOT, "scripts/checks/one-owner-per-job.json");
 
 /** @type {{ jobs: Array<{id:string, what:string, owner?:string, signal:string, known?:Array<{file:string}>}> } | null} */
 let registry = null;
+let registryMtime = 0;
+// re-read when the list changes, so a long-lived editor ESLint server does not
+// keep showing a finding for a job that was just folded or frozen
 function jobs() {
-  if (!registry) registry = JSON.parse(readFileSync(REGISTRY, "utf8"));
+  const mtime = statSync(REGISTRY).mtimeMs;
+  if (!registry || mtime !== registryMtime) {
+    registry = JSON.parse(readFileSync(REGISTRY, "utf8"));
+    registryMtime = mtime;
+  }
   return registry.jobs;
 }
 

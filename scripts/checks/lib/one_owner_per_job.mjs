@@ -41,7 +41,8 @@ const SKIP_RE = /(__tests__|\.test\.|\.spec\.|\/dev\/|\/generated\/|node_modules
 const EXT_RE = /\.(js|jsx|ts|tsx|mjs)$/;
 const OK_RE = /guard-ok:\s*\S/;
 // a doc comment that names the API («Does NOT: call navigator.geolocation») is not the job
-const COMMENT_RE = /^\s*(\*|\/\/|\/\*)/;
+const COMMENT_RE = /^\s*(\*|\/\/|\/\*|\{\s*\/\*)/;
+const INLINE_COMMENT_RE = /(\{\s*\/\*.*?\*\/\s*\}|\/\*.*?\*\/|(^|[\s;,)])\/\/.*$)/g;
 
 function walk(root, dir, out) {
   let entries;
@@ -64,10 +65,17 @@ function walk(root, dir, out) {
  */
 export function firstHitLine(text, signal) {
   const re = signal instanceof RegExp ? signal : new RegExp(signal);
-  const lines = text.split("\n");
+  // a trailing «// …» or «{/* … */}» names the API without doing the job
+  const lines = text.split("\n").map((l) => (COMMENT_RE.test(l) ? "" : l.replace(INLINE_COMMENT_RE, "")));
   for (let i = 0; i < lines.length; i++) {
-    if (COMMENT_RE.test(lines[i]) || !re.test(lines[i])) continue;
-    const near = [lines[i - 1], lines[i], lines[i + 1]].filter(Boolean).join("\n");
+    if (!lines[i]) continue;
+    // A call or class list that Prettier wraps after «(» or mid-string sits on
+    // two or three lines; test the line joined with the next two, and report
+    // the line where the match starts.
+    const window = [lines[i], lines[i + 1] || "", lines[i + 2] || ""].map((l) => l.trim()).join(" ");
+    const m = re.exec(window);
+    if (!m || m.index >= lines[i].trim().length) continue;
+    const near = [text.split("\n")[i - 1], text.split("\n")[i], text.split("\n")[i + 1]].filter(Boolean).join("\n");
     if (OK_RE.test(near)) continue;
     return i + 1;
   }
@@ -107,7 +115,9 @@ export function check(root, registry) {
     for (const k of job.known || []) {
       if (!found.has(k.file)) warns.push(`one-owner-per-job.json: "${job.id}" lists ${k.file} as a copy, but it no longer does the job. Remove it from "known".`);
     }
-    if (job.owner && !found.has(job.owner)) warns.push(`one-owner-per-job.json: "${job.id}" owner ${job.owner} no longer matches its signal. Check the signal still names the job.`);
+    // An owner that no longer matches means the signal no longer names the
+    // job, so every copy of it would pass unseen: that is a red, not a note.
+    if (job.owner && !found.has(job.owner)) errors.push(`one-owner-per-job.json: "${job.id}" owner ${job.owner} no longer matches its signal, so the job is unguarded. Fix the signal (or the owner) in one-owner-per-job.json.`);
     report.push(`${job.id}: ${hits.length} file(s) — owner ${job.owner || "none yet"}, ${(job.known || []).length} frozen cop(ies)`);
   }
   return { errors, warns, report, scanned: files.length };
@@ -119,24 +129,37 @@ function selfTest() {
   try {
     put("frontend/lib/locate.js", "navigator.geolocation.getCurrentPosition(cb)\n");
     put("frontend/components/Old.jsx", "x\nnavigator.geolocation.getCurrentPosition(a, b)\n");
-    put("frontend/components/New.jsx", "const g = navigator.geolocation;\ng.getCurrentPosition(a)\n");
+    put("frontend/components/New.jsx", "const { geolocation: g } = navigator;\ng.getCurrentPosition(a)\n");
     put("frontend/components/Doc.jsx", " * Does NOT: call navigator.geolocation\n// navigator.geolocation here\n");
     put("frontend/components/Fine.jsx", "// guard-ok: test fixture\nnavigator.geolocation.getCurrentPosition(a)\n");
     put("frontend/components/__tests__/T.test.jsx", "navigator.geolocation.getCurrentPosition(a)\n");
     const reg = { jobs: [{ id: "geo", what: "device location", owner: "frontend/lib/locate.js",
-      signal: "navigator\\.geolocation\\b", known: [{ file: "frontend/components/Old.jsx" }, { file: "frontend/components/Gone.jsx" }] }] };
+      signal: "navigator\\.geolocation\\b|\\bgeolocation\\b[^=]*\\}\\s*=\\s*(window\\.)?navigator", known: [{ file: "frontend/components/Old.jsx" }, { file: "frontend/components/Gone.jsx" }] }] };
     const r = check(root, reg);
     const want = (c, m) => { if (!c) throw new Error(`self-test: ${m}\n${JSON.stringify(r, null, 1)}`); };
-    // control: a new file doing the job in other words (alias) is found
+    // control: a new file doing the job in other words (destructured) is found
     want(r.errors.length === 1 && r.errors[0].startsWith("frontend/components/New.jsx:1:"), "new copy not flagged at its line");
     want(!r.errors.some((e) => e.includes("Old.jsx")), "a frozen copy was flagged");
     want(!r.errors.some((e) => e.includes("Fine.jsx")), "guard-ok was ignored");
     want(!r.errors.some((e) => e.includes("Doc.jsx")), "a comment that names the API was counted");
     want(!r.errors.some((e) => e.includes("__tests__")), "a test file was scanned");
     want(r.warns.some((w) => w.includes("Gone.jsx")), "a stale frozen copy was not reported");
-    // anchored to a real repo file: the real owner of geolocation still matches
-    const real = check(fileURLToPath(new URL("../../..", import.meta.url)), reg);
+    want(!r.errors.some((e) => e.includes("unguarded")), "a matching owner was reported as unguarded");
+    // a dead signal (owner no longer matches) is an error, not a warning
+    const dead = check(root, { jobs: [{ ...reg.jobs[0], signal: "noSuchApi\\(" }] });
+    want(dead.errors.some((e) => e.includes("unguarded")), "an owner that stopped matching was not an error");
+    // a call wrapped after «(» is still the job; a trailing comment is not
+    const L = (t) => firstHitLine(t, /api\.get\(\s*["'`]\/search/);
+    want(L('x\nconst r = api.get(\n  "/search",\n  { q }\n);') === 2, "a call wrapped after ( was missed");
+    want(L('const x = 1; // api.get("/search") was removed') === 0, "a trailing // comment was counted");
+    want(L('<p>{/* api.get("/search") */}</p>') === 0, "a JSX comment was counted");
+    want(L('const u = "https://x.y/z"; api.get("/search")') === 1, "a URL's // ate the line");
+    // anchored to the real repo: every real job's owner still matches its signal
+    const repo = fileURLToPath(new URL("../../..", import.meta.url));
+    const realReg = JSON.parse(readFileSync(join(repo, "scripts/checks/one-owner-per-job.json"), "utf8"));
+    const real = check(repo, realReg);
     want(real.scanned > 100, `real corpus not scanned (${real.scanned} files)`);
+    want(!real.errors.some((e) => e.includes("unguarded")), `a real owner no longer matches: ${real.errors.join("; ")}`);
     console.log("one-owner-per-job --self-test OK.");
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
