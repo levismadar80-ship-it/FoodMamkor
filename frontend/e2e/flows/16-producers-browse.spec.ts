@@ -69,11 +69,12 @@ test("Hebrew mobile: heart ink stays visible and logistics do not float", async 
   const width = await heart.evaluate((button) => button.getBoundingClientRect().width);
   expect(width).toBeGreaterThanOrEqual(44);
   const photoHeart = grid.locator('[data-card-action-surface][data-card-photo] [data-testid="card-heart"]').first();
-  if (await photoHeart.count()) {
-    const ink = photoHeart.getByTestId("card-heart-glyph").locator("[data-ink]");
-    await expect(ink).toHaveCSS("stroke", "rgb(255, 255, 255)");
-    await expect(photoHeart.getByTestId("card-heart-glyph").locator("path")).toHaveCount(1);
-  }
+  // The demo seed gives most businesses a photo (backend/scripts/seed_demo_producers.py),
+  // so a photo card is always in the grid: a missing one is a failure, not a skip.
+  await expect(photoHeart).toBeVisible();
+  const ink = photoHeart.getByTestId("card-heart-glyph").locator("[data-ink]");
+  await expect(ink).toHaveCSS("stroke", "rgb(255, 255, 255)");
+  await expect(photoHeart.getByTestId("card-heart-glyph").locator("path")).toHaveCount(1);
   const gap = await card.getByTestId("card-logistics").evaluate((box) => ({
     clearance: box.getBoundingClientRect().top - box.previousElementSibling!.getBoundingClientRect().bottom,
     divider: getComputedStyle(box).borderTopWidth,

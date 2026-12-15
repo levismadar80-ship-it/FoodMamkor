@@ -459,6 +459,7 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
         mobileOnly(info, "the service row's narrow-phone geometry");
         await page.setViewportSize({ width, height: 700 });
         const { shell } = await gotoWithCatalog(page, info);
+        /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- withCount is this test's own parameter (the loop above), not product state */
         if (withCount) {
           await filtersButton(shell).click();
           const panel = sheetPanel(page);
@@ -468,6 +469,7 @@ test.describe("manual › /map service row fits narrow phones (MEH-2514)", () =>
           await expect(sheetPanel(page)).toHaveCount(0);
           await expect(filtersButton(shell)).toContainText("2");
         }
+        /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
         const trigger = filtersButton(shell);
         await expect(trigger).toHaveAccessibleName(new RegExp(`^${FILTERS_BTN}`));
         await expect(shell.getByTestId("map-filters-button")).toBeHidden();
@@ -539,6 +541,7 @@ test.describe("manual › /map PEEK sheet count clears the nav pill on short pho
   // PEEK`, a drag from the list) stays with its unit test in MapSheetGesture.
   test("375×667: an upward drag from the count row at a floored PEEK opens the sheet to HALF", async ({ page, browserName }, info) => {
     mobileOnly(info, "the bottom sheet's touch drag is the mobile shell's");
+    // eslint-disable-next-line playwright/no-skipped-test -- the browser is the Playwright project, which the product cannot move
     test.skip(browserName !== "chromium", "the drag is dispatched over CDP, which only Chromium speaks (webkit-iphone13 shadow)");
     await page.setViewportSize({ width: 375, height: 667 });
     const { shell } = await gotoWithCatalog(page, info);
@@ -608,6 +611,7 @@ test.describe("manual › /map categories + city live in the URL (MEH-2049 PR 2)
     const cityName = "חיפה";
 
     for (const step of ["first visit", "reload"]) {
+      // eslint-disable-next-line playwright/no-conditional-in-test -- step is this loop's own parameter, not product state
       if (step === "first visit") await gotoMap(page, `/map?category_group=meat&city=${encodeURIComponent(cityName)}`);
       else {
         catalog.seen.length = 0;
@@ -661,12 +665,13 @@ test("mobile: keyword, exact category and delivery days survive list → map →
   const query = new URLSearchParams({ q: "לחם מחמצת", city: "חיפה", category: String(CAT_MEAT.id) });
   query.append("delivery_days", "חמישי");
   query.append("delivery_days", "שישי");
-  const matches = (u: URL) =>
-    u.searchParams.get("delivery_city") === "חיפה"
-    && u.searchParams.get("q") === "לחם מחמצת"
-    && u.searchParams.getAll("category").includes(String(CAT_MEAT.id))
-    && ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day))
-    && !u.searchParams.has("near_city");
+  const matches = (u: URL) => [
+    u.searchParams.get("delivery_city") === "חיפה",
+    u.searchParams.get("q") === "לחם מחמצת",
+    u.searchParams.getAll("category").includes(String(CAT_MEAT.id)),
+    ["חמישי", "שישי"].every((day) => u.searchParams.getAll("delivery_days").includes(day)),
+    !u.searchParams.has("near_city"),
+  ].every(Boolean);
   await page.goto(`/producers?${query}`);
   await expect.poll(() => catalog.seen.some(matches)).toBe(true);
   const beforeMap = catalog.seen.length;

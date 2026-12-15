@@ -398,7 +398,7 @@ test("home results stay painted and in place when scrolling back toward the cate
   const positions = result.frames.map((frame) => frame.docY);
   expect(result.mobile ? result.frames.every((frame) => frame.fallbackHeight === 0) : true, "mobile duplicate filter row must be out of flow from the first frame").toBe(true);
   expect(Math.max(...positions) - Math.min(...positions), `compact category switch must not move the card in the document: ${JSON.stringify(result.frames)}`).toBeLessThanOrEqual(2);
-  // eslint-disable-next-line playwright/no-conditional-expect -- the compact shelf deliberately does not exist on desktop
+  // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- the compact shelf deliberately does not exist on desktop
   if (result.compactExpected) expect(new Set(result.frames.map((frame) => frame.rail))).toEqual(new Set(["true", "false"]));
 });
 
@@ -454,7 +454,7 @@ test("mobile home, directory and map show the same active services above categor
     await expect(delivery).toBeVisible();
     await expect(pickup).toBeVisible();
     const labels = [await delivery.locator("span[title]").innerText(), await pickup.locator("span[title]").innerText()];
-    // eslint-disable-next-line playwright/no-conditional-expect -- home supplies the comparison's canonical pair
+    // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- home supplies the comparison's canonical pair
     if (firstLabels) expect(labels).toEqual(firstLabels);
     firstLabels ??= labels;
     const after = page.getByTestId(rail).filter({ visible: true }).first();
@@ -480,7 +480,8 @@ test("mobile card keeps its intact description and place across home, business a
   const grid = page.getByTestId("home-producers-grid");
   await expect(grid.getByTestId("producer-card").first()).toBeVisible();
   const tagged = grid.getByTestId("producer-card").filter({ has: page.getByTestId("card-mobile-tagline") }).first();
-  test.skip((await tagged.count()) === 0, "The preview's first results have no published, unique short description.");
+  // The demo seed writes a description for every business: no tagged card is a failure.
+  await expect(tagged, "a home card must carry its short description").toBeVisible();
   const context = tagged.getByTestId("card-context");
   const description = context.getByTestId("card-mobile-tagline");
   await expect(description).toBeVisible();
@@ -634,7 +635,9 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   const compact = page.locator("[data-home-category-overlay]");
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   await expect(cards.first()).toBeVisible();
-  test.skip(await cards.count() < 5 || !await compact.count(), "Needs a list and a category rail.");
+  // The demo seed lists more than five businesses, and the phone home has the rail.
+  expect(await cards.count(), "the home list must hold at least five cards").toBeGreaterThanOrEqual(5);
+  expect(await compact.count(), "the phone home must have the compact category rail").toBeGreaterThan(0);
   const card = cards.nth(4);
   await card.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const search = page.getByTestId("header-search-mobile");
@@ -676,7 +679,7 @@ test("a cached home hero cannot hide the mobile header after browser Back", asyn
   // A WebKit full-document restore may not retain the listener from the
   // departing document. When SPA history does retain it, also pin frame one.
   const frame = await page.locator("html").getAttribute("data-first-back-chrome");
-  // eslint-disable-next-line playwright/no-conditional-expect -- a full-document restore is covered by the visible-width assertions above
+  // eslint-disable-next-line playwright/no-conditional-expect, playwright/no-conditional-in-test -- a full-document restore is covered by the visible-width assertions above
   if (frame) expect(JSON.parse(frame)).toEqual({ route: "/", width });
 });
 
@@ -734,12 +737,13 @@ test("mobile business controls do not peek out of the sticky header on scroll or
   await page.setViewportSize({ width: 390, height: 740 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   await page.goto("/producers");
-  const card = page.getByTestId("producers-grid").getByTestId("producer-card").first();
+  // A business with a photo has the gallery controls this test is about.
+  const card = page.getByTestId("producers-grid").getByTestId("producer-card").filter({ has: page.locator("[data-card-photo]") }).first();
   await expect(card).toBeVisible();
   await card.getByRole("heading").click();
   await expect(page.getByTestId("producer-detail-root")).toBeVisible();
   const actions = page.locator("[data-gallery-actions]").first();
-  test.skip(!await actions.count(), "This listing has no mobile gallery controls.");
+  await expect(actions, "a business with photos has gallery controls").toHaveCount(1);
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await expect(actions).not.toHaveAttribute("data-chrome-clipped", "");
   await actions.evaluate(el => {
@@ -753,12 +757,12 @@ test("mobile business controls do not peek out of the sticky header on scroll or
   await expect(actions).toBeVisible();
   const search = page.getByTestId("header-search-mobile");
   await expect(search).toHaveText(/^חיפוש$/);
-  if (await page.getByTestId("header-business-assistant").filter({ visible: true }).count()) {
-    await search.click();
-    // eslint-disable-next-line playwright/no-conditional-expect -- only approved businesses supply scoped search
-    await expect(page.getByTestId("business-find-scope")).toHaveText(/^חיפוש אצל .+/);
-    await page.getByTestId("header-search-sheet-close").click();
-  }
+  // Every listed business is approved, and an approved page supplies the
+  // assistant and the scoped search (ProducerSections finderEnabled).
+  await expect(page.getByTestId("header-business-assistant").filter({ visible: true })).toHaveCount(1);
+  await search.click();
+  await expect(page.getByTestId("business-find-scope")).toHaveText(/^חיפוש אצל .+/);
+  await page.getByTestId("header-search-sheet-close").click();
 });
 
 test("opening the full map from the home preview restores the map section on Back", async ({ page }) => {

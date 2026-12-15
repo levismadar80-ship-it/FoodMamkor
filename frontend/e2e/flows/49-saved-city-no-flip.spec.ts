@@ -50,6 +50,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
     await page.goto("/group-buys");
     await settledField(page, "group-buys-info");
     const mobile = (page.viewportSize()?.width ?? 1280) < 768;
+    /* eslint-disable playwright/no-conditional-in-test, playwright/no-conditional-expect -- the branch is the Playwright project's viewport (phone or desktop), which the product cannot move */
     const trigger = page.getByTestId("header-discovery-filters");
     if (mobile) {
       await expect(page.locator("#group-buys-city")).toBeHidden();
@@ -92,6 +93,7 @@ test.describe("MEH-3857 the saved city is offered, never filled in", () => {
       await expect(trigger).toBeFocused();
       await expect(page.getByTestId("group-buys-applied-scope")).toContainText(city);
     }
+    /* eslint-enable playwright/no-conditional-in-test, playwright/no-conditional-expect */
   });
 
   test("business page: the delivery checker stays empty, with no verdict, after the load", async ({ page }) => {
