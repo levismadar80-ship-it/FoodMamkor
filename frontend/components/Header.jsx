@@ -179,8 +179,11 @@ export default function Header() {
   // One mobile shell. Routes can supply search scope and optional actions,
   // never a second logo, pill shape or header geometry.
   const mobileToolbar = useHeaderDiscoveryToolbar(pathname ?? "/");
+  // Every discovery page that hands the bar a city action shows the same
+  // city button (MEH-3080, 66-discovery-city-parity): events, experiences and
+  // group buys too, not only the business lists.
   const hasDiscoveryArea = fromHome || pathname === "/producers" || pathname === "/map"
-    || (pathname === "/rescue" && Boolean(mobileToolbar?.onLocation));
+    || (["/events", "/experiences", "/group-buys", "/rescue"].includes(pathname) && Boolean(mobileToolbar?.onLocation));
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
   const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;

@@ -20,11 +20,11 @@ import { hydrated } from "./_hydrated";
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
 const isDesktop = (info: TestInfo) => info.project.name === "desktop";
 
-/** The one city control each width shows (DiscoveryEntryRow on desktop, the header button on the phone). */
+/** The one city control each width shows (DiscoveryEntryRow on desktop; on the phone the header button, or the hero row on the home page). */
 function cityControl(page: Page, info: TestInfo) {
   return isDesktop(info)
     ? page.locator('[data-testid$="-bar-location"]:visible')
-    : page.locator(':is([data-testid="header-home-location"],[data-testid="header-discovery-location"]):visible');
+    : page.locator(':is([data-testid="header-home-location"],[data-testid="header-discovery-location"],[data-testid="home-entry-location"]):visible');
 }
 
 /** Retired desktop forms: none may come back beside the shared row. */
