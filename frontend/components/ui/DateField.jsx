@@ -31,6 +31,7 @@
  *   min?: string,
  *   max?: string,
  *   required?: boolean,
+ *   clearable?: boolean,
  *   helperText?: import("react").ReactNode,
  *   describedBy?: string,
  *   invalid?: boolean,
@@ -100,6 +101,7 @@ export function formatHebrewDate(d) {
  *   min?: string,
  *   max?: string,
  *   required?: boolean,
+ *   clearable?: boolean,
  *   helperText?: import("react").ReactNode,
  *   describedBy?: string,
  *   invalid?: boolean,
@@ -120,6 +122,7 @@ export default function DateField({
   min,
   max,
   required = false,
+  clearable,
   helperText,
   describedBy: describedByProp,
   invalid = false,
@@ -142,12 +145,13 @@ export default function DateField({
   const disabledDays = [];
   if (minDate) disabledDays.push({ before: minDate });
   if (maxDate) disabledDays.push({ after: maxDate });
+  const canClear = clearable ?? !required;
   const describedBy = helperText ? `${id}-desc` : undefined;
 
   const pick = (/** @type {Date | undefined} */ d) => {
     // Pressing the chosen day again deselects it in DayPicker; a required
     // field keeps its day instead.
-    if (!d && required) return setOpen(false);
+    if (!d && !canClear) return setOpen(false);
     onChange(d ? toIsoDate(d) : "");
     setOpen(false);
   };
@@ -183,7 +187,10 @@ export default function DateField({
             required
             value={value || ""}
             onChange={() => {}}
-            onFocus={() => setOpen(true)}
+            // The browser focuses this input on an empty submit; hand focus
+            // to the visible button (opening here would reopen the calendar
+            // each time it closes and returns focus).
+            onFocus={() => document.getElementById(id)?.focus()}
           />
         )}
       </div>
@@ -204,7 +211,7 @@ export default function DateField({
               components={{ DayButton: selected ? ChosenFirst : TodayFirst }}
             />
             <div className="flex w-full justify-end gap-2">
-              {!required && value && (
+              {canClear && value && (
                 <Button variant="ghost" size="sm" onClick={() => pick(undefined)} data-testid={testId ? `${testId}-clear` : undefined}>
                   {t("clear")}
                 </Button>

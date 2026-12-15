@@ -80,6 +80,7 @@ export default function OrderDateRow({ value, onChange }) {
           size="sm"
           block={false}
           ariaLabel={t("pick")}
+          clearable={false}
           value={value}
           min={today}
           max={addDays(today, ORDER_DATE_MAX_DAYS)}

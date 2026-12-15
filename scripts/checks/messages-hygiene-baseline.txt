@@ -106,6 +106,7 @@ duplicate	2	המייל לא תקין
 duplicate	2	המיקום זוהה: {location}
 duplicate	2	הנחה באיסוף עצמי
 duplicate	2	הסירו מהמועדפים
+duplicate	2	הסרת התאריך
 duplicate	2	הסרת התמונה
 duplicate	2	העברה בנקאית
 duplicate	2	העלאת תמונה
@@ -267,7 +268,6 @@ duplicate	2	מתאים לטבעונים
 duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count} ביקורות
 duplicate	2	מתכון
-duplicate	2	ניקוי
 duplicate	2	ניקוי הכל
 duplicate	2	נמסר
 duplicate	2	נמסרה
@@ -372,7 +372,7 @@ duplicate	2	תעודת כשרות
 duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
-duplicate	26	ביטול
+duplicate	25	ביטול
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
@@ -536,13 +536,13 @@ duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
-duplicate	7	סגירה
 duplicate	7	סיסמה
 duplicate	7	סלי הפתעה
 duplicate	7	קטגוריות
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
 duplicate	8	מחיקה
+duplicate	8	סגירה
 duplicate	8	פעולות
 duplicate	8	צרו קשר
 duplicate	8	קטגוריה

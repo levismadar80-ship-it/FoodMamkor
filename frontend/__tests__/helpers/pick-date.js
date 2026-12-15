@@ -19,7 +19,7 @@ export function pickDate(field, iso) {
   const scope = within(dialog);
   if (!iso) {
     // By test id when the field has one (tests that mock translations), else by its Hebrew name.
-    const clear = dialog.querySelector('[data-testid$="-clear"]') || scope.getByRole("button", { name: /ניקוי|clear$/ });
+    const clear = dialog.querySelector('[data-testid$="-clear"]') || scope.getByRole("button", { name: /הסרת התאריך|remove date$|clear$/i });
     fireEvent.click(clear);
     return;
   }

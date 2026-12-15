@@ -757,8 +757,8 @@
   "common": {
     "date_field": {
       "choose": "Pick a date",
-      "clear": "Clear",
-      "cancel": "Cancel"
+      "clear": "Remove date",
+      "cancel": "Close"
     },
     "weighed_line": {
       "kg": "{kg} kg {name}",

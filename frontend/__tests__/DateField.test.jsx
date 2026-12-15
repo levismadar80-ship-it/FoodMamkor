@@ -4,6 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import Dialog from "../components/ui/Dialog";
 import DateField, { parseIsoDate, toIsoDate, formatHebrewDate } from "../components/ui/DateField";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
@@ -60,5 +61,37 @@ describe("DateField", () => {
     wrap(<DateField label="תאריך" required value="2026-12-17" onChange={onChange} testId="df" />);
     fireEvent.click(screen.getByTestId("df"));
     expect(screen.queryByTestId("df-clear")).toBeNull();
+  });
+
+  it("Escape closes only the calendar, not the form sheet it was opened from", () => {
+    const closeSheet = vi.fn();
+    wrap(
+      <Dialog open onClose={closeSheet} label="בקשה">
+        <DateField label="יום" value="2026-12-17" onChange={() => {}} testId="df" />
+      </Dialog>,
+    );
+    fireEvent.click(screen.getByTestId("df"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("df-calendar")).toBeNull();
+    expect(closeSheet).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(closeSheet).toHaveBeenCalledTimes(1);
+  });
+
+  it("a required field's hidden check hands focus to the button without reopening the calendar", () => {
+    const { container } = wrap(<DateField label="יום" required value="" onChange={() => {}} testId="df" />);
+    const hidden = container.querySelector("input[required]");
+    fireEvent.focus(hidden);
+    expect(screen.queryByTestId("df-calendar")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByTestId("df"));
+  });
+
+  it("clearable={false} offers no clear and keeps the day when it is pressed again", () => {
+    const onChange = vi.fn();
+    wrap(<DateField label="יום" clearable={false} value="2026-12-17" onChange={onChange} testId="df" />);
+    fireEvent.click(screen.getByTestId("df"));
+    expect(screen.queryByTestId("df-clear")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("df-calendar")).getByRole("button", { name: /, 17 בדצמבר 2026/ }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

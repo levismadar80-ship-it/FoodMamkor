@@ -757,8 +757,8 @@
   "common": {
     "date_field": {
       "choose": "בחירת תאריך",
-      "clear": "ניקוי",
-      "cancel": "ביטול"
+      "clear": "הסרת התאריך",
+      "cancel": "סגירה"
     },
     "weighed_line": {
       "kg": "{kg} ק״ג {name}",
