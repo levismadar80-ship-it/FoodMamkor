@@ -15,14 +15,18 @@ History:  10/12/2026 (MEH-2109) admin tools; 14/12/2026 moved out of
 
 from __future__ import annotations
 
+from app.market import MARKET
 from app.services.mcp_output_docs import (
-    _CUR,
     _PAGE_STATE,
     _PRODUCT_FIELDS,
     _WRITE_ENVELOPE,
     Docs,
     _under,
 )
+
+# The site's currency symbol, read here rather than imported from
+# mcp_output_docs (that module is still loading when this one runs).
+_CUR = MARKET.currency_symbol
 
 # Admin MCP (10/12/2026, refs MEH-2109): the read tools of /api/mcp/admin
 # (services/mcp_admin_tools.py).
