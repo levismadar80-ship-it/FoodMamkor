@@ -45,7 +45,6 @@ frontend/app/[locale]/forgot-password/ForgotPasswordClient.jsx	design-system/no-
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	2
-frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/join/page.js	design-system/no-html-heading	2
@@ -126,7 +125,7 @@ frontend/components/ChatWidget.jsx	design-system/no-html-button	2
 frontend/components/ChipScrollRow.jsx	react-hooks/refs	2
 frontend/components/CitiesAutocomplete.jsx	design-system/no-placeholder-as-label	1
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
-frontend/components/CustomerQuestions.jsx	design-system/no-html-button	2
+frontend/components/CustomerQuestions.jsx	design-system/no-html-button	1
 frontend/components/DeliveryDayRow.jsx	design-system/no-html-button	1
 frontend/components/EditAccordionCard.jsx	design-system/no-html-heading	1
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1
@@ -169,7 +168,7 @@ frontend/components/ProducersClient.jsx	react-hooks/set-state-in-effect	3
 frontend/components/ProductOrganizer.jsx	design-system/no-html-heading	2
 frontend/components/ProductOrganizer.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProductsSection.jsx	design-system/no-html-heading	1
-frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-button	2
+frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-button	1
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-heading	1
 frontend/components/RecipeForm.jsx	design-system/no-html-heading	1
 frontend/components/RegisterNameCheck.jsx	jsx-a11y/no-redundant-roles	1
@@ -234,7 +233,7 @@ frontend/components/dashboard/orders/OrderDialogs.jsx	design-system/no-html-head
 frontend/components/dashboard/orders/OrderProductsCard.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderSettingsCard.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrderSetupChecklist.jsx	design-system/no-html-heading	1
-frontend/components/dashboard/orders/OrderWindowsCard.jsx	design-system/no-html-heading	2
+frontend/components/dashboard/orders/OrderWindowsCard.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/orders/OrdersBoard.jsx	design-system/no-html-button	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-heading	1
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-heading	1
@@ -246,7 +245,6 @@ frontend/components/producer/OrdersIntroCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/OwnerAttentionCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/OwnerWelcomeCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/RequestReviewCard.jsx	design-system/no-html-heading	1
-frontend/components/producer/ShareKitSection.jsx	design-system/no-html-heading	1
 frontend/components/producer/WeeklySummaryToggle.jsx	design-system/no-html-heading	1
 frontend/components/producer/WhatsNewCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/print-kit/PrintKitLayouts.jsx	design-system/no-html-heading	3
