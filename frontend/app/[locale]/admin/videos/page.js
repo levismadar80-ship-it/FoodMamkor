@@ -29,6 +29,7 @@ import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import { youtubeEmbedSrc } from "@/components/VideoChip";
 import PageTitle from "@/components/ui/PageTitle";
+import SHARED from "@/lib/server-constants.json";
 
 /** @param {any} data */
 function parseQueue(data) {
@@ -120,7 +121,7 @@ function VideoRow({ row, onDone }) {
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         rows={2}
-        maxLength={300}
+        maxLength={SHARED.field_max.VideoRejectIn.reason}
       />
       <div className="flex gap-3 flex-wrap">
         <Button size="sm" onClick={() => act("approve")} disabled={busy} data-testid="video-approve">

@@ -27,6 +27,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 
 /**
  * Proof for a change: a recovery code when one was typed (the device is
@@ -219,7 +220,7 @@ export default function PasskeySettings({ preload } = {}) {
             id="passkey-name"
             label={t("name_label")}
             placeholder={t("name_placeholder")}
-            maxLength={60}
+            maxLength={SHARED.field_max.RegisterVerify.name}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />

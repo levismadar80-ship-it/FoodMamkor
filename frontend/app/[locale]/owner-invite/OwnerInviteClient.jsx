@@ -476,6 +476,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
               // OTP field in the dashboard relies on.
               inputMode="numeric"
               autoComplete="one-time-code"
+              // 6-digit code; the server (OwnerInviteAccept.code) takes up to 12 so a pasted spaced code still arrives.
               maxLength={6}
               dir="ltr"
               value={code}

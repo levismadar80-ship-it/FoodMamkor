@@ -203,6 +203,7 @@ export default function OwnerInviteExistingAccount({
           data-testid="owner-invite-existing-code"
           inputMode="numeric"
           autoComplete="one-time-code"
+          // 6-digit code; the server (OwnerInviteExistingAccept.code) takes up to 12 so a pasted spaced code still arrives.
           maxLength={6}
           dir="ltr"
           value={code}

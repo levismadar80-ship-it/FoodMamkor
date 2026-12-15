@@ -10,6 +10,7 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours, led by a « · » separator. The red trigger
@@ -88,7 +89,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   placeholder={t("reason_placeholder")}
                   aria-labelledby="report-dialog-title"
                   className="w-full mb-3 resize-none h-24"
-                  maxLength={500}
+                  maxLength={SHARED.field_max.ReportCreate.reason}
                   required
                 />
                 {error && <p className="text-error text-sm mb-3">{error}</p>}

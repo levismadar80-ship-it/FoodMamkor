@@ -22,9 +22,9 @@ import SHARED from "@/lib/server-constants.json";
 import WhatsThis from "@/components/WhatsThis";
 
 // MEH-4443: each field's cap is the server's own (lib/server-constants.json,
-// generated from ProducerUpdate), so a long value stops while typing instead
+// generated from ProducerUpdate: field_max), so a long value stops while typing instead
 // of a 422, and a changed server limit reaches the form with no second edit.
-const FIELD_MAX = SHARED.producer_field_max;
+const FIELD_MAX = SHARED.field_max.ProducerUpdate;
 
 /** Every field this component can draw, in the dashboard's order. */
 const CONTACT_CHANNEL_FIELDS = [
@@ -45,7 +45,7 @@ function fieldProps(t) {
   return {
     // MEH-1597: instagram has no validator, and ContactCard builds the URL
     // from a bare handle, so the placeholder is a handle on purpose.
-    instagram: { type: "text", maxLength: 100, label: t("field_instagram"), placeholder: t("instagram_placeholder") },
+    instagram: { type: "text", maxLength: SHARED.instagram_max, label: t("field_instagram"), placeholder: t("instagram_placeholder") },
     website: {
       type: "url",
       maxLength: FIELD_MAX.website,

@@ -29,6 +29,7 @@ import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import SHARED from "@/lib/server-constants.json";
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -288,7 +289,7 @@ function AllergenDetailFields({ idPrefix, form, onChange, tForm }) {
           data-testid={`product-${d.column.replace("_", "-")}-input`}
           size="sm"
           label={tForm(`${d.key}_label`)}
-          maxLength={80}
+          maxLength={SHARED.field_max.ProductCreate[d.column]}
           value={form[d.column] || ""}
           placeholder={tForm(`${d.key}_placeholder`)}
           onChange={(e) => onChange(d.column, e.target.value)}
@@ -311,7 +312,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
         id={`${idPrefix}-storage`}
         data-testid="product-storage-input"
         rows={2}
-        maxLength={300}
+        maxLength={SHARED.field_max.ProductCreate.storage_info}
         value={value}
         placeholder={tForm("storage_placeholder")}
         onChange={(e) => onChange(e.target.value)}

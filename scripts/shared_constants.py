@@ -67,6 +67,7 @@ def build() -> dict[str, object]:
         product_order_paid,
         request_photos,
         review_photos,
+        one_time_secret,
         share_links,
         submission_gate,
     )
@@ -204,10 +205,16 @@ def build() -> dict[str, object]:
         # MEH-4443: the server's own limit for each contact field, read from
         # the schema that enforces it (which a test ties to its column), so
         # the form never allows more than the save accepts.
-        "producer_field_max": {
-            name: _schema_max_length(schemas.ProducerUpdate, name)
-            for name in PRODUCER_FIELD_MAX_FIELDS
-        },
+        # MEH-4443: the maxLength the server enforces on each request field
+        # the forms cap, {"<Schema>": {"<field>": n}}, read from the schema's
+        # JSON schema (FIELD_MAX_SPEC below). A form reads
+        # SHARED.field_max.<Schema>.<field>, never a number of its own.
+        "field_max": _field_max(),
+        # INSTAGRAM_MAX_LENGTH is a validator, not a Field limit, so the
+        # JSON schema does not show it.
+        "instagram_max": schemas.INSTAGRAM_MAX_LENGTH,
+        # Digits in the one-time code SMS/email (order phone check).
+        "one_time_code_digits": one_time_secret.CODE_DIGITS,
         "product_name_max": _column_length("products", "name"),
     }
     body = dict(sorted(values.items()))
@@ -219,15 +226,86 @@ def build() -> dict[str, object]:
     }
 
 
-# The ProducerUpdate fields whose limit the dashboard forms read (MEH-4443).
-PRODUCER_FIELD_MAX_FIELDS = (
-    "website",
-    "whatsapp_group",
-    "facebook",
-    "external_order_form",
-    "reservation_url",
-    "contact_email",
-)
+# The request fields whose limit a form reads (MEH-4443): schema module ->
+# class -> fields. Each field must carry a maxLength in the class's JSON schema
+# (a limit kept in a validator does not show there; _schema_max_length stops
+# the build on such a field instead of writing a guess).
+FIELD_MAX_SPEC: dict[str, dict[str, tuple[str, ...]]] = {
+    "app.schemas.producer": {
+        "ProducerUpdate": (
+            "website",
+            "whatsapp_group",
+            "facebook",
+            "external_order_form",
+            "reservation_url",
+            "contact_email",
+            "producer_license_number",
+            "secondary_phone_label",
+            "price_range",
+        ),
+        "ProducerAdminCreate": ("producer_license_number", "secondary_phone_label"),
+    },
+    "app.schemas.producer_video": {"VideoRejectIn": ("reason",)},
+    "app.schemas.social_posts": {"SocialPostOutcomeIn": ("error",)},
+    "app.schemas.admin_passkey": {"RegisterVerify": ("name",)},
+    "app.schemas.admin_review": {"AdminChecklistItemIn": ("label", "hint")},
+    "app.schemas.market_stands": {"MarketStandIn": ("label", "opening_hours")},
+    "app.schemas.registration": {
+        "ProducerRegister": ("referral_source_other",),
+        "DraftConsentPublishIn": ("consent_note",),
+    },
+    "app.schemas.group_buys_requests": {
+        "ProducerNameChangeRequestCreate": ("requested_name", "reason"),
+        "GroupBuyCreate": ("pickup_note",),
+        "CategoryRequestCreate": ("requested_name", "examples"),
+    },
+    "app.schemas.recipes_outreach": {
+        "BusinessSuggestionCreate": (
+            "name",
+            "website",
+            "reason",
+            "suggester_name",
+            "extra_links",
+        ),
+        "ProducerRecipeBase": ("title",),
+    },
+    "app.schemas.page_fill": {"PageFillIn": ("text",)},
+    "app.schemas.form_fill": {"PricingFillIn": ("text",)},
+    "app.schemas.community": {
+        "ReviewReportCreate": ("details",),
+        "ProducerInfoReportCreate": ("message",),
+        "ReportCreate": ("reason",),
+    },
+    "app.schemas.reviews": {
+        "ReviewReplyUpdate": ("reply",),
+        "ReviewCreateNested": ("body",),
+    },
+    "app.schemas.product_variants": {"ProductVariantIn": ("name",)},
+    "app.schemas.order_destinations": {"OrderDestinationCreate": ("label",)},
+    "app.schemas.rescue": {
+        "RescueOfferCreate": ("item_name", "item_description"),
+    },
+    "app.schemas.product_describe": {"ProductDescribeIn": ("group",)},
+    "app.schemas.catalog": {"ProductCreate": (
+            "packaging_supervisor",
+            "storage_info",
+            "gluten_detail",
+            "nuts_detail",
+        )},
+    "app.schemas.admin_on_behalf": {"AdminOrdersOnBehalfIn": ("business_id_number",)},
+}
+
+
+def _field_max() -> dict[str, dict[str, int]]:
+    import importlib
+
+    out: dict[str, dict[str, int]] = {}
+    for module, classes in FIELD_MAX_SPEC.items():
+        mod = importlib.import_module(module)
+        for cls_name, fields in classes.items():
+            model = getattr(mod, cls_name)
+            out[cls_name] = {f: _schema_max_length(model, f) for f in fields}
+    return dict(sorted(out.items()))
 
 
 def _schema_max_length(model: type, field: str) -> int:

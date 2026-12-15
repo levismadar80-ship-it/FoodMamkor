@@ -39,6 +39,7 @@ import Select from "@/components/ui/Select";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import SHARED from "@/lib/server-constants.json";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string, hours?: { start: string, end: string } | null }} Group */
@@ -678,7 +679,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
                 defaultValue={g.name}
-                maxLength={40}
+                maxLength={SHARED.field_max.ProductDescribeIn.group}
                 aria-label={t("group_rename_aria", { name: g.name })}
                 onBlur={(e) => rename(g.id, e.target.value)}
                 className="flex-1 min-w-0 min-h-touch"
@@ -725,7 +726,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
             id="new-product-group"
             data-testid="product-group-new"
             value={draft}
-            maxLength={40}
+            maxLength={SHARED.field_max.ProductDescribeIn.group}
             placeholder={t("group_add_placeholder")}
             onChange={(e) => setDraft(e.target.value)}
             className="w-full min-h-touch"

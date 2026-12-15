@@ -34,6 +34,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 const ICON = 16;
 
@@ -248,7 +249,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   label={t("item_label")}
                   value={item.label}
                   onChange={(e) => update(index, { label: e.target.value })}
-                  maxLength={300}
+                  maxLength={SHARED.field_max.AdminChecklistItemIn.label}
                   // Inline, on the row that is wrong, rather than one message
                   // under the button: the admin edits a list of up to a dozen
                   // items and «לכל סעיף חייב להיות טקסט» told her nothing about
@@ -260,7 +261,7 @@ export default function ChecklistSettings({ preload } = {}) {
                   label={t("hint_label")}
                   value={item.hint}
                   onChange={(e) => update(index, { hint: e.target.value })}
-                  maxLength={300}
+                  maxLength={SHARED.field_max.AdminChecklistItemIn.hint}
                 />
                 <Checkbox
                   className="flex items-center gap-2 text-xs"

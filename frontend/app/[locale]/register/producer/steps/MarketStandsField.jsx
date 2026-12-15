@@ -53,7 +53,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
             placeholder={t("market_stands.label_placeholder")}
             value={stand.label}
             onChange={(event) => onEdit({ label: event.target.value })}
-            maxLength={120}
+            maxLength={SHARED.field_max.MarketStandIn.label}
             required
             dir="rtl"
             {...errorProps("label")}
@@ -95,7 +95,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
         placeholder={t("market_stands.hours_placeholder")}
         value={stand.opening_hours}
         onChange={(event) => onEdit({ opening_hours: event.target.value })}
-        maxLength={120}
+        maxLength={SHARED.field_max.MarketStandIn.opening_hours}
         dir="rtl"
       />
     </div>

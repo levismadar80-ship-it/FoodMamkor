@@ -158,7 +158,7 @@ function VariantRow({ row, index, last, edit, move, remove, t }) {
   return (
     <div className="flex flex-wrap items-end gap-2 border-b border-border-subtle pb-2" data-testid="product-variant-edit-row">
       <div className="flex-1 min-w-[8rem]">
-        <Input size="sm" label={t("name_label")} value={row.name} maxLength={40} placeholder={t("name_placeholder")}
+        <Input size="sm" label={t("name_label")} value={row.name} maxLength={SHARED.field_max.ProductVariantIn.name} placeholder={t("name_placeholder")}
           onChange={(e) => edit(index, { name: e.target.value })} />
       </div>
       <div className="w-28">

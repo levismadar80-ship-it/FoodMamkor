@@ -24,6 +24,7 @@ import Textarea from "@/components/ui/Textarea";
 import Dialog from "@/components/ui/Dialog";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 export default function ReportInfoModal({ open, onClose, producerSlug }) {
   const t = useTranslations("modals.report_info");
@@ -81,7 +82,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             autoFocus
             data-autofocus
             required
-            maxLength={1000}
+            maxLength={SHARED.field_max.ProducerInfoReportCreate.message}
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}

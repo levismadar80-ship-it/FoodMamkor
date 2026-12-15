@@ -30,6 +30,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { useAuth } from "@/lib/auth-context";
 import { useAccountPrefillValue } from "@/lib/use-account-prefill";
+import SHARED from "@/lib/server-constants.json";
 
 const REASONS = ["fake", "abusive", "personal", "irrelevant", "other"];
 
@@ -103,7 +104,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           id={`review-report-details-${reviewId}`}
           label={needsDetails ? t("details_required") : t("details_label")}
           required={needsDetails}
-          maxLength={1000}
+          maxLength={SHARED.field_max.ReviewReportCreate.details}
           rows={3}
           value={details}
           onChange={(/** @type {any} */ e) => setDetails(e.target.value)}

@@ -19,6 +19,7 @@ import { detailToMessage } from "@/lib/errors";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import SHARED from "@/lib/server-constants.json";
 
 // ============================================================
 // MEH-1242 PR3: producer-facing price-range editor.
@@ -89,7 +90,7 @@ export function PricingCard({ profile, onSave, reportDirty = () => {} }) {
           type="text"
           label={t("field_price_range")}
           value={priceRange}
-          maxLength={60}
+          maxLength={SHARED.field_max.ProducerUpdate.price_range}
           onChange={(e) => setPriceRange(e.target.value)}
           placeholder={t("price_range_placeholder")}
           helperText={t("price_hint")}

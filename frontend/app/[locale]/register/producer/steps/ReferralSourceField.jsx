@@ -8,6 +8,7 @@
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { REFERRAL_SOURCE_KEYS } from "../registerProducerShared";
+import SHARED from "@/lib/server-constants.json";
 
 /** @param {Record<string, any>} props */
 export default function ReferralSourceField({ form, set, setAndSave, t }) {
@@ -67,7 +68,7 @@ export default function ReferralSourceField({ form, set, setAndSave, t }) {
           id="register-referral-source-other"
           data-testid="register-referral-source-other"
           type="text"
-          maxLength={120}
+          maxLength={SHARED.field_max.ProducerRegister.referral_source_other}
           value={form.referral_source_other}
           onChange={set("referral_source_other")}
           placeholder={t(

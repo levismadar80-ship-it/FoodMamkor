@@ -21,6 +21,7 @@ import { ViewOnPageLink } from "../cards";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import SHARED from "@/lib/server-constants.json";
 import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
@@ -215,7 +216,7 @@ export function ContactChannelsCard({
         <Input type="tel" inputMode="tel" dir="ltr" label={t("field_secondary_phone")} value={form.secondary_phone}
           placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
-        <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} maxLength={30}
+        <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} maxLength={SHARED.field_max.ProducerUpdate.secondary_phone_label}
           onChange={(e) => upd("secondary_phone_label", e.target.value)} />
         {/* MEH-4399: the channel value fields live in one component, shared
             with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626

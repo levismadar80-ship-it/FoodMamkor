@@ -45,6 +45,7 @@ import FormFillBox from "@/components/FormFillBox";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
@@ -217,7 +218,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         id={`${uid}recipe-title`}
         required
         minLength={3}
-        maxLength={200}
+        maxLength={SHARED.field_max.ProducerRecipeBase.title}
         value={form.title}
         onChange={set("title")}
       />

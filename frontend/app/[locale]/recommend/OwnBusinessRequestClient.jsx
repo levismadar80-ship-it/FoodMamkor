@@ -102,7 +102,7 @@ export default function OwnBusinessRequestClient() {
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              maxLength={200}
+              maxLength={serverConstants.field_max.BusinessSuggestionCreate.name}
               required
             />
             <div className="mt-4">
@@ -131,7 +131,7 @@ export default function OwnBusinessRequestClient() {
                 label={t("own.field_more_links_label")}
                 value={form.extra_links}
                 onChange={set("extra_links")}
-                maxLength={1000}
+                maxLength={serverConstants.field_max.BusinessSuggestionCreate.extra_links}
                 rows={3}
                 dir="ltr"
               />

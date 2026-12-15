@@ -4,7 +4,7 @@ Measured 16/12/2026: the owner AI tool `update_business_profile` advertised
 `contact_email` up to 254 and `website` / `facebook` up to 500 while
 `ProducerUpdate` (the schema that saves them) stops at 200, and the dashboard
 email field allowed 254. A value between the two limits passed the tool or the
-form and was then refused. The forms now read `producer_field_max` from
+form and was then refused. The forms now read `field_max.ProducerUpdate` from
 `frontend/lib/server-constants.json`, generated from `ProducerUpdate`.
 """
 
@@ -70,7 +70,7 @@ def test_owner_tool_allows_no_more_than_the_server(
     name: str, tool_max: int, server_max: int
 ) -> None:
     if name in RAW_LONGER_ON_PURPOSE:
-        pytest.skip(f"{name}: shortened by the server before its limit applies")
+        pytest.skip(f"MEH-4443 {name}: shortened by the server before its limit applies")
     assert tool_max <= server_max, (
         f"update_business_profile.{name} allows {tool_max}, the server saves {server_max}"
     )
@@ -79,6 +79,6 @@ def test_owner_tool_allows_no_more_than_the_server(
 def test_forms_get_the_server_limit_of_each_contact_field() -> None:
     shared = json.loads((ROOT / "frontend/lib/server-constants.json").read_text())
     server = _server_props()
-    for name, value in shared["producer_field_max"].items():
+    for name, value in shared["field_max"]["ProducerUpdate"].items():
         assert value == _max_length(server[name]), name
-    assert shared["producer_field_max"]["contact_email"] == 200
+    assert shared["field_max"]["ProducerUpdate"]["contact_email"] == 200

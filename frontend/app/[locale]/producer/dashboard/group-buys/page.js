@@ -49,6 +49,7 @@ import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 import Pressable from "@/components/ui/Pressable";
+import SHARED from "@/lib/server-constants.json";
 
 const STATUS_CLS = {
   open: STATUS_CLASSES.info,
@@ -366,7 +367,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                     set(`${kind}_note`)(e);
                   }}
                   placeholder={t(`${kind}_placeholder`)}
-                  maxLength={1000}
+                  maxLength={SHARED.field_max.GroupBuyCreate.pickup_note}
                   aria-invalid={invalid || undefined}
                   aria-describedby={
                     invalid ? "gb-fulfillment-helper gb-fulfillment-error" : "gb-fulfillment-helper"
