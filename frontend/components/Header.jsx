@@ -27,8 +27,8 @@ import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import SeedMark from "@/components/brand/SeedMark";
-import { MagnifyingGlass, MapPin, Sparkle } from "@phosphor-icons/react";
-import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
+import { Sparkle } from "@phosphor-icons/react";
+import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
@@ -593,28 +593,23 @@ export default function Header() {
             {/* At 200% text (MEH-2522) rem widths double: the area button is
                 capped in vw and the filter icon keeps a 44px box in px, so
                 the cluster fits 375px and the page never scrolls sideways. */}
-            <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
-              data-mobile-discovery-cluster="">
-              {hasDiscoveryArea && (
-                <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
-                  aria-label={`${t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
-                  onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
-                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
-                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
-                  <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
-                </Pressable>
-              )}
-              <Pressable
-                onClick={(e) => openSearch(e.currentTarget)}
-                aria-label={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
-                aria-haspopup="dialog"
-                className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
-                data-testid="header-search-mobile"
-              >
-                <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={fromHome ? undefined : mobileSearchScope} />
-              </Pressable>
-              <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
-            </div>
+            {/* One search bar on every page (Sapir 15/12): the same component
+                sits under the title on home and docks into this row on scroll,
+                so on home the header leaves it out (HomeHero renders it). */}
+            {!fromHome && (
+              <DiscoverySearchBar className="md:hidden flex-1"
+                showLocation={hasDiscoveryArea}
+                locationTestId="header-discovery-location"
+                locationLabel={mobileToolbar?.locationLabel || t("home.location.compact_area")}
+                locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
+                onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
+                searchTestId="header-search-mobile"
+                searchLabel={visibleSearchLabel ?? t("nav.search_label")}
+                searchAriaLabel={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
+                searchContext={mobileSearchScope}
+                onSearch={(target) => openSearch(target)}
+                toolbar={mobileToolbar} reserveFilter={reserveFilter} />
+            )}
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
           </div>
         </nav>
@@ -975,43 +970,3 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
 const DESKTOP_SEARCH_CLASS =
   "w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-sm " +
   "ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
-
-const COMPACT_SEARCH_CLASS =
-  "min-w-0 items-center justify-between gap-2 min-h-11 rounded-full " +
-  "ps-4 pe-3 focus-ring text-text";
-
-/** @param {{ label: string, labelClassName?: string, iconEnd?: boolean, quiet?: boolean, context?: string }} props */
-function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet = false, context = "" }) {
-  if (quiet) return <>
-    <span className="min-w-0 text-start leading-tight">
-      <span className="block truncate text-base font-medium">{label}</span>
-      {context && <span className="block truncate text-xs text-fg-muted" data-testid="header-discovery-scope">{context}</span>}
-    </span>
-    <MagnifyingGlass size={20} className="shrink-0 text-primary" aria-hidden="true" />
-  </>;
-  const icon = (
-    <span
-      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
-      aria-hidden="true"
-    >
-      <MagnifyingGlass size={18} weight="bold" />
-    </span>
-  );
-  // MEH-3080: the desktop field reads like a text box (label at the start,
-  // quiet), with the green magnifier at its end; the phone pill keeps its
-  // icon-first, bold label.
-  if (iconEnd) {
-    return (
-      <>
-        <span className={`truncate text-base font-medium text-fg-muted ${labelClassName}`}>{label}</span>
-        {icon}
-      </>
-    );
-  }
-  return (
-    <>
-      {icon}
-      <span className={`truncate text-base font-semibold ${labelClassName}`}>{label}</span>
-    </>
-  );
-}

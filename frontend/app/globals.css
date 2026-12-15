@@ -1585,9 +1585,11 @@ body:has([aria-modal="true"]:not(
   body:has([data-discovery-chrome-route="/map"]) [data-discovery-fallback="map"] {
     display: none;
   }
-  /* App Router may keep a prior route mounted in a hidden Activity subtree.
-     Its saved hero state must not hide the active route's header on Back. */
-  body:has([data-home-search-entry][data-search-in-view="true"]:not(
+  /* On home the search bar lives in the page (HomeHero, sticky) and docks
+     where this row is, so the row stays hidden there (Sapir 15/12).
+     App Router may keep a prior route mounted in a hidden Activity subtree.
+     A hidden home must not hide the active route's header on Back. */
+  body:has([data-home-search-entry]:not(
     [hidden], [hidden] *, [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
   )) [data-home-search-header]
     > [data-chrome-track]:not(:has(:focus-visible)) {

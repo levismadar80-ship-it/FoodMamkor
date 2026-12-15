@@ -735,7 +735,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(sheet.getByTestId("chip-pickup_points")).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(stickyTools).toBeFocused();
-      const place = page.getByTestId("header-home-location");
+      const place = page.getByTestId("home-entry-location");
       await expect(place).toBeVisible();
       await place.click();
       await expect(page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })).toBeVisible();

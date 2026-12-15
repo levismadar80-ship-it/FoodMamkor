@@ -907,7 +907,7 @@ test("home keeps a place control in compact chrome and ends the category rail at
   // MEH-3080: with no mode chosen the row names none (the dialog does).
   await expect(page.getByTestId("home-entry-location")).toBeVisible();
   await expect(page.getByTestId("home-entry-fulfillment-summary")).toHaveCount(0);
-  const compactPlace = page.getByTestId("header-home-location");
+  const compactPlace = page.getByTestId("home-entry-location");
   const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
   await cards.nth(4).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect(compactPlace).toBeVisible();
@@ -979,11 +979,9 @@ test("home and sticky location open the same single fulfillment picker", async (
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const entry = page.getByTestId("home-entry-location");
-  const summary = entry.getByTestId("home-entry-fulfillment-summary");
   const picker = page.getByRole("radiogroup", { name: "איך מקבלים?" });
   await expect(entry.locator("select, input")).toHaveCount(0);
   await expect(picker).toHaveCount(0);
-  await expect(summary).toHaveCount(0);
   await entry.click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio")).toHaveCount(3);
@@ -992,9 +990,8 @@ test("home and sticky location open the same single fulfillment picker", async (
   await expect.poll(() => new URL(page.url()).searchParams.get("pickup_points")).toBe("1");
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
-  await expect(summary).toHaveText("איסוף עצמי");
   await page.getByTestId("home-category-grid").evaluate(el => scrollTo({ top: el.getBoundingClientRect().bottom + scrollY + 130, behavior: "instant" }));
-  await page.getByTestId("header-home-location").click();
+  await page.getByTestId("home-entry-location").click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
 });
