@@ -332,7 +332,7 @@ def update_category(
     reversible Alembic revision (the MEH-927 pattern), which writes raw SQL and
     does not pass through this endpoint.
 
-    The second guard is the `categories_name_key` collision: this handler wrote
+    The second guard is the `uq_categories_name` collision: this handler wrote
     the new name with no pre-check, so renaming onto a name another row already
     holds surfaced as an unhandled IntegrityError -> 500. `create_category`
     above has always pre-checked; this mirrors it.
