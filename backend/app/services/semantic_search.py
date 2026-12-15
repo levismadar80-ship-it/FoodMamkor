@@ -42,7 +42,11 @@ Gemini publishes no score scale, and on staging (07/12) every business scored
 above a fixed 0.55 for every query. So the cut is relative to each query: a
 business is kept when it stands out from the catalog for that text (at least
 one standard deviation above the mean score, and a raw score above
-MIN_SCORE). The spread
+MIN_SCORE). A relative cut alone always keeps someone, so with a centre the
+centred score must also clear a fixed floor, MIN_CENTRED_SCORE: a query that
+means nothing finds nothing (15/12). The floor is a tuned constant (staging:
+gibberish 0.017, weakest real query 0.045); the [SEMANTIC] log line carries
+best_centred and whether the floor decided, to re-tune it. The spread
 is measured over the whole catalog, before the SQL filters run, so a city or
 diet filter can still leave 0 when the best matches are elsewhere; rank()
 returns every business past the cut (up to RANK_CAP) so the filters see more
@@ -61,7 +65,7 @@ queries, as in «Balance Act», arXiv 2310.11612), not the mean of the
 businesses: in a catalog that is mostly cheese the businesses' mean IS cheese,
 and centring on it would push a cheese query toward the odd one out. The
 category list is the same whatever the catalog holds. The raw score still has
-to clear MIN_SCORE; without a centre (fewer than _MIN_CENTRE_NAMES categories,
+to clear MIN_SCORE and the centred one MIN_CENTRED_SCORE; without a centre (fewer than _MIN_CENTRE_NAMES categories,
 a failed call) the raw score is used, as before.
 
 Fail-open: no key, a network error, a bad response or the daily cap → rank()
@@ -341,9 +345,9 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
     ]
     centre = _centre(db)
     scored = _centred_scores(query, vectors, centre)
-    cut = _score_cutoff([centred for _, _, centred in scored])
-    if centre is not None:
-        cut = max(cut, MIN_CENTRED_SCORE)
+    relative_cut = _score_cutoff([centred for _, _, centred in scored])
+    floored = centre is not None and relative_cut < MIN_CENTRED_SCORE
+    cut = MIN_CENTRED_SCORE if floored else relative_cut
     kept = [
         (pid, centred)
         for pid, raw, centred in sorted(scored, key=lambda s: s[2], reverse=True)
@@ -354,11 +358,12 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
         best = max(raw for _, raw, _ in scored)
         best_centred = max(centred for _, _, centred in scored)
         logger.info(
-            "[SEMANTIC] scored=%d best_raw=%.3f best_centred=%.3f cut_centred=%.3f kept=%d",
+            "[SEMANTIC] scored=%d best_raw=%.3f best_centred=%.3f cut_centred=%.3f floored=%d kept=%d",
             len(scored),
             best,
             best_centred,
             cut,
+            floored,
             min(len(kept), top_k),
         )
     return kept[:top_k]

@@ -573,3 +573,16 @@ def test_a_query_close_to_no_business_finds_nothing(db, key, calls, monkeypatch)
     assert semantic_search.rank(db, "קךגחכךלחגכ") == []
     rows, total = search(db, SearchFilters(search_q="קךגחכךלחגכ"))
     assert total == 0 and rows == []
+
+
+def test_the_floor_sits_between_a_weak_real_match_and_noise(db, key, monkeypatch):
+    # The boundary of MIN_CENTRED_SCORE, with the staging numbers of 15/12:
+    # the weakest real query kept a business at 0.045, gibberish peaked at
+    # 0.017. The relative cut here is about 0.011, so without the floor (or
+    # with a floor of 0) the 0.029 business would be kept too.
+    scores = [(1, 0.7, 0.045), (2, 0.7, 0.029)] + [(n, 0.7, -0.1) for n in range(3, 7)]
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: (1.0,))
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: (1.0,))
+    monkeypatch.setattr(semantic_search, "_centred_scores", lambda q, v, c: scores)
+    assert semantic_search._score_cutoff([c for _, _, c in scores]) < 0.029
+    assert semantic_search.rank(db, "גבינה") == [(1, 0.045)]
