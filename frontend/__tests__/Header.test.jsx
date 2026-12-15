@@ -162,13 +162,15 @@ describe("Header", () => {
   });
 
   describe("logo link name (MEH-3412)", () => {
-    it("names the logo link from the locale key, and the image is decorative", () => {
+    it("names the logo link from the locale key, and the lockup is decorative", () => {
       render(<Header />);
       const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
       expect(link).toHaveAttribute("href", "/");
-      const img = link.querySelector("img");
-      expect(img).not.toBeNull();
-      expect(img).toHaveAttribute("alt", "");
+      // MEH-3080: the lockup is live text now (no image); it stays hidden from
+      // the accessibility tree so the link's name is said once.
+      const lockup = link.querySelector('[data-logo-locale="he"]');
+      expect(lockup).not.toBeNull();
+      expect(lockup).toHaveAttribute("aria-hidden", "true");
     });
   });
 
@@ -180,7 +182,7 @@ describe("Header", () => {
     expect(links[0]).toHaveClass("w-11");
     const symbol = screen.getByTestId("header-home-mobile-symbol");
     expect(symbol).toHaveClass("md:hidden");
-    expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+    expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
     expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
     // On home the phone search bar is the page's own (HomeHero, docks on
     // scroll); the header leaves its copy out (Sapir 15/12, one search).
@@ -334,7 +336,7 @@ describe("Header", () => {
         expect(nav).toHaveClass("w-full", "max-w-none");
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
-        expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+        expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
         if (path === "/") expect(screen.queryByTestId("header-search-mobile")).toBeNull();
         else expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
       },
@@ -682,7 +684,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     const { container } = render(<Header />);
     const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
     const mark = within(link).getByTestId("header-home-mobile-symbol");
-    const lockup = within(link).getByTestId("header-home-desktop-lockup");
+    const lockup = within(link).getByTestId("header-logo-lockup");
     expect(mark.className.split(/\s+/)).toContain("md:hidden");
     expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
     // The mark is the logo, never recoloured: light set + on-dark set, one per theme.

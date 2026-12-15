@@ -91,7 +91,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       <p
         dir="ltr"
         data-testid="rescue-confirmation-code"
-        className="font-headline-md font-black text-text tracking-[0.2em] mt-2"
+        className="font-headline-md font-bold text-text tracking-[0.2em] mt-2"
         style={{ fontSize: "56px", lineHeight: 1.1 }}
       >
         {order.pickup_code}
@@ -102,7 +102,7 @@ export default function RescueConfirmation({ order, onCancel, cancelling = false
       </p>
 
       {price !== null && (
-        <p className="font-headline-md text-base font-black text-text mt-3" data-testid="rescue-confirmation-price">
+        <p className="font-headline-md text-base font-bold text-text mt-3" data-testid="rescue-confirmation-price">
           {t(payAhead ? (paidConfirmed ? "confirm.paid_ahead" : "confirm.pay_ahead") : payDeposit ? "confirm.pay_deposit" : "confirm.pay", { price })}
         </p>
       )}
