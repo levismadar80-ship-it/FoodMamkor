@@ -173,6 +173,14 @@ def test_email_question_skips_kosher_and_names_the_next_one():
                                    payment_info={"methods": ["bit"]})) is None
 
 
+def test_email_question_puts_allergens_before_prices_since_15_12():
+    # A bakery missing both gets the filter question first, as on the card.
+    from app.services.customer_questions import QUESTION_TEXT_HE, email_question
+
+    b = business(products=[product(price_min=None, allergens=None)])
+    assert email_question(b) == QUESTION_TEXT_HE["allergens"]
+
+
 def test_build_email_carries_the_line_only_with_a_question():
     from app.services import page_freshness as pf
 

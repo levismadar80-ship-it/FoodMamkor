@@ -8,13 +8,17 @@ import he from "../messages/he.json";
 
 const Q = he.dashboard.producer.questions;
 const PAY = he.whatsapp.question_chips.payment_q;
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => (key, vars) => {
-    const v = [...ns.split("."), ...key.split(".")].reduce((o, k) => o?.[k], he);
-    if (typeof v !== "string") return key;
-    return vars ? v.replace(/\{(\w+)\}/g, (_, k) => String(vars[k])) : v;
-  },
-}));
+vi.mock("next-intl", async () => {
+  const actual = await vi.importActual("next-intl");
+  return {
+    useTranslations: (ns) => (key, vars) => {
+      const v = [...ns.split("."), ...key.split(".")].reduce((o, k) => o?.[k], he);
+      if (typeof v !== "string") return key;
+      // The real ICU formatter, so plural forms («שאלה אחת») are what ships.
+      return actual.createTranslator({ locale: "he", messages: he, namespace: ns })(key, vars);
+    },
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -87,7 +91,7 @@ describe("CustomerQuestions", () => {
         producer={producer(["kosher", "payment"], [], ["kosher", "allergens", "prices", "delivery_fee", "payment", "ingredients"])}
       />,
     );
-    expect(screen.getByTestId("customer-questions-progress").textContent).toBe(fill(Q.progress, { done: 4, total: 6 }));
+    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בעמוד: 4 מתוך 6 שאלות");
     const topic = (id) => screen.getByTestId(`customer-questions-topic-${id}`);
     expect(topic("filters").textContent).toContain(fill(Q.topic_count, { done: 1, total: 2 }));
     expect(topic("price").textContent).toContain(fill(Q.topic_count, { done: 2, total: 3 }));
@@ -102,12 +106,12 @@ describe("CustomerQuestions", () => {
 
   it("one asked question: «0 מתוך 1», one topic only", () => {
     render(<Card producer={producer(["payment"], [], ["payment"])} />);
-    expect(screen.getByTestId("customer-questions-progress").textContent).toBe(fill(Q.progress, { done: 0, total: 1 }));
+    expect(screen.getByTestId("customer-questions-progress").textContent).toBe("כבר יש תשובה בעמוד: 0 מתוך שאלה אחת");
     expect(screen.queryByTestId("customer-questions-topic-filters")).toBeNull();
     expect(screen.getByTestId("customer-questions-topic-price")).toBeTruthy();
   });
 
-  it("«לענות בעזרת העוזרת» opens the owner assistant on that question", () => {
+  it("«לנסח תשובה עם העוזרת» opens the owner assistant on that question", () => {
     openAssistant.mockReset();
     render(<Card producer={producer(["kosher", "payment"])} />);
     const buttons = screen.getAllByRole("button", { name: Q.ask_assistant });
