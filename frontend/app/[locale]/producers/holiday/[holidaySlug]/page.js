@@ -130,6 +130,7 @@ export default async function HolidayLandingPage({ params }) {
   if (!resolved) notFound();
   const { entry, items, total, category } = resolved;
   const { tH, tP, tType, name, heading, tagline } = await pageWords(entry.key, locale);
+  const tSeason = await getTranslations({ locale, namespace: "home.seasonal" }); // MEH-4406
   // The holiday's next occurrence, from the Israel day of the request (this
   // year's while it is still on). Read after every 404 decision: a clock read
   // under cacheComponents needs connection(), and connection() before
@@ -199,7 +200,13 @@ export default async function HolidayLandingPage({ params }) {
         </p>
       )}
       <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
-      <p className="mt-10">
+      {/* MEH-4406: every season and holiday, gathered on one page. */}
+      <p className="mt-8">
+        <Link href="/producers/season" className="text-sm font-semibold text-primary underline underline-offset-4">
+          {tSeason("all_link")}
+        </Link>
+      </p>
+      <p className="mt-6">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>
     </div>
