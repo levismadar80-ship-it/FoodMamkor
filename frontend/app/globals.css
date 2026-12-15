@@ -565,7 +565,8 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
      first screen while a page streams (layout.js). /map has no footer and
      sizes its own shell to calc(100dvh - header), so the minimum only added
-     the header's height as a scroll (measured 82px in E2E). The id selector
+     the header's height as a scroll (measured 82px in E2E; 61px on a
+     phone since the flat header, MEH-3200). The id selector
      outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;
