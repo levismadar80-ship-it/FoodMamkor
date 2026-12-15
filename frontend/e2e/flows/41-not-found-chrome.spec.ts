@@ -1,7 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 import en from "../../messages/en.json";
-import { gotoAfterAnswered404 } from "./_answered-404";
+import { ANSWERED_404_WAIT_MS, gotoAfterAnswered404 } from "./_answered-404";
 
 // MEH-2422: an unknown URL is served by app/global-not-found.js (MEH-918, a
 // real HTTP 404). It used to be a bare standalone document — no header, no
@@ -31,8 +31,8 @@ const cases = [
 
 for (const c of cases) {
   test(`404 ${c.path}: real 404 status, site chrome, ${c.lang} copy only`, async ({ page }) => {
-    // Up to 40 s waiting for the backend's answer, on top of the 45 s budget.
-    if (c.backendLookup) test.setTimeout(90_000);
+    // The wait for the backend's answer comes on top of the usual budget.
+    if (c.backendLookup) test.setTimeout(test.info().timeout + ANSWERED_404_WAIT_MS);
     const res = c.backendLookup ? await gotoAfterAnswered404(page, c.path) : await page.goto(c.path);
     expect(res?.status()).toBe(404);
     await expect(page.locator("#main-content h1")).toHaveText(c.copy.heading, { timeout: 15_000 });

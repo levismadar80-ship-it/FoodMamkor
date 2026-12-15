@@ -28,8 +28,16 @@ import { expect, type Page, type Response } from "@playwright/test";
  * cached for 60 s, so after this returns the browser's `goto` reads it.
  * If the middleware never mints a 404 (a regression, or a backend that never
  * answers), the wait fails by name, and every status it saw is in the message.
+ *
+ * Redirects are followed, as `goto` follows them: `/he/…` is 307'd to `/…`
+ * by next-intl before any lookup (localePrefix "as-needed"), so the status
+ * read is the final one. The cache is per server process: one `next start`
+ * in CI, so the browser reads the answer the poll got. Against a deployment
+ * with several warm instances the goto can land on a cold one; not a CI case.
  */
-const WAIT_MS = 40_000; // > one 30 s breaker window + one 3 s lookup
+/** Exported so a spec adds it to its budget: > one 30 s breaker window + a 3 s lookup + slack. */
+export const ANSWERED_404_WAIT_MS = 45_000;
+const WAIT_MS = ANSWERED_404_WAIT_MS;
 
 export async function gotoAfterAnswered404(page: Page, path: string): Promise<Response | null> {
   const seen: number[] = [];
@@ -37,7 +45,7 @@ export async function gotoAfterAnswered404(page: Page, path: string): Promise<Re
     await expect
       .poll(
         async () => {
-          const status = (await page.request.get(path, { maxRedirects: 0 })).status();
+          const status = (await page.request.get(path)).status();
           seen.push(status);
           return status;
         },
