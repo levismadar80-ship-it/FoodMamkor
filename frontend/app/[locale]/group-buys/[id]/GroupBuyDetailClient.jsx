@@ -81,16 +81,20 @@ function saveDraftQuantity(gbId, value) {
   } catch {}
 }
 
-/** Read and clear the kept quantity; null when none (or storage is blocked). */
-function takeDraftQuantity(gbId) {
+/** Read the kept quantity; null when none (or storage is blocked). Pure. */
+function peekDraftQuantity(gbId) {
   try {
     // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
     const raw = sessionStorage.getItem(QTY_DRAFT_KEY(gbId));
-    if (raw === null) return null;
-    sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
-    return clampQuantity(raw);
+    return raw === null ? null : clampQuantity(raw);
   } catch {}
   return null;
+}
+
+function clearDraftQuantity(gbId) {
+  try {
+    sessionStorage.removeItem(QTY_DRAFT_KEY(gbId));
+  } catch {}
 }
 
 export default function GroupBuyDetailClient({ id }) {
@@ -113,11 +117,21 @@ export default function GroupBuyDetailClient({ id }) {
   const [loading, setLoading] = useState(true);
   // A string while typing, clamped back to a number on blur.
   const [quantity, setQuantity] = useState(/** @type {number | string} */ (1));
-  useEffect(() => {
-    if (!user) return;
-    const kept = takeDraftQuantity(id);
+  // MEH-3130: once signed in, the quantity typed as a guest comes back. Read
+  // during render, once per (user, group) — the user only exists on the
+  // client, so the server HTML never reads storage (MEH-4467: no setState in
+  // an effect). The stored copy is cleared after commit, below.
+  const draftKey = user ? `${user.id}|${id}` : null;
+  const [draftReadFor, setDraftReadFor] = useState(/** @type {string | null} */ (null));
+  if (draftKey === null && draftReadFor !== null) setDraftReadFor(null); // signed out: read again at the next sign-in
+  if (draftKey !== null && draftReadFor !== draftKey) {
+    setDraftReadFor(draftKey);
+    const kept = peekDraftQuantity(id);
     if (kept) setQuantity(kept);
-  }, [user, id]);
+  }
+  useEffect(() => {
+    if (draftReadFor !== null) clearDraftQuantity(id);
+  }, [draftReadFor, id]);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   // MEH-1250: destructive cancel-commitment confirm dialog (replaces native confirm()).
@@ -143,17 +157,16 @@ export default function GroupBuyDetailClient({ id }) {
   // MEH-2544: a photo url that fails to load falls back to the cart tile.
   const [failedHero, setFailedHero] = useState(null);
 
-  const load = async () => {
-    try {
-      const r = await api.get(`/group-buys/${id}`);
-      const data = r.data;
-      setGb(data);
-    } catch {
-      setGb(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // MEH-4467: a promise chain, so every setState runs in a callback after the
+  // answer, never synchronously in the effect that starts the read.
+  const load = () =>
+    api
+      .get(`/group-buys/${id}`)
+      .then(
+        (r) => setGb(r.data),
+        () => setGb(null),
+      )
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     load();

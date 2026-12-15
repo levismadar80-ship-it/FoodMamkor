@@ -108,7 +108,11 @@ def _server_for(server: McpServer) -> Server[Any]:
         request = ctx.request
         if request is None:
             # serve() always runs inside our routers; no request = no context,
-            # and a tool never runs without one.
+            # and a tool never runs without one. Logged, because Sentry drops
+            # the MCPError itself (app/sentry.py, «mcp-protocol-answer»).
+            logger.error(
+                "mcp call without a request server=%s", server.server_info["name"]
+            )
             raise MCPError(INTERNAL_ERROR, "Internal error")
         tool_ctx = getattr(request.state, _CTX_KEY)
         if params.name not in server.handlers:

@@ -41,6 +41,7 @@ from app.schemas.schemas import (
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
 from app.services.customer_questions import (
+    asked_questions,
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
@@ -194,7 +195,9 @@ def set_dismissed_hint(
     value = set_dismissed(producer, data.key, data.dismissed)
     db.commit()
     return DismissHintOut(
-        dismissed_hints=value, customer_questions_missing=missing_questions(producer)
+        dismissed_hints=value,
+        customer_questions_missing=missing_questions(producer),
+        customer_questions_asked=asked_questions(producer),
     )
 
 

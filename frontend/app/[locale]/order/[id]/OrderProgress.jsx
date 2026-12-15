@@ -31,8 +31,8 @@ export default function OrderProgress({ status, fulfilment }) {
   // MEH-4034: a delivery never shows «מוכנה», so it is not drawn as a step
   // the order passed without stopping.
   const steps = progressSteps(fulfilment);
-  // A delivery set to «ready» anyway (the API allows it; only the dashboard
-  // hides the button) stays on «אושרה», its last step before the hand-over.
+  // Defensive fallback for a legacy delivery record in «ready»: it stays
+  // on «אושרה». The server now refuses this transition for delivery.
   const key = PROGRESS_STEPS[step];
   const at = steps.includes(key) ? steps.indexOf(key) : steps.indexOf("confirmed");
   // role="list": Tailwind removes list-style, and Safari then drops the list
