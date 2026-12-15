@@ -1210,7 +1210,7 @@
 
 **UNIQUE**
 
-- (token_hash)
+- `uq_producer_order_feeds_token_hash`: (token_hash)
 
 ### `producer_order_settings`
 
