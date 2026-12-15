@@ -72,7 +72,9 @@ def get_feed_state(
 
 
 @router.post(_ME, response_model=OrderFeedLinkOut)
-@limiter.limit("10/hour")
+# per_method: the limiter keys by path, so without it «make» and «stop» on the
+# same path shared one 10/hour budget (5 of each, found by spec 74's burn-in).
+@limiter.limit("10/hour", per_method=True)
 def create_feed(
     request: Request,
     response: Response,
@@ -86,7 +88,7 @@ def create_feed(
 
 
 @router.delete(_ME, status_code=status.HTTP_204_NO_CONTENT)
-@limiter.limit("10/hour")
+@limiter.limit("10/hour", per_method=True)
 def delete_feed(
     request: Request,
     user: User = Depends(require_producer),

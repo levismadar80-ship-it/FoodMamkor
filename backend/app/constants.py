@@ -107,7 +107,14 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      the customer details are kept there (MEH-4424).
 #   v5 ("2026-12-v5") — MEH-4437: sections 12–14 on orders, group buys and
 #      registrations, reviews, and ordering through an AI assistant.
-TERMS_VERSION: str = "2026-12-v5"
+#   v6 ("2026-12-v6") — MEH-4467 (Sapir 15/12): §11 «nochoice» / «unpaid» name
+#      what a closed business cannot open (a paid registration, a group buy)
+#      instead of «all paid tools close»: product orders are not closed
+#      (capabilities.PAID_TOOL_ROUTES["product_orders"] is empty). §12.2 says an
+#      order binds once approved, by the business or automatically
+#      (product_order_create._may_auto_confirm). No re-consent: like v3–v5, the
+#      new string is stamped on the next acceptance only.
+TERMS_VERSION: str = "2026-12-v6"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי

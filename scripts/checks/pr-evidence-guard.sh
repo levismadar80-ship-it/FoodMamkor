@@ -211,9 +211,12 @@ check() {
       fi
       reviewed "$body" || missing+=("rule 5a: $code changed but no 'Reviewer:' line (the fresh reviewer subagent: model + what it found)")
     fi
-    if [ -n "$red" ] && reviewed "$body" \
+    # Sapir 15/12/2026: RED review is Sonnet first, Fable only when needed
+    # (testing.md «RED-tier PRs»). The PR still says what happened with Fable:
+    # a 'Fable:' line, or a Reviewer line that names Fable.
+    if [ -n "$red" ] && reviewed "$body" && ! answered "Fable" "$body" \
        && ! grep -iE "^([[:space:]]*([-*][[:space:]]+)?(\*\*)?Reviewer:|#{2,3}[[:space:]].*review).*fable" <<<"$body" >/dev/null; then
-      missing+=("RED tier: $red changed but the 'Reviewer:' line does not name Fable (or say Fable was refused and Opus ran)")
+      missing+=("RED tier: $red changed but no 'Fable:' line (what Fable was asked and found, or 'Fable: not needed — <why>')")
     fi
     if [ -n "$router" ]; then
       answered "Security review" "$body" || missing+=("security.md: $router changed but no 'Security review:' line (/security-review findings, or 'no findings')")
@@ -272,6 +275,8 @@ self_test() {
   run_case "router change, Security review"     PASS $'Reviewer: Sonnet\nSecurity review: no findings' "run-e2e" "backend/app/routers/search.py" ""
   run_case "migration, reviewer not Fable"      FAIL "Reviewer: Sonnet" "run-e2e" $'backend/alembic/versions/a.py\nbackend/app/models/x.py' ""
   run_case "migration, Fable reviewer"          PASS "Reviewer: Fable, 1 finding fixed" "run-e2e" $'backend/alembic/versions/a.py\nbackend/app/models/x.py' ""
+  run_case "migration, Sonnet first, Fable line" PASS $'Reviewer: Sonnet x3 passes, 2 fixed\nFable: not needed - no open finding' "run-e2e" $'backend/alembic/versions/a.py\nbackend/app/models/x.py' ""
+  run_case "migration, Sonnet, empty Fable line" FAIL $'Reviewer: Sonnet x3\nFable:' "run-e2e" "backend/alembic/versions/a.py" ""
   run_case "auth.py, Fable refused + Opus"      PASS $'Reviewer: Opus (Fable refused)\nSecurity review: none' "run-e2e" "backend/app/auth.py" ""
   run_case "reviewer as a heading"              PASS $'## Fresh reviewer (rule 5a)\nNo findings' "run-e2e" "backend/app/main.py" ""
   run_case "Fable named elsewhere, not Reviewer" FAIL $'Reviewer: Sonnet\nWe skipped Fable' "run-e2e" "backend/alembic/versions/a.py" ""

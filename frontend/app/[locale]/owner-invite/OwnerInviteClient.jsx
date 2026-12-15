@@ -569,7 +569,7 @@ function Preview({ preview }) {
           />
         </div>
       )}
-      <p className="font-headline-lg text-xl font-black text-text" data-testid="owner-invite-preview-name">
+      <p className="font-headline-lg text-xl font-bold text-text" data-testid="owner-invite-preview-name">
         {preview.name}
       </p>
       {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}

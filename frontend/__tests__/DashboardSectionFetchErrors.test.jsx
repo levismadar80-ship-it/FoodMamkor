@@ -164,4 +164,26 @@ describe("Producer dashboard — independent section fetch errors (MEH-1261 F2)"
     ).length;
     expect(profileCallsAfter).toBe(profileCallsBefore);
   });
+
+  // MEH-4467: the error belongs to the read that failed. A retry still in
+  // flight shows the loading line, not the old error (the reset used to be a
+  // setState inside the effect; now the error is keyed on its attempt).
+  it("a retry still in flight shows the loading line, not the old error", async () => {
+    let analyticsCalls = 0;
+    mockGets({
+      analytics: () => {
+        analyticsCalls += 1;
+        return analyticsCalls === 1 ? Promise.reject(new Error("boom")) : new Promise(() => {});
+      },
+      profile: () => Promise.resolve({ data: { id: "p-1" } }),
+    });
+    render(<ProducerDashboardPage />);
+
+    const analyticsErr = await screen.findByTestId("dashboard-analytics-error");
+    fireEvent.click(analyticsErr.querySelector("button"));
+
+    expect(await screen.findByText("loading_analytics")).toBeInTheDocument();
+    expect(screen.queryByTestId("dashboard-analytics-error")).not.toBeInTheDocument();
+    expect(analyticsCalls).toBe(2);
+  });
 });
