@@ -755,6 +755,10 @@
     }
   },
   "common": {
+    "weighed_line": {
+      "kg": "{kg} kg {name}",
+      "grams": "{grams} g {name}"
+    },
     "cta": {
       "more_info": "More Info"
     },
@@ -980,7 +984,7 @@
       "title": "How orders work · for businesses",
       "description": "How a business takes orders ahead through Mehamakor: what the customer does, what you get, 5 steps to start, and answers. The customer pays you directly.",
       "og_title": "Take orders ahead from your Mehamakor page",
-      "og_description": "Customers send a request, you approve it, and the customer pays you directly. 5 steps to start."
+      "og_description": "Customers order from your page, you decide whether to approve each order or approve automatically, and the customer pays you directly. 5 steps to start."
     },
     "rescue_guide": {
       "title": "How to sell surprise bags · For businesses",
@@ -1357,7 +1361,12 @@
         "manual_send_total": "Add the order · ₪{total}",
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
-        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
+        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)",
+        "delivery_city_only": "Delivery fees and times are set by city. The full address goes to the business with the order.",
+        "save_address_for_later": "Save this address in this browser for next time",
+        "use_saved_address": "Use saved address: {place}",
+        "remove_saved_address": "Delete the saved address",
+        "remove_saved_address_failed": "The address is still saved. Try deleting it again."
       },
       "testimonials": {
         "heading": "What customers wrote to us",
@@ -5456,7 +5465,7 @@
       "q_no_time": "I don't have time, and I'm not good with technology",
       "a_no_time": "You don't need to be. Send us a link to your Instagram or website, and we'll build a draft of your page. You just check it and approve.",
       "q_orders": "How do I get orders?",
-      "a_orders": "Two ways. Customers contact you directly, on WhatsApp, by phone or on the channel you chose, or send an order request through the site. You approve, and the customer pays you directly.",
+      "a_orders": "Two ways. Customers contact you directly, on WhatsApp, by phone or on the channel you chose, or order through the site. You decide whether an order is approved on its own or waits for you, and the customer pays you directly.",
       "q_leave": "What if I want to leave?",
       "a_leave": "You remove your business with one message, no questions asked. Your customers and your contact with them stay yours."
     },
@@ -5586,11 +5595,11 @@
       },
       "updates": {
         "q": "Is this one more place I need to keep updated?",
-        "a": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back."
+        "a": "Hardly. You only update when something permanent changes, like a new product or a price. And if you take orders through the site: you mark a product that runs out «Sold out for now» in one tap, and customers who asked for an update get an email when it's back."
       },
       "home": {
         "q": "Working from home. Will my address show on the site?",
-        "a": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location."
+        "a": "Not on your business page: it shows only the town. In the location's «Precision» field you can choose «approximate», and then the map pin also shows only the area. A customer whose pickup order was confirmed gets the full address, or only the town if you chose «approximate». The exception is a surprise bag: the bag's page shows the full address to everyone."
       },
       "branches": {
         "q": "We have several branches. Do we need a page for each?",
@@ -5808,6 +5817,7 @@
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
+        "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
         "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed, and the rest is not sent. You can delete all of it in your browser settings."
       },
       "retention": {
@@ -7846,7 +7856,7 @@
         },
         "settings": {
           "title": "Orders on the site",
-          "lead": "Customers pick products and a time on your page, and you confirm. They pay you directly. You can switch it off at any time.",
+          "lead": "Customers pick products and a time on your page. You confirm each order, or turn on automatic confirmation. They pay you directly. You can switch it off at any time.",
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
           "slot_cap": "Most orders per slot (required only for automatic approval)",
@@ -8084,7 +8094,7 @@
         },
         "intro": {
           "title": "New: pre-orders from your page",
-          "body": "Customers pick products and a pickup or delivery time, and send you a request. You confirm from your dashboard, and they pay you directly.",
+          "body": "Customers pick products and a pickup or delivery time, and send you an order. You confirm from your dashboard, or turn on automatic confirmation. They pay you directly.",
           "cta": "Set up orders",
           "later": "Not now"
         },
@@ -10498,7 +10508,7 @@
       },
       "product_orders": {
         "label": "Pre-orders from your page",
-        "tip": "Customers pick products and a pickup or delivery time, and send a request. You confirm, suggest a change or decline from your dashboard. Each day has its own sheet: what to pack and who picks up where. They pay you directly."
+        "tip": "Customers pick products and a pickup or delivery time, and send an order. You confirm, suggest a change or decline from your dashboard, or turn on automatic confirmation. Each day has its own sheet: what to pack and who picks up where. They pay you directly."
       },
       "wa_group": {
         "label": "A WhatsApp group for updates from your business"
@@ -10698,7 +10708,7 @@
       "counted_body": "A registration that was not cancelled, an order in a group buy that closed, a product order that was handed over, and a surprise bag that was collected. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
       "counted_body_no_rescue": "A registration that was not cancelled, an order in a group buy that closed, and a product order that was handed over. A cancellation or a no-show is not counted. A free registration is not counted. A message on WhatsApp, a phone call or an email is not counted and costs nothing.",
       "notice_title": "Before the first charge",
-      "notice_body": "We will tell you {noticeDays} days ahead, in writing. If you do not pick a track you keep your page, free: paid tools close to new bookings, and bookings already made go ahead as usual.",
+      "notice_body": "We will tell you {noticeDays} days ahead, in writing. If you do not pick a track you keep your page, free: you cannot open a new paid sign-up or group buy, and bookings already made go ahead as usual.",
       "early_title": "If you join during the launch period",
       "early_body": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission and ₪{subBagFee} a surprise bag. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
       "early_body_no_rescue": "The reduced-commission subscription as a gift for the first {earlyMonths} months of billing, with nothing to choose and no ₪{monthly} to pay: a {subPercent}% commission. {noticeDays} days before it ends we'll let you know, and you choose how to continue.",
@@ -10711,7 +10721,7 @@
       "cancel_title": "Cancelling a subscription",
       "cancel_body": "You can cancel at any time. A monthly subscription stays active until the end of the paid month. On a yearly one we refund the share of the full months that remain.",
       "unpaid_title": "If a charge is not paid",
-      "unpaid_body": "We send a reminder. If it is still unpaid, paid tools close to new bookings until it is settled. Your page stays on the site.",
+      "unpaid_body": "We send a reminder. If it is still unpaid, you cannot open a new paid sign-up or group buy until it is settled. Your page stays on the site.",
       "compare_body": "Delivery apps take tens of percent of every order. Here, enquiries to you are free, and the commission is {percent}% only on a booking recorded in the site's tools.",
       "vat": "Prices include VAT, if it applies.",
       "money_title": "Your customers' money",
@@ -10736,7 +10746,7 @@
       "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
       "stay_title": "Just the page",
       "stay_price": "Free",
-      "stay_body": "Your page stays on the site, for free. New paid orders and bookings through the site close, orders already placed go ahead as usual, and customers keep contacting you directly.",
+      "stay_body": "Your page stays on the site, for free. You cannot open a new paid sign-up or group buy, orders already placed go ahead as usual, and customers keep contacting you directly.",
       "cta": "Join, free"
     }
   },
@@ -11004,7 +11014,7 @@
       "then_us": "If that doesn't sort it out,",
       "us_only": "For help with this order,"
     },
-    "sent": "Request sent. {business_name} will confirm soon.",
+    "sent": "Request sent to {business_name}. Waiting for approval.",
     "waiting": "We'll message you as soon as there's an answer. If there's no answer by {deadline}, the request is cancelled.",
     "confirmed": "Order confirmed",
     "when_pickup": "Pickup on {day}, {from}–{until} · {address}",
@@ -11051,7 +11061,11 @@
       "title": "Faster next time",
       "body": "With a Mehamakor account your next orders wait in one place, and you can order the same thing every week.",
       "cta": "Create an account"
-    }
+    },
+    "proposal_pending": "The business's proposal isn't accepted yet. If it works for you, tap “Works for me”.",
+    "proposed_pickup": "Proposed pickup: {day}, {from}–{until}",
+    "proposed_delivery": "Proposed delivery: {day}, {from}–{until}",
+    "confirmed_pickup_guidance": "You can come at this time, even without another message from the business."
   },
   "order_again": {
     "button": "Order again",
@@ -11683,7 +11697,7 @@
         "details": "You connect your Google profile in the dashboard; the tool checks whether the name, phone and website there match your Mehamakor page, and shows the opening hours from both side by side",
         "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
         "products": "A product list with prices and photos. Upload a photo of your menu and get a ready list to check and publish",
-        "orders": "Customers order on your page, you approve each order, and payment goes straight to you",
+        "orders": "Customers order on your page, you choose manual or automatic approval, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
         "reviews": "Reviews on your page, and a review-request link you send to customers",
         "replies": "You reply to every review on your Mehamakor page, with a ready reply you can edit"

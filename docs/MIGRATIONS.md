@@ -105,6 +105,8 @@ LEGACY(YYYY-MM-DD, MEH-1234)
 | `producer_me.py:418` | MEH-1854 | dual-write של MEH-291 — חלון 7 ימים שנמשך ~14 חודשים |
 | ~~`models.py:119`~~ | MEH-1855 | ~~`starting_price_label` — alias שהבעלות עליו **התהפכה**~~ — **הוסר (03/09, chunk 2, revision `9849fab1637a`)**: ה-contract בוצע, העמודה נמחקה והמרקר איתה. הדוגמה הראשונה בריפו של מרקר שהגיע ל-contract לפני התאריך שלו |
 | `models/catalog.py:45` | MEH-1857 | `products.price_range` — ה-follow-up שהוא מפנה אליו מעולם לא נפתח; מפנה לטיקט הזה עד שייפתח אחד אמיתי |
+| `alembic/versions/9494f32ec563_meh4443_bool_defaults_backfill.py` | MEH-4443 | Expand של 26 עמודות כן/לא (ברירת מחדל בשרת + מילוי NULL, 14/12). ה-Contract (`SET NOT NULL`, מריץ שוב את ה-UPDATE, מוציא את שורות `bool_null` מ-`tests/table_rules_exempt.txt`) עד 31/01/2027, שחרור אחרי ה-Expand |
+| `services/producer_approval.py` (`SLUG_UNIQUE_CONSTRAINTS`) | MEH-4443 | מקבל גם את השם הישן `producers_slug_key` עד ש-production מריץ את `5c1e9a7d3b20` (שינוי שמות האילוצים, 15/12). מוחקים את השם הישן עד 28/02/2027 |
 
 ### הרצה
 
@@ -352,9 +354,11 @@ Migration כותבת DDL ישיר (CREATE/ALTER) ללא IF NOT EXISTS.
 
 revision שצריך לחכות יותר בתוך הטרנזקציה: `op.execute("SET LOCAL lock_timeout = '30s'")`.
 
-**CREATE INDEX CONCURRENTLY.** בתוך `autocommit_block` אין `SET LOCAL`, ו-CONCURRENTLY מחכה לכל טרנזקציה פתוחה שכותבת לטבלה, כך ש-5 שניות היו מפילים אותו ומשאירים אינדקס INVALID. המתכון (נבדק ב-`tests/test_meh4275_migration_lock_timeout.py`):
+**CREATE INDEX CONCURRENTLY.** בתוך `autocommit_block` אין `SET LOCAL`, ו-CONCURRENTLY מחכה לכל טרנזקציה פתוחה שהתחילה לפניו בכל מסד הנתונים, לא רק לכותבות לאותה טבלה, כך ש-5 שניות היו מפילים אותו ומשאירים אינדקס INVALID. המתכון (נבדק ב-`tests/test_meh4275_migration_lock_timeout.py`):
 
 ```python
+# squawk-ok: require-lock-timeout — the CONCURRENTLY recipe of docs/MIGRATIONS.md «נעילות»
+
 def upgrade() -> None:
     with op.get_context().autocommit_block():
         op.execute("SET lock_timeout = 0")
@@ -363,7 +367,9 @@ def upgrade() -> None:
         op.execute("RESET lock_timeout")
 ```
 
-ההמתנה כאן לא חוסמת קריאות וכתיבות (CONCURRENTLY לוקח SHARE UPDATE EXCLUSIVE).
+ההמתנה כאן לא חוסמת קריאות וכתיבות (CONCURRENTLY לוקח SHARE UPDATE EXCLUSIVE). אבל טרנזקציה ארוכה (גיבוי, session שנשאר idle in transaction) עוצרת את ה-boot עד שהיא נגמרת; בזמן הזה הגרסה הקודמת ממשיכה לשרת. squawk מסמן את המתכון כ-`require-lock-timeout`, ולכן ה-revision נושא את שורת ה-`squawk-ok` שלמעלה.
+
+**שני runners בבת אחת (MEH-4443).** `env.py` מחכה לנעילת ה-advisory בלולאה של `pg_try_advisory_lock` שסוגרת את הטרנזקציה בין ניסיון לניסיון. `pg_advisory_lock` חוסם החזיק snapshot בזמן ההמתנה, ה-build של ה-runner הראשון חיכה לו, ו-Postgres הרג אחד מהם כ-deadlock (`test_5` ב-`tests/test_meh4275_migration_lock_timeout.py`).
 
 **squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow לא חוסם merge**: הוא לא חלק מ-`CI gate`. מי שממזג PR עם revision חדש קורא את התוצאה שלו קודם.
 
@@ -376,6 +382,9 @@ def upgrade() -> None:
 3. עם עמודה בוליאנית nullable;
 4. בלי שורה ב-`docs/data/retention.tsv` שאומרת כמה זמן נשמרות השורות ומי מוחק אותן.
 
-מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 31 עמודות FK בלי אינדקס מלא, 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
+מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 33 עמודות FK בלי אינדקס מלא (תוקנו ב-revision `d7528873d405`, 14/12), 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
 
-naming_convention ל-`uq`/`fk`/`ck`/`pk` עדיין לא ב-`Base.metadata` (יש רק `ix`). נמדד 8/12: הוספת `uq` גורמת ל-`alembic check` לזהות 17 אילוצי unique כ«הוסר + נוסף», ו-`fk`/`ck`/`pk` היו משנים שמות רק ב-create_all, כך שמיגרציה שמוחקת אילוץ לפי שם הייתה עוברת בטסטים ונכשלת ב-production. לכן זה יגיע כמיגרציה אחת שמשנה שמות (`ALTER TABLE … RENAME CONSTRAINT`) יחד עם ה-convention.
+**כלל שמות לאילוצים (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12).** ‏`NAMING_CONVENTION` ב-`backend/app/database.py`: ‏`pk_<טבלה>`, ‏`fk_<טבלה>_<עמודות>_<טבלת יעד>`, ‏`uq_<טבלה>_<עמודות>`, ‏`ix_` כמו קודם. אילוצי CHECK נקראים ביד ונשארו כמו שהם. ה-revision שינה את שמות 229 האילוצים הקיימים, כל אחד לפי מה שהוא (טבלה, סוג, עמודות, טבלת יעד) ולא לפי שמו הישן, ובודק את כולם לפני השינוי הראשון.
+
+* ‏`env.py` מעביר ל-Alembic את ה-metadata **כרשימה**, כדי שה-revisions הישנים ימשיכו ליצור את השמות של Postgres (אלה שיש ב-production ושמיגרציות מאוחרות מוחקות לפיהם). לכן `op.create_table` / `op.create_foreign_key` **לא** מקבלים את הכלל: כל PK, FK ו-unique ב-revision חדש נקרא בשם מפורש, או דרך `op.f(...)` שה-autogenerate כותב.
+* ‏`alembic check` משווה רק שמות unique. מי שבודק את כל השמות הוא `tests/test_meh4443_constraint_names.py`: מסד שעבר את כל ההיסטוריה עד head מול מסד מ-`create_all`.

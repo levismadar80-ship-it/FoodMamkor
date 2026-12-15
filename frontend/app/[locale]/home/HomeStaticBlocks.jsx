@@ -280,7 +280,7 @@ export function HomeFeaturedProducer({ featured }) {
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">
         <div className="relative pt-4 mb-8">
           <span className="absolute top-0 start-0 w-10 h-[2px] bg-gold-on-dark" aria-hidden="true" />
-          <h2 className="font-headline-lg text-2xl md:text-4xl font-black text-background">{t("eyebrow")}</h2>
+          <h2 className="font-headline-lg text-2xl md:text-4xl font-bold text-background">{t("eyebrow")}</h2>
         </div>
         {/* The column gap is in px on purpose: twelve columns carry eleven
             gaps, so a rem gap grows elevenfold with the reader's text size
@@ -312,7 +312,7 @@ export function HomeFeaturedProducer({ featured }) {
               </p>
             )}
             {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
-            <h3 className="font-headline-lg font-black text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
+            <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
               {featured.name}
             </h3>
             <p className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">
