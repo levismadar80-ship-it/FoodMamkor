@@ -161,6 +161,8 @@ export default function ProducerDashboardPage() {
     // MEH-956: a re-run (e.g. the `user` ref changing after a silent
     // re-auth) starts clean: loadError is keyed on the user it failed for.
     api.get("/producers/me/dashboard").then((r) => {
+      // A re-run for the same user (authLoading flipping back) clears it here.
+      setLoadErrorFor(null);
       setData(r.data);
       setVacationUntil(r.data?.producer?.vacation_until || "");
       setNoReturnDate(
@@ -175,7 +177,10 @@ export default function ProducerDashboardPage() {
   useEffect(() => {
     if (authLoading || !user || user.role !== "producer") return;
     api.get("/producers/me/analytics")
-      .then((r) => setAnalytics(r.data))
+      .then((r) => {
+        setAnalyticsFailed(null);
+        setAnalytics(r.data);
+      })
       .catch(() => {
         setAnalytics(null);
         setAnalyticsFailed({ user, attempt: analyticsAttempt });
@@ -194,7 +199,10 @@ export default function ProducerDashboardPage() {
   useEffect(() => {
     if (authLoading || !user || user.role !== "producer") return;
     api.get("/producers/me")
-      .then((r) => setProfile(r.data))
+      .then((r) => {
+        setProfileFailed(null);
+        setProfile(r.data);
+      })
       .catch(() => {
         setProfile(null);
         setProfileFailed({ user, attempt: profileAttempt });
