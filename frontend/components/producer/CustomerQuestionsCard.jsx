@@ -7,25 +7,43 @@
  *           dashboard home of a live business whose page is complete. Such a
  *           business never sees the setup checklist (MEH-1397), which is where
  *           the questions sat, so until 15/12 it never saw them at all.
- * States:   No question open and none just hidden → renders nothing (a card
- *           with nothing to do is noise, MEH-1397). Otherwise the questions,
- *           then the save error / «להחזיר את מה שהסתרתם».
+ * States:   A question open, or one just hidden (for «ביטול») → the card:
+ *           the questions, then the save error / «להחזיר את מה שהסתרתם».
+ *           None open but some hidden → one line, no card, so a question
+ *           hidden on an earlier visit can still be brought back. Nothing
+ *           open or hidden → nothing (a card with nothing to do is noise,
+ *           MEH-1397). Ids this build doesn't know count as not open, as in
+ *           CustomerQuestions.jsx.
  * Does NOT: decide which questions are open (services/customer_questions.py)
  *           or show for a business still setting up (the checklist holds the
  *           questions then, ProfileCompletenessCard.jsx).
  * History:  MEH-4463, 15/12/2026.
  */
 
-import CustomerQuestions from "@/components/CustomerQuestions";
+import { useTranslations } from "next-intl";
+import CustomerQuestions, { QUESTION_HREF } from "@/components/CustomerQuestions";
 import DismissedHintsFooter from "@/components/DismissedHintsFooter";
 import useDismissedHints from "@/hooks/useDismissedHints";
 
 /** @param {{ producer: any }} props */
 export default function CustomerQuestionsCard({ producer }) {
   const dh = useDismissedHints(producer);
+  const tQ = useTranslations("dashboard.producer.questions");
   if (!producer) return null;
   const justHidden = dh.lastHidden?.startsWith("question:");
-  if (dh.missingQuestions.length === 0 && !justHidden) return null;
+  const open = dh.missingQuestions.filter((id) => Object.hasOwn(QUESTION_HREF, id));
+  if (open.length === 0 && !justHidden) {
+    // MEH-4463 (15/12): without this line a question hidden on an earlier
+    // visit could never come back once nothing else was open.
+    const hiddenCount = dh.hints.filter((key) => key.startsWith("question:")).length;
+    if (hiddenCount === 0) return null;
+    return (
+      <div data-testid="customer-questions-hidden-only" className="mb-8 text-sm text-fg-muted">
+        <p>{tQ("hidden_only", { count: hiddenCount })}</p>
+        <DismissedHintsFooter dh={dh} />
+      </div>
+    );
+  }
   return (
     <div
       data-testid="customer-questions-card"

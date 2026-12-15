@@ -7,13 +7,17 @@ import he from "../messages/he.json";
 // shown only while a question is still open.
 
 const Q = he.dashboard.producer.questions;
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => (key, vars) => {
-    const v = [...ns.split("."), ...key.split(".")].reduce((o, k) => o?.[k], he);
-    if (typeof v !== "string") return key;
-    return vars ? v.replace(/\{(\w+)\}/g, (_, k) => String(vars[k])) : v;
-  },
-}));
+vi.mock("next-intl", async () => {
+  const actual = await vi.importActual("next-intl");
+  return {
+    useTranslations: (ns) => (key, vars) => {
+      const v = [...ns.split("."), ...key.split(".")].reduce((o, k) => o?.[k], he);
+      if (typeof v !== "string") return key;
+      // The real ICU formatter, so plural forms («שאלה אחת») are what ships.
+      return actual.createTranslator({ locale: "he", messages: he, namespace: ns })(key, vars);
+    },
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -37,6 +41,28 @@ describe("CustomerQuestionsCard", () => {
 
   it("renders nothing when every question is answered", () => {
     const { container } = render(<CustomerQuestionsCard producer={producer([], ["payment"])} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("nothing open but a question hidden on an earlier visit: one line, no card, and restore works", async () => {
+    put.mockResolvedValue({
+      data: { dismissed_hints: [], customer_questions_missing: ["payment"], customer_questions_asked: ["payment"] },
+    });
+    render(<CustomerQuestionsCard producer={producer([], [], ["question:payment"])} />);
+    expect(screen.queryByTestId("customer-questions-card")).toBeNull();
+    expect(screen.getByTestId("customer-questions-hidden-only")).toHaveTextContent("הסתרתם שאלה אחת שלא מתאימה לעסק שלכם.");
+    fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(screen.getByTestId("customer-questions-card")).toBeInTheDocument());
+    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });
+  });
+
+  it("only a checklist tip hidden (not a question): nothing", () => {
+    const { container } = render(<CustomerQuestionsCard producer={producer([], ["payment"], ["checklist:hours"])} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("only an id this build doesn't know is open: nothing, not an empty card", () => {
+    const { container } = render(<CustomerQuestionsCard producer={producer(["future_q"])} />);
     expect(container).toBeEmptyDOMElement();
   });
 
