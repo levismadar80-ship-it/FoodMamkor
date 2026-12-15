@@ -4824,6 +4824,9 @@
       "placeholder": "Sourdough bread, goat cheese, organic vegetables",
       "submit": "Search"
     },
+    "few_results": {
+      "hint": "Want to see more? Remove a filter, or see every business."
+    },
     "discovery": {
       "result_count": "{count, plural, one {1 business} other {# businesses}}",
       "showing_count": "Showing {loaded} of {total} businesses",

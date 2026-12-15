@@ -4821,6 +4821,9 @@
       "placeholder": "מאפיית המחמצת",
       "submit": "חיפוש"
     },
+    "few_results": {
+      "hint": "רוצים לראות עוד? הסירו סינון, או עברו לכל בתי העסק."
+    },
     "discovery": {
       "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",
       "showing_count": "מוצגים {loaded} מתוך {total} בתי עסק",

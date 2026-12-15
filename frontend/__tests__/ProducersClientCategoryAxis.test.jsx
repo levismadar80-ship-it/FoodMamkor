@@ -241,6 +241,32 @@ describe("/producers category axis (MEH-1081)", () => {
     });
   });
 
+  // Sapir 15/12 (decision card): the list names the category and the count,
+  // «בשר ודגים · 3 בתי עסק», and a short filtered list offers the way out.
+  it("a chosen category heads the list with its name and the count, and a short list offers every business", async () => {
+    params = { category: "18" };
+    const honey = PROPS.initialItems[1];
+    api.get.mockImplementation((path) => {
+      if (path === "/categories") return Promise.resolve({ data: CATEGORIES });
+      if (path === "/producers/count") return Promise.resolve({ data: { count: 2 } });
+      return Promise.resolve({ data: [honey], headers: { "x-total-count": "1" } });
+    });
+    render(<ProducersClient {...PROPS} />);
+    const counter = await screen.findByTestId("producers-results-counter");
+    await waitFor(() => expect(counter.textContent).toMatch(new RegExp(`^${PANTRY.replace(".", "\\.")} · `)));
+    expect(counter.className).not.toContain("sr-only");
+    const few = await screen.findByTestId("producers-few-results");
+    expect(few.textContent).toContain("producers.few_results.hint");
+    expect(within(few).getByRole("button", { name: "producers.title.all" })).toBeTruthy();
+  });
+
+  it("no category chosen → the count alone, and no widen hint", async () => {
+    render(<ProducersClient {...PROPS} />);
+    const counter = await screen.findByTestId("producers-results-counter");
+    expect(counter.textContent).not.toContain(" · ");
+    expect(screen.queryByTestId("producers-few-results")).toBeNull();
+  });
+
   it("category composes with a toggle chip — both in URL and fetch params", async () => {
     // MEH-1259: was the "אורגני" toggle (now removed) — use "ללא גלוטן".
     render(<ProducersClient {...PROPS} />);

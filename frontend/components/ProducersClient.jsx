@@ -968,7 +968,15 @@ export default function ProducersClient({
       <option value={SORT_DISTANCE} data-testid={`${testId}-distance`}>{t("sort.distance")}</option>
     </SortSelect>
   );
+  // Sapir 15/12 (decision card): the list says where she is and how many,
+  // «בשר ודגים · 3 בתי עסק», like Etsy and Wolt category pages. No map button
+  // beside it on the phone: the bottom nav's «מפה» already keeps the filters.
+  const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = (() => {
+    const count = countText();
+    return count && activeCategoryLabels.length ? `${activeCategoryLabels.join(" · ")} · ${count}` : count;
+  })();
+  function countText() {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
     // MEH-1483: baseItems (SSR page, or sorted page 1 when a non-default sort
@@ -981,7 +989,7 @@ export default function ProducersClient({
     return loaded >= liveTotal
       ? t("discovery.result_count", { count: liveTotal })
       : t("discovery.showing_count", { loaded, total: liveTotal });
-  })();
+  }
 
   const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
   const showReset = activeRefinements > 1;
@@ -1247,12 +1255,12 @@ export default function ProducersClient({
       {/* One mount of each action; the phone wrapper pins both rows. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
-          button and stays here for screen readers only, sort moves into the
+          button and is the list's title line with the category (card 15/12 17:17), sort moves into the
           sheet, and the map is in the bottom nav. */}
       {(counterText || hasActiveChips) && (
-        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-0" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
-            <span className={`min-w-0 flex-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:sr-only" : ""}`} data-testid="producers-results-counter" aria-live="polite">
+            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} data-testid="producers-results-counter" aria-live="polite">
               {counterText}
             </span>
             <div className={headerConnected ? "contents max-md:hidden" : "contents"}>
@@ -1304,6 +1312,15 @@ export default function ProducersClient({
             ))}
           </div>
 
+          {/* Sapir 15/12: a filter that leaves 1–3 businesses offers the way
+              out under them, as Etsy and Airbnb do, instead of half a screen. */}
+          {hasActiveChips && shownItems.length > 0 && shownItems.length <= 3 && (
+            <div className="mt-6 flex flex-col items-center gap-2 text-center" data-testid="producers-few-results">
+              <p className="text-sm text-fg-muted">{t("few_results.hint")}</p>
+              <Pressable type="button" onClick={clearAll} data-testid="producers-few-results-all"
+                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">{t("title.all")}</Pressable>
+            </div>
+          )}
           {/* Infinite scroll — unfiltered mode only */}
           {!hasActiveChips && (
             <>

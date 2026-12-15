@@ -530,7 +530,8 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     // refinements row above the list, as Airbnb and Etsy split them.
     const toolbar = scope(page).getByTestId("producers-results-toolbar");
     await expect(toolbar).toHaveCount(1);
-    await expect(toolbar.getByTestId("producers-results-counter")).toHaveText(
+    // 15/12: a chosen category heads the count («בשר ודגים · N בתי עסק»).
+    await expect(toolbar.getByTestId("producers-results-counter")).toContainText(
       icu(P_HE.discovery.result_count, PRODUCERS.length),
     );
     await expect(toolbar.getByTestId("producers-clear-all")).toHaveCount(0);
