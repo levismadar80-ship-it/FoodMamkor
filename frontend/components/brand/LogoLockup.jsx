@@ -48,7 +48,7 @@ export default function LogoLockup({ locale, width, height, className = "" }) {
       >
         <SeedMark size={Math.round(height * MARK_SHARE)} />
         <span
-          className="font-headline-md font-black text-text leading-none tracking-tight"
+          className="font-headline-md font-bold text-text leading-none tracking-tight"
           style={{ fontSize: Math.round(height * WORD_SHARE) }}
         >
           {BRAND_NAME_LATIN}
