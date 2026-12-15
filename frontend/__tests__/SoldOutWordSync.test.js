@@ -2,6 +2,7 @@
 // MEH-4503: the owner's switch says «אזל כרגע» and stays on until she turns it
 // back (no nightly reset), but the buyer's row said «אזל להיום» — a promise
 // that it would be back tomorrow, three weeks running. One state, one word.
+import { describe, expect, it } from "vitest";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
