@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 26 direct backend reads · 27 frontend (site) · 27 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
+56 Settings fields · 26 direct backend reads · 27 frontend (site) · 28 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -185,7 +185,8 @@
 |---|---|
 | `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
-| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +2 |
+| `DEMO_CONSUMER_PASSWORD` | `e2e/flows/_persona-shared.ts` |
+| `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/73-owner-dashboard-sweep.spec.ts` +3 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
@@ -206,7 +207,7 @@
 | `TEST_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +6 |
 | `TITLE_PATTERN_DUMP` | `__tests__/title-pattern.test.js` |
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +8 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
 | `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
@@ -225,8 +226,8 @@
 | `DATABASE_URL` | `scripts/audit_orphans.py`, `scripts/backup_production_db.py`, `scripts/normalize_delivery_days.py` |
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +3 |
+| `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` +1 |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +4 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
