@@ -76,7 +76,8 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   const seedPayload = useMemo(() => JSON.stringify(serializeSpecialHours(seedRows)), [seedRows]);
   // Re-seed when the stored value (or the clock) changes under us — during
   // render, not in an effect (MEH-4467). seedRows is memoised on [seed, today].
-  const [rows, setRows] = useSeededState(seedRows, () => seedRows);
+  // Typed loosely, as the old useState([]) was: new rows (addRow) carry no asUsual.
+  const [rows, setRows] = useSeededState(seedRows, () => /** @type {any[]} */ (seedRows));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
