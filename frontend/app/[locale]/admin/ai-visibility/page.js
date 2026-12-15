@@ -60,13 +60,14 @@ const KNOWN_ERRORS = { interrupted: "interrupted", "no answers": "no_answers" };
 /**
  * The models a run actually asked (calls > 0), each with its mention rate
  * when it answered at all. A model that was left out is not named.
- * @param {{ gemini_calls: number, claude_calls: number, models: Record<string, { rate_pct: number }> }} run
+ * @param {{ gemini_calls: number, claude_calls: number, models?: Record<string, { rate_pct: number }> }} run
  */
 function modelLines(run) {
+  const models = run.models ?? /** @type {Record<string, { rate_pct: number }>} */ ({});
   return /** @type {const} */ (["gemini", "claude"]).flatMap((name) => {
     const calls = name === "gemini" ? run.gemini_calls : run.claude_calls;
     if (calls === 0) return [];
-    const pct = Object.hasOwn(run.models, name) ? run.models[name].rate_pct : null; // eslint-disable-line security/detect-object-injection -- fixed model names
+    const pct = Object.hasOwn(models, name) ? models[name].rate_pct : null; // eslint-disable-line security/detect-object-injection -- fixed model names
     return [{ name, model: MODEL_NAMES[name], calls, pct }]; // eslint-disable-line security/detect-object-injection -- fixed model names
   });
 }
