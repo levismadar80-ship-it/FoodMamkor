@@ -17,7 +17,8 @@
  *           kept on the server (hooks/useDismissedHints.js) with «ביטול» right
  *           after, and the card's own «להחזיר את מה שהסתרתם» brings it back.
  * History:  MEH-4463, 08/12/2026. 15/12: also its own card for a live,
- *           complete business, which never sees the checklist it sits in.
+ *           complete business, which never sees the checklist it sits in;
+ *           and the Google details line (producer/GoogleDetailsCheck.jsx).
  *           Upgrades 15/12/2026 (Sapir 8-9/12, after
  *           Booking's property page score and check.mole-ai): «X מתוך Y» not a
  *           percentage, a line on what each answer gets the business with no
@@ -35,6 +36,7 @@ import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
 import { openOwnerAssistant } from "@/lib/owner-page-updated";
+import GoogleDetailsCheck from "@/components/producer/GoogleDetailsCheck";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 
@@ -136,6 +138,8 @@ export default function CustomerQuestions({ producer, dh, standalone = false }) 
           </div>
         );
       })}
+      {/* MEH-4463 (15/12): the details customers see on Google, checked by itself. */}
+      <GoogleDetailsCheck producer={producer} />
     </section>
   );
 }
