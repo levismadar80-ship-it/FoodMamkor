@@ -27,7 +27,7 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { CheckCircle, Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 
 import Link from "@/components/ui/Link";
@@ -218,11 +218,6 @@ function OrderMeta({ order }) {
   const tRepeat = useTranslations("order_repeat");
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const parts = [
-    // Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף» on the day-before WhatsApp.
-    // Only while the order is still open: the stamp stays after a cancel or a no-show.
-    order.arrival_confirmed_at && ARRIVAL_OPEN.has(order.status) && (
-      <span key="arrival" className="font-semibold text-primary" data-testid="order-arrival-confirmed">{t("arrival_confirmed")}</span>
-    ),
     // MEH-3962: taken on and not marked paid; the one fact here that asks for money.
     isOwed(order) && <span key="unpaid" className="font-semibold text-error" data-testid="order-unpaid-badge">{tPaid("unpaid")}</span>,
     // MEH-4389: asked for outside the list, answered with a price.
@@ -276,6 +271,15 @@ function OrderHead({ order }) {
       {order.place_label && (
         <p className="text-sm text-fg-muted" data-testid="order-place">
           {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
+        </p>
+      )}
+      {/* Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף» on the day-before WhatsApp.
+          Its own line under the time (not beside «מאושרת», which read as a second approval),
+          and only while the order is open: the stamp stays after a cancel or a no-show. */}
+      {order.arrival_confirmed_at && ARRIVAL_OPEN.has(order.status) && (
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-primary" data-testid="order-arrival-confirmed">
+          <CheckCircle size={16} weight="fill" className="shrink-0" aria-hidden="true" />
+          <span>{t("arrival_confirmed")}</span>
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">

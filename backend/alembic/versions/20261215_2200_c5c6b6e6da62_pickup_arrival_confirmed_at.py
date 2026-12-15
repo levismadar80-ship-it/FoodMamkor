@@ -6,7 +6,7 @@ Create Date: 2026-12-15 22:00:00.000000+00:00
 
 Sapir 15/12/2026: the day-before WhatsApp of a pickup order gets a quick-reply
 button «אני מגיע/ה לאסוף» (product_order_tomorrow_v3, like Ontopo's arrival
-confirmation). A tap marks the order, and the business sees «אישרו שיגיעו».
+confirmation). A tap marks the order, and the business sees «אישרו בוואטסאפ שיגיעו לאסוף».
 
 - product_orders.arrival_confirmed_at: DateTime NULL. NULL = the buyer did not
   confirm. Written once, by services/product_order_arrival.py.

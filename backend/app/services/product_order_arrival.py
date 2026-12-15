@@ -2,7 +2,7 @@
 """
 Module:   product_order_arrival
 Purpose:  The buyer taps the pickup confirm button on the day-before WhatsApp
-          (product_order_tomorrow_v3) and the order is marked «אישרו שיגיעו»
+          (product_order_tomorrow_v3) and the order is marked «אישרו בוואטסאפ שיגיעו לאסוף»
           for the business, like Ontopo's day-before arrival confirmation.
 Touches:  product_orders.arrival_confirmed_at (written once, here only);
           inbound_messages.bot_replied (so the after-hours auto-reply skips a

@@ -470,7 +470,7 @@ class ProductOrderTomorrowV3(WhatsAppTemplate):
     asking her to confirm, and a quick-reply button (META_BUTTONS) (Sapir
     15/12, after Ontopo's day-before arrival confirmation). A tap comes back
     to the webhook as a `button` message carrying `payload`, and
-    services/product_order_arrival.py marks the order «אישרו שיגיעו».
+    services/product_order_arrival.py marks the order «אישרו בוואטסאפ שיגיעו לאסוף».
 
     Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name]; the
     button text is META_BUTTONS[name]. A delivery order keeps v2: the button

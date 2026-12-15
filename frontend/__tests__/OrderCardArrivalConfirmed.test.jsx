@@ -1,6 +1,6 @@
 // @ts-check
 // Sapir 15/12: a buyer who tapped «אני מגיע/ה לאסוף» on the day-before
-// WhatsApp shows on the owner's order card as «אישרו שיגיעו»; no tap, no words.
+// WhatsApp shows on the owner's order card as «אישרו בוואטסאפ שיגיעו לאסוף»; no tap, no words.
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -36,9 +36,9 @@ function show(over) {
 }
 
 describe("order card: the buyer confirmed she is coming", () => {
-  it("says «אישרו שיגיעו» after a tap", () => {
+  it("says «אישרו בוואטסאפ שיגיעו לאסוף» after a tap", () => {
     show({ arrival_confirmed_at: new Date().toISOString() });
-    expect(screen.getByTestId("order-arrival-confirmed").textContent).toBe("אישרו שיגיעו");
+    expect(screen.getByTestId("order-arrival-confirmed").textContent).toBe("אישרו בוואטסאפ שיגיעו לאסוף");
   });
 
   it("still says it once the order is ready", () => {
