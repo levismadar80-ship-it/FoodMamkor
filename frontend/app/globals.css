@@ -1576,7 +1576,10 @@ body:has([aria-modal="true"]:not(
   [data-home-search-header] {
     background: transparent;
   }
-  body:has([data-home-search-header]) #main-content > :first-child {
+  /* The first drawn child: the page puts <script> tags first, and a page
+     kept alive for Back sits in main hidden by display none. */
+  body:has([data-home-search-header]) #main-content
+    > :nth-child(1 of :not(script, template, style, [hidden], [style*="display: none"])) {
     margin-top: calc(-1 * var(--chrome-top));
   }
   [data-home-search-header] > [data-chrome-track] {

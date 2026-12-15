@@ -14,7 +14,8 @@ import type { Page } from "@playwright/test";
  * group-buy Back test, and home's real-user p75 CLS is 0.35 (Sentry).
  *
  * HOW. (1) #main-content starts at the same y on every phone discovery page,
- * read after the page is quiet. (2) /group-buys → / and / → /group-buys by a
+ * read after the page is quiet, and home's photo still starts at the top of
+ * the screen (the hero is pulled up under the transparent header band). (2) /group-buys → / and / → /group-buys by a
  * tap, with the route's RSC payload held back 900 ms so the commit lands past
  * the 500 ms input window: every animation frame from the tap until the new
  * route shows has #main-content at the same y, and no layout shift outside the
@@ -34,6 +35,12 @@ async function mainTop(page: Page) {
   return page.evaluate(() => Math.round(document.getElementById("main-content")!.getBoundingClientRect().top + scrollY));
 }
 
+async function heroTop(page: Page) {
+  const hero = page.getByTestId("home-hero").filter({ visible: true });
+  await expect(hero).toHaveCount(1);
+  return hero.evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+}
+
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "phone header only; one project is enough");
   await page.setViewportSize(PHONE);
@@ -46,6 +53,7 @@ test("#main-content starts at the same y on home and on every discovery page", a
     await page.goto(route, { waitUntil: "load" });
     await expect(page.locator(`[data-discovery-chrome-route="${route}"]`)).toBeAttached();
     tops[route] = await mainTop(page);
+    if (route === "/") expect(await heroTop(page), "home hero top after load").toBe(0);
   }
   // Every route against the first non-home one, so the failure names the page.
   for (const route of ROUTES) expect(tops[route], `#main-content top on ${route}`).toBe(tops["/producers"]);
@@ -97,6 +105,7 @@ for (const [from, to, link] of [
       const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean; nav: boolean }[] };
       return { tops: w.__tops, shifts: w.__shifts };
     });
+    if (to === "/") expect(await heroTop(page), "home hero top after a client navigation").toBe(0);
     expect(new Set(tops), `#main-content top in every frame (was ${before} before the tap)`).toEqual(new Set([before]));
     expect(shifts.filter((s) => !s.recent && s.main), "layout shifts that move #main-content").toEqual([]);
     // The bottom bar's tab highlight slides to the new tab: by transform, so
