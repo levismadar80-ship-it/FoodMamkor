@@ -192,6 +192,11 @@ def _drop_reason(event: dict[str, Any]) -> str | None:
        Deliberately matched on IntegrityError **plus a seed_data frame**
        rather than on the ``db_init`` task tag: a failing Alembic migration
        reports under the same tag and is real signal that must survive.
+
+    3. ``mcp-protocol-answer`` — an ``MCPError`` that the SDK's MCP
+       integration reports for an answer the server gave a client on purpose
+       (unknown tool, resource, prompt). A real crash under it was already
+       sent by ``logger.exception``; see ``_is_mcp_protocol_answer``.
     """
     values = _exception_values(event)
 
