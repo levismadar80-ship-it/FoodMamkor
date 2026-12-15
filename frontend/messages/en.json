@@ -511,6 +511,9 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "slot_alert_not_on_menu": "This time is no longer open for orders. You can pick another time.",
+      "slot_alert_slot_open": "This time has opened up, and you can pick it now.",
+      "slot_alert_cap": "You can ask for updates on up to {max} times at once. To add another, cancel an update for a different time.",
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
@@ -1305,6 +1308,13 @@
         "full_same_day": "This time is full. You can pick another time on this day.",
         "full_none": "This time is full, and no other time is open right now. You can contact the business and ask.",
         "all_full": "All the upcoming times are full. You can contact the business and ask.",
+        "day_full": "{day} · Full",
+        "full_day_other_days": "This day is full. Nearest open days:",
+        "full_day_none": "This day is full, and no other day is open right now. You can contact the business and ask.",
+        "slot_alert_ask": "Email me if a spot opens",
+        "slot_alert_waiting": "We'll email you if this time opens up.",
+        "slot_alert_cancel": "Cancel the update",
+        "slot_alert_error": "We couldn't save that. Please try again.",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",

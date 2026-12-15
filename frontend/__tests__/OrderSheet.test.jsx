@@ -234,6 +234,28 @@ describe("OrderSheet", () => {
     vi.mocked(api.get).mockReset();
   });
 
+  // MEH-3216 follow-up: the time filled while she was ordering. The fresh menu
+  // lists it as full, so it comes back «מלא» beside the times still open.
+  it("a time that filled while she ordered comes back «מלא», and the open time stays", async () => {
+    const fresh = { ...MENU, slots: [MENU.slots[0], MENU.slots[3]], full_slots: [MENU.slots[1]] };
+    vi.mocked(api.get).mockResolvedValue({ data: fresh });
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      throw { response: { status: 409, data: { detail: "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר" } } };
+    });
+    renderSheet();
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    const taken = () => screen.getByTestId("order-sheet-slot").querySelector('[data-value="2026-11-20T08:00:00Z"]');
+    await waitFor(() => expect(taken()?.textContent).toContain("מלא"));
+    fireEvent.click(/** @type {HTMLElement} */ (taken()));
+    // 10:00 the same day is still open, so the block points at the row above.
+    expect(screen.getByTestId("order-sheet-full-none").textContent).toBe(he.producer.detail.order_sheet.full_same_day);
+    expect(screen.getByTestId("order-sheet-slot").querySelector('[data-value="2026-11-20T10:00:00Z"]')).not.toBeNull();
+    vi.mocked(api.get).mockReset();
+  });
+
   // MEH-3658 — the lighter sheet. State × count: ways 1 / 2, slots 1 / 2–4 / 5+
   // × more closed / open, note closed / open.
   it("shows no way switch when one way is offered, and the delivery one when two are", () => {
