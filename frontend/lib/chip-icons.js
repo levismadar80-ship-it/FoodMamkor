@@ -39,10 +39,10 @@ import {
   UsersThree,
   CalendarBlank,
   CookingPot,
-  ShoppingBag,
   CalendarCheck,
 } from "@phosphor-icons/react";
 import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
+import { BrandSeedGlyph } from "@/components/icons/BrandSeedGlyph";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
 // CHIPS_CONFIG / TOGGLE_CHIPS. A key absent here (every category chip) yields
@@ -51,7 +51,8 @@ const CHIP_ICON_COMPONENTS = {
   verified: SealCheck,
   has_delivery: Truck,
   pickup_points: Package,  // MEH-2046
-  site_orders: ShoppingBag,  // MEH-4000
+  // MEH-4000; the logo's seeds since 15/12 (Sapir's pick over ShoppingBag).
+  site_orders: BrandSeedGlyph,
   open_saturday: CalendarCheck,  // MEH-4475
   // MEH-3824: the offer switches — the glyphs the site already uses for each
   // kind (Basket on the bag row, the rest as in the mocks Sapir picked).
