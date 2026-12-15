@@ -59,7 +59,7 @@ const isOwnerDashboardRoute = (p) =>
  * and Apple's HIG and Material both label tab bar items. The account button
  * is still a dialog toggle, not a route.
  */
-const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-[11px] leading-none font-medium";
+const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-2xs leading-none font-medium";
 // MEH-1703 chunk 3: the pill's destination sequence. Order lives HERE and not
 // in the registry because it genuinely differs per shell — the Header renders
 // home/map/whatsOn/about, this pill renders home/map/(whatsOn|about), and no single

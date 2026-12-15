@@ -32,6 +32,6 @@ export const overlayIconInk = (on) => (on ? "text-primary" : "text-text");
 // controls retain their circular faces. The 44px target never shrinks, and is
 // set in px, not rem: it sits over the card's photo and name, so at 200% text
 // a 2.75rem box grew to 88px and covered the card's link (flows/71 E, MEH-3080).
-export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-[44px] shrink-0 place-items-center rounded-lg bg-transparent focus-ring disabled:opacity-50";
+export const BUSINESS_ACTION_BUTTON = "business-action isolate grid size-touch shrink-0 place-items-center rounded-lg bg-transparent focus-ring disabled:opacity-50";
 export const BUSINESS_ACTION_ICON = "business-action-ink pointer-events-none shrink-0";
 export const BUSINESS_ACTION_SIZE = 22;
