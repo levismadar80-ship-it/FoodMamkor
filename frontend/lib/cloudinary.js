@@ -148,6 +148,39 @@ export function optimizeCloudinary(url, opts = {}) {
   return url.replace("/upload/", `/upload/${parts.join(",")}/`);
 }
 
+// A blurred preview painted behind a card photo while the photo loads, so
+// the slot shows the photo softly at once instead of an empty box (LQIP).
+// Big sites do this two ways: a hash stored per image and decoded in the
+// browser (Wolt's BlurHash) or a tiny blurred copy from the image CDN
+// (Medium, Cloudinary's own «blurred placeholder» recipe). This is the second:
+// no column, no migration, and a 32px copy is a few hundred bytes. Cloudinary
+// makes each copy once and caches it, so the cost is one transformation per
+// photo, ever. Null when the URL is not an untransformed Cloudinary upload
+// (an outside photo, or one already sized): there is no tiny copy to ask for.
+export const BLUR_PREVIEW_WIDTH = 32;
+
+/** @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts] */
+export function blurPreviewUrl(url, opts = {}) {
+  if (!url || typeof url !== "string" || !isCloudinaryUrl(url)) return null;
+  if (!/\/image\/upload\/v\d+\//.test(url)) return null;
+  const ar = opts.aspectRatio;
+  const crop = ar && /^\d+:\d+$/.test(ar) ? ["c_fill", "g_auto", `ar_${ar}`] : ["c_limit"];
+  const parts = ["f_auto", "q_auto:low", ...crop, `w_${BLUR_PREVIEW_WIDTH}`, "e_blur:400"];
+  return url.replace("/upload/", `/upload/${parts.join(",")}/`);
+}
+
+/**
+ * The style that paints blurPreviewUrl behind a photo; undefined when there
+ * is none, so the caller's own background stays.
+ * @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts]
+ * @returns {Record<string, string> | undefined}
+ */
+export function blurPreviewStyle(url, opts = {}) {
+  const small = blurPreviewUrl(url, opts);
+  if (!small) return;
+  return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
+}
+
 // MEH-1229: Per-surface producer-image aspect ratios — the single source of
 // truth for crop ratios across the site. Every producer / product / event
 // image delivery imports its ratio from here and passes it to

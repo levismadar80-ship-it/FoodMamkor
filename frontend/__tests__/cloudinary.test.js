@@ -10,7 +10,7 @@
 // were updated in place — they encoded the uncapped default that caused
 // the suspension, not a behaviour worth preserving.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary } from "@/lib/cloudinary";
+import { DEFAULT_MAX_WIDTH, blurPreviewStyle, blurPreviewUrl, isCloudinaryUrl, optimizeCloudinary } from "@/lib/cloudinary";
 
 const BASE = "https://res.cloudinary.com/demo/image/upload/v1/foo.jpg";
 const CAPPED =
@@ -214,5 +214,26 @@ describe("optimizeCloudinary — R2 copies (MEH-4190)", () => {
     expect(optimizeCloudinary(OURS, { aspectRatio: "16:9", width: 1280 })).toBe(
       "https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto,c_fill,g_auto,ar_16:9,w_1280/v1733/mehamakor/u/ab/cd.jpg"
     );
+  });
+});
+
+describe("blurPreviewUrl — the tiny blurred card placeholder", () => {
+  const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.png";
+  it("asks Cloudinary for a 32px blurred copy in the card's crop", () => {
+    expect(blurPreviewUrl(RAW, { aspectRatio: "4:3" })).toBe(
+      "https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto:low,c_fill,g_auto,ar_4:3,w_32,e_blur:400/v1796816473/mehamakor/u/a/b.png"
+    );
+  });
+  it("without a ratio it keeps the photo's shape (c_limit)", () => {
+    expect(blurPreviewUrl(RAW)).toContain("/upload/f_auto,q_auto:low,c_limit,w_32,e_blur:400/v1796816473/");
+  });
+  it("returns null for an outside URL, an already-sized URL and nothing", () => {
+    expect(blurPreviewUrl("https://example.com/v1/a.jpg")).toBeNull();
+    expect(blurPreviewUrl("https://res.cloudinary.com/x/image/upload/w_640/v1/a.jpg")).toBeNull();
+    expect(blurPreviewUrl(null)).toBeNull();
+  });
+  it("style: background cover when there is a copy, undefined when not", () => {
+    expect(blurPreviewStyle(RAW).backgroundSize).toBe("cover");
+    expect(blurPreviewStyle("https://example.com/a.jpg")).toBeUndefined();
   });
 });
