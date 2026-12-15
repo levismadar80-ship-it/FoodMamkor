@@ -62,6 +62,7 @@ import { israelLocalToUtcStamp } from "@/lib/event-ics";
 import { eventWhen } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { formatEventDate } from "@/lib/format-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region"; // MEH-4443
 import { israelNowParts } from "@/lib/order-window-status";
 import { formatPrice } from "@/lib/utils";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -130,7 +131,7 @@ function ddmm(at, locale) {
     day: "2-digit",
     month: "2-digit",
     // guard-ok: a timeZone option on the shared formatter, not a private one.
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
   });
 }
 
@@ -502,7 +503,7 @@ function DateTile({ at, locale }) {
     formatEventDate(at.toISOString(), locale, {
       ...options,
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   return (
     <div
@@ -729,7 +730,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     formatEventDate(entry.at.toISOString(), locale, {
       weekday: "long",
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   const withTime = (day, time) => (
     <>

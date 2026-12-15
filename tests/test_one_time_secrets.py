@@ -222,6 +222,7 @@ SECRET_COLUMNS = {
     "product_order_phone_codes.code_hash": "hash",
     "producers.owner_invite_token_hash": "hash",
     "producers.owner_invite_code_hash": "hash",
+    "producer_order_feeds.token_hash": "hash",  # MEH-3962 calendar link
     # hashed by their own module (sha256 of a high-entropy random token, so a
     # dump gives nothing; not yet routed through one_time_secret)
     "producer_staff.token_hash": "hash",

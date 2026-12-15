@@ -699,6 +699,9 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       ({ item }) =>
         item.dataGate !== "producer-id-present" || Boolean(user.producer_id),
     )
+    // MEH-4503: an organizer has no /producer/<id> page (404); the dashboard
+    // tab bar hides this row for her too (MEH-2460).
+    .filter(({ item }) => item.id !== "producerPublicPage" || user.producer_kind !== "organizer")
     .filter(({ item }) => item.dataGate !== "orders-on" || ordersOn)
     .filter(({ item }) => item.dataGate !== "staff-of" || Boolean(user.staff_of))
     .map(({ item, surface }) => ({

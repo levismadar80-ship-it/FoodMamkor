@@ -15,6 +15,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SwitchTrack } from "@/components/ui/Switch";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * Module:   FilterSheet
@@ -343,7 +344,7 @@ export default function FilterSheet({
     const active = !!chipState[chip.key];
     const icon = chipIcon(chip.key);
     return (
-      <button
+      <Pressable
         key={chip.key}
         type="button"
         role="switch"
@@ -365,7 +366,7 @@ export default function FilterSheet({
       >
         {icon && <span aria-hidden="true">{icon}</span>}
         {chip.label}
-      </button>
+      </Pressable>
     );
   };
 
@@ -672,11 +673,7 @@ export default function FilterSheet({
           data-testid="filter-sheet-apply-footer"
           className="sticky bottom-0 -mx-4 mt-2 flex items-center gap-3 border-t border-border bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] lg:mt-2 lg:pt-3 lg:pb-1"
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 min-h-touch lg:min-h-[36px] rounded-full bg-primary text-white text-sm lg:text-sm font-medium px-4 py-2.5 lg:py-1.5 hover:opacity-90 transition"
-          >
+          <Button size="sm" onClick={onClose} className="flex-1 lg:min-h-[36px]">
             {/* MEH-2169: the count is the sheet's only feedback that a toggle did
                 anything — filters apply LIVE, so nothing else on this surface
                 changes when a switch flips. Sighted users see the number move;
@@ -687,7 +684,7 @@ export default function FilterSheet({
             <span aria-live="polite">
               {resultCount == null ? t("filters.sheet.apply_no_count") : t("filters.sheet.apply", { count: resultCount })}
             </span>
-          </button>
+          </Button>
           <Pressable
             type="button"
             onClick={phoneHasAreaPicker && onClearAllPhone ? onClearAllPhone : onClearAll}

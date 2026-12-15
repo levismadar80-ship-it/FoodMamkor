@@ -44,6 +44,10 @@ class Market:
     map_zoom: int
     map_home_center: tuple[float, float]  # the home page's mini map
     site_domain: str  # production host, no scheme
+    # Meta's language code of the WhatsApp templates this market sends. One
+    # template name carries one approved translation per language (Meta's
+    # model); the bodies live in whatsapp_template_bodies.META_BODIES_BY_LANGUAGE.
+    whatsapp_language: str
 
 
 MARKETS: dict[str, Market] = {
@@ -60,6 +64,7 @@ MARKETS: dict[str, Market] = {
         map_zoom=8,
         map_home_center=(32.0853, 34.7818),
         site_domain="mehamakor.co.il",
+        whatsapp_language="he",
     ),
 }
 
