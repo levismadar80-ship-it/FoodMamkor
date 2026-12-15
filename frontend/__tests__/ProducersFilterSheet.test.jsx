@@ -307,10 +307,11 @@ describe("MEH-1862 — the /map surface is not disturbed", () => {
     // why it is not derived from TOGGLE_CHIPS at runtime). This is the guard
     // that pays for that choice: the two copies cannot disagree silently.
     const mapGroup = Object.fromEntries(TOGGLE_CHIPS.map((c) => [c.key, c.group]));
-    for (const chip of withChipGroups(PRODUCERS_CHIPS_CONFIG)) {
-      if (mapGroup[chip.key]) {
-        expect(`${chip.key}:${chip.group}`).toBe(`${chip.key}:${mapGroup[chip.key]}`);
-      }
+    const shared = withChipGroups(PRODUCERS_CHIPS_CONFIG).filter((chip) => mapGroup[chip.key]);
+    // Control: with no shared axis the loop below would compare nothing.
+    expect(shared.length, "no axis is shared between /producers and /map").toBeGreaterThan(0);
+    for (const chip of shared) {
+      expect(`${chip.key}:${chip.group}`).toBe(`${chip.key}:${mapGroup[chip.key]}`);
     }
   });
 

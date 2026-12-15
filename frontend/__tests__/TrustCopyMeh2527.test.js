@@ -55,11 +55,12 @@ describe("MEH-2527 trust copy", () => {
     const badge = he.terms.sections.verified.verified_badge_body;
     expect(badge).not.toContain("ראו תאריך תוקף בעמוד העסק");
     expect(badge).not.toContain("תאריך תוקף");
-    // If the withdrawal is mentioned at all, its condition must be mentioned too.
-    if (badge.includes("התג יורד")) {
-      expect(badge).toContain("אם נמסר לנו גם מועד הפקיעה");
-      expect(badge).toContain("לא נמסר מועד פקיעה");
-    }
+    // The withdrawal is mentioned today, and its condition must be mentioned
+    // with it. The mention is pinned (not an `if`), so rewording it away makes
+    // this go red instead of silently skipping the two checks below.
+    expect(badge).toContain("התג יורד");
+    expect(badge).toContain("אם נמסר לנו גם מועד הפקיעה");
+    expect(badge).toContain("לא נמסר מועד פקיעה");
   });
 
   // MEH-2636: §2 denied doing exactly what §5 and /about describe. Pin the

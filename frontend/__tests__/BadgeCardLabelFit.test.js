@@ -59,11 +59,12 @@ describe("card badge labels fit one line at 375 (MEH-4339)", () => {
 
   it("a short_label is shorter than the label it stands for", () => {
     for (const messages of [he, en]) {
-      for (const group of [messages.badges, messages.kashrut.badges]) {
-        for (const [key, v] of Object.entries(group)) {
-          if (v?.short_label) expect([...v.short_label].length, key).toBeLessThan([...v.label].length);
-        }
-      }
+      const withShort = [messages.badges, messages.kashrut.badges]
+        .flatMap((group) => Object.entries(group))
+        .filter(([, v]) => v?.short_label);
+      // Control: with no short_label at all the loop below would compare nothing.
+      expect(withShort.length).toBeGreaterThan(0);
+      for (const [key, v] of withShort) expect([...v.short_label].length, key).toBeLessThan([...v.label].length);
     }
   });
 });
