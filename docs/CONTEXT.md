@@ -58,7 +58,7 @@ Next.js + Tailwind → Vercel (frontend) · FastAPI + Python → Railway (backen
 ## 5 · Brand locks (summary — full version in docs/BRAND.md)
 
 - **Colors:** primary `#2e6853` · background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`. Full token table in `docs/DESIGN.md`.
-- **Fonts:** Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body. Full font stack (Latin accents, Hebrew fallback, weights, loading) in `docs/DESIGN.md`.
+- **Fonts:** Rubik for every text role, headlines at 700 (Sapir 15/12/2026, MEH-3080; it replaced Frank Ruhl Libre 900 headlines · DM Sans body). Full font stack (Latin accents, Hebrew fallback, weights, loading) in `docs/DESIGN.md`.
 - **Voice:** Hebrew RTL — gerund/plural for UI; the reader is addressed gender-neutrally on every surface, brand narrative included (ADR-037, which superseded the feminine-for-narrative half of ADR-014 and ADR-024 §1; ADR-024 §2 owner-noun gender still stands)
 - **Hero direction:** Direction A canonical · Direction B campaign-only with 3 preconditions (see ADR-018)
 - **Component state tokens:** opacity-on-cream + `--fg-muted` only; no new state-color tokens (see ADR-019)
