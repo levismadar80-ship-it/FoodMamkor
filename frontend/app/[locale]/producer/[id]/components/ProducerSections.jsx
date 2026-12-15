@@ -40,7 +40,9 @@ import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
 import { productDietKeys } from "@/lib/product-diet-keys";
-// MEH-4467: both overlays render only after a tap, so their code loads then.
+// MEH-4467: both overlays leave the page bundle. The product sheet mounts
+// only after a tap, so its code loads then; the report dialog is always
+// mounted closed, so its chunk loads after hydration.
 // REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
 const ProductSheet = dynamic(() => import("@/components/public/ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389

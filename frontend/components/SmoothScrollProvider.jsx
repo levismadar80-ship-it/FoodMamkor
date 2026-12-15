@@ -48,6 +48,9 @@ export default function SmoothScrollProvider({ children }) {
         rafId = requestAnimationFrame(raf);
       };
       rafId = requestAnimationFrame(raf);
+    }).catch(() => {
+      // A chunk that failed to load (offline, a deploy in between) leaves the
+      // page on native scrolling, which is what touch devices get anyway.
     });
 
     return () => {
