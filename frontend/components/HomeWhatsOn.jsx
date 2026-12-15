@@ -562,7 +562,7 @@ function WhatsOnCard({ entry, labels }) {
             </span>
             {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}
           </span>
-          <span className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+          <span className="flex items-baseline justify-between gap-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
                 is aria-hidden), so the date itself is said here. sr-only is
                 position:absolute — the card link is `relative` so that a card
