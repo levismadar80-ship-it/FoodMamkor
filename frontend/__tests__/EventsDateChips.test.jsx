@@ -130,11 +130,20 @@ describe("matchesWhen", () => {
 });
 
 describe("the chips on the list", () => {
-  it("sit right after «הכל», before the categories", async () => {
+  // MEH-3080 (Sapir 15/12): the row is two labelled groups, «מתי» then
+  // «קטגוריה»; «הכל» clears everything and opens the category group.
+  it("sit in their own «מתי» group, before the categories", async () => {
     await mount();
-    const keys = [...document.querySelectorAll("[data-key]")].map((b) => b.dataset.key);
-    expect(keys.slice(0, 4)).toEqual(["all", "when:today", "when:tomorrow", "when:weekend"]);
-    expect(keys.length).toBeGreaterThan(4);
+    const keysIn = (id) => [...screen.getByTestId(id).querySelectorAll("[data-key]")].map((b) => b.dataset.key);
+    expect(keysIn("events-chips-when")).toEqual(["when:today", "when:tomorrow", "when:weekend"]);
+    const cats = keysIn("events-chips-category");
+    expect(cats[0]).toBe("all");
+    expect(cats.length).toBeGreaterThan(1);
+    expect(cats.some((k) => k.startsWith("when:"))).toBe(false);
+    const groups = screen.getByTestId("events-chip-groups");
+    expect(groups.firstElementChild).toBe(screen.getByTestId("events-chips-when"));
+    expect(screen.getByTestId("events-chips-when")).toHaveTextContent("events.list.sheet_when");
+    expect(screen.getByTestId("events-chips-category")).toHaveTextContent("events.list.sheet_category");
   });
 
   it("each narrows the rows, with no second request", async () => {
@@ -209,7 +218,8 @@ describe("the chips on the list", () => {
   it("the row is named for both dates and categories", async () => {
     await mount();
     expect(chip("when:today")).not.toBeNull();
-    expect(screen.getByTestId("chip-row")).toHaveAttribute("aria-label", "events.list.chips_aria");
+    expect(screen.getByTestId("events-chip-groups")).toHaveAttribute("aria-label", "events.list.chips_aria");
+    expect(screen.getByTestId("events-chip-groups")).toHaveAttribute("role", "group");
     expect(he.events.list.chips_aria).toBe("סינון לפי מועד וקטגוריה");
   });
 });
@@ -222,7 +232,7 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   }
   render(<><HeaderTrigger /><EventsClient /></>);
   await screen.findByText("event today");
-  expect(screen.getByTestId("chip-row").parentElement).toHaveClass("hidden", "md:block");
+  expect(screen.getByTestId("events-chip-groups")).toHaveClass("hidden", "md:flex");
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
   // Review 15/12: two short headings, not one «filter by…» line under «סינון».

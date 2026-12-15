@@ -404,6 +404,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         activeChipKeys.has(c.key) ||
         (lastChipKeys.tab === tab && lastChipKeys.keys.includes(c.key)),
       );
+  // MEH-3080: the desktop row is two groups, «מתי» and «קטגוריה» («הכל»
+  // opens the second); both stay behind the same gate.
+  const gatedWhenChips = gatedChips.filter((c) => c.key.startsWith(WHEN_CHIP_PREFIX));
+  const gatedCategoryChips = gatedChips.filter((c) => !c.key.startsWith(WHEN_CHIP_PREFIX));
   // «הכל» alone filters nothing — then the row is not drawn at all.
   const showChipRow = gatedChips.some((c) => c.key !== "all");
   const mobileFilters = useMobileDiscoveryPanel({
@@ -465,17 +469,40 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 </Pressable>
               </div>
           {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
+          {/* MEH-3080 (Sapir 15/12, approved): the row is split into «מתי» and
+              «קטגוריה», each with its own visible label, as the phone sheet
+              does. One mixed row («הכל · מחר · סוף השבוע · שוק…») read as one
+              list. «הכל» clears everything, so it opens the category group
+              (Eventbrite, Meetup: date first, then type). */}
           {showChipRow && (
-            <div data-discovery-fallback="whats-on" className={mobileFilters.connected ? "hidden md:block md:basis-full min-w-0" : "basis-full min-w-0 max-md:col-span-2"}>
-              <ChipScrollRow
-                variant="category"
-                // MEH-4605: the row holds the date chips too (MEH-3118), so
-                // «סינון לפי קטגוריה» named only half of it.
-                ariaLabel={t("chips_aria")}
-                chips={gatedChips}
-                activeKeys={activeChipKeys}
-                onChipClick={onChipClick}
-              />
+            <div data-discovery-fallback="whats-on" role="group" aria-label={t("chips_aria")} data-testid="events-chip-groups"
+              className={`${mobileFilters.connected ? "hidden md:flex md:basis-full" : "flex basis-full max-md:col-span-2"} min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-4`}>
+              {[
+                ["when", t("sheet_when")],
+                ["category", t("sheet_category")],
+              ].map(([group, title]) => (
+                (group === "when" ? gatedWhenChips : gatedCategoryChips).some((c) => c.key !== "all") && (
+                  <div key={group} data-testid={`events-chips-${group}`}
+                    className={`flex min-w-0 items-center gap-2 ${group === "when" ? "md:shrink-0" : "md:flex-1 md:border-s md:border-border md:ps-4"}`}>
+                    <span aria-hidden="true" className="shrink-0 text-sm font-medium text-muted">{title}</span>
+                    {group === "when" ? <ChipScrollRow
+                      variant="category"
+                      ariaLabel={title}
+                      chips={gatedWhenChips}
+                      activeKeys={activeChipKeys}
+                      onChipClick={onChipClick}
+                      className="min-w-0 flex-1"
+                    /> : <ChipScrollRow
+                      variant="category"
+                      ariaLabel={title}
+                      chips={gatedCategoryChips}
+                      activeKeys={activeChipKeys}
+                      onChipClick={onChipClick}
+                      className="min-w-0 flex-1"
+                    />}
+                  </div>
+                )
+              ))}
             </div>
           )}
           </div>

@@ -128,7 +128,7 @@ const setUrl = (url) => window.history.replaceState(null, "", url);
 // date shortcuts (MEH-3118, `when:*`) are not categories — EventsDateChips
 // pins them — so they are left out here.
 const drawn = () =>
-  [...(screen.queryByTestId("chip-row")?.querySelectorAll("[data-key]") ?? [])]
+  screen.queryAllByTestId("chip-row").flatMap((row) => [...row.querySelectorAll("[data-key]")])
     .map((el) => el.dataset.key)
     .filter((k) => !k.startsWith("when:"));
 const settle = () => waitFor(() => expect(screen.queryByRole("status")).toBeNull());
@@ -161,7 +161,7 @@ describe("category chips show only categories with results (MEH-3124)", () => {
     db = [row(MARKET), row(MARKET)];
     render(<EventsClient />, { wrapper: FreshSwr });
     await settle();
-    await waitFor(() => expect(screen.queryByTestId("chip-row")).toBeNull());
+    await waitFor(() => expect(screen.queryAllByTestId("chip-row")).toHaveLength(0));
     expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2); // the list stays
   });
 
