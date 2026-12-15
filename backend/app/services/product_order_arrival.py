@@ -64,7 +64,7 @@ def cant_payload_for(order: ProductOrder) -> str:
     return f"{CANT_PREFIX}{order.id}"
 
 
-def _parse(payload: str) -> tuple[str, uuid.UUID] | None:
+def _parse_tap_payload(payload: str) -> tuple[str, uuid.UUID] | None:
     for prefix, kind in _PREFIXES.items():
         if payload.startswith(prefix):
             try:
@@ -87,7 +87,7 @@ def confirm_from_tap(db: Session, message: dict[str, Any]) -> str:
     and tests: not_ours, unknown_order, wrong_phone, not_open, already,
     confirmed, cant."""
     payload = str((message.get("button") or {}).get("payload") or "")
-    parsed = _parse(payload)
+    parsed = _parse_tap_payload(payload)
     if parsed is None:
         return "not_ours"
     kind, order_id = parsed
