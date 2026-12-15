@@ -17,7 +17,7 @@ import {
 } from "../../lib/business-features.js";
 
 /** Every dashboard page an owner can open without an id in the path. */
-export function dashboardPages(): string[] {
+function dashboardPages(): string[] {
   const fromTools = BUSINESS_FEATURES.map((f) => f.dashboard?.href).filter(Boolean) as string[];
   const all = [
     ...Object.keys(DASHBOARD_FRAME_PAGES),
