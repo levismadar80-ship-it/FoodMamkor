@@ -475,6 +475,9 @@ export default function ReviewsSection({
   const [draftOpenedFor, setDraftOpenedFor] = useState(/** @type {string | null} */ (null));
   if (draftFor !== draftCheckedFor) {
     setDraftCheckedFor(draftFor);
+    // Signed out (or locked again): forget the opened draft, so the same
+    // reader signing in again clears their next kept star too.
+    if (draftFor === null) setDraftOpenedFor(null);
     const kept = draftFor !== null && !showForm ? peekDraftStars(producerId) : 0;
     if (kept) {
       setStars((s) => s || kept);
@@ -483,10 +486,12 @@ export default function ReviewsSection({
     }
   }
   useEffect(() => {
-    if (draftOpenedFor === null) return;
+    // Only for the reader it opened for: a Back re-show after sign-out must
+    // not delete a star the guest has just kept.
+    if (draftOpenedFor === null || draftOpenedFor !== draftFor) return;
     clearDraftStars(producerId);
     rePingOnce();
-  }, [draftOpenedFor, producerId]); // eslint-disable-line react-hooks/exhaustive-deps -- rePingOnce reads the current user and gate; it runs once per opened draft
+  }, [draftOpenedFor, draftFor, producerId]); // eslint-disable-line react-hooks/exhaustive-deps -- rePingOnce reads the current user and gate; it runs once per opened draft
 
   const fetchPage = (p) => {
     if (inFlightRef.current) return; // HOT-018: drop overlapping requests

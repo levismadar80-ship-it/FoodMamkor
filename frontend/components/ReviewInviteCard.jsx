@@ -19,7 +19,7 @@ import Pressable from "@/components/ui/Pressable";
  * Does NOT: open the review form or decide who may write — ReviewsSection
  *           owns the gate (any contact channel, or the owner's invite link;
  *           server half in reviews.py, MEH-2204) and consumes the kept star
- *           (takeDraftStars). Never shown to the owner.
+ *           (peekDraftStars, then clearDraftStars). Never shown to the owner.
  * Modes:
  *   "write"   — may write (contacted, or holds an invite link). The same row;
  *               a star opens the form with that rating, and inside the open
