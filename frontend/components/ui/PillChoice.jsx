@@ -35,11 +35,15 @@ const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:ov
 // as wide as its column, so the rows line up whatever the digits. A column is
 // 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
+const TIME =
+  "w-full inline-flex items-center justify-center min-h-touch px-3 rounded-xl border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
 /** The row and the button of each layout. */
 const LAYOUT = {
   pills: { row: "flex flex-wrap gap-2", button: PILL },
   strip: { row: STRIP, button: TILE },
-  grid: { row: GRID, button: `${PILL} w-full tabular-nums` },
+  // Sapir 15/12: the times look like the day tiles above them (same corners,
+  // same weight, same picked colour), not like the rounder chips elsewhere.
+  grid: { row: GRID, button: TIME },
 };
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
