@@ -15,7 +15,7 @@ import { Lightning } from "@phosphor-icons/react";
 export default function AutoConfirmNote({ title, body }) {
   return (
     <div
-      className="mb-3 flex items-start gap-2.5 rounded-xl border border-primary/20 bg-green-50 px-3 py-2.5"
+      className="mb-3 flex items-start gap-2.5 rounded-lg border border-primary/20 bg-green-50 px-3 py-2.5"
       data-testid="order-sheet-after-send"
     >
       <Lightning aria-hidden="true" weight="fill" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
