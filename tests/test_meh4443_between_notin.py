@@ -30,10 +30,10 @@ SOURCES = sorted(
     if "__pycache__" not in p.parts
 )
 
-# file -> why the subquery behind NOT IN can never yield NULL.
+# file -> (number of NOT IN subqueries in it, why none can yield NULL).
 SUBQUERY_REASONS = {
-    "app/services/rescue_digest.py": "selects ProducerLocation.id, a primary key",
-    "app/services/draft_twins.py": "selects User.producer_id filtered isnot(None)",
+    "app/services/rescue_digest.py": (1, "selects ProducerLocation.id, a primary key"),
+    "app/services/draft_twins.py": (1, "selects User.producer_id filtered isnot(None)"),
 }
 
 
@@ -53,6 +53,12 @@ def _sites(method_names):
             id(n.operand)
             for n in ast.walk(tree)
             if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Invert)
+        } | {
+            id(n.args[0])
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Call)
+            and _name(n.func) == "not_"
+            and len(n.args) == 1
         }
         assigned = {
             t.id: n.value
@@ -76,6 +82,45 @@ def _sites(method_names):
                 if node.args and isinstance(node.args[0], ast.Name):
                     node.bound = assigned.get(node.args[0].id)
                 yield path.relative_to(ROOT).as_posix(), node.lineno, recv.value.id, recv.attr, node
+
+
+def _name(func):
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return ""
+
+
+def test_no_query_shape_this_guard_cannot_read():
+    """The checks above read `Model.col.method(...)`. The function form
+    `between(col, a, b)` and raw SQL text with BETWEEN / NOT IN would pass
+    them unseen, so they are refused outright (none exist today)."""
+    import re
+
+    sql = re.compile(r"\b(BETWEEN|NOT\s+IN)\b", re.IGNORECASE)
+    bad = []
+    for path in SOURCES:
+        rel = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Name) and node.func.id == "between":
+                bad.append(f"{rel}:{node.lineno} between(...)")
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "between"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in {"sa", "sqlalchemy"}
+            ):
+                bad.append(f"{rel}:{node.lineno} sa.between(...)")
+            if _name(node.func) == "text":
+                for arg in node.args:
+                    for c in ast.walk(arg):
+                        if isinstance(c, ast.Constant) and isinstance(c.value, str):
+                            if sql.search(c.value):
+                                bad.append(f"{rel}:{node.lineno} text(...)")
+    assert bad == [], "write it as Model.col.between / .notin_ so the checks see it"
 
 
 def _column(models, model, attr):
@@ -132,7 +177,9 @@ def test_a_not_in_subquery_has_a_written_reason():
         arg = getattr(call, "bound", None) or (call.args[0] if call.args else None)
         if arg is not None and _is_subquery(arg):
             found.setdefault(path, []).append(line)
-    missing = sorted(set(found) - set(SUBQUERY_REASONS))
-    stale = sorted(set(SUBQUERY_REASONS) - set(found))
-    assert missing == [], "add a reason why the subquery can hold no NULL"
-    assert stale == [], "remove the reason; the subquery is gone"
+    counts = {path: len(lines) for path, lines in found.items()}
+    expected = {path: n for path, (n, _why) in SUBQUERY_REASONS.items()}
+    assert counts == expected, (
+        "a NOT IN subquery was added or removed: write (or drop) its reason "
+        "why it can hold no NULL in SUBQUERY_REASONS"
+    )
