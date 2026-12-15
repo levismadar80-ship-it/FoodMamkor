@@ -71,6 +71,7 @@ import { reportSearchImpressions } from "@/lib/search-impressions"; // MEH-4613
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
 import Pressable from "@/components/ui/Pressable";
+import AppliedFilterPill from "@/components/AppliedFilterPill";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -269,12 +270,17 @@ export default function ProducersClient({
     if (searchQ && !loading) reportSearchImpressions(searchQ, shownItems);
   }, [searchQ, loading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
+  const restoredOnReturn = useRef(false);
   useListReturn({
     key: "producers",
     enabled: !loading || displayItems.length > 0,
     rememberFirstPage: true,
     pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => {
+      // The restored rows are the list she left: the mount fetch and the
+      // mount pass of the sort effect would swap them for a skeleton (a
+      // shorter page, so the restored offset is clamped) or wipe the pages.
+      restoredOnReturn.current = true;
       if (hasActiveChips) { setFilteredItems(p.items); return; }
       setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total);
     },
@@ -463,6 +469,7 @@ export default function ProducersClient({
   useEffect(() => {
     if (mountFetched.current) return;
     mountFetched.current = true;
+    if (restoredOnReturn.current) return; // Back: the restored list stands
     const anyActive =
       Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
     if (anyActive) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
@@ -489,7 +496,10 @@ export default function ProducersClient({
     prevOriginRef.current = distanceOrigin;
     if (!changed && effectiveSort === SORT_DEFAULT) return; // mount, default → no-op
     if (changed && hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
-    setAppendItems([]);
+    // Mount after Back with ?sort=: page 1 is still refetched in that order,
+    // but the pages she had loaded (restored above) stay.
+    const keepPages = !changed && restoredOnReturn.current;
+    if (!keepPages) setAppendItems([]);
     if (effectiveSort === SORT_DEFAULT) {
       // Revert to the exact SSR order + pagination.
       setBaseItems(initialItems);
@@ -511,6 +521,7 @@ export default function ProducersClient({
         setBaseItems(items);
         const freshTotal = Number(r.headers["x-total-count"]);
         if (!Number.isNaN(freshTotal) && freshTotal >= 0) setLiveTotal(freshTotal);
+        if (keepPages) return;
         setHasMore(items.length === PAGE_SIZE);
         setNextPage(2);
       })
@@ -1056,28 +1067,25 @@ export default function ProducersClient({
                   clears the city AND its delivery day (MEH-1825). The tag that
                   stood here repeated the filter and cleared only the city. */}
               {searchQ && (
-                <Pressable
-                  type="button"
-                  data-testid="active-search-chip"
-                  onClick={() => {
+                <AppliedFilterPill
+                  testId="active-search-chip"
+                  label={searchQ}
+                  leading={<MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" />}
+                  onRemove={() => {
                     // MEH-1470: thread categoryFilter through so removing the search
                     // chip doesn't silently drop the active category selection.
                     setSearchQ("");
                     syncUrl(chips, cityFilter, "", categoryFilter);
                     fetchFiltered(chips, cityFilter, "", categoryFilter);
                   }}
-                  className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium max-w-full min-w-0"
-                >
-                  <span aria-hidden="true" className="text-2xs font-bold">×</span>
-                  <MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" /><span className="truncate">{searchQ}</span>
-                </Pressable>
+                />
               )}
               {showReset && (
                 <Pressable
                   type="button"
                   onClick={clearAll}
                   data-testid="producers-clear-all"
-                  className="min-h-10 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
+                  className="min-h-11 text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
                 >
                   {t("filters.clear_all")}
                 </Pressable>

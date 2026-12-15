@@ -1032,8 +1032,12 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    z-index: an anchored sheet can leave the launcher visible beside the panel.
    CSS applies on the same paint as the dialog and restores chat on close.
    Its own rule: written inside the custom cursor's selector list (as in the
-   preview branch) it hid the whole <html> whenever the custom cursor was on. */
-body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:modal) [data-yield-to-modal] {
+   preview branch) it hid the whole <html> whenever the custom cursor was on.
+   A dialog left open in a route the App Router keeps in a hidden Activity
+   subtree does not count (same exclusions as the home header rule below). */
+body:has([aria-modal="true"]:not(
+  [hidden], [hidden] *, [aria-hidden="true"], [inert], [inert] *, [style*="display: none"], [style*="display: none"] *
+), dialog:modal) [data-yield-to-modal] {
   display: none !important;
 }
 
