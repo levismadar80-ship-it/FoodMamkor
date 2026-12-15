@@ -11698,7 +11698,7 @@
   },
   "cart": {
     "title": "My carts",
-    "intro": "One cart per business. Each business gets its own order and approves it.",
+    "intro": "One cart per business. Each order goes straight to that business.",
     "total": "Total {sum}",
     "total_estimate": "Total about {sum}",
     "min_short": "Add {sum} more to reach this business's minimum order.",
