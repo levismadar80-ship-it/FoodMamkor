@@ -441,13 +441,9 @@ def main(argv: list[str] | None = None) -> int:
     # paying the SDK import cost. The SDK reaches out to the network on
     # first config call in some configurations, so we also delay until
     # after the early-exit gates.
-    import cloudinary  # noqa: PLC0415
+    from app.cloudinary_utils import configure_cloudinary  # noqa: PLC0415  MEH-4443
 
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
+    configure_cloudinary()
 
     logger.info(
         "Parsed args: apply=%s min_age_hours=%d prefix=%s batch_size=%d",

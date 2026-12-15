@@ -27,7 +27,7 @@ from typing import Any, cast
 
 import structlog
 
-from app.config import ai_fast_request_kwargs, settings
+from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
 from app.services.moderation_fail_open import classify_failure
 from app.services.moderation_schemas import MODERATION_VERDICT_SCHEMA
 
@@ -68,7 +68,7 @@ def make_anthropic_client(tag: str) -> Any:
         # httpx2 and raises TypeError on a plain httpx.Client.
         return anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
         )
     except Exception as e:  # pragma: no cover — defensive
         logger.warning(f"{tag} anthropic client init failed: %s", e)

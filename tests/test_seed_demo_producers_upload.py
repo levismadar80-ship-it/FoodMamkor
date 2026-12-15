@@ -150,6 +150,7 @@ def test_upload_hero_leaves_every_other_kwarg_untouched(
         "overwrite",
         "resource_type",
         "transformation",
+        "timeout",  # MEH-4443: every Cloudinary call names a request timeout
     }
     assert kwargs["folder"] == "demo"
     assert kwargs["public_id"] == "bakery-tel-aviv"

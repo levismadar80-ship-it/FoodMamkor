@@ -31,7 +31,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.config import AI_FAST_MODEL, ai_fast_request_kwargs, settings
+from app.config import (
+    AI_FAST_MODEL,
+    AI_HTTP_TIMEOUT_S,
+    ai_fast_request_kwargs,
+    settings,
+)
 from app.database import get_db
 from app.rate_limit import limiter
 
@@ -199,7 +204,7 @@ def _get_client() -> Any:
         # silent "offline" chat. DefaultHttpxClient is the SDK's re-export.
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
         )
         return _client
     except Exception as e:  # pragma: no cover — defensive

@@ -29,6 +29,7 @@ import httpx
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.market import MARKET  # MEH-4444
+from app.cloudinary_utils import configure_cloudinary  # MEH-4443
 from app.config import settings
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 
@@ -489,11 +490,7 @@ def _stored_image_urls() -> list[str]:
     import cloudinary
     import cloudinary.api
 
-    cloudinary.config(
-        cloud_name=settings.cloudinary_cloud_name,
-        api_key=settings.cloudinary_api_key,
-        api_secret=settings.cloudinary_api_secret,
-    )
+    configure_cloudinary()
     urls: list[str] = []
     cursor: str | None = None
     while True:

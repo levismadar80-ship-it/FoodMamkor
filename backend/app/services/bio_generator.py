@@ -24,7 +24,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from app.config import ai_fast_request_kwargs, settings
+from app.config import AI_HTTP_TIMEOUT_S, ai_fast_request_kwargs, settings
 from app.models import Producer, Product
 from app.services import ai_budget
 
@@ -46,7 +46,7 @@ def _get_client() -> Any:
 
         _client = anthropic.Anthropic(
             api_key=settings.anthropic_api_key,
-            http_client=anthropic.DefaultHttpxClient(),
+            http_client=anthropic.DefaultHttpxClient(timeout=AI_HTTP_TIMEOUT_S),
         )
         return _client
     except Exception as e:
