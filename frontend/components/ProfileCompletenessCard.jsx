@@ -13,6 +13,7 @@ import CustomerQuestions from "@/components/CustomerQuestions";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import DismissHintNotice from "@/components/DismissHintNotice";
 import useDismissedHints from "@/hooks/useDismissedHints";
+import DismissedHintsFooter from "@/components/DismissedHintsFooter";
 import {
   MISSING_CATEGORY,
   MISSING_EMAIL_VERIFIED,
@@ -434,8 +435,6 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   const tQ = useTranslations("dashboard.producer.questions");
   // MEH-4463: tips she marked «לא רלוונטי לעסק שלנו», kept on the server.
   const dh = useDismissedHints(producer);
-  // Shared words, one key each (messages-hygiene): the save error.
-  const tSave = useTranslations("settings.profile");
   if (!producer) return null;
 
   if (producer.status === "draft") {
@@ -504,19 +503,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         <DismissHintNotice text={tQ("row_hidden")} onUndo={dh.undo} testId="completeness-row-hidden" />
       )}
       <CustomerQuestions producer={producer} dh={dh} />
-      {dh.failed && (
-        <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
-      )}
-      {dh.hints.length > 0 && (
-        <button
-          type="button"
-          onClick={dh.restoreAll}
-          data-testid="dismissed-hints-restore"
-          className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
-        >
-          {tQ("restore")}
-        </button>
-      )}
+      <DismissedHintsFooter dh={dh} />
     </>
   );
   const doneCount = steps.filter((s) => s.done).length;

@@ -16,7 +16,9 @@
  *           Every question has «לא רלוונטי לעסק שלנו» in its ⋮ menu; the choice is
  *           kept on the server (hooks/useDismissedHints.js) with «ביטול» right
  *           after, and the card's own «להחזיר את מה שהסתרתם» brings it back.
- * History:  MEH-4463, 08/12/2026. Upgrades 15/12/2026 (Sapir 8-9/12, after
+ * History:  MEH-4463, 08/12/2026. 15/12: also its own card for a live,
+ *           complete business, which never sees the checklist it sits in.
+ *           Upgrades 15/12/2026 (Sapir 8-9/12, after
  *           Booking's property page score and check.mole-ai): «X מתוך Y» not a
  *           percentage, a line on what each answer gets the business with no
  *           promised numbers, filter questions first, topics with a count, and
@@ -59,9 +61,11 @@ export const QUESTION_HREF = {
 const NOT_RELEVANT_REASONS = ["dont_have", "not_asked", "already_answered"];
 
 /**
- * @param {{ producer: any, dh: ReturnType<typeof import("@/hooks/useDismissedHints").default> }} props
+ * @param {{ producer: any, dh: ReturnType<typeof import("@/hooks/useDismissedHints").default>, standalone?: boolean }} props
+ *   `standalone`: the card of its own on a live, complete business's
+ *   dashboard (producer/CustomerQuestionsCard.jsx) — no top rule, an h2.
  */
-export default function CustomerQuestions({ producer, dh }) {
+export default function CustomerQuestions({ producer, dh, standalone = false }) {
   const t = useTranslations("dashboard.producer.questions");
   // The business page's «שאלות נפוצות» already asks «איך משלמים?» — one key.
   const tChips = useTranslations("whatsapp.question_chips");
@@ -79,8 +83,12 @@ export default function CustomerQuestions({ producer, dh }) {
   const done = (/** @type {string[]} */ ids) => ids.filter((id) => !missing.includes(id)).length;
 
   return (
-    <section className="mt-6 border-t border-border pt-5" data-testid="customer-questions" aria-labelledby="customer-questions-title">
-      <Heading level={3} size={4} id="customer-questions-title">
+    <section
+      className={standalone ? "" : "mt-6 border-t border-border pt-5"}
+      data-testid="customer-questions"
+      aria-labelledby="customer-questions-title"
+    >
+      <Heading level={standalone ? 2 : 3} size={4} id="customer-questions-title">
         {t("title")}
       </Heading>
       <p className="text-sm text-fg-muted mt-1">{t("sub")}</p>
