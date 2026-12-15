@@ -37,7 +37,7 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string }} PillOption */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, icon?: import("react").ReactNode }} PillOption */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -102,8 +102,12 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${PILL} ${on ? ON : OFF}`}
+                    className={`${PILL} ${option.icon ? "gap-1.5" : ""} ${on ? ON : OFF}`}
                   >
+                    {/* MEH-3080: an optional glyph before the words (the home
+                        «איך מקבלים?» truck / package); decorative, the label
+                        is the name. */}
+                    {option.icon && <span className="inline-flex shrink-0 gap-0.5" aria-hidden="true">{option.icon}</span>}
                     {option.label}
                   </button>
                 );
