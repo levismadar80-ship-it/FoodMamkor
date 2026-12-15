@@ -17,8 +17,10 @@
 # is picked up without editing this file. Guards that need nothing from the
 # body run in scripts/checks/run-all.sh and in scripts/prepush.sh.
 #
-# Output: one line per guard, PASS or FAIL, and for a FAIL the guard's own
-# message (up to 12 lines). Exit 0 all pass, 1 any fail, 3 usage error.
+# Output: one line per guard: PASS, WARN (exit 0 but the guard warned: a
+# warn-only guard, or one before its blocking date; the warning lines follow),
+# FAIL (the guard's own message, up to 12 lines) or SKIP (not executable).
+# Exit 0 no FAIL, 1 any FAIL, 3 usage error.
 set -uo pipefail
 
 body="${1:-}"; shift || true
@@ -60,12 +62,17 @@ SHIM
 chmod +x "$tmp/bin/git"
 fail=0
 for g in $(grep -lE 'GITHUB_EVENT_PATH|_PR_BODY' scripts/checks/*.sh | sort); do
-  [[ -x "$g" ]] || continue
   name="$(basename "$g" .sh)"
+  # run-all.sh skips a guard without +x too; say so instead of hiding it.
+  [[ -x "$g" ]] || { echo "SKIP $name (not executable, CI does not run it either)"; continue; }
   out="$(PATH="$tmp/bin:$PATH" GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH="$tmp/event.json" \
          GITHUB_BASE_REF=staging GITHUB_HEAD_REF="$head_ref" \
          bash "$g" 2>&1)"; rc=$?
-  if [[ $rc -eq 0 ]]; then
+  if [[ $rc -eq 0 ]] && grep -qE '::warning::|WARNING' <<<"$out"; then
+    # A warn-only guard exits 0 but still names a missing line; show it.
+    echo "WARN $name"
+    grep -E '::warning::|WARNING' <<<"$out" | head -n 6 | sed 's/^/    /'
+  elif [[ $rc -eq 0 ]]; then
     echo "PASS $name"
   else
     fail=1; echo "FAIL $name"

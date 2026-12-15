@@ -15,12 +15,22 @@
 # commit, no push. Sync with staging first (scripts/merge-staging.sh) so the
 # guards see the same diff CI will.
 #
-# Exit 0 all pass, 1 any step failed.
+# Exit 0 all pass, 1 any step failed, 3 usage error.
 set -uo pipefail
 
 root="$(git rev-parse --show-toplevel)"; cd "$root"
-body_args=()
-if [[ "${1:-}" == "--body" ]]; then body_args=("$@"); body_args=("${body_args[@]:1}"); fi
+body=""; extra=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --body) body="${2:-}"; shift 2 ;;
+    --title|--labels) extra+=("$1" "${2:-}"); shift 2 ;;
+    *) echo "unknown arg $1" >&2; exit 3 ;;
+  esac
+done
+if [[ -z "$body" && ${#extra[@]} -gt 0 ]]; then
+  echo "--title / --labels only go with --body <file>" >&2; exit 3
+fi
+body_args=(); [[ -n "$body" ]] && body_args=("$body" "${extra[@]}")
 
 logs="$(mktemp -d)"
 declare -A pid
@@ -40,7 +50,7 @@ for step in guards tests contract body; do
     fail=1; echo "FAIL $step  (full log: $logs/$step.log)"
     case "$step" in
       guards) grep -E '^\s+FAIL\s|FAIL \(' "$logs/$step.log" | head -20 | sed 's/^/    /' ;;
-      body)   grep -A12 '^FAIL' "$logs/$step.log" | head -40 | sed 's/^/    /' ;;
+      body)   grep -A12 '^FAIL' "$logs/$step.log" | grep -vE '^(PASS|WARN|SKIP) ' | head -40 | sed 's/^/    /' ;;
       *)      grep -vE '^\s*$' "$logs/$step.log" | tail -n 25 | sed 's/^/    /' ;;
     esac
   fi

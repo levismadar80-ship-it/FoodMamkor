@@ -122,8 +122,9 @@ def main() -> int:
         if state == "added" and not a.dry_run:
             fp.write_text(new, encoding="utf-8")
 
-    page = ROOT / "frontend" / "app" / "[locale]" / a.route.strip("/") / "page.jsx"
-    print(f"page file: {'exists' if page.exists() else 'not yet: ' + str(page.relative_to(ROOT))}")
+    folder = ROOT / "frontend" / "app" / "[locale]" / a.route.strip("/")
+    found = [p for ext in ("js", "jsx", "ts", "tsx") if (p := folder / f"page.{ext}").exists()]
+    print(f"page file: {found[0].relative_to(ROOT) if found else 'not yet: ' + str(folder.relative_to(ROOT)) + '/page.js(x)'}")
     print("\nPR body lines a new page needs (check them with scripts/pr/check-body.sh):\n")
     print(BODY_LINES)
     return 0
