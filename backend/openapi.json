@@ -3720,6 +3720,17 @@
             ],
             "title": "Pickup Code"
           },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -12552,6 +12563,17 @@
               }
             ],
             "title": "Pickup Code"
+          },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
           },
           "place_label": {
             "anyOf": [
