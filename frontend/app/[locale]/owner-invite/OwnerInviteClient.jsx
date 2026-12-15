@@ -125,8 +125,8 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
   // The invite read's outcome, with the {attempt, token} it answered: a newer
   // attempt shows the loader until its own answer arrives.
   const [loaded, setLoaded] = useState(/** @type {{ key: string, view: string } | null} */ (null));
-  // A view an action decided (the link died on send or accept; leaving for the
-  // dashboard). It wins over the read's outcome.
+  // A view an action decided (the link died on send or accept). It wins over
+  // the read's outcome.
   const [forcedView, setView] = useState(/** @type {string | null} */ (null));
 
   // v3. `email` is seeded from the invite when it carries one and is hers to
@@ -287,7 +287,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       });
       // Hold the loading view until the dashboard opens: refreshUser returns
       // her as an owner, and any intermediate view would flash in between.
-      setView(VIEW.LOADING);
+      // Written as this read's outcome, not a forced view: a page kept alive
+      // and shown again re-reads, and that answer must replace the loader.
+      setLoaded({ key: readKey, view: VIEW.LOADING });
       clearOwnerInviteToken();
       // The accept answers with her access token. Without storing it she is
       // not signed in: refreshUser returns early on an empty token and the

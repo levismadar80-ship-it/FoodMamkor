@@ -97,8 +97,6 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // The preview's outcome, with the {attempt, token} it answered: a newer
   // attempt shows the loader until its own answer arrives.
   const [loaded, setLoaded] = useState(/** @type {{ key: string, view: string } | null} */ (null));
-  // Set by a successful claim: hold the loader until the dashboard opens.
-  const [leaving, setLeaving] = useState(false);
   // MEH-3122: the link the server refused. Kept in memory only (storage is
   // cleared as before), so the owner can ask for a new one for THAT business.
   const [deadToken, setDeadToken] = useState(null);
@@ -174,8 +172,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   }, [previewKey, token]);
 
   let view = VIEW.LOADING;
-  if (leaving) view = VIEW.LOADING;
-  else if (token) view = loaded?.key === previewKey ? loaded.view : VIEW.LOADING;
+  if (token) view = loaded?.key === previewKey ? loaded.view : VIEW.LOADING;
   // No token yet: the path's is on its way to storage, or storage is not read
   // yet (server, hydration). Otherwise there is no link to speak for.
   else if (!tokenFromPath && storedToken !== undefined) view = VIEW.INVALID;
@@ -217,7 +214,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
       }
       // Hold the loading view until the dashboard opens: refreshUser returns
       // her as an owner, and the has-business view would flash in between.
-      setLeaving(true);
+      // Written as this read's outcome, not a latch: a page kept alive and
+      // shown again re-reads, and that answer (409) must replace the loader.
+      setLoaded({ key: previewKey, view: VIEW.LOADING });
       clearClaimToken();
       await refreshUser();
       router.push("/producer/dashboard");
