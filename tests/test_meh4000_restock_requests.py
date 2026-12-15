@@ -207,7 +207,7 @@ def test_a_request_kept_while_ordering_was_off_goes_out_when_it_reopens(
     settings_now = client.get(
         "/producers/me/order-settings", headers=shop.headers
     ).json()
-    body = {k: settings_now[k] for k in settings_now if k not in ("producer_id", "alcohol_licensed", "updated_at", "created_at", "id")}
+    body = {k: settings_now[k] for k in settings_now if k not in ("producer_id", "alcohol_licensed", "updated_at", "created_at", "id", "slot_alerts_waiting")}
     body["enabled"] = True
     res = client.put("/producers/me/order-settings", json=body, headers=shop.headers)
     assert res.status_code == 200, res.text
