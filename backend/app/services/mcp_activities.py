@@ -32,6 +32,7 @@ from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
 from app.models.recipes import ProducerRecipe
+from app.routers.events import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
 from app.services.mcp_directory import (
     ToolInputError,
@@ -60,8 +61,10 @@ _CITY = {
     "description": "Hebrew city name, e.g. 'חיפה'.",
 }
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": 20}
-# REUSES: backend/app/routers/events.py:79 — the event categories.
-EVENT_CATEGORIES = ("שוק", "קטיף", "טעימות", "אחר")
+# MEH-2109 (14/12): read from the site's own list, never copied. A hand copy
+# here would keep the old words after the site renamed a category, and the agent's
+# category filter would then refuse the new word in silence.
+EVENT_CATEGORIES = tuple(key for key, _label in SITE_EVENT_CATEGORIES)
 
 
 def _schema(properties: dict[str, Any]) -> dict[str, Any]:

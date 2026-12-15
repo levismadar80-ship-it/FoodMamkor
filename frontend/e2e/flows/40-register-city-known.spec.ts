@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * MEH-2241 chunk B — «free-text city forbidden» (MEH-213) is enforced at the
@@ -41,7 +42,7 @@ async function reachDetails(page: Page) {
   await page.getByTestId("register-details-phone").fill("0501234567");
   // MEH-2640: answer the one required question up front, so the city gate is
   // the ONLY thing that can block the advance in this spec.
-  await page.getByTestId("register-fulfilment-onsite").check();
+  await checkSettled(page.getByTestId("register-fulfilment-onsite"));
 }
 
 test.describe("MEH-2241 chunk B — the city gate refuses a typed town the picker could not match", () => {
