@@ -151,6 +151,22 @@ function layoutFailures() {
   // control placed on purpose over a larger one (a heart on a card link, an
   // eye in a password field), not a collision: ReDeCheck counts only
   // partial overlaps too.
+  // The part of an element its clipping ancestors leave visible: a chip
+  // scrolled out of a horizontal row is clipped there, and must not count
+  // as overlapping whatever sits beyond the row (measured on the #6632
+  // preview, /map at 1024: «חלב וביצים» scrolled past the row's edge was
+  // reported over a map marker).
+  const shown = (el) => {
+    let r = el.getBoundingClientRect();
+    let v = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (!clips(p)) continue;
+      const c = p.getBoundingClientRect();
+      v = { left: Math.max(v.left, c.left), right: Math.min(v.right, c.right), top: Math.max(v.top, c.top), bottom: Math.min(v.bottom, c.bottom) };
+    }
+    return v;
+  };
+  const within = (x, y, v) => x >= v.left && x <= v.right && y >= v.top && y <= v.bottom;
   const ctl = items.filter((el) => !/^img$/i.test(el.tagName) && !fixedish(el));
   const inside = (p, q) => p.left >= q.left - 1 && p.right <= q.right + 1 && p.top >= q.top - 1 && p.bottom <= q.bottom + 1;
   for (let i = 0; i < ctl.length; i++) {
@@ -168,9 +184,36 @@ function layoutFailures() {
         if (w > 4 && h > 4 && (!hit || w * h > hit.w * hit.h)) hit = { w, h, x: Math.max(p.left, q.left) + w / 2, y: Math.max(p.top, q.top) + h / 2 };
       }
       if (!hit || hit.y < 0 || hit.y > innerHeight || hit.x < 0 || hit.x > W) continue;
+      if (!within(hit.x, hit.y, shown(a)) || !within(hit.x, hit.y, shown(b))) continue;
       const top = document.elementFromPoint(hit.x, hit.y);
       if (!top || !(a.contains(top) || b.contains(top))) continue;
-      out.push({ kind: "collision", sig: `${sig(a)} × ${sig(b)}`, detail: `${Math.round(hit.w)}×${Math.round(hit.h)}px` });
+      out.push({ kind: "collision", sig: `${sig(a)} × ${sig(b)}`, detail: `${Math.round(hit.w)}×${Math.round(hit.h)}px at ${Math.round(hit.x)},${Math.round(hit.y)} scrollY ${Math.round(scrollY)}` });
+    }
+  }
+  // Floating overlay over text: a small fixed element (a chat bubble, a
+  // floating button; not a full-width bar or banner, which the page pads
+  // for) that is the top layer over text in <main>. The collision check
+  // above skips fixed elements, so this is the only place that sees it.
+  const floats = [...document.body.querySelectorAll("*")].filter((el) => {
+    if (getComputedStyle(el).position !== "fixed" || !vis(el) || el.closest("header")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width < W * 0.6 && r.height < innerHeight * 0.4;
+  }).filter((el, _, all) => !all.some((o) => o !== el && o.contains(el)));
+  const main = document.querySelector("main");
+  if (main && floats.length) {
+    const texts = [...main.querySelectorAll("*")].filter((el) =>
+      [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && vis(el) && !floats.some((f) => f.contains(el))).slice(0, 3000);
+    for (const f of floats) {
+      const fr = f.getBoundingClientRect();
+      for (const t of texts) {
+        const tr = t.getBoundingClientRect();
+        const w = Math.min(fr.right, tr.right) - Math.max(fr.left, tr.left);
+        const h = Math.min(fr.bottom, tr.bottom) - Math.max(fr.top, tr.top);
+        if (w <= 4 || h <= 4) continue;
+        const x = Math.max(fr.left, tr.left) + w / 2, y = Math.max(fr.top, tr.top) + h / 2;
+        const top = document.elementFromPoint(x, y);
+        if (top && f.contains(top)) out.push({ kind: "overlay", sig: sig(f), detail: `over ${sig(t)}` });
+      }
     }
   }
   // Rows: a flex row whose in-flow children sit on more than one line. The
@@ -283,7 +326,7 @@ export function crossWidth(byWidth) {
       by.set(w, { detail: f.detail, n: (by.get(w)?.n ?? 0) + 1 });
     }
   }
-  const NAME = { viewport: "Past the screen edge", container: "Past its container", collision: "Overlap" };
+  const NAME = { viewport: "Past the screen edge", container: "Past its container", collision: "Overlap", overlay: "Floating element covers text" };
   for (const f of fail.values()) {
     const small = f.by.size === 1 && widths.length >= 3 ? "[SMALL RANGE] " : "";
     const at = [...f.by].map(([w, { detail, n }]) => `${w} (${detail}${n > 1 ? ` ×${n}` : ""})`).join(", ");

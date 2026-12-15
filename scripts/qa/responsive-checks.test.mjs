@@ -121,6 +121,34 @@ test("a control laid wholly over a card link, and wrapped inline links, are not 
   assert.deepEqual(only(p, /Overlap/), [], p.join("\n"));
 });
 
+// A chip scrolled out of a horizontal row is clipped by the row; a button
+// beyond the row's edge sits where the chip would be. Not an overlap: the
+// chip is not visible there (the #6632 preview, /map at 1024).
+const CLIPPED = (clip) => shell(`<main><div style="position:relative;height:120px" dir="ltr">
+  <div style="position:absolute;left:200px;top:0;width:200px;display:flex;${clip ? "overflow-x:auto" : ""}">
+    <button style="flex:none;width:150px">א</button><button style="flex:none;width:150px">ב</button><button style="flex:none;width:150px">ג</button></div>
+  <button style="position:absolute;left:520px;top:20px;width:100px;z-index:2">מעל</button></div></main>`);
+const WIDE = R.WIDTHS.filter(([w]) => Number(w) >= 1024);
+
+test("a chip clipped by its scrolling row does not overlap what lies beyond the row", async () => {
+  const bug = R.crossWidth(await measure(CLIPPED(false), WIDE));
+  assert.equal(only(bug, /Overlap: .*«ג».*«מעל»/).length, 1, bug.join("\n")); // control: unclipped, it does
+  const p = R.crossWidth(await measure(CLIPPED(true), WIDE));
+  assert.deepEqual(only(p, /Overlap/), [], p.join("\n"));
+});
+
+// A floating bubble (fixed, small) over the page text, and the same bubble
+// where no text is.
+const BUBBLE = (top) => shell(`<main><p>טקסט ארוך שממלא את כל השורה של הכרטיס הראשון בעמוד</p></main>
+  <div aria-label="צ׳אט" style="position:fixed;top:${top}px;inset-inline-start:10px;width:60px;height:60px;background:#2e6853;border-radius:30px"></div>`);
+
+test("a small fixed bubble over text is found; the same bubble over empty space is not", async () => {
+  const p = R.crossWidth(await measure(BUBBLE(4)));
+  assert.equal(only(p, /^\[HIGH\] Floating element covers text: div«צ׳אט» at 390 .*1280/).length, 1, p.join("\n"));
+  const ok = R.crossWidth(await measure(BUBBLE(500)));
+  assert.deepEqual(only(ok, /Floating/), [], ok.join("\n"));
+});
+
 test("crossWidth: fewer than two widths compares nothing; a missing width is left out", () => {
   const L = { header: [], main: ["א"], sheet: null, out: [], rows: [] };
   assert.deepEqual(R.crossWidth({ 390: L }), []);
