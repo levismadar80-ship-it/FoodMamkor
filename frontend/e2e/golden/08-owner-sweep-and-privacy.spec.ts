@@ -4,6 +4,7 @@ import {
   OWNER_FRAME,
   PAGES,
   buildHasFlagOn,
+  expectedLanding,
   settled,
   watchFailedReads,
 } from "../flows/_owner-sweep";
@@ -47,10 +48,6 @@ const EXPECTED_REDIRECT: Partial<Record<PersonaKey, Record<string, string>>> = {
     ...QR_GATE,
     // An organizer has no offer card (ADR-036): offer/page.js sends her to tools.
     "/producer/dashboard/offer": "/producer/dashboard/tools",
-    // An organizer has no business page at /producer/{id}; her page is
-    // /organizers/{slug}, linked from the overview (MEH-2460). Until 15/12 the
-    // preview sent an approved organizer to /producer/{id}, a 404.
-    "/producer/dashboard/preview": "/producer/dashboard",
   },
   g4: QR_GATE,
   g5: QR_GATE,
@@ -81,9 +78,13 @@ for (const key of BUSINESSES) {
             });
           } else {
             await settled(page);
-            const lands = EXPECTED_REDIRECT[key]?.[route] ?? route;
+            // The preview's landing depends on her kind and status (an organizer
+            // to the dashboard, an approved business to her public page), so it
+            // is read, not listed here.
+            const landing = await expectedLanding(page, route);
+            const lands = EXPECTED_REDIRECT[key]?.[route] ?? landing.path;
             await expect.poll(() => barePath(page.url())).toBe(lands);
-            await expect(page.locator(OWNER_FRAME).first()).toBeAttached();
+            if (landing.inFrame) await expect(page.locator(OWNER_FRAME).first()).toBeAttached();
             await expect(page.locator("main").first()).not.toContainText(/משהו השתבש|שגיאה בטעינה/);
           }
           expect(failed, `${key}: failed reads on ${route}`).toEqual([]);

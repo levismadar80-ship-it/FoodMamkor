@@ -15,6 +15,7 @@ import {
   DASHBOARD_FRAME_PAGES,
   DASHBOARD_SUBPAGES,
 } from "../../lib/business-features.js";
+import { producerPath } from "../../lib/producer-path.js";
 
 /** Every dashboard page an owner can open without an id in the path. */
 function dashboardPages(): string[] {
@@ -95,6 +96,44 @@ export function watchFailedReads(page: Page, origin: string): string[] {
     if (s >= 500 || s === 403) failed.push(line);
   });
   return failed;
+}
+
+export const PREVIEW = "/producer/dashboard/preview";
+
+/**
+ * Where a dashboard page ends for the owner signed in on `page`, and whether
+ * that is inside the owner frame. Only the preview moves on its own
+ * (PreviewClient.jsx): an organizer goes to /producer/dashboard, an approved
+ * business to her public page (/producer/{id}, which redirects to /{slug}),
+ * and a business still awaiting approval stays. The owner is read from the
+ * API in her own browser, so the spec does not assume the seed's status: the
+ * seeded demo owner is approved, and until 15/12 the sweep passed only when
+ * its path check ran before the redirect (MEH-4503).
+ */
+export async function expectedLanding(page: Page, route: string): Promise<{ path: string; inFrame: boolean }> {
+  if (route !== PREVIEW) return { path: route, inFrame: true };
+  // The preview may be leaving while this runs (router.replace lands about a
+  // second after «settled», measured 15/12), and a page that navigates drops
+  // the evaluate: read again until one read completes.
+  type Me = { id: string; slug: string | null; status: string; kind: string };
+  let me: Me | null = null;
+  await expect
+    .poll(async () => {
+      me = await page
+        .evaluate(async () => {
+          const res = await fetch("/api/producers/me", {
+            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+          });
+          return res.ok ? ((await res.json()) as Me) : null;
+        })
+        .catch(() => null);
+      return me !== null;
+    }, { message: "GET /api/producers/me as the signed-in owner" })
+    .toBe(true);
+  const { id, slug, status, kind } = me as unknown as Me;
+  if (kind === "organizer") return { path: "/producer/dashboard", inFrame: true };
+  if (status === "approved") return { path: producerPath({ id, slug }) as string, inFrame: false };
+  return { path: route, inFrame: true };
 }
 
 export async function settled(page: Page): Promise<void> {
