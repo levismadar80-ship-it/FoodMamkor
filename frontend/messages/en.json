@@ -1350,6 +1350,8 @@
         "time": "What time?",
         "where": "Where do you pick up?",
         "more_days": "More days",
+        "day_today": "Today",
+        "day_tomorrow": "Tomorrow",
         "other_time": "Need a different time?",
         "day_only_hint": "The time is arranged with the business after it confirms.",
         "other_time_note": "I'd like to arrange a different time: ",

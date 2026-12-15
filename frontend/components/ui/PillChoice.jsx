@@ -12,7 +12,9 @@
  *           or by arrangement, MEH-4006)
  * History:  MEH-3658 (creation, inside OrderSheetChoices.jsx) · MEH-4004 day
  *           groups · MEH-4006 moved to ui/ when /join became its second user
- *           (rule of two, MEH-3612)
+ *           (rule of two, MEH-3612) · MEH-4600 `layout="strip"`: one row of
+ *           compact two-line tiles that scrolls sideways on a phone (the
+ *           order sheet's days: weekday above the date, as Ontopo and Wolt)
  */
 
 import { useEffect, useRef } from "react";
@@ -22,6 +24,13 @@ const PILL =
   "inline-flex items-center justify-center min-h-touch px-3.5 rounded-full border text-sm transition focus-visible:ring-2 focus-visible:ring-primary";
 const ON = "bg-primary text-white border-primary";
 const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
+// MEH-4600: a day tile. On a phone the tiles share the row (a week fits at
+// 360px) and never go under the 44px tap target, past which the row scrolls;
+// from sm up each is a fixed 56px and the row wraps.
+const TILE =
+  "flex-1 basis-0 sm:flex-none sm:w-14 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch min-w-touch py-1.5 rounded-xl border transition focus-visible:ring-2 focus-visible:ring-primary";
+// One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
+const STRIP = "flex gap-1.5 overflow-x-auto snap-x pb-1 sm:flex-wrap sm:overflow-visible";
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
 
@@ -37,7 +46,7 @@ function arrowStep(key, el) {
   return (key === "ArrowLeft") === rtl ? 1 : -1;
 }
 
-/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string }} PillOption */
+/** @typedef {{ value: string, label: string, group?: string, ariaLabel?: string, top?: string }} PillOption */
 
 /**
  * Consecutive options of the same group, with the index of the first.
@@ -62,15 +71,23 @@ function runs(options) {
  * Options that carry a `group` are shown under that group's heading, once
  * per run of the same group (MEH-4004: the day above its times); they stay
  * one radiogroup, so the arrow keys still walk every option.
- * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number }} props
+ * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" }} props
+ *   layout "strip": tiles in one row, each `top` (small) above its `label`.
  */
-export default function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1 }) {
+export default function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1, layout = "pills" }) {
+  const strip = layout === "strip";
   const group = useRef(/** @type {HTMLDivElement | null} */ (null));
   const stop = Math.max(0, options.findIndex((option) => option.value === value));
   useEffect(() => {
     // MEH-3658: «מועדים נוספים» unmounts on click, so focus goes to the first new slot.
     if (focusAt >= 0) /** @type {HTMLElement | undefined} */ (group.current?.querySelectorAll("[role=radio]")[focusAt])?.focus();
   }, [focusAt]);
+  useEffect(() => {
+    // MEH-4600: the picked tile stays in view when the row scrolls sideways.
+    if (!strip) return;
+    const on = /** @type {HTMLElement | null | undefined} */ (group.current?.querySelector('[aria-checked="true"]'));
+    on?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [strip, value]);
   /** @param {import("react").KeyboardEvent<HTMLButtonElement>} event @param {number} at */
   const onKey = (event, at) => {
     const step = arrowStep(event.key, event.currentTarget);
@@ -87,7 +104,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
         {runs(options).map((run) => (
           <div key={run.at}>
             {run.group && <p className="text-xs font-medium text-fg-muted mb-1.5" aria-hidden="true" data-testid={`${testId}-day`}>{run.group}</p>}
-            <div className="flex flex-wrap gap-2">
+            <div className={strip ? STRIP : "flex flex-wrap gap-2"}>
               {run.options.map((option, i) => {
                 const at = run.at + i;
                 const on = option.value === value;
@@ -102,9 +119,16 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${PILL} ${on ? ON : OFF}`}
+                    className={`${strip ? TILE : PILL} ${on ? ON : OFF}`}
                   >
-                    {option.label}
+                    {strip ? (
+                      <>
+                        <span className={`text-xs leading-none ${on ? "text-white/85" : "text-fg-muted"}`}>{option.top}</span>
+                        <span className="text-sm font-semibold leading-tight tabular-nums">{option.label}</span>
+                      </>
+                    ) : (
+                      option.label
+                    )}
                   </button>
                 );
               })}
