@@ -97,7 +97,7 @@ async function loadAll() {
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
-  const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
+  const business = me ? { name: me.name, slug: me.slug, id: me.id, kind: me.kind } : null; // MEH-4503: kind → an organizer's link is /organizers/{slug}
   // MEH-4011: before setup, the answer her category suggests fills the cards.
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.

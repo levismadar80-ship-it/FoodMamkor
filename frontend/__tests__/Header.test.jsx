@@ -425,6 +425,20 @@ describe("Header", () => {
       );
     });
 
+    // MEH-4503: an organizer has no /producer/{id} page (it is 404); her page
+    // is /organizers/{slug}, linked from the dashboard overview. The dashboard
+    // tab bar already hides the row for her (MEH-2460); the menu does too.
+    it("organizer: no «צפייה בדף» row", () => {
+      userRef.current = {
+        id: "u1", name: "מיה", role: "producer", producer_id: "p-42",
+        producer_status: "approved", producer_kind: "organizer",
+      };
+      render(<Header />);
+      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      expect(screen.getByText("לוח הבקרה שלי")).toBeTruthy();
+      expect(screen.queryByText("צפייה בדף")).toBeNull();
+    });
+
     // MEH-1226: dashboard leads the producer menu; the profile row points at
     // the PUBLIC business page (/producer/[id], from user.producer_id), not the
     // dashboard or settings. Order: dashboard → profile → settings.
