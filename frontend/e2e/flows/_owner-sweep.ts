@@ -63,8 +63,25 @@ export const OWNER_FRAME = 'a[href$="/producer/dashboard/edit"]';
  * ours. 429 is the shared CI IP hitting a rate limit (testing-specs.md), not
  * the page: it is noted on the test, never failed.
  */
+/** Same-origin /api requests still out, per page (set by watchFailedReads). */
+const inFlight = new WeakMap<Page, { n: number }>();
+
 export function watchFailedReads(page: Page, origin: string): string[] {
   const failed: string[] = [];
+  const out = { n: 0 };
+  inFlight.set(page, out);
+  const ours = (url: string): boolean => {
+    const u = new URL(url);
+    return u.origin === origin && u.pathname.startsWith("/api/");
+  };
+  page.on("request", (req) => {
+    if (ours(req.url())) out.n += 1;
+  });
+  for (const done of ["requestfinished", "requestfailed"] as const) {
+    page.on(done, (req) => {
+      if (ours(req.url())) out.n -= 1;
+    });
+  }
   page.on("response", (res) => {
     const u = new URL(res.url());
     if (u.origin !== origin || !u.pathname.startsWith("/api/")) return;
@@ -91,4 +108,23 @@ export async function settled(page: Page): Promise<void> {
   await expect(
     main.locator('[aria-busy="true"], [data-route-loader]').filter({ visible: true }),
   ).toHaveCount(0, { timeout: 20_000 });
+  // A page may still answer a read by sending the owner elsewhere (the QR
+  // card's gate: router.replace after GET /producers/me). Wait until no read of
+  // ours is out and the address has held for 10 frames, so a path check after
+  // this sees where the page ends, not where it started.
+  const out = inFlight.get(page);
+  let still = 0;
+  let last = page.url();
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
+        const quiet = (out?.n ?? 0) <= 0 && page.url() === last;
+        still = quiet ? still + 1 : 0;
+        last = page.url();
+        return still;
+      },
+      { timeout: 20_000, intervals: [0] },
+    )
+    .toBeGreaterThanOrEqual(10);
 }

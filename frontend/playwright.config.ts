@@ -49,7 +49,7 @@ const goldenProject = defineGoldenProject(process.argv, typeof process.send === 
       {
         name: GOLDEN_PROJECT,
         testMatch: /[\\/]e2e[\\/]golden[\\/].+\.spec\.ts$/,
-        // One persona at a time, in file order (01-g1 … 07-a1): logins stay
+        // One persona at a time, in file order (01-g1 … 07-a1, then 08 sweep and privacy): logins stay
         // serial against the 5/minute per-IP limit, and a later file may read
         // what an earlier persona's walk proved exists.
         fullyParallel: false,
