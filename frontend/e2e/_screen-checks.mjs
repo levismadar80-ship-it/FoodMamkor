@@ -336,10 +336,10 @@ export async function axeChecks(page) {
  *   pattern, not a duplicate (staging /join, 15/12: «מצטרפים» at y=398 and
  *   y=4683), so two copies a screen or more apart are not reported.
  * - The same heading text twice in <main> (WARN).
- * - Layout shift (HIGH above 0.1, web.dev's «good» line): read from the
- *   browser's buffered layout-shift entries, shifts right after input
- *   excluded, as CLS is. Chromium only; elsewhere `cls` is null and the line
- *   «not measured» is printed instead of a silent zero.
+ * - Layout shift (HIGH above 0.1, web.dev's «good» line): CLS as web.dev
+ *   scores it (largest session window) from the browser's buffered
+ *   layout-shift entries, shifts right after input excluded. Chromium only;
+ *   elsewhere `metrics.cls` is null (not measured), never a silent zero.
  * - Controls in the first screen: a count, for the reviewer (`metrics`).
  *   WARN only at 0: the first screen offers nothing to do. No upper line:
  *   the header and nav alone are 15–25 controls (staging, 15/12), so a
@@ -350,9 +350,14 @@ export async function discoveryChecks(page) {
   return page.evaluate(async () => {
     const out = [];
     const H = window.innerHeight;
+    const docW = document.documentElement.scrollWidth;
+    // Also out: a copy the page hid from users (aria-hidden, inert) or moved
+    // off the page (a closed drawer pushed sideways).
     const isVisible = (el) => {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
+      if (el.closest('[aria-hidden="true"],[inert]')) return false;
+      if (r.right <= 0 || r.left >= docW || r.bottom + scrollY <= 0) return false;
       return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.display !== "none" && s.opacity !== "0";
     };
     const norm = (t) => (t || "").replace(/\s+/g, " ").trim();
@@ -366,9 +371,21 @@ export async function discoveryChecks(page) {
     const REPEATED = 'li,article,tr,[role="listitem"],[role="row"],[role="option"]';
 
     // 1 — more than one search field showing.
+    // The site's own search fields come in three shapes: type=search, a text
+    // combobox (HeroSearch.jsx: type=text role=combobox data-testid=hero-search)
+    // and a text field inside role=search. A city or address combobox is not
+    // a search field, so a combobox counts only with "search" in its test id
+    // or a search word in its name or placeholder.
+    const SEARCH_WORD = /search|חיפוש|חפש|מחפש/i;
+    const TEXTLIKE = ':is(input:not([type]),input[type="text"],input[type="search"])';
     const searches = Array.from(
-      document.querySelectorAll('input[type="search"],[role="searchbox"],[role="search"] input:not([type=hidden]):not([type=submit])'),
-    ).filter(isVisible);
+      document.querySelectorAll(
+        `input[type="search"],[role="searchbox"],input[data-testid*="search" i],[role="search"] ${TEXTLIKE},input[role="combobox"]`,
+      ),
+    )
+      .filter((el) => el.getAttribute("role") !== "combobox" || el.closest('[role="search"]') ||
+        SEARCH_WORD.test(`${el.getAttribute("data-testid") || ""} ${label(el)}`))
+      .filter(isVisible);
     const uniqueSearches = [...new Set(searches)];
     if (uniqueSearches.length > 1) {
       out.push({
@@ -411,7 +428,7 @@ export async function discoveryChecks(page) {
     // 3 — the same heading text twice in <main>.
     const heads = new Map();
     main.querySelectorAll("h1,h2,h3").forEach((h) => {
-      if (!isVisible(h)) return;
+      if (!isVisible(h) || h.closest(REPEATED)) return;
       const t = norm(h.innerText);
       if (!t) return;
       heads.set(t, (heads.get(t) || 0) + 1);
@@ -425,32 +442,41 @@ export async function discoveryChecks(page) {
       });
     }
 
-    // 4 — layout shift, from the buffered entries.
+    // 4 — layout shift, from the buffered entries, scored as web.dev's CLS:
+    // the largest session window (shifts less than 1 s apart, 5 s at most).
     let cls = null;
     const sources = [];
     if ((PerformanceObserver.supportedEntryTypes || []).includes("layout-shift")) {
-      cls = await new Promise((resolve) => {
-        let sum = 0;
-        const done = () => resolve(Math.round(sum * 1000) / 1000);
-        const po = new PerformanceObserver((list) => {
-          for (const e of list.getEntries()) {
-            if (e.hadRecentInput) continue;
-            sum += e.value;
-            for (const s of e.sources || []) {
-              if (sources.length < 3 && s.node && s.node.nodeType === 1) {
-                const n = s.node;
-                const cls2 = typeof n.className === "string" ? n.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
-                sources.push(`${n.tagName.toLowerCase()}${cls2 ? "." + cls2 : ""} (${e.value.toFixed(3)})`);
-              }
-            }
-          }
-          po.disconnect();
-          done();
-        });
+      const entries = await new Promise((resolve) => {
+        let po = null;
+        const finish = (list) => {
+          if (po) po.disconnect();
+          resolve(list);
+        };
+        po = new PerformanceObserver((l) => finish(l.getEntries()));
         po.observe({ type: "layout-shift", buffered: true });
-        // No entries at all: the callback never fires. Resolve with 0 then.
-        setTimeout(done, 150);
+        // No entries at all: the callback never fires. A busy page can also
+        // deliver late, so the fallback waits a full second, not a frame.
+        setTimeout(() => finish(po.takeRecords()), 1000);
       });
+      let best = 0, win = 0, start = -1, prev = -1;
+      for (const e of entries.filter((x) => !x.hadRecentInput).sort((x, y) => x.startTime - y.startTime)) {
+        if (start < 0 || e.startTime - prev > 1000 || e.startTime - start > 5000) {
+          win = 0;
+          start = e.startTime;
+        }
+        win += e.value;
+        prev = e.startTime;
+        best = Math.max(best, win);
+        for (const src of e.sources || []) {
+          if (sources.length < 3 && src.node && src.node.nodeType === 1) {
+            const n = src.node;
+            const c = typeof n.className === "string" ? n.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+            sources.push(`${n.tagName.toLowerCase()}${c ? "." + c : ""} (${e.value.toFixed(3)})`);
+          }
+        }
+      }
+      cls = Math.round(best * 1000) / 1000;
       if (cls > 0.1) {
         out.push({
           severity: "HIGH",

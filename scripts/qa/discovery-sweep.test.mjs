@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
-import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName } from "./discovery-sweep.mjs";
+import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, locPaths } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
 
@@ -51,4 +51,53 @@ test("two Hebrew slugs of one length get two screenshot files", () => {
 
 test("a file link is never a sample of /[slug]", () => {
   assert.equal(sampleFor("/[slug]", ["/sitemap.xml", "/meshek-dvash"], routes), "/meshek-dvash");
+});
+
+test("sitemap <loc> entries become paths, locale dropped", () => {
+  const xml = `<urlset><url><loc>https://mehamakor.co.il/producers/region/sharon</loc></url><url><loc>https://mehamakor.co.il/en/stories/gindi-farm</loc></url><url><loc>https://mehamakor.co.il/</loc></url></urlset>`;
+  assert.deepEqual(locPaths(xml), ["/producers/region/sharon", "/stories/gindi-farm", "/"]);
+});
+
+// End to end: the real script, a real browser, a fixture server. A clean page
+// is the control (measured, nothing flagged), so an empty flagged list from a
+// sweep that never ran cannot pass for a clean site.
+import { createServer } from "node:http";
+import { execFile } from "node:child_process";
+import { mkdtempSync, readFileSync as read } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const page = (body) => `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בדיקה</title>
+<style>body{margin:0;font:16px sans-serif;color:#1c1a17;background:#f5f0e8}input,button{min-width:48px;min-height:48px}</style></head>
+<body><main><h1>בית</h1><button type="button" style="background:#2e6853;color:#fff;border:0">הזמנה</button>${body}</main></body></html>`;
+
+function sweepAgainst(html) {
+  return new Promise((resolve, reject) => {
+    const srv = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(html);
+    }).listen(0, "127.0.0.1", () => {
+      const out = mkdtempSync(join(tmpdir(), "discovery-sweep-"));
+      const base = `http://127.0.0.1:${srv.address().port}`;
+      execFile(process.execPath, [new URL("./discovery-sweep.mjs", import.meta.url).pathname, "--base", base, "--only", "/", "--out", out, "--no-shots"],
+        { timeout: 120_000 }, (err, stdout) => {
+          srv.close();
+          if (err) return reject(err);
+          resolve({ stdout, flagged: read(join(out, "flagged.md"), "utf8"), report: JSON.parse(read(join(out, "report.json"), "utf8")) });
+        });
+    });
+  });
+}
+
+test("end to end: a clean page is measured on both screens and not flagged (control)", async () => {
+  const r = await sweepAgainst(page(`<input type="search" aria-label="חיפוש">`));
+  assert.equal(r.report.filter((x) => x.route === "/" && x.metrics).length, 2, r.stdout);
+  assert.doesNotMatch(r.flagged, /Search shown twice/);
+});
+
+test("end to end: a page with two search fields lands in flagged.md", async () => {
+  const box = `<input type="search" aria-label="חיפוש">`;
+  const r = await sweepAgainst(page(box + box));
+  assert.match(r.flagged, /## 390 \/\n[\s\S]*Search shown twice/);
+  assert.match(r.flagged, /## 1280 \/\n[\s\S]*Search shown twice/);
 });

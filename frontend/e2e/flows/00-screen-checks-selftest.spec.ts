@@ -135,6 +135,32 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.discovery.metrics.searchFields).toBe(2);
   });
 
+  test("the home search shape twice (text combobox, HeroSearch.jsx) is flagged", async ({ page }) => {
+    const hero = `<input type="text" role="combobox" aria-expanded="false" data-testid="hero-search" placeholder="ביצים, דבש, לחם" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}<label>מה מחפשים?${hero}</label><label>מה מחפשים?${hero}</label>`));
+    const r = await screenChecks(page, "hero-twice");
+    expect(r.problems.join("\n")).toContain("Search shown twice");
+  });
+
+  test("a search field and a city picker are not two searches", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px"><input type="text" role="combobox" aria-label="עיר" style="width:200px;height:44px">`));
+    const r = await screenChecks(page, "search-and-city");
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("a hidden second copy (aria-hidden) and a checkbox in the search form are not counted", async ({ page }) => {
+    const box = `<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`;
+    await load(page, doc(`${CLEAN}<div role="search">${box}<label><input type="checkbox" style="width:44px;height:44px"> טבעוני</label></div><div aria-hidden="true">${box}</div>`));
+    const r = await screenChecks(page, "hidden-copy");
+    expect(r.discovery.metrics.searchFields).toBe(1);
+  });
+
+  test("the same name on two cards of a list is not a repeated heading", async ({ page }) => {
+    await load(page, doc(`${CLEAN}<ul><li><h3>לחם מחמצת</h3></li><li><h3>לחם מחמצת</h3></li></ul>`));
+    const r = await screenChecks(page, "card-names");
+    expect(r.problems).toEqual([]);
+  });
+
   test("one search field is not flagged", async ({ page }) => {
     await load(page, doc(`${CLEAN}<input type="search" aria-label="חיפוש" style="width:200px;height:44px">`));
     const r = await screenChecks(page, "search-once");
@@ -175,7 +201,8 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems.join("\n")).toContain('Same heading twice: "עסקים קרובים" ×2');
   });
 
-  test("a still page measures CLS 0, not 'not measured'", async ({ page }) => {
+  test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
     await load(page, doc(CLEAN));
     const r = await screenChecks(page, "still");
     expect(r.discovery.metrics.cls).toBe(0);
@@ -193,7 +220,8 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
 test.describe("screenChecks self-test: layout shift", () => {
   test.use({ loadGuard: "off" });
 
-  test("a block that pushes the page down after load is flagged as layout shift", async ({ page }) => {
+  test("a block that pushes the page down after load is flagged as layout shift", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
     // A real navigation, not setContent, and the shift only after the page is
     // 700 ms old: Chromium marks shifts in the first 500 ms after setContent,
     // and on an emulated phone after load, as hadRecentInput, which CLS (and

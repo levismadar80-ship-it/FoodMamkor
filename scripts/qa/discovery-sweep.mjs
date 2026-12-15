@@ -33,7 +33,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { routesFromTable, routeRegExp, uncovered } from "./sweep-coverage.mjs";
+import { routesFromTable, routeRegExp, uncovered, normalisePath } from "./sweep-coverage.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -102,6 +102,10 @@ function args(argv) {
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
   }
+  if (!["anon", ...Object.keys(CREDS)].includes(a.role)) {
+    console.error(`--role must be anon, ${Object.keys(CREDS).join(", ")}; got "${a.role}"`);
+    process.exit(2);
+  }
   a.out ??= join(ROOT, "qa-artifacts/discovery-sweep", `${new Date().toISOString().slice(0, 10)}-${a.role}`);
   return a;
 }
@@ -124,6 +128,25 @@ async function settle(page) {
       frames++;
     }
   });
+}
+
+/** `<loc>` paths of a sitemap XML text, locale prefix dropped. */
+export function locPaths(xml) {
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) =>
+    normalisePath(m[1].replace(/^https?:\/\/[^/]+/, "")),
+  );
+}
+
+/** Paths in /sitemap.xml, following one level of a sitemap index. */
+async function sitemapPaths(request, base) {
+  const get = async (url) => {
+    const r = await request.get(url).catch(() => null);
+    return r && r.ok() ? r.text() : "";
+  };
+  const top = await get(`${base}/sitemap.xml`);
+  if (!/<sitemapindex/.test(top)) return locPaths(top);
+  const nested = await Promise.all(locPaths(top).map((p) => get(`${base}${p}`)));
+  return nested.flatMap(locPaths);
 }
 
 const CREDS = {
@@ -209,11 +232,15 @@ async function main() {
           if (p.startsWith("/")) hrefs.add(p || "/");
         }
         if (a.shots) {
-          await page.screenshot({ path: shot, fullPage: true });
-          row.shot = shot;
+          // A very tall page (an endless list) can fail a full-page shot:
+          // fall back to the first screen, and measure either way.
+          await page
+            .screenshot({ path: shot, fullPage: true })
+            .catch(() => page.screenshot({ path: shot }))
+            .then(() => (row.shot = shot), (e) => row.problems.push(`[NO SHOT] ${String(e.message).split("\n")[0]}`));
         }
         const r = await screenChecks(page, `${vpName} ${path}`);
-        row.problems = r.problems;
+        row.problems.push(...r.problems);
         row.metrics = r.discovery.metrics;
       }
     } catch (e) {
@@ -221,6 +248,10 @@ async function main() {
     }
     report.push(row);
   };
+
+  // The sitemap names category, region, diet and story pages that no menu
+  // links to; its paths seed the samples for dynamic routes.
+  for (const p of await sitemapPaths(screens[0].page.request, a.base)) hrefs.add(p);
 
   for (const r of statics) if (!skipReason(r)) for (const sc of screens) await visit(sc, r, r);
   // Rounds: a sample page carries links to other samples (a business page

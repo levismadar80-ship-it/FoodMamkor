@@ -43,8 +43,9 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
   (`Search shown twice`). Source: Nielsen #8 (minimalist design); the 15/12 home
   page.
 - **One label, one control.** The same words on two or three controls in the
-  page body (not on every card of a list). *script* (`Same label on two
-  controls`, WARN: read it, some are a sticky copy on purpose).
+  page body, less than a screen apart (not on every card of a list, and not a
+  call to action repeated at the bottom of a long page). *script* (`Same label
+  on two controls`, WARN: read it, some are a sticky copy on purpose).
 - **One heading, once.** The same heading twice in the body. *script*.
 - **The same thing in other words.** Two blocks that do one job («חיפוש» and
   «מה מחפשים?»), a filter shown as chips and again in a sheet on the same
@@ -58,7 +59,8 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
 - **Applied filters are shown and removable in one tap**, with the result
   count. Source: Baymard, product list and filtering. *eyes*.
 - **Loading and error states** have their own look; nothing jumps when the
-  data arrives (CLS ≤ 0.1, web.dev). *script* (`Layout shift`, `Still
+  data arrives (CLS ≤ 0.1, web.dev's largest session window; Chromium
+  only). *script* (`Layout shift`, `Still
   loading`); the error state *eyes*.
 
 ### Words that run long
