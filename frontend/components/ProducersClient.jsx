@@ -11,7 +11,7 @@ import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows 
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
-import PromotedServiceChips from "@/components/PromotedServiceChips";
+import ProducersServiceRail from "@/components/ProducersServiceRail";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
@@ -19,7 +19,6 @@ import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
-import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import OrderDateRow, { initOrderDate } from "@/components/OrderDateRow"; // MEH-4074
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
@@ -948,6 +947,8 @@ export default function ProducersClient({
     open: sheetOpen,
     count: activeAttributeCount,
   });
+  // One-row desktop bar (MEH-3080): what left the bar for «סינון» is counted on it.
+  const sheetCount = activeNonServiceCount + (headerConnected ? Number(Boolean(chips.site_orders)) + Number(dayFilters.length > 0) + Number(Boolean(orderDate)) : 0);
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -1148,7 +1149,7 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} showFulfillment={false} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
+        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
         <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
@@ -1165,9 +1166,7 @@ export default function ProducersClient({
           >
             <Faders size={16} aria-hidden="true" />
             {t("filters.filter_label")}
-            {activeNonServiceCount > 0 && (
-              <span className="numeric">{` · ${activeNonServiceCount}`}</span>
-            )}
+            {sheetCount > 0 && <span className="numeric">{` · ${sheetCount}`}</span>}
           </Pressable>
           <FilterSheet
             open={sheetOpen}
@@ -1179,14 +1178,15 @@ export default function ProducersClient({
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
-            beforeGroups={
+            beforeGroups={<>
               <DiscoveryLocationFilters combined showHeading showDays={!orderDate}
                 city={cityFilter} days={dayFilters} savedCity={savedUserCity}
                 cityInputId="producers-filter-city" fieldTestId="producers-location-filters"
                 onSelectCity={handleCitySelected}
                 onClearCity={cityFilter ? () => handleChipClick("city") : undefined}
                 onSelectDay={handleDaySelected} onClearDays={handleClearDays} />
-            }
+              {headerConnected && <div className="mt-4"><OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} /></div>}
+            </>}
             align="start"
           />
         </div>
@@ -1213,47 +1213,11 @@ export default function ProducersClient({
             />
           </div>
         )}
-        {/* MEH-3075: the hairline /map's phone row draws between the categories
-            and the service chips (MEH-3062) — below lg; at lg+ the line break
-            after it starts the service chips' own line. */}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
-        )}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="hidden lg:block lg:basis-full lg:h-0" data-testid="producers-filter-row-break" />
-        )}
-        {/* MEH-2598 (Sapir 29/10, «אחיד»): the same promoted service trio as
-            home and /map, between «סינון» and the city chip. `visibleChipDefs`
-            is the gated list, so on_site appears only once the catalog
-            carries it. */}
-        <PromotedServiceChips
-          chips={visibleChipDefs}
-          chipState={chips}
-          onToggle={toggleChip}
-          testIdPrefix="producers-promoted-chip"
-          activeElsewhereClass="hidden md:inline-flex"
-        />
-        {/* The city chip keeps ChipScrollRow (roving tab stop, toolbar
-            semantics, toggle visuals); one chip never overflows its own
-            scroller, so the rail is what scrolls. -mb-1 cancels that
-            scroller's pb-1, which would otherwise centre the chip 2px above
-            its neighbours. md+: the city row owns the city (MEH-3080). */}
-        <ChipScrollRow
-          variant="toggle"
-          chips={cityRowChips}
-          activeKeys={activeKeys}
-          onChipClick={handleChipClick}
-          className={`shrink-0 -mb-1 ${headerConnected ? "md:hidden" : ""}`}
-        />
-        {!orderDate && <DeliveryDayRow
-          cityActive={cityFilter}
-          daysActive={dayFilters}
-          onSelectDay={handleDaySelected}
-          onClearDays={handleClearDays}
-          inRow
-          panelHost={dayPanelHost}
-        />}
-        <OrderDateRow key={orderDateEpoch} value={orderDate} onChange={handleOrderDate} />
+        <ProducersServiceRail desktopInSheet={headerConnected} hasCategories={categories.length > 0}
+          visibleChipDefs={visibleChipDefs} chips={chips} toggleChip={toggleChip} cityRowChips={cityRowChips}
+          activeKeys={activeKeys} onChipClick={handleChipClick} orderDate={orderDate} orderDateEpoch={orderDateEpoch}
+          onOrderDate={handleOrderDate} cityFilter={cityFilter} dayFilters={dayFilters} onSelectDay={handleDaySelected}
+          onClearDays={handleClearDays} dayPanelHost={dayPanelHost} />
       </div>
       {/* MEH-3075: inside the sticky bar below lg, so a panel taller than the
           screen would be unreachable — cap it and let it scroll. */}

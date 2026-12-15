@@ -194,7 +194,11 @@ export default function Header() {
   // The header action stays short while the search sheet names its business scope.
   const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
   const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel);
+  // The phone pill shows the same words as the desktop field («חפשו מוצר או
+  // בית עסק»), and its name always contains what it shows (WCAG 2.5.3, axe
+  // label-content-name-mismatch; MEH-3080 review 15/12).
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel ?? t("home.search.sr_label"));
+  const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
       title={t("chat.business.find_ask")}
@@ -597,7 +601,7 @@ export default function Header() {
               )}
               <Pressable
                 onClick={(e) => openSearch(e.currentTarget)}
-                aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
+                aria-label={[mobileSearchName, mobileSearchScope].filter(Boolean).join(" · ")}
                 aria-haspopup="dialog"
                 className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
                 data-testid="header-search-mobile"

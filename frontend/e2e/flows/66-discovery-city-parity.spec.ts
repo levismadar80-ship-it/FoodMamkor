@@ -64,6 +64,23 @@ test.describe("discovery pages: one city control, one dialog, at every width", (
     });
   }
 
+  // MEH-3080 (Sapir 15/12, «שורה אחת, כמו בטלפון»): the desktop bar of
+  // /producers is one row (city · «סינון» · categories); delivery day, «למתי?»
+  // and the service chips live in «סינון» and the city dialog.
+  test("/producers desktop: the filter bar is one row", async ({ page }, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- the phone keeps its scrolling rail
+    test.skip(!isDesktop(info), "desktop layout");
+    await page.goto("/producers");
+    const control = cityControl(page, info);
+    await expect(control).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.getByTestId("producers-category-row")).toBeVisible();
+    const bottom = await page.getByTestId("producers-results-toolbar").evaluate((el) => el.getBoundingClientRect().top);
+    const tops = await page.locator("main button:visible").evaluateAll((els, limit) =>
+      els.map((el) => el.getBoundingClientRect()).filter((r) => r.top > 80 && r.top < limit && r.height > 0).map((r) => Math.round(r.top + r.height / 2)), bottom);
+    expect(tops.length, "the bar has controls").toBeGreaterThan(3);
+    expect(Math.max(...tops) - Math.min(...tops), `button centres: ${tops.join(",")}`).toBeLessThanOrEqual(8);
+  });
+
   test("the dialog reads the same on every page", async ({ page }, info) => {
     // Run on its own (retry, --grep) the map is empty: measure it here instead.
     for (const route of ROUTES.filter((r) => !titles.has(r))) {
