@@ -271,16 +271,12 @@ export default function ProducersClient({
   }, [searchQ, loading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   const restoredOnReturn = useRef(false);
-  useListReturn({
-    key: "producers",
+  useListReturn({ key: "producers",
     enabled: !loading || displayItems.length > 0,
     rememberFirstPage: true,
     pages: { items: hasActiveChips ? (filteredItems ?? []) : appendItems, nextPage, hasMore, total: liveTotal },
     restore: (p) => {
-      // The restored rows are the list she left: the mount fetch and the
-      // mount pass of the sort effect would swap them for a skeleton (a
-      // shorter page, so the restored offset is clamped) or wipe the pages.
-      restoredOnReturn.current = true;
+      restoredOnReturn.current = true; // the mount fetch and the sort effect's mount pass leave these rows alone
       if (hasActiveChips) { setFilteredItems(p.items); return; }
       setAppendItems(p.items); setNextPage(p.nextPage); setHasMore(p.hasMore); setLiveTotal(p.total);
     },
@@ -496,8 +492,7 @@ export default function ProducersClient({
     prevOriginRef.current = distanceOrigin;
     if (!changed && effectiveSort === SORT_DEFAULT) return; // mount, default → no-op
     if (changed && hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
-    // Mount after Back with ?sort=: page 1 is still refetched in that order,
-    // but the pages she had loaded (restored above) stay.
+    // Mount after Back with ?sort=: page 1 is refetched, the restored pages stay.
     const keepPages = !changed && restoredOnReturn.current;
     if (!keepPages) setAppendItems([]);
     if (effectiveSort === SORT_DEFAULT) {
@@ -1071,13 +1066,8 @@ export default function ProducersClient({
                   testId="active-search-chip"
                   label={searchQ}
                   leading={<MagnifyingGlass size={14} weight="bold" aria-hidden="true" className="shrink-0" />}
-                  onRemove={() => {
-                    // MEH-1470: thread categoryFilter through so removing the search
-                    // chip doesn't silently drop the active category selection.
-                    setSearchQ("");
-                    syncUrl(chips, cityFilter, "", categoryFilter);
-                    fetchFiltered(chips, cityFilter, "", categoryFilter);
-                  }}
+                  // MEH-1470: categoryFilter is threaded through, so the category stays
+                  onRemove={() => { setSearchQ(""); syncUrl(chips, cityFilter, "", categoryFilter); fetchFiltered(chips, cityFilter, "", categoryFilter); }}
                 />
               )}
               {showReset && (
