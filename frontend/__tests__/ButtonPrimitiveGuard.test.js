@@ -36,7 +36,7 @@ const ALLOWED = {
   "app/[locale]/register/RegisterClient.jsx": 1,
   "components/ChatWidget.jsx": 1,
   "components/FilterSheet.jsx": 1,
-  "components/ProducersClient.jsx": 2,
+  "components/ProducersClient.jsx": 1,
   "components/dashboard/RescueTab.jsx": 1
 };
 

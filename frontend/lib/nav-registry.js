@@ -186,9 +186,8 @@ export const NAV_ITEMS = Object.freeze([
     note:
       "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
       "its link row; on desktop the hub is reached from the Footer. " +
-      "Both platforms MEH-2965 to MEH-3080. On the pill it takes the third slot from " +
-      "the about item (which declares `yieldsTo` on its bottomNav surface) while the " +
-      "gate is open, so the pill stays at four tabs. The Footer still links " +
+      "Both platforms MEH-2965 to MEH-3080. Until 15/12 it took the pill's third slot " +
+      "from the about item (`yieldsTo`); About is now reached from the Footer only. The Footer still links " +
       "/experiences separately and is untouched.",
   },
   {

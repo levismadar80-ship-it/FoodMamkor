@@ -183,7 +183,7 @@ export default function Header() {
       onClick={(event) => { event.currentTarget.focus(); mobileToolbar.askBusiness?.(); }}
       className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-surface text-primary focus-ring"
       data-testid="header-business-assistant">
-      <Sparkle size={19} aria-hidden="true" />
+      <Sparkle size={20} aria-hidden="true" />
     </Pressable>
   ) : null;
   // A hub's city narrows its offers, not the separate global business search.
@@ -559,7 +559,7 @@ export default function Header() {
                   aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
                   onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); mobileToolbar?.onLocation?.(); }}
                   className="focus-ring flex h-11 w-[4.875rem] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
-                  <MapPin size={15} aria-hidden="true" className="shrink-0" />
+                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
                   <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
                 </Pressable>
               )}

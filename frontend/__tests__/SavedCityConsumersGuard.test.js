@@ -29,6 +29,10 @@ const CONSUMERS = {
     use: "offered as the city field's suggestion; never filled in",
     heldBy: "__tests__/GroupBuysSavedCity.test.jsx · e2e/flows/49-saved-city-no-flip.spec.ts",
   },
+  "app/[locale]/events/EventsClient.jsx": {
+    use: "offered as the city field's suggestion, and as one city shortcut in the row drawn only after the events load; never filled in or applied until she taps it",
+    heldBy: "__tests__/ScopedCityShortcuts.test.jsx",
+  },
   "components/HandoverChooser.jsx": {
     use: "only inside the WhatsApp message (the buyer's own city as the delivery line); the dialog's rows and their count do not read it",
     heldBy: "__tests__/handoverOptions.test.js",

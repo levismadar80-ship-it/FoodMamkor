@@ -13,7 +13,10 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 // group of the chip row; a tile opens the category page (ADR-046 row 5, 13/12),
 // and the chips appear in the sticky bar once the tiles have scrolled away.
 
-vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, onNavigate, ...rest }) => <a href={href} {...rest}>{children}</a> }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, prefetch, onNavigate, ...rest }) => <a href={href} {...rest}>{children}</a>,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
 
 vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((k) => k, { has: () => false }) }));
 

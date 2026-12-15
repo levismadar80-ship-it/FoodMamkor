@@ -151,6 +151,7 @@ function readHomeUrl(search) {
   const p = new URLSearchParams(search);
   // Map and directory write the canonical key; old home links still use
   // its short alias. Never display or fetch only half of an applied scope.
+  /** @type {Record<string, boolean>} */
   const initChips = { ...CHIPS_DEFAULT, ...chipsFromQuery(p, HOME_CHIP_KEYS) };
   const initFilters = {
     // MEH-3080: a LIST of category ids — a chip of the sticky category row

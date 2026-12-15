@@ -2,14 +2,14 @@
 "use client";
 
 import Image from "next/image";
-import { forwardRef, useId, useState } from "react";
-import { SquaresFour, X } from "@phosphor-icons/react";
+import { forwardRef, useState } from "react";
+import { SquaresFour } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-2163: the no-photo glyph AND its fallback come from the registry's total lookup.
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
-import Dialog from "@/components/ui/Dialog";
+import CategoryDirectoryDialog from "@/components/CategoryDirectoryDialog";
 import Pressable from "@/components/ui/Pressable";
 import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
@@ -64,7 +64,6 @@ export const HomeCategoryGrid = forwardRef(
   function HomeCategoryGrid({ tiles, activeKeys, hrefFor, onClear, actions }, ref) {
     const t = useTranslations();
     const [open, setOpen] = useState(false);
-    const titleId = useId();
     if (tiles.length === 0) return null;
     const all = t("producers.filters.category_all");
     return (
@@ -89,20 +88,12 @@ export const HomeCategoryGrid = forwardRef(
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
           </div>
         </div>
-        <Dialog open={open} onClose={() => setOpen(false)} mobileSheet size="lg" labelledBy={titleId}
-          testId="home-category-directory">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 id={titleId} className="font-headline-md text-xl font-bold text-text">{all}</h2>
-            <Pressable data-autofocus type="button" onClick={() => setOpen(false)} aria-label={t("common.aria.close")}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text hover:bg-background-alt focus-ring">
-              <X size={20} aria-hidden="true" />
-            </Pressable>
-          </div>
+        <CategoryDirectoryDialog open={open} onClose={() => setOpen(false)} title={all}>
           <div className="grid grid-cols-3 gap-3" data-testid="home-category-directory-grid">
             <CategoryTiles tiles={tiles} activeKeys={activeKeys} hrefFor={hrefFor} directory
               onClear={onClear ? (key) => { setOpen(false); onClear(key); } : undefined} onNavigate={() => setOpen(false)} />
           </div>
-        </Dialog>
+        </CategoryDirectoryDialog>
       </>
     );
   },

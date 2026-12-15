@@ -177,7 +177,7 @@ export const HERO_END_ID = "home-hero-end";
 /** @param {{ locale?: string, discoveryEntry?: {city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string, onPick: () => void} }} props */
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
-  const searchEntryLabel = locale === "he" ? "חפשו מוצר או בית עסק" : "Search for a product or business";
+  const searchEntryLabel = t("home.hero.search_entry_label");
   const heroSearchRef = useRef(null);
   const [inView, setInView] = useState(true);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -337,7 +337,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         <div data-testid="home-discovery-entry-scope">
           <Pressable type="button" data-testid="home-entry-location" aria-haspopup="dialog" onClick={discoveryEntry.onPick}
             className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt">
-            <MapPin size={17} aria-hidden="true" className="shrink-0 text-primary" />
+            <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="truncate">{discoveryEntry.loading ? t("home.location.searching") : discoveryEntry.city || (discoveryEntry.near ? t("home.location.near_me") : t("home.location.choose_locality"))}</span>
               <CaretDown size={12} aria-hidden="true" className="shrink-0 text-primary" />
@@ -369,7 +369,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           <span aria-hidden="true" className="truncate text-xs font-normal text-fg-muted" data-testid="home-search-example">{example}</span>
         </span>
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-action-primary text-white">
-          <MagnifyingGlass size={19} weight="bold" aria-hidden="true" />
+          <MagnifyingGlass size={20} weight="bold" aria-hidden="true" />
         </span>
       </Pressable>
       <DiscoveryFilterButton toolbar={toolbar} testId="home-hero-filter-button" reserve />

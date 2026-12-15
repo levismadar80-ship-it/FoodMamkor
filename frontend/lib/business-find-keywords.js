@@ -102,3 +102,21 @@ export function matchBusinessFind(query, products, topics) {
       topic.terms.some((value) => scoreField(term, value, SERVICE_WORDS) > 0)),
   };
 }
+
+/**
+ * Words a customer types to reach a business page section. Search
+ * vocabulary (Hebrew and English), like PRODUCT_WORDS above, never shown.
+ * @param {{ offers_delivery?: boolean | null, delivery_areas?: Array<{ city?: string | null }> | null, pickup_points?: unknown }} producer
+ */
+export function sectionFindTerms(producer) {
+  return {
+    delivery: [
+      ...(producer.offers_delivery === true ? [
+        "משלוח", "משלוחים", "delivery",
+        ...((producer.delivery_areas ?? []).filter((area) => area?.city).map((area) => `משלוח ${area.city}`)),
+      ] : []),
+      ...(producer.pickup_points ? ["איסוף", "איסוף עצמי", "pickup"] : []),
+    ],
+    hours: ["שעות פתיחה", "opening hours"],
+  };
+}

@@ -41,7 +41,9 @@ export default function FilterChipsBar(props) {
     : <FilterChipsBarLayout {...props} {...sheetProps} />;
 }
 
-function RegisteredMobileBar({ scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, ...props }) {
+/** @param {any} allProps — useMapFilters state and handlers, passed through to the layout. */
+function RegisteredMobileBar(allProps) {
+  const { scopeLabel, searchQuery, onSearch, openSheet, locationLabel, onLocation, ...props } = allProps;
   const tFilters = useTranslations("filters");
   const connected = useMobileDiscoveryToolbar({
     route: "/map",

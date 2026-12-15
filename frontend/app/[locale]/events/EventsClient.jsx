@@ -449,12 +449,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // loads (no flicker); with a category picked, only this city's set counts.
   const presentKnown =
     present.tab === tab && (!categories.length || present.city === city);
-  const shownChips = visibleCategoryChips({
+  const shownChips = /** @type {typeof chips} */ (visibleCategoryChips({
     chips,
     vocabulary: new Set((isExp ? EXPERIENCE_CATEGORIES : EVENT_CATEGORIES).map((c) => c.key)),
     present: presentKnown ? present.cats : null,
     active: activeChipKeys,
-  });
+  }));
   // MEH-3128: a date shortcut with no row in what is loaded (this tab, city
   // and categories) is not drawn either; the picked one stays. Counted on the
   // loaded rows, so no request; unknown while loading or after a failure →
@@ -468,7 +468,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       ]),
     );
   }, [rows, busy, loadError, today]);
-  const settledChips = dropZeroChips({ chips: shownChips, counts: whenCounts, active: [...activeChipKeys] });
+  const settledChips = /** @type {typeof chips} */ (dropZeroChips({ chips: shownChips, counts: whenCounts, active: [...activeChipKeys] }));
   // MEH-3626: while a list loads, nothing is known about the chips, and the
   // gates above fail open — drawing every chip, then dropping the empty ones
   // when the answer lands (the flash Sapir saw on staging 21/11). Instead the

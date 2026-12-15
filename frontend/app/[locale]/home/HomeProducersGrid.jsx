@@ -309,7 +309,7 @@ export function HomeProducersGrid({
   const transferableScope = { city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive, categoryIds: filters.category };
   const scopedListHref = discoveryListHref(transferableScope, chips);
   const scopedMapHref = `/map${producersToMapQuery({
-    chips, categoryKeys: categoryRow.activeKeys, scope: transferableScope,
+    chips, categoryKeys: [...categoryRow.activeKeys], scope: transferableScope,
   })}`;
   const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
@@ -462,10 +462,11 @@ export function HomeProducersGrid({
             // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
             resultCount={producersLoading ? null : producersTotal}
             onClearAll={advanced ? () => onClearChips("advanced") : allFilters ? () => onClearChips(true) : deliveryPanel ? onClearDelivery : () => onClearChips("other")}
-            // Days live in the one sheet (15/12). The grid's own «סינון» always
-            // offers them (a day picked with no city asks for the city first,
-            // as the old row chip did); the header's, once a city is set.
-            beforeGroups={((advanced && cityActive) || (!deliveryPanel && filters.cityIntent !== "nearby")) && !chips.pickup_points ? (
+            // Delivery days live with the place, in the delivery panel behind
+            // the place pill (when goes with where, as Airbnb's search bar);
+            // the generic «סינון» holds no delivery. The header's advanced
+            // sheet keeps them beside its city (HomeDiscoverySeam).
+            beforeGroups={advanced && cityActive && !chips.pickup_points ? (
               <DiscoveryLocationFilters city={cityActive} days={daysActive} onSelectDay={onSelectDay} onClearDays={onClearDays} />
             ) : allFilters && dayOptions}
             serviceExtra={!allFilters && dayOptions}

@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import Input from "@/components/ui/Input";
+import Button from "@/components/ui/Button";
 
 export default function OfferScopedSearch({ initialQuery, label, placeholder, onCommit, searchSite }) {
   const t = useTranslations("search.offer_scope");
@@ -12,14 +14,12 @@ export default function OfferScopedSearch({ initialQuery, label, placeholder, on
       event.preventDefault();
       onCommit(query.trim());
     }}>
-      <label htmlFor={id} className="block text-sm font-semibold text-text">{label}</label>
-      <input id={id} value={query} onChange={(event) => setQuery(event.target.value)} data-autofocus
+      <Input id={id} label={label} value={query} onChange={(event) => setQuery(event.target.value)} data-autofocus
         type="search" enterKeyHint="search" maxLength={120} placeholder={placeholder}
-        className="w-full min-h-11 rounded-xl border border-border bg-surface-card px-3 text-base focus-ring" />
-      <p className="text-sm text-fg-muted">{t("scope_hint")}</p>
+        helperText={t("scope_hint")} />
       <div className="flex flex-wrap gap-x-3">
-        <button type="submit" className="min-h-11 rounded-full bg-primary px-4 font-semibold text-white focus-ring">{t("submit")}</button>
-        <button type="button" className="min-h-11 text-sm text-primary underline underline-offset-4 focus-ring" onClick={() => searchSite(query.trim())}>{t("site_wide")}</button>
+        <Button type="submit">{t("submit")}</Button>
+        <Button variant="text" className="underline underline-offset-4" onClick={() => searchSite(query.trim())}>{t("site_wide")}</Button>
       </div>
     </form>
   );

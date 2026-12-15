@@ -208,7 +208,8 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
 
   it("category photos link to all members of the selected group and keep the active delivery scope", () => {
     const onCategorySelect = vi.fn();
-    render(<HomeProducersGrid {...baseProps} filters={twoGroups}
+    // An unlit tile is the link (a lit one is the button that clears it, C).
+    render(<HomeProducersGrid {...baseProps} filters={withCategory}
       cityActive="חיפה" daysActive={["שישי"]} chips={{ site_orders: true }} onCategorySelect={onCategorySelect} />);
     const tiles = screen.getAllByTestId("home-category-card");
     expect(tiles.map((tile) => tile.dataset.key)).toEqual(["dairy", "bread"]);
@@ -228,7 +229,11 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     render(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
     // 13/12: a chip row shown for an old ?category= link moved the desktop
     // page 56px after hydration (CLS 0.134); the lit tile clears it instead.
-    expect(screen.queryByTestId("home-category-row")).not.toBeInTheDocument();
+    // The phone's sticky category rail (preview, 15/12) is the one row here:
+    // hidden at load and inside an h-0 wrapper, so it moves nothing.
+    const rail = screen.getByTestId("home-category-row");
+    expect(rail).toHaveAttribute("data-shown", "false");
+    expect(rail.parentElement.className).toMatch(/(^|\s)h-0(\s|$)/);
     const lit = tiles2().filter((t) => t.dataset.active === "true");
     expect(lit).toHaveLength(2);
     for (const t of lit) {

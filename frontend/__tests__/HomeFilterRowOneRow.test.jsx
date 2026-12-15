@@ -86,7 +86,16 @@ const props = (overrides = {}) => ({
 
 const row = () => screen.getByTestId("home-filter-row");
 
-describe("the compact row keeps dates inside the one filter sheet", () => {
+// 15/12: delivery days moved from the generic «סינון» into the delivery panel
+// behind the place pill (HomeDiscoverySeam, the preview's last word on it).
+function openDeliveryPanel(p) {
+  const view = render(<HomeProducersGrid {...p} filterSheetOpen={false} />);
+  fireEvent.click(screen.getByTestId("home-location-city"));
+  view.rerender(<HomeProducersGrid {...p} filterSheetOpen />);
+  return view;
+}
+
+describe("the compact row keeps dates inside the delivery panel", () => {
   it("the row holds the place pill and «סינון» only; the day chip is not in the row", () => {
     render(<HomeProducersGrid {...props()} />);
     expect(row()).toContainElement(screen.getByTestId("home-filters-button"));
@@ -96,7 +105,7 @@ describe("the compact row keeps dates inside the one filter sheet", () => {
   });
 
   it("opens the day panel OUTSIDE the row (an in-row panel is clipped by the scroll rail)", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, cityActive: "חיפה" })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה" }));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     const panel = screen.getByTestId("delivery-day-panel");
     expect(row().contains(panel)).toBe(false);
@@ -105,8 +114,8 @@ describe("the compact row keeps dates inside the one filter sheet", () => {
   });
 
   it("a tap inside the moved panel picks the day and keeps the panel open", () => {
-    const p = props({ filterSheetOpen: true, cityActive: "חיפה" });
-    render(<HomeProducersGrid {...p} />);
+    const p = props({ cityActive: "חיפה" });
+    openDeliveryPanel(p);
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     const pill = screen.getByTestId("delivery-day-pill-שישי");
     fireEvent.mouseDown(pill);
@@ -116,14 +125,15 @@ describe("the compact row keeps dates inside the one filter sheet", () => {
   });
 
   it("uses the large touch target in the sheet after mount", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true })} />);
+    // The day chip appears once a place is set; before that the panel asks for the city.
+    openDeliveryPanel(props({ cityActive: "חיפה" }));
     const day = screen.getByTestId("delivery-day-chip");
     expect(day).toHaveClass("min-h-touch");
     expect(screen.getByRole("dialog")).toContainElement(day);
   });
 
   it("many days: the value chip and its ✕ stay in the row; the panel still opens below it", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, cityActive: "חיפה", daysActive: ["שני", "רביעי", "שישי"] })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שני", "רביעי", "שישי"] }));
     expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-chip"));
     expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-clear"));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
@@ -131,21 +141,21 @@ describe("the compact row keeps dates inside the one filter sheet", () => {
   });
 
   it("one day, closed: the value chip and its ✕ sit in the row, no panel", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, cityActive: "חיפה", daysActive: ["שישי"] })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שישי"] }));
     expect(screen.getByRole("dialog")).toContainElement(screen.getByTestId("delivery-day-clear"));
     expect(screen.getByTestId("delivery-day-chip").textContent).toContain("שישי");
     expect(screen.queryByTestId("delivery-day-panel")).toBeNull();
   });
 
   it("one day, open: the panel opens below the row with that day pressed", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, cityActive: "חיפה", daysActive: ["שישי"] })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה", daysActive: ["שישי"] }));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     expect(row().contains(screen.getByTestId("delivery-day-panel"))).toBe(false);
     expect(screen.getByTestId("delivery-day-pill-שישי").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("a tap outside both the chip and the panel still closes it", () => {
-    render(<HomeProducersGrid {...props({ filterSheetOpen: true, cityActive: "חיפה" })} />);
+    openDeliveryPanel(props({ cityActive: "חיפה" }));
     fireEvent.click(screen.getByTestId("delivery-day-chip"));
     fireEvent.mouseDown(document.body);
     expect(screen.queryByTestId("delivery-day-panel")).toBeNull();

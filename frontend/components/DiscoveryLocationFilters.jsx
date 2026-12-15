@@ -10,7 +10,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 
-export default function DiscoveryLocationFilters({ city, days, onSelectDay, onClearDays, onSelectCity, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null, onClearCity = undefined, showHeading = false, showDays = true, cityInputId = "home-filter-city", fieldTestId = "home-sheet-day", onRequestNearMe = undefined }) {
+export default function DiscoveryLocationFilters({ city, days, onSelectDay, onClearDays, onSelectCity = undefined, autoOpen = false, combined = false, onNearMe = undefined, onNearMeSuccess = undefined, savedCity = null, onClearCity = undefined, showHeading = false, showDays = true, cityInputId = "home-filter-city", fieldTestId = "home-sheet-day", onRequestNearMe = undefined }) {
   const t = useTranslations();
   const modal = useTranslations("modals.location");
   const geoRequest = useRef(/** @type {AbortController | null} */ (null));

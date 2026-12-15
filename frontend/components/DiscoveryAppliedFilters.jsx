@@ -10,7 +10,7 @@ const canonicalOrder = new Map(LISTING_CHIP_ORDER.map((key, position) => [key, p
  * Every discovery surface uses the compact visual treatment over a full tap target.
  * Selection, fetching and navigation continue to belong to each list or map.
  */
-export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, classForChip }) {
+export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, classForChip = undefined }) {
   const withChipCopy = useChipCopy();
   const unique = [...new Map(chips.map((chip) => [chip.key, chip])).values()];
   unique.sort((a, b) => (canonicalOrder.get(a.key) ?? Infinity) - (canonicalOrder.get(b.key) ?? Infinity));

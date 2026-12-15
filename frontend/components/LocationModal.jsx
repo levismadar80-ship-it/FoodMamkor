@@ -13,7 +13,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { LocationCityShortcuts, LocationNearMe } from "@/components/LocationQuickActions";
 import Pressable from "@/components/ui/Pressable";
 
-export default function LocationModal({ open, onClose, onSelectCity, onNearMe, savedCity, onClearLocation, fulfillmentControl = undefined, afterCityControls = undefined, currentCity = "" }) {
+export default function LocationModal({ open, onClose, onSelectCity, onNearMe = undefined, savedCity, onClearLocation, fulfillmentControl = undefined, afterCityControls = undefined, currentCity = "" }) {
   const t = useTranslations("modals.location");
   const [searchValue, setSearchValue] = useState(/** @type {string | null} */ (null));
   const [geoLoading, setGeoLoading] = useState(false);

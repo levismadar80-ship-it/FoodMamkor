@@ -108,6 +108,7 @@ vi.mock("@phosphor-icons/react", () => {
   };
   return {
     MagnifyingGlass: stub("MagnifyingGlass"), SealCheck: stub("SealCheck"),
+    ShoppingBagOpen: stub("ShoppingBagOpen"),
     Compass: stub("Compass"), MapTrifold: stub("MapTrifold"), Flower: stub("Flower"), CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"),
     User: stub("User"), Heart: stub("Heart"), Gear: stub("Gear"),
     Storefront: stub("Storefront"), SignIn: stub("SignIn"), SignOut: stub("SignOut"),
@@ -472,14 +473,17 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
         .filter(([, surface]) => surface.yieldsTo)
         .map(([name, surface]) => ({ id: item.id, name, gate: surface.yieldsTo })),
     );
-    expect(yielding.length, "no yieldsTo surface — this case is vacuous").toBeGreaterThan(0);
+    // The about item, the only surface that yielded, left the pill on 15/12
+    // (About is reached from the Footer, like Airbnb and Wolt tab bars, which
+    // carry no About tab). The loop keeps any future `yieldsTo` honest.
+    expect(NAV_ITEMS.find((i) => i.id === "about"), "About is reached from the Footer, not a nav tab").toBeUndefined();
     for (const { id, name, gate } of yielding) {
       const takers = NAV_ITEMS.filter((item) => item.dataGate === gate && item.surfaces[name]);
       expect(takers.map((item) => item.id), `${id}.${name} yields to "${gate}" but nothing takes it`).not.toEqual([]);
     }
   });
 
-  it("with the gate closed the hub link is on neither platform, and «אודות» is on the pill", () => {
+  it("with the gate closed the hub link is on neither platform, and «אודות» stays off the pill", () => {
     experiencesGateRef.current = false;
     const hub = NAV_ITEMS.find((i) => i.dataGate === "listing-supply");
     const header = render(<Header />);
@@ -490,7 +494,7 @@ describe("MEH-1703 chunk 4 — items declared on both platforms render on both",
 
     expect(desktopHrefs).not.toContain(hub.href);
     expect(mobileHrefs).not.toContain(hub.href);
-    expect(mobileHrefs).toContain("/about");
+    expect(mobileHrefs).not.toContain("/about");
   });
 
   // MEH-3080 (Sapir 11/12): the desktop header has no page links, so the hub

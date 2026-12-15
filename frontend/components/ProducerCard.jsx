@@ -806,7 +806,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         {/* MEH-2676: a thresholded free-delivery offer renders in the
             delivery row below instead — one delivery item, amount visible. */}
         {/* First-order promos stay on the business page; delivery cost stays here. */}
-        {!freeAbove && producer.active_offer?.offer_type !== "first_order" && (
+        {!freeAbove && /** @type {{ offer_type?: string } | null | undefined} */ (producer.active_offer)?.offer_type !== "first_order" && (
           <OfferBadge offer={producer.active_offer} variant="chip" />
         )}
         {/* /MEH-1823 */}

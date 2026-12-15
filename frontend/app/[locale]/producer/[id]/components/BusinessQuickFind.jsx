@@ -6,7 +6,7 @@ import { MagnifyingGlass, Sparkle, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 import IconButton from "@/components/ui/IconButton";
-import { matchBusinessFind } from "@/lib/business-find-keywords";
+import { matchBusinessFind, sectionFindTerms } from "@/lib/business-find-keywords";
 export { matchBusinessFind } from "@/lib/business-find-keywords";
 
 export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts, flags, searchSite, onSection }) {
@@ -16,16 +16,11 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
   const [engaged, setEngaged] = useState(Boolean(searchSite));
   const label = t("find_label");
   const scopedLabel = producer.name?.trim() ? t("find_at", { name: producer.name }) : label;
+  const findTerms = sectionFindTerms(producer);
   const topics = [
-    flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: [
-      ...(producer.offers_delivery === true ? [
-        "משלוח", "משלוחים", "delivery",
-        ...((producer.delivery_areas ?? []).filter((area) => area?.city).map((area) => `משלוח ${area.city}`)),
-      ] : []),
-      ...(producer.pickup_points ? ["איסוף", "איסוף עצמי", "pickup"] : []),
-    ] },
+    flags.delivery && { id: "section-delivery", label: t("find_delivery"), terms: findTerms.delivery },
     flags.location && { id: "section-location", label: t("find_location"), terms: [t("find_location"), producer.city] },
-    flags.hours && { id: "section-business-hours", label: t("find_hours"), terms: [t("find_hours"), "שעות פתיחה", "opening hours"] },
+    flags.hours && { id: "section-business-hours", label: t("find_hours"), terms: [t("find_hours"), ...findTerms.hours] },
     flags.products && { id: "section-products", label: t("find_products"), terms: [t("find_products")] },
     flags.about && { id: "section-bio", label: t("find_about"), terms: [t("find_about")] },
   ].filter(Boolean);
@@ -63,7 +58,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           {scopedLabel}
         </p>
       )}
-      <div className="flex min-h-touch items-center gap-2 rounded-lg border border-border bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+      <div className="flex min-h-touch items-center gap-2 rounded-sm border border-border bg-surface-card px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
         <MagnifyingGlass size={18} className="shrink-0 text-primary" aria-hidden="true" />
         <input type="search" aria-label={searchSite ? scopedLabel : label} placeholder={searchSite ? tRoot("nav.search_label") : label} data-autofocus={searchSite ? "" : undefined}
           data-testid="business-find-input" value={query} maxLength={500} autoComplete="off" enterKeyHint="search"
@@ -71,7 +66,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           className="min-w-0 flex-1 bg-transparent py-2 text-base text-text focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
         {typed && <IconButton type="button" onClick={() => { setQuery(""); setEngaged(true); }}
           label={tRoot("producer.detail.sections.products.search_clear")} className="grid size-10 shrink-0 place-items-center text-fg-muted">
-          <X size={15} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </IconButton>}
       </div>
       {engaged && (
@@ -100,7 +95,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
           )}
           {(!searchSite || (typed && multiple === 0)) && <Pressable type="button" onClick={() => ask(typed || undefined)} data-testid="business-find-ask" aria-haspopup="dialog"
             className="inline-flex min-h-touch items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline">
-            <Sparkle size={15} aria-hidden="true" /> {t("find_ask")}
+            <Sparkle size={16} aria-hidden="true" /> {t("find_ask")}
           </Pressable>}
         </div>
       )}

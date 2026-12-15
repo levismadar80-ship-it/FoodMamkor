@@ -661,7 +661,8 @@
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
       "surprise_me": "Surprise me",
-      "geo_failure": "We couldn't detect your location — you can pick a city manually"
+      "geo_failure": "We couldn't detect your location — you can pick a city manually",
+      "search_entry_label": "Search for a product or business"
     },
     "search": {
       "delivery_scope": "Delivery to {city}",
@@ -761,12 +762,14 @@
       "all": "All favorites"
     },
     "cta": {
+      "heading": "Have a business? Join us",
       "body_with_count": "{count, plural, one {One business joined so far} other {# businesses joined so far}}",
       "body_l1": "Mehamakor is the home of local food businesses in Israel.",
       "body_l2": "Every business here is hand-picked. A full page, photos, a story — yours.",
       "body_l3": "We'd love to meet."
     },
     "whats_on": {
+      "eyebrow": "Close to home",
       "more": "More",
       "lead": "Markets, workshops and experiences hosted by local businesses.",
       "heading": "What's on at the businesses",
@@ -4441,6 +4444,7 @@
         "label": "Our criteria"
       }
     },
+    "biz_strip_lead": "Run a food business?",
     "biz_strip": "Common questions about joining",
     "exit": {
       "story": "Meet the businesses",
