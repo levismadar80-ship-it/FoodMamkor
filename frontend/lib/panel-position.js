@@ -4,7 +4,8 @@
  * Purpose:  Viewport-fit geometry shared by every portaled, `position: fixed`
  *           panel — the one owner of "does this panel fit below its trigger,
  *           and where does it go when it doesn't".
- * Does NOT: measure anything itself. Callers pass rects they measured; these
+ * Does NOT: measure anything itself, except `boundaryRect`, which reads the one
+ *           box a caller names. Callers pass rects they measured; the rest
  *           are pure functions so they can be unit-tested without a layout
  *           engine (jsdom reports every rect as 0, so a component test cannot
  *           cover this at all — see __tests__/AdminRowMenuViewportFit.test.js).
@@ -26,6 +27,19 @@
 // "pinned at the near edge" instead of inverting the clamp.
 export const clamp = (min, value, max) =>
   Math.min(Math.max(value, min), Math.max(min, max));
+
+/**
+ * The box an overlay must clear: the avoid element's, else the trigger's.
+ * Shared by ui/Popover and ui/Tooltip (MEH-4467): reading the ref inside a
+ * plain function keeps that read out of the component's render body.
+ *
+ * @param {{current: Element | null} | null | undefined} avoidRef
+ * @param {DOMRect} triggerRect
+ * @returns {DOMRect}
+ */
+export function boundaryRect(avoidRef, triggerRect) {
+  return avoidRef?.current?.getBoundingClientRect() ?? triggerRect;
+}
 
 // Distance between the trigger edge and the panel (mirrors the pre-portal
 // `mt-1` = 0.25rem), and the minimum distance from any viewport edge.

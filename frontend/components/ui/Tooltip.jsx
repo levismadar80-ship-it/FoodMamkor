@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { boundaryRect } from "@/lib/panel-position";
 
 /**
  * Module:   Tooltip
@@ -49,11 +50,6 @@ const POSITION_CLASSES = {
   right: "end-full top-1/2 -translate-y-1/2 me-2",
   left: "start-full top-1/2 -translate-y-1/2 ms-2",
 };
-
-/** The box to clear: the avoid element's, else the trigger's. */
-function boundaryRect(avoidRef, triggerRect) {
-  return avoidRef?.current?.getBoundingClientRect() ?? triggerRect;
-}
 
 /**
  * @param {object} props

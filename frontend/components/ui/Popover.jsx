@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
-import { clamp } from "@/lib/panel-position";
+import { boundaryRect, clamp } from "@/lib/panel-position";
 
 /**
  * Module:   Popover
@@ -70,11 +70,6 @@ const PLACEMENT_CLASSES = {
   bottom: "top-full mt-2 start-0",
   top: "bottom-full mb-2 start-0",
 };
-
-/** The box to clear: the avoid element's, else the trigger's. */
-function boundaryRect(avoidRef, triggerRect) {
-  return avoidRef?.current?.getBoundingClientRect() ?? triggerRect;
-}
 
 /**
  * @param {object} props
