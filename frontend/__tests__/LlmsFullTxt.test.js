@@ -25,6 +25,7 @@ vi.mock("@/lib/catalog-for-cache", () => ({ catalogForCache: async () => catalog
 import { GET } from "@/app/llms-full.txt/route";
 import { buildLlmsFull, LLMS_FULL_CAP } from "@/lib/llms-full";
 import { buildLlmsTxt } from "@/lib/llms-txt";
+import { formatAiAssistants } from "@/lib/ai-assistants";
 
 const HONEY = { id: "u1", slug: "honey-farm", name: "משק הדבש", short_description: "דבש מהכוורת", city: "חיפה", categories: [] };
 const BAKERY = { id: "u2", slug: "bakery", name: "המאפייה של רותי", short_description: "לחם מחמצת", city: "תל אביב-יפו", categories: [] };
@@ -50,12 +51,12 @@ describe("/llms-full.txt", () => {
     expect(text.startsWith(buildLlmsTxt([HONEY]).split("\n")[0])).toBe(true);
     // /about's twin and /mcp's twin, from their own messages.
     expect(text).toContain(`# ${he.about.consumer.hero.heading}`);
-    expect(text).toContain(`# ${he.mcp_docs.heading}`);
+    expect(text).toContain(`# ${he.mcp_docs.heading.replace("{assistants}", formatAiAssistants("he"))}`);
   });
 
   it("each page twin once: /about, /map and /mcp are also listed pages, never repeated", async () => {
     const text = await body();
-    for (const heading of [he.about.consumer.hero.heading, he.mcp_docs.heading]) {
+    for (const heading of [he.about.consumer.hero.heading, he.mcp_docs.heading.replace("{assistants}", formatAiAssistants("he"))]) {
       expect(text.split(`\n# ${heading}\n`)).toHaveLength(2);
     }
   });

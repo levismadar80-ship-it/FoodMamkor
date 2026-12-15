@@ -11372,6 +11372,7 @@
       "vscode": "Add to <ui>VS Code</ui>",
       "note": "The editor opens with the server's URL and asks you to confirm before adding it."
     },
+    "heading": "Mehamakor inside {assistants}",
     "sections": {
       "about": {
         "title": "What it is",

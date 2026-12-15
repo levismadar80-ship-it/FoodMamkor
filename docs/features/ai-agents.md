@@ -43,6 +43,7 @@
 * `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.
 * `backend/app/services/oauth_server.py` — שרת ההרשאות: קוד, PKCE, טוקנים, ובדיקת הבעלים בכל קריאה.
 * `backend/app/services/oauth_clients.py` — מי רשאית לבקש חיבור (CIMD, רישום דינמי, רשימת כתובות חזרה: Claude, ‏ChatGPT, ‏Perplexity, ‏Gemini).
+* `frontend/lib/ai-assistants.json` · `frontend/lib/ai-assistants.js` — שמות העוזרים שאפשר לחבר, רשימה אחת שכותרת `/mcp` ותאום ה-‏/mcp.md קוראים ממנה (14/12). השומר `tests/test_meh2109_ai_assistants_list.py` נכשל כשהרשימה והרשימה ב-`oauth_clients.py` לא זהות.
 * `backend/app/services/oauth_refusals.py` — עוזר שלא ברשימה ניסה להתחבר: שורה בלוג ובסיכום של 08:00.
 * `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
