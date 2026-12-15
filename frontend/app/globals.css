@@ -131,8 +131,12 @@
    The site-wide kill for CSS-driven motion: every transition + animation
    collapses to ~instant and smooth scrolling is disabled. Complements the
    <MotionConfig reducedMotion="user"> at the layout root, which handles the
-   JS layer (framer-motion / FadeInSection reveals). Near-zero (not 0) keeps
-   transition/animation -end events firing so JS state machines don't stall.
+   JS layer (framer-motion / FadeInSection reveals). Animations stay near-zero
+   (not 0) so animationend still fires. Transitions are 0 (MEH-3080, 15/12): a
+   0.01ms transition still runs, and until its first frame the old value is
+   what is drawn and measured, so every change of a padding or a margin showed
+   for two frames (36px on /producers after Back, spec 58). With 0 no
+   transition starts; nothing here listens for transitionend (grep 15/12).
    Kenburns keeps its own `animation: none` rule below; this is
    the catch-all for everything else (hover transitions, fades, etc.). */
 @media (prefers-reduced-motion: reduce) {
@@ -141,7 +145,8 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

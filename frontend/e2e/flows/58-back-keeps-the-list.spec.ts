@@ -947,6 +947,10 @@ test("the same mobile map action sits with categories without or with filters", 
   expect(await chromeFace(shelfMap)).toEqual(compactFace);
   expect((await categories.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await shelfMap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // A click before React hydrates the button is dropped (the page arrived at
+  // domcontentloaded): wait for the app's own hydration flag, as the tests
+  // above do. Seen 15/12: the directory never opened, staging and preview.
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   await categories.click();
   await expect(page.getByTestId("home-category-directory")).toBeVisible();
   await page.keyboard.press("Escape");
