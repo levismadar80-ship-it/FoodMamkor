@@ -12,6 +12,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
 import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (key) => (ns ? `${ns}.${key}` : key),
@@ -69,7 +70,7 @@ afterEach(cleanup);
 describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () => {
   it("a saved city leaves the field empty after the load and asks for no city", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await waitFor(() => expect(listCalls()).toHaveLength(1));
     await settle();
     expect(field().value).toBe("");
@@ -78,7 +79,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
 
   it("focusing the empty field offers the saved city as its only option", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await settle();
     fireEvent.focus(field());
     expect(options().map((o) => o.textContent)).toEqual(["זכרון יעקב"]);
@@ -86,7 +87,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
 
   it("picking the offered city filters the list by it", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await settle();
     fireEvent.focus(field());
     fireEvent.mouseDown(options()[0]);
@@ -97,7 +98,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
   });
 
   it("no saved city: focusing the empty field offers nothing", async () => {
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await settle();
     fireEvent.focus(field());
     expect(options()).toHaveLength(0);
@@ -106,7 +107,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
 
   it("does not query for typing; Enter commits the exact selected suggestion", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await settle();
     api.get.mockClear();
     fireEvent.change(field(), { target: { value: "חיפ" } });
@@ -122,19 +123,29 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     expect(localStorage.getItem("user_city")).toBe("זכרון יעקב");
   });
 
-  it("uses an explicitly submitted off-list value and re-fetches both unscoped queries on clear", async () => {
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+  // MEH-4467 (staging): the list is a keyed read, so clearing the city goes
+  // back to the unscoped key and its rows (the server's first list), with no
+  // second request for them; the counts are still asked again unscoped.
+  it("uses an explicitly submitted off-list value; clearing it shows the unscoped list and re-fetches the counts", async () => {
+    const offList = "שם לא ברשימת היישובים";
+    const base = api.get.getMockImplementation();
+    api.get.mockImplementation((url, cfg) =>
+      url === "/group-buys" && cfg?.params?.city === offList ? Promise.resolve({ data: [] }) : base(url, cfg),
+    );
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await settle();
-    fireEvent.change(field(), { target: { value: "שם לא ברשימת היישובים" } });
+    fireEvent.change(field(), { target: { value: offList } });
     fireEvent.keyDown(field(), { key: "Enter" });
     await waitFor(() =>
-      expect(api.get).toHaveBeenCalledWith("/group-buys", { params: { status: "open", city: "שם לא ברשימת היישובים" } }),
+      expect(api.get).toHaveBeenCalledWith("/group-buys", { params: { status: "open", city: offList } }),
     );
+    await waitFor(() => expect(screen.queryAllByText(GB.title)).toHaveLength(0));
 
     api.get.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "search.city_search.clear_aria" }));
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/group-buys", { params: { status: "open" } }));
-    expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: {} });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: {} }));
+    expect((await screen.findAllByText(GB.title)).length).toBeGreaterThan(0);
+    expect(api.get.mock.calls.some(([, cfg]) => cfg?.params?.city === offList)).toBe(false);
     expect(field()).toHaveValue("");
   });
 
@@ -180,7 +191,7 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
         releaseAll = () => r({ data: [{ ...GB, id: "gb-all" }] });
       });
     });
-    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />);
+    render(<GroupBuysClient initialItems={[GB]} initialCounts={ALL} />, { wrapper: FreshSwr });
     await waitFor(() => expect(typeof releaseAll).toBe("function"));
     fireEvent.change(field(), { target: { value: "זכרון יעקב" } });
     fireEvent.keyDown(field(), { key: "Enter" });

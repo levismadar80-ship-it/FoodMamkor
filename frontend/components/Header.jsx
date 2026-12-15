@@ -155,6 +155,18 @@ function orderedForSurface(surface, state, order) {
  * (PR-A) owns mobile navigation; its AccountSheet carries favorites /
  * settings / language / logout / the add-business entry. Mobile header
  * chrome is now logo + search only. Desktop nav is untouched.
+ *
+ * MEH-3200 (Sapir 12/12, phone screenshots: «המעטפת מסביב לנאבבר לא מוסיפה
+ * כלום ונראית רע»): below md the floating pill is GONE. The bar is one flat,
+ * edge-to-edge cream band with a hairline under it — the five-seed mark
+ * (32px, no wordmark) at the start and the search field filling the rest —
+ * the shape Airbnb, Wolt, Etsy and Amazon use on a phone: no card around
+ * the header, a small brand mark, the search as the widest thing. The
+ * shell <div> ([data-chrome-track]) lost the pill's 20px gutters and 16px
+ * top gap; it keeps the page's 16px gutter and draws the hairline, and the
+ * home page measures it (MEH-3080). From md up nothing changes: the full lockup, the
+ * three-column bar (MEH-3080). The pill history in the notes below is
+ * kept for context; the "pill" there is today's <nav> bar.
  */
 export default function Header() {
   const { user, logout, loading: authLoading } = useAuth();
@@ -382,7 +394,10 @@ export default function Header() {
         <div
           ref={headerRef}
           data-chrome-track=""
-          className="relative flex flex-col items-center px-4 py-2 pointer-events-none md:px-0 md:pb-0 md:pt-0"
+          // MEH-3200 (Sapir 12/12): one hairline under the flat phone bar,
+          // edge to edge (Etsy / Amazon / Wolt); 44 + 2×8 + 1 = 61px, the
+          // first-paint offset the map and --chrome-top use. None from md.
+          className="relative flex flex-col items-center px-4 py-2 border-b border-border pointer-events-none md:border-b-0 md:px-0 md:pb-0 md:pt-0"
         >
         <nav
           aria-label={t("nav.main_label")}
@@ -425,7 +440,7 @@ export default function Header() {
             // The side columns are 1fr each (never narrower than their
             // content), so the centre stays centred; the search column has
             // min 0 and gives way first when text is enlarged (MEH-2522).
-            "md:max-w-none md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6 md:rounded-none md:border-0 md:border-b",
+            "md:grid md:grid-cols-[1fr_minmax(0,34rem)_1fr] md:gap-6 md:border-b",
             // MEH-732 guardrail: animate background + shadow (+ the ink/border
             // cross-fade for AA legibility over the hero) — NOT padding (no
             // layout reflow on scroll) and never backdrop-filter.
@@ -452,7 +467,7 @@ export default function Header() {
             // inside this sticky header dropped the pill's logo, search and
             // tint for ~3 frames on Back while the blur kept painting (WebKit
             // bug 298709, seen in Sapir's 03/12 video). One surface for all.
-            "bg-background border-border md:shadow-none md:py-3",
+            "bg-background border-border md:py-3",
             // MEH-1072: WIDTH is now FIXED geometry (gap-8, end-cap px-6 since MEH-1103) at every
             // scroll position — supersedes MEH-899 width switching per Sapir
             // 09/07 + NAV-01. The rest-wide→compact snap (gap-14/px-11 →
@@ -472,7 +487,7 @@ export default function Header() {
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
-          <div className="flex items-center md:justify-self-start">
+          <div className="flex shrink-0 items-center md:justify-self-start">
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-11 justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
@@ -482,12 +497,17 @@ export default function Header() {
                   lockup is decorative. MEH-4380: the lockup follows the site
                   language — Hebrew images on /he (light + MEH-4353 dark),
                   seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
-              <span className="inline-flex md:hidden" data-testid="header-home-mobile-symbol">
-                <SeedMark className="theme-light-only" />
-                <SeedMark variant="dark" className="theme-dark-only" />
+              {/* MEH-3200 (Sapir 12/12): on a phone the five-seed mark alone,
+                  32px — the 111×42 lockup took a third of the bar beside the
+                  search. The mark is the logo (never recoloured: the light
+                  set on cream, the on-dark set in dark mode); the link's
+                  aria-label still names the brand. From md the full lockup. */}
+              <span className="inline-flex items-center justify-center md:hidden" data-testid="header-home-mobile-symbol">
+                <SeedMark size={32} className="theme-light-only" />
+                <SeedMark size={32} variant="dark" className="theme-dark-only" />
               </span>
-              <span className="hidden md:inline-flex" data-testid="header-home-desktop-lockup">
-                <LogoLockup locale={locale} width={111} height={42} />
+              <span className="hidden md:inline-flex items-center" data-testid="header-home-desktop-lockup">
+                <LogoLockup locale={locale} width={111} height={42} priority />
               </span>
             </Link>
           </div>

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, within, act } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { EVENT_CATEGORIES, EXPERIENCE_CATEGORIES } from "@/lib/event-categories";
+import { FreshSwr } from "./helpers/fresh-swr";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session. A
 // business owner, so it stays the link these tab assertions follow (a guest
 // gets a dialog button instead — __tests__/HostAddCta.test.jsx).
@@ -175,7 +176,7 @@ describe("/events city + category URL sync (MEH-1131 / DISC-08)", () => {
   it("mount with ?city=&category= seeds state from the URL params", () => {
     params = { city: CITY, category: EVENT_CAT };
     setUrl(`/events?city=${CITY}&category=${EVENT_CAT}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     expect(cityInput()).toHaveValue(CITY);
     // active category chip mirrors the URL category
@@ -190,7 +191,7 @@ describe("/events city + category URL sync (MEH-1131 / DISC-08)", () => {
     api.get.mockClear();
     params = {}; // the hook is gone — only the real URL may seed state
     setUrl(`/events?city=${CITY}&category=${EVENT_CAT}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 50));
@@ -205,7 +206,7 @@ describe("/events city + category URL sync (MEH-1131 / DISC-08)", () => {
     // An experiences-only category must NOT seed on the events tab.
     params = { city: CITY, category: CROSS_TAB_CAT };
     setUrl(`/events?city=${CITY}&category=${CROSS_TAB_CAT}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     expect(cityInput()).toHaveValue(CITY); // city still seeds
     await screen.findByTestId("chip-row"); // MEH-3626: drawn once the list is in
@@ -215,7 +216,7 @@ describe("/events city + category URL sync (MEH-1131 / DISC-08)", () => {
   });
 
   it("changing category then city writes the updated query via replaceState", async () => {
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await screen.findByTestId("chip-row"); // MEH-3626: drawn once the list is in
     replaceSpy.mockClear();
 
@@ -235,7 +236,7 @@ describe("/events city + category URL sync (MEH-1131 / DISC-08)", () => {
   it("switchTab clears city + category from the URL (intentional reset)", async () => {
     params = { city: CITY, category: EVENT_CAT };
     setUrl(`/events?city=${CITY}&category=${EVENT_CAT}`);
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     replaceSpy.mockClear();
 
     fireEvent.click(screen.getByRole("tab", { name: EXPERIENCES_TAB }));
@@ -269,7 +270,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
 
   it("clicking the experiences tab routes to /experiences and the whole screen follows", async () => {
     setUrl("/events");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     expect(screen.getByRole("tab", { name: "events.list.tab_events" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("tab", { name: EXPERIENCES_TAB }));
@@ -288,7 +289,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
 
   it("the router's own path wins: a Back to /events puts the whole screen on events", async () => {
     setUrl("/experiences");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("events.list.h1_experiences");
 
     // A history move the component did not start (Back / Forward / a link).
@@ -306,7 +307,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
   it("Back to /events?city=X restores the city and fetches once, already filtered", async () => {
     const { default: api } = await import("@/lib/api");
     setUrl("/experiences");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalled());
     api.get.mockClear();
     replaceSpy.mockClear();
@@ -326,7 +327,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
 
   it("a quick A→B→A while the router is slow ends on A and keeps writing filters", async () => {
     setUrl("/events");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const queued = [];
     pushMock.mockImplementation((href) => queued.push(href)); // the router has not landed yet
 
@@ -345,7 +346,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
 
   it("never writes the route by hand (no history.pushState from the component)", () => {
     setUrl("/events");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     const pushStateSpy = vi.spyOn(window.history, "pushState");
     pushMock.mockImplementationOnce(() => {}); // the router call itself, without its URL write
     fireEvent.click(screen.getByRole("tab", { name: EXPERIENCES_TAB }));
@@ -356,7 +357,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
 
   it("from /en/experiences the router gets the bare route (next-intl keeps the prefix)", () => {
     setUrl("/en/experiences");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     fireEvent.click(screen.getByRole("tab", { name: "events.list.tab_events" }));
 
@@ -366,7 +367,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
 
   it("clicking the already-active tab does not navigate", () => {
     setUrl("/experiences");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
 
     fireEvent.click(screen.getByRole("tab", { name: EXPERIENCES_TAB }));
 
@@ -376,7 +377,7 @@ describe("/events ↔ /experiences route-as-tab (MEH-2245 · MEH-3463)", () => {
   it("the URL writer never contains tab= — on either route, through a switch and a filter", async () => {
     // Start on the experiences route with a filter so the writer has to fire.
     setUrl("/experiences");
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     replaceSpy.mockClear();
     const pushStateSpy = vi.spyOn(window.history, "pushState");
 

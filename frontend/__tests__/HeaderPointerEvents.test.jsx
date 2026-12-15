@@ -105,14 +105,20 @@ describe("Header pointer-events shield (MEH-1251 Chunk B)", () => {
     expect(header.querySelectorAll('[class~="fixed"]').length).toBe(0);
   });
 
-  it("sets pointer-events-none on the full-width nav-shell wrapper", () => {
+  // MEH-3200 (Sapir 12/12): the phone pill is gone and the bar spans the
+  // header. MEH-3080 keeps one shell <div> ([data-chrome-track]) as the
+  // header's only child: it carries the 16px gutter and the hairline, spans
+  // the width, and stays pointer-events-none so only the <nav> takes taps.
+  it("has one full-width shell around the <nav>, and the shell takes no taps (MEH-3200, MEH-3080)", () => {
     const { container } = render(<Header />);
-    const shell = container.querySelector("header > div");
-    expect(shell).not.toBeNull();
+    const header = container.querySelector("header");
+    expect(header.children).toHaveLength(1);
+    const shell = header.firstElementChild;
+    expect(shell).toHaveAttribute("data-chrome-track");
     expect(shell.className).toMatch(/\bpointer-events-none\b/);
-    // It IS the full-width centering wrapper (not the pill).
-    expect(shell.className).toMatch(/flex-col/);
-    expect(shell.className).toMatch(/items-center/);
+    expect(shell.children).toHaveLength(1);
+    expect(shell.firstElementChild.tagName).toBe("NAV");
+    expect(shell.firstElementChild.className).toMatch(/(^|\s)w-full(\s|$)/);
   });
 
   it("re-enables events on the <nav> pill with pointer-events-auto", () => {

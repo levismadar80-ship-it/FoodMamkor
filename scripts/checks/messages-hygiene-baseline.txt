@@ -31,7 +31,6 @@ duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
-duplicate	2	אזל כרגע
 duplicate	2	אחד הבעלים משרת במילואים
 duplicate	2	אחסון ותוקף
 duplicate	2	איך מזמינים
@@ -383,6 +382,7 @@ duplicate	25	ביטול
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
 duplicate	3	אזורי משלוח
+duplicate	3	אזל כרגע
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה

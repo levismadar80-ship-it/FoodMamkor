@@ -9,6 +9,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 import he from "@/messages/he.json";
 import en from "@/messages/en.json";
@@ -28,7 +29,7 @@ const hint = () => screen.getByTestId("group-buys-status-hint").textContent;
 
 describe("the status hint in the hero disclosure", () => {
   it("explains the open tab by default", () => {
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     expect(hint()).toBe(`${NS}.status_hint_open`);
     expect(screen.getByTestId("group-buys-info")).not.toHaveAttribute("open");
   });
@@ -55,7 +56,7 @@ describe("the status hint in the hero disclosure", () => {
     ["status_fulfilled", "status_hint_fulfilled"],
     ["status_open", "status_hint_open"],
   ])("switches with the %s chip", (chip, line) => {
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     // Start from another tab so switching back to «open» is a real change.
     fireEvent.click(screen.getByText(`${NS}.${chip === "status_open" ? "status_funded" : "status_open"}`));
     fireEvent.click(screen.getByText(`${NS}.${chip}`));

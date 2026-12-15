@@ -45,6 +45,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "region_pages",
   // MEH-4285: the holiday pages, a server page.
   "holiday_pages",
+  // MEH-4406: the season hub, a server page.
+  "season_page",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
 ];
@@ -258,6 +260,8 @@ export const ROUTE_NAMESPACES = {
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
+  // MEH-4406: the season hub; RecipeCard reads `recipes`, the page `holidays`.
+  "producers/season": ["holidays", "recipes"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this"],
   "register": ["auth", "forms"],
   "register/organizer": ["badges", "map", "market_stands", "social_consent"],

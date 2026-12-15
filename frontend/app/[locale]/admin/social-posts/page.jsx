@@ -27,6 +27,7 @@ import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import PillTabs from "@/components/ui/PillTabs";
 import Select from "@/components/ui/Select";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const STATUS_COLORS = {
   queued: "bg-warning-100 text-warning-800",
@@ -215,7 +216,7 @@ export default function AdminSocialPostsPage() {
                   <td className="px-5 py-3">
                     <ExternalLink href={row.image_url} newTab>
                       {/* eslint-disable-next-line @next/next/no-img-element -- admin thumbnail of a Cloudinary-cropped URL */}
-                      <img src={row.image_url} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
+                      <img src={optimizeCloudinary(row.image_url, { width: 320 })} alt="" width={64} height={80} className="rounded object-cover" loading="lazy" />
                     </ExternalLink>
                   </td>
                   <td className="px-5 py-3" data-label={t("social_posts.columns.business")}>

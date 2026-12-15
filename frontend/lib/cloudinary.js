@@ -102,6 +102,19 @@ function r2Url(url, opts = {}) {
   return width ? `${R2_IMAGE_HOST}/${crop}/w${width}/${m[1]}` : null;
 }
 
+// MEH-4190 (14/12): the link-preview copy (og:image), a 1200x630 JPEG the
+// backend writes beside the WebP copies (image_mirror.py OG_RATIO). JPEG
+// because not every chat app's preview reads WebP. Null when the URL is not a
+// plain versioned upload of our cloud: the caller keeps the Cloudinary
+// transformation it used before.
+/** @param {string} url */
+export function r2OgUrl(url) {
+  if (!url || typeof url !== "string") return null;
+  const m = PLAIN_UPLOAD.exec(url);
+  if (!m || /\.\.|\/\/|\/kashrut\//.test(m[1])) return null;
+  return `${R2_IMAGE_HOST}/og/w1200/${m[1]}`;
+}
+
 export function optimizeCloudinary(url, opts = {}) {
   if (!url || typeof url !== "string") return url;
   if (!isCloudinaryUrl(url)) return url;

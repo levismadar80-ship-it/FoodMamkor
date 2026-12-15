@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import Header from "@/components/Header";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
@@ -611,34 +611,67 @@ describe("Header", () => {
   });
 });
 
-// The lock on geometry applies to the single mobile shell on every route.
-describe("Header fixed mobile geometry", () => {
+// MEH-1072 fixed the bar's geometry at every scroll position. MEH-3200 (Sapir
+// 12/12): the phone pill is gone — a flat, edge-to-edge bar with a hairline
+// under it, the five-seed mark at the start (Airbnb / Wolt / Etsy / Amazon on a
+// phone). MEH-3080: the bar's shell ([data-chrome-track]) holds the 16px
+// gutter and the hairline; the row inside carries the area, search and filter.
+describe("Header phone bar (MEH-3200, MEH-3080)", () => {
   beforeEach(() => {
     userRef.current = null;
     pathnameRef.current = "/login";
     setScrollY(0);
   });
 
-  it("keeps the same dimensions on the login page at rest and after scrolling", () => {
+  it("is a flat edge-to-edge bar: no rounded pill, no shadow, no 92vw cap, hairline under it", () => {
     const { container } = render(<Header />);
     const nav = container.querySelector("nav");
     const chrome = container.querySelector("[data-chrome-track]");
-    const classes = nav.className;
-    expect(nav).toHaveClass("gap-2", "w-full", "max-w-none");
-    expect(chrome).toHaveClass("px-4", "py-2");
-    expect(nav).not.toHaveClass("shadow-lg", "rounded-full", "gap-14", "px-11");
-    setScrollY(120);
-    fireEvent.scroll(window);
-    expect(nav.className).toBe(classes);
+    const cls = nav.className.split(/\s+/);
+    for (const gone of ["rounded-full", "shadow-lg", "max-w-[92vw]", "border", "md:rounded-none", "md:shadow-none"]) {
+      expect(cls).not.toContain(gone);
+    }
+    expect(cls).toEqual(expect.arrayContaining(["w-full", "max-w-none", "gap-2", "bg-background"]));
+    // The page's own 16px gutter and the hairline are on the shell, phone only.
+    expect(chrome).toHaveClass("px-4", "py-2", "border-b", "border-border", "md:border-b-0");
+    expect(cls).not.toContain("px-6");
+    expect(cls).not.toContain("gap-8");
   });
 
-  // MEH-1072's lead-group gap-9 (logo ↔ links) went with the links (MEH-3080).
-  it("never uses the retired rest-wide gap-11, at rest or scrolled", () => {
+  it("geometry does not change on scroll (MEH-1072 invariant)", () => {
     const { container } = render(<Header />);
-    const nav = container.querySelector("nav");
-    expect(nav.innerHTML).not.toMatch(/gap-11/);
+    const before = container.querySelector("nav").className;
     setScrollY(120);
     fireEvent.scroll(window);
-    expect(nav.innerHTML).not.toMatch(/gap-11/);
+    expect(container.querySelector("nav").className).toBe(before);
+    expect(container.querySelector("nav").innerHTML).not.toMatch(/gap-11|gap-14|px-11/);
+  });
+
+  it("logo: the seed mark alone on a phone, the full lockup from md (one link, one name)", () => {
+    const { container } = render(<Header />);
+    const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
+    const mark = within(link).getByTestId("header-home-mobile-symbol");
+    const lockup = within(link).getByTestId("header-home-desktop-lockup");
+    expect(mark.className.split(/\s+/)).toContain("md:hidden");
+    expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
+    // The mark is the logo, never recoloured: light set + on-dark set, one per theme.
+    const svgs = mark.querySelectorAll("svg[data-seed-mark]");
+    expect([...svgs].map((el) => el.getAttribute("data-seed-mark"))).toEqual(["light", "dark"]);
+    for (const svg of svgs) {
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+      expect(svg).toHaveAttribute("width", "32");
+    }
+    // The 44px tap target stays on the link.
+    expect(link.className).toContain("min-h-touch");
+    expect(container.querySelectorAll('a[href="/"]')).toHaveLength(1);
+  });
+
+  it("phone search fills the rest of the bar", () => {
+    render(<Header />);
+    const search = screen.getByTestId("header-search-mobile");
+    expect(search.className.split(/\s+/)).toContain("flex-1");
+    // MEH-3080: the search sits in the phone cluster (area · search · filter),
+    // which is the part hidden from md, not the button itself.
+    expect(search.closest('[class~="md:hidden"]')).not.toBeNull();
   });
 });
