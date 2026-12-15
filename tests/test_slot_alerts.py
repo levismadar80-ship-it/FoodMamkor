@@ -228,3 +228,12 @@ def test_ordering_off_keeps_the_request_and_sends_nothing(
     assert len(_rows(db)) == 1 and _owed(db) == []
     monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
     assert alerts.notify_freed(db) == 1
+
+
+def test_the_owner_sees_how_many_wait(client, db, flag_on, sent):
+    shop, full = _full_shop(client, db, sent)
+    url = "/producers/me/order-settings"
+    assert client.get(url, headers=shop.headers).json()["slot_alerts_waiting"] == 0
+    for _ in range(2):
+        assert _ask(client, shop, full, _buyer(db)).status_code == 204
+    assert client.get(url, headers=shop.headers).json()["slot_alerts_waiting"] == 2

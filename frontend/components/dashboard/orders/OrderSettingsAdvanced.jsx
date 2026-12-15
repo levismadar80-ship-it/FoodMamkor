@@ -51,6 +51,13 @@ export default function OrderSettingsAdvanced({ form, set, hours, open, onToggle
   const panelId = `${uid}advanced`;
   return (
     <div data-testid="orders-advanced">
+      {/* MEH-3216 follow-up: buyers asked to hear when a full time frees up,
+          a sign her cap may be lower than what she can make. */}
+      {form.slot_alerts_waiting > 0 && (
+        <p className="text-sm text-fg" data-testid="orders-slot-alerts-waiting">
+          {t("slot_alerts_waiting", { count: form.slot_alerts_waiting })}
+        </p>
+      )}
       <ShowMore size="inline" label={t("advanced_cta")} expanded={open} aria-controls={panelId}
         onClick={onToggle} data-testid="orders-advanced-toggle" />
       {!open && <p className="text-xs text-fg-muted">{t("advanced_hint")}</p>}

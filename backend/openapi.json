@@ -23584,6 +23584,11 @@
             "title": "Shabbat Observant",
             "type": "boolean"
           },
+          "slot_alerts_waiting": {
+            "default": 0,
+            "title": "Slot Alerts Waiting",
+            "type": "integer"
+          },
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"

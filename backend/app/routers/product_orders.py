@@ -43,6 +43,7 @@ from app.schemas.product_orders import (
     ProducerOrderSettingsIn,
     ProducerOrderSettingsOut,
 )
+from app.services import product_order_slot_alerts as slot_alerts
 from app.services import product_restock  # «לעדכן אותי» (MEH-4000 follow-up)
 
 me_router = APIRouter(tags=["product-orders"])
@@ -120,6 +121,14 @@ def _settings_row_for_write(db: Session, producer_id: Any) -> ProducerOrderSetti
         return existing
 
 
+def _with_waiting(db: Session, settings_row: Any) -> dict[str, Any]:
+    """The settings as the owner reads them, with how many buyers wait for a
+    full time of hers (MEH-3216 follow-up)."""
+    out = ProducerOrderSettingsOut.model_validate(settings_row).model_dump()
+    out["slot_alerts_waiting"] = slot_alerts.waiting_count(db, out["producer_id"])
+    return out
+
+
 def _own_producer_id(user: User) -> Any:
     """The caller's own business. There is no producer id in the path, so there
     is no other business's row to reach — the ownership check is structural."""
@@ -143,7 +152,7 @@ def get_my_order_settings(
 ) -> Any:
     """The business's ordering settings; the defaults (off) if never saved."""
     producer_id = _own_producer_id(user)
-    return _settings_row(db, producer_id) or _defaults(producer_id)
+    return _with_waiting(db, _settings_row(db, producer_id) or _defaults(producer_id))
 
 
 @me_router.put(
@@ -171,7 +180,7 @@ def put_my_order_settings(
     # while it was off go out now (services/product_restock.take_due).
     product_restock.take_due_for_producer(db, producer_id)
     db.refresh(row)
-    return row
+    return _with_waiting(db, row)
 
 
 @admin_router.get(
