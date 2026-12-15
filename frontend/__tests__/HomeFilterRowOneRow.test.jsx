@@ -187,11 +187,13 @@ describe("MEH-2537 — chip taps are measured", () => {
 });
 
 describe("MEH-2537 — the lg+ sheet opens toward the page, not off it", () => {
-  it("home's sheet aligns to the trigger's END edge (the location leads the row)", () => {
+  // MEH-3080: «סינון» now sits at the row's start, right after the city
+  // (one desktop row on every discovery page), so it opens from its START edge.
+  it("home's sheet aligns to the trigger's START edge («סינון» sits right after the city)", () => {
     render(<HomeProducersGrid {...props({ filterSheetOpen: true })} />);
     const panel = document.getElementById("filter-sheet-panel");
-    expect(panel.className).toContain("lg:end-0");
-    expect(panel.className).not.toContain("lg:start-0");
+    expect(panel.className).toContain("lg:start-0");
+    expect(panel.className).not.toContain("lg:end-0");
   });
 });
 

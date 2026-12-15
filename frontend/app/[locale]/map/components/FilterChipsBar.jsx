@@ -8,7 +8,7 @@ import ChipScrollRow from "@/components/ChipScrollRow";
 import { resolveCategoryGlyph } from "@/lib/category-registry";
 import FilterSheet from "@/components/FilterSheet";
 import DeliveryContextBanner from "./DeliveryContextBanner";
-import ServiceChipRow from "./ServiceChipRow";
+import DiscoveryBar from "@/components/DiscoveryBar";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
@@ -147,9 +147,14 @@ function FilterChipsBarLayout({
       trailing={trailing}
     />
   );
+  // MEH-3080: desktop has no service chips on the row any more, so a lit
+  // «הזמנה במהמקור» (now in «סינון») gets its tag and its count there.
+  // משלוח / איסוף show on the city line, which names the fulfilment.
+  const deskSheetServices = singleRow ? [] : ["site_orders"].filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" }));
   const activeTags = singleRow
     ? [...SERVICE_CHIP_KEYS.filter((key) => chipState[key]).map((key) => ({ key, kind: "toggle" })), ...activeFilterTags]
-    : activeFilterTags;
+    : [...deskSheetServices, ...activeFilterTags];
+  const sheetCount = activeFilterTags.length + deskSheetServices.length;
   const tagStrip = (inRow) =>
     activeTags.length > 0 && (
       <div
@@ -199,10 +204,10 @@ function FilterChipsBarLayout({
           service chips lit it used to read «סינון · 2», which looked like
           two hidden filters (Sapir 28/10). `.numeric` = tabular/LTR digit
           in the RTL button, matching the corner badge's prior treatment. */}
-      {activeFilterTags.length > 0 && (
+      {sheetCount > 0 && (
         <span className="numeric">
           <span className="max-[359px]:sr-only">{" · "}</span>
-          {activeFilterTags.length}
+          {sheetCount}
         </span>
       )}
     </Pressable>
@@ -218,6 +223,7 @@ function FilterChipsBarLayout({
       onClearAll={() => clearSheetFilters()}
       onClearAllPhone={() => clearSheetFilters(true)}
       separatePhoneFulfillment={singleRow && connected}
+      areaPickerOutside={!singleRow}
       beforeGroups={<>{singleRow && (typeof mobileCitySearch === "function" ? mobileCitySearch(closeSheet) : mobileCitySearch)}{scopeDetails}</>}
       // MEH-2598: the trigger now sits at the inline-START, as on home
       // and /producers, so the anchored panel opens from that edge.
@@ -287,27 +293,16 @@ function FilterChipsBarLayout({
           {filterSheet}
         </>
       ) : (
-        <>
-          {/* MEH-1368: the scrollable category chips on a row of their own. */}
-          <div className="flex items-center gap-2 min-w-0">{categoryRow("flex-1")}</div>
-          {/* MEH-2046 row 2: the two promoted service chips. The "סינון" trigger
-              moves down onto this line with them — it is passed as children rather
-              than rebuilt inside ServiceChipRow so the `relative` anchor below stays
-              the element FilterSheet's md+ panel positions against. */}
-          <ServiceChipRow chipState={chipState} onToggleChip={onToggleChipClick} chips={visibleToggleChips}>
-            {/* Anchor wrapper — FilterSheet's lg+ panel positions off this
-                wrapper (sticky is positioned, so it anchors like `relative`).
-                MEH-2598: it LEADS the row now (inline-start, the RIGHT in RTL), as
-                on home and /producers, and stays put while the rail scrolls under
-                it below lg. -start-3/-ms-3/ps-3 paint the gutter beside it so chips
-                pass under it; z-10 so no later chip paints over it; lg+ is plain
-                `relative` again so the anchored panel leaves no stacking context. */}
-            <div className="sticky z-10 -start-3 -ms-3 ps-3 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
-              {filtersButton}
-              {filterSheet}
-            </div>
-          </ServiceChipRow>
-        </>
+        // MEH-3080 (Sapir 15/12, «האם בכוונה יש 2 שורות במחשב במפה»): the
+        // shared DiscoveryBar, one row: «סינון» then the categories, as on
+        // /producers. משלוח / איסוף עצמי are picked in the city dialog (the
+        // city line above opens it) and «הזמנה במהמקור» is in «סינון», the
+        // /producers desktop split. The city line stays above the row: the
+        // list pane is 320–640px wide, a phone's width, so the row keeps the
+        // phone's shape there.
+        <DiscoveryBar testId="map-desktop-row"
+          filter={<>{filtersButton}{filterSheet}</>}
+          chipRow={categoryRow("")} />
       )}
       {/* MEH-2425: the MEH-2046 decision-8 line ("בתי עסק בתיאום אישי לא
           מוצגים בסינון הזה") was removed — on a phone it read as an unexplained

@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import DiscoveryBar from "@/components/DiscoveryBar";
 import LocationModal from "@/components/LocationModal";
 import HubShell from "@/components/HubShell";
 import api from "@/lib/api";
@@ -345,12 +346,15 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         {/* Keep the hub's desktop controls exactly where they were. On a phone
             with the shared Header the list only summarizes the applied scope. */}
         <div data-discovery-fallback="group-buys" className={connected ? "hidden md:block" : undefined}>
-          <div className="flex items-center gap-2 md:gap-3">
-            {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
-            <div className="w-full md:w-64"><DiscoveryEntryRow city={city || null} showFulfillment={false}
-              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" /></div>
-          </div>
-          <div className="pt-3 mb-3" data-testid="group-buys-desktop-status">{renderStatus()}</div>
+          {/* MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): one desktop
+              row, city then status, the shape of every discovery bar (city ·
+              «סינון» · chips). Group buys has no «סינון» on desktop: the status
+              is the only filter and it is on the row. */}
+          <DiscoveryBar className="mb-3 flex flex-wrap" testId="group-buys-bar"
+            slots={{ city: "w-full", chipRow: "w-full md:w-auto" }}
+            city={<DiscoveryEntryRow city={city || null} showFulfillment={false}
+              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" />}
+            chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
         {(city || statusFilter !== "open") && (
           <div className="mb-2 flex flex-wrap gap-2 md:hidden" aria-live="polite" data-testid="group-buys-applied-scope">

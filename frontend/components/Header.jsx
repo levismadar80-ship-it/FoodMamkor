@@ -207,6 +207,11 @@ export default function Header() {
   // the 375px pill: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» (15/12).
   const shortScopeLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey.replace("_label", "_short")}`) : null;
   const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : shortScopeLabel ?? searchLabel ?? t("nav.search_label"));
+  // The desktop field has room for the full words, so it never takes the
+  // phone's short label (Sapir 15/12: a phone-only fix had shortened the
+  // desktop field to «חיפוש» on every page). One label per width, so a
+  // change to one cannot leak into the other.
+  const desktopSearchLabel = committedSearch || searchLabel || t("home.search.sr_label");
   const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
@@ -546,7 +551,7 @@ export default function Header() {
             className={`flex ${DESKTOP_SEARCH_CLASS}`}
             data-testid="header-search"
           >
-            <SearchPillContent label={visibleSearchLabel ?? t("home.search.sr_label")} iconEnd />
+            <SearchPillContent label={desktopSearchLabel} iconEnd />
           </Pressable>
             {assistantButton}
           </div>

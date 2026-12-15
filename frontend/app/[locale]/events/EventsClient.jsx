@@ -14,11 +14,13 @@ import {
   ArrowRight,
   CalendarBlank,
   CalendarX,
+  Faders,
   Plus,
   Rows,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import DiscoveryBar from "@/components/DiscoveryBar";
 import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import LocationModal from "@/components/LocationModal";
 import { unstable_serialize, useSWRConfig } from "swr";
@@ -124,6 +126,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   // View mode — list (default) vs calendar. Independent of tab; applies
   // to whichever data set (events / experiences) is loaded.
   const [view, setView] = useState("list");
+  const [deskFiltersOpen, setDeskFiltersOpen] = useState(false);
 
   // MEH-1085 (DISC-08): city + category are deep-linkable. MEH-2847: categories
   // are MULTI-select (ProducersClient.jsx:227), carried as repeated
@@ -404,8 +407,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         activeChipKeys.has(c.key) ||
         (lastChipKeys.tab === tab && lastChipKeys.keys.includes(c.key)),
       );
-  // MEH-3080: the desktop row is two groups, «מתי» and «קטגוריה» («הכל»
-  // opens the second); both stay behind the same gate.
+  // MEH-3080: «מתי» (inside «סינון») and «קטגוריה» (the row, «הכל» first)
+  // stay behind the same gate.
   const gatedWhenChips = gatedChips.filter((c) => c.key.startsWith(WHEN_CHIP_PREFIX));
   const gatedCategoryChips = gatedChips.filter((c) => !c.key.startsWith(WHEN_CHIP_PREFIX));
   // «הכל» alone filters nothing — then the row is not drawn at all.
@@ -422,18 +425,77 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   });
   const appliedChips = gatedChips.filter((chip) => activeChipKeys.has(chip.key));
 
+  // MEH-3080 (Sapir 15/12, «הכפתורים לא נראים מסודרים»): the desktop bar is
+  // the shared DiscoveryBar, one row: city · «סינון» · categories · view
+  // toggle, the order of /producers. «מתי» moves into «סינון», as the
+  // delivery day and «למתי?» do there; the phone sheet holds the same two
+  // groups (web.dev: same content on every width, only the place changes).
+  const hasWhenChips = gatedWhenChips.length > 0;
+  const renderSheetGroups = (groups) => showChipRow && <div className="contents" data-testid="events-sheet-refinements">{groups.map(([group, title, inGroup]) => {
+    const groupChips = gatedChips.filter(inGroup);
+    if (groupChips.length === 0) return null;
+    return <FilterSheetSection key={group} title={title}>
+      <div className="flex flex-wrap gap-2" data-testid={`events-sheet-${group}`}>
+        {groupChips.map((chip) => {
+          const selected = activeChipKeys.has(chip.key);
+          return <Pressable key={chip.key} type="button" aria-pressed={selected} data-key={chip.key}
+            className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
+            onClick={() => onChipClick(chip.key)}>
+            {chip.label}
+          </Pressable>;
+        })}
+      </div>
+    </FilterSheetSection>;
+  })}</div>;
+  const WHEN_GROUP = ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)];
+  const CATEGORY_GROUP = ["category", t("sheet_category"), (c) => c.key !== "all" && !c.key.startsWith(WHEN_CHIP_PREFIX)];
+  const hideOnConnectedPhone = mobileFilters.connected ? "max-md:hidden" : "";
+
   const discoveryToolbar = !datasetEmpty && (
-          <div className="contents md:flex md:w-full md:flex-wrap md:items-center md:gap-3 md:pt-4" data-testid="events-discovery-toolbar">
-              <div data-discovery-fallback="whats-on" className={`flex-1 max-md:col-span-2 max-md:row-start-2 md:max-w-xs${mobileFilters.connected ? " hidden md:block" : ""}`}>
-                {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
-                <DiscoveryEntryRow city={city || null} showFulfillment={false}
-                  onPick={() => setLocationOpen(true)} testId="events-bar-location" />
-              </div>
+    <DiscoveryBar testId="events-discovery-toolbar" className="contents" slots={{
+      city: `max-md:col-span-2 max-md:row-start-2 ${hideOnConnectedPhone}`,
+      filter: hideOnConnectedPhone,
+      chipRow: `max-md:col-span-2 ${hideOnConnectedPhone}`,
+      end: "max-md:col-start-2 max-md:row-start-1 max-md:self-center",
+    }}
+      city={<div data-discovery-fallback="whats-on">
+        {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
+        <DiscoveryEntryRow city={city || null} showFulfillment={false}
+          onPick={() => setLocationOpen(true)} testId="events-bar-location" />
+      </div>}
+      filter={showChipRow && hasWhenChips && <>
+        <Pressable type="button" data-discovery-fallback="whats-on"
+          onClick={(event) => { event.currentTarget.focus(); setDeskFiltersOpen((v) => !v); }}
+          aria-haspopup="dialog" aria-expanded={deskFiltersOpen} aria-controls="filter-sheet-panel"
+          data-testid="events-filters-button"
+          // REUSES: components/ProducersClient.jsx «סינון» — same trigger, same count.
+          className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary">
+          <Faders size={16} aria-hidden="true" />
+          {tFilters("button")}
+          {when && <span className="numeric">{" · 1"}</span>}
+        </Pressable>
+        {deskFiltersOpen && <FilterSheet open onClose={() => setDeskFiltersOpen(false)}
+          chipState={{}} chips={[]} onToggleChip={() => {}}
+          onClearAll={() => setWhen(null)} resultCount={null} align="start"
+          beforeGroups={renderSheetGroups([WHEN_GROUP])} />}
+      </>}
+      chipRow={showChipRow && gatedCategoryChips.some((c) => c.key !== "all") && (
+        <div data-discovery-fallback="whats-on" data-testid="events-chips-category">
+          <ChipScrollRow
+            variant="category"
+            ariaLabel={t("sheet_category")}
+            chips={gatedCategoryChips}
+            activeKeys={activeChipKeys}
+            onChipClick={onChipClick}
+          />
+        </div>
+      )}
+      end={<>
               {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
-                className="inline-flex shrink-0 max-md:col-start-2 max-md:row-start-1 max-md:self-center rounded-full border border-border bg-surface-card overflow-hidden"
+                className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
                 onKeyDown={onViewTabsKeyDown}
               >
                 <Pressable
@@ -468,44 +530,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <span>{t("view_calendar")}</span>
                 </Pressable>
               </div>
-          {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
-          {/* MEH-3080 (Sapir 15/12, approved): the row is split into «מתי» and
-              «קטגוריה», each with its own visible label, as the phone sheet
-              does. One mixed row («הכל · מחר · סוף השבוע · שוק…») read as one
-              list. «הכל» clears everything, so it opens the category group
-              (Eventbrite, Meetup: date first, then type). */}
-          {showChipRow && (
-            <div data-discovery-fallback="whats-on" role="group" aria-label={t("chips_aria")} data-testid="events-chip-groups"
-              className={`${mobileFilters.connected ? "hidden md:flex md:basis-full" : "flex basis-full max-md:col-span-2"} min-w-0 flex-col gap-2 md:flex-row md:items-center md:gap-4`}>
-              {[
-                ["when", t("sheet_when")],
-                ["category", t("sheet_category")],
-              ].map(([group, title]) => (
-                (group === "when" ? gatedWhenChips : gatedCategoryChips).some((c) => c.key !== "all") && (
-                  <div key={group} data-testid={`events-chips-${group}`}
-                    className={`flex min-w-0 items-center gap-2 ${group === "when" ? "md:shrink-0" : "md:flex-1 md:border-s md:border-border md:ps-4"}`}>
-                    <span aria-hidden="true" className="shrink-0 text-sm font-medium text-muted">{title}</span>
-                    {group === "when" ? <ChipScrollRow
-                      variant="category"
-                      ariaLabel={title}
-                      chips={gatedWhenChips}
-                      activeKeys={activeChipKeys}
-                      onChipClick={onChipClick}
-                      className="min-w-0 flex-1"
-                    /> : <ChipScrollRow
-                      variant="category"
-                      ariaLabel={title}
-                      chips={gatedCategoryChips}
-                      activeKeys={activeChipKeys}
-                      onChipClick={onChipClick}
-                      className="min-w-0 flex-1"
-                    />}
-                  </div>
-                )
-              ))}
-            </div>
-          )}
-          </div>
+      </>} />
   );
 
   return (
@@ -566,25 +591,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         {/* MEH-3080 (review 15/12): two short headings, like the /producers
             sheet groups, instead of one «סינון לפי…» line under the «סינון»
             title. «מתי» is single-select, «קטגוריה» multi-select. */}
-        {showChipRow && <div className="contents" data-testid="events-sheet-refinements">{[
-          ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)],
-          ["category", t("sheet_category"), (c) => c.key !== "all" && !c.key.startsWith(WHEN_CHIP_PREFIX)],
-        ].map(([group, title, inGroup]) => {
-          const groupChips = gatedChips.filter(inGroup);
-          if (groupChips.length === 0) return null;
-          return <FilterSheetSection key={group} title={title}>
-            <div className="flex flex-wrap gap-2" data-testid={`events-sheet-${group}`}>
-              {groupChips.map((chip) => {
-                const selected = activeChipKeys.has(chip.key);
-                return <Pressable key={chip.key} type="button" aria-pressed={selected}
-                  className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
-                  onClick={() => onChipClick(chip.key)}>
-                  {chip.label}
-                </Pressable>;
-              })}
-            </div>
-          </FilterSheetSection>;
-        })}</div>}
+        {renderSheetGroups([WHEN_GROUP, CATEGORY_GROUP])}
         </>}
       />}
 

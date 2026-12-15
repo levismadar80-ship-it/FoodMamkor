@@ -27,7 +27,6 @@ const REGISTRY = {
     exempt: "The shared sheet renders no business facet chips; group status is gated separately.",
   },
   // MEH-3080: the desktop row is split into «מתי» and «קטגוריה», both cut from gatedChips.
-  "app/[locale]/events/EventsClient.jsx::gatedWhenChips": { gate: "dropZeroChips" }, // dates: dropZeroChips
   "app/[locale]/events/EventsClient.jsx::gatedCategoryChips": { gate: "visibleCategoryChips" }, // categories
   // The one sheet's chips, written inline: deliveryChips / generalChips are
   // sheetChips (withChipGroups(gatedChips)) split by key (15/12 preview merge).
@@ -66,9 +65,6 @@ const REGISTRY = {
   },
   "app/[locale]/home/HomeClient.jsx::chips": {
     exempt: "pass-through: HomeProducersGrid gates it (gatedChips, visibleAxisChips)",
-  },
-  "app/[locale]/map/components/ServiceChipRow.jsx::chips": {
-    exempt: "pass-through: FilterChipsBar hands it visibleToggleChips (gated in useMapFilters)",
   },
 };
 

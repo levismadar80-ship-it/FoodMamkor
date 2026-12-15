@@ -327,6 +327,16 @@ describe("Header", () => {
       expect(screen.getByTestId("header-search")).toBeInTheDocument();
     });
 
+    // Sapir 15/12: a phone-only label change shortened the desktop field to
+    // «חיפוש». Each width owns its label: the phone pill is short, the
+    // desktop field keeps the full words.
+    it.each(["/producers", "/map", "/events"])("desktop search keeps the full words on %s; the phone pill stays short", (path) => {
+      pathnameRef.current = path;
+      render(<Header />);
+      expect(screen.getByTestId("header-search")).toHaveTextContent("חיפוש בתי עסק וערים");
+      expect(screen.getByTestId("header-search-mobile")).toHaveTextContent(/^חיפוש$/);
+    });
+
     it.each(["/", "/about", "/login", "/register", "/account", "/producer/dashboard", "/admin"])(
       "uses the same compact phone chrome on %s",
       (path) => {

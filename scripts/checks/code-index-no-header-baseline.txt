@@ -56,7 +56,6 @@ frontend/app/[locale]/map/components/MapKey.jsx
 frontend/app/[locale]/map/components/MapPane.jsx
 frontend/app/[locale]/map/components/MobileSheetSelectedCard.jsx
 frontend/app/[locale]/map/components/NearMePill.jsx
-frontend/app/[locale]/map/components/ServiceChipRow.jsx
 frontend/app/[locale]/map/state/useFirstVisitHints.js
 frontend/app/[locale]/map/state/useMapFilters.js
 frontend/app/[locale]/map/state/useMapSync.js

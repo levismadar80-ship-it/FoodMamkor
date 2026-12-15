@@ -17,7 +17,6 @@ import {
   MP,
   MF,
   NM,
-  CP,
   CARD_EMPTY,
   SHEET,
   FILTERS_BTN,
@@ -62,12 +61,10 @@ import {
   serviceTag,
   expectServiceOn,
   locationModal,
-  cityPicker,
   citySearchInput,
   openCitySearch,
   box,
   inside,
-  hitTestIsSelf,
   panMap,
   tapMarker,
   installGeo,
@@ -261,6 +258,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   //   it (Sapir 27/10 — the same filter in two places). The chip is its own
   //   off switch; «נקו הכל» is covered with sheet-only filters in the next test.
   test("category row + service row + «סינון» with no count; a service chip lights itself and adds no count or tag", async ({ page }, info) => {
+    mobileOnly(info, "MEH-3080: desktop has no service chips; delivery and pickup are picked in the city dialog (next test)");
     await stubExternal(page);
     await gotoMap(page);
     const shell = shellOf(page, info);
@@ -326,24 +324,23 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
   });
 
-  // MT:MEH-1075:8 — «משלוח» from the sheet with no saved city → CityPickerModal
-  //   opens ABOVE the sheet; picking a city applies the delivery filter (the
-  //   page re-queries with `delivery_city`, the city search carries the city).
-  test("«משלוח» from the sheet with no saved city opens the city picker above it; a city pick applies the filter", async ({ page }, info) => {
-    desktopOnly(info, "the legacy delivery shortcut is available in the desktop filters");
-    const { shell, catalog } = await gotoWithCatalog(page, info);
+  // MT:MEH-1075:8 (retired by MEH-3080) — the sheet no longer carries «משלוח».
+  // MEH-3080 (Sapir 15/12): the desktop row is «סינון» + the categories, one
+  //   row, as on the phone; delivery and pickup are picked in the city dialog
+  //   only (no chip, no sheet switch), «הזמנה במהמקור» sits in «סינון».
+  test("desktop: one row, «סינון» then the categories; delivery and pickup are not on the row nor in the sheet", async ({ page }, info) => {
+    desktopOnly(info, "the one-row desktop bar (FilterChipsBar.jsx, DiscoveryBar)");
+    const { shell } = await gotoWithCatalog(page, info);
+    const row = shell.getByTestId("map-desktop-row");
+    await expect(row).toBeVisible();
+    await expect(row.getByTestId("map-filters-button")).toBeVisible();
+    await expect(row.getByRole("toolbar", { name: he.map.chip_scroll.category_aria })).toBeVisible();
+    await expect(shell.getByTestId("map-service-row")).toHaveCount(0);
+    await expect(serviceChip(shell, "has_delivery")).toHaveCount(0);
     await filtersButton(shell).click();
-    await sheetPanel(page).getByTestId("chip-has_delivery").click();
-    const picker = cityPicker(page);
-    await expect(picker).toBeVisible();
-    expect(await hitTestIsSelf(picker.getByRole("heading", { name: CP.heading })), "the picker must be painted above the sheet").toBe(true);
-    const before = catalog.seen.length;
-    await picker.getByRole("button", { name: LOC.popular_cities.jerusalem, exact: true }).click();
-    await expect(cityPicker(page)).toHaveCount(0);
-    await expect.poll(() => catalog.seen.slice(before).some((u) => u.searchParams.get("delivery_city") === "ירושלים")).toBe(true);
-    await openCitySearch(page, info);
-    await expect(citySearchInput(page, info)).toHaveValue("ירושלים");
-    await expect(serviceChip(shell, "has_delivery")).toHaveAttribute("aria-pressed", "true");
+    const panel = sheetPanel(page);
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("[data-testid='chip-has_delivery'], [data-testid='chip-pickup_points']")).toHaveCount(0);
   });
 
   // MT:MEH-1075:9 — desktop: the sheet is a panel anchored UNDER the button, not
