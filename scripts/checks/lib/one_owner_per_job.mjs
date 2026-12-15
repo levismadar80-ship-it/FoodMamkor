@@ -56,21 +56,38 @@ function walk(root, dir, out) {
   return out;
 }
 
+/**
+ * First line of `text` that does the job keyed on `signal`, or 0. Shared with
+ * the ESLint rule frontend/eslint-rules/one-owner.mjs, so the editor warning
+ * and this CI guard can never disagree on what counts as a copy.
+ * @returns {number} 1-based line, 0 when the text does not do the job
+ */
+export function firstHitLine(text, signal) {
+  const re = signal instanceof RegExp ? signal : new RegExp(signal);
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (COMMENT_RE.test(lines[i]) || !re.test(lines[i])) continue;
+    const near = [lines[i - 1], lines[i], lines[i + 1]].filter(Boolean).join("\n");
+    if (OK_RE.test(near)) continue;
+    return i + 1;
+  }
+  return 0;
+}
+
 /** @returns {{file:string,line:number}[]} first matching line per file */
 function implementers(root, files, signal) {
   const re = new RegExp(signal);
   const hits = [];
   for (const f of files) {
-    const lines = readFileSync(join(root, f), "utf8").split("\n");
-    for (let i = 0; i < lines.length; i++) {
-      if (COMMENT_RE.test(lines[i]) || !re.test(lines[i])) continue;
-      const near = [lines[i - 1], lines[i], lines[i + 1]].filter(Boolean).join("\n");
-      if (OK_RE.test(near)) continue;
-      hits.push({ file: f, line: i + 1 });
-      break;
-    }
+    const line = firstHitLine(readFileSync(join(root, f), "utf8"), re);
+    if (line) hits.push({ file: f, line });
   }
   return hits;
+}
+
+/** Is `rel` (repo-relative, forward slashes) a file the guard scans? */
+export function isScanned(rel) {
+  return SCAN_DIRS.some((d) => rel.startsWith(`${d}/`)) && !SKIP_RE.test(rel) && EXT_RE.test(rel);
 }
 
 export function check(root, registry) {
