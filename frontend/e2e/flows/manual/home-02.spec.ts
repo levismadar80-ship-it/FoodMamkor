@@ -503,6 +503,19 @@ test.describe("manual › category tiles — photo, caption, result page (MEH-12
     expect(expected.pathname).toMatch(/\/producers$/);
     const categoryIds = expected.searchParams.getAll("category");
     expect(categoryIds.length).toBeGreaterThan(0);
+    // The tiles come from the server's categories, which on a Vercel preview
+    // are the real ones, while the browser's catalog is the fixture. Once
+    // /producers completes the catalog snapshot, home offers only categories
+    // that catalog holds, so a fixture with other ids empties the shelf on
+    // Back. Give the fixture the ids the server drew (routes registered last
+    // win), so the shelf is judged on the Back, not on mismatched data.
+    const drawn = await catCards(page).evaluateAll((els) => els.flatMap((el) =>
+      new URL((el as HTMLAnchorElement).href).searchParams.getAll("category")));
+    await page.route("**/api/producers**", (route) => {
+      if (/\/api\/producers\/[0-9a-f-]{36}$/.test(route.request().url())) return route.fallback();
+      const body = PRODUCERS.map((p, i) => ({ ...p, categories: [{ ...(p.categories?.[0] ?? {}), id: drawn[i % drawn.length] }] }));
+      return route.fulfill({ json: body, headers: { "x-total-count": String(body.length) } });
+    });
     await tile.click();
     await expect.poll(() => new URL(page.url()).pathname).toMatch(/\/producers$/);
     await expect.poll(() => new URL(page.url()).searchParams.getAll("category")).toEqual(categoryIds);
