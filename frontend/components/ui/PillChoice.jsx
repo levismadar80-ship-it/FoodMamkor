@@ -12,7 +12,7 @@
  *           or by arrangement, MEH-4006)
  * History:  MEH-3658 (creation, inside OrderSheetChoices.jsx) · MEH-4004 day
  *           groups · MEH-4006 moved to ui/ when /join became its second user
- *           (rule of two, MEH-3612) · MEH-4600 `layout="strip"`: one row of
+ *           (rule of two, MEH-3612) · MEH-4600 `layout="grid"` for the times (equal columns) · `layout="strip"`: one row of
  *           compact two-line tiles that scrolls sideways on a phone (the
  *           order sheet's days: weekday above the date, as Ontopo and Wolt)
  */
@@ -31,6 +31,16 @@ const TILE =
   "shrink-0 w-12 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-xl border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
 const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
+// Equal columns for a list of like options (the times of a day): every pill is
+// as wide as its column, so the rows line up whatever the digits. A column is
+// 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
+/** The row and the button of each layout. */
+const LAYOUT = {
+  pills: { row: "flex flex-wrap gap-2", button: PILL },
+  strip: { row: STRIP, button: TILE },
+  grid: { row: GRID, button: `${PILL} w-full tabular-nums` },
+};
 
 const NEXT_KEYS = { ArrowDown: 1, ArrowUp: -1 };
 
@@ -71,11 +81,13 @@ function runs(options) {
  * Options that carry a `group` are shown under that group's heading, once
  * per run of the same group (MEH-4004: the day above its times); they stay
  * one radiogroup, so the arrow keys still walk every option.
- * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" }} props
+ * @param {{ label: string, value: string, options: PillOption[], onChange: (v: string) => void, testId: string, hideLabel?: boolean, required?: boolean, focusAt?: number, layout?: "pills" | "strip" | "grid" }} props
  *   layout "strip": tiles in one row, each `top` (small) above its `label`.
+ *   layout "grid": equal-width pills in equal columns, digits in tabular figures.
  */
 export default function PillChoice({ label, value, options, onChange, testId, hideLabel = false, required = false, focusAt = -1, layout = "pills" }) {
   const strip = layout === "strip";
+  const look = LAYOUT[layout] ?? LAYOUT.pills;
   const group = useRef(/** @type {HTMLDivElement | null} */ (null));
   const stop = Math.max(0, options.findIndex((option) => option.value === value));
   useEffect(() => {
@@ -104,7 +116,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
         {runs(options).map((run) => (
           <div key={run.at}>
             {run.group && <p className="text-xs font-medium text-fg-muted mb-1.5" aria-hidden="true" data-testid={`${testId}-day`}>{run.group}</p>}
-            <div className={strip ? STRIP : "flex flex-wrap gap-2"}>
+            <div className={look.row}>
               {run.options.map((option, i) => {
                 const at = run.at + i;
                 const on = option.value === value;
@@ -119,7 +131,7 @@ export default function PillChoice({ label, value, options, onChange, testId, hi
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     onKeyDown={(event) => onKey(event, at)}
-                    className={`${strip ? TILE : PILL} ${on ? ON : OFF}`}
+                    className={`${look.button} ${on ? ON : OFF}`}
                   >
                     {strip ? (
                       <>

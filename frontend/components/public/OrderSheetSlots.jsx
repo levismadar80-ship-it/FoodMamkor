@@ -115,6 +115,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         })}
         onChange={onChange}
         testId="order-sheet-slot"
+        layout="grid"
         required
       />}
       {!dayOnly && (
