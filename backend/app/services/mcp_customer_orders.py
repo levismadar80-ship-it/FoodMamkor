@@ -405,8 +405,10 @@ def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
         "confirm_token": _customer_token(ctx, _send_subject(cart, quote)),
         "next_step": (
             "Show her this order in her language: the business, every item, "
-            "the slot, the total, and that the business calls her on her "
-            "account phone and approves or declines the order. Payment is to "
+            "the slot, the total, and who confirms it: what get_order_menu's "
+            "approval says (some businesses confirm automatically on sending; "
+            "the others approve or decline, and may call her on her account "
+            "phone). Payment is to "
             "the business, not on Mehamakor. The slot, the minimum order and "
             "stock are checked again when it is sent. Only if she says yes, "
             "call send_order again with the same arguments, confirm=true and "
@@ -480,11 +482,25 @@ def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
             "order it sent earlier is shown with its current status. Tell her "
             "that status, not that it was sent again."
             if already_sent
-            else "Tell her the order was sent and that the business approves "
-            "or declines it; she gets a WhatsApp message either way, and can "
-            "follow it in her orders on the site."
+            else _sent_step(str(order.status))
         ),
     }
+
+
+def _sent_step(status: str) -> str:
+    """What to tell her after sending: the business confirmed it by itself,
+    or it waits for the business (the menu's `approval` said which)."""
+    if status == "confirmed":
+        return (
+            "Tell her the order was sent and is already confirmed: the "
+            "business confirms orders automatically. She gets a WhatsApp "
+            "message, and can follow it in her orders on the site."
+        )
+    return (
+        "Tell her the order was sent and that the business approves or "
+        "declines it; she gets a WhatsApp message either way, and can follow "
+        "it in her orders on the site."
+    )
 
 
 # --- cancel and accept a change -----------------------------------------------

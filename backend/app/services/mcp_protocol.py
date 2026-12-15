@@ -70,7 +70,8 @@ INSTRUCTIONS = (
     "orders and contact happen with the business itself. For a business that "
     "takes orders on the site, get_order_menu shows what can be ordered and "
     "when, and quote_order prices a cart; the order itself is sent on the "
-    "business page, where the business approves it and is paid directly."
+    "business page; the business confirms it (some automatically) and is "
+    "paid directly."
 )
 
 INVALID_REQUEST = -32600
