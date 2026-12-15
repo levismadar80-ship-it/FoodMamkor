@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 import en from "../../messages/en.json";
+import { gotoAfterAnswered404 } from "./_answered-404";
 
 // MEH-2422: an unknown URL is served by app/global-not-found.js (MEH-918, a
 // real HTTP 404). It used to be a bare standalone document — no header, no
@@ -16,12 +17,23 @@ const cases = [
   // middleware asks the API, gets a 404 and rewrites to the not-found page;
   // that rewrite used to drop next-intl's locale, so the page drew the Hebrew
   // sentence inside an <html> its own script had marked as English.
-  { path: "/en/meh-3987-no-such-business", copy: en.errors.not_found, lang: "en", other: he.errors.not_found },
+  // Its 404 status is minted only once the backend ANSWERS the lookup;
+  // unanswered, the middleware fails open (200) by design — see
+  // _answered-404.ts for the 15/12 staging measurement.
+  {
+    path: "/en/meh-3987-no-such-business",
+    copy: en.errors.not_found,
+    lang: "en",
+    other: he.errors.not_found,
+    backendLookup: true,
+  },
 ];
 
 for (const c of cases) {
   test(`404 ${c.path}: real 404 status, site chrome, ${c.lang} copy only`, async ({ page }) => {
-    const res = await page.goto(c.path);
+    // Up to 40 s waiting for the backend's answer, on top of the 45 s budget.
+    if (c.backendLookup) test.setTimeout(90_000);
+    const res = c.backendLookup ? await gotoAfterAnswered404(page, c.path) : await page.goto(c.path);
     expect(res?.status()).toBe(404);
     await expect(page.locator("#main-content h1")).toHaveText(c.copy.heading, { timeout: 15_000 });
     await expect(page.locator("html")).toHaveAttribute("lang", c.lang);
