@@ -12,7 +12,8 @@
  * Related:  app/[locale]/home/HomeHero.jsx · app/[locale]/home/HomeProducersGrid.jsx ·
  *           components/LocationModal.jsx
  */
-import { CaretDown, MapPin, Package, Truck } from "@phosphor-icons/react";
+import { CaretDown, MapPin } from "@phosphor-icons/react";
+import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
 
@@ -24,8 +25,8 @@ import Pressable from "@/components/ui/Pressable";
  */
 const HOW_KEYS = new Map([["delivery", ["fulfillment_delivery"]], ["pickup", ["fulfillment_pickup"]], ["both", ["fulfillment_delivery", "fulfillment_pickup"]]]);
 function howIcon(mode) {
-  if (mode === "delivery") return <Truck size={16} aria-hidden="true" />;
-  if (mode === "pickup") return <Package size={16} aria-hidden="true" />;
+  if (mode === "delivery") return <DeliveryIcon size={16} aria-hidden="true" />;
+  if (mode === "pickup") return <PickupIcon size={16} aria-hidden="true" />;
   return null;
 }
 

@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Package, Truck } from "@phosphor-icons/react";
+import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import { useTranslations } from "next-intl";
 import PillChoice from "@/components/ui/PillChoice";
 
@@ -14,8 +14,8 @@ import PillChoice from "@/components/ui/PillChoice";
  */
 export default function HomeFulfillmentChoice({ value, onChange }) {
   const t = useTranslations("home.location");
-  const truck = <Truck key="truck" size={16} />;
-  const box = <Package key="box" size={16} />;
+  const truck = <DeliveryIcon key="truck" size={16} />;
+  const box = <PickupIcon key="box" size={16} />;
   const options = [
     { value: "all", label: t("fulfillment_all"), icon: [truck, box] },
     { value: "delivery", label: t("fulfillment_delivery_only"), icon: [truck] },

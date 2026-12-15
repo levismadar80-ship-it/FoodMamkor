@@ -24,7 +24,6 @@
 import {
   SealCheck,
   Truck,
-  Package,
   Certificate,
   Leaf,
   Carrot,
@@ -38,11 +37,11 @@ import {
   Basket,
   UsersThree,
   CalendarBlank,
-  CookingPot,
   ShoppingBag,
   CalendarCheck,
 } from "@phosphor-icons/react";
 import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
+import { ExperienceIcon, PickupIcon } from "@/lib/fulfillment-icons";
 
 // key → Phosphor icon component. Keys mirror the attribute chip keys in
 // CHIPS_CONFIG / TOGGLE_CHIPS. A key absent here (every category chip) yields
@@ -50,7 +49,7 @@ import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
 const CHIP_ICON_COMPONENTS = {
   verified: SealCheck,
   has_delivery: Truck,
-  pickup_points: Package,  // MEH-2046
+  pickup_points: PickupIcon,  // MEH-2046; one glyph site-wide (lib/fulfillment-icons.js)
   site_orders: ShoppingBag,  // MEH-4000
   open_saturday: CalendarCheck,  // MEH-4475
   // MEH-3824: the offer switches — the glyphs the site already uses for each
@@ -58,7 +57,9 @@ const CHIP_ICON_COMPONENTS = {
   rescue_today: Basket,
   group_buy: UsersThree,
   event: CalendarBlank,
-  experience: CookingPot,
+  // 15/12: a ticket, not the pot: the pot is the «מוכן» (prepared food)
+  // category glyph, and one icon carries one meaning.
+  experience: ExperienceIcon,
   kosher: Certificate,
   vegan: Leaf,
   // MEH-2169: vegetarian + no_added_sugar had NO entry here, so both rendered

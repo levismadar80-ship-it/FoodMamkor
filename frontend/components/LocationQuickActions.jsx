@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { Crosshair } from "@phosphor-icons/react";
+import { LocateMeIcon } from "@/lib/location-icons";
 import { useTranslations } from "next-intl";
 import { POPULAR_LOCATION_CITIES } from "@/data/cities";
 import Button from "@/components/ui/Button";
@@ -42,7 +42,7 @@ export function LocationNearMe({ onClick, pending = false, label, pendingLabel, 
     <div className={`border-t border-border pt-3 ${className}`}>
       <Button type="button" onClick={onClick} disabled={pending} variant="outlined"
         className="w-full" data-testid={testId}>
-        {pending ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
+        {pending ? <ButtonSpinner size={18} /> : <LocateMeIcon size={18} weight="bold" aria-hidden="true" />}
         {pending ? pendingLabel : label}
       </Button>
     </div>

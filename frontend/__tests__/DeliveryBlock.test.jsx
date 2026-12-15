@@ -76,7 +76,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     Truck: Stub,
     Clock: Stub, // MEH-3028: order-cutoff + no-hours fact lines
-    Package: Stub,
+    Package: Stub, PersonSimpleWalk: Stub, Crosshair: Stub,
     WhatsappLogo: Stub,
     CaretDown: Stub,
     CaretUp: Stub,
