@@ -57,6 +57,9 @@ cd "$ROOT"
 # measurement run to the unstubbed baseline arm, COUNT points it at a file
 # to log matched requests to. Not application config — the app never reads
 # either.
+# STATE_CHECKS (MEH-3080): same class as E2E_CLOUDINARY_STUB — the mode of the
+# `stateChecks` Playwright fixture in frontend/e2e/flows/_cloudinary-stub.ts
+# ("warn" by default, "fail" to make a finding red). Not application config.
 # VERCEL_GIT_COMMIT_REF: a Vercel system variable (the deployed branch), set by
 # Vercel on every deployment, same class as VERCEL_ENV. Read by
 # frontend/lib/sentry-environment.js to label staging events "staging".
@@ -64,7 +67,7 @@ cd "$ROOT"
 # ("phase-production-build", ...), same class as NEXT_RUNTIME beside it. Read by
 # frontend/lib/map-ssr-producers.js so `next build` does not fetch producers while
 # prerendering /map. Never set by a human, so it does not belong in .env.example.
-SYSTEM_EXCLUDE_RE='^(CI|NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL_ENV|VERCEL_GIT_COMMIT_REF|VERCEL_BYPASS_SECRET|VERCEL_AUTOMATION_BYPASS_SECRET|VERCEL_URL|RAILWAY_GIT_COMMIT_SHA|GITHUB_SHA|GITHUB_REPOSITORY|SKIP_ENV_VALIDATION|TEST_URL|PW_WEBKIT|QA_BASE_URL|PLAYWRIGHT_CHROMIUM_PATH|E2E_CLOUDINARY_STUB|E2E_CLOUDINARY_COUNT|PATH|HOME|USER|PYTHONPATH)$'
+SYSTEM_EXCLUDE_RE='^(CI|NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL_ENV|VERCEL_GIT_COMMIT_REF|VERCEL_BYPASS_SECRET|VERCEL_AUTOMATION_BYPASS_SECRET|VERCEL_URL|RAILWAY_GIT_COMMIT_SHA|GITHUB_SHA|GITHUB_REPOSITORY|SKIP_ENV_VALIDATION|TEST_URL|PW_WEBKIT|QA_BASE_URL|PLAYWRIGHT_CHROMIUM_PATH|E2E_CLOUDINARY_STUB|E2E_CLOUDINARY_COUNT|STATE_CHECKS|PATH|HOME|USER|PYTHONPATH)$'
 
 # ─── 1. Backend code vars ───────────────────────────────────────────────────
 # os.getenv("X") / os.environ["X"] / os.environ.get("X")
