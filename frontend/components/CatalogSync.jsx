@@ -87,7 +87,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
   const [fieldError, setFieldError] = useState("");
   const [result, setResult] = useState(/** @type {Run | null} */ (null));
   // what to repeat when the owner confirms a shorter list
-  const [retry, setRetry] = useState(/** @type {null | (() => Promise<void>)} */ (null));
+  const [retry, setRetry] = useState(/** @type {{ id: string, csv: File | null } | null} */ (null));
   const [loadFailed, setLoadFailed] = useState(false);
   const [confirmingId, setConfirmingId] = useState(/** @type {string | null} */ (null));
 
@@ -134,7 +134,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
         onSynced();
       } else if (run.outcome === "aborted") {
         const id = run.connection.id;
-        setRetry(() => () => runAndShow(csv ? uploadCsv(csv, true) : runSheet(id, true), csv));
+        setRetry({ id, csv });
       } else {
         onSynced();
       }
@@ -210,7 +210,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
           <p className="text-sm text-text">{t("aborted")}</p>
           {retry && (
             <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
-              data-testid="catalog-confirm-shrink" onClick={() => retry()}>
+              data-testid="catalog-confirm-shrink" onClick={() => runAndShow(retry.csv ? uploadCsv(retry.csv, true) : runSheet(retry.id, true), retry.csv)}>
               {t("aborted_confirm")}
             </Button>
           )}
