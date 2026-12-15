@@ -137,8 +137,34 @@ module.exports = {
     "./app/**/*.{js,jsx}",
     "./components/**/*.{js,jsx}",
   ],
+  // Structural defaults (MEH-3531): a class that must never ship is not
+  // generated at all, so no page has to remember to avoid it and no grep has
+  // to find it. Held by __tests__/TailwindStructuralDefaults.test.js, which
+  // compiles real classes through this config.
+  // MEH-4161: no backdrop blur. On iOS Safari a backdrop-filter inside a
+  // sticky or fixed element drops its content for a few frames (WebKit bug
+  // 298709); Sapir chose solid bars, like Airbnb (03/12).
+  corePlugins: {
+    backdropBlur: false,
+    backdropBrightness: false,
+    backdropContrast: false,
+    backdropGrayscale: false,
+    backdropHueRotate: false,
+    backdropInvert: false,
+    backdropOpacity: false,
+    backdropSaturate: false,
+    backdropSepia: false,
+    backdropFilter: false,
+  },
   theme: {
     extend: {
+      // MEH-4059: `h-screen` / `min-h-screen` / `max-h-screen` mean the
+      // height with Safari's toolbar SHOWN (100svh), not Tailwind 3's 100vh,
+      // which is taller than an iPhone screen while the toolbar shows. The
+      // familiar class is now the right one by default.
+      height: { screen: "100svh" },
+      minHeight: { screen: "100svh" },
+      maxHeight: { screen: "100svh" },
       // ── Canonical tokens (generated; additive, no legacy collision) ──
       fontSize: tokens.theme.extend.fontSize,
       spacing: tokens.theme.extend.spacing,
