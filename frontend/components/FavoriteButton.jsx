@@ -72,7 +72,7 @@ export default function FavoriteButton(props) {
   return <ProducerFavoriteButton key={props.producerId} {...props} />;
 }
 
-/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void }} props */
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void, businessAction?: boolean }} props */
 function ProducerFavoriteButton({
   producerId,
   producerName = "",
