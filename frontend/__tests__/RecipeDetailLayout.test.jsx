@@ -13,6 +13,8 @@ vi.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
+  // The shared Breadcrumb (MEH-3080) prefetches a crumb's page on intent.
+  useRouter: () => ({ prefetch: () => {}, push: () => {}, replace: () => {} }),
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? ` ${Object.values(v).join(" ")}` : ""}`,

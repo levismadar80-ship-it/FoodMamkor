@@ -90,9 +90,10 @@ describe("business page category links (MEH-2406)", () => {
     expect(crumbs.getByRole("link", { name: "מאפים" }).getAttribute("href")).toBe("/producers?category=3");
   });
 
-  it("no category → no category crumb, only home and the business name", () => {
+  // MEH-3080: «בית» alone says what the logo says, so no trail is drawn.
+  it("no category → no trail at all (it would be «בית» alone)", () => {
     const crumbs = renderWith({ categories: [] });
-    expect(crumbs.getAllByRole("link")).toHaveLength(1);
-    expect(crumbs.getByText("מאפיית הגבעה")).toBeTruthy();
+    expect(crumbs.queryByTestId("breadcrumb-nav")).toBeNull();
+    expect(crumbs.queryAllByRole("link")).toHaveLength(0);
   });
 });
