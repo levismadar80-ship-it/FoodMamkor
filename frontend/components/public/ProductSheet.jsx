@@ -12,6 +12,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
+import { productDietKeys } from "@/lib/product-diet-keys"; // MEH-4467: lives in lib so the rows do not pull the sheet
 import ProductFacts from "@/components/public/ProductFacts";
 import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 import Link from "@/components/ui/Link"; // MEH-3977
@@ -86,30 +87,6 @@ import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
  * banner (z-[1100]) and the chat FAB (9999). Per the token ledger in
  * .claude/rules/rtl.md.
  */
-
-// ProductOut field → i18n key under producer.detail.sections.products.diet.
-// Only flags that are strictly `true` render, so a product with every flag
-// false shows NO chip row at all (not an empty one).
-const DIET_FLAGS = [
-  { field: "is_gluten_free", key: "gluten_free" },
-  { field: "is_vegan", key: "vegan" },
-  { field: "is_vegetarian", key: "vegetarian" },
-  { field: "is_lactose_free", key: "lactose_free" },
-  // MEH-2473: owner-declared per product (ProductsSection); previously it lit
-  // only the business-level badge and never showed on the product.
-  { field: "is_no_added_sugar", key: "no_added_sugar" },
-];
-
-// PR #3974: the same per-product flags, as a list of i18n keys — shared by
-// the sheet and the product rows so both say the same thing. A vegan product
-// is vegetarian by definition (MEH-1438), so «צמחוני» is dropped next to
-// «טבעוני»: two pills for one claim is the noise Sapir flagged.
-export function productDietKeys(product) {
-  if (!product) return [];
-  return DIET_FLAGS.filter((f) => product[f.field] === true)
-    .filter((f) => !(f.key === "vegetarian" && product.is_vegan === true))
-    .map((f) => f.key);
-}
 
 const FOCUSABLE =
   'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';

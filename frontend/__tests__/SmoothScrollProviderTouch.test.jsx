@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, act } from "@testing-library/react";
 
 /**
  * MEH-1831 — Lenis must not initialise on touch pointers.
@@ -33,6 +33,11 @@ vi.mock("lenis", () => ({
 
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 
+// MEH-4467: Lenis is imported inside the effect, so construction lands a
+// microtask after render. "Not constructed" assertions flush it first, or they
+// would pass before the import had a chance to run.
+const flushImports = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
 /**
  * Answer each media query independently — a single boolean for every query
  * cannot express "not reduced-motion AND coarse pointer", which is exactly the
@@ -62,7 +67,7 @@ afterEach(() => {
 });
 
 describe("SmoothScrollProvider — touch skip (MEH-1831)", () => {
-  it("does NOT init Lenis on a coarse pointer, and starts no rAF loop", () => {
+  it("does NOT init Lenis on a coarse pointer, and starts no rAF loop", async () => {
     mockMatchMedia({ coarsePointer: true });
 
     render(
@@ -71,11 +76,12 @@ describe("SmoothScrollProvider — touch skip (MEH-1831)", () => {
       </SmoothScrollProvider>,
     );
 
+    await flushImports();
     expect(lenisInstances).toHaveLength(0);
     expect(window.requestAnimationFrame).not.toHaveBeenCalled();
   });
 
-  it("still inits Lenis on a fine pointer (desktop unchanged)", () => {
+  it("still inits Lenis on a fine pointer (desktop unchanged)", async () => {
     mockMatchMedia({ coarsePointer: false });
 
     render(
@@ -84,6 +90,7 @@ describe("SmoothScrollProvider — touch skip (MEH-1831)", () => {
       </SmoothScrollProvider>,
     );
 
+    await flushImports();
     expect(lenisInstances).toHaveLength(1);
     // The desktop config is untouched by this ticket — assert it, so a future
     // edit to the guard cannot quietly change what desktop gets.
@@ -91,7 +98,7 @@ describe("SmoothScrollProvider — touch skip (MEH-1831)", () => {
     expect(window.requestAnimationFrame).toHaveBeenCalled();
   });
 
-  it("still skips on reduced-motion with a fine pointer (pre-existing guard)", () => {
+  it("still skips on reduced-motion with a fine pointer (pre-existing guard)", async () => {
     mockMatchMedia({ reducedMotion: true, coarsePointer: false });
 
     render(
@@ -99,6 +106,21 @@ describe("SmoothScrollProvider — touch skip (MEH-1831)", () => {
         <p>content</p>
       </SmoothScrollProvider>,
     );
+
+    await flushImports();
+    expect(lenisInstances).toHaveLength(0);
+  });
+
+  it("unmounting before the import settles never constructs Lenis (MEH-4467)", async () => {
+    mockMatchMedia({ coarsePointer: false });
+
+    const { unmount } = render(
+      <SmoothScrollProvider>
+        <p>content</p>
+      </SmoothScrollProvider>,
+    );
+    unmount();
+    await flushImports();
 
     expect(lenisInstances).toHaveLength(0);
   });

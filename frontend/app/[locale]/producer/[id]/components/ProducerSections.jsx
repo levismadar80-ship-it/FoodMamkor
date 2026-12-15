@@ -1,5 +1,6 @@
 // @ts-check
 import RescueSection from "@/components/rescue/RescueSection";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
@@ -38,7 +39,10 @@ import { ProducerHoursSection } from "./OrderWindowStrip";
 import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
-import ProductSheet, { productDietKeys } from "@/components/public/ProductSheet";
+import { productDietKeys } from "@/lib/product-diet-keys";
+// MEH-4467: both overlays render only after a tap, so their code loads then.
+// REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
+const ProductSheet = dynamic(() => import("@/components/public/ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -52,7 +56,7 @@ import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-o
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
 // ContactCard — its modal/email logic (v1, MEH-1443) is unchanged.
-import ReportInfoModal from "@/components/ReportInfoModal";
+const ReportInfoModal = dynamic(() => import("@/components/ReportInfoModal"), { ssr: false });
 import ReviewsSection from "@/components/ReviewsSection";
 // MEH-1490: quiet live-fetch Google-rating line — renders below (and detached
 // from) the native reviews block, only for producers an admin mapped.

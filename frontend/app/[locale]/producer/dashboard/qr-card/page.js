@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import QRCode from "qrcode";
 
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -89,7 +88,9 @@ export default function QrCardPage() {
   useEffect(() => {
     if (!url) return;
     let alive = true;
-    QRCode.toString(url, { ...QR_RENDER_OPTIONS, type: "svg" })
+    // MEH-4467: the library loads when a QR is drawn, not with the page.
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toString(url, { ...QR_RENDER_OPTIONS, type: "svg" }))
       .then((markup) => {
         if (alive) setSvg(markup);
       })
