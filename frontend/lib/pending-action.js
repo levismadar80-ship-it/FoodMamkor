@@ -23,7 +23,7 @@ const PENDING_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Store a guest's intended action before the login hand-off.
- * @param {string} type @param {string} producerId @param {unknown} [data]
+ * @param {string} type @param {string | number} producerId @param {unknown} [data]
  */
 export function setPendingAction(type, producerId, data = null) {
   try {
@@ -50,6 +50,7 @@ export function clearPendingAction() {
  * Removes the key on match (one-shot — a StrictMode double-effect or a second
  * mount finds nothing), so callers can act on the return value directly.
  * @returns {{ scrollY: number, data: any } | null}
+ * @param {string} type @param {string | number} producerId
  */
 export function consumePendingAction(type, producerId) {
   try {

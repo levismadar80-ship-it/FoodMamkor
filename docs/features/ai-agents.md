@@ -43,6 +43,7 @@
 * `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.
 * `backend/app/services/oauth_server.py` — שרת ההרשאות: קוד, PKCE, טוקנים, ובדיקת הבעלים בכל קריאה.
 * `backend/app/services/oauth_clients.py` — מי רשאית לבקש חיבור (CIMD, רישום דינמי, רשימת כתובות חזרה: Claude, ‏ChatGPT, ‏Perplexity, ‏Gemini).
+* `frontend/lib/ai-assistants.json` · `frontend/lib/ai-assistants.js` — שמות העוזרים שאפשר לחבר, רשימה אחת שכותרת `/mcp` ותאום ה-‏/mcp.md קוראים ממנה (14/12). השומר `tests/test_meh2109_ai_assistants_list.py` נכשל כשהרשימה והרשימה ב-`oauth_clients.py` לא זהות.
 * `backend/app/services/oauth_refusals.py` — עוזר שלא ברשימה ניסה להתחבר: שורה בלוג ובסיכום של 08:00.
 * `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
@@ -95,7 +96,7 @@
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
 * `tests/test_meh2109_mcp_output_docs.py` + הבדיקה ב-`tests/conftest.py` — לכל שדה שכלי MCP מחזיר יש תיאור ב-`backend/app/services/mcp_output_docs.py` (ה-outputSchema), ושדה חדש בלי תיאור מפיל את הטסט שקרא לו. ‏`can_order_now` / `why_not` בתפריט. כל כלי רשימה מדפדף (`offset` / `next_offset`, `backend/app/services/mcp_paging.py`), וכל שדה כן/לא חדש צריך שאלה ב-`scripts/mcp/agent_questions.py`.
-* `tests/test_meh2109_owner_agent_tasks.py` — לכל כלי כתיבה של בית העסק יש משימה במבחן הסוכן `scripts/mcp/owner_agent_tasks.py` (רץ ידנית, בלי לגעת בשרת), והבודק שלו נכשל על אישור בלי «כן» של בעלת העסק.
+* `tests/test_meh2109_owner_agent_tasks.py` — לכל כלי כתיבה של בית העסק יש משימה במבחן הסוכן `scripts/mcp/owner_agent_tasks.py` (רץ ידנית, בלי לגעת בשרת), הנתונים המדומים שלו באותה צורה כמו התשובות האמיתיות של הכלים, והבודק שלו נכשל על אישור בלי «כן» של בעלת העסק, על ערך שגוי ועל אישור עם טוקן או ערכים אחרים מהתצוגה המקדימה.
 * `tests/test_meh2109_mcp_parity.py` — כל סינון של דף החיפוש (`SearchFilters`) הוא ארגומנט של `search_businesses` או מופיע ב-`NOT_EXPOSED` עם סיבה (`backend/app/services/mcp_search_args.py`), וכל שדה של דף העסק ושל מוצר מוצג לסוכן או מופיע עם סיבה (`backend/app/services/mcp_business_out.py`).
 * `tests/test_meh2109_mcp_activities.py` — כלי הפעילות: רק מה שהרשימה הציבורית מראה, כתובות הדפים, ארגומנט לא מוכר נדחה.
 * `tests/test_meh2109_mcp_activity_parity.py` — כל שדה בסכמה הציבורית של אירוע, חוויה, קנייה קבוצתית, שקית הצלה ומתכון מוצג לסוכן, מופיע עם סיבה, או ברשימת «עוד לא הוחלט» של 14/12 שרק מתקצרת (`ACTIVITY_FIELDS` ב-`backend/app/services/mcp_activities.py`).

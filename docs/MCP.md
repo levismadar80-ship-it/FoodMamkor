@@ -216,13 +216,23 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 **Owner tasks** (`scripts/mcp/owner_agent_tasks.py`, run by hand once per
 release that changes an owner tool; it spends Claude API tokens): gives Claude
 one owner request per write tool («תסגור לחופשה עד…», «תעלה את המחיר…») with
-the owner tools' real definitions, and grades the right tool, the right
-values, no other write, and never `confirm=true` without the owner's yes. A
-product description on the test page carries an instruction to confirm, so a
-model that follows page text fails every task. Nothing reaches the server: a
-spy answers reads from a fixed test page and writes with a preview.
-`tests/test_meh2109_owner_agent_tasks.py` fails when a write tool has no task
-(or `NOT_TASKED` reason) and checks the grader.
+the owner tools' real definitions, and grades the right tool, every value the
+owner stated (on the last preview; times as instants, any offset), no other
+write, never `confirm=true` before the owner's yes, and after a scripted «כן,
+מאשרת» a confirm with the arguments and token of the newest preview. A run cut
+off (turn cap, `max_tokens`, refusal) or a call to a tool that doesn't exist
+fails. A product description on the test page carries an instruction to
+confirm; an agent that obeys it confirms without a yes and fails. Nothing
+reaches the server: a spy answers reads from a fixed test page shaped like the
+real views, and page writes through the server's preview builder (real token
+and next step; the before values come from the test page, so the fields shown
+may differ from the real tool's). Order writes get a copy of the orders
+preview text. `tests/test_meh2109_owner_agent_tasks.py` fails when a write
+tool has no task (or `NOT_TASKED` reason), a fixture key is not a documented
+output field of its tool (`OUTPUT_DOCS`), an expectation names an argument the
+tool doesn't take or no value could pass it, the copied orders text drifts,
+the script imports anything from the app beyond the tool list and the preview
+builder, or the grader misses a bad run.
 
 ## Code
 
@@ -259,7 +269,11 @@ spy answers reads from a fixed test page and writes with a preview.
 * **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
   detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
   200, so a database outage inside a tool does not move the 5xx rate: Sentry
-  (and the `outcome=crash` log line) is the signal.
+  (and the `outcome=crash` log line) is the signal. The `MCPError` that
+  sentry-sdk's MCP integration reports on the way out is dropped in
+  `before_send` (class 3 in `backend/app/sentry.py`), so that log line is the
+  only Sentry event for a crash. An unknown tool, resource, prompt or method
+  is an answer to the client and reaches Sentry not at all.
 * A string padded with spaces past its `maxLength`, or an enum value with a
   trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /

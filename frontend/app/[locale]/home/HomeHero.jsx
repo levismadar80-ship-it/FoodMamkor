@@ -230,7 +230,7 @@ export function HomeHero() {
               y={40}
               duration={0.64}
               ease={EASE_QUART}
-              className="font-headline-display font-black leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
+              className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
               style={{ lineHeight: 1.12 }}
             >
               {t("home.hero.title")}

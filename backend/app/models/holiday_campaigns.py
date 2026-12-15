@@ -52,7 +52,10 @@ class HolidayCampaign(Base):
     status = Column(String(12), nullable=False, default="draft", server_default="draft")
     approved_at = Column(DateTime, nullable=True)
     approved_by = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     sent_at = Column(DateTime, nullable=True)
     recipients_count = Column(Integer, nullable=True)

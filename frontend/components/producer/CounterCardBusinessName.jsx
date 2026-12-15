@@ -26,7 +26,7 @@ export default function CounterCardBusinessName() {
   return (
     <span
       data-testid="counter-card-business-name"
-      className="flex-1 min-w-0 font-headline-md text-xl print:text-2xl font-black text-primary leading-tight line-clamp-2 break-words"
+      className="flex-1 min-w-0 font-headline-md text-xl print:text-2xl font-bold text-primary leading-tight line-clamp-2 break-words"
     >
       {name}
     </span>

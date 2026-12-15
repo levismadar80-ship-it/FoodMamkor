@@ -3720,6 +3720,17 @@
             ],
             "title": "Pickup Code"
           },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -12561,6 +12572,17 @@
             ],
             "title": "Pickup Code"
           },
+          "pickup_navigation_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Navigation Address"
+          },
           "place_label": {
             "anyOf": [
               {
@@ -12938,6 +12960,44 @@
           "token"
         ],
         "title": "OrderDestinationVerifyIn",
+        "type": "object"
+      },
+      "OrderFeedLinkOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "OrderFeedLinkOut",
+        "type": "object"
+      },
+      "OrderFeedStateOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "OrderFeedStateOut",
         "type": "object"
       },
       "OrderHistoryEventOut": {
@@ -17623,6 +17683,14 @@
               }
             ],
             "title": "Logo Url"
+          },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
           },
           "name": {
             "maxLength": 200,
@@ -34636,7 +34704,7 @@
         ]
       },
       "put": {
-        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `categories_name_key` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
+        "description": "Rename / re-emoji a category. Two guards, both on the rename path only.\n\nMEH-1571: the licensing requirement used to be pinned to the category NAME\n(`LICENSE_REQUIRED_CATEGORIES`), so renaming a licensed row dropped it out\nof the regulatory set silently. Since MEH-3255 the row's own\n`requires_license` column decides and a rename no longer changes the\nanswer, but the guard stays: a licensed row keeps its name so an admin\ncannot relabel a regulated category into something it is not.\nThe rename is refused; re-keying the taxonomy belongs in a reviewed,\nreversible Alembic revision (the MEH-927 pattern), which writes raw SQL and\ndoes not pass through this endpoint.\n\nThe second guard is the `uq_categories_name` collision: this handler wrote\nthe new name with no pre-check, so renaming onto a name another row already\nholds surfaced as an unhandled IntegrityError -> 500. `create_category`\nabove has always pre-checked; this mirrors it.",
         "operationId": "update_category_admin_categories__category_id__put",
         "parameters": [
           {
@@ -50835,6 +50903,75 @@
           }
         ],
         "summary": "Put My Order Windows",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/orders-calendar": {
+      "delete": {
+        "operationId": "delete_feed_producers_me_orders_calendar_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Feed",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether the business has a live link. The link itself is shown only\nonce, when it is made: only its hash is kept.",
+        "operationId": "get_feed_state_producers_me_orders_calendar_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFeedStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Feed State",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "A new link; the one before it stops working.",
+        "operationId": "create_feed_producers_me_orders_calendar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFeedLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Feed",
         "tags": [
           "product-orders"
         ]

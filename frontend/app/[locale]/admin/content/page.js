@@ -76,8 +76,9 @@ function CategoriesEditor() {
   // open on failure), plus a genuine synchronous double-fire lock.
   const deleting = confirmDelete ? isBusy(`category-delete-${confirmDelete.id}`) : false;
 
-  useEffect(() => { load(); }, []);
   const load = () => api.get("/admin/categories").then((r) => setItems(r.data));
+  // MEH-4467: declared before use (react-hooks/immutability); mount-only read.
+  useEffect(() => { load(); }, []);
 
   const create = (e) => {
     e.preventDefault();
@@ -144,6 +145,7 @@ function CategoriesEditor() {
         <div className="flex flex-col sm:flex-row sm:items-start gap-2">
           <div className="flex flex-col sm:flex-row gap-2 flex-1 min-w-0">
           <Input inline size="md"
+            aria-label={t("content.categories.name_placeholder")}
             placeholder={t("content.categories.name_placeholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -273,6 +275,7 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
     // intrinsic width pushed the count and the save/delete buttons past the
     // card's edge; now they drop to a second line instead.
     <li className="flex flex-wrap gap-2 items-center border border-border rounded-md p-2">
+      {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- a system category: read-only stays focusable and its title says why it is locked */}
       <Input
         inline
         size="md"
@@ -373,12 +376,14 @@ function PageEditorForm({ slug, initial, ready, onSaved }) {
         value={page.title}
         onChange={(e) => { setPage({ ...page, title: e.target.value }); setSaved(false); }}
         placeholder={t("content.page_editor.title_placeholder")}
+        aria-label={t("content.page_editor.title_placeholder")}
         className="w-full font-semibold"
       />
       <Textarea inline size="sm"
         value={page.body}
         onChange={(e) => { setPage({ ...page, body: e.target.value }); setSaved(false); }}
         placeholder={t("content.page_editor.body_placeholder")}
+        aria-label={t("content.page_editor.body_placeholder")}
         rows={16}
         className="w-full font-mono"
       />

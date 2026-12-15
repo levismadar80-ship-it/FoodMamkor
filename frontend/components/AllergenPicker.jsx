@@ -17,6 +17,7 @@
  */
 import { useTranslations } from "next-intl";
 import { ALLERGEN_CODES, toggleAllergen } from "@/lib/allergens";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AllergenPicker({ value, onChange, labelledBy, testId, groupTestId }) {
   const tProducts = useTranslations("settings.products.form");
@@ -25,7 +26,7 @@ export default function AllergenPicker({ value, onChange, labelledBy, testId, gr
       {ALLERGEN_CODES.map((code) => {
         const pressed = value.includes(code);
         return (
-          <button
+          <Pressable
             key={code}
             type="button"
             aria-pressed={pressed}
@@ -36,7 +37,7 @@ export default function AllergenPicker({ value, onChange, labelledBy, testId, gr
             }`}
           >
             {tProducts(`allergen_${code}`)}
-          </button>
+          </Pressable>
         );
       })}
     </div>
