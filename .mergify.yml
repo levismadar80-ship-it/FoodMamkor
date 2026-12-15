@@ -43,3 +43,9 @@ merge_queue:
   # One PR at a time: one push to staging = one full E2E run, and the account
   # has a 20-job cap (one self-hosted runner once the repo is private).
   max_parallel_checks: 1
+  # No bot comments on PRs (Sapir 15/12: every comment wakes a thread that
+  # follows the PR, and costs tokens for nothing). The queue's state stays
+  # visible in the PR's checks. Keys: docs.mergify.com changelog 2025-12-24
+  # (queue_controls_comment) and 2026-01-07 (status_comments: none).
+  queue_controls_comment: false
+  status_comments: none
