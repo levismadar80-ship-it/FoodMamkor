@@ -429,7 +429,7 @@ export const mapCanvas = (shell: Locator) => shell.locator(".leaflet-container")
  * flight passed through stay in the DOM under it until Leaflet prunes them,
  * and on a slow WebKit frame that prune can be skipped (MEH-4331, measured
  * 15/12: the map at 13 with every z13 tile opaque, plus z8/z9/z11/z12
- * levels left below it for 10 s; 3 of 30 local runs). Counting every
+ * levels left below it for 10 s; 6 of 70 local runs). Counting every
  * `img.leaflet-tile` read those leftovers as "the camera stopped between
  * levels". The top level is where the camera is.
  */

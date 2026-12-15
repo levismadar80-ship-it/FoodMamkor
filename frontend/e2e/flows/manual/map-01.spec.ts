@@ -469,8 +469,8 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true })).toBeVisible();
     await expect(shell.locator("path.leaflet-interactive")).toHaveCount(1);
     // The fallback flyTo cancels the zoom-13 flight mid-air, so the camera
-    // settles back on the default zoom: every tile the visible map holds is a
-    // z8 tile and none is z13. The toast above is what proves this branch ran
+    // settles back on the default zoom: the map's current tile level holds
+    // only z8 tiles. The toast above is what proves this branch ran
     // — the tile census alone would also describe a page that did nothing.
     await expect
       // The map's current level, not every tile in the DOM: the levels the
@@ -488,7 +488,7 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
   //   × the early tap; the loaded-first cells are the two tests above.
   // Each cell names its own end state, so the body asserts without a branch
   //   (e2e-self-skip-ratchet): how many notices are on screen, and the zoom
-  //   every tile must be at once the camera settles.
+  //   of the map's current tile level once the camera settles.
   for (const [cell, fix, notices, zoom] of [
     ["businesses nearby", GPS_NEAR, 0, GPS_FLY_ZOOM],
     ["nothing within 25 km", GPS_FAR, 1, NEAR_ME_DEFAULT_ZOOM],
@@ -524,13 +524,13 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
       await expect(cards(shell)).toHaveCount(PRODUCERS.length, FIRST_PAINT);
       const notice = page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true }).filter({ visible: true });
       await expect(notice).toHaveCount(notices);
-      // Every tile the visible map holds is at the zoom this cell must end on.
+      // The map's current tile level is at the zoom this cell must end on.
       // Read the tiles, not the request log: the flight to the fix asks for z13
       // tiles in both cells before the far cell flies back.
-      // 15/12 (MEH-4331): read the CURRENT level only. Counting every tile
+      // 15/12 (MEH-4331): the current level only. Counting every tile
       // read «11,12,13,8,9» on the iPhone nightly with the map already at 13:
       // Leaflet had left the levels of the flight in the DOM under it
-      // (currentTileZooms says why). Reproduced 3 of 30 locally in WebKit.
+      // (currentTileZooms says why). Reproduced 6 of 70 locally in WebKit.
       await expect
         .poll(() => currentTileZooms(shell), {
           message: `the camera must settle on zoom ${zoom} (received: the zooms in the current tile level)`,
