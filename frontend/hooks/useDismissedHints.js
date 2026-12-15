@@ -26,6 +26,11 @@ export default function useDismissedHints(producer) {
   const [missingQuestions, setMissingQuestions] = useState(
     /** @type {string[]} */ (producer?.customer_questions_missing || []),
   );
+  // Every question asked of a business like this one, answered or not: the
+  // «Y» of «X מתוך Y» (MEH-4463 upgrades, 15/12).
+  const [askedQuestions, setAskedQuestions] = useState(
+    /** @type {string[]} */ (producer?.customer_questions_asked || []),
+  );
   // The key hidden last, for its «ביטול» line. One slot for the whole card,
   // so «להחזיר את מה שהסתרתם» clears the notice of a question and a row alike.
   const [lastHidden, setLastHidden] = useState(/** @type {string | null} */ (null));
@@ -35,10 +40,12 @@ export default function useDismissedHints(producer) {
   // replaces what this hook started from.
   const seedMissing = producer?.customer_questions_missing;
   const seedHints = producer?.dismissed_hints;
+  const seedAsked = producer?.customer_questions_asked;
   useEffect(() => {
     if (Array.isArray(seedMissing)) setMissingQuestions(seedMissing);
+    if (Array.isArray(seedAsked)) setAskedQuestions(seedAsked);
     if (Array.isArray(seedHints)) setHints(seedHints);
-  }, [seedMissing, seedHints]);
+  }, [seedMissing, seedHints, seedAsked]);
 
   /** @param {string[]} keys @param {boolean} dismissed */
   const setMany = async (keys, dismissed) => {
@@ -50,6 +57,7 @@ export default function useDismissedHints(producer) {
         // what the server already holds.
         setHints(res.data.dismissed_hints);
         setMissingQuestions(res.data.customer_questions_missing);
+        if (Array.isArray(res.data.customer_questions_asked)) setAskedQuestions(res.data.customer_questions_asked);
       }
       return true;
     } catch {
@@ -61,6 +69,7 @@ export default function useDismissedHints(producer) {
   return {
     hints,
     missingQuestions,
+    askedQuestions,
     failed,
     lastHidden,
     /** @param {string} key */

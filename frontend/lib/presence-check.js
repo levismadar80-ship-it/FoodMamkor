@@ -2,7 +2,7 @@
 /**
  * Module:   presence-check
  * Purpose:  The questions, points and scoring of the free business presence
- *           check (/join/check, MEH-4407). A business owner answers eight tap
+ *           check (/join/check, MEH-4407). A business owner answers ten tap
  *           questions; the score is out of 100 in three parts: «found»
  *           (40), «order» (40), «trust» (20). Every answer below full
  *           points is a gap, and every gap names the Mehamakor tool that
@@ -16,7 +16,7 @@
  */
 
 /** @typedef {"found" | "order" | "trust"} PresenceCategory */
-/** @typedef {{ id: string, points: number }} PresenceAnswer */
+/** @typedef {{ id: string, points: number, neutral?: boolean }} PresenceAnswer */
 /**
  * @typedef {{
  *   id: string,
@@ -47,8 +47,8 @@ export const QUESTIONS = [
     category: "found",
     fill: "maps",
     answers: [
-      { id: "yes_reviews", points: 15 },
-      { id: "yes_no_reviews", points: 9 },
+      { id: "yes_reviews", points: 13 },
+      { id: "yes_no_reviews", points: 8 },
       { id: "unsure", points: 3 },
       { id: "no", points: 0 },
     ],
@@ -58,8 +58,20 @@ export const QUESTIONS = [
     category: "found",
     fill: "page",
     answers: [
-      { id: "yes", points: 12 },
-      { id: "social_only", points: 6 },
+      { id: "yes", points: 10 },
+      { id: "social_only", points: 5 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    // MEH-4407 v2 (Sapir 13/12): local-SEO audits check that the name, phone,
+    // address and hours are the same everywhere (NAP consistency).
+    id: "details",
+    category: "found",
+    fill: "details",
+    answers: [
+      { id: "yes", points: 6 },
+      { id: "unsure", points: 2 },
       { id: "no", points: 0 },
     ],
   },
@@ -68,7 +80,7 @@ export const QUESTIONS = [
     category: "found",
     fill: "ai",
     answers: [
-      { id: "yes", points: 13 },
+      { id: "yes", points: 11 },
       { id: "unknown", points: 2 },
       { id: "no", points: 0 },
     ],
@@ -109,9 +121,23 @@ export const QUESTIONS = [
     category: "trust",
     fill: "reviews",
     answers: [
-      { id: "many", points: 20 },
-      { id: "few", points: 10 },
+      { id: "many", points: 14 },
+      { id: "few", points: 7 },
       { id: "almost_none", points: 0 },
+    ],
+  },
+  {
+    // MEH-4407 v2: replying to reviews, the other half of «trust» in the audits.
+    id: "replies",
+    category: "trust",
+    fill: "replies",
+    answers: [
+      { id: "always", points: 6 },
+      { id: "sometimes", points: 3 },
+      { id: "never", points: 0 },
+      // Cold read 13/12: with no reviews there is nothing to answer. Full
+      // points, and neither a gap nor a strength («אתם עונים לביקורות» would be untrue).
+      { id: "none_yet", points: 6, neutral: true },
     ],
   },
 ];
@@ -126,6 +152,15 @@ export const CATEGORY_MAX = Object.fromEntries(
     QUESTIONS.filter((q) => q.category === c).reduce((sum, q) => sum + Math.max(...q.answers.map((a) => a.points)), 0),
   ]),
 );
+
+/**
+ * A part's band, from its share of the part's full score (MEH-4407 v2: one
+ * verdict line under each bar).
+ * @param {{ score: number, max: number }} part
+ */
+export function partBand({ score, max }) {
+  return scoreBand(Math.round((score / max) * 100));
+}
 
 /** The band a score falls in, for its colour and its one-line verdict. */
 export function scoreBand(score) {
@@ -158,6 +193,7 @@ export function scorePresence(answers) {
     if (!answer) throw new Error(`presence-check: no valid answer for "${q.id}"`);
     const full = Math.max(...q.answers.map((a) => a.points));
     categories[q.category].score += answer.points;
+    if (answer.neutral) continue;
     if (answer.points < full) gaps.push({ question: q.id, answer: answer.id, fill: q.fill, lost: full - answer.points });
     else strengths.push({ question: q.id, answer: answer.id });
   }
@@ -170,4 +206,16 @@ export function scorePresence(answers) {
     gaps,
     strengths,
   };
+}
+
+/**
+ * The score in a shared link (/join/check/s/<score>), or null: only a whole
+ * number 0–100 written plainly («07», «1e2», «50.0» are refused).
+ * @param {unknown} raw
+ * @returns {number | null}
+ */
+export function parseShareScore(raw) {
+  const s = String(raw ?? "");
+  if (!/^(0|[1-9]\d?|100)$/.test(s)) return null;
+  return Number(s);
 }

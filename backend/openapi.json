@@ -5574,6 +5574,14 @@
       },
       "DismissHintOut": {
         "properties": {
+          "customer_questions_asked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Asked",
+            "type": "array"
+          },
           "customer_questions_missing": {
             "items": {
               "type": "string"
@@ -17659,6 +17667,14 @@
             ],
             "title": "Logo Url"
           },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
+          },
           "name": {
             "maxLength": 200,
             "title": "Name",
@@ -23713,6 +23729,14 @@
               }
             ],
             "title": "Custom Request Lead Days"
+          },
+          "customer_questions_asked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Asked",
+            "type": "array"
           },
           "customer_questions_missing": {
             "default": [],
