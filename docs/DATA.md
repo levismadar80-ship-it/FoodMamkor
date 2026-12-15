@@ -266,6 +266,20 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > [DB_SCHEMA.md](./DB_SCHEMA.md), generated from the models (MEH-3929). The DDL below
 > is hand-kept prose; where it differs, DB_SCHEMA.md is right.
 
+> **Boolean flags (MEH-4443 C2, revision `9494f32ec563`, 14/12/2026).** The 26 nullable
+> boolean columns listed as `bool_null` in `tests/table_rules_exempt.txt` now have a server
+> default equal to their model default, and their NULLs were set to what NULL meant in code
+> (`events.is_active` → false, `producer_reviews.is_hidden` → true, `favorite_alerts`
+> group-buy/rescue alerts → true, other alerts and `whatsapp_opt_in` → false, the rest →
+> false). The update routes answer an explicit `null` for `is_active` (events),
+> `is_recurring` (experiences), `grass_fed` / `has_delivery` / `organic_certified`
+> (producers) with 422. NOT NULL follows in a later revision.
+
+> **Constraint names (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12/2026).** Every primary key,
+> foreign key and unique constraint follows `NAMING_CONVENTION` (`backend/app/database.py`):
+> `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
+> say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
+
 ### Core
 
 ```sql

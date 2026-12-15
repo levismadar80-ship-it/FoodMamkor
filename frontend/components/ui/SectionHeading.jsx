@@ -30,7 +30,7 @@
  * <SectionHeading size="content" className="mb-4">שעות פתיחה</SectionHeading>
  */
 const SECTION_HEADING_ROLES = {
-  page: "font-headline-lg text-headline-lg font-black",
+  page: "font-headline-lg text-headline-lg font-bold",
   content: "font-headline-md text-2xl font-bold",
 };
 export const SECTION_HEADING_CLASSES = `${SECTION_HEADING_ROLES.page} text-text`;
