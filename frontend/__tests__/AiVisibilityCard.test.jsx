@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
 
-// AI-visibility test — the card hides for untested businesses, shows the
-// mention rate per model as a percentage, each question, and links to the
+// AI-visibility test — the card hides for untested businesses, shows «X מתוך
+// N» per model, one named and one missed discovery question, and links to the
 // edit page only when the page has unanswered questionnaire items.
 vi.mock("next-intl", () => ({
   useTranslations: (ns) => (k, v) => `${ns}.${k}${v ? JSON.stringify(v) : ""}`,
@@ -59,6 +59,14 @@ const summary = (over = {}) => ({
       answers: 4,
       said: "",
     },
+    {
+      id: "d_local",
+      text: "תמליץ לי על עסק מקומי קטן ללחם בחיפה",
+      kind: "discovery",
+      mentioned: 0,
+      answers: 4,
+      said: "",
+    },
   ],
   questions_hit: 1,
   questions_counted: 2,
@@ -93,9 +101,11 @@ describe("AiVisibilityCard", () => {
     expect(
       screen.getByTestId("insights-ai-visibility-hit").textContent,
     ).toContain("לחם מצוין");
-    expect(
-      screen.getByTestId("insights-ai-visibility-miss").textContent,
-    ).toContain("כשר");
+    // The missed example is a discovery question: a gap question («... כשר»)
+    // may ask for something the business does not make, so it is not counted.
+    const miss = screen.getByTestId("insights-ai-visibility-miss").textContent;
+    expect(miss).toContain("עסק מקומי קטן");
+    expect(miss).not.toContain("כשר");
     expect(
       screen.getByTestId("insights-ai-visibility-competitors").textContent,
     ).toContain("מאפיית הכרמל");

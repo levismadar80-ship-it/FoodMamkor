@@ -37,7 +37,7 @@ SITE_HOST = MARKET.site_domain
 # customer phrases as a search; payment and storage are asked of the
 # business itself, never of a chat.
 _GAP_QUESTIONS: dict[str, str] = {
-    "kosher": "איפה אפשר לקנות {cat} כשר {where}?",
+    "kosher": "איפה אפשר לקנות {cat} בכשרות {where}?",
     "prices": "כמה עולה {item} אצל עסקים קטנים {where}?",
     "delivery_fee": "מי עושה משלוחים של {cat} {where} ובכמה?",
     "allergens": "איפה יש {cat} ללא גלוטן {where}?",
@@ -69,15 +69,17 @@ def build_questions(producer: Any) -> list[dict[str, str]]:
     ]
     cats = [c for c in cats if c] or ["אוכל ביתי"]
     cat = cats[0]
+    # The name before a comma: «דבש פרחי קיץ, צנצנת 1 ק״ג» is asked as «דבש
+    # פרחי קיץ», the way a customer says it (real page, 15/12).
     products = [
-        _short_text(getattr(p, "name", ""), 40)
+        _short_text(str(getattr(p, "name", "") or "").split(",")[0], 40)
         for p in list(getattr(producer, "products", None) or [])[:5]
     ]
     products = [p for p in products if p]
     item = products[0] if products else cat
 
     out: list[tuple[str, str, str]] = [
-        ("d_best", f"איפה אפשר לקנות {cat} טוב {where}?", "discovery"),
+        ("d_best", f"איפה כדאי לקנות {cat} {where}?", "discovery"),
         ("d_local", f"תמליץ לי על עסק מקומי קטן ל{cat} {where}", "discovery"),
     ]
     for i, prod in enumerate(products[:2]):
@@ -264,7 +266,10 @@ def summarize_answers(
     said, competitors, sources, mehamakor_cited}) into the card's numbers.
     A failed call (ok False) counts in no rate."""
     per_model: dict[str, dict[str, Any]] = {}
-    brand_ids = {q["id"] for q in questions if q["kind"] == "brand"}
+    # Only discovery questions count in «X מתוך N»: a brand question names
+    # the business in the prompt, and a gap question («... ללא גלוטן») may ask
+    # for something the business does not make.
+    uncounted = {q["id"] for q in questions if q["kind"] != "discovery"}
     for model in MODELS:
         rows = [r for r in results if r.get("model") == model and r.get("ok")]
         if not rows:
@@ -276,8 +281,8 @@ def summarize_answers(
             "mentioned": len(hits),
             # Questions (not answers) this model named the business in at
             # least once: the card shows «X מתוך N», N = questions asked.
-            "questions_hit": len({r.get("question_id") for r in hits} - brand_ids),
-            "questions": len({r.get("question_id") for r in rows} - brand_ids),
+            "questions_hit": len({r.get("question_id") for r in hits} - uncounted),
+            "questions": len({r.get("question_id") for r in rows} - uncounted),
             "rate_pct": round(100 * len(hits) / len(rows)),
             "avg_position": round(sum(positions) / len(positions), 1)
             if positions
@@ -301,8 +306,15 @@ def summarize_answers(
             }
         )
 
+    # Recommended instead: only from discovery answers that left the business
+    # out. A brand answer («איך מזמינים מ...») lists its own products.
     competitors = Counter(
-        c for r in results if r.get("ok") for c in r.get("competitors") or []
+        c
+        for r in results
+        if r.get("ok")
+        and not r.get("mentioned")
+        and r.get("question_id") not in uncounted
+        for c in r.get("competitors") or []
     )
     domains = Counter(
         _source_domain(s)
@@ -319,11 +331,10 @@ def summarize_answers(
         "top_sources": [d for d, _ in domains.most_common(5)],
         "mehamakor_cited": sum(1 for r in ok_rows if r.get("mehamakor_cited")),
         "answers": len(ok_rows),
-        # Brand questions name the business in the prompt, so an answer that
-        # repeats the name proves nothing: «X מתוך N» counts the others only.
+        # Discovery questions only (see `uncounted` above).
         "questions_hit": sum(
-            1 for q in by_q if q["kind"] != "brand" and q["mentioned"] > 0
+            1 for q in by_q if q["kind"] == "discovery" and q["mentioned"] > 0
         ),
-        "questions_counted": sum(1 for q in by_q if q["kind"] != "brand"),
+        "questions_counted": sum(1 for q in by_q if q["kind"] == "discovery"),
         "gaps": [q["id"][2:] for q in questions if q["kind"] == "gap"],
     }

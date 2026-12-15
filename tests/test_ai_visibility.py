@@ -30,6 +30,29 @@ def _producer(**kw):
     return NS(**base)
 
 
+def test_questions_read_right_for_a_plural_category_and_a_packed_product():
+    # Real pages (15/12): most categories are plural («עוגות וקינוחים»,
+    # «מותססים וכבושים»), and product names carry the pack size («דבש פרחי
+    # קיץ, צנצנת 1 ק״ג», dvash-harama). A singular adjective after the
+    # category («... טוב», «... כשר») and the pack size in a customer's
+    # question both read wrong.
+    p = _producer(
+        categories=[NS(name="עוגות וקינוחים", slug="cakes")],
+        products=[
+            NS(
+                name="דבש פרחי קיץ, צנצנת 1 ק״ג",
+                price_min=None,
+                price_range="",
+                variants=[],
+            )
+        ],
+    )
+    texts = [q["text"] for q in build_questions(p)]
+    assert not any("וקינוחים טוב" in t or "וקינוחים כשר" in t for t in texts), texts
+    assert any(t == "מי מוכר דבש פרחי קיץ בחיפה?" for t in texts), texts
+    assert not any("צנצנת" in t for t in texts), texts
+
+
 def test_questions_capped_and_mixed():
     qs = build_questions(_producer())
     assert 1 <= len(qs) <= MAX_QUESTIONS
@@ -138,6 +161,9 @@ class _FakeDB:
     def commit(self):
         pass
 
+    def rollback(self):
+        pass
+
 
 def test_run_stops_model_at_hard_limit(monkeypatch):
     left = {"gemini": 3, "claude": 0}
@@ -212,3 +238,156 @@ def test_claude_is_not_called_when_the_site_ceiling_is_spent(monkeypatch):
     else:
         raise AssertionError("a spent ceiling must stop the test asking Claude")
     assert calls == []
+
+
+# ── Review findings (rule 5a, 15/12) ───────────────────────────────────────
+
+
+def _rec(qid, mentioned, competitors=(), model="gemini"):
+    return {
+        "question_id": qid,
+        "model": model,
+        "ok": True,
+        "mentioned": mentioned,
+        "position": None,
+        "said": "",
+        "competitors": list(competitors),
+        "sources": [],
+        "mehamakor_cited": False,
+    }
+
+
+def test_summary_counts_discovery_only_and_takes_competitors_from_misses():
+    qs = [
+        {"id": "d_best", "text": "א", "kind": "discovery"},
+        {"id": "g_allergens", "text": "ב", "kind": "gap"},
+        {"id": "b_order", "text": "ג", "kind": "brand"},
+    ]
+    results = [
+        _rec("d_best", False, ["מאפיית השכנה"]),
+        # A gap question the business cannot answer («ללא גלוטן») is not a miss.
+        _rec("g_allergens", False, ["חנות ללא גלוטן"]),
+        # A brand answer lists the business's own products, not competitors.
+        _rec("b_order", True, ["לחם כוסמין"]),
+        # A discovery answer that named the business: its list is not «instead».
+        _rec("d_best", True, ["עסק שהוזכר לצד"]),
+    ]
+    s = summarize_answers(qs, results)
+    assert s["questions_counted"] == 1 and s["questions_hit"] == 1
+    assert s["models"]["gemini"]["questions"] == 1
+    assert s["top_competitors"] == ["מאפיית השכנה"]
+
+
+def test_an_empty_answer_is_a_failed_call_and_three_failures_stop_the_model(
+    monkeypatch,
+):
+    calls = {"n": 0}
+
+    def ask(q, city):
+        calls["n"] += 1
+        return "", []
+
+    monkeypatch.setattr(runner, "remaining", lambda db, m: 100)
+    monkeypatch.setattr(runner, "ASK", {"gemini": ask})
+    run = runner.run_one(
+        _FakeDB(), _producer(id="x"), repeats=3, models=["gemini"], sleep=lambda s: None
+    )
+    assert calls["n"] == runner._MAX_FAILURES_IN_A_ROW
+    assert all(r["ok"] is False and r["error"] == "empty" for r in run.results)
+    # No answer at all: the run is failed, so the card keeps the last real one.
+    assert run.status == "failed" and run.error == "no answers"
+
+
+def test_a_rejected_key_stops_the_model_at_once(monkeypatch):
+    calls = {"n": 0}
+
+    class Unauthorized(Exception):
+        status_code = 401
+
+    def ask(q, city):
+        calls["n"] += 1
+        raise Unauthorized("bad key")
+
+    monkeypatch.setattr(runner, "remaining", lambda db, m: 100)
+    monkeypatch.setattr(runner, "ASK", {"gemini": ask})
+    runner.run_one(
+        _FakeDB(), _producer(id="x"), repeats=3, models=["gemini"], sleep=lambda s: None
+    )
+    assert calls["n"] == 1
+
+
+def _admin(db):
+    from conftest import make_user
+
+    return make_user(db, email="ai-vis-admin@example.com", role="admin")
+
+
+def test_runs_endpoint_is_admin_only(client, db):
+    from conftest import auth_header, make_user
+
+    owner = make_user(db, email="ai-vis-owner@example.com")
+    r = client.post(
+        "/admin/ai-visibility/runs",
+        json={"slugs": ["dana"], "repeats": 1},
+        headers=auth_header(owner),
+    )
+    assert r.status_code == 403
+
+
+def test_runs_endpoint_refuses_a_business_that_is_not_live(client, db, monkeypatch):
+    from conftest import auth_header, make_producer
+
+    started = []
+    monkeypatch.setattr(runner, "configured_models", lambda: ["gemini"])
+    monkeypatch.setattr(runner, "start_batch", lambda ids, n: started.append(ids))
+    pending = make_producer(db, name="מאפיית הממתינה", status="pending")
+    pending.slug = "ai-vis-pending"
+    live = make_producer(db, name="מאפיית החיה")
+    live.slug = "ai-vis-live"
+    db.commit()
+    headers = auth_header(_admin(db))
+
+    r = client.post(
+        "/admin/ai-visibility/runs",
+        json={"slugs": ["ai-vis-pending"], "repeats": 1},
+        headers=headers,
+    )
+    assert r.status_code == 404 and "ai-vis-pending" in r.text
+    assert started == []
+
+    r = client.post(
+        "/admin/ai-visibility/runs",
+        json={"slugs": ["ai-vis-live"], "repeats": 1},
+        headers=headers,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["started"] == ["ai-vis-live"] and len(started) == 1
+
+
+def test_a_run_whose_thread_died_is_closed_and_blocks_nothing(db):
+    from datetime import timedelta
+
+    from conftest import make_producer
+
+    from app.models import AiVisibilityRun
+    from app.utils.clock import utc_now
+
+    p = make_producer(db, name="מאפיית הבדיקה")
+    old = utc_now() - timedelta(hours=1)
+    dead = AiVisibilityRun(
+        producer_id=p.id,
+        status="running",
+        questions=[],
+        results=[],
+        created_at=old,
+        updated_at=old,
+    )
+    live = AiVisibilityRun(producer_id=p.id, status="running", questions=[], results=[])
+    db.add_all([dead, live])
+    db.commit()
+    assert runner.running_run(db).id == live.id
+    db.refresh(dead)
+    assert dead.status == "failed" and dead.error == "interrupted"
+    live.status = "done"
+    db.commit()
+    assert runner.running_run(db) is None

@@ -69,9 +69,10 @@ export default function AiVisibilityCard({ visibility }) {
   const parsed = Summary.safeParse(visibility);
   if (!parsed.success || parsed.data.answers === 0) return null;
   const summary = parsed.data;
-  // Brand questions name the business in the prompt, so they are not counted.
+  // Only discovery questions are counted (backend summarize_answers): a brand
+  // question names the business, a gap question may not fit it.
   const counted = summary.questions.filter(
-    (question) => question.kind !== "brand",
+    (question) => question.kind === "discovery",
   );
   const total = summary.questions_counted || counted.length;
   const models = MODELS.flatMap((name) => {

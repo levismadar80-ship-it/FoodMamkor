@@ -59,7 +59,15 @@ LIMITS: dict[str, dict[str, int]] = {
 _GEMINI_GAP_SECONDS = 7.0
 _CLAUDE_GAP_SECONDS = 1.0
 _TIMEOUT_SECONDS = 60.0
-_STALE_RUN = timedelta(hours=3)
+# A running row is saved after every answer (updated_at). One that has not
+# moved for this long lost its thread (a deploy restarts the process): it is
+# marked failed, so it neither blocks a new test nor reads «רצה עכשיו».
+_STALE_RUN = timedelta(minutes=15)
+# A model that fails this many calls in a row (a bad key, a changed tool) is
+# stopped for the run, so a broken setting never spends the hard limit.
+_MAX_FAILURES_IN_A_ROW = 3
+# 4xx answers that will not get better on the next call.
+_FATAL_STATUS = frozenset({400, 401, 403, 404})
 
 GEMINI_MODEL = "gemini-2.5-flash"
 _GEMINI_URL = (
@@ -244,14 +252,75 @@ _GAP = {"gemini": _GEMINI_GAP_SECONDS, "claude": _CLAUDE_GAP_SECONDS}
 
 
 def running_run(db: Session) -> AiVisibilityRun | None:
+    """The run in progress, if any. A running row whose thread died (no save
+    for _STALE_RUN) is closed as failed first."""
+    cutoff = utc_now() - _STALE_RUN
+    stale = (
+        db.query(AiVisibilityRun)
+        .filter(
+            AiVisibilityRun.status == "running", AiVisibilityRun.updated_at < cutoff
+        )
+        .all()
+    )
+    for row in stale:
+        dead: Any = row
+        dead.status = "failed"
+        dead.error = "interrupted"
+        dead.finished_at = utc_now()
+    if stale:
+        db.commit()
     return (
         db.query(AiVisibilityRun)
         .filter(
-            AiVisibilityRun.status == "running",
-            AiVisibilityRun.created_at >= utc_now() - _STALE_RUN,
+            AiVisibilityRun.status == "running", AiVisibilityRun.updated_at >= cutoff
         )
         .first()
     )
+
+
+def _status_of(exc: Exception) -> int | None:
+    """HTTP status of a provider error (httpx or the Anthropic SDK), if any."""
+    code = getattr(exc, "status_code", None)
+    if code is None:
+        code = getattr(getattr(exc, "response", None), "status_code", None)
+    return code if isinstance(code, int) else None
+
+
+class _Stops:
+    """Which models a run stopped asking, and each one's failures in a row."""
+
+    def __init__(self) -> None:
+        self.stopped: set[str] = set()
+        self.failures: dict[str, int] = {}
+
+    def fail(self, model: str, fatal: bool = False) -> None:
+        n = _MAX_FAILURES_IN_A_ROW if fatal else self.failures.get(model, 0) + 1
+        self.failures[model] = n
+        if n >= _MAX_FAILURES_IN_A_ROW:
+            self.stopped.add(model)
+            logger.warning("[AI-VIS] %s keeps failing, stopping it", model)
+
+
+def _ask_once(
+    model: str, question: str, city: str, markers: dict[str, Any], stops: _Stops
+) -> dict[str, Any]:
+    """One call, read. Stops `model` at a quota, a rejected request
+    (_FATAL_STATUS) or _MAX_FAILURES_IN_A_ROW failures."""
+    try:
+        text, sources = ASK[model](question, city)
+    except QuotaReached:
+        stops.stopped.add(model)
+        return {"ok": False, "error": "quota"}
+    except Exception as exc:  # noqa: BLE001 — one bad call never ends the run
+        logger.warning("[AI-VIS] %s call failed: %s", model, exc)
+        stops.fail(model, fatal=_status_of(exc) in _FATAL_STATUS)
+        return {"ok": False, "error": type(exc).__name__}
+    if not text.strip():
+        # Blocked or no candidates: not an answer that left the business out.
+        stops.fail(model)
+        return {"ok": False, "error": "empty"}
+    stops.failures[model] = 0
+    return {"ok": True, **analyze_answer(text, sources, markers)}
 
 
 def run_one(
@@ -278,7 +347,8 @@ def run_one(
     )
     db.add(run)
     db.commit()
-    stopped: set[str] = set()
+    stops = _Stops()
+    stopped = stops.stopped
     results: list[dict[str, Any]] = []
     try:
         for q in questions:
@@ -286,7 +356,11 @@ def run_one(
                 for rep in range(repeats):
                     if model in stopped:
                         break
-                    if remaining(db, model) <= 0:
+                    left = remaining(db, model)
+                    # End the read transaction: no connection sits idle in a
+                    # transaction through a call of up to a minute.
+                    db.rollback()
+                    if left <= 0:
                         stopped.add(model)
                         logger.info("[AI-VIS] %s limit reached, stopping it", model)
                         break
@@ -294,16 +368,8 @@ def run_one(
                         "question_id": q["id"],
                         "model": model,
                         "repeat": rep,
+                        **_ask_once(model, q["text"], city, markers, stops),
                     }
-                    try:
-                        text, sources = ASK[model](q["text"], city)
-                        record.update(ok=True, **analyze_answer(text, sources, markers))
-                    except QuotaReached:
-                        stopped.add(model)
-                        record.update(ok=False, error="quota")
-                    except Exception as exc:  # noqa: BLE001 — one bad call never ends the run
-                        logger.warning("[AI-VIS] %s call failed: %s", model, exc)
-                        record.update(ok=False, error=type(exc).__name__)
                     # A call that reached the provider counts, answered or not.
                     if model == "gemini":
                         run.gemini_calls += 1
@@ -314,7 +380,13 @@ def run_one(
                     db.commit()
                     sleep(_GAP[model])
         run.summary = summarize_answers(questions, results)
-        run.status = "done"
+        if any(r.get("ok") for r in results):
+            run.status = "done"
+        else:
+            # No answer at all: «done» would hide the last real result on the
+            # card and become the next test's «previous».
+            run.status = "failed"
+            run.error = "no answers"
     except Exception as exc:  # noqa: BLE001
         logger.exception("[AI-VIS] run failed for %s", producer.id)
         db.rollback()
@@ -374,9 +446,12 @@ def latest_summary(db: Session, producer_id: UUID) -> dict[str, Any] | None:
         .first()
     )
     prev: dict[str, Any] = dict(cast(Any, previous).summary or {}) if previous else {}
+    # «N more than last time» only compares like with like: the same number
+    # of counted questions answered.
+    same_size = prev.get("questions_counted") == run.summary.get("questions_counted")
     return {
         **run.summary,
         "checked_at": run.created_at.isoformat(),
         # The test before, for «N more than last time»; None on the first.
-        "previous_questions_hit": prev.get("questions_hit"),
+        "previous_questions_hit": prev.get("questions_hit") if same_size else None,
     }

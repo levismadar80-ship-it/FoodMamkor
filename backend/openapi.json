@@ -32016,6 +32016,7 @@
           },
           "slugs": {
             "items": {
+              "maxLength": 120,
               "type": "string"
             },
             "maxItems": 10,

@@ -23,6 +23,7 @@ from app.models import AiVisibilityRun, Producer, User
 from app.schemas.ai_visibility import RunRequest
 from app.services import ai_visibility_runner as runner
 from app.services.ai_visibility import build_questions
+from app.services.producer_listing import is_business
 
 router = APIRouter(prefix="/admin/ai-visibility", tags=["admin-ai-visibility"])
 
@@ -50,7 +51,9 @@ def start_runs(
             ),
         )
     slugs = [s.strip().lower() for s in body.slugs if s.strip()]
-    producers = db.query(Producer).filter(Producer.slug.in_(slugs)).all()
+    # Only a live public business: its page is what the questions are built
+    # from, and a pending, rejected or draft page is never sent outside.
+    producers = db.query(Producer).filter(Producer.slug.in_(slugs), is_business()).all()
     found = {p.slug for p in producers}
     missing = [s for s in slugs if s not in found]
     if missing:
