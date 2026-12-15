@@ -75,7 +75,8 @@ describe("shared small controls carry .tap-area", () => {
   });
 
   it("every linked Breadcrumb crumb (measured 24px), not the current page", () => {
-    render(<Breadcrumb items={[{ href: "/", label: "בית" }, { href: "/events", label: "אירועים" }, { label: "כאן" }]} />);
+    // «בית» is the component's own first crumb (MEH-3080).
+    render(<Breadcrumb items={[{ href: "/events", label: "אירועים" }, { label: "כאן" }]} />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(2);
     for (const a of links) expect(a.classList.contains("tap-area")).toBe(true);

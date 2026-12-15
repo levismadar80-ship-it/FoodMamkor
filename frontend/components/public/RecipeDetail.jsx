@@ -8,7 +8,7 @@
  * Sections (top → bottom):
  *   1. Hero image — edge to edge on a phone, framed on desktop; share +
  *      save circles in its corner, as on the business page (MEH-2558)
- *   2. Breadcrumb: «בית › business» on a computer, «→ חזרה» on a phone
+ *   2. Breadcrumb: «בית › business» on a computer (the recipe itself for screen readers), nothing on a phone
  *   3. Eyebrow + title + description, then the business as an OwnerRow
  *   4. Prep / cook / servings as icon tiles
  *   5. Ingredients (tap to cross off) beside the steps from lg — the
