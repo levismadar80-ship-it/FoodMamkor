@@ -207,3 +207,32 @@ test.describe("manual › /map does not move when the page hydrates (MEH-3820)",
     await expect.poll(async () => (await mapBox(page)).padBottom).toBe(0);
   });
 });
+
+// MEH-4622 (Sapir 11/12, IMG_1380): the near-me circle and «מה רואים במפה?»
+// share the map-controls layer, and the circle comes later in the DOM, so it
+// sat on top of the open panel's rows. It now steps aside while the panel is
+// open and comes back when the panel closes.
+test.describe("manual › /map near-me steps aside for the open marker key (MEH-4622)", () => {
+  test.beforeEach(({}, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the Playwright project: NearMePill is the phone shell's
+    test.skip(info.project.name === "desktop", "NearMePill is the mobile shell's");
+  });
+
+  test("390x844: open key hides near-me, every row takes its own tap; closed key brings it back", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { key } = await openMap(page, true);
+    const shell = page.getByTestId("map-mobile-shell");
+    const nearMe = shell.getByTestId("map-near-me-pill");
+    await expect(nearMe).toBeVisible();
+    await key.click();
+    const panel = shell.getByTestId("map-key-panel");
+    await expect(panel).toBeVisible();
+    await expect(nearMe).toBeHidden();
+    for (const row of await panel.getByTestId("map-key-row").all()) {
+      expect(await hitTestable(row), "a key row is covered").toBe(true);
+    }
+    await key.click();
+    await expect(panel).toHaveCount(0);
+    await expect(nearMe).toBeVisible();
+  });
+});

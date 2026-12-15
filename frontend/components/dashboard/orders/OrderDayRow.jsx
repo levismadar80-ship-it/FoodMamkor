@@ -34,6 +34,7 @@ import { isolate } from "@/lib/bidi";
 import { reminderText } from "@/lib/order-reminder";
 import useIsraelToday from "@/lib/use-israel-today";
 import { getWhatsAppHref } from "@/lib/utils";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /** @param {{ order: any }} props */
 function DeliveryWhere({ order }) {
@@ -141,14 +142,14 @@ export default function OrderDayRow({ order }) {
       {order.fulfilment === "delivery" && <DeliveryWhere order={order} />}
       {call && (
         <div className="print:hidden flex flex-wrap gap-x-4">
-          <a
+          <ExternalLink
             href={call}
             className="print:hidden inline-flex items-center gap-1.5 min-h-touch text-sm font-semibold text-primary focus-ring rounded-sm"
             data-testid="order-day-call"
           >
             <Phone size={16} aria-hidden="true" />
             {t("phone")}
-          </a>
+          </ExternalLink>
           {order.source === "owner" && <ReminderLink order={order} />}
         </div>
       )}
