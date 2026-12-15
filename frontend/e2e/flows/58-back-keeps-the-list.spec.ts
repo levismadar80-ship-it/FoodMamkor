@@ -510,7 +510,10 @@ test("mobile card keeps its intact description and place across home, business a
 });
 
 
-test("directory keeps the selected category rail, map and sort pinned as results scroll", async ({ page }) => {
+// MEH-3080 (Sapir 15/12, «להסיר את השורה»): the phone has no count / map / sort
+// row; the count is read to screen readers, sort lives in «סינון» and the map
+// in the bottom nav.
+test("directory keeps the selected category rail pinned as results scroll, sort in «סינון»", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
   // Use real card data, but keep a selected-category result set tall even if
@@ -528,6 +531,7 @@ test("directory keeps the selected category rail, map and sort pinned as results
   const toolbar = page.getByTestId("producers-results-toolbar");
   const mapLink = toolbar.getByTestId("producers-map-link");
   const sort = toolbar.getByTestId("producers-sort");
+  const counter = toolbar.getByTestId("producers-results-counter");
   const rail = page.getByTestId("producers-filter-row");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
   await category.click();
@@ -541,16 +545,17 @@ test("directory keeps the selected category rail, map and sort pinned as results
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
     const header = (await chrome.boundingBox())!;
     const categories = (await rail.boundingBox())!;
-    const actions = (await toolbar.boundingBox())!;
     expect(categories.y).toBeGreaterThanOrEqual(header.y + header.height - 2);
     expect(categories.y).toBeLessThanOrEqual(header.y + header.height + 24);
-    expect(actions.y).toBeGreaterThanOrEqual(categories.y + categories.height - 2);
     await expect(category).toBeInViewport();
-    await expect(mapLink).toBeInViewport();
-    await expect(sort).toBeInViewport();
   }
-  await expect(page.getByTestId("producers-map-link")).toHaveCount(1);
-  await expect(page.getByTestId("producers-sort")).toHaveCount(1);
+  await expect(mapLink).toBeHidden();
+  await expect(sort).toBeHidden();
+  await expect(counter).not.toHaveText("");
+  await page.getByTestId("header-discovery-filters").click();
+  const sheet = page.locator("#filter-sheet-panel").filter({ visible: true });
+  await expect(sheet.getByTestId("producers-sort-sheet")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^הצגת \d+ בתי עסק$/ })).toBeVisible();
 });
 
 
@@ -1123,15 +1128,6 @@ test("the mobile Area picker is shared by the list and map, with category preser
   await category.click();
   await expect.poll(() => params().has("category")).toBe(true);
   const categories = params().getAll("category");
-  const sort = page.getByTestId("producers-sort").locator("xpath=..");
-  const mapFace = page.getByTestId("producers-map-link").locator("[data-discovery-action-face]");
-  const sortFace = sort.locator("[data-discovery-action-face]");
-  const face = async (control: typeof mapFace) => control.evaluate(el => ({
-    height: Math.round(el.getBoundingClientRect().height),
-    bg: getComputedStyle(el).backgroundColor,
-    border: getComputedStyle(el).borderTopColor,
-  }));
-  expect(await face(sortFace)).toEqual(await face(mapFace));
   await area.click();
   await expect(picker).toHaveCount(1);
   await picker.getByText("איסוף עצמי בלבד", { exact: true }).click();

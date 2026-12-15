@@ -956,6 +956,15 @@ export default function ProducersClient({
   const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
   const showGrid = !loading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
+  const renderSort = (testId) => (
+    <SortSelect label={t("sort.label")} value={effectiveSort} onChange={handleSortChange} disabled={geoSortPending}
+      aria-busy={geoSortPending || undefined} aria-label={t("sort.aria_label")} data-testid={testId}>
+      <option value="newest">{t("sort.newest")}</option>
+      {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
+      {/* MEH-2616: never disabled; picking it without a fix asks for one (requestDistanceSort). */}
+      <option value={SORT_DISTANCE} data-testid={`${testId}-distance`}>{t("sort.distance")}</option>
+    </SortSelect>
+  );
   const counterText = (() => {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
@@ -1174,7 +1183,8 @@ export default function ProducersClient({
             chips={sheetChips}
             chipState={chips}
             onToggleChip={toggleChip}
-            resultCount={displayItems.length}
+            resultCount={hasActiveChips ? (filteredItems?.length ?? 0) : liveTotal}
+            leading={headerConnected && <div className="md:hidden mt-4">{renderSort("producers-sort-sheet")}</div>}
             onClearAll={() => clearAttributeChips()}
             onClearAllPhone={() => clearAttributeChips(true)}
             separatePhoneFulfillment={headerConnected}
@@ -1225,33 +1235,22 @@ export default function ProducersClient({
 
       </div>
 
-      {/* One mount of each action; the phone wrapper pins both rows. */}
+      {/* One mount of each action; the phone wrapper pins both rows. MEH-3080
+          (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
+          drops this row like Airbnb / Wolt: the count rides «סינון»'s show
+          button and stays here for screen readers only, sort moves into the
+          sheet, and the map is in the bottom nav. */}
       {(counterText || hasActiveChips) && (
-        <div className="mb-3 text-sm max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1" data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-0" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
-            <span className="min-w-0 flex-1 font-medium tabular-nums text-fg-muted" data-testid="producers-results-counter" aria-live="polite">
+            <span className={`min-w-0 flex-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:sr-only" : ""}`} data-testid="producers-results-counter" aria-live="polite">
               {counterText}
             </span>
-            <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
-            <SortSelect
-              label={t("sort.label")}
-                value={effectiveSort}
-                onChange={handleSortChange}
-                disabled={geoSortPending}
-                aria-busy={geoSortPending || undefined}
-                aria-label={t("sort.aria_label")}
-                data-testid="producers-sort"
-            >
-                <option value="newest">{t("sort.newest")}</option>
-                {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
-                {/* MEH-2616: never disabled — picking it without a fix asks for
-                    one (requestDistanceSort). */}
-                <option value={SORT_DISTANCE} data-testid="producers-sort-distance">
-                  {t("sort.distance")}
-                </option>
-            </SortSelect>
+            <div className={headerConnected ? "contents max-md:hidden" : "contents"}>
+              <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
+              {renderSort("producers-sort")}
+            </div>
           </div>
-
         </div>
       )}
       </div>

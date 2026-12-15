@@ -2031,8 +2031,7 @@
   "map": {
     "applied": {
       "list_view": "רשימה",
-      "open_matching_list": "הצגת התוצאות ברשימה",
-      "near_city": "בסביבת {city}"
+      "open_matching_list": "הצגת התוצאות ברשימה"
     },
     "client": {
       "loading_map": "טעינת מפה…",

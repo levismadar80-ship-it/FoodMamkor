@@ -2031,8 +2031,7 @@
   "map": {
     "applied": {
       "list_view": "List",
-      "open_matching_list": "Show these results as a list",
-      "near_city": "Near {city}"
+      "open_matching_list": "Show these results as a list"
     },
     "client": {
       "loading_map": "Loading map…",

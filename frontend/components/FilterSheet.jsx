@@ -172,6 +172,8 @@ export default function FilterSheet({
   resultCount,
   onClearAll,
   beforeGroups = null,
+  // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
+  leading = null,
   separatePhoneFulfillment = false,
   onClearAllPhone = undefined,
   serviceExtra = null,
@@ -473,6 +475,7 @@ export default function FilterSheet({
           {title ?? t("filters.sheet.title")}
         </h2>
 
+        {leading}
         {!phoneHasAreaPicker && beforeGroups}
 
         {GROUP_ORDER.map((group) => {
