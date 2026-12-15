@@ -1,0 +1,122 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   OrderCalendarFeedCard
+ * Purpose:  «ההזמנות ביומן שלכם» in the orders settings: the owner makes a
+ *           private link and adds it to Google Calendar or her iPhone, and her
+ *           confirmed orders appear there (time, first name, items).
+ * Touches:  /producers/me/orders-calendar via lib/order-feed.js.
+ * Does NOT: show to order staff (the page mounts it for the owner only, and
+ *           the route refuses staff), or keep the link: it is shown once,
+ *           when made; only its hash is stored.
+ * Related:  components/dashboard/orders/OrderMonthCard.jsx (the same card
+ *           shape), backend/app/services/product_order_feed.py
+ * History:  MEH-3962 (creation, 09/12/2026; Google Calendar's «secret address
+ *           in iCal format»)
+ */
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { CalendarPlus, Copy } from "@phosphor-icons/react";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { copyText } from "@/lib/clipboard";
+import { showErrorToast } from "@/lib/errors";
+import { createFeed, deleteFeed, googleHref, loadFeedState, webcalHref } from "@/lib/order-feed";
+import { showToast } from "@/lib/toast";
+
+/** @param {{ url: string }} props */
+function FreshLink({ url }) {
+  const t = useTranslations("dashboard.producer.orders.feed");
+  const copy = async () => {
+    if (await copyText(url)) showToast.success(t("copied"));
+  };
+  return (
+    <div className="space-y-2" data-testid="orders-feed-link">
+      <p className="text-sm font-semibold text-text">{t("link_label")}</p>
+      {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
+      <p dir="ltr" className="[overflow-wrap:anywhere] rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="orders-feed-copy">
+          {t("copy")}
+        </Button>
+        <Button variant="outlined" size="sm" onClick={() => window.open(googleHref(url), "_blank", "noopener")} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-google">
+          {t("google")}
+        </Button>
+        <Button variant="outlined" size="sm" onClick={() => { window.location.href = webcalHref(url); }} leadingIcon={<CalendarPlus size={18} aria-hidden="true" />} data-testid="orders-feed-iphone">
+          {t("iphone")}
+        </Button>
+      </div>
+      <p className="text-xs text-fg-muted">{t("private_note")}</p>
+    </div>
+  );
+}
+
+/** @param {{ active: boolean, url: string | null, busy: boolean, make: () => void, stop: () => void }} props */
+function FeedBody({ active, url, busy, make, stop }) {
+  const t = useTranslations("dashboard.producer.orders.feed");
+  if (url) return <FreshLink url={url} />;
+  if (!active) {
+    return (
+      <Button size="sm" onClick={make} disabled={busy} data-testid="orders-feed-make">{t("make")}</Button>
+    );
+  }
+  return (
+    <div className="space-y-2" data-testid="orders-feed-active">
+      <p className="text-sm text-text">{t("active")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outlined" size="sm" onClick={make} disabled={busy} data-testid="orders-feed-remake">{t("remake")}</Button>
+        <Button variant="outlined" size="sm" onClick={stop} disabled={busy} data-testid="orders-feed-stop">{t("stop")}</Button>
+      </div>
+    </div>
+  );
+}
+
+export default function OrderCalendarFeedCard() {
+  const t = useTranslations("dashboard.producer.orders.feed");
+  const tOrders = useTranslations("dashboard.producer.orders");
+  const tError = useTranslations("error");
+  const [active, setActive] = useState(/** @type {boolean | null} */ (null));
+  const [url, setUrl] = useState(/** @type {string | null} */ (null));
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    loadFeedState()
+      .then((got) => live && setActive(got.active))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+
+  /** @param {Promise<void>} work */
+  const settle = (work) => {
+    setBusy(true);
+    work.catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
+  };
+  const make = () => settle(createFeed().then((made) => { setUrl(made); setActive(true); }));
+  const stop = () => settle(deleteFeed().then(() => { setUrl(null); setActive(false); }));
+
+  // The card appears once its state is known; a retry keeps it on screen.
+  if (active === null && !failed && attempt === 0) return null;
+  return (
+    <section className="rounded-lg border border-border bg-surface p-4 space-y-3" aria-labelledby="orders-feed-title" data-testid="orders-feed">
+      <Heading level={2} size={4} id="orders-feed-title">{t("title")}</Heading>
+      <p className="text-sm text-fg-muted">{t("intro")}</p>
+      {failed ? (
+        <div className="space-y-2" data-testid="orders-feed-error">
+          <InlineMessage>{tOrders("load_error")}</InlineMessage>
+          <Button variant="outlined" size="sm" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>{tOrders("retry")}</Button>
+        </div>
+      ) : (
+        <FeedBody active={Boolean(active)} url={url} busy={busy || active === null} make={make} stop={stop} />
+      )}
+      <p className="text-xs text-fg-muted">{t("sync_note")}</p>
+    </section>
+  );
+}
