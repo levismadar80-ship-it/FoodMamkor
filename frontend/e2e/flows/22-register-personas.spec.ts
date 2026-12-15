@@ -2,6 +2,7 @@ import { test, expect } from "./_cloudinary-stub";
 import { googleCodeClientReady, sendGoogleCode, stubCodeSwap, stubGoogleCodeClient } from "./_google-code-stub";
 import { pickCity } from "./_pick-city";
 import { authedContext, fixtureExists } from "../auth-fixture";
+import { checkSettled } from "./_check-settled";
 
 /**
  * Spec:     22-register-personas
@@ -131,7 +132,7 @@ test.describe("P1 — wizard → approve → public → login → dashboard (MEH
       await page.getByTestId("register-details-name").fill(producerName);
       await page.getByTestId("register-details-phone").fill("0501234567");
       await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-      await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+      await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
       await page.getByTestId("register-details-next").click();
 
       // CATEGORY — pick the live category (no licence field at signup, Sapir 22/11).
