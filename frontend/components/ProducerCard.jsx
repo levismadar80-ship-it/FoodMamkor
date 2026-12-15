@@ -337,6 +337,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
       : null;
   // Same as the photo: eager on a first-screen card, else next/image's lazy.
+  // DO NOT scale the preview up to hide the blur's soft edge: a transform on
+  // it made Chromium report the photo above it as a layout shift (7 of 10
+  // phone loads of /producers, 0 of 10 without it, 15/12).
   const previewLoading = imagePriority ? "eager" : undefined;
 
   const baseHref = producerPath(producer);
@@ -506,7 +509,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 fill
                 unoptimized
                 data-blur-preview=""
-                className="object-cover blur-md scale-110"
+                className="object-cover blur-md"
                 loading={previewLoading}
               />
             )}
