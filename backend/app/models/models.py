@@ -49,7 +49,7 @@ from app.models.producer_notifications import ProducerNotificationColumns
 # same tz basis as the vacation_until validator. clock.py imports only
 # app.config, so this adds no cycle.
 from app.utils.clock import israel_today, utc_now
-from app.models.retired_slug import RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
+from app.models.retired_slug import RetiredSlug as RetiredSlug  # noqa: F401  (moved MEH-4443; old import path kept)
 
 
 class City(Base):
