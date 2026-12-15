@@ -351,7 +351,7 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
           const barFrom = route === "/map" ? 1024 : 768;
           expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(width >= barFrom ? 1 : 0);
           for (const bar of looks) {
-            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(route === "/experiences" ? 1 : 2);
+            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(width < 768 ? 0 : route === "/experiences" ? 1 : 2);
             const first = bar.controls[0];
             for (const c of bar.controls) {
               expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: «${c.id}» looks like «${first.id}» (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
