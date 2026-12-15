@@ -62,9 +62,12 @@ const Summary = z.object({
 const pick = (record, key) => (Object.hasOwn(record, key) ? record[key] : null); // eslint-disable-line security/detect-object-injection -- own keys only
 
 /**
- * @param {{ visibility?: unknown }} props
+ * @param {{ visibility?: unknown, gapsCardShown?: boolean }} props
+ *   gapsCardShown — AiGapsCard is already listing the page's missing details
+ *   right above this card, so the steps (frozen at test time, like Google
+ *   Business Profile «Performance») are left out: one list, not three.
  */
-export default function AiVisibilityCard({ visibility }) {
+export default function AiVisibilityCard({ visibility, gapsCardShown = false }) {
   const t = useTranslations("dashboard.producer.analytics.ai_visibility");
   const parsed = Summary.safeParse(visibility);
   if (!parsed.success || parsed.data.answers === 0) return null;
@@ -85,9 +88,11 @@ export default function AiVisibilityCard({ visibility }) {
       : summary.questions_hit - summary.previous_questions_hit;
   const hit = counted.find((question) => question.mentioned > 0);
   const miss = counted.find((question) => question.mentioned === 0);
-  const steps = summary.gaps
-    .filter((gap) => STEP_KEYS.includes(gap))
-    .slice(0, MAX_STEPS);
+  const steps = gapsCardShown
+    ? []
+    : summary.gaps.filter((gap) => STEP_KEYS.includes(gap)).slice(0, MAX_STEPS);
+  // Name only the models that answered in this test (review item 8).
+  const ran = models.length === 1 ? models[0].name : "both";
 
   return (
     <section
@@ -110,7 +115,7 @@ export default function AiVisibilityCard({ visibility }) {
         className="text-sm text-text mb-1"
         data-testid="insights-ai-visibility-result"
       >
-        {t("result", { hit: summary.questions_hit, total })}
+        {t("result", { hit: summary.questions_hit, total, models: ran })}
       </p>
       {change === null || change === 0 ? null : (
         <p className="text-xs text-fg-muted mb-1">

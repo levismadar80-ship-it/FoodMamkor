@@ -339,7 +339,9 @@ def test_runs_endpoint_refuses_a_business_that_is_not_live(client, db, monkeypat
 
     started = []
     monkeypatch.setattr(runner, "configured_models", lambda: ["gemini"])
-    monkeypatch.setattr(runner, "start_batch", lambda ids, n: started.append(ids))
+    monkeypatch.setattr(
+        runner, "start_batch", lambda ids, n, models: started.append(ids)
+    )
     pending = make_producer(db, name="מאפיית הממתינה", status="pending")
     pending.slug = "ai-vis-pending"
     live = make_producer(db, name="מאפיית החיה")
@@ -391,3 +393,130 @@ def test_a_run_whose_thread_died_is_closed_and_blocks_nothing(db):
     live.status = "done"
     db.commit()
     assert runner.running_run(db) is None
+
+
+# ── Item 5 of the review: one model over its limit runs the other one ─────
+
+
+def _limit_setup(db, monkeypatch, usage):
+    """A live business, both models configured, and `usage` as the month's
+    and day's counts ({model: {"day": n, "month": n}})."""
+    from conftest import auth_header, make_producer
+
+    started = []
+    monkeypatch.setattr(runner, "configured_models", lambda: ["gemini", "claude"])
+    monkeypatch.setattr(
+        runner, "start_batch", lambda ids, n, models: started.append(list(models))
+    )
+    monkeypatch.setattr(
+        runner,
+        "usage",
+        lambda db: {
+            m: {
+                **usage[m],
+                "day_limit": runner.LIMITS[m]["day"],
+                "month_limit": runner.LIMITS[m]["month"],
+            }
+            for m in usage
+        },
+    )
+    live = make_producer(db, name="מאפיית המגבלות")
+    live.slug = "ai-vis-limits"
+    db.commit()
+    return started, auth_header(_admin(db))
+
+
+def _post(client, headers):
+    return client.post(
+        "/admin/ai-visibility/runs",
+        json={"slugs": ["ai-vis-limits"], "repeats": 1},
+        headers=headers,
+    )
+
+
+def test_claude_over_its_daily_limit_runs_gemini_only(client, db, monkeypatch):
+    started, headers = _limit_setup(
+        db,
+        monkeypatch,
+        {"gemini": {"day": 0, "month": 0}, "claude": {"day": 120, "month": 120}},
+    )
+    r = _post(client, headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["models"] == ["gemini"]
+    assert r.json()["skipped"] == [{"model": "claude", "limit": "day"}]
+    assert started == [["gemini"]]
+
+
+def test_gemini_over_its_monthly_limit_runs_claude_only(client, db, monkeypatch):
+    started, headers = _limit_setup(
+        db,
+        monkeypatch,
+        {"gemini": {"day": 0, "month": 4000}, "claude": {"day": 0, "month": 0}},
+    )
+    r = _post(client, headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["skipped"] == [{"model": "gemini", "limit": "month"}]
+    assert started == [["claude"]]
+
+
+def test_both_over_the_daily_limit_refuses_and_says_daily(client, db, monkeypatch):
+    started, headers = _limit_setup(
+        db,
+        monkeypatch,
+        {"gemini": {"day": 400, "month": 400}, "claude": {"day": 120, "month": 120}},
+    )
+    r = _post(client, headers)
+    assert r.status_code == 409, r.text
+    detail = r.json()["detail"]
+    assert detail["code"] == "ai_visibility_over_limit_day"
+    assert "היומית" in detail["message"] and "החודשית" not in detail["message"]
+    assert "Gemini" in detail["message"] and "Claude" in detail["message"]
+    assert started == []
+
+
+def test_both_over_the_monthly_limit_refuses_and_says_monthly(client, db, monkeypatch):
+    started, headers = _limit_setup(
+        db,
+        monkeypatch,
+        {"gemini": {"day": 0, "month": 4000}, "claude": {"day": 0, "month": 250}},
+    )
+    r = _post(client, headers)
+    assert r.status_code == 409, r.text
+    detail = r.json()["detail"]
+    assert detail["code"] == "ai_visibility_over_limit_month"
+    assert "החודשית" in detail["message"] and "היומית" not in detail["message"]
+    assert started == []
+
+
+def test_one_daily_and_one_monthly_names_each_limit(client, db, monkeypatch):
+    started, headers = _limit_setup(
+        db,
+        monkeypatch,
+        {"gemini": {"day": 400, "month": 400}, "claude": {"day": 0, "month": 250}},
+    )
+    r = _post(client, headers)
+    assert r.status_code == 409, r.text
+    detail = r.json()["detail"]
+    assert detail["code"] == "ai_visibility_over_limit_mixed"
+    assert detail["params"] == {"day_models": "Gemini", "month_models": "Claude"}
+    assert started == []
+
+
+def test_limit_hit_prefers_the_monthly_limit_when_both_are_passed(monkeypatch):
+    monkeypatch.setattr(
+        runner,
+        "usage",
+        lambda db: {
+            "claude": {"day": 119, "month": 249, "day_limit": 120, "month_limit": 250}
+        },
+    )
+    assert runner.limit_hit(None, "claude", 1) is None
+    assert runner.limit_hit(None, "claude", 2) == "month"
+    monkeypatch.setattr(
+        runner,
+        "usage",
+        lambda db: {
+            "claude": {"day": 119, "month": 0, "day_limit": 120, "month_limit": 250}
+        },
+    )
+    assert runner.limit_hit(None, "claude", 2) == "day"

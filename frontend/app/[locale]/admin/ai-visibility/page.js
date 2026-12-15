@@ -52,9 +52,28 @@ const Payload = z.object({
   ),
 });
 
-/** @param {Record<string, { rate_pct: number }>} models @param {string} name */
-const rateOf = (models, name) =>
-  Object.hasOwn(models, name) ? `${models[name].rate_pct}%` : "—"; // eslint-disable-line security/detect-object-injection -- fixed model names
+// The names a person reads, in Latin script on every screen (review item 8).
+const MODEL_NAMES = /** @type {const} */ ({ gemini: "Gemini", claude: "Claude" });
+// run.error values the runner writes; anything else is an unexpected failure.
+const KNOWN_ERRORS = { interrupted: "interrupted", "no answers": "no_answers" };
+
+/**
+ * The models a run actually asked (calls > 0), each with its mention rate
+ * when it answered at all. A model that was left out is not named.
+ * @param {{ gemini_calls: number, claude_calls: number, models: Record<string, { rate_pct: number }> }} run
+ */
+function modelLines(run) {
+  return /** @type {const} */ (["gemini", "claude"]).flatMap((name) => {
+    const calls = name === "gemini" ? run.gemini_calls : run.claude_calls;
+    if (calls === 0) return [];
+    const pct = Object.hasOwn(run.models, name) ? run.models[name].rate_pct : null; // eslint-disable-line security/detect-object-injection -- fixed model names
+    return [{ name, model: MODEL_NAMES[name], calls, pct }]; // eslint-disable-line security/detect-object-injection -- fixed model names
+  });
+}
+
+/** @param {string | null} error */
+const errorKey = (error) =>
+  error === null ? null : Object.hasOwn(KNOWN_ERRORS, error) ? KNOWN_ERRORS[error] : "other"; // eslint-disable-line security/detect-object-injection -- own keys only
 
 export default function AdminAiVisibilityPage() {
   const t = useTranslations("admin.ai_visibility");
@@ -84,8 +103,23 @@ export default function AdminAiVisibilityPage() {
     if (list.length === 0) return;
     setBusy(true);
     try {
-      await api.post("/admin/ai-visibility/runs", { slugs: list, repeats });
-      showToast.success(t("started"));
+      const { data: started } = await api.post("/admin/ai-visibility/runs", {
+        slugs: list,
+        repeats,
+      });
+      // One model over its limit: the run goes ahead with the other (item 5).
+      const skipped = Array.isArray(started?.skipped) ? started.skipped[0] : null;
+      if (skipped && Array.isArray(started.models) && started.models.length > 0) {
+        showToast.info(
+          t("started_partial", {
+            ran: started.models.map((m) => MODEL_NAMES[m] ?? m).join(", "), // eslint-disable-line security/detect-object-injection -- fixed model names
+            skipped: MODEL_NAMES[skipped.model] ?? skipped.model, // eslint-disable-line security/detect-object-injection -- fixed model names
+            limit: skipped.limit === "day" ? "day" : "month",
+          }),
+        );
+      } else {
+        showToast.success(t("started"));
+      }
       load();
     } catch (error) {
       showErrorToast(error, tError);
@@ -132,12 +166,20 @@ export default function AdminAiVisibilityPage() {
 
       {data ? (
         <section className="space-y-2" data-testid="ai-visibility-usage">
-          <p className="text-sm">
-            {t("usage", {
+          <p className="text-sm" data-testid="ai-visibility-usage-month">
+            {t("usage_month", {
               gemini: data.usage.gemini.month,
               gemini_limit: data.usage.gemini.month_limit,
               claude: data.usage.claude.month,
               claude_limit: data.usage.claude.month_limit,
+            })}
+          </p>
+          <p className="text-sm" data-testid="ai-visibility-usage-day">
+            {t("usage_day", {
+              gemini: data.usage.gemini.day,
+              gemini_limit: data.usage.gemini.day_limit,
+              claude: data.usage.claude.day,
+              claude_limit: data.usage.claude.day_limit,
             })}
           </p>
           {data.models.length === 0 ? (
@@ -154,19 +196,20 @@ export default function AdminAiVisibilityPage() {
                 <p className="text-fg-muted">
                   {t(
                     `status.${run.status === "done" || run.status === "failed" ? run.status : "running"}`,
-                  )}{" "}
-                  ·{" "}
-                  {t("rates", {
-                    gemini: rateOf(run.models, "gemini"),
-                    claude: rateOf(run.models, "claude"),
-                  })}{" "}
-                  ·{" "}
-                  {t("calls", {
-                    gemini: run.gemini_calls,
-                    claude: run.claude_calls,
-                  })}
+                  )}
                 </p>
-                {run.error ? <p className="text-danger">{run.error}</p> : null}
+                <ul className="text-fg-muted">
+                  {modelLines(run).map((line) => (
+                    <li key={line.name} data-testid={`ai-visibility-run-${line.name}`}>
+                      {line.pct === null
+                        ? t("model_line_no_answers", { model: line.model, calls: line.calls })
+                        : t("model_line", { model: line.model, calls: line.calls, pct: line.pct })}
+                    </li>
+                  ))}
+                </ul>
+                {run.status === "failed" && errorKey(run.error) ? (
+                  <p className="text-danger">{t(`error.${errorKey(run.error)}`)}</p>
+                ) : null}
               </li>
             ))}
           </ul>

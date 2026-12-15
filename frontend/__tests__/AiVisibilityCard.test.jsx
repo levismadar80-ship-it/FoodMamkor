@@ -127,4 +127,38 @@ describe("AiVisibilityCard", () => {
       render(<AiVisibilityCard visibility={"oops"} />).container.firstChild,
     ).toBeNull();
   });
+
+  // Review item 10: the steps stay frozen at test time, but when AiGapsCard
+  // already lists the missing details on the same page they are left out.
+  it("shows the steps when the gaps card is not on the page", () => {
+    render(<AiVisibilityCard visibility={summary()} gapsCardShown={false} />);
+    expect(screen.getByTestId("insights-ai-visibility-steps")).toBeTruthy();
+  });
+
+  it("hides the steps and their link when the gaps card is already showing", () => {
+    render(<AiVisibilityCard visibility={summary()} gapsCardShown />);
+    expect(screen.queryByTestId("insights-ai-visibility-steps")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    // The rest of the card stays.
+    expect(screen.getByTestId("insights-ai-visibility-result")).toBeTruthy();
+  });
+
+  // Review item 8: the sentence names only the models that ran.
+  it("names one model when only Gemini answered", () => {
+    const only = summary({
+      models: { gemini: { questions_hit: 1, questions: 2 } },
+    });
+    render(<AiVisibilityCard visibility={only} />);
+    expect(
+      screen.getByTestId("insights-ai-visibility-result").textContent,
+    ).toContain('"models":"gemini"');
+    expect(screen.queryByTestId("insights-ai-visibility-claude")).toBeNull();
+  });
+
+  it("names both when both answered", () => {
+    render(<AiVisibilityCard visibility={summary()} />);
+    expect(
+      screen.getByTestId("insights-ai-visibility-result").textContent,
+    ).toContain('"models":"both"');
+  });
 });

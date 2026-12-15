@@ -27,6 +27,9 @@ from app.services.producer_listing import is_business
 
 router = APIRouter(prefix="/admin/ai-visibility", tags=["admin-ai-visibility"])
 
+# The names a person reads, in Latin script on every screen.
+MODEL_NAMES = {"gemini": "Gemini", "claude": "Claude"}
+
 
 @router.post("/runs")
 def start_runs(
@@ -40,7 +43,7 @@ def start_runs(
             503,
             detail=api_error_detail(
                 "ai_visibility_no_keys",
-                "אין בשרת מפתח לאף אחד מהצ׳אטים, אז אי אפשר להריץ בדיקה",
+                "Gemini ו-Claude עוד לא מחוברים לאתר, ולכן אי אפשר להריץ בדיקה. כדי לחבר אותם, צריך להוסיף את פרטי החיבור שלהם בהגדרות האתר.",
             ),
         )
     if runner.running_run(db) is not None:
@@ -61,7 +64,7 @@ def start_runs(
             404,
             detail=api_error_detail(
                 "ai_visibility_not_found",
-                "לא מצאנו עסקים בכתובות האלה: {slugs}",
+                "לא מצאנו עסקים שמפורסמים באתר בכתובות האלה: {slugs}. אפשר לבדוק רק עסק שהעמוד שלו פורסם, וכדאי להעתיק את הכתובת מעמוד העסק.",
                 slugs=", ".join(missing),
             ),
         )
@@ -69,22 +72,45 @@ def start_runs(
         m: sum(len(build_questions(p)) for p in producers) * body.repeats
         for m in models
     }
-    over = [m for m in models if planned[m] > runner.remaining(db, m)]
-    if over:
-        raise HTTPException(
-            409,
-            detail=api_error_detail(
-                "ai_visibility_over_limit",
-                "הבדיקה תעבור את המגבלה החודשית של {models}. אפשר להקטין חזרות או מספר עסקים.",
-                models=", ".join(over),
-            ),
-        )
-    runner.start_batch([cast(UUID, p.id) for p in producers], body.repeats)
+    # A model over its limit is left out of this run; the run goes ahead with
+    # the other one. Refused only when no model is left.
+    hit = {m: runner.limit_hit(db, m, planned[m]) for m in models}
+    runnable = [m for m in models if hit[m] is None]
+    skipped = [{"model": m, "limit": hit[m]} for m in models if hit[m] is not None]
+    if not runnable:
+        raise HTTPException(409, detail=_over_limit_detail(skipped))
+    runner.start_batch([cast(UUID, p.id) for p in producers], body.repeats, runnable)
     return {
         "started": [p.slug for p in producers],
-        "models": models,
-        "planned_calls": planned,
+        "models": runnable,
+        "skipped": skipped,
+        "planned_calls": {m: planned[m] for m in runnable},
     }
+
+
+def _over_limit_detail(skipped: list[dict[str, Any]]) -> dict[str, Any]:
+    """The refusal when every model is over a limit, naming which one: the
+    daily limit clears tomorrow, the monthly one does not."""
+    day = [MODEL_NAMES[s["model"]] for s in skipped if s["limit"] == "day"]
+    month = [MODEL_NAMES[s["model"]] for s in skipped if s["limit"] == "month"]
+    if day and month:
+        return api_error_detail(
+            "ai_visibility_over_limit_mixed",
+            "הבדיקה תעבור את המגבלה היומית של {day_models} ואת המגבלה החודשית של {month_models}, שמתאפסת בתחילת החודש. אפשר לבדוק פחות עסקים או לשאול פחות פעמים.",
+            day_models=", ".join(day),
+            month_models=", ".join(month),
+        )
+    if day:
+        return api_error_detail(
+            "ai_visibility_over_limit_day",
+            "הבדיקה תעבור את המגבלה היומית של {models}. אפשר לנסות שוב בעוד כמה שעות, או לבדוק פחות עסקים או לשאול פחות פעמים.",
+            models=", ".join(day),
+        )
+    return api_error_detail(
+        "ai_visibility_over_limit_month",
+        "הבדיקה תעבור את המגבלה החודשית של {models}, שמתאפסת בתחילת החודש. אפשר לבדוק פחות עסקים או לשאול פחות פעמים.",
+        models=", ".join(month),
+    )
 
 
 @router.get("/runs")

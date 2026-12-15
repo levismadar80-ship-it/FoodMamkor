@@ -26,11 +26,21 @@ const KEYS = ["hours", "delivery", "products", "prices", "kashrut", "story"];
 const Gaps = z.array(z.string()).catch([]);
 
 /**
+ * The gaps this card lists; empty → the card renders nothing. Exported so
+ * the insights page can tell AiVisibilityCard the list is already on screen.
+ * @param {unknown} gaps
+ * @returns {string[]}
+ */
+export function shownGapKeys(gaps) {
+  return Gaps.parse(gaps ?? []).filter((k) => KEYS.includes(k));
+}
+
+/**
  * @param {{ gaps?: unknown, opened?: number }} props
  */
 export default function AiGapsCard({ gaps, opened = 0 }) {
   const t = useTranslations("dashboard.producer.analytics.agent_gaps");
-  const keys = Gaps.parse(gaps ?? []).filter((k) => KEYS.includes(k));
+  const keys = shownGapKeys(gaps);
   if (keys.length === 0) return null;
 
   return (

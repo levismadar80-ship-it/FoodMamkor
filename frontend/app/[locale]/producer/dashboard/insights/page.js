@@ -41,7 +41,7 @@ import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
 import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import SearchTermsCard from "@/components/producer/SearchTermsCard";
 import SuggestionsCard from "@/components/producer/SuggestionsCard";
-import AiGapsCard from "@/components/producer/AiGapsCard";
+import AiGapsCard, { shownGapKeys } from "@/components/producer/AiGapsCard";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
@@ -304,7 +304,10 @@ function DeepAnalyticsSection({ analytics, profile }) {
       <TrafficSourcesCard sources={traffic_sources} period={period} />
       <AiAppearancesCard appearances={agent_appearances} period={period} />
       <AiGapsCard gaps={agent_gaps} opened={agent_appearances?.last_30d?.opened ?? 0} />
-      <AiVisibilityCard visibility={ai_visibility} />
+      <AiVisibilityCard
+        visibility={ai_visibility}
+        gapsCardShown={shownGapKeys(agent_gaps).length > 0}
+      />
       <SearchTermsCard terms={search_terms} />
 
       {/* Row 2: static cards (followers, reviews) */}

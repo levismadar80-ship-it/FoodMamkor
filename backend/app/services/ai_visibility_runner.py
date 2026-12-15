@@ -120,6 +120,17 @@ def remaining(db: Session, model: str) -> int:
     return max(0, min(u["day_limit"] - u["day"], u["month_limit"] - u["month"]))
 
 
+def limit_hit(db: Session, model: str, planned: int) -> str | None:
+    """Which limit `planned` more calls of `model` would pass: "month" (a day's
+    wait does not help, so it wins when both are passed), "day", or None."""
+    u = usage(db)[model]
+    if planned > u["month_limit"] - u["month"]:
+        return "month"
+    if planned > u["day_limit"] - u["day"]:
+        return "day"
+    return None
+
+
 def configured_models() -> list[str]:
     out = []
     if settings.gemini_api_key:
@@ -397,11 +408,11 @@ def run_one(
     return cast(AiVisibilityRun, run)
 
 
-def run_batch(producer_ids: list[UUID], repeats: int) -> None:
-    """Background entry point: its own session, one business at a time."""
+def run_batch(producer_ids: list[UUID], repeats: int, models: list[str]) -> None:
+    """Background entry point: its own session, one business at a time.
+    `models` are the ones the admin route found under their limits."""
     db = SessionLocal()
     try:
-        models = configured_models()
         for pid in producer_ids[:MAX_BUSINESSES]:
             producer = db.get(Producer, pid)
             if producer is None:
@@ -411,12 +422,12 @@ def run_batch(producer_ids: list[UUID], repeats: int) -> None:
         db.close()
 
 
-def start_batch(producer_ids: list[UUID], repeats: int) -> None:
+def start_batch(producer_ids: list[UUID], repeats: int, models: list[str]) -> None:
     """A daemon thread, not a request background task: a run takes ~30
     minutes (free Gemini allows ~10 calls a minute)."""
     threading.Thread(
         target=run_batch,
-        args=(list(producer_ids), repeats),
+        args=(list(producer_ids), repeats, list(models)),
         daemon=True,
         name="ai-visibility",
     ).start()
