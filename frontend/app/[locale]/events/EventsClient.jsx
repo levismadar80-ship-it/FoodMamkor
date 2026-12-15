@@ -102,7 +102,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const tWhen = useTranslations("experiences.new"); // MEH-4020
   const tErr = useTranslations("error");
   const tFilters = useTranslations("filters");
-  const tLoc = useTranslations("home.location");
   const [locationOpen, setLocationOpen] = useState(false);
   const tCat = useTranslations("events.categories");
   const tExpCat = useTranslations("events.experience_categories");
