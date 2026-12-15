@@ -36,6 +36,19 @@ const skipReason = "auth storageState is provisioned against staging only (globa
 // "תפריט — {name}"; :visible resolves to the one shown at the current viewport.
 const accountTrigger = 'button[aria-label^="תפריט"]:visible';
 
+/**
+ * MEH-4503: the whole panel is on the screen. toBeVisible() passes for a panel
+ * that hangs past the left edge, which is how the menu shipped cut off at 1280
+ * (its box started at x = -186).
+ */
+async function expectPanelOnScreen(page: import("@playwright/test").Page) {
+  const box = await page.getByTestId("user-menu-panel").boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(box, "the account menu panel has a box").not.toBeNull();
+  expect(box!.x, "panel starts on the screen").toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width, "panel ends on the screen").toBeLessThanOrEqual(width);
+}
+
 test.describe("producer account menu — desktop (MEH-1226)", () => {
   test.skip(isLocal || !fs.existsSync(producerAuth), skipReason);
   test.use({ storageState: producerAuth, viewport: { width: 1280, height: 900 } });
@@ -49,6 +62,7 @@ test.describe("producer account menu — desktop (MEH-1226)", () => {
     await page.locator(accountTrigger).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
+    await expectPanelOnScreen(page);
 
     // MEH-1310: favorites row now sits between profile and settings for every
     // logged-in role → producer order is dashboard → profile → מועדפים → הגדרות.
@@ -89,6 +103,7 @@ test.describe("consumer account menu — desktop (MEH-1226)", () => {
     await page.locator(accountTrigger).click();
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
+    await expectPanelOnScreen(page);
 
     await expect(menu.getByText("צפייה בדף")).toHaveCount(0);
     await expect(menu.getByText("לוח הבקרה שלי")).toHaveCount(0);
