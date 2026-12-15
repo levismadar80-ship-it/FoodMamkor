@@ -31,11 +31,15 @@ export default function PreviewClient() {
   // to show that the real page does not, so the route sends her there. The
   // tab link stops pointing here at the same moment (DashboardLayoutClient),
   // so this is the direct-URL and already-open-tab path, not the usual one.
+  // MEH-4503: an organizer has no /producer/<id> page (404 to the page's
+  // tokenless server fetch); her page is /organizers/<slug>, linked from the
+  // dashboard overview, so she goes there.
+  const isOrganizer = user?.producer_kind === "organizer";
   useEffect(() => {
     if (!loading && isApproved && producerId) {
-      router.replace(`/producer/${producerId}`);
+      router.replace(isOrganizer ? "/producer/dashboard" : `/producer/${producerId}`);
     }
-  }, [loading, isApproved, producerId, router]);
+  }, [loading, isApproved, producerId, isOrganizer, router]);
 
   // The dashboard layout owns the auth gate (skeleton, /login redirect, the
   // wrong-role state), so by the time this renders she is a producer. What is
