@@ -18,18 +18,17 @@
  * skip the gate. So a browser cannot complete an acceptance, and the two
  * dishonest ways to make it look as if it could are both rejected:
  *
- *   * stubbing `POST …/email-code` and `POST …/accept` would leave a test that
- *     asserts nothing about the backend while reading like a full journey —
- *     a mock in a `flows/` spec, which is exactly the MEH-417 regression
- *     e2e/CLAUDE.md protects, and it meets none of the three MEH-1968
- *     conditions (no shared resource is burned);
+ *   * stubbing `POST …/accept` would leave a test that asserts nothing about
+ *     the backend while reading like a full journey — a mock in a `flows/`
+ *     spec, which is exactly the MEH-417 regression e2e/CLAUDE.md protects
+ *     (the send-code request alone IS answered here; see below);
  *   * adding a test-only way to read the code would put a bypass of the
  *     feature's last gate into production for the convenience of a test.
  *
  * What the browser DOES own is tested here for real, against the real backend:
  * the preview renders, the address is editable, the submit stays refused until
- * a code is live, the send-code round trip answers, and a WRONG code is
- * refused with the server's own message. The transaction on the far side —
+ * a code is live, the page sends the token and the typed address, and a WRONG
+ * code is refused with the server's own message. The transaction on the far side —
  * the account, the consents, the publish, `/auth/me`, logging in with the
  * password she chose — is covered end to end by
  * `tests/test_producer_owner_invite.py` (105 tests), which can read the code
@@ -62,6 +61,27 @@
  * cannot collide with it. Acceptance cannot be deferred to pytest the way
  * spec 37 defers registration: the thing under test is precisely that the
  * BROWSER journey ends in the dashboard.
+ *
+ * ─── THE ONE ANSWERED REQUEST (15/12/2026, MEH-4467) ────────────────────────
+ *
+ * `POST /auth/owner-invite/email-code` is answered in the test with the real
+ * ack (MEH-1968 exception; all three conditions hold):
+ *   1. No backend behaviour is asserted at that step: the backend answers the
+ *      SAME ack for a free address, a taken one and a failed send, by design
+ *      (no account-existence oracle), so the browser can only show «code on
+ *      its way». The spec asserts what the page sent (token + address) and
+ *      that it moved on.
+ *   2. Its contract is fixed and pinned: the constant `ack` in
+ *      `send_owner_invite_email_code` (backend/app/routers/
+ *      producer_owner_invite.py), covered with the real mail by
+ *      tests/test_producer_owner_invite.py.
+ *   3. The real call burns a shared resource: the route is limited to 5/hour
+ *      per IP, and every run of the suite comes from one IP. The E2E burn-in
+ *      (every changed spec ×10, desktop + mobile) passed its first 5 sends
+ *      and failed the next 15 on PR #6611 (job 152642077071) — on this test,
+ *      which that PR did not change. The server limit stays as it is.
+ * The accept that follows still goes to the real backend, which refuses the
+ * code because none is live for this invite.
  *
  * SELECTORS: `data-testid` only (docs/E2E-LOCATORS.md). Hebrew copy is
  * asserted in exactly one place — the «לא בתוקף» end state — and there it is
@@ -124,6 +144,21 @@ const created: { producers: string[]; emails: string[] } = { producers: [], emai
 
 function freshEmail(slot: string): string {
   return `owner-invite-${slot}-${RUN_TAG}@example.com`;
+}
+
+// The ack the backend returns for EVERY send (producer_owner_invite.py,
+// `ack` in send_owner_invite_email_code), copied, not invented.
+const SEND_CODE_ACK = { detail: "אם הכתובת תקינה, הקוד בדרך" };
+
+/** Answers the page's send-code request with the real ack; returns what it sent. */
+async function answerSendCode(page: Page): Promise<Array<{ token: string; email: string }>> {
+  const sent: Array<{ token: string; email: string }> = [];
+  await page.route("**/api/auth/owner-invite/email-code", async (route: Route) => {
+    const { token, email } = route.request().postDataJSON() as { token: string; email: string };
+    sent.push({ token, email });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(SEND_CODE_ACK) });
+  });
+  return sent;
 }
 
 /** The debounced strength check — a stub, see the header. */
@@ -348,11 +383,16 @@ test.describe("owner invite", () => {
     await expect(page.getByTestId("owner-invite-password")).toHaveCount(0);
     await expect(page.getByTestId("owner-invite-submit")).toHaveCount(0);
 
-    // The real round trip. Its answer is deliberately the same whatever
-    // happened on the far side, so the only thing to assert is that the page
-    // moved on to the code.
+    // The send is answered here, not by the backend (MEH-1968 exception, all
+    // three conditions — see the header «THE ONE ANSWERED REQUEST»). Its real
+    // answer is deliberately the same whatever happened on the far side, so
+    // what this step owns is what the page SENDS and that it moves on.
+    const sent = await answerSendCode(page);
     await page.getByTestId("owner-invite-email").fill(email);
     await page.getByTestId("owner-invite-send-code").click();
+    await expect.poll(() => sent, { message: "the page never sent its code request" }).toEqual([
+      { token, email },
+    ]);
     await expect(page.getByTestId("owner-invite-code-sent")).toBeVisible({
       timeout: 15_000,
     });
