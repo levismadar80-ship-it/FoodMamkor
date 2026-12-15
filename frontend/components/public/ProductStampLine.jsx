@@ -21,6 +21,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import IconButton from "@/components/ui/IconButton";
 import Lightbox from "@/components/Lightbox";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const FACTS = "producer.detail.sections.products.facts";
 
@@ -52,7 +53,7 @@ export default function ProductStampLine({ product, variant }) {
         data-testid="product-sheet-stamp-photo"
         className="relative h-11 w-11 shrink-0 overflow-hidden rounded-sm border border-border focus-ring"
       >
-        <Image src={stamp.stamp_url} alt="" fill className="object-cover" sizes="44px" />
+        <Image src={optimizeCloudinary(stamp.stamp_url, { width: 320 })} alt="" fill className="object-cover" sizes="44px" />
       </IconButton>
       <div className="min-w-0">
         <p className="text-sm text-text">{line}</p>

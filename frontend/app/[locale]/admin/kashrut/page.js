@@ -178,14 +178,14 @@ export default function AdminKashrutPage() {
             <h2 className="font-semibold text-text">{t("kashrut.reminders.title")}</h2>
             <p className="text-xs text-fg-muted mt-0.5">{t("kashrut.reminders.subtitle")}</p>
           </div>
-          <button
+          <Pressable
             type="button"
             onClick={() => runReminders(false)}
             disabled={remindersBusy}
             className="bg-surface border border-border text-text text-sm px-4 py-2 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
           >
             {remindersBusy ? t("kashrut.reminders.loading") : t("kashrut.reminders.preview")}
-          </button>
+          </Pressable>
         </div>
 
         {reminders && (

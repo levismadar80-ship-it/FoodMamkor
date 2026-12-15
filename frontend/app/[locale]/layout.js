@@ -323,6 +323,7 @@ export default async function LocaleLayout({ children, params }) {
           still evaluates to exactly 5rem when the banner is absent, which is
           what the old class said — so this is a superset, not a re-spacing. */}
       <body className="font-body-md bg-background text-text min-h-svh flex flex-col pb-[var(--bottom-inset)]">
+        {/* eslint-disable-next-line design-system/no-html-anchor -- in-page skip link to #main-content; ui/Link is for pages and ui/ExternalLink for leaving the site, an in-page anchor stays <a> (ui/ExternalLink doc) */}
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-skip-link focus:bg-primary focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           {tSweep("skip_to_main")}
         </a>

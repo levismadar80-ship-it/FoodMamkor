@@ -2,6 +2,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import ProducersClient from "@/components/ProducersClient";
+import DropEmptySearchParams from "@/components/DropEmptySearchParams";
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { clampPage } from "@/lib/pagination";
 import { API_URL } from "@/lib/env";
@@ -197,6 +198,8 @@ export default async function ProducersIndexPage(props) {
           initialChipGate={chipGate}
         />
       </Suspense>
+      {/* MEH-3153: an Enter before hydration submits «?q=» natively; drop it. */}
+      <DropEmptySearchParams names={["q"]} />
     </div>
   );
 }

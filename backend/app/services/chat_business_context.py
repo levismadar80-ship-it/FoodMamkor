@@ -30,6 +30,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session, selectinload
 
+from app.market import MARKET  # MEH-4443
 from app.allergens import detail_if_declared
 from app.limits import MAX_PRODUCTS as LIMITS_MAX_PRODUCTS
 from app.data.cities import CITY_ALIASES, ISRAEL_CITIES, canonical_city, city_key
@@ -296,13 +297,13 @@ def _delivers_to(producer: Any, city: str) -> bool | None:
 
 
 def _money(value: Any) -> str | None:
-    return None if value is None else f"{value} ₪"
+    return None if value is None else f"{value} {MARKET.currency_symbol}"
 
 
 def _price(p: Any) -> str:
-    low = f"{p.price_min} ₪"
+    low = f"{p.price_min} {MARKET.currency_symbol}"
     if p.price_max is not None and p.price_max != p.price_min:
-        return f"{low} עד {p.price_max} ₪"
+        return f"{low} עד {p.price_max} {MARKET.currency_symbol}"
     return low
 
 

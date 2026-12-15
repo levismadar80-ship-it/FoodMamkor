@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.market import MARKET  # MEH-4443
 from app.services import ai_text
 
 MAX_SUGGESTION = 400  # characters; a list-row description, not a story
@@ -96,7 +97,7 @@ def describe_inputs(body: Any) -> tuple[str, str | None, str | None, str | None]
     """The four strings the prompt takes, from a ProductDescribeIn."""
     price = None
     if body.price_min is not None:
-        price = f"{body.price_min} ₪" + (
+        price = f"{body.price_min} {MARKET.currency_symbol}" + (
             f" ({body.price_unit})" if body.price_unit else ""
         )
     return body.name.strip(), body.group, price, body.description

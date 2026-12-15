@@ -40,6 +40,21 @@ describe("image-cache Worker (MEH-4190)", () => {
     expect(await res.text()).toBe("webp-bytes");
   });
 
+  // MEH-4190 (14/12): the og link-preview copy.
+  it("a missing og copy goes to the exact transformation og:image used before", async () => {
+    const res = await call(`/og/w1200/${PATH}`, bucket([]));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe(
+      `https://res.cloudinary.com/dfzpscjks/image/upload/w_1200,h_630,c_fill,f_auto,q_auto/${PATH}`
+    );
+  });
+
+  it("serves an existing og copy, and knows og only at w1200", async () => {
+    const env = bucket([`og/w1200/${PATH}`]);
+    expect((await call(`/og/w1200/${PATH}`, env)).status).toBe(200);
+    expect((await call(`/og/w640/${PATH}`, bucket([]))).status).toBe(404);
+  });
+
   it("answers HEAD with no body", async () => {
     const res = await call(`/o/w320/${PATH}`, bucket([`o/w320/${PATH}`]), "HEAD");
     expect(res.status).toBe(200);
