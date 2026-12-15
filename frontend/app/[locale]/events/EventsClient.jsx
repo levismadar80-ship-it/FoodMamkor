@@ -53,6 +53,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -468,7 +469,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           aria-haspopup="dialog" aria-expanded={deskFiltersOpen} aria-controls="filter-sheet-panel"
           data-testid="events-filters-button"
           // REUSES: components/ProducersClient.jsx «סינון» — same trigger, same count.
-          className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary">
+          className={FILTER_TRIGGER_CLASS}>
           <Faders size={16} aria-hidden="true" />
           {tFilters("button")}
           {when && <span className="numeric">{" · 1"}</span>}

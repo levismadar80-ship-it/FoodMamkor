@@ -13,6 +13,7 @@ import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
 /**
  * The /map filter bar: one category chip row + a "סינון" button + a
@@ -194,7 +195,7 @@ function FilterChipsBarLayout({
       // `min-h-11` (MEH-3195): every filter chip is now a 44px touch
       // target; it also keeps this button from shrinking to 38px when
       // the word is hidden and there is no count (was max-[359px]:42px).
-      className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 max-[374px]:px-3 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary"
+      className={`${FILTER_TRIGGER_CLASS} max-[374px]:px-3`}
     >
       <Faders size={16} aria-hidden="true" />
       {/* MEH-2514: under 360px the word is for screen readers only — the

@@ -94,6 +94,7 @@ vi.mock("next/image", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   MapPin: (props) => <svg {...props} />,
   Faders: (props) => <span {...props} />,
+  Sparkle: (props) => <span {...props} />,
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
   // it every test in this file throws at render: a vi.mock() factory replaces
@@ -216,6 +217,21 @@ describe("Header", () => {
     rerender(<><Header /><PageToolbar /></>);
     expect(screen.queryByTestId("header-discovery-scope")).not.toBeInTheDocument();
     expect(screen.queryByTestId("header-discovery-filters")).not.toBeInTheDocument();
+  });
+
+  it("renders the business assistant button once, for every width", () => {
+    // MEH-3080 review: it was rendered twice (one copy per breakpoint).
+    pathnameRef.current = "/producer/1";
+    const askBusiness = vi.fn();
+    function PageToolbar() {
+      useMobileDiscoveryToolbar({ route: "/producer/1", askBusiness });
+      return null;
+    }
+    render(<><Header /><PageToolbar /></>);
+    const buttons = screen.getAllByTestId("header-business-assistant");
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(askBusiness).toHaveBeenCalledOnce();
   });
 
   describe("search entry (MEH-819 · MEH-3080)", () => {

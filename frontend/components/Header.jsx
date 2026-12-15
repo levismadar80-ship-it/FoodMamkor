@@ -558,7 +558,6 @@ export default function Header() {
           >
             <SearchPillContent label={desktopSearchLabel} iconEnd />
           </Pressable>
-            {assistantButton}
           </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
@@ -624,7 +623,10 @@ export default function Header() {
                 onSearch={(target) => openSearch(target)}
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}
-            {assistantButton && <div className="md:hidden">{assistantButton}</div>}
+            {/* One assistant button at every width (it was rendered twice,
+                one per breakpoint): it closes the action cluster, so the
+                desktop search keeps the bar's axis. */}
+            {assistantButton}
           </div>
         </nav>
       </div>

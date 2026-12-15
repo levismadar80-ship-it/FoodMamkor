@@ -16,6 +16,7 @@ import { CaretDown, MapPin } from "@phosphor-icons/react";
 import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import { useTranslations } from "next-intl";
 import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
 /**
  * @param {{ city?: string|null, near?: boolean, loading?: boolean, fulfillment?: string,
@@ -41,8 +42,8 @@ const ROW_CLASS = "focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 ro
 // In a discovery bar (`chip`): the same box as «סינון» and the category chips
 // beside it, so the row reads as one set of controls (Sapir 15/12, «שיהיה יותר
 // יפה ויתאים לעיצוב»; Airbnb's and Booking's filter rows: one height, one
-// border, one radius). Keep in step with the «סינון» trigger's classes.
-const CHIP_CLASS = "focus-ring inline-flex min-h-11 max-w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-4 py-2.5 text-start text-sm font-medium text-text transition hover:border-primary hover:text-primary";
+// border, one radius): the shared discovery-chip classes.
+const CHIP_CLASS = `focus-ring ${FILTER_TRIGGER_CLASS} max-w-full min-w-0 text-start`;
 
 export default function DiscoveryEntryRow({ city = null, near = false, loading = false, fulfillment = "all", onPick, className = "", testId = "home-entry-location", showFulfillment = true, chip = false }) {
   const tr = useTranslations("home.location");
