@@ -13,7 +13,8 @@ import { layoutSettled } from "./_layout-settled";
  * 28-register-success-state.spec.ts:225, iPhone 13) `check()` failed with
  * «Clicking the checkbox did not change its state»: Playwright scrolled the
  * box into view, reported «click action done», and the box stayed empty; the
- * retry passed. That is the MEH-3449 shape (see `_layout-settled.ts`):
+ * retry passed. Most likely the MEH-3449 shape (see `_layout-settled.ts`;
+ * inferred, not reproduced: the sandbox has no WebKit):
  * Playwright checks the hit target on the first pointer event only, so a box
  * that is still moving (the city list just closed, the page is still settling
  * from the scroll) takes the mousedown and loses the mouseup, and the browser
