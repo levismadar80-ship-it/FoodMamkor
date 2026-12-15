@@ -202,6 +202,7 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
   });
 
   test("a still page measures CLS 0, not 'not measured'", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
     test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
     await load(page, doc(CLEAN));
     const r = await screenChecks(page, "still");
@@ -221,6 +222,7 @@ test.describe("screenChecks self-test: layout shift", () => {
   test.use({ loadGuard: "off" });
 
   test("a block that pushes the page down after load is flagged as layout shift", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the browser engine, which the product cannot move: layout-shift entries are Chromium-only
     test.skip(browserName !== "chromium", "layout-shift entries exist in Chromium only; elsewhere cls is null by design");
     // A real navigation, not setContent, and the shift only after the page is
     // 700 ms old: Chromium marks shifts in the first 500 ms after setContent,
