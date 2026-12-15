@@ -436,8 +436,10 @@ test.describe("manual › /producer/[id] — header and breadcrumb", () => {
     if (testInfo.project.name === "desktop") {
       // «בית › category»; the business name is the h1, so it is not drawn.
       await expect(trail).toBeVisible();
-      await expect(trail.getByRole("link").first()).toHaveAttribute("href", /\/(he|en)?$|^\/$/);
-      await expect(trail.getByText(target.name, { exact: true })).toBeHidden();
+      await expect(trail.getByRole("link").first()).toHaveAttribute("href", /^\/(he|en)?$/);
+      // The name is the h1; in the trail it is the sr-only current item only.
+      await expect(trail.locator("li.sr-only [aria-current=page]")).toHaveText(target.name);
+      await expect(trail.getByRole("link", { name: target.name, exact: true })).toHaveCount(0);
     } else {
       await expect(trail).toBeHidden();
     }

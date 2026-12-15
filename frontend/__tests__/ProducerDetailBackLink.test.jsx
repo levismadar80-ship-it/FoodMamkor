@@ -52,8 +52,6 @@ function arrive({ canGoBack, search = "" }) {
 }
 
 const classesOf = (el) => el.className.split(/\s+/);
-const phoneOnly = (el) => classesOf(el).includes("lg:hidden") && !classesOf(el).includes("hidden");
-const desktopOnly = (el) => classesOf(el).includes("hidden") && classesOf(el).includes("lg:block");
 
 afterEach(() => {
   cleanup();

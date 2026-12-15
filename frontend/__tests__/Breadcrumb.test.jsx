@@ -8,13 +8,6 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key) => ({ aria: "נתיב ניווט", home: "בית" })[key] ?? key,
 }));
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }) => (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  ),
-}));
 
 import Breadcrumb from "@/components/Breadcrumb";
 

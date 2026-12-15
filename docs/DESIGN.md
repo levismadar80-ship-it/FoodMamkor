@@ -541,7 +541,7 @@ and the scroll and filter return logic (`lib/use-list-return.js`,
 `lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
 and `components/Breadcrumb.jsx` draws no back button (its trail, desktop only,
 came back the same day: next paragraph). «חזרה למפה» on the business
-page stays: a distinct action, shown only on an arrival from the map. The third
+page stays: a distinct action, shown only on an arrival from the map. The second
 paragraph below describes 13–15/12.
 
 **Breadcrumb trail on a computer, nothing on a phone (MEH-3080, 15/12/2026).**

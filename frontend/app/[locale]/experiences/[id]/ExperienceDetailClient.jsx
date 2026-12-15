@@ -270,7 +270,6 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
               { label: ex.title },
             ]}
             className="mb-3"
-            // «→ חזרה» above shows on every width, so the component adds none.
           />
 
           {justSubmitted && ex.status === "pending" && (

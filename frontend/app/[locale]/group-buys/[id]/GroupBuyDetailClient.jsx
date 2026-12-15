@@ -103,8 +103,8 @@ export default function GroupBuyDetailClient({ id }) {
   const tForm = useTranslations("group_buys.dashboard.form");
   const tShare = useTranslations("share");
   const tSharePage = useTranslations("share_page");
-  // MEH-2857: breadcrumb labels — the events page's «בית» crumb and the
-  // group-buys list's own heading, so no new copy.
+  // MEH-2857: the breadcrumb's middle crumb is the group-buys list's own
+  // heading, so no new copy («בית» comes from Breadcrumb, MEH-3080).
   const tList = useTranslations("group_buys.list");
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
@@ -552,7 +552,6 @@ export default function GroupBuyDetailClient({ id }) {
             { label: gb.title },
           ]}
           className="mb-4"
-          // «→ חזרה» above shows on every width, so the component adds none.
         />
 
         {funded && (
