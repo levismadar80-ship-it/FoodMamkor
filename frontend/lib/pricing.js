@@ -152,6 +152,9 @@ export function pricingCopyValues(list = currentPriceList()) {
     earlyMonths: String(list.launchJoinerMonths),
     disputeDays: String(list.disputeDays),
     priceChangeDays: String(list.priceChangeNoticeDays),
+    // MEH-4467: terms §11 «unpaid», days to settle after the reminder.
+    // Not on a price list (list 1 is frozen): a deadline, not a price.
+    unpaidDays: String(SHARED.unpaid_settle_days),
   };
 }
 
@@ -176,6 +179,8 @@ export const PRICING_COPY_KEYS = Object.freeze([
   // MEH-3197: the terms of use state the same promises as the price list.
   "terms.sections.pricing.free",
   "terms.sections.pricing.launch",
+  // MEH-4467: what a track and the notice period are, and how notice is given.
+  "terms.sections.pricing.tracks",
   "terms.sections.pricing.scope",
   "terms.sections.pricing.dispute",
   "terms.sections.pricing.early",

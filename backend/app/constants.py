@@ -114,7 +114,22 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #      order binds once approved, by the business or automatically
 #      (product_order_create._may_auto_confirm). No re-consent: like v3–v5, the
 #      new string is stamped on the next acceptance only.
+#      Also v6, same release (MEH-4467, Sapir 15/12 «כן תכין»): §1 says the site
+#      passes requests and approves automatically in the business's name instead
+#      of «מציגה מידע בלבד / אינה מתווכת»; §11 «tracks» defines a track, the
+#      notice period and how written notice is given; «unpaid» gains
+#      UNPAID_SETTLE_DAYS (below) and a good-faith dispute; §12.2 says an
+#      automatic approval happens on sending. Not a v7: v6 was never released.
 TERMS_VERSION: str = "2026-12-v6"
+
+# Terms §11 «unpaid» (MEH-4467, proposed 15/12 for Sapir's review): days from
+# the reminder about an unpaid charge until opening new paid bookings closes;
+# also the days to answer a good-faith dispute, and to settle after the answer.
+# Here and not in pricing.PRICE_LISTS: price list 1 is frozen, and this is a
+# deadline, not a price. Etsy closes a shop 5 days after an unpaid bill; 14
+# matches pricing dispute_days, the window a business already has. Nothing
+# reads it yet: the reminder is the switch blocker «terms11-unpaid-reminder».
+UNPAID_SETTLE_DAYS: int = 14
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי

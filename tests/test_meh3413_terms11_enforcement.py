@@ -41,6 +41,9 @@ TERMS11 = {
         ("blocker", "terms11-notice-sent-record"),
         ("test", f"{_FILE}::test_a_closed_business_keeps_its_free_page"),
     ],
+    # MEH-4467: what a track and the notice period are, and how written
+    # notice is given. Nothing sends or records the notice yet.
+    "tracks": [("blocker", "terms11-notice-sent-record")],
     "scope": [
         ("test", f"{_LEDGER}::test_paid_event_signup_is_counted_with_five_percent"),
         ("test", f"{_LEDGER}::test_a_host_with_no_business_is_not_counted"),
@@ -76,6 +79,8 @@ TERMS11 = {
     ],
     "trial": [("blocker", "terms11-trial-days")],
     "cancel": [("blocker", "terms11-cancel-and-refund")],
+    # MEH-4467: the reminder, constants.UNPAID_SETTLE_DAYS and the good-faith
+    # dispute are all unbuilt; the one blocker covers them.
     "unpaid": [
         ("blocker", "terms11-unpaid-reminder"),
         (
