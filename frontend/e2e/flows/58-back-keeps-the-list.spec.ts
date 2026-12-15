@@ -37,6 +37,7 @@
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
 type BackFrame = {
@@ -530,6 +531,7 @@ test("directory keeps the selected category rail, map and sort pinned as results
   const sort = toolbar.getByTestId("producers-sort");
   const rail = page.getByTestId("producers-filter-row");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
   await category.click();
   await expect(category).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
@@ -571,6 +573,10 @@ for (const width of [320, 390]) for (const count of [1, 3]) {
     });
     await page.goto("/producers");
     const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+    // WebKit core 15/12 (#6576 run 49605435059): a click on the server copy,
+    // before React took the chip over, changed nothing for 20 s; the retry
+    // passed in 4.8 s. Same shape as MEH-4176.
+    await hydrated(category, "category chip");
     await category.click();
     await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
     await expect(page.getByTestId("producers-grid").getByTestId("producer-card")).toHaveCount(count);
@@ -998,6 +1004,7 @@ test("typing a search in the directory keeps it through category and map changes
   await expect.poll(() => query().get("q")).toBe(keyword);
   await expect(header).toContainText(keyword);
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
   await category.click();
   await expect.poll(() => query().has("category")).toBe(true);
   expect(query().get("q")).toBe(keyword);
@@ -1120,6 +1127,7 @@ test("the mobile Area picker is shared by the list and map, with category preser
   const picker = page.getByTestId("home-dialog-fulfillment");
   const advanced = page.getByTestId("header-discovery-filters");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
   await category.click();
   await expect.poll(() => params().has("category")).toBe(true);
   const categories = params().getAll("category");
