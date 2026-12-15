@@ -467,7 +467,7 @@ class ProductOrderTomorrowV2(WhatsAppTemplate):
 
 class ProductOrderTomorrowV3(WhatsAppTemplate):
     """To the buyer of a PICKUP order, the day before: v2's text plus a line
-    asking her to confirm, and a quick-reply button «אני מגיע/ה לאסוף» (Sapir
+    asking her to confirm, and a quick-reply button (META_BUTTONS) (Sapir
     15/12, after Ontopo's day-before arrival confirmation). A tap comes back
     to the webhook as a `button` message carrying `payload`, and
     services/product_order_arrival.py marks the order «אישרו שיגיעו».

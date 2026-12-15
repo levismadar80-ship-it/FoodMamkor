@@ -486,7 +486,7 @@ def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> Non
 
 
 def _maybe_confirm_arrival(db: Session, message: dict[str, Any]) -> None:
-    """Sapir 15/12: a tap on «אני מגיע/ה לאסוף» (product_order_tomorrow_v3)
+    """Sapir 15/12: a tap on the pickup confirm button (product_order_tomorrow_v3)
     arrives as a `button` message. Fail-open like the opt-out."""
     try:
         if (message.get("type") or "") != "button":

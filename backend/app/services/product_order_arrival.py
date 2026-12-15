@@ -1,7 +1,7 @@
 # guard-ok: backend/pyproject.toml is edit-denied in threads; its [tool.mypy].files line goes in with the pyproject batch Sapir commits (Refs MEH-4467).
 """
 Module:   product_order_arrival
-Purpose:  The buyer taps «אני מגיע/ה לאסוף» on the day-before WhatsApp
+Purpose:  The buyer taps the pickup confirm button on the day-before WhatsApp
           (product_order_tomorrow_v3) and the order is marked «אישרו שיגיעו»
           for the business, like Ontopo's day-before arrival confirmation.
 Touches:  product_orders.arrival_confirmed_at (written once, here only);
@@ -48,7 +48,7 @@ def payload_for(order: ProductOrder) -> str:
     return f"{PAYLOAD_PREFIX}{order.id}"
 
 
-def _order_id(payload: str) -> uuid.UUID | None:
+def _payload_order_id(payload: str) -> uuid.UUID | None:
     if not payload.startswith(PAYLOAD_PREFIX):
         return None
     try:
@@ -70,7 +70,7 @@ def confirm_from_tap(db: Session, message: dict[str, Any]) -> str:
     and tests: not_ours, unknown_order, wrong_phone, not_open, already,
     confirmed."""
     payload = str((message.get("button") or {}).get("payload") or "")
-    order_id = _order_id(payload)
+    order_id = _payload_order_id(payload)
     if order_id is None:
         return "not_ours"
     _quiet_watchdog(db, str(message.get("id") or ""))
