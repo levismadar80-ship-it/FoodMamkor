@@ -41,7 +41,7 @@ export function SwitchTrack({ on, focusRing = true, className = "" }) {
       } ${on ? "bg-primary" : "bg-border"} ${className}`}
     >
       <span
-        className={`absolute top-1 w-4 h-4 rounded-full bg-surface shadow-sm transition-all ${
+        className={`absolute top-1 w-4 h-4 rounded-full bg-surface shadow-sm transition-[inset-inline-start,inset-inline-end] ${
           on ? "end-1" : "start-1"
         }`}
       />

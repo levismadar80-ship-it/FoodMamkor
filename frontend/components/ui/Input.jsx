@@ -71,6 +71,12 @@ import { fieldClasses, FieldShell } from "./field";
  *   invalid?: boolean,
  * } & Omit<import("react").InputHTMLAttributes<HTMLInputElement>, "size"> & import("react").RefAttributes<HTMLInputElement>>}
  */
+/** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
+const TYPE_DEFAULTS = {
+  email: { autoComplete: "email", spellCheck: false, autoCapitalize: "none" },
+  tel: { autoComplete: "tel" },
+};
+
 const Input = forwardRef(function Input({
   type = "text",
   label,
@@ -102,6 +108,11 @@ const Input = forwardRef(function Input({
   invalid = false,
   ...rest
 }, ref) {
+  // Vercel Web Interface Guidelines (15/12/2026 audit): an email or phone
+  // field turns off spellcheck and autocapitalise and names its autofill
+  // token, so the browser offers the saved address/number. A caller's own
+  // prop still wins (spread before ...rest).
+  const typeDefaults = TYPE_DEFAULTS[type] || {};
   const autoId = useId();
   const inputId = id || autoId;
   const describedById = `${inputId}-desc`;
@@ -128,6 +139,7 @@ const Input = forwardRef(function Input({
         aria-invalid={hasError || undefined}
         aria-describedby={compactMessage ? describedById : undefined}
         className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${className}`.trim()}
+        {...typeDefaults}
         {...rest}
       />
     );
@@ -166,6 +178,7 @@ const Input = forwardRef(function Input({
         disabled ? "opacity-50 cursor-not-allowed bg-background" : "",
         className,
       ].join(" ")}
+      {...typeDefaults}
       {...rest}
     />
   );
