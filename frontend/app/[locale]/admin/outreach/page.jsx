@@ -236,6 +236,7 @@ export default function AdminOutreachPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("outreach.filters.city_placeholder")}
+          aria-label={t("outreach.filters.city_placeholder")}
           value={cityFilter}
           onChange={(e) => filterBy(setCityFilter)(e.target.value)}
           className="flex-1"

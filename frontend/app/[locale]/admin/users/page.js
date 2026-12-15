@@ -155,6 +155,7 @@ export default function AdminUsersPage() {
       <div className="flex flex-col md:flex-row gap-3">
         <Input inline size="md"
           placeholder={t("users.search_placeholder")}
+          aria-label={t("users.search_placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && searchUsers()}
