@@ -540,9 +540,14 @@ export async function mockApi(
     // page, Playwright disposes the fetched response, and fulfil threw «Fetch
     // response has been disposed» into a test that had already passed (flaky
     // on home-03:463, PR #6610 run 49660213408, 15/12). Nothing is listening
-    // by then, so that one failure is dropped. `page.unrouteAll` is not the
-    // way out here: it also drops the fixture's routes (MEH-3880).
-    if (real?.ok()) return route.fulfill({ response: real }).catch(() => undefined);
+    // by then, so that one failure is dropped; any other fulfil error still
+    // fails the test. `page.unrouteAll` is not the way out here: it also drops
+    // the fixture's routes (MEH-3880).
+    if (real?.ok()) {
+      return route.fulfill({ response: real }).catch((e: unknown) => {
+        if (!/disposed|closed/i.test(String(e))) throw e;
+      });
+    }
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
