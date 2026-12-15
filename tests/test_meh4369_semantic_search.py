@@ -552,3 +552,37 @@ def test_no_centre_when_the_call_fails(db, key, monkeypatch):
     monkeypatch.setattr(semantic_search, "embed_texts", lambda *a, **k: None)
     semantic_search._reset_for_tests()
     assert semantic_search._centre(db) is None
+
+
+def test_a_query_close_to_no_business_finds_nothing(db, key, calls, monkeypatch):
+    # Gibberish («קךגחכךלחגכ», staging 15/12): the query shares only the
+    # common direction every text has, so after centring no business is
+    # close to it. The relative cut still kept the least-negative third of
+    # the catalog (6 unrelated businesses on staging, best centred 0.017).
+    # A query that matches nothing must find nothing.
+    for topic in range(5):
+        for n in range(2):
+            p = make_producer(db, name=f"נושא {topic}-{n}", city="חיפה")
+            p.search_embedding = _unit(
+                {topic: 1.0, 30 + 2 * topic + n: 0.2 + 0.1 * n, 200: 1.2 + 0.1 * topic}
+            )
+    db.commit()
+    query = tuple(_unit({150: 1.0, 200: 2.0}))
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: query)
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: _bank_centre())
+    assert semantic_search.rank(db, "קךגחכךלחגכ") == []
+    rows, total = search(db, SearchFilters(search_q="קךגחכךלחגכ"))
+    assert total == 0 and rows == []
+
+
+def test_the_floor_sits_between_a_weak_real_match_and_noise(db, key, monkeypatch):
+    # The boundary of MIN_CENTRED_SCORE, with the staging numbers of 15/12:
+    # the weakest real query kept a business at 0.045, gibberish peaked at
+    # 0.017. The relative cut here is about 0.011, so without the floor (or
+    # with a floor of 0) the 0.029 business would be kept too.
+    scores = [(1, 0.7, 0.045), (2, 0.7, 0.029)] + [(n, 0.7, -0.1) for n in range(3, 7)]
+    monkeypatch.setattr(semantic_search, "_query_vector", lambda text: (1.0,))
+    monkeypatch.setattr(semantic_search, "_centre", lambda db: (1.0,))
+    monkeypatch.setattr(semantic_search, "_centred_scores", lambda q, v, c: scores)
+    assert semantic_search._score_cutoff([c for _, _, c in scores]) < 0.029
+    assert semantic_search.rank(db, "גבינה") == [(1, 0.045)]
