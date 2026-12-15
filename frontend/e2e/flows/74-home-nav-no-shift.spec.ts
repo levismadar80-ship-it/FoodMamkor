@@ -18,7 +18,8 @@ import type { Page } from "@playwright/test";
  * tap, with the route's RSC payload held back 900 ms so the commit lands past
  * the 500 ms input window: every animation frame from the tap until the new
  * route shows has #main-content at the same y, and no layout shift outside the
- * input window names #main-content as a source.
+ * input window names #main-content or anything in the bottom bar as a source
+ * (its tab highlight slid by inset-inline-start, one small shift per frame).
  *
  * NOT COVERED: desktop (the header has the same height on every route there);
  * shifts inside the new page's own content (the load guard in _load-guard.ts
@@ -66,7 +67,7 @@ for (const [from, to, link] of [
       await route.fallback();
     });
     await page.evaluate(() => {
-      const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean }[]; __t0: number };
+      const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean; nav: boolean }[]; __t0: number };
       w.__tops = [];
       w.__shifts = [];
       new PerformanceObserver((list) => {
@@ -75,6 +76,7 @@ for (const [from, to, link] of [
             t: e.startTime - w.__t0,
             recent: e.hadRecentInput,
             main: e.sources.some((s) => (s.node as Element | undefined)?.id === "main-content"),
+            nav: e.sources.some((s) => !!(s.node as Element | undefined)?.closest?.('[data-testid="bottom-nav"]')),
           });
         }
       }).observe({ type: "layout-shift" });
@@ -92,10 +94,13 @@ for (const [from, to, link] of [
     await expect(page.locator(`[data-discovery-chrome-route="${to}"]`)).toBeAttached({ timeout: 10_000 });
     await expect.poll(() => page.evaluate(() => (window as unknown as { __tops: number[] }).__tops.length), { timeout: 5_000 }).toBeGreaterThan(60);
     const { tops, shifts } = await page.evaluate(() => {
-      const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean }[] };
+      const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean; nav: boolean }[] };
       return { tops: w.__tops, shifts: w.__shifts };
     });
     expect(new Set(tops), `#main-content top in every frame (was ${before} before the tap)`).toEqual(new Set([before]));
     expect(shifts.filter((s) => !s.recent && s.main), "layout shifts that move #main-content").toEqual([]);
+    // The bottom bar's tab highlight slides to the new tab: by transform, so
+    // no frame of it is a layout shift (it was 13 small ones by inset).
+    expect(shifts.filter((s) => !s.recent && s.nav), "layout shifts inside the bottom bar").toEqual([]);
   });
 }
