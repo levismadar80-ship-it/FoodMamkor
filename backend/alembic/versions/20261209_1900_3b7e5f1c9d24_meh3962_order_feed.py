@@ -11,6 +11,7 @@ the link. A new link replaces the row; deleting the row turns the link off.
 - producer_order_feeds.producer_id: PK, FK producers.id ON DELETE CASCADE.
 - producer_order_feeds.token_hash: CHAR(64), unique (the feed's lookup).
 - producer_order_feeds.created_at: when the link was made.
+- producer_order_feeds.updated_at: when it was last replaced (MEH-4460).
 
 Expand-only (ADR-007): a new table the previous container never reads.
 downgrade() drops it, and every link stops working.
@@ -39,6 +40,7 @@ def upgrade() -> None:
         ),
         sa.Column("token_hash", sa.CHAR(64), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.UniqueConstraint("token_hash", name="producer_order_feeds_token_hash_key"),
     )
 

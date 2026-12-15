@@ -34,3 +34,5 @@ class ProducerOrderFeed(Base):
     # sha256 hex of the token in the link (one_time_secret.token_hash).
     token_hash = Column(CHAR(64), nullable=False, unique=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    # MEH-4460 base rule; moves when a new link replaces the old one.
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
