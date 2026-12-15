@@ -38,6 +38,7 @@ import { telHref } from "@/lib/contact-method";
 import { addressLine } from "@/lib/address-line";
 import { dayLabel, estimateKind, handoverOf, hhmm, localPhone, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
+import useWeighedLine from "@/lib/use-weighed-line";  // MEH-3962
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import OrderActions from "./OrderActions";
 import OrderRepeatControl from "./OrderRepeatControl";  // MEH-3933
@@ -101,6 +102,7 @@ export function firstLinePhoto(items) {
 /** @param {{ order: any }} props */
 function ItemLines({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
+  const weighed = useWeighedLine();
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   const photo = firstLinePhoto(order.items);
   return (
@@ -119,7 +121,7 @@ function ItemLines({ order }) {
       <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
         {order.items.map((line, index) => (
           <li key={`${line.name}-${index}`}>
-            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {weighed({ ...line, name: isolate(orderLineName(line)) }) ?? t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
             {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
           </li>
         ))}

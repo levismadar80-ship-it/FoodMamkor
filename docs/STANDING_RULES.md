@@ -153,6 +153,12 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   line how many it cancelled. Never a run on a current head, a staging push
   or the nightly. Her words: «תבטל אם אתה צריך בלי אישור שלי ... גם אם אני
   אעבור חשבון». Until 15/12 each cancel batch waited for her yes.
+- **Queued runs of draft PRs are cancelled without asking too (Sapir
+  15/12/2026 22:37 Israel, every account).** When the queue is slowing
+  merges, a thread also cancels queued runs whose branch belongs to a draft
+  PR. Marking a draft ready starts a full run anyway, so nothing is lost.
+  Same report line, same exclusions (a staging push, the nightly). Her words:
+  «מאשרת אוטומטית לבטל את הריצות האלו בלי שאני אצטרך לאשר».
 - **Waiting for CI costs no tokens (Sapir 15/12/2026, every account, «תמיד
   תדע לחסוך בטוקנים» and «גם אם אני עוברת מהחשבון»).** A thread that waits
   for CI sets one `send_later` check for when the run should end, and no
