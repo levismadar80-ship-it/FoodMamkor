@@ -5,10 +5,11 @@ test.describe("Homepage", () => {
   test("renders h1 and one search entry", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("h1, h2").first()).toBeVisible({ timeout: 15_000 });
-    // One visible entry at the top: a mobile hero button or the desktop header.
-    // The editable search stays in the shared dialog.
+    // One visible entry at the top: the home search pill (phone or desktop,
+    // Sapir 15/12 «כמו Airbnb»; the header keeps an invisible box on home) or a
+    // header search. The editable search stays in the shared dialog.
     const visibleSearch = page
-      .locator('[data-testid="home-search-entry"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
+      .locator('[data-testid="home-search-entry"], [data-testid="home-search-entry-desktop"], [data-testid="header-search-mobile"], [data-testid="header-search"]')
       .filter({ visible: true });
     await expect(visibleSearch).toHaveCount(1, { timeout: 15_000 });
     await expect(page.locator('[data-testid="hero-search"]').filter({ visible: true })).toHaveCount(0);

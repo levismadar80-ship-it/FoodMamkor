@@ -345,7 +345,13 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                   }),
               })),
           );
+          // The phone has no bar: its city and filter are in the header (spec above).
+          // /map keeps the phone layout below lg (no bar); /experiences has no
+          // «סינון» (city and list/map only), so one control there is whole.
+          const barFrom = route === "/map" ? 1024 : 768;
+          expect(looks.length, `${route} @${width}: discovery bars on the page`).toBeGreaterThanOrEqual(width >= barFrom ? 1 : 0);
           for (const bar of looks) {
+            expect(bar.controls.length, `${route} @${width} ${bar.id}: controls to compare (${JSON.stringify(bar.controls)})`).toBeGreaterThanOrEqual(route === "/experiences" ? 1 : 2);
             const first = bar.controls[0];
             for (const c of bar.controls) {
               expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: «${c.id}» looks like «${first.id}» (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
@@ -375,6 +381,16 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
         await expect.poll(async () => Math.round((await bar.boundingBox())!.y), { message: `@${width}: scrolled, the search docks at the top` }).toBeLessThanOrEqual(16);
         const off = await centreOffset(page, HOME_SEARCH[side]);
         expect(Math.abs(off), `@${width}: docked, the search's centre is ${off}px off the page axis`).toBeLessThanOrEqual(AXIS_PX);
+        // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter: the phone header has no centre search box
+        if (side === "desktop") {
+          // Docked, the pill takes the header search's own box (kept, invisible,
+          // on home): same x, width and y, so nothing jumps between pages.
+          const docked = (await bar.boundingBox())!;
+          const slot = (await page.getByTestId("header-search").boundingBox())!;
+          for (const k of ["x", "y", "width", "height"] as const) {
+            expect(Math.abs(docked[k] - slot[k]), `@${width}: docked ${k} ${Math.round(docked[k])} vs the header search's ${Math.round(slot[k])}`).toBeLessThanOrEqual(2);
+          }
+        }
       } finally {
         await ctx.close();
       }

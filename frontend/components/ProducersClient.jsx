@@ -1157,6 +1157,10 @@ export default function ProducersClient({
       <div
         className="-mx-4 -mt-1 flex items-center gap-2 min-w-0 overflow-x-auto overscroll-x-none px-4 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:-mx-1 lg:px-1 lg:overflow-visible lg:flex-wrap"
         data-testid="producers-filter-row"
+        // MEH-3080: read as a discovery bar by e2e spec 76 (same slots as
+        // components/DiscoveryBar.jsx), so its city and «סינון» are held to
+        // the same look and one-row rules as every other bar.
+        data-discovery-bar=""
         onFocus={keepFocusedChipClear}
       >
         {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row, outside
@@ -1175,10 +1179,10 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" chip /></div>}
+        {headerConnected && <div data-discovery-slot="city" className="hidden md:flex shrink-0 md:max-w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" chip /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
-        <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
+        <div data-discovery-fallback="producers" data-discovery-slot="filter" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
           <Pressable
             type="button"
             onClick={(event) => { event.currentTarget.focus(); setSheetOpen((v) => !v); }}

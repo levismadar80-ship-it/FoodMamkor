@@ -164,6 +164,9 @@ const DRAG_CLOSE_PX = 80;
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
 // controls/BottomNav (1000) and the cookie banner (1100), below chat (9999).
+// A stable default: a fresh [] per render would change on every render.
+const NO_RAIL_KEYS = [];
+
 export default function FilterSheet({
   open,
   onClose,
@@ -181,7 +184,7 @@ export default function FilterSheet({
   // Choices the page's phone row already shows (the service chips): below
   // `phoneBelow` the sheet leaves them out, so no choice is offered twice
   // (MEH-3080, Sapir 15/12). A lit one stays in the applied-filters row.
-  railKeys = [],
+  railKeys = NO_RAIL_KEYS,
   // The page has its own city dialog that also picks delivery/pickup at
   // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
   areaPickerOutside = false,
