@@ -77,6 +77,35 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
   «מה מחפשים?»), a filter shown as chips and again in a sheet on the same
   screen. *eyes* — no script can tell two wordings mean the same.
 
+### Layout across widths (Sapir 15/12)
+
+The spec rows are held by `frontend/e2e/flows/76-discovery-bar-parity.spec.ts`
+(PR #6632, CI on every PR); the *script* rows by the sweep's cross-width and
+band checks (above, «How it runs»).
+
+- **The search sits on the page axis.** At 768, 1024 and 1280, and at every
+  width on home, the header search's centre is within 4px of the page centre.
+  *spec 76* «the search sits on the page axis». Sapir 15/12 («החיפוש לא נמצא
+  במרכז»); Airbnb header.
+- **A bar's controls look alike.** In a DiscoveryBar, the city control,
+  «סינון» and the first chip share one height, border radius and border
+  width. *spec 76*. Sapir 15/12 («שיהיה יותר יפה ויתאים לעיצוב»); Airbnb and
+  Booking filter rows.
+- **Home search behaves the same on phone and desktop.** At scroll 0 it sits
+  under the title, below the header; scrolled, it docks at the top (y ≤ 16),
+  on the axis. *spec 76* «docks at the top». Sapir 15/12 («כמו Airbnb»).
+- **Same choices at every width, none twice.** The union of row, «סינון»,
+  city dialog and home tiles is equal at phone, 768 and 1280, minus a KNOWN
+  list with reasons; no choice is both on a row and in «סינון» at any of them.
+  *spec 76*; the sweep's inventory finds the same at any route, *script*.
+- **The desktop bar is one row.** At 768, 1024 and 1280 the slots' midlines
+  are within 6px, and the city slot is no wider than its control by more than
+  32px. *spec 76*; a row that wraps on a wider screen than one where it fits
+  is HIGH in the sweep, *script*.
+- **No break between the fixed widths.** Overlap, past the edge, past the
+  container, a floating element over text and an inverted wrap, 320–1440 in
+  40px steps. *script* (band).
+
 ### States (CLAUDE.md, the 5-state rule)
 
 - **Every list and filter at 0 / 1 / many, each reveal open and closed.**
@@ -139,6 +168,11 @@ run (`states` in `report.json`), never as passed.
   over recall; Material 3 one primary action per screen).
 
 ## What runs elsewhere, and is not repeated here
+
+Ready-made rule sets this list draws on: axe-core (running, in screenChecks),
+Lighthouse CI (approved, after each prod deploy), ReDeCheck's five responsive
+layout failure classes (Walsh et al., ISSTA 2017; the sweep), and
+Hendrickson's test heuristics (the `edge-case-sweep` skill).
 
 - **jsx-a11y**, the whole recommended set, on every PR:
   `frontend/eslint.config.mjs` (MEH-3829), held by `npm run lint:ratchet`.
