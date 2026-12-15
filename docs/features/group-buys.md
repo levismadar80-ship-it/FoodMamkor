@@ -31,6 +31,7 @@
 * `backend/app/services/approved_edit_moderation.py` — בדיקת AI לטקסט של קבוצת רכישה ביצירה (MEH-4184). REJECTED מחזיר 422, FLAGGED מוסיף שורה לסיכום הבוקר.
 * `frontend/components/GroupBuyProductPicker.jsx` — «מילוי ממוצר קיים» בטופס היצירה: בחירה ממלאת את שם המוצר ואת המחיר הרגיל. כשאין לעסק מוצרים, הרשימה לא מוצגת (MEH-3438). הטסט `frontend/__tests__/GroupBuyFulfillmentRequired.test.jsx`.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על קבוצת הרכישה» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
+* `backend/app/services/mcp_owner_group_buys.py` — אותם צעדים מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): רשימה, פתיחה, ביטול וסימון «נמסר», תמיד תצוגה מקדימה ואז אישור. עוברים דרך הפונקציות של המסלולים (`create_group_buy_for`, `change_group_buy_status` ב-`backend/app/routers/group_buys.py`), עם אותו אימות מייל, אותו כלי בתשלום ואותה מגבלה של 10 בשעה ליצירה. טסט: `tests/test_owner_mcp_group_buys.py`.
 
 **Flags.** אין.
 

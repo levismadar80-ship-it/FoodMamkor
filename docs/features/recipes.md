@@ -18,6 +18,7 @@
 * `frontend/components/FormFillBox.jsx` · `frontend/components/FieldHelpLabel.jsx` · `frontend/lib/recipe-draft.js` — התיבה בראש הטופס (מצב יצירה בלבד), ה-«?» ליד כל שדה, והכנסת הטיוטה לטופס.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף המתכונים באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על המתכון» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
+* `backend/app/services/mcp_owner_recipes.py` — אותם צעדים מחיבור AI של בית העסק (שרת ה-MCP של בעלי העסק, MEH-2109): רשימה, הוספה, עריכה ומחיקה, תמיד תצוגה מקדימה ואז אישור, עם אותה בדיקת AI ואותה מגבלה של 10 בשעה. עוברים דרך `create_recipe_for`, `update_recipe_for` ו-`delete_recipe_for` ב-`backend/app/routers/producer_recipes.py`. טסט: `tests/test_owner_mcp_recipes.py`.
 
 **Flags.** אין.
 
