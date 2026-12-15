@@ -610,6 +610,9 @@ class TestEmailCode:
 
         assert free.status_code == taken.status_code == 200
         assert free.content == taken.content
+        # Pinned word for word: frontend/e2e/flows/46-owner-invite.spec.ts
+        # answers the send with this body (SEND_CODE_ACK), MEH-4467.
+        assert free.json() == {"detail": "אם הכתובת תקינה, הקוד בדרך"}
 
     def test_a_taken_address_is_never_mailed(self, client, db):
         """The invisible half of the uniform answer: nothing is mailed, so the
@@ -716,6 +719,9 @@ class TestAcceptCodeGate:
         clean = _snapshot(db, p)
         r = client.post(_ACCEPT_URL, json=valid_accept_payload(token))
         assert r.status_code == 422, r.text
+        # Pinned word for word: frontend/e2e/flows/46-owner-invite.spec.ts
+        # answers its accept with this body (ACCEPT_NO_CODE), MEH-4467.
+        assert r.json() == {"detail": "צריך לבקש קוד אימות ולהזין אותו."}
         assert _snapshot(db, p) == clean
         assert db.query(User).filter(User.email == INVITE_EMAIL).count() == 0
         # Still live: a missing code must not burn the link.
