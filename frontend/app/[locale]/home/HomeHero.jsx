@@ -331,7 +331,7 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       </div>
     </section>
     <div ref={heroSearchRef} data-home-search-entry data-search-in-view={String(inView)}
-      className="relative z-[1] mx-auto mb-3 w-full max-w-md px-4 pt-1.5 md:hidden">
+      className="relative z-decor mx-auto mb-3 w-full max-w-md px-4 pt-1.5 md:hidden">
       <div className="flex flex-col gap-1">
       {discoveryEntry && (
         <div data-testid="home-discovery-entry-scope">

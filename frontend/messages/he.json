@@ -646,8 +646,7 @@
   "home": {
     "hero": {
       "title": "אוכל מקומי, במקום אחד",
-      "subtitle": "מזמינים ישירות מבתי עסק מקומיים, במשלוח או באיסוף עצמי.",
-      "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
+      "subtitle": "מזמינים ישירות מהמקור, במשלוח או באיסוף עצמי.",
       "greeting": {
         "morning": "בוקר טוב",
         "afternoon": "צהריים טובים",
@@ -660,7 +659,6 @@
       },
       "main_label": "דף הבית — גלו בתי עסק מקומיים",
       "search_area_label": "חיפוש בתי עסק",
-      "surprise_me": "הפתיעו אותי",
       "geo_failure": "לא הצלחנו לזהות את המיקום — אפשר לבחור עיר ידנית",
       "search_entry_label": "חפשו מוצר או בית עסק"
     },
@@ -693,7 +691,6 @@
       "filter_prefix": "מציג: עסקים עם",
       "counter": "מציגים {shown} מתוך {total}",
       "filter_showing": "מציג:",
-      "clear_filter": "נקה סינון",
       "empty_heading": "לא מצאנו בתי עסק באזור הזה — עדיין",
       "empty_subtext": "נסו לשנות את הסינון, או גלו בתי עסק על המפה",
       "empty_heading_filters": "לא נמצאו בתי עסק שמתאימים לסינון",
@@ -707,7 +704,6 @@
       "geo_chip": "בתי עסק בסביבה",
       "city_chip": "משלוח ל{city}",
       "city_chip_nearby": "עסקים באזור {city}",
-      "delivery_filter_title": "משלוח",
       "delivery_any_destination": "עסקים שמציעים משלוח",
       "delivery_filter_clear": "ניקוי סינון משלוח",
       "day_chip_idle": "יום משלוח",
@@ -731,11 +727,9 @@
       "fulfillment_pickup_only": "איסוף עצמי בלבד",
       "compact_area": "אזור",
       "fulfillment_and_area": "בחירת אזור ואופן קבלה",
-      "fulfillment_mode": "אופן קבלה",
       "fulfillment_all": "משלוח או איסוף",
       "fulfillment_delivery": "משלוח",
       "fulfillment_pickup": "איסוף עצמי",
-      "fulfillment_both": "משלוח או איסוף",
       "try_pickup": "בדקו איסוף עצמי ב{city}",
       "label": "איפה אתם?",
       "delivery_panel_title": "עיר ומשלוח",
@@ -743,9 +737,7 @@
       "city": "בחירת עיר",
       "city_set": "{city}",
       "near_me": "קרוב אליי",
-      "searching": "מאתרים מיקום…",
-      "city_aria": "בחירת עיר למשלוח",
-      "city_set_aria": "משלוח ל{city}"
+      "searching": "מאתרים מיקום…"
     },
     "seasonal": {
       "heading": "עכשיו בעונה"
@@ -1407,7 +1399,6 @@
         "external_order": "טופס הזמנות"
       },
       "favorites": {
-        "saved_login_prompt": "שמרתי — התחברו לראות את כל המועדפים",
         "saved_toast": "נשמר במועדפים. רוצה לקבל עדכונים מהעסק הזה? אפשר להפעיל במועדפים.",
         "login_cta": "התחברו",
         "remove": "הסירו מהמועדפים",
@@ -4822,8 +4813,6 @@
     },
     "discovery": {
       "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",
-      "found_count": "{count, plural, =0 {לא נמצאו בתי עסק} one {נמצא בית עסק אחד} two {נמצאו {count} בתי עסק} other {נמצאו {count} בתי עסק}}",
-      "all_count": "{count, plural, one {כל בית עסק} two {כל שני בתי העסק} other {כל {count} בתי העסק}}",
       "showing_count": "מוצגים {loaded} מתוך {total} בתי עסק",
       "all_shown": "{count, plural, one {הצגנו את בית העסק היחיד} two {הצגנו את כל שני בתי העסק} other {הצגנו את כל {count} בתי העסק}}",
       "loading_more_aria": "טעינת בתי עסק נוספים"

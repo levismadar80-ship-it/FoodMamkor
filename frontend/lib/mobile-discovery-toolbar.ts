@@ -27,10 +27,10 @@ type Toolbar = {
 const entries = new Map<string, { owner: object; data: Toolbar }>();
 const chrome = new Map<string, Set<object>>();
 const listeners = new Set<() => void>();
-function publish() {
+function publishToolbarState() {
   for (const listener of listeners) listener();
 }
-function subscribe(listener: () => void) {
+function subscribeToToolbar(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
@@ -64,20 +64,20 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
         onSearch: hasSearch ? (query) => search.current?.(query) : undefined,
       },
     });
-    publish();
+    publishToolbarState();
     return () => {
       if (entries.get(route)?.owner === key) {
         entries.delete(route);
-        publish();
+        publishToolbarState();
       }
     };
   }, [route, scopeLabel, locationLabel, filterLabel, open, count, panelId, searchQuery, mapHref, searchLabel, hasFilter, hasSearch, hasScope, hasAsk, hasLocation, enabled]);
-  return useSyncExternalStore(subscribe, () => enabled && Boolean(chrome.get(route)?.size), () => false);
+  return useSyncExternalStore(subscribeToToolbar, () => enabled && Boolean(chrome.get(route)?.size), () => false);
 }
 
 /** Read the route's controls without claiming to be global chrome. */
 export function useDiscoveryToolbarState(route: string) {
-  return useSyncExternalStore(subscribe, () => entries.get(route)?.data ?? null, () => null);
+  return useSyncExternalStore(subscribeToToolbar, () => entries.get(route)?.data ?? null, () => null);
 }
 
 export function useHeaderDiscoveryToolbar(route: string) {
@@ -87,11 +87,11 @@ export function useHeaderDiscoveryToolbar(route: string) {
     const mounts = chrome.get(route) ?? new Set<object>();
     mounts.add(key);
     chrome.set(route, mounts);
-    publish();
+    publishToolbarState();
     return () => {
       mounts.delete(key);
       if (mounts.size === 0) chrome.delete(route);
-      publish();
+      publishToolbarState();
     };
   }, [route]);
   return useDiscoveryToolbarState(route);
@@ -106,11 +106,11 @@ export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen"
   const onOpen = useCallback(() => setOpenRoute(route), [route]);
   const onClose = useCallback(() => setOpenRoute(null), []);
   const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
+  // A panel opened for another route (or while disabled) is forgotten during
+  // render, so it cannot reopen when that route returns.
+  if (!open && openRoute !== null) setOpenRoute(null);
   useEffect(() => {
-    if (!open) {
-      if (openRoute !== null) onClose();
-      return;
-    }
+    if (!open) return;
     if (!connected) return;
     const desktop = window.matchMedia?.("(min-width: 768px)");
     if (desktop?.matches) onClose();

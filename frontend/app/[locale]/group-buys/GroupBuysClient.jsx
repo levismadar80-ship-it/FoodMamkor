@@ -42,6 +42,15 @@ const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group 
 // MEH-3013: the hero photo is the hub's shared one (components/HubShell.jsx);
 // this page's own MEH-797 photo retired so a tab switch never swaps images.
 
+// One known prefix per pass, with an explicit separator; repeated prefixes
+// are removed one at a time (a nested quantifier here is a ReDoS shape).
+const GROUP_BUY_PREFIX = /^(?:קבוצת רכישה|group buy)\s*[:：–—-]\s*/iu;
+function stripGroupBuyPrefix(title) {
+  let rest = title ?? "";
+  while (GROUP_BUY_PREFIX.test(rest)) rest = rest.replace(GROUP_BUY_PREFIX, "");
+  return rest.trim();
+}
+
 // MEH-2544: image-led card (Groupon), the discount as a badge, progress
 // framed as how many more are needed (Pinduoduo / Kickstarter), the deadline
 // and the pickup line as trust cues. The whole card is the link. The photo is
@@ -50,7 +59,7 @@ const NO_BUSINESS_FACETS = []; // The shared sheet contains only city and group 
 function GroupBuyCard({ gb }) {
   // The page already identifies the offer type; drop only a known prefix
   // with an explicit separator. Keep the seller’s stored title untouched.
-  const title = gb.title?.replace(/^(?:(?:קבוצת רכישה|group buy)\s*[:：–—-]\s*)+/iu, "").trim() || gb.title;
+  const title = stripGroupBuyPrefix(gb.title) || gb.title;
   const t = useTranslations("group_buys.card");
   const td = useTranslations("group_buys.detail");
   const locale = useLocale();
@@ -315,18 +324,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     };
   }, [city]);
 
-  useEffect(() => {
-    const first = seed.current;
-    seed.current = null; // one use only
-    // MEH-2863: the same filters again = the page was kept alive and shown
-    // again (Back); the list on screen is hers, so no skeleton. Not after a
-    // failed load: a quiet load would swap the error for the empty state.
-    const again = shownAgain(`${city}|${statusFilter}`) && !error;
-    // MEH-2233: seeded → refresh without the skeleton and keep the seed on failure.
-    load({ quiet: again || Boolean(first && !city && statusFilter === "open") });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city, statusFilter]);
-
   // MEH-3736: only the latest list request may write. A late all-cities
   // response must not replace a submitted city's list.
   const lastLoad = useRef(0);
@@ -351,6 +348,18 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       if (id === lastLoad.current) setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const first = seed.current;
+    seed.current = null; // one use only
+    // MEH-2863: the same filters again = the page was kept alive and shown
+    // again (Back); the list on screen is hers, so no skeleton. Not after a
+    // failed load: a quiet load would swap the error for the empty state.
+    const again = shownAgain(`${city}|${statusFilter}`) && !error;
+    // MEH-2233: seeded → refresh without the skeleton and keep the seed on failure.
+    load({ quiet: again || Boolean(first && !city && statusFilter === "open") });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city, statusFilter]);
 
   return (
     <div>

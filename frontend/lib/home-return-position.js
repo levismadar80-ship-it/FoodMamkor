@@ -79,7 +79,7 @@ export function trackHomeMapHistory(restore) {
     stop?.();
     try {
       const url = homeReturnUrl();
-      if (!/^\/(?:en\/?)?(?:\?|$)/.test(url)) return;
+      if (!/^\/(?:en|en\/)?(?:\?|$)/.test(url)) return;
       // eslint-disable-next-line no-restricted-syntax -- reading the saved offset is restricted to a browser history event.
       if (window.sessionStorage.getItem("home_return_url") !== url) return;
       const target = readHomeReturnAnchor();

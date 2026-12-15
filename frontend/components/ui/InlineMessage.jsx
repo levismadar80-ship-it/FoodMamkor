@@ -25,6 +25,8 @@
  * <InlineMessage tone="success" size="xs">{t("saved")}</InlineMessage>
  */
 
+import { forwardRef } from "react";
+
 const COLOR = { error: "text-error", success: "text-primary", info: "text-fg-muted" };
 const BOX = {
   error: "bg-danger-50 border border-danger-200",
@@ -33,10 +35,10 @@ const BOX = {
 };
 const SIZE = { sm: "text-sm", xs: "text-xs", inherit: "" };
 
-/**
- * @param {{ as?: any, tone?: "error" | "success" | "info", size?: "sm" | "xs" | "inherit", variant?: "text" | "box", className?: string, children?: import("react").ReactNode, [key: string]: any }} props
- */
-export default function InlineMessage({
+/** @typedef {{ as?: any, tone?: "error" | "success" | "info", size?: "sm" | "xs" | "inherit", variant?: "text" | "box", className?: string, children?: import("react").ReactNode, [key: string]: any }} InlineMessageProps */
+
+/** @type {import("react").ForwardRefExoticComponent<InlineMessageProps & import("react").RefAttributes<HTMLElement>>} */
+const InlineMessage = forwardRef(function InlineMessage(/** @type {InlineMessageProps} */ {
   as: Tag = "p",
   tone = "error",
   size = "sm",
@@ -44,13 +46,15 @@ export default function InlineMessage({
   className = "",
   children,
   ...rest
-}) {
+}, ref) {
   const role = tone === "error" ? "alert" : "status";
   const box = variant === "box" ? BOX[tone] : "";
   return (
     // rest first: role follows tone and cannot be overridden by a caller
-    <Tag {...rest} role={role} className={`${SIZE[size]} ${COLOR[tone]} ${box} ${className}`.replace(/\s+/g, " ").trim()}>
+    <Tag {...rest} ref={ref} role={role} className={`${SIZE[size]} ${COLOR[tone]} ${box} ${className}`.replace(/\s+/g, " ").trim()}>
       {children}
     </Tag>
   );
-}
+});
+
+export default InlineMessage;

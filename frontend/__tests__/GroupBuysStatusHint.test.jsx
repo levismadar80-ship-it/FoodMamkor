@@ -46,8 +46,8 @@ describe("the status hint in the hero disclosure", () => {
   });
 
   it("uses a question, not warning copy, in both supported languages", () => {
-    expect(he.search.offer_scope.group_how_it_works).toBe("איך זה עובד?");
-    expect(en.search.offer_scope.group_how_it_works).toBe("How does it work?");
+    expect(he.search.offer_scope.group_how_it_works).toBe("איך עובדת קבוצת רכישה?");
+    expect(en.search.offer_scope.group_how_it_works).toBe("How does a group buy work?");
   });
 
   it.each([

@@ -1,3 +1,4 @@
+// @ts-check
 /** Shared face for navigation and disclosure actions in discovery.
  * The caller keeps its link/button semantics and this module keeps the visual
  * treatment consistent, including the larger hit target around the face.

@@ -72,6 +72,7 @@ export default function DiscoveryLocationFilters({ city, days, onSelectDay, onCl
     onSelectCity?.(chosen);
   };
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- only routes Escape from the city input inside (its focus target); a native listener here would stop React's own handlers
     <div ref={rootRef}
       data-testid={fieldTestId}
       onKeyDown={(event) => {

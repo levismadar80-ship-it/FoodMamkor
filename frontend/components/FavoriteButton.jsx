@@ -26,7 +26,7 @@ import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
 import { playSaveBloom } from "@/lib/save-bloom";
 import {
-  BUSINESS_ACTION_BUTTON, BUSINESS_ACTION_ICON, BUSINESS_ACTION_SIZE,
+  BUSINESS_ACTION_BUTTON,
   OVERLAY_ICON_BUTTON,
   OVERLAY_ICON_FACE,
   OVERLAY_ICON_SIZE,

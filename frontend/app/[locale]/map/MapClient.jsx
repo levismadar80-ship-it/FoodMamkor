@@ -751,7 +751,7 @@ export default function MapPage({ initialChipGate = null }) {
         onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
       {discovery.text && (
         <button type="button" aria-label={t("map.filter.aria.remove", { label: discovery.text })} data-testid="map-clear-search-text" onClick={() => filters.updateDiscovery({ text: "" })}
-          className="flex min-h-11 max-w-full items-center gap-2 text-sm text-text break-all">
+          className="flex min-h-11 max-w-full items-center gap-2 text-sm text-text [overflow-wrap:anywhere]">
           <X size={16} className="shrink-0" aria-hidden="true" /> {t("home.hero.search_area_label")}: {discovery.text}
         </button>
       )}

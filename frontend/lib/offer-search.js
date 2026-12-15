@@ -1,5 +1,6 @@
+// @ts-check
 // Match only offers already loaded for the active city, day and status.
-const normalize = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+import { normalizeBusinessText as normalize } from "./business-find-keywords";
 
 export function offersMatching(rows, query, fields) {
   const words = normalize(query).split(" ").filter(Boolean);

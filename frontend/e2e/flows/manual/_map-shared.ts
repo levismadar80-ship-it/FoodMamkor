@@ -447,7 +447,7 @@ export const inside = (a: Box, b: Box, tol = 1) =>
 
 /** What is painted at the centre of `l`: "" when it is `l` itself, else the
  *  element that covers it (tag, test id, class), so a red names the culprit. */
-export function hitTestCulprit(l: Locator): Promise<string> {
+function hitTestCulprit(l: Locator): Promise<string> {
   return l.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);

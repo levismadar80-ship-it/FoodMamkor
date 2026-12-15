@@ -28,7 +28,7 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
  * one-way "load more", where aria-expanded would be a false promise.
  */
 
-export const SHOW_MORE_BLOCK_CLASSES =
+const SHOW_MORE_BLOCK_CLASSES =
   "flex w-full sm:w-fit sm:min-w-[280px] sm:mx-auto min-h-touch items-center justify-center gap-1.5 rounded-full border border-primary px-7 text-base font-semibold text-primary hover:bg-primary/5 active:bg-primary/10 disabled:opacity-50 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 // Shared with a link when the in-place expansion reaches its cap.

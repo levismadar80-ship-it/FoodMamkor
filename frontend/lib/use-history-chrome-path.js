@@ -19,7 +19,7 @@ export function chromePathFromLocation(pathname) {
 export function useHistoryChromePath(routerPath) {
   const committed = useRef(routerPath);
   const pending = useRef(/** @type {{from: string | null, to: string} | null} */ (null));
-  const subscribe = useCallback((/** @type {() => void} */ notify) => {
+  const subscribeToHistory = useCallback((/** @type {() => void} */ notify) => {
     const syncHistory = () => {
       const to = chromePathFromLocation(window.location.pathname);
       if (to === committed.current) {
@@ -33,7 +33,7 @@ export function useHistoryChromePath(routerPath) {
     window.addEventListener("popstate", syncHistory, true);
     return () => window.removeEventListener("popstate", syncHistory, true);
   }, []);
-  const restored = useSyncExternalStore(subscribe, () => pending.current, () => null);
+  const restored = useSyncExternalStore(subscribeToHistory, () => pending.current, () => null);
   useLayoutEffect(() => {
     committed.current = routerPath;
     if (pending.current?.from !== routerPath) pending.current = null;

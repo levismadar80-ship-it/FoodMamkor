@@ -236,7 +236,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
     const initialParams = { ...(readInitialParams ? readInitialParams() : null) };
     // MEH-2049: + the city /map wrote to its own URL (lib/filter-url — the
     // same reader useMapFilters hydrates the field from), mapped exactly as
-    // useMapFilters.buildParams maps it (one helper, lib/map-city-params).
+    // useMapFilters.buildParams maps it (one helper, discoveryApiScope in lib/filter-url).
     // A URL CATEGORY is not read here: chip keys become ids only once
     // /categories answers, and that load is useMapFilters' (its catalog-arrival
     // effect), built from the state at that moment — so a chip tapped in

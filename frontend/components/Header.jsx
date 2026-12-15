@@ -233,6 +233,8 @@ export default function Header() {
   // (react-hooks/set-state-in-effect).
   const [searchOpen, setSearchOpen] = useState(false);
   const homeSearchDraft = useRef(/** @type {string | undefined} */ (undefined));
+  // The home draft is read when the sheet opens (an event), not during render.
+  const [homeSearchSeed, setHomeSearchSeed] = useState(/** @type {string | undefined} */ (undefined));
   useEffect(() => {
     if (pathname === "/producers" && new URLSearchParams(window.location.search).get("focus") === "1") {
       // Old links keep working; they now open the shared search instead.
@@ -274,6 +276,7 @@ export default function Header() {
     // Focus the button first: the sheet returns focus to whatever held it at
     // open, and an iOS tap does not focus a button (it would be <body>).
     opener?.focus();
+    setHomeSearchSeed(homeSearchDraft.current);
     setSearchOpen(true);
   };
   // Fetch the sheet's chunk once the browser is idle, so the first tap opens
@@ -582,7 +585,7 @@ export default function Header() {
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
     {searchOpen && (
       <HeaderSearchSheet open fromHome={fromHome} fromMap={pathname === "/map"} fromProducers={pathname === "/producers"}
-        initialQuery={fromHome ? homeSearchDraft.current ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
+        initialQuery={fromHome ? homeSearchSeed ?? mobileToolbar?.searchQuery : mobileToolbar?.searchQuery}
         onDraftChange={fromHome ? (query) => { homeSearchDraft.current = query; } : undefined}
         scopedSearch={mobileToolbar?.scopedSearch}
         scopeSearchLabel={offerSearchKey ? searchLabel : undefined}

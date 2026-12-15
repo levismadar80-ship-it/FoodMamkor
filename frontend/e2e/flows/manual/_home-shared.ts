@@ -638,7 +638,7 @@ export const cards = (page: Page) => scope(page).getByTestId("producer-card");
  * MEH-3080: the sticky category chips (the /producers row). On home they show
  * only once the photo tiles have scrolled away, below lg (Sapir 11/12).
  */
-export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
+const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
 /**
  * The photo tiles at the top of the businesses section open their category
  * page (ADR-046 row 5, 13/12). A home URL that still carries ?category= lights
@@ -835,7 +835,7 @@ export async function openSearch(page: Page): Promise<void> {
 }
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
 // MEH-3080 (11/12): near-me lives in the one location control above the list.
-export const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
+const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {

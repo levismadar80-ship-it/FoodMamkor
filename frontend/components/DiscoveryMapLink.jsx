@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 import { MapTrifold, Rows } from "@phosphor-icons/react";

@@ -75,7 +75,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       if (!heroActions.getClientRects().length) return;
       const clipped = heroActions.getBoundingClientRect().top < header.getBoundingClientRect().bottom;
       heroActions.toggleAttribute("data-chrome-clipped", clipped);
-      heroActions.inert = clipped;
+      heroActions.toggleAttribute("inert", clipped);
     };
     const sync = () => {
       if (frame) return;

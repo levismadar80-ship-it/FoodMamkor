@@ -64,7 +64,7 @@ export function chipsToQuery(chips) {
 // both carry a city NAME — but NOT the same filter: /producers sends it as
 // delivery_city ("delivers here"), /map as near_city ("located in it OR
 // delivering to it"), or delivery_city with the משלוח chip on
-// (lib/map-city-params). A future list↔map hop that carries `city` must decide
+// (discoveryApiScope below). A future list↔map hop that carries `city` must decide
 // which question it is asking; it must not assume the result set is the same.
 // The category param is deliberately NOT /producers' `category`: that one
 // carries DB category ids, /map's selection is CATEGORY_CHIPS keys. Reusing the
@@ -116,7 +116,7 @@ const isCategoryId = (id) => /^\d{1,12}$/.test(id);
 const orderDateValue = (value) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return "";
   const date = new Date(value + "T00:00:00Z");
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : "";
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : ""; // guard-ok: validates that the URL date is a real calendar date; no "today" is read
 };
 
 /** Read and write the same fulfillment modes on home, list and map. */

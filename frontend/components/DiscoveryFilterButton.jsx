@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 import { Faders } from "@phosphor-icons/react";

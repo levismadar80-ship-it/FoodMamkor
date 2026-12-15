@@ -80,9 +80,12 @@ export default function Dialog({
   return (
     <div
       role="presentation"
-      className={mobileSheet
-        ? "fixed inset-0 z-modal flex items-end md:items-center justify-center bg-black/40 md:p-4"
-        : "fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"}
+      className={[
+        mobileSheet
+          ? "fixed inset-0 flex items-end md:items-center justify-center bg-black/40 md:p-4"
+          : "fixed inset-0 flex items-center justify-center bg-black/40 p-4",
+        "z-modal",
+      ].join(" ")}
       onClick={(e) => {
         // A dialog holding typed text passes closeOnBackdrop={false}: a stray
         // click (or a text-selection drag ending on the scrim) must not discard it.
@@ -98,7 +101,7 @@ export default function Dialog({
         id={id}
         data-testid={testId}
         onSubmit={onSubmit}
-        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
+        className={`w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto ${mobileSheet ? "vv-pin rounded-t-xl md:rounded-xl pb-[max(1.5rem,env(safe-area-inset-bottom))]" : "rounded-xl"} bg-surface p-6 text-start shadow-xl ${className}`.trim()}
       >
         {children}
       </Panel>

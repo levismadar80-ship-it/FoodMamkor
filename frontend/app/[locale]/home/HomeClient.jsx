@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import LocationModal from "@/components/LocationModal";
 import HomeFulfillmentChoice from "./HomeFulfillmentChoice";
 import { discoveryFulfillmentMode } from "@/lib/filter-url";
@@ -96,9 +96,10 @@ export default function HomeClient({
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
   } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
-  const fromHero = useRef(false);
-  const openDiscoveryLocation = useCallback(() => { fromHero.current = true; setLocationModalOpen(true); }, [setLocationModalOpen]);
-  const closeDiscoveryLocation = useCallback(() => { fromHero.current = false; setLocationModalOpen(false); }, [setLocationModalOpen]);
+  // Read during render (it decides what the dialog shows), so it is state.
+  const [fromHero, setFromHero] = useState(false);
+  const openDiscoveryLocation = useCallback(() => { setFromHero(true); setLocationModalOpen(true); }, [setLocationModalOpen]);
+  const closeDiscoveryLocation = useCallback(() => { setFromHero(false); setLocationModalOpen(false); }, [setLocationModalOpen]);
   const fulfillment = discoveryFulfillmentMode(chips);
   // MEH-2724: signed-in user's favorites → «המועדפים שלך».
   const favoriteProducers = useFavoriteProducers();
@@ -125,9 +126,9 @@ export default function HomeClient({
       <LocationModal
         open={locationModalOpen}
         onClose={closeDiscoveryLocation}
-        fulfillmentControl={fromHero.current ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} /> : undefined}
-        onSelectCity={(city) => handleCitySelected(city, fromHero.current ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
-        onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero.current })}
+        fulfillmentControl={fromHero ? <HomeFulfillmentChoice value={fulfillment} onChange={handleFulfillmentChange} /> : undefined}
+        onSelectCity={(city) => handleCitySelected(city, fromHero ? { scroll: false, intent: chips.has_delivery ? "delivery" : "nearby" } : undefined)}
+        onNearMe={(options) => handleNearMe({ ...options, scroll: !fromHero })}
         savedCity={userCity}
         currentCity={cityActive || ""}
         onClearLocation={cityActive || geoActive ? handleClearLocation : undefined}

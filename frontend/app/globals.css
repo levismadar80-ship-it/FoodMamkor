@@ -1514,7 +1514,7 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
 /* Plain surfaces use brand ink. On photos, one soft shade belongs to
    the photo, not to each button. Icons use one light stroke, with no tile. */
 .business-action {
-  color: #2e6853;
+  color: rgb(var(--color-primary));
   isolation: isolate;
 }
 [data-business-actions] .business-action {
@@ -1535,7 +1535,7 @@ body:has([aria-modal="true"]:not([hidden]):not([aria-hidden="true"]), dialog:mod
   height: 84px;
   background: linear-gradient(rgb(0 0 0 / .7), rgb(0 0 0 / .64) 32px, rgb(0 0 0 / .45) 55px, transparent);
   pointer-events: none;
-  z-index: 1;
+  z-index: var(--z-decor);
 }
 @media (width >= 1024px) {
   [data-business-photo="gallery"]::after { content: none; }

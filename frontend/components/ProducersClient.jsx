@@ -133,6 +133,8 @@ export default function ProducersClient({
   const catalogSnapshot = useCatalogSnapshot();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") || null);
   const cityIntent = useRef(readDiscoveryScope(searchParams).intent || "delivery");
+  const [shownIntent, setShownIntent] = useState(() => readDiscoveryScope(searchParams).intent || "delivery"); // render reads this mirror
+  const setCityIntent = (intent) => { cityIntent.current = intent; setShownIntent(intent); };
   // MEH-1825: delivery-day axis. Two guards on hydration, both from the
   // acceptance criteria: an unknown ?delivery_day= value is dropped against
   // the DELIVERY_DAYS whitelist (so a hand-edited URL never reaches the API
@@ -194,7 +196,7 @@ export default function ProducersClient({
   // inline arrow would be a new function every render, and `chips` changes on
   // every toggle — that would tear down and re-arm FilterSheet's [open, onClose]
   // keydown effect mid-interaction and yank focus back to the first row.
-  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const closeSheet = useCallback(() => setSheetOpen(false), [setSheetOpen]);
   // MEH-1503: read the saved city too (not just the setter) — the "בעיר שלי"
   // chip consults it (post-MEH-1485 it's seeded from the profile on login).
   const { city: savedUserCity, setCity: setUserCity } = useUserCity();
@@ -390,17 +392,14 @@ export default function ProducersClient({
     const sp = new URLSearchParams(nextQuery);
     const nextChips = initChipsFromParams(sp);
     const nextCity = sp.get("city") || null;
-    cityIntent.current = readDiscoveryScope(sp).intent || "delivery";
+    cityIntent.current = readDiscoveryScope(sp).intent || "delivery"; setShownIntent(cityIntent.current);
     const nextDays = initDaysFromParams(sp);
     const nextQ = sp.get("q") || "";
     const nextCategory = sp.getAll("category");
-    setChips(nextChips);
-    setCityFilter(nextCity);
-    dayFilterRef.current = nextDays;
-    setDayFilters(nextDays);
+    setChips(nextChips); setCityFilter(nextCity);
+    setDayFilters((dayFilterRef.current = nextDays));
     setOrderDate((orderDateRef.current = initOrderDate(sp))); bumpOrderDate((n) => n + 1);
-    setSearchQ(nextQ);
-    setSearchInput(nextQ);
+    setSearchQ(nextQ); setSearchInput(nextQ);
     asTypedRef.current = ""; // MEH-4562: as_typed is not in the URL
     setCategoryFilter(nextCategory);
     // fetchFiltered clears to the unfiltered list itself when nothing is set.
@@ -409,11 +408,10 @@ export default function ProducersClient({
     // so rewrite this entry with the sort the view is actually in — the URL
     // must never claim a sort the list is not showing.
     syncUrl(nextChips, nextCity, nextQ, nextCategory);
-  }, [fetchFiltered, syncUrl]);
+  }, [fetchFiltered, syncUrl, setSearchQ, setSearchInput, setChips, setCityFilter, setDayFilters, setOrderDate, setCategoryFilter, setShownIntent]);
   useEffect(() => {
     if (observedQuery.current === queryString) return;
-    observedQuery.current = queryString;
-    restoreFromUrl();
+    observedQuery.current = queryString; restoreFromUrl();
   }, [queryString, restoreFromUrl]);
   useEffect(() => {
     window.addEventListener("popstate", restoreFromUrl);
@@ -702,7 +700,7 @@ export default function ProducersClient({
 
   const handleFulfillmentChange = (mode) => {
     const next = { ...chips, ...discoveryFulfillmentChips(mode) };
-    cityIntent.current = next.has_delivery ? "delivery" : "nearby";
+    setCityIntent(next.has_delivery ? "delivery" : "nearby");
     if (!next.has_delivery) setDayFilters((dayFilterRef.current = []));
     setChips(next);
     syncUrl(next, cityFilter, searchQ, categoryFilter);
@@ -710,7 +708,7 @@ export default function ProducersClient({
   };
 
   const handleCitySelected = (city, { fromAreaPicker = false } = {}) => {
-    if (fromAreaPicker || !cityFilter) cityIntent.current = !chips.has_delivery && (fromAreaPicker || chips.pickup_points) ? "nearby" : "delivery";
+    if (fromAreaPicker || !cityFilter) setCityIntent(!chips.has_delivery && (fromAreaPicker || chips.pickup_points) ? "nearby" : "delivery");
     setLocationModalOpen(false);
     setCityFilter(city);
     setUserCity(city);
@@ -737,7 +735,7 @@ export default function ProducersClient({
     const next = current.includes(day)
       ? current.filter((d) => d !== day)
       : [...current, day].slice(0, DELIVERY_DAYS.length);
-    cityIntent.current = "delivery";
+    setCityIntent("delivery");
     dayFilterRef.current = next;
     setDayFilters(next);
     syncUrl(chips, cityFilter, searchQ, categoryFilter);
@@ -930,7 +928,7 @@ export default function ProducersClient({
   const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({
     chips, categoryKeys: [...activeCategoryKeys],
-    scope: { city: cityFilter || "", intent: chips.has_delivery ? "delivery" : cityIntent.current, days: dayFilters, orderDate, text: searchQ, categoryIds: categoryFilter },
+    scope: { city: cityFilter || "", intent: chips.has_delivery ? "delivery" : shownIntent, days: dayFilters, orderDate, text: searchQ, categoryIds: categoryFilter },
   })}`;
   // On phones the same header as home opens this route's one existing sheet.
   // Keep the anchored trigger on larger screens and as a standalone fallback.

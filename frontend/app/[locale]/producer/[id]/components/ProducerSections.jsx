@@ -362,11 +362,13 @@ export default function ProducerSections({
   // previously-focused element every time it runs. An inline arrow would hand
   // it a fresh identity on every parent render, so paging would re-run it and
   // pull focus off the chevron the reader is clicking.
-  const closeSheet = useCallback(() => setOpenIndex(null), []);
-  const goPrevProduct = useCallback(() => setOpenIndex((i) => (i > 0 ? i - 1 : i)), []);
+  // The setter is listed so the React Compiler keeps this memoization (it is
+  // stable, so the identities do not change).
+  const closeSheet = useCallback(() => setOpenIndex(null), [setOpenIndex]);
+  const goPrevProduct = useCallback(() => setOpenIndex((i) => (i > 0 ? i - 1 : i)), [setOpenIndex]);
   const goNextProduct = useCallback(
     () => setOpenIndex((i) => (i < sheetTotal - 1 ? i + 1 : i)),
-    [sheetTotal],
+    [setOpenIndex, sheetTotal],
   );
 
   // PR #3972: a deep link `?product=<id>` (the recipe page's product rows)
@@ -387,6 +389,7 @@ export default function ProducerSections({
     if (!wanted) return;
     const i = productIds.split(",").indexOf(wanted);
     if (i < 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a one-shot read of ?product= from window.location after hydration (PR #3972, above); render cannot read it on a server-rendered page
     setActiveGroup(null);
     // MEH-3021: a deep link to a product that sits in the collapsed part of
     // the list opens the list too, so closing the sheet lands next to it.

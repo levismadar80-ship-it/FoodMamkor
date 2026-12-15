@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-2245: the tab is the ROUTE (/events vs /experiences). MEH-3463: the URL
 // is the ONLY source of the tab — read through usePathname; a switch is a real
 // router.push, and the shared (whats-on)/layout.js keeps this screen mounted.
@@ -64,7 +65,7 @@ import Pressable from "@/components/ui/Pressable";
 
 // MEH-869: category sets moved to the shared lib/event-categories.js
 // (were duplicated across 5 call-sites). withAll() prepends the "all" chip.
-const FilterSheet = dynamic(() => import("@/components/FilterSheet"));
+const FilterSheet = dynamic(optionalChunk(() => import("@/components/FilterSheet"), "FilterSheet"));
 
 const CATEGORY_KEYS = withAll(EVENT_CATEGORIES);
 

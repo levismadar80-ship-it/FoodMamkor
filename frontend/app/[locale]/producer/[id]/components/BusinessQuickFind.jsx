@@ -41,6 +41,7 @@ export default function BusinessQuickFind({ producer, onProduct, onAsk, prompts,
     onAsk(question);
   };
   return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- focus, blur and Escape come from the search field and buttons inside the form; the form only tracks them
     <form role="search" aria-label={scopedLabel} data-testid="business-quick-find"
       className={searchSite ? "relative min-w-0" : "relative max-w-lg my-5"}
       onFocus={() => setEngaged(true)}
