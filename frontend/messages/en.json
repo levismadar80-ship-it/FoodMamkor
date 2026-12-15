@@ -7123,7 +7123,7 @@
           "not_asked": "Our customers don't ask this",
           "already_answered": "The answer is already on the page"
         },
-        "answer": "Add an answer",
+        "answer": "Write the answer yourself",
         "menu_aria": "Options for: {item}",
         "not_relevant": "Not relevant to our business",
         "hidden": "Hidden. This question won't show again, not in the email either.",
@@ -7157,7 +7157,25 @@
             "q": "How do I store it, and how long does it keep?",
             "hint": "Some products have no storage and shelf-life details"
           }
-        }
+        },
+        "progress": "Already answered on your page: {done} of {total, plural, one {# question} other {# questions}}",
+        "topic_count": "You answered {done} of {total}",
+        "topics": {
+          "filters": "Kashrut and allergens",
+          "price": "Price, delivery and payment",
+          "product": "About the products"
+        },
+        "ask_assistant": "Draft an answer with the assistant",
+        "why": {
+          "kosher": "When your page says whether you have a kashrut certificate, the business shows in the matching kashrut filter.",
+          "allergens": "People sensitive to gluten or nuts see what suits them. A product marked gluten-free shows in the «Gluten-free» filter.",
+          "prices": "Customers see what it costs before they get in touch.",
+          "delivery_fee": "Customers see what delivery costs before they order.",
+          "payment": "Customers know how to pay without asking.",
+          "ingredients": "People who avoid something see what the product is made of without asking.",
+          "storage": "Customers know how to store the product and how long it keeps."
+        },
+        "answered_aria": "Already answered on your page:"
       },
       "completeness": {
         "red_headline": "A few key details left before you're live",
@@ -11268,7 +11286,14 @@
       "next_step": "What's my next step?",
       "fill": "Can you help me fill in my business details?",
       "this_screen": "What do I do on this screen?",
-      "add_products": "How do I add products?"
+      "add_products": "How do I add products?",
+      "q_kosher": "Customers ask «Is it kosher?». How do I answer that on my page?",
+      "q_allergens": "Customers ask «Does it contain gluten or nuts?». How do I answer that on my page?",
+      "q_prices": "Customers ask «How much does it cost?». Can you help me put it on my page?",
+      "q_delivery_fee": "Customers ask «How much is delivery?». Can you help me put it on my page?",
+      "q_payment": "Customers ask «How do I pay?». Can you help me put it on my page?",
+      "q_ingredients": "Customers ask «What is it made of?». Can you help me put it on my page?",
+      "q_storage": "Customers ask «How do I store it, and how long does it keep?». Can you help me put it on my page?"
     },
     "typing": "Typing…",
     "input_label": "Question for the assistant",
