@@ -6,7 +6,7 @@ Purpose:  The owner's product create/update/delete and availability (pause,
           owner MCP tools call, so an AI app saves exactly what the
           dashboard saves: same checks, same AI review, same alerts.
 Touches:  products, product_tags, producers (availability columns) ·
-          BackgroundTasks (admin content ping, favourite alerts).
+          BackgroundTasks (admin content ping, favourite alerts, stamp check).
 Does NOT: route, rate-limit or authenticate (routers/producer_me.py and
           services/mcp_owner_page_writes.py do), or save the business card
           (services/producer_owner_update.py update_owner_producer).
@@ -17,7 +17,8 @@ History:  moved verbatim from routers/producer_me.py for the owner MCP page
           tools (08/12/2026, refs MEH-2109). One change: set_owner_availability
           takes the producer, and the 404 for a missing one stays in the router.
           delete_owner_product moved the same way (13/12/2026, owner MCP
-          delete_product).
+          delete_product). MEH-4406: a stamp sent to review is queued for the
+          AI check that approves it on a full match (packaging_stamp_auto).
 """
 
 from datetime import datetime, timezone
@@ -48,6 +49,7 @@ from app.services.owner_products import (
     synced_from_live_source,
 )
 from app.services.packaging_stamp import refresh_stamp_status, stamp_snapshot
+from app.services.packaging_stamp_auto import auto_review_stamp  # MEH-4406
 from app.services.producer_owner_update import _test_cause
 from app.services.product_tags import sync_owner_tags, tag_columns
 from app.utils.clock import utc_now
@@ -80,6 +82,7 @@ def create_owner_product(
     db.add(product)
     db.commit()
     db.refresh(product)
+    _queue_stamp_review(background_tasks, product, stamp_snapshot(None))
 
     # PR #404 (3b7e3ea5, "audit Gap A"): notify favoriting users who opted in
     # for new-product alerts. Wires the previously-orphaned "new_product"
@@ -133,7 +136,25 @@ def update_owner_product(
     sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
     db.commit()
     db.refresh(product)
+    _queue_stamp_review(background_tasks, product, before)
     return product
+
+
+def _queue_stamp_review(
+    background_tasks: BackgroundTasks, product: Product, before: tuple[Any, Any]
+) -> None:
+    """MEH-4406: a stamp this save sent to review is read once by the AI and
+    approved when everything matches; a save that left it as it was reads
+    nothing (no AI spend on a price edit)."""
+    after = stamp_snapshot(product)
+    if product.packaging_stamp_status != "pending" or after == before:
+        return
+    background_tasks.add_task(
+        auto_review_stamp,
+        product.id,  # type: ignore[arg-type]
+        str(after[1]),
+        str(after[0]),
+    )
 
 
 def set_owner_availability(

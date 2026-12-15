@@ -48,6 +48,7 @@
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
 * `backend/app/routers/mcp_admin.py` · `backend/app/services/mcp_admin_tools.py` — השרת של המנהלת (`/api/mcp/admin`, 10/12/2026): Claude מחובר לחשבון הניהול וקורא את תור האישורים, בתי העסק, הלידים ויומן הפעולות. רק חשבון מנהלת עם passkey, כבוי עד `MCP_ADMIN_ENABLED`. השומר: `tests/test_admin_mcp.py`.
 * `backend/app/services/mcp_admin_writes.py` — כלי הכתיבה של שרת המנהלת (11/12/2026): הוספה ועדכון של לידים, קישור מילוי מראש, יצירה ועריכה של דפי טיוטה בלבד. כל שינוי: תצוגה מקדימה ואז אישור עם הטוקן שלה, ושורה ביומן הפעולות. השומר: `tests/test_admin_mcp_writes.py`.
+* `backend/app/services/mcp_admin_scan.py` — הכלי `admin_scan_website` של שרת המנהלת (14/12/2026, MEH-297): קורא עמוד אחד מהאתר של בית העסק דרך השומר `backend/app/services/outside_fetch.py` ומחזיר את מה שכתוב בו בצורת הארגומנטים של כלי הטיוטה, עם אזהרה כשאין באתר טלפון או שהטלפון אינו נייד ישראלי (קוד החיבור לבעלים נשלח בוואטסאפ), ובלי לקרוא את האינסטגרם או הפייסבוק של מהמקור עצמו כאילו הם של בית העסק. קריאה בלבד, לא שומר כלום. השומר: `tests/test_meh297_admin_scan.py`.
 * `backend/app/services/mcp_customer_orders.py` — כלי ההזמנות של הלקוחה (MEH-2109 שלב 3): ההזמנות שלה, שליחת הזמנה, ביטול ואישור שינוי. כל פעולה היא תצוגה ואז אישור עם טוקן. השומר: `tests/test_meh2109_customer_order_tools.py`.
 * `backend/app/services/mcp_owner_orders.py` — כלי ההזמנות של בעלת העסק.
 * `backend/app/services/mcp_owner_page.py` · `backend/app/services/mcp_owner_page_writes.py` — כלי העמוד של בעלת העסק: קריאה, ושינוי שעות, תשלום, משלוח, הפסקה ומוצרים דרך השמירה של לוח הבקרה (`backend/app/services/owner_page_writes.py`).
@@ -85,6 +86,7 @@
 * `tests/test_meh2109_more_assistants.py` — ‏Perplexity ו-Gemini מתחברים, השם בא מכתובת החזרה, ועוזר שלא ברשימה מגיע לסיכום היומי.
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.
 * `tests/test_owner_mcp_page.py` · `tests/test_owner_mcp_page_writes.py` — כלי העמוד: רק העמוד והמוצרים שלה, תצוגה ואז אישור, אסימון שמת כשהערך השתנה, בלי שדה מחוץ לרשימה.
+* `tests/test_meh2109_owner_mcp_write_parity.py` — כל שדה שלוח הבקרה שומר (`ProducerUpdate`, `ProductUpdate`) ניתן לעריכה בכלי העוזר, מופיע ב-`NOT_WRITABLE` עם סיבה, או ברשימת 14/12 הקפואה שרק מתקצרת.
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
 * `tests/test_meh2109_mcp_output_docs.py` + הבדיקה ב-`tests/conftest.py` — לכל שדה שכלי MCP מחזיר יש תיאור ב-`backend/app/services/mcp_output_docs.py` (ה-outputSchema), ושדה חדש בלי תיאור מפיל את הטסט שקרא לו. ‏`can_order_now` / `why_not` בתפריט. כל כלי רשימה מדפדף (`offset` / `next_offset`, `backend/app/services/mcp_paging.py`), וכל שדה כן/לא חדש צריך שאלה ב-`scripts/mcp/agent_questions.py`.

@@ -21,6 +21,7 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Textarea from "@/components/ui/Textarea";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // ============================================================
 // MEH-1335 chunk 3: owner-story editor — the data source for the public
@@ -175,7 +176,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
                Cloudinary URL. Authenticated dashboard chrome, 64px. */
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={photoUrl}
+              src={optimizeCloudinary(photoUrl, { width: 320 })}
               alt={t("photo_label")}
               className="w-16 h-16 rounded-full object-cover border border-border"
             />
