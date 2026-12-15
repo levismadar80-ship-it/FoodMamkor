@@ -9,6 +9,7 @@
  *   - the claim POST carries both declarations, and the grower line folds into
  *     declaration_accepted exactly as registration does.
  */
+import { Activity } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -102,6 +103,22 @@ describe("token handling", () => {
     wrap(<ClaimClient />);
     expect(await screen.findByTestId("claim-name")).toHaveTextContent(PREVIEW.name);
     expect(api.post).toHaveBeenCalledWith("/producer-claim/preview", { token: TOKEN });
+  });
+
+  it("a tab that refuses storage keeps the path's token in memory and still loads the preview", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    try {
+      previewOk();
+      wrap(<ClaimClient tokenFromPath={TOKEN} />);
+      expect(await screen.findByTestId("claim-name")).toHaveTextContent(PREVIEW.name);
+      expect(replace).not.toHaveBeenCalled();
+      expect(api.post).toHaveBeenCalledTimes(1);
+      expect(api.post).toHaveBeenCalledWith("/producer-claim/preview", { token: TOKEN });
+    } finally {
+      setItem.mockRestore();
+    }
   });
 });
 
@@ -377,6 +394,35 @@ describe("submitting", () => {
     expect(refreshUser).toHaveBeenCalledTimes(1);
     expect(window.sessionStorage.getItem("mehamakor.claimToken")).toBeNull();
     expect(screen.queryByTestId("claim-error")).not.toBeInTheDocument();
+  });
+
+  // MEH-4467 (reviewer): Next keeps a page alive under <Activity> and shows it
+  // again on Back. The loader held for the way to the dashboard must give way
+  // to the re-read's answer, as it did when the effect set the view itself.
+  it("shown again after a claim, the page re-reads and says the page is claimed", async () => {
+    let claimed = false;
+    api.post.mockImplementation((url) => {
+      if (url === "/producer-claim/preview") {
+        return claimed ? Promise.reject(httpError(409, "x")) : Promise.resolve({ data: PREVIEW });
+      }
+      claimed = true;
+      return Promise.resolve({ data: {} });
+    });
+    const tree = (mode) => (
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <Activity mode={mode}>
+          <ClaimClient />
+        </Activity>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(tree("visible"));
+    await screen.findByTestId("claim-form");
+    fireEvent.click(screen.getByTestId("claim-consent"));
+    fireEvent.click(screen.getByTestId("claim-submit"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/producer/dashboard"));
+    rerender(tree("hidden"));
+    rerender(tree("visible"));
+    expect(await screen.findByTestId("claim-claimed")).toBeInTheDocument();
   });
 
   // MEH-3326: the optional brand-post box rides along only as a bool.
