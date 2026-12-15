@@ -61,3 +61,33 @@ describe("storeOpenStatus", () => {
     expect(storeOpenStatus(shop(WEEK, { by_arrangement: true }), at("10:00"))).toBeNull();
   });
 });
+
+// Review 12/12 (Sapir's release review): three cases the first version got wrong.
+describe("storeOpenStatus — past midnight, 24/7 and the tapped pin (review 12/12)", () => {
+  it("open until midnight reads open all evening, closing soon only in the last hour", () => {
+    expect(storeOpenStatus(shop("Sun-Sat 18:00-00:00"), at("20:00"))).toEqual({ kind: "open", until: "00:00" });
+    expect(storeOpenStatus(shop("Sun-Sat 18:00-24:00"), at("20:00"))).toEqual({ kind: "open", until: "00:00" });
+    expect(storeOpenStatus(shop("Sun-Sat 18:00-00:00"), at("23:30"))).toEqual({ kind: "closing_soon", until: "00:00" });
+  });
+
+  it("a range past midnight is open after midnight, into the next day", () => {
+    expect(storeOpenStatus(shop("Thu 18:00-02:00"), at("23:30"))).toEqual({ kind: "open", until: "02:00" });
+    // Friday 01:30, still Thursday night's opening.
+    expect(storeOpenStatus(shop("Thu 18:00-02:00"), new Date("2026-12-11T01:30:00+02:00"))).toEqual({
+      kind: "closing_soon",
+      until: "02:00",
+    });
+  });
+
+  it("24/7 is open with no closing time, never «closing soon»", () => {
+    expect(storeOpenStatus(shop("Sun-Sat 00:00-24:00"), at("23:30"))).toEqual({ kind: "open", until: null });
+  });
+
+  it("a market stand or pickup pin reads its own hours, not the shop's", () => {
+    const p = shop(WEEK); // the shop is open Thursday 09:00-19:00
+    const stall = { kind: "market_stand", opening_hours: "Fri 08:00-13:00" };
+    expect(storeOpenStatus(p, at("10:00"), stall)).toEqual({ kind: "closed", when: "tomorrow", time: "08:00" });
+    expect(storeOpenStatus(p, at("10:00"), { kind: "pickup", opening_hours: null })).toBeNull();
+    expect(storeOpenStatus(p, at("10:00"), { kind: "branch" })).toEqual({ kind: "open", until: "19:00" });
+  });
+});

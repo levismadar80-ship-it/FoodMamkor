@@ -69,7 +69,13 @@ const STATUS_TONE = { open: "text-primary", closing_soon: "text-gold-deep", clos
  */
 function statusLine(status, tRoot, tCard) {
   if (!status) return null;
-  if (status.kind !== "closed") return tCard(status.kind === "open" ? "open_until" : "closing_soon", { time: humanTime(status.until) });
+  if (status.kind !== "closed") {
+    // 24/7: open, with no closing time to name.
+    if (status.until == null) return tRoot("opening_hours.open_now");
+    // Midnight reads «24:00», the way a shop sign in Israel says it, not «0:00».
+    const until = status.until === "00:00" ? "24:00" : humanTime(status.until);
+    return tCard(status.kind === "open" ? "open_until" : "closing_soon", { time: until });
+  }
   const time = humanTime(status.time);
   if (status.when === "day" || status.when === "next_week") {
     const key = status.when === "day" ? "closed_opens_day" : "closed_opens_next_week";
@@ -78,15 +84,15 @@ function statusLine(status, tRoot, tCard) {
   return tCard(status.when === "today" ? "closed_opens_today" : "closed_opens_tomorrow", { time });
 }
 
-/** @param {{ producer: any }} props */
-export default function MapPickedCardExtras({ producer }) {
+/** @param {{ producer: any, location?: any }} props */
+export default function MapPickedCardExtras({ producer, location = null }) {
   const t = useTranslations();
   const tc = useTranslations("map.producer_card");
   const now = useNow();
   const { user } = useAuth();
   if (!producer) return null;
 
-  const status = storeOpenStatus(producer, now);
+  const status = storeOpenStatus(producer, now, location);
   const statusText = statusLine(status, t, tc);
   const statusTone = STATUS_TONE[status?.kind ?? "closed"];
 

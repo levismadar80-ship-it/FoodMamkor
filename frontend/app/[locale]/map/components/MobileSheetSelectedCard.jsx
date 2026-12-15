@@ -144,7 +144,7 @@ export default function MobileSheetSelectedCard({
       <div dir="rtl" className="relative rounded-md bg-background shadow-lg">
         <MapProducerCard producer={selectedProducer} active />
         {/* MEH-4622 (Sapir 11/12): open now, live offers, WhatsApp / call, heart. */}
-        <MapPickedCardExtras producer={selectedProducer} />
+        <MapPickedCardExtras producer={selectedProducer} location={selectedLocation} />
         {/* Every pin: Waze / Google Maps (exact points) and «לדף בית העסק»;
             a pickup point / market stand also says when and how to collect
             there (MEH-3756). One card for all pins (Sapir 25/11). */}
