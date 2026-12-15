@@ -13,7 +13,7 @@ import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
-import { optimizeCloudinary, blurPreviewStyle, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -325,16 +325,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
   const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
-  // A tiny blurred copy of the same photo behind it while it loads, instead
-  // of an empty sand box (LQIP, lib/cloudinary.js blurPreviewUrl). Dropped
-  // once the photo has loaded, so a photo with transparent parts never shows
-  // the blur through them. Keyed by URL like failedImgSrc: a new photo gets
-  // its own preview without an effect.
+  // A small blurred copy of the same photo under it while it loads, instead
+  // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
+  // R2 copy, no Cloudinary traffic). Lazy like the photo, so cards below the
+  // fold fetch nothing. Removed once the photo has loaded, so a photo with
+  // transparent parts never shows the blur through. Keyed by URL like
+  // failedImgSrc: a new photo gets its own preview without an effect.
   const [loadedImgSrc, setLoadedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgPreview =
     imgSrc && !imgError && loadedImgSrc !== imgSrc
-      ? blurPreviewStyle(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
-      : undefined;
+      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
+      : null;
+  // Same as the photo: eager on a first-screen card, else next/image's lazy.
+  const previewLoading = imagePriority ? "eager" : undefined;
 
   const baseHref = producerPath(producer);
   const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
@@ -494,11 +497,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           href={producerHref}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          <div
-            className="relative w-full aspect-square lg:aspect-[4/3] overflow-hidden bg-background"
-            style={imgPreview}
-            data-blur-preview={imgPreview ? "" : undefined}
-          >
+          <div className="relative w-full aspect-square lg:aspect-[4/3] overflow-hidden bg-background">
+            {imgPreview && (
+              <Image
+                src={imgPreview}
+                alt=""
+                aria-hidden="true"
+                fill
+                unoptimized
+                data-blur-preview=""
+                className="object-cover blur-md scale-110"
+                loading={previewLoading}
+              />
+            )}
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}

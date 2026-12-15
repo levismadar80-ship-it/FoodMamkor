@@ -4,9 +4,9 @@ import ProducerCard from "@/components/ProducerCard";
 
 /**
  * Blurred preview while the card photo loads (Sapir 15/12, Wolt/Airbnb-style
- * placeholder). The photo box paints a tiny blurred copy of the same photo
- * (lib/cloudinary.js blurPreviewUrl) until next/image reports the photo
- * loaded, then drops it so a transparent photo never shows the blur through.
+ * placeholder). The photo box shows a blurred 320px R2 copy of the same photo
+ * (lib/cloudinary.js previewPhotoUrl) under the photo until next/image reports
+ * the photo loaded or failed, then removes it.
  */
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
@@ -72,6 +72,7 @@ vi.mock("@phosphor-icons/react", () => ({
 }));
 
 const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
+const R2_PREVIEW = "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg";
 const producer = (images) => ({
   id: "00000000-0000-4000-8000-000000000001",
   name: "מאפיית רוח השדה",
@@ -80,31 +81,54 @@ const producer = (images) => ({
   images,
 });
 const photo = () => screen.getByRole("img", { name: "מאפיית רוח השדה" });
-const box = () => photo().parentElement;
+const preview = (container) => container.querySelector("[data-blur-preview]");
 
 describe("ProducerCard — blurred preview while the photo loads", () => {
-  it("paints the tiny blurred copy of its own photo behind it", () => {
-    render(<ProducerCard producer={producer([RAW])} />);
-    expect(box().style.backgroundImage).toBe(
-      'url("https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto:low,c_fill,g_auto,ar_4:3,w_32,e_blur:400/v1796816473/mehamakor/u/a/b.jpg")'
-    );
+  it("shows our 320px R2 copy of its own photo, blurred, under the photo", () => {
+    const { container } = render(<ProducerCard producer={producer([RAW])} />);
+    const el = preview(container);
+    expect(el.getAttribute("src")).toBe(R2_PREVIEW);
+    expect(el.className).toContain("blur-md");
+    expect(el.getAttribute("aria-hidden")).toBe("true");
+    // Under the photo: earlier in the same box, so the photo paints on top.
+    expect(el.parentElement).toBe(photo().parentElement);
+    expect(el.compareDocumentPosition(photo()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("drops the preview once the photo has loaded", async () => {
-    render(<ProducerCard producer={producer([RAW])} />);
-    expect(box().style.backgroundImage).not.toBe("");
+  it("is lazy like the photo, eager on a first-screen card", () => {
+    const { container, unmount } = render(<ProducerCard producer={producer([RAW])} />);
+    expect(preview(container).getAttribute("loading")).toBe("lazy");
+    unmount();
+    const eager = render(<ProducerCard producer={producer([RAW])} imagePriority="high" />);
+    expect(preview(eager.container).getAttribute("loading")).toBe("eager");
+  });
+
+  it("is removed once the photo has loaded", async () => {
+    const { container } = render(<ProducerCard producer={producer([RAW])} />);
+    expect(preview(container)).not.toBeNull();
     // next/image calls onLoad after its own decode() promise, so wait for it.
     fireEvent.load(photo());
-    await waitFor(() => expect(box().style.backgroundImage).toBe(""));
+    await waitFor(() => expect(preview(container)).toBeNull());
   });
 
-  it("no preview for a photo that is not one of our uploads", () => {
-    render(<ProducerCard producer={producer(["https://example.com/x.jpg"])} />);
-    expect(box().style.backgroundImage).toBe("");
+  it("is removed when the photo fails (the name plate shows instead)", async () => {
+    const { container } = render(<ProducerCard producer={producer([RAW])} />);
+    fireEvent.error(photo());
+    await waitFor(() => expect(preview(container)).toBeNull());
   });
 
-  it("no preview on the no-photo name plate", () => {
+  it("none for a photo with no R2 copy: an outside URL or an already-sized one", () => {
+    const outside = render(<ProducerCard producer={producer(["https://example.com/x.jpg"])} />);
+    expect(preview(outside.container)).toBeNull();
+    outside.unmount();
+    const sized = render(
+      <ProducerCard producer={producer(["https://res.cloudinary.com/dfzpscjks/image/upload/w_640/v1/a.jpg"])} />
+    );
+    expect(preview(sized.container)).toBeNull();
+  });
+
+  it("none on the no-photo name plate", () => {
     const { container } = render(<ProducerCard producer={producer([])} />);
-    expect(container.querySelector("[data-blur-preview]")).toBeNull();
+    expect(preview(container)).toBeNull();
   });
 });

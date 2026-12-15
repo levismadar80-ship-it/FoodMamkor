@@ -10,7 +10,7 @@
 // were updated in place — they encoded the uncapped default that caused
 // the suspension, not a behaviour worth preserving.
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MAX_WIDTH, blurPreviewStyle, blurPreviewUrl, isCloudinaryUrl, optimizeCloudinary } from "@/lib/cloudinary";
+import { DEFAULT_MAX_WIDTH, isCloudinaryUrl, optimizeCloudinary, previewPhotoUrl } from "@/lib/cloudinary";
 
 const BASE = "https://res.cloudinary.com/demo/image/upload/v1/foo.jpg";
 const CAPPED =
@@ -217,23 +217,21 @@ describe("optimizeCloudinary — R2 copies (MEH-4190)", () => {
   });
 });
 
-describe("blurPreviewUrl — the tiny blurred card placeholder", () => {
-  const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.png";
-  it("asks Cloudinary for a 32px blurred copy in the card's crop", () => {
-    expect(blurPreviewUrl(RAW, { aspectRatio: "4:3" })).toBe(
-      "https://res.cloudinary.com/dfzpscjks/image/upload/f_auto,q_auto:low,c_fill,g_auto,ar_4:3,w_32,e_blur:400/v1796816473/mehamakor/u/a/b.png"
+describe("previewPhotoUrl — the small copy shown while a photo loads", () => {
+  const RAW = "https://res.cloudinary.com/dfzpscjks/image/upload/v1796816473/mehamakor/u/a/b.jpg";
+  it("is our 320px R2 copy, in the asked crop", () => {
+    expect(previewPhotoUrl(RAW, { aspectRatio: "4:3" })).toBe(
+      "https://img.mehamakor.co.il/4x3/w320/v1796816473/mehamakor/u/a/b.jpg"
     );
+    expect(previewPhotoUrl(RAW)).toBe("https://img.mehamakor.co.il/o/w320/v1796816473/mehamakor/u/a/b.jpg");
   });
-  it("without a ratio it keeps the photo's shape (c_limit)", () => {
-    expect(blurPreviewUrl(RAW)).toContain("/upload/f_auto,q_auto:low,c_limit,w_32,e_blur:400/v1796816473/");
-  });
-  it("returns null for an outside URL, an already-sized URL and nothing", () => {
-    expect(blurPreviewUrl("https://example.com/v1/a.jpg")).toBeNull();
-    expect(blurPreviewUrl("https://res.cloudinary.com/x/image/upload/w_640/v1/a.jpg")).toBeNull();
-    expect(blurPreviewUrl(null)).toBeNull();
-  });
-  it("style: background cover when there is a copy, undefined when not", () => {
-    expect(blurPreviewStyle(RAW).backgroundSize).toBe("cover");
-    expect(blurPreviewStyle("https://example.com/a.jpg")).toBeUndefined();
+  it("is null when there is no R2 copy, so nothing goes to Cloudinary", () => {
+    // another cloud, an already-transformed URL, an outside photo, nothing
+    expect(previewPhotoUrl("https://res.cloudinary.com/demo/image/upload/v1/foo.jpg")).toBeNull();
+    expect(previewPhotoUrl("https://res.cloudinary.com/dfzpscjks/image/upload/w_640/v1/a.jpg")).toBeNull();
+    expect(previewPhotoUrl("https://example.com/a.jpg")).toBeNull();
+    expect(previewPhotoUrl(null)).toBeNull();
+    // a crop R2 does not store
+    expect(previewPhotoUrl(RAW, { aspectRatio: "4:5" })).toBeNull();
   });
 });

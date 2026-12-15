@@ -148,37 +148,22 @@ export function optimizeCloudinary(url, opts = {}) {
   return url.replace("/upload/", `/upload/${parts.join(",")}/`);
 }
 
-// A blurred preview painted behind a card photo while the photo loads, so
-// the slot shows the photo softly at once instead of an empty box (LQIP).
-// Big sites do this two ways: a hash stored per image and decoded in the
-// browser (Wolt's BlurHash) or a tiny blurred copy from the image CDN
-// (Medium, Cloudinary's own «blurred placeholder» recipe). This is the second:
-// no column, no migration, and a 32px copy is a few hundred bytes. Cloudinary
-// makes each copy once and caches it, so the cost is one transformation per
-// photo, ever. Null when the URL is not an untransformed Cloudinary upload
-// (an outside photo, or one already sized): there is no tiny copy to ask for.
-export const BLUR_PREVIEW_WIDTH = 32;
+// A small copy of a photo, shown softly while the full photo loads, so the
+// slot shows the photo at once instead of an empty box (LQIP). Big sites do
+// it two ways: a hash stored per image and decoded in the browser (Wolt's
+// BlurHash), or a small copy from the image host (Medium, Cloudinary's own
+// recipe). This is the second, and only from our R2 copies (MEH-4190): the
+// 320px copy the backend already writes for every stored photo (~7 KB), so
+// it costs no Cloudinary credit, no column and no migration. Null when the
+// photo has no R2 copy (an outside photo, or one already transformed): then
+// the caller shows no preview rather than send traffic to Cloudinary.
+// Used by ProducerCard (blurred, lib note 15/12) and ImageGallery (04/12).
+const PREVIEW_WIDTH = 320;
 
 /** @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts] */
-export function blurPreviewUrl(url, opts = {}) {
-  if (!url || typeof url !== "string" || !isCloudinaryUrl(url)) return null;
-  if (!/\/image\/upload\/v\d+\//.test(url)) return null;
-  const ar = opts.aspectRatio;
-  const crop = ar && /^\d+:\d+$/.test(ar) ? ["c_fill", "g_auto", `ar_${ar}`] : ["c_limit"];
-  const parts = ["f_auto", "q_auto:low", ...crop, `w_${BLUR_PREVIEW_WIDTH}`, "e_blur:400"];
-  return url.replace("/upload/", `/upload/${parts.join(",")}/`);
-}
-
-/**
- * The style that paints blurPreviewUrl behind a photo; undefined when there
- * is none, so the caller's own background stays.
- * @param {string | null | undefined} url @param {{aspectRatio?: string}} [opts]
- * @returns {Record<string, string> | undefined}
- */
-export function blurPreviewStyle(url, opts = {}) {
-  const small = blurPreviewUrl(url, opts);
-  if (!small) return;
-  return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
+export function previewPhotoUrl(url, opts = {}) {
+  const small = optimizeCloudinary(url, { aspectRatio: opts.aspectRatio, width: PREVIEW_WIDTH });
+  return typeof small === "string" && small.startsWith(`${R2_IMAGE_HOST}/`) ? small : null;
 }
 
 // MEH-1229: Per-surface producer-image aspect ratios — the single source of
@@ -191,7 +176,9 @@ export function blurPreviewStyle(url, opts = {}) {
 //
 // Brand LOCK (05-photography-style + onboarding email #3): consistency here
 // means crop + f_auto/q_auto/dpr ONLY. No auto color-grade / filters — that
-// is a separate brand-book decision (brand-book-precedes-code).
+// is a separate brand-book decision (brand-book-precedes-code). The blur on
+// a card's loading preview (previewPhotoUrl) is not a filter on the photo:
+// it shows only until the photo itself has loaded, then it is removed.
 //
 // Surfaces that intentionally OPT OUT (full/intrinsic photo, no fixed crop) —
 // they still ship through optimizeCloudinary for f_auto,q_auto:
