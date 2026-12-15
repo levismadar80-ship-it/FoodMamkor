@@ -658,10 +658,11 @@ test.describe("Visual parity — MEH-991", () => {
     await page.goto("/");
     // MEH-3080: the hero has no chips any more; the one location control
     // above the business list is the first block the server renders after it.
-    // Below md the header's city button is that one control (MEH-3080, 15/12),
-    // and the in-page row is hidden by design.
+    // Below md the hero's city row is that one control (MEH-3080, 15/12): the
+    // in-page row is hidden by design, and the header's city button stays
+    // invisible until the hero scrolls away.
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
-    await expect(page.getByTestId(phone ? "header-home-location" : "home-location-control")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId(phone ? "home-entry-location" : "home-location-control")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
