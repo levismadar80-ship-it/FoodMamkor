@@ -4114,8 +4114,8 @@
         "no_answers": "No answer came back, from Gemini or from Claude.",
         "other": "Something went wrong during the test. If it keeps happening, ask for a technical check."
       },
-      "model_line": "{model}: asked {calls, plural, one {once} two {twice} other {# times}}, named the business in {pct}% of the answers it gave",
-      "model_line_no_answers": "{model}: asked {calls, plural, one {once} two {twice} other {# times}}, returned no answer"
+      "model_line": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and named the business in {pct}% of the answers it gave",
+      "model_line_no_answers": "{model} was asked {calls, plural, one {once} two {twice} other {# times}} and returned no answer"
     }
   },
   "events": {
@@ -7139,7 +7139,7 @@
         },
         "ai_visibility": {
           "title": "Does AI recommend you?",
-          "result": "We asked {models, select, gemini {Gemini} claude {Claude} other {Gemini and Claude}} {total, plural, one {one question} two {two questions} other {# questions}} customers ask, and you appeared in the answers to {hit} of them.",
+          "result": "We asked {total, plural, one {one question} two {two questions} other {# questions}} customers ask, {models, select, gemini {in Gemini} claude {in Claude} other {in Gemini and Claude}}, and you appeared in the answers to {hit} of them.",
           "change_up": "{count, plural, one {You appeared in one more question than in the previous test} two {You appeared in two more questions than in the previous test} other {You appeared in # more questions than in the previous test}}",
           "change_down": "{count, plural, one {You appeared in one question fewer than in the previous test} two {You appeared in two questions fewer than in the previous test} other {You appeared in # questions fewer than in the previous test}}",
           "model": {

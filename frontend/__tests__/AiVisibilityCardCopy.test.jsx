@@ -32,14 +32,14 @@ describe("AiVisibilityCard copy", () => {
   it("names only Gemini when only Gemini ran", () => {
     renderHe({ ...base, models: { gemini: { questions_hit: 1, questions: 2 } } });
     const card = screen.getByTestId("insights-ai-visibility").textContent;
-    expect(card).toContain("שאלנו את Gemini שתי שאלות");
+    expect(card).toContain("שאלנו שתי שאלות שלקוחות שואלים, ב-Gemini,");
     expect(card).not.toContain("Claude");
   });
 
   it("names only Claude when only Claude ran", () => {
     renderHe({ ...base, models: { claude: { questions_hit: 1, questions: 2 } } });
     const card = screen.getByTestId("insights-ai-visibility").textContent;
-    expect(card).toContain("שאלנו את Claude שתי שאלות");
+    expect(card).toContain("שאלנו שתי שאלות שלקוחות שואלים, ב-Claude,");
     expect(card).not.toContain("Gemini");
   });
 
@@ -52,7 +52,7 @@ describe("AiVisibilityCard copy", () => {
       },
     });
     const card = screen.getByTestId("insights-ai-visibility").textContent;
-    expect(card).toContain("שאלנו את Gemini ואת Claude");
+    expect(card).toContain("ב-Gemini וב-Claude");
     expect(card).toContain("ב-Claude הופעתם ב-0 מתוך שתי שאלות");
     expect(card).not.toMatch(/קלוד|של גוגל/);
   });

@@ -62,7 +62,7 @@ describe("admin AI-visibility page", () => {
     apiMock.runs = [run()];
     renderPage();
     const line = await screen.findByTestId("ai-visibility-run-gemini");
-    expect(line.textContent).toBe("Gemini: נשאל 10 פעמים, והזכיר את העסק ב-30% מהתשובות שהחזיר");
+    expect(line.textContent).toBe("Gemini נשאל 10 פעמים, והזכיר את העסק ב-30% מהתשובות שהחזיר");
     expect(screen.queryByTestId("ai-visibility-run-claude")).toBeNull();
     expect(screen.getByTestId("ai-visibility-run").textContent).not.toMatch(/קלוד|של גוגל/);
   });

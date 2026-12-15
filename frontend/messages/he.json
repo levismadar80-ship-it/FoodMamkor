@@ -4114,8 +4114,8 @@
         "no_answers": "לא התקבלה אף תשובה, לא מ-Gemini ולא מ-Claude.",
         "other": "משהו השתבש באמצע הבדיקה. אם זה חוזר שוב ושוב, כדאי לבקש בדיקה טכנית."
       },
-      "model_line": "{model}: נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, והזכיר את העסק ב-{pct}% מהתשובות שהחזיר",
-      "model_line_no_answers": "{model}: נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, ולא החזיר אף תשובה"
+      "model_line": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, והזכיר את העסק ב-{pct}% מהתשובות שהחזיר",
+      "model_line_no_answers": "{model} נשאל {calls, plural, one {פעם אחת} two {פעמיים} other {# פעמים}}, ולא החזיר אף תשובה"
     }
   },
   "events": {
@@ -7132,7 +7132,7 @@
         },
         "ai_visibility": {
           "title": "האם הבינה המלאכותית ממליצה עליכם?",
-          "result": "שאלנו את {models, select, gemini {Gemini} claude {Claude} other {Gemini ואת Claude}} {total, plural, one {שאלה אחת} two {שתי שאלות} other {# שאלות}} שלקוחות שואלים, והופעתם בתשובות ל-{hit} מהן.",
+          "result": "שאלנו {total, plural, one {שאלה אחת} two {שתי שאלות} other {# שאלות}} שלקוחות שואלים, {models, select, gemini {ב-Gemini} claude {ב-Claude} other {ב-Gemini וב-Claude}}, והופעתם בתשובות ל-{hit} מהן.",
           "change_up": "{count, plural, one {הופעתם בשאלה אחת יותר מאשר בבדיקה הקודמת} two {הופעתם בשתי שאלות יותר מאשר בבדיקה הקודמת} other {הופעתם ב-# שאלות יותר מאשר בבדיקה הקודמת}}",
           "change_down": "{count, plural, one {הופעתם בשאלה אחת פחות מאשר בבדיקה הקודמת} two {הופעתם בשתי שאלות פחות מאשר בבדיקה הקודמת} other {הופעתם ב-# שאלות פחות מאשר בבדיקה הקודמת}}",
           "model": {
