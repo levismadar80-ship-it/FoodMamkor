@@ -206,7 +206,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           <ByArrangementRail className={catChip} />
         ) : (
         <div className="py-4 md:py-5 grid justify-items-center content-start gap-0.5">
-          <span className="font-headline-display font-black text-3xl md:text-5xl leading-none text-text numeric">
+          <span className="font-headline-display font-bold text-3xl md:text-5xl leading-none text-text numeric">
             {day}
           </span>
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>

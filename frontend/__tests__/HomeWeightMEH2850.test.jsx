@@ -101,8 +101,12 @@ describe("MEH-2850 B — Heebo-latin and Cormorant lose their preload, the rest 
   it("cormorantGaramond keeps its adjusted fallback", () => {
     expect(callOf("cormorantGaramond")).toMatch(/adjustFontFallback:\s*"Times New Roman"/);
   });
-  // The faces that set Hebrew text and headlines stay preloaded.
-  it.each(["frankRuhlLibre", "frankRuhlLibreLatin", "dmSans", "heebo"])("%s: still preloaded (no preload: false)", (name) => {
+  // MEH-3080 (15/12): Rubik sets every text role, so the faces it replaced
+  // lose their preload too, and the two Rubik halves are the preloaded pair.
+  it.each(["frankRuhlLibre", "frankRuhlLibreLatin", "dmSans", "heebo"])("%s: replaced by Rubik, preload false", (name) => {
+    expect(callOf(name)).toMatch(/\bpreload:\s*false\b/);
+  });
+  it.each(["rubik", "rubikLatin"])("%s: the text face, still preloaded (no preload: false)", (name) => {
     expect(callOf(name)).not.toMatch(/\bpreload:\s*false\b/);
   });
 });

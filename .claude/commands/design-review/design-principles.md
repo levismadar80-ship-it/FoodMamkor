@@ -44,12 +44,14 @@ generic SaaS checklist shipped with the workflow.
 ### Typography
 | Role | Family | Weight | Size |
 |---|---|---|---|
-| Heading 1 | Frank Ruhl Libre | 700 | 32–48px |
-| Heading 2 | Frank Ruhl Libre | 600 | 24–32px |
-| Heading 3 | Frank Ruhl Libre | 600 | 20–24px |
-| Body | DM Sans | 400 | 16px (14px mobile) |
-| Small / caption | DM Sans | 400 | 13–14px |
-| Button / label | DM Sans | 500–600 | 14–16px |
+| Heading 1 | Rubik | 700 | 32–48px |
+| Heading 2 | Rubik | 600 | 24–32px |
+| Heading 3 | Rubik | 600 | 20–24px |
+| Body | Rubik | 400 | 16px (14px mobile) |
+| Small / caption | Rubik | 400 | 13–14px |
+| Button / label | Rubik | 500–600 | 14–16px |
+
+One face since MEH-3080 (Sapir 15/12/2026); before it, Frank Ruhl Libre headings and DM Sans body.
 
 - [ ] Line-height 1.5–1.7 for body, 1.2–1.3 for headings.
 - [ ] No more than 3 weights visible on one screen.
@@ -105,7 +107,7 @@ generic SaaS checklist shipped with the workflow.
 - [ ] No 5-icon footer (removed April 2026 per HANDOFF).
 - [ ] Placeholder: cream surface (`bg-background`) + Leaf glyph + brand wordmark — MEH-643 canonical, reaffirmed MEH-1203. Shared across /producers + /favorites.
 - [ ] Heart/favorite button: ≥ 44×44px tap target, positioned top-end corner.
-- [ ] Title in Frank Ruhl Libre; meta in DM Sans 13px.
+- [ ] Title and meta in Rubik; meta 13px.
 
 ### MapProducerCard (`frontend/components/MapProducerCard.jsx`)
 
