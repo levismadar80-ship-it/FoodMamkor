@@ -230,7 +230,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
         className="inline-flex gap-1 rounded-full bg-background-alt p-1"
       >
         {PERIODS.map((p) => (
-          <button
+          <Pressable
             key={p}
             type="button"
             aria-pressed={period === p}
@@ -241,7 +241,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
             }`}
           >
             {tp(p)}
-          </button>
+          </Pressable>
         ))}
       </div>
       {/* MEH-4467: the four numbers sit in ONE card, hairline-divided

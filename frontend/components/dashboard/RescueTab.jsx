@@ -22,6 +22,8 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 import RescueItemFields, { EMPTY_ITEM, itemIncomplete, itemPayload } from "@/components/dashboard/RescueItemFields"; // MEH-4421
 
@@ -237,25 +239,25 @@ export default function RescueTab() {
           </span>
         ) : o.status === "reserved" && !tomorrow ? (
           <span className="justify-self-end flex gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
               disabled={busyId === o.id}
               onClick={() => act(o, "handed")}
               data-testid="rescue-order-hand"
-              className="whitespace-nowrap bg-primary text-white px-3 py-1 rounded-full font-body-sm text-sm disabled:opacity-50"
+              className="whitespace-nowrap"
             >
               {t("hand_over")}
-            </button>
-            <button
+            </Button>
+            <Pressable
               type="button"
               disabled={!windowClosed || busyId === o.id}
               title={windowClosed ? undefined : t("no_show_too_early")}
               onClick={() => act(o, "no-show")}
               data-testid="rescue-order-noshow"
-              className="whitespace-nowrap border border-border px-3 py-1 rounded-md font-body-sm text-sm disabled:opacity-50"
+              className="whitespace-nowrap inline-flex items-center min-h-touch border border-border px-3 rounded-full font-body-sm text-sm disabled:opacity-50"
             >
               {t("no_show")}
-            </button>
+            </Pressable>
           </span>
         ) : (
           <span className="justify-self-end font-body-sm text-sm text-fg-muted">{t(`status.${o.status}`)}</span>
@@ -932,29 +934,23 @@ export default function RescueTab() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {/* Without the business name the text would carry an empty slot. */}
             {businessName && (
-              <button
-                type="button"
-                onClick={shareLeftover}
-                data-testid="rescue-leftover-share"
-                className="block w-full text-center bg-primary text-background py-2 rounded-full font-medium"
-              >
+              <Button onClick={shareLeftover} data-testid="rescue-leftover-share" className="w-full">
                 {tShare("trigger")}
-              </button>
+              </Button>
             )}
-            <a
+            <ExternalLink
               href={leftoverHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               data-testid="rescue-leftover-link"
               className="block text-center border border-primary text-primary py-2 rounded-full font-medium"
             >
               {t("leftover_link")}
-            </a>
+            </ExternalLink>
           </div>
           {donatedTotal > 0 ? (
             <p className="font-body-sm text-sm text-text" data-testid="rescue-leftover-done">
               {t("leftover_done", { count: donatedTotal })}{" "}
-              <button
+              <Pressable
                 type="button"
                 onClick={() => markDonated(0)}
                 disabled={donating}
@@ -962,7 +958,7 @@ export default function RescueTab() {
                 className="underline text-primary font-medium disabled:opacity-50"
               >
                 {t("leftover_undo")}
-              </button>
+              </Pressable>
             </p>
           ) : (
             <div className="space-y-2 border-t border-border pt-3">
