@@ -1,6 +1,7 @@
 import { test, expect } from "./_cloudinary-stub";
 import he from "../../messages/he.json";
 import en from "../../messages/en.json";
+import type { Page } from "@playwright/test";
 import { ANSWERED_404_WAIT_MS, gotoAfterAnswered404 } from "./_answered-404";
 
 // MEH-2422: an unknown URL is served by app/global-not-found.js (MEH-918, a
@@ -10,9 +11,14 @@ import { ANSWERED_404_WAIT_MS, gotoAfterAnswered404 } from "./_answered-404";
 // header and footer around the message, in the locale of the path.
 // Two segments on purpose: a single unknown segment is a candidate producer
 // slug (app/[locale]/[slug]) and needs the API to resolve to a 404.
+// How each case opens its path, and the time that adds to the budget: a field
+// per case, not a branch in the test (e2e-self-skip ratchet).
+const plainGoto = (page: Page, path: string) => page.goto(path);
+const direct = { open: plainGoto, extraMs: 0 };
+
 const cases = [
-  { path: "/no-such-section/meh-2422", copy: he.errors.not_found, lang: "he", other: en.errors.not_found },
-  { path: "/en/no-such-section/meh-2422", copy: en.errors.not_found, lang: "en", other: he.errors.not_found },
+  { path: "/no-such-section/meh-2422", copy: he.errors.not_found, lang: "he", other: en.errors.not_found, ...direct },
+  { path: "/en/no-such-section/meh-2422", copy: en.errors.not_found, lang: "en", other: he.errors.not_found, ...direct },
   // MEH-3987: ONE segment under /en, a candidate business slug. The
   // middleware asks the API, gets a 404 and rewrites to the not-found page;
   // that rewrite used to drop next-intl's locale, so the page drew the Hebrew
@@ -25,15 +31,16 @@ const cases = [
     copy: en.errors.not_found,
     lang: "en",
     other: he.errors.not_found,
-    backendLookup: true,
+    open: gotoAfterAnswered404,
+    extraMs: ANSWERED_404_WAIT_MS,
   },
 ];
 
 for (const c of cases) {
   test(`404 ${c.path}: real 404 status, site chrome, ${c.lang} copy only`, async ({ page }) => {
     // The wait for the backend's answer comes on top of the usual budget.
-    if (c.backendLookup) test.setTimeout(test.info().timeout + ANSWERED_404_WAIT_MS);
-    const res = c.backendLookup ? await gotoAfterAnswered404(page, c.path) : await page.goto(c.path);
+    test.setTimeout(test.info().timeout + c.extraMs);
+    const res = await c.open(page, c.path);
     expect(res?.status()).toBe(404);
     await expect(page.locator("#main-content h1")).toHaveText(c.copy.heading, { timeout: 15_000 });
     await expect(page.locator("html")).toHaveAttribute("lang", c.lang);
