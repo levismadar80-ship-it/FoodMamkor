@@ -58,6 +58,11 @@ WEBP_QUALITY = 80
 OG_RATIO = "og"
 OG_SIZE = (1200, 630)
 OG_JPEG_QUALITY = 82
+# WhatsApp shows no preview image for an og:image above ~300 KB (MEH-4190).
+# A busy photo at q82 can pass it, so the quality steps down until the JPEG
+# fits; seeded noise, JPEG's worst case, fits only at q50.
+OG_MAX_BYTES = 300 * 1024
+OG_QUALITY_STEPS = (OG_JPEG_QUALITY, 75, 68, 60, 50, 40)
 # DO NOT shorten — the key carries the Cloudinary version, so a changed image
 # gets a new key and a cached old copy can never be shown in its place.
 IMMUTABLE = "public, max-age=31536000, immutable"
@@ -204,7 +209,7 @@ def _webp(img: Image.Image, width: int) -> bytes:
 
 def _og_jpeg(img: Image.Image) -> bytes:
     """The link-preview copy: 1200x630, centred, JPEG (no alpha: a transparent
-    logo goes on white, as a chat app would draw it)."""
+    logo goes on white, as a chat app would draw it), at most OG_MAX_BYTES."""
     if img.mode in ("RGBA", "LA", "PA"):
         flat = Image.new("RGB", img.size, (255, 255, 255))
         flat.paste(img, mask=img.getchannel("A"))
@@ -212,8 +217,13 @@ def _og_jpeg(img: Image.Image) -> bytes:
     filled = ImageOps.fit(
         img.convert("RGB"), OG_SIZE, Image.Resampling.LANCZOS, centering=(0.5, 0.5)
     )
-    buf = io.BytesIO()
-    filled.save(buf, "JPEG", quality=OG_JPEG_QUALITY, optimize=True, progressive=True)
+    for quality in OG_QUALITY_STEPS:
+        buf = io.BytesIO()
+        filled.save(buf, "JPEG", quality=quality, optimize=True, progressive=True)
+        if buf.tell() <= OG_MAX_BYTES:
+            break
+    # Past the last step the smallest one is kept: a preview over the limit
+    # still beats no copy at all.
     return buf.getvalue()
 
 

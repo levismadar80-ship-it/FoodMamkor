@@ -543,3 +543,33 @@ def test_a_transparent_logo_goes_on_white():
     og = Image.open(io.BytesIO(render_variants(buf.getvalue())[("og", 1200)]))
     assert og.mode == "RGB"
     assert og.getpixel((600, 315)) == (255, 255, 255)
+
+
+def _save_jpeg(img, quality=None):
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=quality, optimize=True, progressive=True)
+    return buf.getvalue()
+
+
+def test_a_noisy_photo_still_gets_an_og_copy_under_300kb():
+    # Seeded noise is JPEG's worst case: at the default q82 it is ~477 KB, and
+    # WhatsApp drops a link-preview image above ~300 KB.
+    import random
+
+    noise = random.Random(4190).randbytes(1200 * 630 * 3)
+    source = _save_jpeg(Image.frombytes("RGB", (1200, 630), noise), quality=95)
+    og = render_variants(source)[("og", 1200)]
+    assert len(og) <= 300 * 1024, f"{len(og) // 1024} KB"
+    assert Image.open(io.BytesIO(og)).size == (1200, 630)
+
+
+def test_an_ordinary_photo_keeps_the_full_og_quality():
+    gradient = Image.linear_gradient("L").resize((1200, 630)).convert("RGB")
+    og = render_variants(_save_jpeg(gradient, quality=95))[("og", 1200)]
+    filled = Image.open(io.BytesIO(og))
+    assert len(og) < 100 * 1024
+    # Same quantisation tables as a q82 save: the ladder did not step down.
+    assert (
+        filled.quantization
+        == Image.open(io.BytesIO(_save_jpeg(filled, 82))).quantization
+    )
