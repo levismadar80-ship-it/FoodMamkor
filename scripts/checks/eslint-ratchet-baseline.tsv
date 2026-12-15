@@ -12,7 +12,6 @@ frontend/app/[locale]/admin/billing/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/content/page.js	design-system/no-html-radio	1
 frontend/app/[locale]/admin/content/page.js	design-system/no-placeholder-as-label	3
 frontend/app/[locale]/admin/content/page.js	design-system/no-readonly-or-disabled-inputs	1
-frontend/app/[locale]/admin/content/page.js	react-hooks/immutability	1
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-button	1
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-button	2
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-heading	1
@@ -44,7 +43,6 @@ frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disab
 frontend/app/[locale]/forgot-password/ForgotPasswordClient.jsx	design-system/no-placeholder-as-label	1
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
@@ -149,7 +147,6 @@ frontend/components/FridayDeliveryStrip.jsx	design-system/no-html-heading	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	1
 frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
 frontend/components/HeroSearch.jsx	design-system/no-html-button	1
-frontend/components/HeroSearch.jsx	react-hooks/set-state-in-effect	2
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
@@ -197,7 +194,6 @@ frontend/components/ReportInfoModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-heading	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
-frontend/components/ReviewsSection.jsx	react-hooks/refs	1
 frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	2
 frontend/components/SaveButton.jsx	react-hooks/refs	1
 frontend/components/SectionAnchorNav.jsx	design-system/no-html-anchor	1
