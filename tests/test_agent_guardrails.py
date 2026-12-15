@@ -398,6 +398,8 @@ def test_cloudflare_dashboard_is_safe_but_lookalikes_are_not(guard: Path) -> Non
     assert gate(guard, TYPE, {"tabId": 4, "action": "type", "text": CLEAN}) == 2
     open_tab(guard, 5, "https://community.cloudflare.com/")
     assert gate(guard, TYPE, {"tabId": 5, "action": "type", "text": CLEAN}) == 2
+    open_tab(guard, 6, "https://evildash.cloudflare.com/")
+    assert gate(guard, TYPE, {"tabId": 6, "action": "type", "text": CLEAN}) == 2
 
 
 def test_javascript_english_text_into_the_editor_is_gated(guard: Path) -> None:
