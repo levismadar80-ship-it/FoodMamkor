@@ -71,6 +71,7 @@ PY=.venv/bin/python
 "$PY" scripts/seed_organizer_demo.py
 "$PY" scripts/seed_order_journey_demo.py
 "$PY" scripts/seed_delivery_days_demo.py
+"$PY" scripts/seed_persona_demos.py
 
 LOG="${BACKEND_LOG:-/tmp/backend.log}"
 # MEH-4295: keep-alive longer than the client's. `next start` proxies /api/*

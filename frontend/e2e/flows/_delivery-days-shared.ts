@@ -94,12 +94,25 @@ function deviceOf(info: ReturnType<typeof test.info>) {
 export async function ownerContext(browser: Browser, origin: string, email: string): Promise<BrowserContext> {
   const password = process.env.DEMO_OWNER_PASSWORD || "";
   expect(password, "DEMO_OWNER_PASSWORD must be set for the delivery-days owners").not.toBe("");
+  return signedInContext(browser, origin, { email, password });
+}
+
+/**
+ * A browser context signed in as any seeded account (MEH-3962: the persona
+ * specs' buyers sign in with DEMO_CONSUMER_PASSWORD). Its `request` carries
+ * the login's fingerprint cookie, so an API call with the token passes.
+ */
+export async function signedInContext(
+  browser: Browser,
+  origin: string,
+  { email, password }: { email: string; password: string },
+): Promise<BrowserContext> {
   const ctx = await request.newContext({ baseURL: origin });
   try {
     const { response, attempts } = await withRateLimitRetry(() =>
       ctx.post("/api/auth/login", { data: { email, password } }),
     );
-    if (!response.ok()) throw new Error(loginFailureMessage("delivery-days owner", email, origin, response.status(), attempts));
+    if (!response.ok()) throw new Error(loginFailureMessage("seeded account", email, origin, response.status(), attempts));
     const { access_token: token } = await response.json();
     const state = await ctx.storageState();
     const bypass = JSON.parse(fs.readFileSync(fixturePath("bypass"), "utf8"));
