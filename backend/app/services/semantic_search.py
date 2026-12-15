@@ -118,6 +118,14 @@ TOP_K = 8
 RANK_CAP = 50
 MIN_SCORE = 0.55
 OUTLIER_SIGMAS = 1.0
+# The weakest centred score that counts as a match at all, whatever the
+# spread. The relative cut alone always keeps the top of the catalog, so a
+# query that means nothing (keyboard mash, «קךגחכךלחגכ») still showed 6–7
+# unrelated businesses on staging 15/12. Measured there: that query's best
+# centred score was 0.017; the weakest real query kept 0.045 (cuts of real
+# queries 0.032–0.077). Applies only with a centre: without one the score is
+# the raw one and MIN_SCORE is the floor.
+MIN_CENTRED_SCORE = 0.03
 # Below this many scored businesses the spread says nothing; the floor alone.
 _MIN_FOR_SPREAD = 5
 # Fewer category names than this make a poor centre: rank on the raw score.
@@ -312,7 +320,9 @@ def _dot(a: tuple[float, ...], b: list[float]) -> float:
 def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float]]:
     """Live businesses that stand out for `text` (_score_cutoff), best first,
     each with its centred score (small, can be negative; only for ordering).
-    [] when the fallback is off or nothing stands out."""
+    [] when the fallback is off, nothing stands out, or nothing is close
+    enough to count (MIN_CENTRED_SCORE): a query that means nothing finds
+    nothing."""
     if not gemini_available() or not (text or "").strip():
         return []
     # The network call first, so no DB read is waiting on it.
@@ -329,8 +339,11 @@ def rank(db: Session, text: str, top_k: int = RANK_CAP) -> list[tuple[Any, float
         for pid, vec in stored
         if isinstance(vec, list) and len(vec) == DIMENSIONS
     ]
-    scored = _centred_scores(query, vectors, _centre(db))
+    centre = _centre(db)
+    scored = _centred_scores(query, vectors, centre)
     cut = _score_cutoff([centred for _, _, centred in scored])
+    if centre is not None:
+        cut = max(cut, MIN_CENTRED_SCORE)
     kept = [
         (pid, centred)
         for pid, raw, centred in sorted(scored, key=lambda s: s[2], reverse=True)

@@ -3212,7 +3212,9 @@ similarity to a centre is taken off, so a business close to every query does not
 them all (hubness, staging 13/12). The centre (`_centre`) is the mean of the category
 names embedded as queries, one Gemini call per category list per process; with fewer
 than 5 categories or a failed call the raw score is used. The raw score must still
-clear `MIN_SCORE`. It runs them through every other filter (`ids`), and shows the best 8.
+clear `MIN_SCORE`, and with a centre the centred score must also reach
+`MIN_CENTRED_SCORE` (0.03): the relative cut alone always kept the top of the
+catalog, so a keyboard mash showed 6–7 unrelated businesses (staging 15/12). It runs them through every other filter (`ids`), and shows the best 8.
 This is not a query swap: the words asked are still the words searched, so the page
 needs no «showing results for». The zero is still logged to `search_queries` as
 typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, on a
