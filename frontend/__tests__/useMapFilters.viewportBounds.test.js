@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 
@@ -58,7 +58,16 @@ function setup(allProducers) {
   return result;
 }
 
+// MEH-4431: the hook mirrors its chips into the URL (history.replaceState) and
+// reads them back on mount, so the «איסוף עצמי» case left `?pickup_points=1`
+// for the next case. Every case starts on the address the file started on.
+const START_URL = globalThis.location.href;
+
 describe("useMapFilters — viewport bounds derive from locations[] (MEH-1670)", () => {
+  beforeEach(() => {
+    globalThis.history.replaceState(null, "", START_URL);
+  });
+
   it("visibleProducers includes a delivery-only business whose pickup point is in bounds", () => {
     const result = setup([DELIVERY_ONLY, FAR_AWAY]);
     act(() => result.current.setCommittedBounds(BOUNDS));

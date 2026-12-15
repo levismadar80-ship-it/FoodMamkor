@@ -82,8 +82,20 @@ vi.mock("@phosphor-icons/react", () => ({
   Megaphone: (props) => <span data-testid="phosphor-icon" {...props} />,
 }));
 
+// MEH-4431: the api mock is shared by every case. Cases call through it,
+// queue `…Once` answers and replace `get` for good («saved ink» hydrates as
+// favorited), so each case starts from the defaults declared above, with no
+// calls recorded.
+async function resetApiMock() {
+  const { default: api } = await import("@/lib/api");
+  api.get.mockReset().mockResolvedValue({ data: [] });
+  api.post.mockReset().mockResolvedValue({});
+  api.delete.mockReset().mockResolvedValue({});
+}
+
 describe("FavoriteButton", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await resetApiMock();
     mockUser.current = null;
     // MEH-1325: reset the shared favorites-cache singleton between tests so
     // the `loaded` flag + ids set don't leak across cases.
@@ -332,6 +344,7 @@ describe("FavoriteButton", () => {
 // first-time hint is not burned by a suppressed save.
 describe("FavoriteButton — toast vs page handoff (MEH-2535)", () => {
   beforeEach(async () => {
+    await resetApiMock();
     mockUser.current = { id: 1, name: "Test" };
     resetFavoritesCache();
     localStorage.clear();

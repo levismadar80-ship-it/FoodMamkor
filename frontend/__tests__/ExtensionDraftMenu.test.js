@@ -145,10 +145,21 @@ describe("background.js — remembered drafts", () => {
     await import("../../extensions/add-to-mehamakor/background.js");
   });
 
+  // MEH-4431: chrome.storage.local is this one object for the whole describe,
+  // so the drafts one case remembered were still there for the next. Each case
+  // starts with nothing stored (the stub reads `store` at call time).
+  beforeEach(() => {
+    store = {};
+  });
+
   const id = (i) => `${String(i).padStart(8, "0")}-0000-4000-8000-000000000000`;
+  // Seven production drafts, p1 … p7: one more than the background keeps.
+  const rememberP1toP7 = async () => {
+    for (let i = 1; i <= 7; i++) await send({ type: "remember-draft", id: id(i), name: `p${i}` }, { origin: PROD });
+  };
 
   it("keeps the last 6 per site; staging never pushes out production", async () => {
-    for (let i = 1; i <= 7; i++) await send({ type: "remember-draft", id: id(i), name: `p${i}` }, { origin: PROD });
+    await rememberP1toP7();
     for (let i = 11; i <= 17; i++) await send({ type: "remember-draft", id: id(i), name: `s${i}` }, { origin: STAGING });
     const list = /** @type {any[]} */ (await send({ type: "list-drafts" }, {}));
     expect(list.filter((d) => d.origin === PROD).map((d) => d.name)).toEqual(["p7", "p6", "p5", "p4", "p3", "p2"]);
@@ -156,6 +167,7 @@ describe("background.js — remembered drafts", () => {
   });
 
   it("re-opening a draft moves it to the front, once", async () => {
+    await rememberP1toP7();
     await send({ type: "remember-draft", id: id(3), name: "p3" }, { origin: PROD });
     const list = /** @type {any[]} */ (await send({ type: "list-drafts" }, {}));
     expect(list.filter((d) => d.origin === PROD).map((d) => d.name)).toEqual(["p3", "p7", "p6", "p5", "p4", "p2"]);

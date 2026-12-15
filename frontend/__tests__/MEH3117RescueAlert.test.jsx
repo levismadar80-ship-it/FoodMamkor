@@ -115,6 +115,12 @@ describe("/group-buys", () => {
 
 describe("AlertPrefsPanel — rescue row", () => {
   const original = process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED;
+  // MEH-4431: «pilot off» saves once, and «pilot on» counted that save as its
+  // own. Each case starts with no calls recorded and sets its own answers.
+  beforeEach(() => {
+    api.get.mockReset();
+    api.put.mockReset();
+  });
   afterEach(() => {
     process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED = original;
   });

@@ -52,6 +52,14 @@ function renderSheet({ slots, points = [], locations = HOME, areas = [] }) {
 const typeCity = (city) => fireEvent.change(screen.getByTestId("order-sheet-city"), { target: { value: city } });
 const refuse = (code, message) => ({ response: { status: 409, data: { detail: code ? { code, message, params: {} } : message } } });
 
+// MEH-4431: the sheet starts its city field from the city saved on the site
+// (localStorage `user_city`), so the «saved city» case left «חדרה» filled in
+// for every case after it. Each case starts with nothing saved; the case that
+// needs a saved city writes it itself.
+beforeEach(() => {
+  localStorage.clear();
+});
+
 describe("onlyPickupPlace / servedCities", () => {
   it("names the one point the slots belong to, the city once", () => {
     expect(onlyPickupPlace([pickup(FRI_10, P1)], { points: POINTS, locations: HOME })).toBe("גינת השכונה, גבעתיים");

@@ -19,6 +19,7 @@ import {
   countFromBody,
   hubBelongsInSitemap,
   hubRobots,
+  resetSupplyPauses,
 } from "@/lib/listing-supply";
 
 const BASE = "https://mehamakor.co.il";
@@ -41,7 +42,12 @@ function stubFetch({ events = [], experiences = 0, groupBuys = [], fail = false 
 const urls = async () => (await sitemap()).map((e) => e.url);
 
 describe("sitemap — hubs follow supply (MEH-2369)", () => {
-  beforeEach(() => vi.restoreAllMocks());
+  // MEH-4431: the «API failure» case pauses each failed feed for 30 s
+  // (pausedUntil, module level), so a case after it read every hub as unknown.
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    resetSupplyPauses();
+  });
 
   it("0 items → none of the three hubs is listed, in either locale", async () => {
     stubFetch();

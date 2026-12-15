@@ -38,6 +38,11 @@ function renderSection() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // MEH-4431: any read a case does not answer itself fails. The retry case
+  // answers the two product-list reads with `…Once`; the catalog-sync block
+  // that mounts after them reads too, and it used to get the first case's
+  // lasting rejection — run first, it got `undefined` and crashed on `.then`.
+  api.get.mockRejectedValue(new Error("not answered in this case"));
 });
 
 describe("ProductsSection load error (MEH-1261 F1)", () => {

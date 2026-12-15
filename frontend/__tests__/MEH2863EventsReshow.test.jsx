@@ -4,7 +4,7 @@
  * refreshed; it used to be swapped for the skeleton. Mocks: EventsUrlSync.test.jsx.
  */
 import { Activity } from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, waitFor, cleanup, act } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
 import { FreshSwr } from "./helpers/fresh-swr";
@@ -141,6 +141,13 @@ vi.mock("@/components/ChipScrollRow", () => ({
     </div>
   ),
 }));
+
+// MEH-4431: each case swaps api.get's answer for its own (a load that never
+// answers, a load that fails). mockReset puts back the list the mock factory
+// answers with (vitest 3+: the vi.fn(impl) implementation) and drops the calls.
+beforeEach(() => {
+  api.get.mockReset();
+});
 
 afterEach(() => {
   vi.useRealTimers();
