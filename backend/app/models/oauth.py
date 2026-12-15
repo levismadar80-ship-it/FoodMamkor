@@ -33,7 +33,6 @@ from datetime import datetime
 
 from sqlalchemy import (
     CheckConstraint,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -43,6 +42,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -96,30 +96,34 @@ class OAuthGrant(Base):
     # bumps it and so ends every connection too.
     token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, nullable=False, default=utc_now
+        UtcDateTime, nullable=False, default=utc_now
     )
-    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
     # The authorization code: single use, five minutes. code_used_at stays set
     # so a second use is seen (and ends the connection, RFC 6749 §4.1.2).
     code_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True, unique=True
     )
-    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    code_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    code_expires_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    code_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     code_challenge: Mapped[str | None] = mapped_column(String(128), nullable=True)
     redirect_uri: Mapped[str] = mapped_column(String(512), nullable=False)
 
     access_token_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True, unique=True
     )
-    access_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    access_expires_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     refresh_token_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True, unique=True
     )
-    refresh_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(
+        UtcDateTime, nullable=True
+    )
     # The refresh token this one replaced, to see a replay (OAuth 2.1 §4.3.1).
     previous_refresh_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True, index=True
     )
-    refreshed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    refreshed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)

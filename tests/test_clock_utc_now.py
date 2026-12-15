@@ -1,9 +1,10 @@
-"""MEH-2384 — `utc_now()` is the naive-UTC replacement for `datetime.utcnow()`.
+"""`utc_now()`: the one "now" for stored instants (MEH-2384, MEH-4443 C3).
 
-Pins the two properties every caller relies on: the value is tz-NAIVE (so it
-compares against a naive `Column(DateTime)` value without raising), and it is
-the UTC wall-clock, not the server's local one — within a second of the aware
-`datetime.now(timezone.utc)` taken alongside it.
+MEH-2384 made it the naive-UTC replacement for `datetime.utcnow()`. MEH-4443
+step C3 made it AWARE: every naive column now reads through `UtcDateTime`, so
+the value a row hands back is aware too, and the two compare without raising.
+These tests pin both halves: the helper is aware UTC, and a stored row's stamp
+comes back aware and comparable with it.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -12,14 +13,16 @@ from app.utils.clock import utc_now
 from conftest import make_user
 
 
-def test_utc_now_is_naive():
-    assert utc_now().tzinfo is None
+def test_utc_now_is_aware_utc():
+    value = utc_now()
+    assert value.tzinfo is not None
+    assert value.utcoffset() == timedelta(0)
 
 
 def test_utc_now_is_utc_wall_clock_within_a_second():
-    before = datetime.now(timezone.utc).replace(tzinfo=None)
+    before = datetime.now(timezone.utc)
     value = utc_now()
-    after = datetime.now(timezone.utc).replace(tzinfo=None)
+    after = datetime.now(timezone.utc)
     assert before <= value <= after
     # Loose upper bound (review on #3652): the bracket above already pins the
     # value, so this line catches only a stalled helper, never a skew; 5 s
@@ -28,18 +31,18 @@ def test_utc_now_is_utc_wall_clock_within_a_second():
     assert after - before < timedelta(seconds=5)
 
 
-def test_utc_now_compares_with_a_naive_value_without_raising():
-    # The exact shape group_buys.py / schemas.py depend on: naive vs naive.
+def test_utc_now_compares_with_another_utc_now_without_raising():
     deadline = utc_now() + timedelta(days=1)
     assert deadline > utc_now()
 
 
-def test_model_default_created_at_is_naive(db):
-    # models.py `default=utc_now` — the SQLAlchemy callable path, not the
-    # helper in isolation: a freshly inserted row carries a naive UTC stamp
-    # that compares against the helper without raising (review on #3644).
+def test_model_default_created_at_comes_back_aware(db):
+    # models.py `default=utc_now` on a naive `timestamp` column: the row is
+    # written as naive UTC and read back through UtcDateTime as aware UTC,
+    # the same instant, comparable with the helper (MEH-4443 C3).
     before = utc_now()
     user = make_user(db)
-    assert user.created_at.tzinfo is None
+    db.expire(user)
+    assert user.created_at.tzinfo is not None
     # make_user() does not backdate created_at, so the lower bound is strict.
     assert before <= user.created_at <= utc_now()

@@ -13,7 +13,6 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     Date,
-    DateTime,
     Float,
     ForeignKey,
     Index,
@@ -28,6 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import backref, relationship
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -75,7 +75,7 @@ class Event(Base):
         default="site_form",
     )
     is_active = Column(Boolean, default=True, server_default="true")
-    created_at = Column(DateTime, default=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
 
     producer = relationship("Producer")
 
@@ -232,8 +232,8 @@ class Experience(Base):
         Boolean, nullable=False, server_default=text("true"), default=True
     )
 
-    created_at = Column(DateTime, default=utc_now)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    created_at = Column(UtcDateTime, default=utc_now)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now)
 
     host = relationship("User", foreign_keys=[host_user_id])
 
@@ -329,14 +329,14 @@ class Registration(Base):
         server_default=text("'registered'"),
         default="registered",
     )
-    created_at = Column(DateTime, nullable=False, default=utc_now)
-    cancelled_at = Column(DateTime, nullable=True)
+    created_at = Column(UtcDateTime, nullable=False, default=utc_now)
+    cancelled_at = Column(UtcDateTime, nullable=True)
     # MEH-3314: when this waitlisted visitor was emailed a freed spot (once).
-    waitlist_offered_at = Column(DateTime, nullable=True)
+    waitlist_offered_at = Column(UtcDateTime, nullable=True)
     # MEH-3312: the evening-before reminder went out. NULL = not yet.
-    reminder_sent_at = Column(DateTime, nullable=True)
+    reminder_sent_at = Column(UtcDateTime, nullable=True)
     # MEH-4019: this interested visitor was emailed that a date opened (once).
-    interest_notified_at = Column(DateTime, nullable=True)
+    interest_notified_at = Column(UtcDateTime, nullable=True)
     # MEH-3315: places this sign-up takes (capacity sums it), and whether the
     # party came — the owner's note only, it blocks nothing.
     party_size = Column(
@@ -377,11 +377,11 @@ class GroupBuy(Base):
     max_units = Column(Integer, nullable=True)
     # MEH-3592: set when the business stops new joins before the deadline
     # (Eventbrite «stop sales»); NULL = joins open. Existing participants stay.
-    joins_closed_at = Column(DateTime, nullable=True)
+    joins_closed_at = Column(UtcDateTime, nullable=True)
     # MEH-3597: the pickup window, naive UTC like `deadline`. Both or neither
     # (GroupBuyCreate). The free-text pickup_note stays beside it.
-    pickup_starts_at = Column(DateTime, nullable=True)
-    pickup_ends_at = Column(DateTime, nullable=True)
+    pickup_starts_at = Column(UtcDateTime, nullable=True)
+    pickup_ends_at = Column(UtcDateTime, nullable=True)
     # MEH-3610: the allergens the business declares, as a rescue bag does
     # (MEH-2752). NULL = not declared; [] never persists. Alembic-only.
     allergens: Column[list[str]] = Column(ARRAY(Text), nullable=True)
@@ -394,8 +394,8 @@ class GroupBuy(Base):
         index=True,
     )
     # MEH-3610: one-way stamp of the «האיסוף מחר» email (one per group).
-    pickup_reminder_sent_at = Column(DateTime, nullable=True)
-    deadline = Column(DateTime, nullable=False)
+    pickup_reminder_sent_at = Column(UtcDateTime, nullable=True)
+    deadline = Column(UtcDateTime, nullable=False)
     city = Column(String(100), nullable=True)
     # MEH-1457: free-text "מתי ואיך מקבלים" (OFN "Ready for" precedent).
     # Nullable — hidden on the public page when NULL. Alembic-only (MEH-267).
@@ -414,12 +414,12 @@ class GroupBuy(Base):
     # participant on every flap.
     # DO NOT clear this on the funded->open revert path — that re-arms the
     #        notification, which is the exact failure the column prevents.
-    funded_notified_at = Column(DateTime, nullable=True)
+    funded_notified_at = Column(UtcDateTime, nullable=True)
     # MEH-3311: one-way stamps for the funded→open→funded flap. Each is set at
     # most once, so a flapping group mails each participant at most three
     # times in all (funded, below goal, back at goal).
-    below_goal_notified_at = Column(DateTime, nullable=True)
-    refunded_notified_at = Column(DateTime, nullable=True)
+    below_goal_notified_at = Column(UtcDateTime, nullable=True)
+    refunded_notified_at = Column(UtcDateTime, nullable=True)
     # slk item 2 (revision 46f93af4b4ae): up to 3 lower prices by committed
     # units, [{"min_units", "price"}], validated by the stage-B writer.
     # NULL = no tiers. Read only through services/group_buy_pricing.py.
@@ -435,7 +435,7 @@ class GroupBuy(Base):
     # services/group_buy_pricing.py (participant_unit_price).
     bulk_min_units = Column(Integer, nullable=True)
     bulk_price_per_unit = Column(Numeric(10, 2), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     # Mirrors of the CHECKs in revision 46f93af4b4ae, so create_all (tests)
     # and DB_SCHEMA.md carry them too.
@@ -494,15 +494,15 @@ class GroupBuyCommit(Base):
     )
     quantity = Column(Integer, default=1, nullable=False)
     phone = Column(String(30), nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-3735: four digits she shows at pickup, as a rescue bag's code. The
     # business sees codes, never names (MEH-1651). Nullable only for the
     # expand step; the revision gives every existing row one.
     pickup_code = Column(String(4), nullable=True)
     # MEH-3735: at most one of these is set, by the business after pickup
     # (services/group_buy_no_show.py). Both NULL = not marked yet.
-    handed_at = Column(DateTime, nullable=True)
-    no_show_at = Column(DateTime, nullable=True)
+    handed_at = Column(UtcDateTime, nullable=True)
+    no_show_at = Column(UtcDateTime, nullable=True)
     # MEH-3897: how this join is paid, as the business set it at join time
     # (models/rescue.RESERVATION_TIMINGS). NULL = before the column.
     prepay_timing = Column(String(10), nullable=True)
@@ -559,8 +559,8 @@ class GroupBuyWaitlist(Base):
         index=True,
     )
     quantity = Column(Integer, default=1, nullable=False)
-    offered_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    offered_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
 
     __table_args__ = (
         UniqueConstraint("group_buy_id", "user_id", name="uq_group_buy_waitlist_user"),

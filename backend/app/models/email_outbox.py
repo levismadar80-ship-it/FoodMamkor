@@ -19,7 +19,6 @@ import uuid
 from sqlalchemy import (
     CheckConstraint,
     Column,
-    DateTime,
     Index,
     Integer,
     String,
@@ -28,6 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -82,9 +82,9 @@ class EmailOutbox(Base):
     outcome = Column(
         String(10), default="pending", nullable=False, server_default=text("'pending'")
     )
-    send_after = Column(DateTime, nullable=False, default=utc_now)
+    send_after = Column(UtcDateTime, nullable=False, default=utc_now)
     attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
     # A short code, never a message body or an address.
     last_error = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    sent_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)

@@ -112,8 +112,8 @@ def test_answer_clock_on_the_weekend_summer_time_ends():
     # 21:00 Israel = 18:00 UTC. A request made inside it counts from there.
     # Israel then leaves summer time on Sunday 25/10 at 02:00, and the 24
     # hours that follow are 24 real hours: Sunday 18:00 UTC.
-    start = datetime(2026, 10, 23, 12, 0)  # naive UTC: Fri 15:00 Israel, in Shabbat
-    assert active_deadline(start, 24) == datetime(2026, 10, 25, 18, 0)
+    start = datetime(2026, 10, 23, 12, 0, tzinfo=UTC)  # Fri 15:00 Israel, in Shabbat
+    assert active_deadline(start, 24) == datetime(2026, 10, 25, 18, 0, tzinfo=UTC)
 
 
 def test_answer_clock_on_the_weekend_summer_time_starts():
@@ -122,11 +122,11 @@ def test_answer_clock_on_the_weekend_summer_time_starts():
     # winter) and closes Saturday 21:00 Israel = 18:00 UTC.
     # Thursday 12:00 UTC has 23 hours before it opens; the 24th hour runs
     # after it closes: Saturday 19:00 UTC.
-    start = datetime(2027, 3, 25, 12, 0)
-    assert active_deadline(start, 24) == datetime(2027, 3, 27, 19, 0)
+    start = datetime(2027, 3, 25, 12, 0, tzinfo=UTC)
+    assert active_deadline(start, 24) == datetime(2027, 3, 27, 19, 0, tzinfo=UTC)
 
 
 def test_answer_clock_sanity_across_the_leap_day():
     # Mon 28/02/2028 08:00 UTC + 30 h = Tue 29/02/2028 14:00 UTC. No rest day.
-    start = datetime(2028, 2, 28, 8, 0)
-    assert active_deadline(start, 30) == datetime(2028, 2, 29, 14, 0)
+    start = datetime(2028, 2, 28, 8, 0, tzinfo=UTC)
+    assert active_deadline(start, 30) == datetime(2028, 2, 29, 14, 0, tzinfo=UTC)

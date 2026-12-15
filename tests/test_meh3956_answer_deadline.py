@@ -5,7 +5,7 @@ counting Shabbat), though a confirm after the slot begins is refused. The same
 for the buyer's answer to a proposed change.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from app.models.product_orders import ProductOrder
 from app.services.product_order_clock import active_deadline, answer_deadline
@@ -16,16 +16,16 @@ flag_on = route.flag_on
 sent = route.sent
 
 # Friday 27 Nov 2026 19:00 Israel (17:00 UTC), Shabbat already in.
-FRIDAY_EVENING = datetime(2026, 11, 27, 17)
+FRIDAY_EVENING = datetime(2026, 11, 27, 17, tzinfo=UTC)
 # Sunday 29 Nov 2026 08:00 Israel (06:00 UTC).
-SUNDAY_MORNING = datetime(2026, 11, 29, 6)
+SUNDAY_MORNING = datetime(2026, 11, 29, 6, tzinfo=UTC)
 # Thursday 3 Dec 2026 08:00 Israel.
-NEXT_THURSDAY = datetime(2026, 12, 3, 6)
+NEXT_THURSDAY = datetime(2026, 12, 3, 6, tzinfo=UTC)
 
 
 def test_a_friday_evening_order_for_sunday_morning_lapses_at_the_slot():
     # The bug: 24 active hours from inside Shabbat end Sunday 21:00 Israel.
-    assert active_deadline(FRIDAY_EVENING, 24) == datetime(2026, 11, 29, 19)
+    assert active_deadline(FRIDAY_EVENING, 24) == datetime(2026, 11, 29, 19, tzinfo=UTC)
     assert answer_deadline(FRIDAY_EVENING, 24, SUNDAY_MORNING) == SUNDAY_MORNING
 
 

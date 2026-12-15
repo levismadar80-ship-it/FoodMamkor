@@ -74,7 +74,7 @@ def test_engine_kwargs_postgres_applies_pool():
     assert kw["pool_recycle"] == DB_POOL_RECYCLE
     assert kw["connect_args"] == {
         "connect_timeout": 10,
-        "options": "-c statement_timeout=15000",
+        "options": "-c statement_timeout=15000 -c timezone=UTC",
     }
 
 

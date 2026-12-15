@@ -296,7 +296,7 @@ def stale_clause(now: datetime | None = None) -> Any:
     get the email: those are the ones to call."""
     now = now or datetime.now(timezone.utc)
     cutoff = now - STALE_AFTER
-    old = cutoff.astimezone(timezone.utc).replace(tzinfo=None)
+    old = cutoff.astimezone(timezone.utc)
     return (
         _is_business()
         & (Producer.created_at < old)
@@ -317,7 +317,7 @@ def _candidates(db: Session, now: datetime) -> list[_Candidate]:
     if prefs.rest_day_today(now.astimezone(ISRAEL_TZ).date()):
         return []
     # created_at is naive UTC; a business younger than a month is not asked.
-    young = (now - FRESHNESS_WINDOW).astimezone(timezone.utc).replace(tzinfo=None)
+    young = (now - FRESHNESS_WINDOW).astimezone(timezone.utc)
     rows: list[Any] = (
         db.query(
             Producer.id,

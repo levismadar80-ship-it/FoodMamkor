@@ -12,7 +12,6 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
-    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -22,6 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -114,10 +114,10 @@ class ProducerRecipe(Base):
         server_default=text("false"),
     )
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=text("now()")
+        UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,

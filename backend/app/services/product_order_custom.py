@@ -93,8 +93,8 @@ def _day_span(day: date) -> tuple[datetime, datetime]:
     start = datetime.combine(day, DAY_SPAN_STARTS, tzinfo=ISRAEL_TZ)
     end = datetime.combine(day, DAY_SPAN_ENDS, tzinfo=ISRAEL_TZ)
     return (
-        start.astimezone(UTC).replace(tzinfo=None),
-        end.astimezone(UTC).replace(tzinfo=None),
+        start.astimezone(UTC),
+        end.astimezone(UTC),
     )
 
 

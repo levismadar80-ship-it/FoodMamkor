@@ -18,9 +18,10 @@ History:  MEH-3839 (creation)
 
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, String
+from sqlalchemy import Column, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -62,4 +63,4 @@ class EmailEvent(Base):
     # Bounce "type/subType" or the suppression type — short, no text
     # from the receiving server (it can quote the address).
     detail = Column(String(80), nullable=True)
-    created_at = Column(DateTime, nullable=False, default=utc_now)
+    created_at = Column(UtcDateTime, nullable=False, default=utc_now)

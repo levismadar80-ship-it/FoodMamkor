@@ -13,9 +13,10 @@ History:  MEH-3962 (creation, 09/12/2026; idea from Cake it and Google
           Calendar's «secret address in iCal format»)
 """
 
-from sqlalchemy import CHAR, Column, DateTime, ForeignKey
+from sqlalchemy import CHAR, Column, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -33,6 +34,6 @@ class ProducerOrderFeed(Base):
     )
     # sha256 hex of the token in the link (one_time_secret.token_hash).
     token_hash = Column(CHAR(64), nullable=False, unique=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-4460 base rule; moves when a new link replaces the old one.
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)

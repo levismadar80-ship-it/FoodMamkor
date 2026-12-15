@@ -61,17 +61,16 @@ def israel_today() -> date:
 
 
 def utc_now() -> datetime:
-    """Current UTC time as a tz-NAIVE datetime — the `datetime.utcnow()` shape.
+    """Current time as a timezone-AWARE datetime in UTC.
 
-    `datetime.utcnow()` is deprecated from Python 3.12 (scheduled for removal)
-    and this is its one replacement in the codebase (MEH-2384). It is naive on
-    purpose: the naive `Column(DateTime)` columns and the comparisons against
-    them (`group_buys.py`, `schemas.py` — "an aware value here breaks
-    comparisons") need a naive value. An aware column
-    (`DateTime(timezone=True)`) keeps stamping `datetime.now(timezone.utc)`;
-    this helper is not for those.
+    MEH-4443 step C3: this used to strip the zone (the `datetime.utcnow()`
+    shape of MEH-2384) so it could be compared with the naive columns. Those
+    columns now read and write through `UtcDateTime`
+    (app/models/utc_datetime.py), which hands Python an aware UTC value
+    whatever the column type, so every instant in the app is aware and an
+    aware value can be compared with any of them.
     """
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(timezone.utc)
 
 
 # --- Business-day aging (MEH-2110) ------------------------------------------

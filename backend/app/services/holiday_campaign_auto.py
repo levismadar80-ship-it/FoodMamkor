@@ -115,7 +115,7 @@ def send_at_for(day: date) -> datetime:
     local = datetime.combine(
         day - timedelta(days=DAYS_AHEAD), SEND_TIME, tzinfo=ISRAEL_TZ
     )
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def _page_has_businesses(db: Session, category: str) -> bool:

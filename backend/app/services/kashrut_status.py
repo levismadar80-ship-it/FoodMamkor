@@ -37,7 +37,7 @@ def kashrut_current(verified_at: datetime | None, expires_at: datetime | None) -
     if verified_at is None:
         return False
     if expires_at is not None and expires_at.tzinfo is not None:
-        expires_at = expires_at.astimezone(timezone.utc).replace(tzinfo=None)
+        expires_at = expires_at.astimezone(timezone.utc)
     return expires_at is None or expires_at > utc_now()
 
 

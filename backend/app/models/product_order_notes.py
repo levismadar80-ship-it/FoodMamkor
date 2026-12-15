@@ -17,9 +17,10 @@ History:  MEH-4038 (creation, 30/11/2026)
 
 import uuid
 
-from sqlalchemy import Column, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -45,4 +46,4 @@ class ProducerCustomerNote(Base):
     )
     phone = Column(String(20), nullable=False)
     note = Column(String(OWNER_NOTE_MAX), nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)

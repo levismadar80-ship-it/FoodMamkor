@@ -21,13 +21,13 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     Date,
-    DateTime,
     ForeignKey,
     Integer,
     String,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -70,9 +70,9 @@ class ProductOrderPayment(Base):
     method = Column(String(20), nullable=False)
     # The Israel day the money came in, as the business tells it.
     paid_on = Column(Date, nullable=False)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
     # MEH-4460 base rule; a payment row is not edited today (delete + add).
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)
     # Who wrote it: the owner or one of her order staff. SET NULL: deleting
     # that account keeps the business's record.
     created_by = Column(

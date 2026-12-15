@@ -36,7 +36,7 @@ def _until_end_of_tomorrow(now: datetime) -> datetime:
     covers tomorrow's pickups, and any later today it has not mailed yet."""
     local = now.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
     end_local = datetime.combine(local.date() + timedelta(days=2), time(0), ISRAEL_TZ)
-    return end_local.astimezone(timezone.utc).replace(tzinfo=None)
+    return end_local.astimezone(timezone.utc)
 
 
 def send_pickup_reminders(db: Session, now: datetime | None = None) -> int:

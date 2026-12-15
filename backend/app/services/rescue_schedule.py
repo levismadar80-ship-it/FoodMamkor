@@ -50,7 +50,7 @@ def _routine_wall_clock_utc(day: date, hhmm: str) -> datetime:
     zoneinfo applies the offset of that date, so a DST switch moves nothing."""
     hours, minutes = (int(part) for part in hhmm.split(":"))
     local = datetime.combine(day, time(hours, minutes), tzinfo=ISRAEL_TZ)
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def stored(location: ProducerLocation) -> RescueScheduleStored | None:

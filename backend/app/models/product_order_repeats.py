@@ -16,7 +16,6 @@ History:  MEH-3933 (creation, 27/11/2026)
 from sqlalchemy import (
     CheckConstraint,
     Column,
-    DateTime,
     Index,
     SmallInteger,
     String,
@@ -25,6 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.models.product_orders import OrderBuyerColumns
 from app.utils.clock import utc_now
@@ -74,7 +74,7 @@ class ProductOrderRepeat(OrderBuyerColumns, Base):
     note = Column(Text, nullable=True)
     # [{"product_id", "variant_id" | null, "qty", "note"? (MEH-4073)}], as the order route takes them.
     items = Column(JSONB, nullable=False)
-    last_slot_start = Column(DateTime, nullable=False)
+    last_slot_start = Column(UtcDateTime, nullable=False)
     skipped_in_row = Column(
         SmallInteger, default=0, nullable=False, server_default=text("0")
     )
@@ -82,5 +82,5 @@ class ProductOrderRepeat(OrderBuyerColumns, Base):
         String(10), default="active", nullable=False, server_default=text("'active'")
     )
     stopped_by = Column(String(10), nullable=True)
-    stopped_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
+    stopped_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)

@@ -79,8 +79,8 @@ def _utc_bounds(first: date, last: date) -> tuple[datetime, datetime]:
     lo = datetime.combine(first, time.min, tzinfo=ISRAEL_TZ)
     hi = datetime.combine(last + timedelta(days=1), time.min, tzinfo=ISRAEL_TZ)
     return (
-        lo.astimezone(UTC).replace(tzinfo=None),
-        hi.astimezone(UTC).replace(tzinfo=None),
+        lo.astimezone(UTC),
+        hi.astimezone(UTC),
     )
 
 

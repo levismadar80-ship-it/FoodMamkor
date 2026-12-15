@@ -1,3 +1,5 @@
+from app.models.utc_datetime import UtcDateTime
+
 """
 Module:   producer_notifications
 Purpose:  The producers columns that decide which emails and reminders a
@@ -35,4 +37,4 @@ class ProducerNotificationColumns:
     )
     # When the kashrut-expiry WhatsApp (routers/admin_kashrut.py) last went to
     # this business. A second press of the admin button within 7 days skips it.
-    kashrut_reminder_sent_at = Column(DateTime, nullable=True)
+    kashrut_reminder_sent_at = Column(UtcDateTime, nullable=True)

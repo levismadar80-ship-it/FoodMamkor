@@ -17,9 +17,10 @@ History:  MEH-4569 (creation).
 
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index, Text, text
+from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Text, text
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -50,12 +51,12 @@ class ProducerPost(Base):
     body = Column(Text, nullable=False)
     image_url = Column(Text, nullable=True)
     # Naive UTC, like every other expiry here (utc_now).
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(UtcDateTime, nullable=False)
     created_at = Column(
-        DateTime, nullable=False, default=utc_now, server_default=text("now()")
+        UtcDateTime, nullable=False, default=utc_now, server_default=text("now()")
     )
     updated_at = Column(
-        DateTime,
+        UtcDateTime,
         nullable=False,
         default=utc_now,
         onupdate=utc_now,

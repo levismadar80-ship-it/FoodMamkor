@@ -3,8 +3,8 @@ Module:   product_order_clock
 Purpose:  The clock an order's timers run on: hours that are counted only
           outside Shabbat and the festivals (Sapir, 14/11: «שעון 24 השעות
           נעצר אז לכולם»), and the moment a rest window ends.
-Touches:  Nothing. Pure functions of their arguments; naive UTC in and out,
-          the form the repo stores.
+Touches:  Nothing. Pure functions of their arguments; aware UTC out, and a
+          naive input is read as UTC (MEH-4443 C3: instants are aware in code).
 Does NOT: decide what a timer is for (the 24-hour answer window, the 4-hour
           reminder): product_order_create / product_order_actions /
           product_order_outbox pass the hours. Does NOT know the calendar:
@@ -15,6 +15,7 @@ History:  MEH-3296 (creation; stage 3 of MEH-3216) · MEH-3956 (answer_deadline)
 
 from datetime import UTC, datetime, timedelta
 
+from app.models.utc_datetime import as_utc
 from app.services.hebrew_calendar import rest_windows
 from app.utils.clock import ISRAEL_TZ
 
@@ -24,16 +25,17 @@ _LOOKAHEAD = timedelta(days=30)
 
 
 def _to_utc(local_naive: datetime) -> datetime:
-    return local_naive.replace(tzinfo=ISRAEL_TZ).astimezone(UTC).replace(tzinfo=None)
+    return local_naive.replace(tzinfo=ISRAEL_TZ).astimezone(UTC)
 
 
 def _windows_from(
     start_utc: datetime, span: timedelta
 ) -> list[tuple[datetime, datetime]]:
-    """Rest windows as naive UTC pairs, from the one that contains or follows
+    """Rest windows as aware UTC pairs, from the one that contains or follows
     `start_utc` up to `start_utc + span`."""
-    local_day = start_utc.replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
-    end_day = (start_utc + span).replace(tzinfo=UTC).astimezone(ISRAEL_TZ).date()
+    start_utc = as_utc(start_utc)
+    local_day = start_utc.astimezone(ISRAEL_TZ).date()
+    end_day = (start_utc + span).astimezone(ISRAEL_TZ).date()
     return [
         (_to_utc(opens), _to_utc(closes))
         for opens, closes in rest_windows(local_day, end_day)
@@ -45,6 +47,7 @@ def rest_end_if_inside(at_utc: datetime) -> datetime | None:
     """When the rest window around `at_utc` ends, or None outside one."""
     # Four days: the longest closed stretch (Rosh Hashana into Shabbat) is
     # three, and a shorter look-ahead would return a window's first end.
+    at_utc = as_utc(at_utc)
     for opens, closes in _windows_from(at_utc, timedelta(days=4)):
         if opens <= at_utc < closes:
             return closes
@@ -57,6 +60,7 @@ def active_deadline(start_utc: datetime, hours: float) -> datetime:
     Real elapsed hours, not wall-clock ones: on the night the clock changes an
     hour is still sixty minutes. A start inside a window counts from its end.
     """
+    start_utc = as_utc(start_utc)
     remaining = timedelta(hours=hours)
     cursor = start_utc
     for opens, closes in _windows_from(start_utc, remaining + _LOOKAHEAD):
@@ -80,4 +84,4 @@ def answer_deadline(
     refused (product_order_actions._check_confirmable). The same holds for the
     buyer's answer to a proposal: its slot is the proposed one.
     """
-    return min(active_deadline(start_utc, hours), slot_start)
+    return min(active_deadline(start_utc, hours), as_utc(slot_start))

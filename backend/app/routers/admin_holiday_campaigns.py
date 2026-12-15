@@ -34,9 +34,10 @@ router = APIRouter(prefix="/admin/holiday-campaigns", tags=["admin-holiday-campa
 
 
 def _campaign_naive_utc(value: datetime) -> datetime:
+    # MEH-4443 C3: aware UTC now; a naive value is taken as UTC.
     if value.tzinfo is None:
-        return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def _get(db: Session, campaign_id: UUID) -> HolidayCampaign:

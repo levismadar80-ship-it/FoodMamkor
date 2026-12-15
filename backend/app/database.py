@@ -112,7 +112,14 @@ def _engine_kwargs_for(database_url: str) -> dict[str, Any]:
                 # off at STATEMENT_TIMEOUT_MS, so one stuck query cannot hold
                 # a pool slot forever. Migrations build their own engine from
                 # migration_database_url() and are not affected.
-                "options": f"-c statement_timeout={STATEMENT_TIMEOUT_MS}",
+                # MEH-4443 C3: the session clock is UTC on every connection,
+                # not whatever the server default is. Python now binds aware
+                # UTC values; where one meets a naive `timestamp` column,
+                # Postgres reads the column in the session zone, so this is
+                # what makes that comparison exact.
+                "options": (
+                    f"-c statement_timeout={STATEMENT_TIMEOUT_MS} -c timezone=UTC"
+                ),
             },
             poolclass=_ObservableQueuePool,
             pool_size=DB_POOL_SIZE,

@@ -456,7 +456,6 @@ def build_dashboard(db: Session) -> dict[str, Any]:
             today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
         )
         .astimezone(timezone.utc)
-        .replace(tzinfo=None)
     )
     israel_day = func.date(
         func.timezone(MARKET.time_zone, func.timezone("UTC", User.last_active_at))

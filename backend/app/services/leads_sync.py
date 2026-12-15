@@ -102,7 +102,7 @@ def _claim_state(p: Any, expiry: datetime | None, now: datetime) -> ClaimLink:
         if sent is None:
             return CLAIM_NONE
         if sent.tzinfo is not None:  # stamp is tz-aware; share_links is naive UTC
-            sent = sent.astimezone(timezone.utc).replace(tzinfo=None)
+            sent = sent.astimezone(timezone.utc)
         expiry = sent + timedelta(days=PRODUCER_CLAIM_TTL_DAYS)
     return CLAIM_ACTIVE if expiry > now and _link_can_work(p) else CLAIM_EXPIRED
 

@@ -11,9 +11,10 @@ Related:  app/services/holiday_hours.py, app/routers/holiday_hours.py,
 History:  MEH-4568 (creation, 11/12/2026)
 """
 
-from sqlalchemy import Column, DateTime, ForeignKey, String
+from sqlalchemy import Column, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 
+from app.models.utc_datetime import UtcDateTime
 from app.database import Base
 from app.utils.clock import utc_now
 
@@ -31,7 +32,7 @@ class HolidayHoursReminder(Base):
         primary_key=True,
     )
     season = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    opted_out_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)
-    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    sent_at = Column(UtcDateTime, nullable=True)
+    opted_out_at = Column(UtcDateTime, nullable=True)
+    created_at = Column(UtcDateTime, default=utc_now, nullable=False)
+    updated_at = Column(UtcDateTime, default=utc_now, onupdate=utc_now, nullable=False)

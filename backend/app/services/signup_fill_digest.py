@@ -70,7 +70,6 @@ def measure(db: Session, now: datetime) -> FillRates:
     since = (
         (now - timedelta(days=WINDOW_DAYS))
         .astimezone(timezone.utc)
-        .replace(tzinfo=None)
     )
     rows = (
         db.query(Producer)

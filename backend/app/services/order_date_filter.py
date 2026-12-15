@@ -169,8 +169,8 @@ def _day_bounds_utc(day: date) -> tuple[datetime, datetime]:
         day + timedelta(days=1), datetime.min.time(), tzinfo=ISRAEL_TZ
     )
     return (
-        start.astimezone(UTC).replace(tzinfo=None),
-        end.astimezone(UTC).replace(tzinfo=None),
+        start.astimezone(UTC),
+        end.astimezone(UTC),
     )
 
 

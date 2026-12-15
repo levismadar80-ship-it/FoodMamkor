@@ -84,7 +84,7 @@ def next_slot_start(last: datetime) -> datetime:
     week_later = (local.replace(tzinfo=None) + timedelta(days=7)).replace(
         tzinfo=ISRAEL_TZ
     )
-    return week_later.astimezone(UTC).replace(tzinfo=None)
+    return week_later.astimezone(UTC)
 
 
 def week_key(repeat_id: Any, start: datetime) -> uuid.UUID:

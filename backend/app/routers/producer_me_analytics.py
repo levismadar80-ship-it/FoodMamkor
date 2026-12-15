@@ -145,7 +145,6 @@ def producer_analytics(
             today - timedelta(days=29), datetime.min.time(), tzinfo=ISRAEL_TZ
         )
         .astimezone(timezone.utc)
-        .replace(tzinfo=None)
     )
     israel_day = israel_day_of(ProducerPageView.created_at)
     # MEH-160: the chart dedupes per DAY on the same column the windowed
