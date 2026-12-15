@@ -71,9 +71,9 @@ load only then (code.claude.com/docs/en/memory). So:
 
 | The rule is about… | It goes in | Loaded when |
 |---|---|---|
-| how a session works with Sapir (asking, research, tokens, approvals) | this file, «How to work with Sapir» | every session (CLAUDE.md links it) |
-| messages to businesses, posts, outreach wording | the skill under `.agents/skills/<skill>/` (wording in its `references/`) | the skill runs |
-| code, tests, review, CI | `.claude/rules/<topic>.md` | that topic's files are touched |
+| how a session works with Sapir (asking, research, tokens, approvals, screenshots) | this file, «How to work with Sapir» | read at session start (CLAUDE.md «Documentation map» and `PROJECT_INSTRUCTIONS.md` point here) |
+| messages to businesses, posts, outreach wording | the skill under `.agents/skills/<skill>/` (wording in its `references/`); a rule that cuts across skills goes in «Messages to businesses» below | the skill runs |
+| code, tests, review, CI, model choice | `.claude/rules/<topic>.md` | that topic's files are touched |
 | one product decision (what a screen shows) | `docs/features/<slug>.md`, or an ADR when it binds the whole site | someone works on that feature |
 | a recurring check | `docs/ops/recurring-checks.md` | the scheduled task runs |
 
@@ -84,7 +84,8 @@ load only then (code.claude.com/docs/en/memory). So:
   `Repo: <path>`, or nothing. What a thread is waiting for is state: it goes
   in memory, Linear or the «איפה עצרנו» doc, never here.
 - **The catch net:** `scripts/ops/memory_rules_sweep.py` reads an export of
-  an account's project memory and lists every line that names Sapir with a
+  an account's project memory (the thread writes each document it gets from
+  `memory_list` + `memory_read` to one scratch folder, one `.md` per document) and lists every line that names Sapir with a
   rule word and has no `Repo:` pointer to a file that exists. It runs
   (1) when Sapir writes «עוברת חשבון», on the account she is leaving, before
   the «איפה עצרנו» doc is written, so each switch sweeps the account just
@@ -149,11 +150,6 @@ load only then (code.claude.com/docs/en/memory). So:
   the states after an action too (a filter open, after scroll, after Back).
   Never write «we have what big sites have» without listing what is not
   covered.
-- **Discovery pages: phone and desktop side by side (15/12).** Every change to
-  `/`, `/producers`, `/map`, `/events`, `/experiences` or `/group-buys` is
-  checked on phone and desktop together, also at 768 and 1024. Same controls
-  and words on every width, only the place changes; whatever is not on the
-  desktop row is inside «סינון»; no action shown twice.
 - **Every screenshot is reviewed whole (15/12).** The whole screen, not only
   the changed part, including anything shown twice (the same action, words or
   component), by a reviewer who did not write the code. Precedent: the home
@@ -163,9 +159,8 @@ load only then (code.claude.com/docs/en/memory). So:
   thing are approved without her, after the Hebrew skills and a cold read;
   the PR says «approved under the 09/12 generic-copy rule». Still hers: new
   terms or feature names, marketing, messages to businesses or customers,
-  anything about money, fees or the law, anything unusual.
-- **Sonnet whenever it does not hurt quality (15/12).** Opus when it does.
-  Reviews start on Sonnet with narrow questions (testing.md «RED-tier PRs»).
+  anything about money, fees or the law, anything unusual. Workflow rules 22,
+  38 and 43 carry this exception.
 - **Free first (30/11).** She does not want to pay for services. Prefer the
   free option, and say before building anything that would spend money
   (an API call past a free tier, a paid plan).
