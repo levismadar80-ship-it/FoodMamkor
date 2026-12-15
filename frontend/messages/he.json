@@ -4902,6 +4902,17 @@
       "label": "מתאים לכם",
       "no_match": "לא מצאנו עסק שמתאים לכל התשובות",
       "allergen_note": "המידע על אלרגנים הוא לפי הצהרת בית העסק. כדאי לוודא איתו לפני הזמנה."
+    },
+    "product_results": {
+      "heading": "מוצרים שמתאימים לחיפוש",
+      "business_in_city": "{business} · {city}",
+      "add": "הוספה לסל",
+      "add_sr": ", {product}",
+      "add_more_sr": ", הוספת עוד {product}",
+      "in_cart": "בסל: {count}",
+      "added": "נוסף לסל של {business}",
+      "to_cart": "לעמוד העסק",
+      "cart_full": "הסל של {business} כבר מלא. אפשר לעדכן אותו בעמוד העסק."
     }
   },
   "reviews": {

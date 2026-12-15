@@ -3166,7 +3166,21 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
                                  returns { producers, products, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
+GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
+                                 returns [ProductCardOut]: id, name, image_url, price_min, price_max,
+                                 price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
+                                 rate-limited 60/minute per IP
 ```
+
+**Product cards on the results page (14/12/2026, `services/product_search.py`).**
+`GET /search/products` reads the same product match as the `products` group of
+`GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
+all, and retries a miss the same way (other keyboard layout, spelling, one word less)
+unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
+then a match in the description only. `can_add` is true only when the business takes site orders
+(`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
+priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
+tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
 business the same way (`natural_search.search_condition`): every word on `name` ·

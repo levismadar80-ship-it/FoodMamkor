@@ -149,3 +149,8 @@ run it locally: `npx playwright test <spec> --project=desktop
   `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
   `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
   the two above were the only default-budget waits over 600 ms.
+- **Waiting for a call that needs several renders awaits the call.**
+  `waitFor` fails when its 1 s timer fires, with no last check, so a pause of
+  the worker lands before React's next render (CI run 49590841875). Use
+  `nextCall` + `untilCalled` (`frontend/__tests__/helpers/next-call.js`); it
+  fails at the test timeout if the call never comes.
