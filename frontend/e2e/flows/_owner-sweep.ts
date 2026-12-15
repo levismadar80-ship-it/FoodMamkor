@@ -47,7 +47,7 @@ for (const [sub, parent] of Object.entries(DASHBOARD_SUBPAGES)) {
   if (FLAGGED[parent]) FLAGGED[sub] = FLAGGED[parent];
 }
 
-export async function buildHasFlagOn(request: APIRequestContext, publicPage: string): Promise<boolean> {
+async function buildHasFlagOn(request: APIRequestContext, publicPage: string): Promise<boolean> {
   const res = await request.get(publicPage, { maxRedirects: 5 });
   return res.status() !== 404;
 }
@@ -98,7 +98,7 @@ export function watchFailedReads(page: Page, origin: string): string[] {
   return failed;
 }
 
-export const PREVIEW = "/producer/dashboard/preview";
+const PREVIEW = "/producer/dashboard/preview";
 
 /**
  * Where a dashboard page ends for the owner signed in on `page`, and whether
@@ -110,7 +110,7 @@ export const PREVIEW = "/producer/dashboard/preview";
  * seeded demo owner is approved, and until 15/12 the sweep passed only when
  * its path check ran before the redirect (MEH-4503).
  */
-export async function expectedLanding(page: Page, route: string): Promise<{ path: string; inFrame: boolean }> {
+async function expectedLanding(page: Page, route: string): Promise<{ path: string; inFrame: boolean }> {
   if (route !== PREVIEW) return { path: route, inFrame: true };
   // The preview may be leaving while this runs (router.replace lands about a
   // second after «settled», measured 15/12), and a page that navigates drops
@@ -166,4 +166,37 @@ export async function settled(page: Page): Promise<void> {
       { timeout: 20_000, intervals: [0] },
     )
     .toBeGreaterThanOrEqual(10);
+}
+
+/**
+ * One page of the sweep, as the owner signed in on `page`. A page of a tool
+ * behind a build flag that is off in this build must be the not-found page
+ * (StatusPage eyebrow «404»; a streamed notFound() answers 200, so the status
+ * code cannot tell). Any other page settles where expectedLanding() says, or
+ * at `redirect` when the spec knows the page sends this owner elsewhere, with
+ * no error screen. The branch lives here, not in the specs, so a spec asserts
+ * unconditionally (e2e-self-skip-ratchet).
+ */
+export async function checkOwnerPage(
+  page: Page,
+  request: APIRequestContext,
+  route: string,
+  redirect?: string,
+): Promise<void> {
+  const main = page.locator("main").first();
+  await page.goto(route);
+  if (FLAGGED[route] && !(await buildHasFlagOn(request, FLAGGED[route]))) {
+    await expect(main, `${route} with the flag off`).toContainText("404", { timeout: 20_000 });
+    return;
+  }
+  await settled(page);
+  // Still on that page, inside the owner frame. Without these a visitor who is
+  // not an owner passes: she is sent elsewhere with no failed read and no
+  // error text (control run 09/12 with the consumer state: 3/3 green).
+  const landing = await expectedLanding(page, route);
+  await expect.poll(() => barePath(page)).toBe(redirect ?? landing.path);
+  // Her public page links to her editor too (the owner's edit button), so
+  // the frame is only checked where she should still be in the dashboard.
+  if (landing.inFrame) await expect(page.locator(OWNER_FRAME).first()).toBeAttached();
+  await expect(main).not.toContainText(/משהו השתבש|שגיאה בטעינה/);
 }

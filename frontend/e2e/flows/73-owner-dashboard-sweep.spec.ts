@@ -26,9 +26,8 @@ import {
   FLAGGED,
   OWNER_FRAME,
   PAGES,
+  checkOwnerPage,
   barePath,
-  buildHasFlagOn,
-  expectedLanding,
   settled,
   watchFailedReads,
 } from "./_owner-sweep";
@@ -66,28 +65,7 @@ test.describe("owner dashboard sweep (MEH-4503)", () => {
   for (const route of PAGES) {
     test(`${route} opens with no failed read and no error screen`, async ({ page, request, baseURL }) => {
       const failed = watchFailedReads(page, new URL(baseURL ?? page.url()).origin);
-      if (FLAGGED[route] && !(await buildHasFlagOn(request, FLAGGED[route]))) {
-        // The pilot is off in this build: the page must be the not-found page
-        // (StatusPage eyebrow «404»; a streamed notFound() answers 200, so the
-        // status code cannot tell), like the tool's public page, not a crash
-        // or a half-open tool.
-        await page.goto(route);
-        await expect(page.locator("main").first(), `${route} with the pilot off`).toContainText("404", {
-          timeout: 20_000,
-        });
-        expect(failed, `failed reads on ${route}`).toEqual([]);
-        return;
-      }
-      await page.goto(route);
-      await settled(page);
-      // Still on that page, inside the owner frame. Without these a visitor who
-      // is not an owner passes: she is sent elsewhere with no failed read and no
-      // error text (control run 09/12 with the consumer state: 3/3 green).
-      // The preview alone sends an approved owner to her public page.
-      const lands = await expectedLanding(page, route);
-      await expect.poll(() => barePath(page)).toBe(lands.path);
-      if (lands.inFrame) await expect(page.locator(OWNER_FRAME).first()).toBeAttached();
-      await expect(page.locator("main").first()).not.toContainText(/משהו השתבש|שגיאה בטעינה/);
+      await checkOwnerPage(page, request, route);
       expect(failed, `failed reads on ${route}`).toEqual([]);
     });
   }

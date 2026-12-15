@@ -1,11 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
-  FLAGGED,
-  OWNER_FRAME,
   PAGES,
-  buildHasFlagOn,
-  expectedLanding,
-  settled,
+  checkOwnerPage,
   watchFailedReads,
 } from "../flows/_owner-sweep";
 import { goldenSession } from "./session";
@@ -53,7 +49,6 @@ const EXPECTED_REDIRECT: Partial<Record<PersonaKey, Record<string, string>>> = {
   g5: QR_GATE,
 };
 
-const barePath = (url: string): string => new URL(url).pathname.replace(/^\/(he|en)(?=\/|$)/, "") || "/";
 
 test("the page list is read from the registry, not empty", () => {
   // Control: an empty list would leave five sweeps of zero pages, all green.
@@ -71,22 +66,7 @@ for (const key of BUSINESSES) {
         try {
           const page = await context.newPage();
           const failed = watchFailedReads(page, new URL(baseURL!).origin);
-          await page.goto(route);
-          if (FLAGGED[route] && !(await buildHasFlagOn(request, FLAGGED[route]))) {
-            await expect(page.locator("main").first(), `${route} with the flag off`).toContainText("404", {
-              timeout: 20_000,
-            });
-          } else {
-            await settled(page);
-            // The preview's landing depends on her kind and status (an organizer
-            // to the dashboard, an approved business to her public page), so it
-            // is read, not listed here.
-            const landing = await expectedLanding(page, route);
-            const lands = EXPECTED_REDIRECT[key]?.[route] ?? landing.path;
-            await expect.poll(() => barePath(page.url())).toBe(lands);
-            if (landing.inFrame) await expect(page.locator(OWNER_FRAME).first()).toBeAttached();
-            await expect(page.locator("main").first()).not.toContainText(/משהו השתבש|שגיאה בטעינה/);
-          }
+          await checkOwnerPage(page, request, route, EXPECTED_REDIRECT[key]?.[route]);
           expect(failed, `${key}: failed reads on ${route}`).toEqual([]);
         } finally {
           await context.close();
