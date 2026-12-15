@@ -81,7 +81,7 @@ def confirm_from_tap(db: Session, message: dict[str, Any]) -> str:
         return "unknown_order"
     # DO NOT drop the phone check: the payload is only the order id, and a
     # tap must come from the phone the reminder went to.
-    if sender is None or sender != canonical_il_msisdn(order.customer_phone):
+    if sender is None or sender != canonical_il_msisdn(str(order.customer_phone or "")):
         db.commit()
         return "wrong_phone"
     outcome = _mark(order)
@@ -95,7 +95,7 @@ def _mark(order: ProductOrder) -> str:
         return "not_open"
     if order.arrival_confirmed_at is not None:
         return "already"  # a second tap: same answer, the first time stays
-    order.arrival_confirmed_at = utc_now()  # type: ignore[assignment]
+    order.arrival_confirmed_at = utc_now()
     return "confirmed"
 
 
