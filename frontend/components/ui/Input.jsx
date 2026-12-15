@@ -7,8 +7,7 @@ import { fieldClasses, FieldShell } from "./field";
 
 /** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
 const TYPE_DEFAULTS = {
-  email: { autoComplete: "email", spellCheck: false, autoCapitalize: "none" },
-  tel: { autoComplete: "tel" },
+  email: { spellCheck: false, autoCapitalize: "none" },
 };
 
 /**
@@ -108,10 +107,12 @@ const Input = forwardRef(function Input({
   invalid = false,
   ...rest
 }, ref) {
-  // Vercel Web Interface Guidelines (15/12/2026 audit): an email or phone
-  // field turns off spellcheck and autocapitalise and names its autofill
-  // token, so the browser offers the saved address/number. A caller's own
-  // prop still wins (spread before ...rest).
+  // Vercel Web Interface Guidelines (15/12/2026 audit): an email field turns
+  // off spellcheck and autocapitalise. No autofill token by default: many
+  // email/tel fields hold someone else's details (an admin typing a
+  // business's phone, an invited staff member's email), where the browser
+  // would offer the user's own. A field for the user's own details sets
+  // autoComplete itself. A caller's prop still wins (spread before ...rest).
   const typeDefaults = TYPE_DEFAULTS[type] || {};
   const autoId = useId();
   const inputId = id || autoId;

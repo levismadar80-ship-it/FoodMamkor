@@ -159,7 +159,9 @@
 :is([role="dialog"], [aria-modal="true"]) :is(.overflow-y-auto, .overflow-auto, .overflow-y-scroll) {
   overscroll-behavior: contain;
 }
-:is(a, button, input, select, textarea, label, summary, [role="button"]) {
+/* :where() keeps this at zero specificity, so a utility such as
+   `touch-none` (ProductOrganizer's drag handle) still wins. */
+:where(a, button, input, select, textarea, label, summary, [role="button"]) {
   touch-action: manipulation;
 }
 
