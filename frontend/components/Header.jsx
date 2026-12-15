@@ -184,6 +184,9 @@ export default function Header() {
   // group buys too, not only the business lists.
   const hasDiscoveryArea = fromHome || pathname === "/producers" || pathname === "/map"
     || (["/events", "/experiences", "/group-buys", "/rescue"].includes(pathname) && Boolean(mobileToolbar?.onLocation));
+  // Events, experiences and group buys pick a city only (no delivery or
+  // pickup), so the button is named the way their desktop row is.
+  const cityOnlyArea = ["/events", "/experiences", "/group-buys"].includes(pathname);
   // Route-owned controls reserve their width even before their client lists register.
   const reserveFilter = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys", "/rescue"].includes(pathname);
   const offerSearchKey = pathname === "/group-buys" ? "groups_label" : pathname === "/rescue" ? "bags_label" : null;
@@ -585,7 +588,7 @@ export default function Header() {
               data-mobile-discovery-cluster="">
               {hasDiscoveryArea && (
                 <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
-                  aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
+                  aria-label={`${t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
                   onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
                   className="focus-ring flex h-11 w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
                   <MapPin size={16} aria-hidden="true" className="shrink-0" />
