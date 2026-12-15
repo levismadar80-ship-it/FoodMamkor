@@ -87,6 +87,19 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
   script prints how many controls are in it (`firstScreenControls`) and flags
   zero; whether the main action stands out is *eyes* (Nielsen #6, recognition
   over recall; Material 3 one primary action per screen).
+- **On a computer, the page's main action is not left low beside an empty
+  column.** *script* (WARN, `placementChecks` in `_screen-checks.mjs`, 16/12):
+  at 1024 and up, a main action (the contact card, the on-site order button,
+  the AI-assistant entry, a sign-up or join button, found by test id or by its
+  words) whose top is below the first screen while the column beside it ends
+  inside the first screen with 120px or more of nothing under it. Every main
+  action's y and the column's end are in `report.json` (`keyActions`). Run
+  the sweep with `--widths 390,1280,1024` to read the narrow-computer layout
+  too. Why: on 15/12 the business page's assistant sat 1.6 screens down while
+  the side column was empty from y≈560, and spec 69 compares which controls
+  appear, not where. NN/g: the first screen gets 57% of viewing time, the
+  second 17%; Airbnb's listing page and Booking's hotel page keep the
+  booking box in the side column on a computer, sticky.
 
 ## What runs elsewhere, and is not repeated here
 

@@ -9,7 +9,7 @@
 //           reads only the screenshots in flagged.md plus the pages a PR
 //           changed: docs/qa/discovery-page-checklist.md «How it runs».
 // Usage:    node scripts/qa/discovery-sweep.mjs [--base URL] [--role anon|owner|consumer|admin]
-//                [--only /a,/b] [--changed] [--out DIR] [--no-shots]
+//                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--widths 390,1280]
 //           --base     default http://localhost:3000 (staging: the bypass and
 //                      TLS cap of .claude/rules/testing.md are applied when
 //                      VERCEL_AUTOMATION_BYPASS_SECRET is set)
@@ -17,6 +17,9 @@
 //                      /producer/dashboard/*; consumer = the signed-in customer
 //                      pages; admin = /admin/*. Logs in with the DEMO_* account.
 //           --only     these routes or paths only (comma separated)
+//           --widths   screen widths, default 390,1280 (390 is the phone, with
+//                      touch; any width under 768 is a phone). Add 1024 for
+//                      the narrow-computer layout the placement check reads.
 //           --changed  only the pages whose page file changed vs origin/staging
 //                      (components are not mapped: name routes with --only)
 // Output:   <out>/report.json (every screen, every problem, metrics),
@@ -91,8 +94,14 @@ export function sampleFor(route, hrefs, allRoutes = []) {
   return hrefs.find((h) => re.test(h) && !/\.[a-z0-9]+$/i.test(h) && !statics.has(h) && !moreSpecific.some((o) => routeRegExp(o).test(h))) ?? null;
 }
 
+/** [name, viewport, isPhone] for a width: 390×844 phone, 1024×768, else ×800. */
+export function viewportFor(width) {
+  if (width < 768) return [String(width), { width, height: 844 }, true];
+  return [String(width), { width, height: width === 1024 ? 768 : 800 }, false];
+}
+
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, widths: [390, 1280] };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
@@ -101,6 +110,7 @@ function args(argv) {
     else if (k === "--changed") a.changed = true;
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
+    else if (k === "--widths") a.widths = argv[++i].split(",").map(Number).filter((n) => n > 0);
   }
   a.out ??= join(ROOT, "qa-artifacts/discovery-sweep", `${new Date().toISOString().slice(0, 10)}-${a.role}`);
   return a;
@@ -180,7 +190,7 @@ async function main() {
   // Both screens open at once: static pages first on both, so the links they
   // carry are collected before any dynamic route looks for a sample.
   const screens = [];
-  for (const [vpName, viewport, mobile] of [["390", { width: 390, height: 844 }, true], ["1280", { width: 1280, height: 800 }, false]]) {
+  for (const [vpName, viewport, mobile] of a.widths.map((w) => viewportFor(w))) {
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: "he-IL" });
     if (remote && process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
       await scopeBypassToOrigin(ctx, a.base, { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET });
@@ -214,7 +224,7 @@ async function main() {
         }
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems = r.problems;
-        row.metrics = r.discovery.metrics;
+        row.metrics = { ...r.discovery.metrics, keyActions: r.placement.metrics.keyActions };
       }
     } catch (e) {
       row.problems.push(`[NOT CHECKED] ${String(e.message).split("\n")[0]}`);

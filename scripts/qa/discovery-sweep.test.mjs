@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { routesFromTable } from "./sweep-coverage.mjs";
-import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName } from "./discovery-sweep.mjs";
+import { roleFor, skipReason, routeOfPageFile, sampleFor, shotName, viewportFor } from "./discovery-sweep.mjs";
 
 const routes = routesFromTable(readFileSync(new URL("../../docs/FEATURES.md", import.meta.url), "utf8"));
 
@@ -51,4 +51,10 @@ test("two Hebrew slugs of one length get two screenshot files", () => {
 
 test("a file link is never a sample of /[slug]", () => {
   assert.equal(sampleFor("/[slug]", ["/sitemap.xml", "/meshek-dvash"], routes), "/meshek-dvash");
+});
+
+test("a width under 768 is a phone with touch; 1024 gets the 768 height of a small laptop", () => {
+  assert.deepEqual(viewportFor(390), ["390", { width: 390, height: 844 }, true]);
+  assert.deepEqual(viewportFor(1024), ["1024", { width: 1024, height: 768 }, false]);
+  assert.deepEqual(viewportFor(1280), ["1280", { width: 1280, height: 800 }, false]);
 });

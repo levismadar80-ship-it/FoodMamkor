@@ -181,6 +181,71 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.discovery.metrics.cls).toBe(0);
   });
 
+  // Placement on a computer (16/12/2026: the business page's assistant entry
+  // sat ~1.6 screens down while the side column beside it was empty).
+  const twoCol = (mainExtra: string, side: string, spacer = 1100) =>
+    doc(`<div style="display:grid;grid-template-columns:1fr 320px;gap:32px">
+      <div><p>על העסק</p><div style="height:${spacer}px"></div>${mainExtra}</div>
+      <aside>${side}</aside></div>`);
+  const ASSISTANT = `<section data-testid="business-chat-prompt"><p>שאלה על העסק?</p><button type="button">שליחה</button></section>`;
+  const SIDE_CARD = `<div style="height:300px"><p>יצירת קשר</p><button type="button">ווטסאפ</button></div>`;
+
+  test("a main action below the first screen beside an empty column is flagged on a computer", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol(ASSISTANT, SIDE_CARD));
+    const r = await screenChecks(page, "placement-bug");
+    expect(r.problems.join("\n")).toContain("Main action below the first screen beside an empty column: assistant at y=");
+    expect(r.placement.metrics.keyActions.map((a) => a.kind)).toEqual(["assistant"]);
+  });
+
+  test("a main action found by its words is flagged too, at 1024", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await load(page, twoCol(`<button type="button">להרשמה לסדנה</button>`, SIDE_CARD));
+    const r = await screenChecks(page, "placement-label");
+    expect(r.problems.join("\n")).toContain('"להרשמה לסדנה" at y=');
+  });
+
+  test("a side card that ends just past the fold still leaves room half a screen higher", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    // The staging business page at 1024×768 on 16/12: the contact card ends at
+    // y≈792, the assistant entry starts at y≈1303.
+    await load(page, twoCol(ASSISTANT, `<div style="height:800px;background:#fff;border:1px solid #ddd"><button type="button">ווטסאפ</button></div>`, 1400));
+    const r = await screenChecks(page, "placement-past-fold");
+    expect(r.problems.join("\n")).toContain("Main action below the first screen beside an empty column: assistant");
+  });
+
+  test("a sticky side card is measured where it sits on load", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol("", `<div style="position:sticky;top:0">${SIDE_CARD}${ASSISTANT}</div>`));
+    const r = await screenChecks(page, "placement-sticky");
+    expect(r.placement.metrics.keyActions.map((a) => a.kind)).toEqual(["assistant"]);
+    expect(r.problems).toEqual([]);
+  });
+
+  test("the same action in the side column, in the first screen, is not flagged", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol("", `${SIDE_CARD}${ASSISTANT}`));
+    const r = await screenChecks(page, "placement-clean");
+    expect(r.problems).toEqual([]);
+    expect(r.placement.metrics.keyActions[0].y).toBeLessThan(800);
+  });
+
+  test("a main action low in a column whose neighbour is full is not flagged", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await load(page, twoCol(ASSISTANT, `<div style="height:1400px;background:#eaf3de"><button type="button">מפה</button></div>`));
+    const r = await screenChecks(page, "placement-full-side");
+    expect(r.problems).toEqual([]);
+    expect(r.placement.metrics.keyActions[0].sideEmptyFrom).toBeGreaterThan(800);
+  });
+
+  test("placement is not measured on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await load(page, twoCol(ASSISTANT, SIDE_CARD));
+    const r = await screenChecks(page, "placement-phone");
+    expect(r.placement.metrics.measured).toBe(false);
+    expect(r.problems.join("\n")).not.toContain("Main action below");
+  });
+
   test("a first screen with no control at all is flagged", async ({ page }) => {
     await load(page, doc(`<p>רק טקסט</p>`));
     const r = await screenChecks(page, "no-controls");
