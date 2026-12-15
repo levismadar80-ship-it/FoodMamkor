@@ -146,6 +146,13 @@ Conflicts settled on 11/12 (the repo's answer, which wins):
   it into staging when its required checks are green, one PR at a time. It
   does not fix conflicts: a PR that conflicts leaves the queue, and its own
   thread merges staging in and pushes once. Releases to main stay manual.
+- **Stale CI runs are cancelled without asking (Sapir 15/12/2026, every
+  account).** When the Actions queue is slowing merges, a thread cancels the
+  queued `PR Checks`, `Deploy` and `E2E Tests` runs whose commit is no longer
+  the head of its branch (`POST actions/runs/<id>/cancel`), and says in one
+  line how many it cancelled. Never a run on a current head, a staging push
+  or the nightly. Her words: «תבטל אם אתה צריך בלי אישור שלי ... גם אם אני
+  אעבור חשבון». Until 15/12 each cancel batch waited for her yes.
 - **Token rules held in code (09/12, MEH-4467, Sapir's card «1+2+3»).**
   `scripts/hooks/token_guard.py` refuses a wait inside the turn: a `sleep`
   over 60 s, `gh run watch`, `gh pr checks --watch`, `watch`, a loop that
