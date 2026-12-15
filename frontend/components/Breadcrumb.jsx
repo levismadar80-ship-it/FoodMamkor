@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { CaretLeft } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
@@ -58,9 +59,15 @@ export default function Breadcrumb({ items = [], className = "" }) {
         {parents.map((item, i) => (
           <li key={`${item.href || item.label}-${i}`} className="flex items-center">
             {i > 0 && (
-              <span className="mx-2 opacity-60" aria-hidden="true">
-                ›
-              </span>
+              // The caret points the way the trail reads: to the left on a
+              // Hebrew page, to the right on an English one. A bare «›» drew
+              // pointing back at «בית» on /he (15/12, MEH-3080).
+              <CaretLeft
+                size={12}
+                aria-hidden="true"
+                data-testid="breadcrumb-separator"
+                className="mx-2 shrink-0 opacity-60 ltr:rotate-180"
+              />
             )}
             {item.href ? (
               // MEH-4088: chrome, so no prefetch on sight; the page loads
