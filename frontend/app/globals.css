@@ -537,8 +537,15 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   body:has(footer[data-site-footer]) {
     padding-bottom: 0;
   }
+  /* Below md the launcher's 64px is fixed here too, for the reason of the
+     MEH-4300 rule below: the widget remounts on a route change and published
+     --chat-fab-clearance a frame or more after the page was shown, so the
+     footer grew 64px after Back from a business page (spec 58, staging and
+     preview 15/12). The live var is taken out and the same 64px put back as a
+     constant, so the first frame of every page already has it. Pages with the
+     site footer but no launcher keep it too, as green inside the footer. */
   footer[data-site-footer] {
-    padding-bottom: var(--bottom-inset);
+    padding-bottom: calc(var(--bottom-inset) - var(--chat-fab-clearance, 0px) + 64px);
   }
   /* MEH-4300: from md up the site footer also keeps a fixed 72px for the chat
      launcher (24px from the bottom + its 48px pill), which covered the
