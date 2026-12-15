@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useEffect, useRef } from "react";
 import DiscoverySearchBar from "@/components/DiscoverySearchBar";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import FadeInSection from "@/components/FadeInSection";
@@ -173,12 +174,28 @@ export const HERO_END_ID = "home-hero-end";
 export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
   const t = useTranslations();
   const toolbar = useDiscoveryToolbarState("/");
+  const heroRef = useRef(/** @type {HTMLElement | null} */ (null));
+
+  // Where the search bar docks: the scroll offset at which its slot (28px
+  // above the photo's lower edge) reaches the top. Only the band behind the
+  // docked bar reads it, so a first paint without it moves nothing.
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof ResizeObserver === "undefined") return undefined;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty("--home-dock", `${Math.max(0, hero.offsetTop + hero.offsetHeight - 28)}px`);
+    const observer = new ResizeObserver(set);
+    observer.observe(hero);
+    set();
+    return () => { observer.disconnect(); root.style.removeProperty("--home-dock"); };
+  }, []);
 
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink. `relative` and deliberately
        WITHOUT z-index/isolate — see the component docblock. */
     <>
     <section
+      ref={heroRef}
       className="relative w-full"
       aria-label={t("home.hero.main_label")}
       data-testid="home-hero"
@@ -265,7 +282,10 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         its own copy out on home. py-2 + h-11 + 1px hairline = the header's
         61px row. */}
     <div data-home-search-entry
-      className="sticky top-0 z-header mb-1 w-full border-b border-transparent bg-background px-4 py-2 md:hidden">
+      // Sapir 15/12: it opens half over the photo's lower edge (Booking,
+      // Expedia), a floating card; the page band behind it appears only once
+      // it has docked (globals.css «home search band», scroll-driven).
+      className="sticky top-0 z-header -mt-7 mb-1 w-full border-b border-transparent px-4 py-2 md:hidden">
       <div className="mx-auto max-w-md">
         <DiscoverySearchBar
           showLocation={Boolean(discoveryEntry)}
@@ -276,7 +296,8 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
           searchTestId="home-search-entry"
           searchLabel={t("home.search.sr_label")}
           onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
-          toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button" />
+          toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
+          className="shadow-md" />
       </div>
     </div>
     </>

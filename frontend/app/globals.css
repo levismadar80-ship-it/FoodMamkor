@@ -1598,6 +1598,26 @@ body:has([aria-modal="true"]:not(
 }
 
 
+/* Home search band (Sapir 15/12): the phone search bar opens as a floating
+   card over the photo's edge, with nothing behind it. Once it docks at the
+   top (--home-dock, set by HomeHero), the page colour and the header's
+   hairline fade in behind it over the last 24px, so the list never shows
+   through. Paint only, no layout; without scroll timelines the docked card
+   simply keeps floating. */
+@keyframes home-search-band {
+  from { background-color: transparent; border-bottom-color: transparent; }
+  to { background-color: theme("colors.background"); border-bottom-color: theme("colors.border"); }
+}
+@media (max-width: 767px) {
+  @supports (animation-timeline: scroll()) {
+    [data-home-search-entry] {
+      animation: home-search-band linear both;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--home-dock, 120px) - 24px) var(--home-dock, 120px);
+    }
+  }
+}
+
 /* The directory's duplicate search is owned by the global Header at every
    breakpoint. Keep native GET search when Javascript never starts. */
 html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-discovery-search-fallback] {

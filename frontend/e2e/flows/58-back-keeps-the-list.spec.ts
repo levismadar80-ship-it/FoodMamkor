@@ -925,52 +925,31 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await expect(categories).toHaveAttribute("data-shown", "false");
 });
 
-test("the same mobile map action sits with categories without or with filters", async ({ page }) => {
+test("phone home: «כל הקטגוריות» ends the category shelf and the map is only the bottom nav's (Sapir 15/12)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  const shelfMap = page.getByTestId("home-category-actions").getByTestId("home-map-link-inline");
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(shelfMap).toBeVisible();
-  await expect(shelfMap).toHaveAttribute("href", "/map");
-  const categories = page.getByTestId("home-all-categories");
-  await expect(categories.locator("svg")).toHaveCount(1);
-  const chromeFace = (control: typeof categories) => control.locator("[data-discovery-action-face]").evaluate(el => {
-    const css = getComputedStyle(el);
-    return {
-      height: Math.round(el.getBoundingClientRect().height),
-      background: css.backgroundColor, border: css.borderTopColor,
-      radius: css.borderTopLeftRadius, size: css.fontSize,
-    };
-  });
-  const compactFace = await chromeFace(categories);
-  expect(compactFace.height).toBeLessThanOrEqual(28);
-  expect(await chromeFace(shelfMap)).toEqual(compactFace);
-  expect((await categories.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await shelfMap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  // A click before React hydrates the button is dropped (the page arrived at
-  // domcontentloaded): wait for the app's own hydration flag, as the tests
-  // above do. Seen 15/12: the directory never opened, staging and preview.
-  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  await categories.click();
-  await expect(page.getByTestId("home-category-directory")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(categories).toBeFocused();
   await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
-  const actions = page.getByTestId("home-category-actions");
-  await expect(actions.getByTestId("home-all-categories")).toBeVisible();
-  const map = actions.getByTestId("home-map-link-inline");
-  await expect(map).toBeVisible();
-  await expect(map).toHaveAttribute("href", /[?&]site_orders=1(?:&|$)/);
-  const href = (await map.getAttribute("href"))!;
-  const filters = new URL(href, page.url()).searchParams;
-  expect(filters.get("verified")).toBe("1");
-  expect(filters.get("site_orders")).toBe("1");
-  await expect(page.getByTestId("home-map-link")).toBeHidden();
+  const shelf = page.getByTestId("home-category-shelf");
+  const all = shelf.getByTestId("home-all-categories-tile");
+  await expect(all).toBeAttached();
+  // The last child of the shelf, one row with the photo tiles.
+  expect(await shelf.evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("home-all-categories-tile");
+  await expect(page.getByTestId("home-category-actions")).toBeHidden();
+  await expect(page.getByTestId("home-map-link-inline")).toHaveCount(0);
+  // The bottom nav's map keeps the filters the page shows.
+  const navMap = page.locator('nav a[href^="/map"]').last();
+  await expect.poll(async () => new URL((await navMap.getAttribute("href"))!, page.url()).searchParams.get("site_orders")).toBe("1");
   const order = page.getByTestId("home-active-filter-site_orders");
   const orderVisual = order.getByTestId("home-active-filter-site_orders-visual");
   await expect(orderVisual).toBeVisible();
   expect((await order.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await orderVisual.boundingBox())!.height).toBeLessThan((await order.boundingBox())!.height);
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  await all.scrollIntoViewIfNeeded();
+  expect((await all.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await all.click();
+  await expect(page.getByTestId("home-category-directory")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(all).toBeFocused();
 });
 
 test("home and sticky location open the same single fulfillment picker", async ({ page }) => {

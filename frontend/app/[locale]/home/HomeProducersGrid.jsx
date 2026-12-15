@@ -512,12 +512,6 @@ export function HomeProducersGrid({
         tiles={tiles}
         activeKeys={categoryRow.activeKeys}
         onClear={(key) => onCategorySelect(categoryRow.nextSelection(key))}
-        actions={categoryMapAction ? (
-          <span className="md:hidden">
-            <DiscoveryMapLink href={scopedMapHref}
-              label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")} testId="home-map-link-inline" />
-          </span>
-        ) : undefined}
         hrefFor={(key) => discoveryListHref({
           city: cityActive || "", intent: filters.cityIntent || "delivery", days: daysActive,
           categoryIds: categoryRow.row.find((group) => group.key === key)?.ids ?? [],

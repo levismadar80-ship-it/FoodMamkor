@@ -70,8 +70,10 @@ export const HomeCategoryGrid = forwardRef(
     return (
       <>
         <div ref={ref} data-chat-hide="" className="mt-2 pb-4 min-w-0" data-testid="home-category-grid">
-          <div className={`flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
-            <Heading level={3} className="sr-only">{t("search.hero.section_categories")}</Heading>
+          <Heading level={3} className="sr-only">{t("search.hero.section_categories")}</Heading>
+          {/* Phone (Sapir 15/12, Wolt): «כל הקטגוריות» is the shelf's last
+              tile, not a row of its own; the map lives in the bottom nav. */}
+          <div className={`hidden md:flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
             {/* A horizontal shelf may hide cards even when it contains every category. */}
             <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
               className={DISCOVERY_ACTION_TARGET}
@@ -87,6 +89,14 @@ export const HomeCategoryGrid = forwardRef(
             className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
+            <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
+              className="group flex w-[max(76px,4.75rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:hidden"
+              data-testid="home-all-categories-tile">
+              <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
+                <SquaresFour size={28} />
+              </span>
+              <span className="mt-1.5 text-xs font-medium leading-tight text-text">{all}</span>
+            </Pressable>
           </div>
         </div>
         <CategoryDirectoryDialog open={open} onClose={() => setOpen(false)} title={all}>

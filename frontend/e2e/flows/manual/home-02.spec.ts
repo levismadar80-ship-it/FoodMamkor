@@ -535,7 +535,7 @@ test.describe("manual › category shelf and full directory", () => {
     await mockApi(page);
     await gotoHome(page);
     const shelf = scope(page).getByTestId("home-category-shelf");
-    const trigger = scope(page).getByTestId("home-all-categories");
+    const trigger = scope(page).getByTestId("home-all-categories-tile");
     await expect(shelf.getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
     await expect(trigger).toBeVisible();
     expect(await shelf.getByTestId("home-all-categories").count()).toBe(0);
