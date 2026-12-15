@@ -27,7 +27,7 @@
 
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle, Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 
 import Link from "@/components/ui/Link";
@@ -50,6 +50,7 @@ import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
+import OrderArrivalLine from "./OrderArrivalLine";  // Sapir 15-16/12, Refs MEH-4467
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -205,9 +206,6 @@ function StatusPill({ status }) {
   );
 }
 
-/** The statuses a tap can stamp (backend product_order_arrival._OPEN). */
-const ARRIVAL_OPEN = new Set(["confirmed", "ready"]);
-
 /**
  * MEH-4518: what else is true of the order, as one muted line («לא שולם ·
  * נוספה ידנית») instead of a row of badges that look like the status.
@@ -273,15 +271,9 @@ function OrderHead({ order }) {
           {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
         </p>
       )}
-      {/* Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף» on the day-before WhatsApp.
-          Its own line under the time (not beside «מאושרת», which read as a second approval),
-          and only while the order is open: the stamp stays after a cancel or a no-show. */}
-      {order.arrival_confirmed_at && ARRIVAL_OPEN.has(order.status) && (
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-primary" data-testid="order-arrival-confirmed">
-          <CheckCircle size={16} weight="fill" className="shrink-0" aria-hidden="true" />
-          <span>{t("arrival_confirmed")}</span>
-        </p>
-      )}
+      {/* Sapir 15-16/12: what the buyer answered to the day-before WhatsApp. Its own
+          line under the time (not beside «מאושרת», which read as a second approval). */}
+      <OrderArrivalLine order={order} />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
         <StatusPill status={order.status} />
         <OrderMeta order={order} />

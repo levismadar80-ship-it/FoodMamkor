@@ -69,7 +69,8 @@ def test_the_v3_body_and_button_pass_metas_rules():
     # body fields only: `payload` rides on the button, not in the body
     assert body.count("{{") == len(wt.ProductOrderTomorrowV3.model_fields) - 1
     assert "לבטל" not in body  # MEH-4343 holds in v3 too
-    assert len(META_BUTTONS["product_order_tomorrow_v3"]) <= 25  # Meta's cap
+    for button in META_BUTTONS["product_order_tomorrow_v3"]:
+        assert len(button) <= 25  # Meta's cap
 
 
 def test_the_payload_goes_to_the_button_not_the_body(db):
@@ -110,7 +111,9 @@ def test_before_meta_approves_every_order_keeps_v2(db, monkeypatch):
 
 
 def test_once_live_a_pickup_gets_the_button(db, monkeypatch):
+    # v3 alone, as before «לא מסתדר לי» (v4: tests/test_pickup_cant_come.py)
     monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
+    monkeypatch.setattr(outbox, "PICKUP_CANT_LIVE", False)
     wire = Wire(monkeypatch)
     order = due_order(db, Shop(db), "confirmed")
     row = owe_now(db, order, "day_before", "whatsapp")
@@ -162,6 +165,7 @@ def test_the_button_is_live_by_sapirs_word():
 
 def test_a_v3_meta_has_not_approved_falls_back_to_v2_at_once(db, monkeypatch):
     monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
+    monkeypatch.setattr(outbox, "PICKUP_CANT_LIVE", False)
     sent = _meta_refuses_v3(monkeypatch, 404)
     order = due_order(db, Shop(db), "confirmed")
     row = owe_now(db, order, "day_before", "whatsapp")
@@ -177,6 +181,7 @@ def test_a_v3_meta_has_not_approved_falls_back_to_v2_at_once(db, monkeypatch):
 def test_a_meta_outage_on_v3_is_retried_not_downgraded(db, monkeypatch, status):
     # 503 = Meta down, 429 = rate limit: both pass, so v3 is tried again later.
     monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
+    monkeypatch.setattr(outbox, "PICKUP_CANT_LIVE", False)
     sent = _meta_refuses_v3(monkeypatch, status)
     order = due_order(db, Shop(db), "confirmed")
     row = owe_now(db, order, "day_before", "whatsapp")

@@ -296,6 +296,9 @@ erDiagram
         timestamp confirmed_at
         timestamp handed_at
         timestamp closed_at
+        timestamp arrival_confirmed_at "15/12: buyer tapped «אני מגיע/ה לאסוף»"
+        timestamp arrival_asked_at "16/12: a reminder with the buttons went out"
+        timestamp arrival_cant_at "16/12: buyer tapped «לא מסתדר לי»"
         string status_token_hash "MEH-3263: sha256 of the buyer's token; partial UNIQUE"
         string idempotency_key "MEH-3263: client UUID per attempt; partial UNIQUE"
         string delivery_city "MEH-3263: canonical city, delivery only"

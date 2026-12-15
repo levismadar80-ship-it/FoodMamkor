@@ -102,12 +102,23 @@ PICKUP_AT = "איסוף מהכתובת {address}"
 # if it rejects it), Meta answers 4xx and _wa sends v2 instead, so the buyer
 # always gets her reminder; set False to stop offering the button.
 PICKUP_CONFIRM_LIVE = True
+# Sapir 16/12: v4 adds «לא מסתדר לי» beside it (product_order_arrival). Same
+# rule as v3, by the same word («תניח שמטא אישרה»): while Meta has not approved
+# v4, it refuses with a 4xx and v3 goes out, then v2. Only while
+# PICKUP_CONFIRM_LIVE is on too: False there stops both buttons.
+PICKUP_CANT_LIVE = True
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 
 NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
 WAITING_SUBJECT = "הזמנה מחכה לתשובה"
 NEW_ORDER_AUTO_SUBJECT = "הזמנה חדשה התקבלה ואושרה"
 BUYER_CANCELLED_SUBJECT = "הזמנה בוטלה"
+# Sapir 16/12 00:57 «מאשרת»: the buyer tapped «לא מסתדר לי» (v4).
+BUYER_CANT_COME_SUBJECT = "בקשה לתאם מועד איסוף אחר"
+BUYER_CANT_COME_BODY = (
+    "התקבלה בקשה מ{customer}: לא מסתדר להגיע לאיסוף ב{day}, {hours}. "
+    "כדאי לחזור לתיאום: {link}"
+)
 # Email-structure doc 13/12: the inbox line says the sum and the day, and the
 # first line says what is needed (Postmark / Litmus order-email practice).
 NEW_ORDER_SUMMARY = "{total} " + MARKET.currency_symbol + ", {fulfilment} ב{day}"
@@ -248,7 +259,12 @@ CLOSED_LINK_LINE = "פרטים: {link}"
 # The kinds that are an email to the buyer, whatever their row says.
 _BUYER_EMAIL_KINDS = ("review_request", "received", "closed_email", "ready_email")
 
-_BUSINESS_KINDS = ("new_order", "business_reminder", "buyer_cancelled")
+_BUSINESS_KINDS = (
+    "new_order",
+    "business_reminder",
+    "buyer_cancelled",
+    "buyer_cant_come",
+)
 
 
 # --- enqueue ---------------------------------------------------------------
@@ -273,6 +289,14 @@ def _owe(
             .values(order_id=order.id, kind=kind, channel=channel, send_after=when)
             .on_conflict_do_nothing(index_elements=["order_id", "kind", "channel"])
         )
+
+
+def owe_buyer_cant_come(db: Session, order: ProductOrder, now: datetime) -> None:
+    """The buyer tapped «לא מסתדר לי» (product_order_arrival): an email to the
+    business now. Once per order (the outbox key); a second «לא מסתדר לי»
+    after an «אני מגיע/ה» shows on the card only. Order destinations
+    (MEH-4424) are not told: Remaining on the PR."""
+    _owe(db, order, "buyer_cant_come", ("email",), now)
 
 
 def on_status(  # noqa: PLR0913 — the move, as product_order_state sees it
@@ -510,21 +534,25 @@ def _wa(
     to: str,
     template: wt.WhatsAppTemplate,
     test: bool,
-    fallback: wt.WhatsAppTemplate | None = None,
+    fallbacks: tuple[wt.WhatsAppTemplate, ...] = (),
+    on_sent: Callable[[wt.WhatsAppTemplate], None] | None = None,
 ) -> Callable[[], str]:
-    """fallback: sent once, right away, when Meta refuses `template` with a 4xx
-    (a template still in review or rejected: product_order_tomorrow_v3)."""
+    """fallbacks: tried in order, right away, while Meta refuses with a 4xx
+    (a template still in review or rejected: product_order_tomorrow_v4 → v3
+    → v2). on_sent: told which template Meta accepted."""
 
     def send() -> str:
         result = whatsapp.send_template_result(to, template, test_cause=test)
         if result.ok:
+            if on_sent is not None:
+                on_sent(template)
             return "sent"
         status = result.http_status or 0
-        if fallback is not None and 400 <= status < 500 and status != 429:
+        if fallbacks and 400 <= status < 500 and status != 429:
             log.warning(
                 "template %s refused (%s); sending fallback", template.name, status
             )
-            return _wa(to, fallback, test)()
+            return _wa(to, fallbacks[0], test, fallbacks[1:], on_sent)()
         if result.outcome in (
             whatsapp.OUTCOME_SKIPPED_TEST,
             whatsapp.OUTCOME_UNCONFIGURED,
@@ -668,17 +696,23 @@ def _business_text(
             f"אם לא תענו עד {deadline}, היא תתבטל. {link}"
         )
         return template, WAITING_SUBJECT, body
-    # buyer_cancelled — email only; the template slot is unused.
-    body = (
-        f"ההזמנה של {customer} ל"
-        f"{_day(order.slot_start)} {_hours_text(order)} "
-        f"בוטלה. פרטים: {link}"
-    )
-    return (
-        wt.ProductOrderClosedV1(business_name="", link=link),
-        BUYER_CANCELLED_SUBJECT,
-        body,
-    )
+    # buyer_cancelled, buyer_cant_come — email only; the template slot is unused.
+    if kind == "buyer_cant_come":
+        subject = BUYER_CANT_COME_SUBJECT
+        body = BUYER_CANT_COME_BODY.format(
+            customer=_no_links(customer),
+            day=_day(order.slot_start),
+            hours=_hours_text(order),
+            link=link,
+        )
+    else:
+        subject = BUYER_CANCELLED_SUBJECT
+        body = (
+            f"ההזמנה של {customer} ל"
+            f"{_day(order.slot_start)} {_hours_text(order)} "
+            f"בוטלה. פרטים: {link}"
+        )
+    return wt.ProductOrderClosedV1(business_name="", link=link), subject, body
 
 
 def _tomorrow_v2(
@@ -691,6 +725,42 @@ def _tomorrow_v2(
         ends=_hhmm(_ends(order)),
         link=link,
     )
+
+
+def _tomorrow_v3(
+    order: ProductOrder, name: str, link: str, place: str | None
+) -> wt.ProductOrderTomorrowV3:
+    # Sapir 15/12: v3 adds «אני מגיע/ה לאסוף» (product_order_arrival).
+    return wt.ProductOrderTomorrowV3(
+        business_name=name,
+        fulfilment=_fulfilment_text(order, place),
+        starts=_hhmm(_starts(order)),
+        ends=_hhmm(_ends(order)),
+        link=link,
+        payload=product_order_arrival.payload_for(order),
+    )
+
+
+def _tomorrow(
+    order: ProductOrder, name: str, link: str, place: str | None
+) -> wt.WhatsAppTemplate:
+    """The day-before reminder: v4 (two buttons), v3 (one) or v2 (none)."""
+    pickup = str(order.fulfilment) == "pickup"
+    if PICKUP_CONFIRM_LIVE and PICKUP_CANT_LIVE and pickup:
+        # Sapir 16/12: v4 adds «לא מסתדר לי» (product_order_arrival).
+        return wt.ProductOrderTomorrowV4(
+            business_name=name,
+            fulfilment=_fulfilment_text(order, place),
+            starts=_hhmm(_starts(order)),
+            ends=_hhmm(_ends(order)),
+            link=link,
+            payload=product_order_arrival.payload_for(order),
+            cant_payload=product_order_arrival.cant_payload_for(order),
+        )
+    if PICKUP_CONFIRM_LIVE and pickup:
+        return _tomorrow_v3(order, name, link, place)
+    # MEH-4343: v2, no «לא מסתדר? אפשר לבטל כאן», with the pickup address.
+    return _tomorrow_v2(order, name, link, place)
 
 
 def _buyer_template(
@@ -711,18 +781,7 @@ def _buyer_template(
     if kind == "change_proposed":
         return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
-        if PICKUP_CONFIRM_LIVE and str(order.fulfilment) == "pickup":
-            # Sapir 15/12: v3 adds «אני מגיע/ה לאסוף» (product_order_arrival).
-            return wt.ProductOrderTomorrowV3(
-                business_name=name,
-                fulfilment=_fulfilment_text(order, place),
-                starts=_hhmm(_starts(order)),
-                ends=_hhmm(_ends(order)),
-                link=link,
-                payload=product_order_arrival.payload_for(order),
-            )
-        # MEH-4343: v2, no «לא מסתדר? אפשר לבטל כאן», with the pickup address.
-        return _tomorrow_v2(order, name, link, place)
+        return _tomorrow(order, name, link, place)
     if kind == "closed":
         return wt.ProductOrderClosedV1(business_name=name, link=link)
     if kind == "ready":
@@ -1120,13 +1179,31 @@ def _compose(
     )
     name = wa_param(str(producer.name))
     template = _buyer_template(str(row.kind), order, name, link, place)
-    # REUSES: _buyer_template's v2 branch, as the reminder Meta already approved.
-    fallback = (
-        _tomorrow_v2(order, name, link, place)
-        if isinstance(template, wt.ProductOrderTomorrowV3)
-        else None
+    # REUSES: _buyer_template's v3/v2 branches. A template Meta refuses falls
+    # back to the one before it, ending at v2, the reminder Meta approved.
+    v2 = _tomorrow_v2(order, name, link, place)
+    fallbacks: tuple[wt.WhatsAppTemplate, ...] = ()
+    if isinstance(template, wt.ProductOrderTomorrowV4):
+        fallbacks = (_tomorrow_v3(order, name, link, place), v2)
+    elif isinstance(template, wt.ProductOrderTomorrowV3):
+        fallbacks = (v2,)
+    return _Message(
+        _wa(
+            f"+{order.customer_phone}",
+            template,
+            test,
+            fallbacks,
+            on_sent=lambda sent: _stamp_asked(order, sent),
+        )
     )
-    return _Message(_wa(f"+{order.customer_phone}", template, test, fallback))
+
+
+def _stamp_asked(order: ProductOrder, sent: wt.WhatsAppTemplate) -> None:
+    """A reminder with buttons went out: from now on the business's card says
+    «עוד לא ענו» until she taps (Sapir 16/12). Committed with the row."""
+    buttons = (wt.ProductOrderTomorrowV3, wt.ProductOrderTomorrowV4)
+    if isinstance(sent, buttons) and order.arrival_asked_at is None:
+        order.arrival_asked_at = utc_now()
 
 
 # --- dispatching ---------------------------------------------------------------
