@@ -12,7 +12,6 @@ import { trackEvent } from "@/lib/analytics";
 import CategoryDirectoryDialog from "@/components/CategoryDirectoryDialog";
 import Pressable from "@/components/ui/Pressable";
 import Heading from "@/components/ui/Heading";
-import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 
 const FEATURED_CATEGORY_LIMIT = 6;
@@ -55,14 +54,13 @@ const FEATURED_CATEGORY_LIMIT = 6;
  *   activeKeys: Set<string> — the groups a home ?category= URL lights.
  *   hrefFor(key): the list page a tile opens.
  *   onClear(key): a tap on a lit tile (optional; without it a lit tile stays a link).
- *   actions: extra controls beside «כל הקטגוריות».
  */
 export const HomeCategoryGrid = forwardRef(
   /**
-   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, categoryIds?: string[]}>, activeKeys: Set<string>, hrefFor: (key: string) => string, onClear?: (key: string) => void, actions?: import("react").ReactNode }} props
+   * @param {{ tiles: Array<{key: string, label: string, image: string|null, glyphSource: any, categoryIds?: string[]}>, activeKeys: Set<string>, hrefFor: (key: string) => string, onClear?: (key: string) => void }} props
    * @param {import("react").ForwardedRef<HTMLDivElement>} ref
    */
-  function HomeCategoryGrid({ tiles, activeKeys, hrefFor, onClear, actions }, ref) {
+  function HomeCategoryGrid({ tiles, activeKeys, hrefFor, onClear }, ref) {
     const t = useTranslations();
     const [open, setOpen] = useState(false);
     if (tiles.length === 0) return null;
@@ -71,26 +69,16 @@ export const HomeCategoryGrid = forwardRef(
       <>
         <div ref={ref} data-chat-hide="" className="mt-2 pb-4 min-w-0" data-testid="home-category-grid">
           <Heading level={3} className="sr-only">{t("search.hero.section_categories")}</Heading>
-          {/* Phone (Sapir 15/12, Wolt): «כל הקטגוריות» is the shelf's last
-              tile, not a row of its own; the map lives in the bottom nav. */}
-          <div className={`hidden md:flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
-            {/* A horizontal shelf may hide cards even when it contains every category. */}
-            <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
-              className={DISCOVERY_ACTION_TARGET}
-              data-testid="home-all-categories">
-              <DiscoveryActionPill>
-                <SquaresFour size={16} aria-hidden="true" />
-                {all}
-              </DiscoveryActionPill>
-            </Pressable>
-            {actions}
-          </div>
+          {/* «כל הקטגוריות» is the shelf's last tile on every width (Sapir
+              15/12, Wolt, phone first). Desktop had it as a lone pill in a row
+              of its own above the tiles; the full pass of 15/12 found that row
+              orphaned, so desktop now ends the tile row the same way. */}
           <div role="group" aria-label={t("producers.filters.category_label")}
             className="flex min-w-0 snap-x snap-proximity gap-3 overflow-x-auto p-1 [scrollbar-width:thin] md:grid md:grid-cols-6 md:gap-4 lg:grid-cols-10"
             data-testid="home-category-shelf">
             <CategoryTiles tiles={tiles.slice(0, FEATURED_CATEGORY_LIMIT)} activeKeys={activeKeys} hrefFor={hrefFor} onClear={onClear} />
             <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
-              className="group flex w-[max(76px,4.75rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:hidden"
+              className="group flex w-[max(76px,4.75rem)] min-w-0 shrink-0 snap-start flex-col rounded-md text-center focus-ring md:w-auto"
               data-testid="home-all-categories-tile">
               <span className="grid aspect-square place-items-center rounded-lg bg-surface text-primary" aria-hidden="true">
                 <SquaresFour size={28} />

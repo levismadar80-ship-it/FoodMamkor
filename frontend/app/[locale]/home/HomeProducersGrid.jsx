@@ -552,9 +552,18 @@ export function HomeProducersGrid({
         </div>
       )}
 
-      {/* Mobile keeps the map beside the category heading. Use the toolbar
-          as a fallback if category tiles are unavailable. */}
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${showResultCount || !categoryMapAction ? "flex" : "hidden md:flex"}`}
+      {/* The map: from md up the same floating pill as /producers (Sapir 15/12,
+          decision card «כפתור צף למטה במרכז»: one map pattern on every
+          discovery list, Airbnb-style), so desktop no longer has a row holding
+          only a «מפה» pill. On a phone the bottom nav has the map; the inline
+          pill stays only as the fallback when category tiles are unavailable. */}
+      <DiscoveryMapLink
+        href={mapKeepsScope ? scopedMapHref : "/map"}
+        label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+        testId="home-map-link"
+        floating
+      />
+      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${showResultCount ? "flex" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
         data-testid="home-results-toolbar">
         <div>
           {showResultCount && (
@@ -563,13 +572,15 @@ export function HomeProducersGrid({
             </p>
           )}
         </div>
-          <span className={categoryMapAction ? "hidden md:inline-flex" : undefined}>
-            <DiscoveryMapLink
-              href={mapKeepsScope ? scopedMapHref : "/map"}
-              label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-              testId="home-map-link"
-            />
-          </span>
+          {!categoryMapAction && (
+            <span className="md:hidden">
+              <DiscoveryMapLink
+                href={mapKeepsScope ? scopedMapHref : "/map"}
+                label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+                testId="home-map-link-phone"
+              />
+            </span>
+          )}
       </div>
 
       <div data-home-filter-pending data-testid="home-filter-pending">

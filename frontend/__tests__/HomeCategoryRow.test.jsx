@@ -126,18 +126,21 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     expect(caption).toHaveTextContent(label);
   });
 
-  it("keeps the directory control outside the one-row shelf when it adds options", () => {
+  it("ends the shelf with the directory tile on every width, with no pill row above it", () => {
     render(<HomeCategoryGrid tiles={[...tiles, { ...tiles[0], key: "extra" }]} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
     const shelf = screen.getByTestId("home-category-shelf");
     expect(shelf.className).toContain("overflow-x-auto");
-    expect(shelf).not.toContainElement(screen.getByTestId("home-all-categories"));
+    // 15/12 full pass: desktop held «כל הקטגוריות» alone in a row above the tiles.
+    expect(shelf.lastElementChild).toBe(screen.getByTestId("home-all-categories-tile"));
+    expect(screen.getByTestId("home-all-categories-tile").className).not.toMatch(/(^|\s)md:hidden(\s|$)/);
+    expect(screen.queryByTestId("home-category-actions")).toBeNull();
     for (const f of screen.getAllByTestId("home-category-image-frame")) expect(f.className).toContain("aspect-square");
     for (const img of screen.getAllByTestId("home-category-image")) expect(img.getAttribute("alt")).toBe("");
   });
 
   it("keeps all categories reachable without a horizontal swipe on a short shelf", () => {
     render(<HomeCategoryGrid tiles={tiles} activeKeys={new Set()} hrefFor={(key) => `/producers?category=${key}`} />);
-    const trigger = screen.getByTestId("home-all-categories");
+    const trigger = screen.getByTestId("home-all-categories-tile");
     expect(trigger).toBeVisible();
     expect(screen.getByRole("heading", { name: "search.hero.section_categories" })).toHaveClass("sr-only");
     fireEvent.click(trigger);
@@ -149,7 +152,7 @@ describe("HomeCategoryGrid — tiles for category results", () => {
     const expanded = Array.from({ length: 17 }, (_, i) => ({ ...tiles[i % tiles.length], key: String(i), label: `Category ${i + 1}` }));
     const hrefFor = (key) => `/producers?delivery_city=Haifa&category=${key}`;
     render(<HomeCategoryGrid tiles={expanded} activeKeys={new Set(["16"])} hrefFor={hrefFor} />);
-    const trigger = screen.getByTestId("home-all-categories");
+    const trigger = screen.getByTestId("home-all-categories-tile");
     trigger.focus();
     expect(screen.getAllByTestId("home-category-card")).toHaveLength(6);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
