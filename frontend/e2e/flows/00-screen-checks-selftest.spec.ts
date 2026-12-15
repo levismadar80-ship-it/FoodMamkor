@@ -238,6 +238,24 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.placement.metrics.keyActions[0].sideEmptyFrom).toBeGreaterThan(800);
   });
 
+  test("a fixed bar is skipped: it is on screen at every scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // Placed below the first screen on purpose: if fixed were not skipped,
+    // it would be listed with y >= 800.
+    await load(page, twoCol("", SIDE_CARD).replace("</main>", `<div style="position:fixed;top:900px;inset-inline:0">${ASSISTANT}</div></main>`));
+    const r = await screenChecks(page, "placement-fixed");
+    expect(r.placement.metrics.keyActions).toEqual([]);
+  });
+
+  test("a row of cards with the same action gives one warning", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const card = `<div><p>סדנה</p><button type="button">להרשמה</button></div>`;
+    await load(page, twoCol(card + card + card, SIDE_CARD));
+    const r = await screenChecks(page, "placement-repeat");
+    expect(r.placement.metrics.keyActions).toHaveLength(3);
+    expect(r.problems.filter((p) => p.includes('"להרשמה" at y='))).toHaveLength(1);
+  });
+
   test("placement is not measured on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await load(page, twoCol(ASSISTANT, SIDE_CARD));

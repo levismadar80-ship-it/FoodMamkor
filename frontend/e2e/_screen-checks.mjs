@@ -574,7 +574,8 @@ export async function placementChecks(page) {
         const bg = s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent";
         return bg || s.backgroundImage !== "none" || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0;
       };
-      col.querySelectorAll("*").forEach((el) => {
+      // The column itself too: an aside that carries the card's background.
+      [col, ...col.querySelectorAll("*")].forEach((el) => {
         if (!isVisible(el)) return;
         if (el.matches("img,svg,video,canvas,iframe,input,select,textarea,button") || drawn(el)) {
           bottom = Math.max(bottom, el.getBoundingClientRect().bottom + scrollY);
@@ -599,6 +600,9 @@ export async function placementChecks(page) {
       return [];
     };
 
+    // One warning per kind: a row of cards with the same «להרשמה» button is
+    // one finding, not one per card.
+    const flagged = new Set();
     for (const [el, kind] of found) {
       if (pinned(el)) continue; // a fixed bar is on screen at every scroll
       const y = Math.round(pageTop(el));
@@ -612,7 +616,8 @@ export async function placementChecks(page) {
           // it by half a screen or more (a side card that ends just past the
           // fold, 1024×768 on the business page: 792 vs an action at 1303).
           const gap = y - sideBottom;
-          if (gap >= MIN_GAP && (sideBottom < H || gap >= H / 2)) {
+          if (gap >= MIN_GAP && (sideBottom < H || gap >= H / 2) && !flagged.has(kind)) {
+            flagged.add(kind);
             out.push({
               severity: "WARN",
               checkName: "Main action below the first screen beside an empty column",

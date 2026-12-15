@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Module:   discovery-sweep
 // Purpose:  Shoot every page in the docs/FEATURES.md route table at phone
-//           (390×844) and desktop (1280×800) and measure each screen with
+//           (390×844) and desktop (1280×800), or the --widths given, and measure each screen with
 //           screenChecks (frontend/e2e/_screen-checks.mjs): overflow, clipping,
 //           tap size, broken images, axe, search shown twice, the same label
 //           on two controls, the same heading twice, layout shift, controls in
