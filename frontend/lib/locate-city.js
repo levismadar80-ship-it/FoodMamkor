@@ -19,7 +19,6 @@ import { useSyncExternalStore } from "react";
 import { roundCoord, setUserLocation } from "@/lib/user-location";
 
 const NOMINATIM_REVERSE = "https://nominatim.openstreetmap.org/reverse";
-const PERMISSION_DENIED = 1;
 
 /** @returns {boolean} whether this browser can be asked for a location at all */
 export function canLocate() {
@@ -47,35 +46,74 @@ function cityOf(address) {
   return address?.city || address?.town || address?.village || address?.hamlet || "";
 }
 
+/** GeolocationPositionError.code → our own name (W3C: 1, 2, 3). */
+const FIX_ERRORS = /** @type {const} */ ({ 1: "denied", 2: "unavailable", 3: "timeout" });
+
+/**
+ * @typedef {{ lat: number, lng: number }} DeviceFix
+ * @typedef {{ error: "unsupported" | "denied" | "unavailable" | "timeout" | "invalid" | "unknown" }} DeviceFixError
+ */
+
+/**
+ * The one place that asks the device for its location (MEH-4467: five
+ * screens each called navigator.geolocation with their own checks and
+ * storage). Keeps the fix (rounded, setUserLocation) so distance sorting and
+ * card distances light up, and resolves the raw point for the caller to fly
+ * to or filter by. Never rejects; the caller maps `error` to its own copy and
+ * NEVER shows GeolocationPositionError.message (English, developer-facing).
+ *
+ * Like the browser API it wraps, it may never settle when a permission prompt
+ * is dismissed; a caller with a busy state releases it on its own timer.
+ *
+ * @param {PositionOptions} [options] passed to getCurrentPosition as given
+ * @param {{ shouldKeep?: () => boolean }} [opts] `shouldKeep` false at answer
+ *   time (the screen unmounted) → the fix is not stored
+ * @returns {Promise<DeviceFix | DeviceFixError>}
+ */
+export function getDeviceFix(options, { shouldKeep } = {}) {
+  if (!canLocate()) return Promise.resolve({ error: "unsupported" });
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos?.coords || {};
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          resolve({ error: "invalid" });
+          return;
+        }
+        if (!shouldKeep || shouldKeep()) setUserLocation(lat, lng);
+        resolve({ lat, lng });
+      },
+      (err) => resolve({ error: FIX_ERRORS[/** @type {1|2|3} */ (err?.code)] ?? "unknown" }),
+      options,
+    );
+  });
+}
+
 /**
  * Ask for the location, keep the fix, and resolve the city name.
  * Never rejects.
  *
  * @returns {Promise<{ city: string } | { error: "denied" | "failure" | "unsupported" }>}
  */
-export function locateCity() {
-  if (!canLocate()) return Promise.resolve({ error: "unsupported" });
-  return new Promise((resolve) => {
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        // Kept BEFORE the reverse geocode, so distance sorting never depends
-        // on Nominatim answering (MEH-1192 R1).
-        setUserLocation(pos.coords.latitude, pos.coords.longitude);
-        const lat = roundCoord(pos.coords.latitude);
-        const lng = roundCoord(pos.coords.longitude);
-        try {
-          const res = await fetch(
-            `${NOMINATIM_REVERSE}?lat=${lat}&lon=${lng}&format=json&accept-language=he`,
-          );
-          const data = await res.json();
-          const city = cityOf(data?.address);
-          // No city → never hand back a placeholder that matches nothing.
-          resolve(city ? { city } : { error: "failure" });
-        } catch {
-          resolve({ error: "failure" });
-        }
-      },
-      (err) => resolve({ error: err?.code === PERMISSION_DENIED ? "denied" : "failure" }),
+export async function locateCity() {
+  const fix = await getDeviceFix();
+  if ("error" in fix) {
+    if (fix.error === "unsupported" || fix.error === "denied") return { error: fix.error };
+    return { error: "failure" };
+  }
+  // The fix is kept BEFORE the reverse geocode, so distance sorting never
+  // depends on Nominatim answering (MEH-1192 R1).
+  const lat = roundCoord(fix.lat);
+  const lng = roundCoord(fix.lng);
+  try {
+    const res = await fetch(
+      `${NOMINATIM_REVERSE}?lat=${lat}&lon=${lng}&format=json&accept-language=he`,
     );
-  });
+    const data = await res.json();
+    const city = cityOf(data?.address);
+    // No city → never hand back a placeholder that matches nothing.
+    return city ? { city } : { error: "failure" };
+  } catch {
+    return { error: "failure" };
+  }
 }

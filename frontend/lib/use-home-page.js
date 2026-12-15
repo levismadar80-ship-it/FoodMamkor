@@ -10,7 +10,8 @@ import { useTranslations } from "next-intl";
 import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
-import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
+import { getUserLocation, roundCoord } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
@@ -831,7 +832,7 @@ export function useHomePage({
   // immediately; otherwise the click IS explicit consent, so we prompt the
   // browser directly. PERMISSION_DENIED (code 1) falls back to the existing
   // city modal; technical failures (codes 2/3) toast and stay put.
-  const handleNearMe = () => {
+  const handleNearMe = async () => {
     // MEH-1293: idempotence guard — if a geo filter is already active, another
     // near-me click must NOT re-fetch or re-write history (that was the
     // multi-click storm). Just re-scroll to the already-filtered grid. The
@@ -846,31 +847,25 @@ export function useHomePage({
       loadProducersGeo(cached.lat, cached.lng, chips, { allowExpansion: true });
       return;
     }
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
+    if (!canLocate()) {
       setLocationModalOpen(true);
       return;
     }
     setGeoLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        // MEH-3219 (B17): round before it is stored or sent to the API.
-        const latitude = roundCoord(pos.coords.latitude);
-        const longitude = roundCoord(pos.coords.longitude);
-        // Persist the GPS fix → card distance labels light up (ProducerCard.jsx
-        // reads it via useUserLocation), same contract as LocationModal.
-        setUserLocation(latitude, longitude);
-        applyGeoFilter({ lat: latitude, lng: longitude });
-        loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
-      },
-      (err) => {
-        setGeoLoading(false);
-        if (err?.code === 1) {
-          setLocationModalOpen(true);
-        } else {
-          showToast.info(t("home.hero.geo_failure"));
-        }
-      },
-    );
+    // getDeviceFix keeps the (rounded) fix, so card distance labels light up
+    // (ProducerCard.jsx reads it via useUserLocation), same as LocationModal.
+    const fix = await getDeviceFix();
+    if ("error" in fix) {
+      setGeoLoading(false);
+      if (fix.error === "denied") setLocationModalOpen(true);
+      else showToast.info(t("home.hero.geo_failure"));
+      return;
+    }
+    // MEH-3219 (B17): round before it is sent to the API.
+    const latitude = roundCoord(fix.lat);
+    const longitude = roundCoord(fix.lng);
+    applyGeoFilter({ lat: latitude, lng: longitude });
+    loadProducersGeo(latitude, longitude, chips, { allowExpansion: true });
   };
 
   const handleCitySelected = (city) => {

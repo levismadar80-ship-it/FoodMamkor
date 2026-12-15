@@ -24,6 +24,7 @@ import {
   clearUserLocation,
   SOURCE_CITY,
 } from "@/lib/user-location";
+import { canLocate, getDeviceFix } from "@/lib/locate-city";
 
 import CityPickerModal from "./components/CityPickerModal";
 import FilterChipsBar from "./components/FilterChipsBar";
@@ -447,40 +448,34 @@ export default function MapPage({ initialChipGate = null }) {
     filters.handleCityFilter();
     if (city) applyCityOrigin(city);
   }, [filters, applyCityOrigin]);
-  const handleGpsClick = useCallback(() => {
+  const handleGpsClick = useCallback(async () => {
     if (gpsLoading) return;
-    if (!navigator.geolocation) {
+    if (!canLocate()) {
       showToast.error(t("map.client.errors.no_gps"));
       return;
     }
     setGpsLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGpsLoading(false);
-        const { latitude: lat, longitude: lng } = pos.coords;
-        if (!lat || !lng || isNaN(lat) || isNaN(lng)) return;
-        // MEH-1230: persist the fix so "מרחק" sort unlocks + card distance labels
-        // render live (useUserLocation subscribers re-render on the event).
-        setUserLocation(lat, lng);
-        mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
-      },
-      (err) => {
-        setGpsLoading(false);
-        // PERMISSION_DENIED → open the city-search fallback instead of a toast,
-        // so a denied user isn't left staring at an empty-looking map. Technical
-        // failures (position unavailable / timeout) keep the toast.
-        if (err.code === 1) {
-          setLocationModalOpen(true);
-          return;
-        }
-        const msgs = {
-          2: t("map.client.errors.position_unavailable"),
-          3: t("map.client.errors.timeout"),
-        };
-        showToast.error(msgs[err.code] ?? t("map.client.errors.gps_unknown"));
-      },
-      { timeout: 8000, enableHighAccuracy: true }
-    );
+    // MEH-1230: getDeviceFix keeps the fix, so "מרחק" sort unlocks and card
+    // distance labels render live (useUserLocation subscribers re-render).
+    const fix = await getDeviceFix({ timeout: 8000, enableHighAccuracy: true });
+    setGpsLoading(false);
+    if ("error" in fix) {
+      // PERMISSION_DENIED → open the city-search fallback instead of a toast,
+      // so a denied user isn't left staring at an empty-looking map. Technical
+      // failures (position unavailable / timeout) keep the toast.
+      if (fix.error === "denied") {
+        setLocationModalOpen(true);
+        return;
+      }
+      if (fix.error === "invalid") return;
+      const msgs = {
+        unavailable: t("map.client.errors.position_unavailable"),
+        timeout: t("map.client.errors.timeout"),
+      };
+      showToast.error(msgs[fix.error] ?? t("map.client.errors.gps_unknown"));
+      return;
+    }
+    mapApiRef.current?.getMap()?.flyTo([fix.lat, fix.lng], 13, { duration: 1.2 });
   }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
@@ -490,47 +485,38 @@ export default function MapPage({ initialChipGate = null }) {
   // It is a trigger now. The request is in-context, never on page load
   // (Lighthouse geolocation-on-start), and every failure names the manual way.
   const handleSortChange = useCallback(
-    (value) => {
+    async (value) => {
       if (value !== "nearest" || userLoc) {
         setSortBy(value);
         return;
       }
-      if (typeof navigator === "undefined" || !navigator.geolocation) {
+      if (!canLocate()) {
         showToast.error(t("map.client.errors.no_gps"));
         return;
       }
       setGeoSortPending(true);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setGeoSortPending(false);
-          const { latitude: lat, longitude: lng } = pos.coords || {};
-          if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-            showToast.error(t("map.client.sort.geo_unknown"));
-            return;
-          }
-          setUserLocation(lat, lng);
-          setSortBy("nearest");
-        },
-        (err) => {
-          setGeoSortPending(false);
-          // NEVER surface GeolocationPositionError.message — it is English-only
-          // and developer-facing per the W3C Geolocation spec. Map err.code to
-          // our own Hebrew strings, each pointing at choosing a city instead.
-          const msgs = {
-            1: t("map.client.sort.geo_denied"),
-            2: t("map.client.sort.geo_unavailable"),
-            3: t("map.client.sort.geo_timeout"),
-          };
-          showToast.info(msgs[err?.code] ?? t("map.client.sort.geo_unknown"));
-          // Denial is the one failure with an alternative available right now,
-          // so offer it — the same fallback handleGpsClick uses for code 1.
-          if (err?.code === 1) setLocationModalOpen(true);
-          // sortBy is deliberately NOT set: `value={effectiveSort}` is
-          // unchanged, so this re-render snaps the native <select> back to
-          // whatever it displayed before the attempt.
-        },
-        { timeout: 8000, enableHighAccuracy: true }
-      );
+      const fix = await getDeviceFix({ timeout: 8000, enableHighAccuracy: true });
+      setGeoSortPending(false);
+      if ("error" in fix) {
+        // NEVER surface GeolocationPositionError.message — it is English-only
+        // and developer-facing per the W3C Geolocation spec. Each of our
+        // strings points at choosing a city instead.
+        const msgs = {
+          denied: t("map.client.sort.geo_denied"),
+          unavailable: t("map.client.sort.geo_unavailable"),
+          timeout: t("map.client.sort.geo_timeout"),
+        };
+        if (fix.error === "invalid") showToast.error(t("map.client.sort.geo_unknown"));
+        else showToast.info(msgs[fix.error] ?? t("map.client.sort.geo_unknown"));
+        // Denial is the one failure with an alternative available right now,
+        // so offer it — the same fallback handleGpsClick uses.
+        if (fix.error === "denied") setLocationModalOpen(true);
+        // sortBy is deliberately NOT set: `value={effectiveSort}` is
+        // unchanged, so this re-render snaps the native <select> back to
+        // whatever it displayed before the attempt.
+        return;
+      }
+      setSortBy("nearest");
     },
     [userLoc, t]
   );
