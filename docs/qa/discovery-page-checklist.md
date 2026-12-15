@@ -36,6 +36,12 @@ mean the page is right.
    on a narrower screen), and «small range», a failure at one width only.
    A label on the phone only can be on purpose (no desktop header links,
    Sapir 11/12): the reader decides.
+   A small fixed element (a chat bubble) over the glyphs of text in main is
+   flagged too; the overlap check skips fixed elements. A probe that threw
+   is `[NOT CHECKED]`, never a clean page. Not seen: overlaps below the
+   first screen (no scroll here; `discovery-states` scrolls), two controls
+   on the exact same box, a label missing only at 768, and an
+   absolutely-placed child that its clipping ancestor does not really clip.
    Self-tests: `node --test scripts/qa/discovery-sweep.test.mjs`,
    `node --test scripts/qa/responsive-checks.test.mjs`,
    `node --test scripts/qa/discovery-states.test.mjs` and

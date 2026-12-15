@@ -149,6 +149,34 @@ test("a small fixed bubble over text is found; the same bubble over empty space 
   assert.deepEqual(only(ok, /Floating/), [], ok.join("\n"));
 });
 
+// RTL: a short line sits at the right of a full-width <p>; the bubble at
+// the left covers only the empty part of the box, no glyph.
+const BUBBLE_EMPTY_SIDE = shell(`<main><p>קצר</p></main>
+  <div aria-label="צ׳אט" style="position:fixed;top:4px;left:10px;width:60px;height:60px;background:#2e6853"></div>`);
+
+test("a bubble over the empty part of a text box, no glyph under it, is not found", async () => {
+  const p = R.crossWidth(await measure(BUBBLE_EMPTY_SIDE));
+  assert.deepEqual(only(p, /Floating/), [], p.join("\n"));
+});
+
+// A card row in a grid: one column on the phone, three on desktop, so the
+// row is narrower at 1024/1280 and wraps there by ordinary reflow (LOW).
+const GRID = shell(`<main><style>.g{display:grid;grid-template-columns:1fr}@media(min-width:1000px){.g{grid-template-columns:1fr 1fr 1fr}}</style>
+  <div class="g"><div data-testid="card-row" style="display:flex;flex-wrap:wrap;gap:8px">
+  <button style="width:180px">אחד</button><button style="width:180px">שתיים</button></div></div></main>`);
+
+test("a card row that wraps only because its grid column is narrower on desktop is LOW, not HIGH", async () => {
+  const p = R.crossWidth(await measure(GRID));
+  assert.equal(only(p, /^\[LOW\].*Row wraps: div«card-row»/).length, 1, p.join("\n"));
+  assert.deepEqual(only(p, /^\[HIGH\].*Row wraps/), [], p.join("\n"));
+});
+
+test("a layout probe that threw is reported NOT CHECKED, never as a clean page", () => {
+  const L = { header: [], main: [], sheet: null, out: [], rows: [] };
+  const p = R.crossWidth({ 390: L, 1280: { ...L, error: "boom" } });
+  assert.equal(only(p, /^\[NOT CHECKED\] Layout probe failed at 1280: boom/).length, 1, p.join("\n"));
+});
+
 test("crossWidth: fewer than two widths compares nothing; a missing width is left out", () => {
   const L = { header: [], main: ["א"], sheet: null, out: [], rows: [] };
   assert.deepEqual(R.crossWidth({ 390: L }), []);

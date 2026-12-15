@@ -169,12 +169,13 @@ function layoutFailures() {
   const within = (x, y, v) => x >= v.left && x <= v.right && y >= v.top && y <= v.bottom;
   const ctl = items.filter((el) => !/^img$/i.test(el.tagName) && !fixedish(el));
   const inside = (p, q) => p.left >= q.left - 1 && p.right <= q.right + 1 && p.top >= q.top - 1 && p.bottom <= q.bottom + 1;
+  const rect = new Map(ctl.map((el) => [el, el.getBoundingClientRect()]));
   for (let i = 0; i < ctl.length; i++) {
-    const a = ctl[i], ra = a.getBoundingClientRect();
+    const a = ctl[i], ra = rect.get(a);
     for (let j = i + 1; j < ctl.length; j++) {
       const b = ctl[j];
       if (a.contains(b) || b.contains(a)) continue;
-      const rb = b.getBoundingClientRect();
+      const rb = rect.get(b);
       if (Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) <= 4 || Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) <= 4) continue;
       if (inside(ra, rb) || inside(rb, ra)) continue;
       let hit = null;
@@ -206,13 +207,24 @@ function layoutFailures() {
     for (const f of floats) {
       const fr = f.getBoundingClientRect();
       for (const t of texts) {
-        const tr = t.getBoundingClientRect();
-        const w = Math.min(fr.right, tr.right) - Math.max(fr.left, tr.left);
-        const h = Math.min(fr.bottom, tr.bottom) - Math.max(fr.top, tr.top);
-        if (w <= 4 || h <= 4) continue;
-        const x = Math.max(fr.left, tr.left) + w / 2, y = Math.max(fr.top, tr.top) + h / 2;
-        const top = document.elementFromPoint(x, y);
-        if (top && f.contains(top)) out.push({ kind: "overlay", sig: sig(f), detail: `over ${sig(t)}` });
+        // The glyphs' line boxes (a Range over the text nodes), not the
+        // element's block box: a short right-aligned line in a full-width
+        // <p> leaves the left of the box empty.
+        let covered = false;
+        for (const n of t.childNodes) {
+          if (n.nodeType !== 3 || !n.textContent.trim() || covered) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const tr of range.getClientRects()) {
+            const w = Math.min(fr.right, tr.right) - Math.max(fr.left, tr.left);
+            const h = Math.min(fr.bottom, tr.bottom) - Math.max(fr.top, tr.top);
+            if (w <= 4 || h <= 4) continue;
+            const x = Math.max(fr.left, tr.left) + w / 2, y = Math.max(fr.top, tr.top) + h / 2;
+            const top = document.elementFromPoint(x, y);
+            if (top && f.contains(top)) { covered = true; break; }
+          }
+        }
+        if (covered) out.push({ kind: "overlay", sig: sig(f), detail: `over ${sig(t)}` });
       }
     }
   }
@@ -234,7 +246,7 @@ function layoutFailures() {
       for (const r of sorted.slice(1)) {
         if (r.top >= bottom - 2) { lines++; bottom = r.bottom; } else bottom = Math.max(bottom, r.bottom);
       }
-      rows.push({ sig: sig(el), wrapped: spread > 6 && lines > 1, lines });
+      rows.push({ sig: sig(el), wrapped: spread > 6 && lines > 1, lines, width: Math.round(el.getBoundingClientRect().width) });
       if (rows.length > 800) break;
     }
   }
@@ -285,6 +297,9 @@ export async function collectLayout(page) {
 export function crossWidth(byWidth) {
   const widths = Object.keys(byWidth).filter((w) => byWidth[w]).sort((a, b) => a - b);
   const problems = [];
+  for (const w of widths) {
+    if (byWidth[w].error) problems.push(`[NOT CHECKED] Layout probe failed at ${w}: ${byWidth[w].error}`);
+  }
   if (widths.length < 2) return problems;
   const phone = widths[0], desk = widths[widths.length - 1];
 
@@ -336,7 +351,12 @@ export function crossWidth(byWidth) {
   const rows = new Map();
   for (const w of widths) for (const r of byWidth[w].rows || []) {
     if (!rows.has(r.sig)) rows.set(r.sig, {});
-    rows.get(r.sig)[w] = r;
+    const prev = rows.get(r.sig)[w];
+    // Same-named rows (repeated cards) merge: wrapped anywhere counts, and
+    // the narrowest copy is kept for the width comparison below.
+    rows.get(r.sig)[w] = prev
+      ? { ...prev, wrapped: prev.wrapped || r.wrapped, lines: Math.max(prev.lines, r.lines), width: Math.min(prev.width ?? r.width, r.width) }
+      : r;
   }
   for (const [s, byW] of rows) {
     const wrapped = widths.filter((w) => byW[w]?.wrapped);
@@ -346,7 +366,9 @@ export function crossWidth(byWidth) {
       // reflow (LOW). Wrapping on a WIDER screen than one where it is a
       // single line is the PR #6632 case: the desktop bar in two rows while
       // the phone keeps one scrolling row (HIGH).
-      const inverted = wrapped.some((w) => flat.some((f) => Number(f) < Number(w)));
+      // Only when the row itself is at least as wide there: a card row in a
+      // 3-column grid is narrower at 1024 than at 390, and wraps by reflow.
+      const inverted = wrapped.some((w) => flat.some((f) => Number(f) < Number(w) && (byW[w].width ?? 0) >= (byW[f].width ?? 0)));
       const small = wrapped.length === 1 && widths.length >= 3 ? "[SMALL RANGE] " : "";
       problems.push(`[${inverted ? "HIGH" : "LOW"}] ${small}Row wraps: ${s} on ${byW[wrapped[0]].lines} lines at ${wrapped.join(", ")}, one line at ${flat.join(", ")}`);
     }
