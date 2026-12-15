@@ -3,6 +3,7 @@
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -535,15 +536,10 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
-    // The body is read here, at once, and handed to fulfill as bytes. Passing
-    // `{ response: real }` alone made fulfill read the body later, from the
-    // fetched response; when it had been disposed by then, the handler threw
-    // «route.fulfill: Fetch response has been disposed» and the test failed
-    // (PR #6619 run 49627597140, home-03 «category tiles», passed on retry).
-    // The other specs that forward a real answer already pass its body.
+    // forwardReal reads the body at once (a fetched response read later can
+    // be disposed by then: flows/_forward-real.ts).
     const real = await route.fetch().catch(() => null);
-    const body = real?.ok() ? await real.body().catch(() => null) : null;
-    if (real && body) return route.fulfill({ status: real.status(), headers: real.headers(), body });
+    if (real?.ok() && (await forwardReal(route, real))) return;
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
