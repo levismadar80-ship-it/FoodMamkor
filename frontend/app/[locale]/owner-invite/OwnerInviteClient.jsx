@@ -374,7 +374,7 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
       {!tokenFromPath && (
         <p className="text-sm text-fg-muted mb-4" data-testid="owner-invite-has-account">
           {t("existing.has_account")}{" "}
-          {/* eslint-disable-next-line design-system/no-html-anchor -- loginHrefBackHere() adds the /en prefix itself, so the locale Link would prefix it twice, and next/link is banned (ChromeLinksKeepLocale) */}
+          {/* eslint-disable-next-line design-system/no-html-anchor -- loginHrefBackHere() already carries the /en prefix; ui/Link would add a second one */}
           <a href={loginHrefBackHere()} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current" data-testid="owner-invite-login-link">
             {t("existing.login_link")}
           </a>

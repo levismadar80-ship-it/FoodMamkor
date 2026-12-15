@@ -904,6 +904,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                  nothing to say, so nothing is rendered. */}
           <div className="md:col-span-2">
             <Field label={t("producers.form.fields.recommended_note")}>
+              {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field> wrapper, which is a <label> */}
               <Textarea
                 id="admin-producer-recommended-note"
                 value={form.recommended_note}
@@ -1275,7 +1276,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             { value: "accepting_orders", labelKey: "producers.form.fields.avail_accepting" },
             { value: "on_vacation",      labelKey: "producers.form.fields.avail_vacation" },
           ].map(({ value, labelKey }) => (
-            <button
+            <Pressable
               key={value}
               type="button"
               onClick={() => update("availability_state", value)}
@@ -1286,7 +1287,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               }`}
             >
               {t(labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {form.availability_state === "on_vacation" && (
