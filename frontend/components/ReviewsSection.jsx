@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { EyeSlash, Star } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import api from "@/lib/api";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { detailToMessage } from "@/lib/errors";
 import {
   CONTACTED_EVENT,
@@ -383,11 +384,11 @@ export default function ReviewsSection({
   // MEH-2705: the header and the sticky bar render producer.reviews_count from
   // the server (ISR, up to 60 s old), so a new review left them one behind.
   // Report the live total upward; the parent decides what to do with it.
-  const onTotalChangeRef = useRef(onTotalChange);
-  onTotalChangeRef.current = onTotalChange;
+  // MEH-4467: the latest callback, synced after commit (not written in render).
+  const onTotalChangeRef = useLatestRef(onTotalChange);
   useEffect(() => {
     onTotalChangeRef.current?.(total);
-  }, [total]);
+  }, [total, onTotalChangeRef]);
   // MEH-1426: fire the anonymous-click→login re-ping at most once per mount.
   const rePingedRef = useRef(false);
 
