@@ -10,7 +10,7 @@ History:  MEH-2638 (creation, 09/12/2026).
 """
 
 import importlib.util
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy import text
@@ -33,11 +33,11 @@ REVISION = (
 
 
 def _israel_noon_utc(days_ago: int) -> datetime:
-    """Naive UTC for 12:00 Israel time, `days_ago` Israel days before TODAY."""
+    """Aware UTC for 12:00 Israel time, `days_ago` Israel days before TODAY."""
     local = datetime.combine(
         TODAY - timedelta(days=days_ago), time(12), tzinfo=ISRAEL_TZ
     )
-    return local.astimezone(timezone.utc).replace(tzinfo=None)
+    return local.astimezone(timezone.utc)
 
 
 def _lead(db, name, *, status="declined", changed_days_ago=None, **kw):
@@ -68,7 +68,7 @@ def _reload(db, lead):
 
 def test_181_days_after_decline_the_suggester_is_erased_and_the_lead_kept(db):
     lead = _lead(
-        db, "old", changed_days_ago=181, suggester_thanked_at=datetime(2026, 5, 1)
+        db, "old", changed_days_ago=181, suggester_thanked_at=datetime(2026, 5, 1, tzinfo=UTC)
     )
     result = run_purge(db, today=TODAY)
     got = _reload(db, lead)
@@ -80,7 +80,7 @@ def test_181_days_after_decline_the_suggester_is_erased_and_the_lead_kept(db):
     )
     # The lead and the non-personal bookkeeping stay.
     assert got.name == "old" and got.status == "declined"
-    assert got.suggester_thanked_at == datetime(2026, 5, 1)
+    assert got.suggester_thanked_at == datetime(2026, 5, 1, tzinfo=UTC)
 
 
 def test_179_and_180_days_after_decline_the_suggester_stays(db):
@@ -107,7 +107,7 @@ def test_an_open_lead_keeps_its_suggester_however_old(db):
 
 
 def test_a_lead_with_no_recorded_move_is_never_erased(db):
-    lead = _lead(db, "nul", changed_days_ago=None, created_at=datetime(2025, 1, 1))
+    lead = _lead(db, "nul", changed_days_ago=None, created_at=datetime(2025, 1, 1, tzinfo=UTC))
     run_purge(db, today=TODAY)
     assert _reload(db, lead).suggested_by_email == "nul@example.com"
 
@@ -154,7 +154,7 @@ def test_registration_through_the_prefill_link_stamps_the_clock(db):
         "viaLink",
         status="contacted",
         prefill_token="t" * 40,
-        prefill_token_expires_at=datetime(2099, 1, 1),
+        prefill_token_expires_at=datetime(2099, 1, 1, tzinfo=UTC),
     )
     assert mark_lead_registered(db, "t" * 40) is True
     db.commit()

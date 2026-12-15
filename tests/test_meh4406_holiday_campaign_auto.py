@@ -3,7 +3,7 @@
 the rest windows and the 30-day cap stay in send_due (test_meh4210_...).
 """
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from conftest import make_category, make_producer
@@ -15,10 +15,10 @@ from app.services import holiday_campaign_auto as auto
 # Tu Bishvat 5787 = Saturday 23/01/2027; its email is due Saturday 16/01 10:00
 # Israel (08:00 UTC). Each NOW is 10:05 Israel on the named day.
 TU_BISHVAT = date(2027, 1, 23)
-EIGHT_DAYS_BEFORE = datetime(2027, 1, 15, 8, 5)
-SEVEN_DAYS_BEFORE = datetime(2027, 1, 16, 8, 5)
-TEN_DAYS_BEFORE = datetime(2027, 1, 13, 8, 5)
-FIVE_DAYS_BEFORE = datetime(2027, 1, 18, 8, 5)
+EIGHT_DAYS_BEFORE = datetime(2027, 1, 15, 8, 5, tzinfo=UTC)
+SEVEN_DAYS_BEFORE = datetime(2027, 1, 16, 8, 5, tzinfo=UTC)
+TEN_DAYS_BEFORE = datetime(2027, 1, 13, 8, 5, tzinfo=UTC)
+FIVE_DAYS_BEFORE = datetime(2027, 1, 18, 8, 5, tzinfo=UTC)
 
 
 # --- pure: the Hebrew calendar -------------------------------------------------
@@ -44,8 +44,8 @@ def test_the_day_itself_counts_as_next():
 
 def test_send_time_is_a_week_before_at_ten_israel():
     # January: UTC+2. June: UTC+3.
-    assert auto.send_at_for(TU_BISHVAT) == datetime(2027, 1, 16, 8, 0)
-    assert auto.send_at_for(date(2027, 6, 11)) == datetime(2027, 6, 4, 7, 0)
+    assert auto.send_at_for(TU_BISHVAT) == datetime(2027, 1, 16, 8, 0, tzinfo=UTC)
+    assert auto.send_at_for(date(2027, 6, 11)) == datetime(2027, 6, 4, 7, 0, tzinfo=UTC)
 
 
 def test_day_text_names_the_weekday_and_month():
@@ -78,7 +78,7 @@ def test_writes_an_approved_campaign_a_week_before(db):
     [row] = _rows(db)
     assert row.status == "approved"
     assert row.approved_by is None
-    assert row.send_at == datetime(2027, 1, 16, 8, 0)
+    assert row.send_at == datetime(2027, 1, 16, 8, 0, tzinfo=UTC)
     assert row.cta_path == "/he/producers/holiday/tu-bishvat"
     assert row.subject == "ט״ו בשבט בעוד שבוע: בתי עסק מקומיים לקראת החג"
     assert "שבת, 23 בינואר" in row.body
@@ -123,7 +123,7 @@ def test_an_admin_campaign_for_the_holiday_wins(db):
             subject="נוסח של הצוות",
             body="גוף",
             cta_path="/he",
-            send_at=datetime(2027, 1, 12, 9, 0),
+            send_at=datetime(2027, 1, 12, 9, 0, tzinfo=UTC),
             status="draft",
         )
     )
@@ -140,7 +140,7 @@ def test_last_years_campaign_does_not_block_this_year(db):
             subject="שנה שעברה",
             body="גוף",
             cta_path="/he",
-            send_at=datetime(2026, 1, 25, 8, 0),
+            send_at=datetime(2026, 1, 25, 8, 0, tzinfo=UTC),
             status="sent",
         )
     )

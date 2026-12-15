@@ -71,7 +71,7 @@ _ANCHOR = date(2026, 11, 7)
 
 
 def _utc_at_israel(hour, minute=0, *, on=None):
-    """The naive-UTC instant of an Israel wall-clock time, on `on` (a date) or
+    """The aware-UTC instant of an Israel wall-clock time, on `on` (a date) or
     on the 07/11/2026 anchor.
 
     Built by converting FROM Israel, never by subtracting a fixed offset: the
@@ -84,7 +84,7 @@ def _utc_at_israel(hour, minute=0, *, on=None):
     """
     d = on or _ANCHOR
     aware = datetime(d.year, d.month, d.day, hour, minute, tzinfo=ISRAEL_TZ)
-    return aware.astimezone(timezone.utc).replace(tzinfo=None)
+    return aware.astimezone(timezone.utc)
 
 
 def _israel(naive_utc):
@@ -199,11 +199,7 @@ def test_the_lead_times_are_real_hours_across_a_dst_switch(
     """
     y, mo, d = switch_day
     hour, minute = now_il
-    now = (
-        datetime(y, mo, d, hour, minute, tzinfo=ISRAEL_TZ)
-        .astimezone(timezone.utc)
-        .replace(tzinfo=None)
-    )
+    now = datetime(y, mo, d, hour, minute, tzinfo=ISRAEL_TZ).astimezone(timezone.utc)
     _day, start, end = seed_mod._demo_pickup_window(now)
 
     took = "same_day" if start - now < timedelta(hours=12) else "tomorrow"

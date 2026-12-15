@@ -837,7 +837,8 @@ def _israel_hhmm(naive_utc: datetime) -> str:
 
 
 def _to_naive_utc(aware: datetime) -> datetime:
-    """An aware datetime as the naive UTC instant the column stores.
+    """An aware datetime as the aware UTC instant the column holds (MEH-4443 C3:
+    the name is kept, the value is no longer stripped of its tzinfo).
 
     `RescueOffer.pickup_start` / `pickup_end` / `cancel_until` are naive
     `DateTime` columns holding UTC instants (the MEH-2679 class), so an Israel
@@ -845,7 +846,7 @@ def _to_naive_utc(aware: datetime) -> datetime:
     Stripping would store 18:00 as 18:00Z — 20:00 or 21:00 Israel — which is
     the bug the #4114 reviewer caught in the first version of these times.
     """
-    return aware.astimezone(timezone.utc).replace(tzinfo=None)
+    return aware.astimezone(timezone.utc)
 
 
 def _bag_still_open(now: datetime):

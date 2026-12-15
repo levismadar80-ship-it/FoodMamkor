@@ -5,7 +5,7 @@ leaves (approved, due, not Shabbat, at most 2 in 30 days, once), and the admin
 routes that write and approve it.
 """
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -16,13 +16,13 @@ from app.services import holiday_campaigns as svc
 from tests.conftest import auth_header, make_user
 
 # Tuesday 05/01/2027 12:00 Israel = 10:00 UTC; Saturday 02/01/2027 12:00 Israel.
-WEEKDAY_NOON = datetime(2027, 1, 5, 10, 0)
-SHABBAT_NOON = datetime(2027, 1, 2, 10, 0)
+WEEKDAY_NOON = datetime(2027, 1, 5, 10, 0, tzinfo=UTC)
+SHABBAT_NOON = datetime(2027, 1, 2, 10, 0, tzinfo=UTC)
 # Thursday 22/04/2027 12:00 Israel (UTC+3) = first day of Passover, not Shabbat.
-PASSOVER_NOON = datetime(2027, 4, 22, 9, 0)
+PASSOVER_NOON = datetime(2027, 4, 22, 9, 0, tzinfo=UTC)
 # The admin routes compare send_at with the clock; frozen so the fixed dates
 # above never expire (testing.md, MEH-2290).
-ROUTES_NOW = datetime(2026, 12, 4, 10, 0)
+ROUTES_NOW = datetime(2026, 12, 4, 10, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def sent(monkeypatch):
 def _subscriber(db, email, proven=True):
     row = NewsletterSubscriber(email=email)
     if proven:
-        row.consented_at = datetime(2026, 12, 1)
+        row.consented_at = datetime(2026, 12, 1, tzinfo=UTC)
         row.consent_version = "2026-12-footer-v1"
     db.add(row)
     db.commit()
@@ -111,7 +111,7 @@ class TestSendDue:
         db.refresh(c)
         assert c.status == "approved"
         # Sunday 03/01/2027 12:00 Israel: Shabbat is over, within 48 h.
-        assert svc.send_due(db, now=datetime(2027, 1, 3, 10, 0))["sent"] == 1
+        assert svc.send_due(db, now=datetime(2027, 1, 3, 10, 0, tzinfo=UTC))["sent"] == 1
 
     def test_never_on_a_festival_that_is_not_shabbat(self, db, sent):
         _subscriber(db, "yes@example.com")

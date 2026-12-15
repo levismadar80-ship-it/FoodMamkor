@@ -2,7 +2,7 @@
 business declares, the branch people pick up from, and a reminder before
 pickup (Sapir 21/11: «מאשרת», «כן, שתיהן»)."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from conftest import auth_header, make_user
@@ -166,7 +166,7 @@ def test_a_stranger_cannot_change_them(client, db):
 # --- the reminder before pickup ---------------------------------------------
 
 # 15:00 UTC = 17:00 Israel in winter, the job's hour.
-NOW = datetime(2026, 12, 3, 15, 0)
+NOW = datetime(2026, 12, 3, 15, 0, tzinfo=UTC)
 
 
 def _funded_with_pickup(db, producer, starts, **fields):
@@ -201,7 +201,7 @@ def test_each_participant_is_reminded_once_with_time_and_place(db):
     gb = _funded_with_pickup(
         db,
         producer,
-        datetime(2026, 12, 4, 7, 0),
+        datetime(2026, 12, 4, 7, 0, tzinfo=UTC),
         pickup_location_id=loc.id,
         pickup_note="בכניסה לחנות",
     )
@@ -228,14 +228,14 @@ def test_each_participant_is_reminded_once_with_time_and_place(db):
 
 def test_only_funded_groups_with_a_pickup_by_end_of_tomorrow(db):
     producer, _ = _producer_user(db, email="p3610o@example.com")
-    later_today = _funded_with_pickup(db, producer, datetime(2026, 12, 3, 17, 0))
-    in_three_days = _funded_with_pickup(db, producer, datetime(2026, 12, 6, 7, 0))
-    already_past = _funded_with_pickup(db, producer, datetime(2026, 12, 3, 10, 0))
+    later_today = _funded_with_pickup(db, producer, datetime(2026, 12, 3, 17, 0, tzinfo=UTC))
+    in_three_days = _funded_with_pickup(db, producer, datetime(2026, 12, 6, 7, 0, tzinfo=UTC))
+    already_past = _funded_with_pickup(db, producer, datetime(2026, 12, 3, 10, 0, tzinfo=UTC))
     still_open = _funded_with_pickup(
-        db, producer, datetime(2026, 12, 4, 7, 0), status="open"
+        db, producer, datetime(2026, 12, 4, 7, 0, tzinfo=UTC), status="open"
     )
     cancelled = _funded_with_pickup(
-        db, producer, datetime(2026, 12, 4, 7, 0), status="cancelled"
+        db, producer, datetime(2026, 12, 4, 7, 0, tzinfo=UTC), status="cancelled"
     )
     no_window = _make_group_buy(db, producer, status="funded")
     for i, gb in enumerate(
@@ -252,7 +252,7 @@ def test_a_delivery_only_group_is_stamped_and_not_mailed(db):
     gb = _funded_with_pickup(
         db,
         producer,
-        datetime(2026, 12, 4, 7, 0),
+        datetime(2026, 12, 4, 7, 0, tzinfo=UTC),
         delivery_note="משלוח עד הבית",
         pickup_note=None,
         fulfillment_note=None,
@@ -266,7 +266,7 @@ def test_a_delivery_only_group_is_stamped_and_not_mailed(db):
 
 def test_a_business_no_longer_public_sends_no_reminder(db):
     producer, _ = _producer_user(db, email="p3610q@example.com")
-    gb = _funded_with_pickup(db, producer, datetime(2026, 12, 4, 7, 0))
+    gb = _funded_with_pickup(db, producer, datetime(2026, 12, 4, 7, 0, tzinfo=UTC))
     _join(db, gb, "h1@example.com")
     producer.status = "inactive"
     db.commit()

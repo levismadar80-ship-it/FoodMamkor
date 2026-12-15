@@ -1,5 +1,3 @@
-from app.models.utc_datetime import UtcDateTime
-
 """
 Module:   producer_notifications
 Purpose:  The producers columns that decide which emails and reminders a
@@ -16,6 +14,8 @@ History:  10/12/2026 notifications audit (moved the weekly-summary pair here,
 
 from sqlalchemy import Boolean, Column, DateTime, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY
+
+from app.models.utc_datetime import UtcDateTime
 
 
 class ProducerNotificationColumns:

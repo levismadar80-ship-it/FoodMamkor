@@ -7,7 +7,7 @@ tests keep using that module.
 
 import os
 import sys
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
 
 # Make `backend/` importable as package root when run directly.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,6 +16,7 @@ sys.path.insert(0, ROOT)
 from app.auth import hash_password  # noqa: E402  # imports must follow sys.path.insert (script shim)
 from app.models import Category, Producer, ProducerCategory, ProducerLocation, Product  # noqa: E402  # imports must follow sys.path.insert (script shim)
 from app.models.models import Event, Experience, ProducerOffer, User  # noqa: E402  # imports must follow sys.path.insert (script shim)
+from app.models.utc_datetime import as_utc  # noqa: E402  # imports must follow sys.path.insert (script shim)
 from app.utils.clock import ISRAEL_TZ, israel_today  # noqa: E402  # imports must follow sys.path.insert (script shim)
 
 from scripts._seed_demo_business_p01 import ADMIN_NOTE  # noqa: E402
@@ -69,7 +70,7 @@ def _demo_pickup_window(now_utc: datetime) -> tuple[date, datetime, datetime]:
     # comparison on purpose — "before 20:00 Israel" is a wall-clock idea — and
     # comparing two aware datetimes compares instants, so it is still correct
     # across the switch.
-    now_aware = now_utc.replace(tzinfo=timezone.utc)
+    now_aware = as_utc(now_utc)  # an instant: naive is read as UTC (MEH-4443 C3)
     now_il = now_aware.astimezone(ISRAEL_TZ)
     cutoff_il = datetime.combine(
         now_il.date(),
