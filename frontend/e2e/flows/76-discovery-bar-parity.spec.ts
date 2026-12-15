@@ -39,6 +39,19 @@ const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-bu
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
 const SLACK_PX = 32;
+const LAYOUT_WIDTHS = [390, 768, 1024, 1280] as const;
+const AXIS_PX = 4;
+// The phone's testid is the middle part of one pill (city · search · filter),
+// so its own centre is off the axis by design; the pill's box is what centres.
+const HOME_SEARCH = { phone: "[data-home-search-entry] > div", desktop: '[data-testid="home-search-entry-desktop"]' } as const;
+
+/** How far the centre of `sel` is from the page's vertical axis, in px. */
+async function centreOffset(page: Page, sel: string): Promise<number> {
+  const box = await page.locator(sel).first().boundingBox();
+  expect(box, `${sel} has a box`).not.toBeNull();
+  const axis = await page.evaluate(() => document.documentElement.clientWidth / 2);
+  return Math.round(box!.x + box!.width / 2 - axis);
+}
 /** Where no DiscoveryBar is painted, by design. /producers keeps its own rail
  *  (scripts/checks/discovery-bar-guard.sh ALLOWED); /map shows its phone
  *  layout below lg, where the map would leave no room for a side list. */
@@ -70,6 +83,13 @@ const KNOWN: readonly Known[] = [
     label: /^(משלוח|איסוף עצמי)$/,
     reason:
       "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»), which the phone opens from the header too.",
+  },
+  {
+    page: /^\/map$/,
+    side: "desktop",
+    label: /^(משלוח|איסוף עצמי)$/,
+    reason:
+      "/map keeps its phone row below lg (768): the same shortcut chips as the phone rail. From lg the desktop shell picks them in the city dialog.",
   },
 ];
 
@@ -158,7 +178,7 @@ async function readChoices(browser: Browser, route: string, side: Side, width = 
         ? page.locator('[data-testid="header-discovery-filters"]:visible, [data-testid="home-hero-filter-button"]:visible').first()
         : page
             .locator(
-              '[data-discovery-slot="filter"] button:visible, [data-testid="producers-filters-button"]:visible, [data-discovery-fallback] button:visible',
+              '[data-discovery-slot="filter"] button:visible, [data-testid="producers-filters-button"]:visible, [data-discovery-fallback="map"] button:visible',
             )
             .first();
     let sheet: string[] = [];
@@ -233,7 +253,11 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                       if (q.width) xs.push(q.left, q.right);
                     }
                     const painted = xs.length ? Math.max(...xs) - Math.min(...xs) : b.width;
-                    return { name: s.dataset.discoverySlot!, mid: b.top + b.height / 2, slack: Math.round(b.width - painted) };
+                    // A boxed control (the city chip) pads its own text: measure
+                    // the slot against the control's box when there is one.
+                    const control = s.querySelector<HTMLElement>("button, a[href]");
+                    const inner = control?.checkVisibility() ? control.getBoundingClientRect().width : painted;
+                    return { name: s.dataset.discoverySlot!, mid: b.top + b.height / 2, slack: Math.round(b.width - Math.max(inner, painted)) };
                   }),
               })),
           );
@@ -285,4 +309,75 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       expect([...t].filter((l) => !d.has(l) && !explained(route, "desktop", l)), `${route}: a choice 768 offers and 1280 does not`).toEqual([]);
     });
   }
+
+  // Layout rules (Sapir 15/12, «החיפוש לא נמצא במרכז … למה לא הייתה בדיקה»):
+  // what a screenshot diff cannot say without a baseline, measured as rules
+  // (the Galen-spec idea, in Playwright). Each width is a real viewport.
+  for (const route of ROUTES) {
+    test(`${route}: the search sits on the page axis and the bar's controls look alike`, async ({ browser }) => {
+      test.setTimeout(120_000);
+      for (const width of LAYOUT_WIDTHS) {
+        const ctx = await openContext(browser, width < 768 ? "phone" : "desktop", width);
+        try {
+          const page = await ctx.newPage();
+          await page.goto(route);
+          await page.locator("main").first().waitFor();
+          await stableChoices(page, "main");
+          const search = route === "/" ? HOME_SEARCH[width < 768 ? "phone" : "desktop"] : '[data-testid="header-search"]';
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the width is this test's parameter: the phone header's search shares its row with the logo
+          if (route === "/" || width >= 768) {
+            const off = await centreOffset(page, search);
+            expect(Math.abs(off), `${route} @${width}: the search's centre is ${off}px off the page axis`).toBeLessThanOrEqual(AXIS_PX);
+          }
+          const looks = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>("[data-discovery-bar]")]
+              .filter((bar) => bar.checkVisibility())
+              .map((bar) => ({
+                id: bar.dataset.testid || "(bar)",
+                controls: [
+                  ...["city", "filter"].map((n) => bar.querySelector<HTMLElement>(`[data-discovery-slot="${n}"] button`)),
+                  bar.querySelector<HTMLElement>('[data-discovery-slot="chipRow"] [aria-pressed]'),
+                ]
+                  .filter((el): el is HTMLElement => Boolean(el?.checkVisibility()))
+                  .map((el) => {
+                    const cs = getComputedStyle(el);
+                    return { id: el.dataset.testid || el.textContent!.trim().slice(0, 20), h: Math.round(el.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, border: cs.borderTopWidth };
+                  }),
+              })),
+          );
+          for (const bar of looks) {
+            const first = bar.controls[0];
+            for (const c of bar.controls) {
+              expect({ h: c.h, radius: c.radius, border: c.border }, `${route} @${width} ${bar.id}: «${c.id}» looks like «${first.id}» (${JSON.stringify(bar.controls)})`).toEqual({ h: first.h, radius: first.radius, border: first.border });
+            }
+          }
+        } finally {
+          await ctx.close();
+        }
+      }
+    });
+  }
+
+  test("/: the search opens under the title and docks at the top, at every width", async ({ browser }) => {
+    test.setTimeout(90_000);
+    for (const width of LAYOUT_WIDTHS) {
+      const side: Side = width < 768 ? "phone" : "desktop";
+      const ctx = await openContext(browser, side, width);
+      try {
+        const page = await ctx.newPage();
+        await page.goto("/");
+        const bar = page.locator(HOME_SEARCH[side]);
+        await expect(bar, `@${width}: the home search bar is shown`).toBeVisible();
+        const header = await page.locator("header").first().boundingBox();
+        const before = await bar.boundingBox();
+        expect(before!.y, `@${width}: at the top of the page the search sits below the header, under the title`).toBeGreaterThan(header!.y + header!.height);
+        await page.mouse.wheel(0, 1200);
+        await expect.poll(async () => Math.round((await bar.boundingBox())!.y), { message: `@${width}: scrolled, the search docks at the top` }).toBeLessThanOrEqual(16);
+        const off = await centreOffset(page, HOME_SEARCH[side]);
+        expect(Math.abs(off), `@${width}: docked, the search's centre is ${off}px off the page axis`).toBeLessThanOrEqual(AXIS_PX);
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
 });

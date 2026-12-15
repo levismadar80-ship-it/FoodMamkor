@@ -36,7 +36,15 @@ function placeKey({ loading, city, near }) {
   return near ? "near_me" : "choose_locality";
 }
 
-export default function DiscoveryEntryRow({ city = null, near = false, loading = false, fulfillment = "all", onPick, className = "", testId = "home-entry-location", showFulfillment = true }) {
+// The phone hero's row: a full-width line, no box.
+const ROW_CLASS = "focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt";
+// In a discovery bar (`chip`): the same box as «סינון» and the category chips
+// beside it, so the row reads as one set of controls (Sapir 15/12, «שיהיה יותר
+// יפה ויתאים לעיצוב»; Airbnb's and Booking's filter rows: one height, one
+// border, one radius). Keep in step with the «סינון» trigger's classes.
+const CHIP_CLASS = "focus-ring inline-flex min-h-11 max-w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-4 py-2.5 text-start text-sm font-medium text-text transition hover:border-primary hover:text-primary";
+
+export default function DiscoveryEntryRow({ city = null, near = false, loading = false, fulfillment = "all", onPick, className = "", testId = "home-entry-location", showFulfillment = true, chip = false }) {
   const tr = useTranslations("home.location");
   const key = placeKey({ loading, city, near });
   const place = key ? tr(key) : city;
@@ -52,7 +60,7 @@ export default function DiscoveryEntryRow({ city = null, near = false, loading =
   const label = [action, place === action ? null : place, showHow ? how : null].filter(Boolean).join(" · ");
   return (
     <Pressable type="button" data-testid={testId} aria-haspopup="dialog" aria-label={label} onClick={onPick}
-      className={`focus-ring flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-start text-sm font-semibold text-text hover:bg-background-alt ${className}`}>
+      className={`${chip ? CHIP_CLASS : ROW_CLASS} ${className}`}>
       <MapPin size={16} aria-hidden="true" className="shrink-0 text-primary" />
       <span className="flex min-w-0 items-center gap-1.5">
         <span className="truncate">{place}</span>

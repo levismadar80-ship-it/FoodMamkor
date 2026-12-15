@@ -353,7 +353,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
           <DiscoveryBar className="mb-3 flex flex-wrap" testId="group-buys-bar"
             slots={{ city: "w-full", chipRow: "w-full md:w-auto" }}
             city={<DiscoveryEntryRow city={city || null} showFulfillment={false}
-              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" />}
+              onPick={() => setLocationOpen(true)} testId="group-buys-bar-location" chip />}
             chipRow={<div data-testid="group-buys-desktop-status">{renderStatus()}</div>} />
         </div>
         {(city || statusFilter !== "open") && (

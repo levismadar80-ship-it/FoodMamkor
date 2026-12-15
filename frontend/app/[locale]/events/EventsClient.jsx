@@ -460,7 +460,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
       city={<div data-discovery-fallback="whats-on">
         {/* MEH-3080 (Sapir 15/12): the city row and dialog of every discovery page. */}
         <DiscoveryEntryRow city={city || null} showFulfillment={false}
-          onPick={() => setLocationOpen(true)} testId="events-bar-location" />
+          onPick={() => setLocationOpen(true)} testId="events-bar-location" chip />
       </div>}
       filter={showChipRow && hasWhenChips && <>
         <Pressable type="button" data-discovery-fallback="whats-on"

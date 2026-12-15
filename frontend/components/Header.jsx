@@ -511,7 +511,7 @@ export default function Header() {
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
-          <div className="flex shrink-0 items-center md:justify-self-start">
+          <div className="flex shrink-0 items-center md:min-w-32 md:justify-self-start">
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-11 justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
@@ -548,7 +548,12 @@ export default function Header() {
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={searchActionLabel}
             aria-haspopup="dialog"
-            className={`flex ${DESKTOP_SEARCH_CLASS}`}
+            // On home the page's own bar docks here (HomeHero, Sapir 15/12):
+            // this one keeps its box so the row does not move, but is not
+            // painted or reachable.
+            className={`flex ${DESKTOP_SEARCH_CLASS} ${fromHome ? "invisible" : ""}`}
+            aria-hidden={fromHome || undefined}
+            tabIndex={fromHome ? -1 : undefined}
             data-testid="header-search"
           >
             <SearchPillContent label={desktopSearchLabel} iconEnd />
@@ -558,7 +563,7 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1.5 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-1.5 md:gap-3">
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.

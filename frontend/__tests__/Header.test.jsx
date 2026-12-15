@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import Header from "@/components/Header";
 import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 
@@ -276,7 +276,8 @@ describe("Header", () => {
     it("a navigation closes the sheet, and coming back does not reopen it", async () => {
       pathnameRef.current = "/";
       const { rerender } = render(<Header />);
-      fireEvent.click(screen.getByRole("button", { name: "חיפוש בתי עסק וערים" }));
+      // On home the page's own bar opens it (HomeHero); the header's copy is hidden there.
+      act(() => { window.dispatchEvent(new CustomEvent("home:open-search", { detail: null })); });
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
       pathnameRef.current = "/producers";
       rerender(<Header />);

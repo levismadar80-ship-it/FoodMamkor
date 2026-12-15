@@ -806,7 +806,7 @@ export default function MapPage({ initialChipGate = null }) {
       // button, so the city line of the desktop shell sits above the row.
       tabletCity={singleRow ? (
         <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" />
+          onPick={() => setLocationModalOpen(true)} testId="map-tablet-bar-location" chip />
       ) : null}
       mobileCitySearch={singleRow ? (closeSheet) => (
         <DiscoveryLocationFilters combined showHeading showDays={!discovery.orderDate}
@@ -1078,7 +1078,7 @@ export default function MapPage({ initialChipGate = null }) {
               {/* MEH-3080: it names משלוח / איסוף too, as on /producers — they
                   left the desktop row for this dialog. */}
               <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
-                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" />
+                onPick={() => setLocationModalOpen(true)} testId="map-bar-location" chip />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}
           </div>
