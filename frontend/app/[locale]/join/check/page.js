@@ -6,7 +6,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 /**
  * Module:   join/check/page
  * Purpose:  /join/check, the free presence check for food businesses
- *           (MEH-4407): eight tap questions, a score out of 100 and, for
+ *           (MEH-4407): ten tap questions, a score out of 100 and, for
  *           every gap, what Mehamakor already has for free, ending in signup.
  * Touches:  nothing — the quiz runs in the browser (components/join/PresenceCheck.jsx).
  * Does NOT: look a business up anywhere. A Google lookup under a daily cap,
