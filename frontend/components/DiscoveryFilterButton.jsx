@@ -7,14 +7,14 @@ import Pressable from "@/components/ui/Pressable";
 /** The chrome and the mobile home search expose the same route-owned sheet. */
 export default function DiscoveryFilterButton({ toolbar, testId = "header-discovery-filters", embedded = false, reserve = false, className = "" }) {
   if (!toolbar?.onOpen) return reserve ? (
-    <span aria-hidden="true" data-filter-slot-pending="" className="block h-11 w-11 shrink-0 pointer-events-none" />
+    <span aria-hidden="true" data-filter-slot-pending="" className="block h-11 w-[44px] shrink-0 pointer-events-none" />
   ) : null;
   return (
     <Pressable type="button" aria-haspopup="dialog" aria-controls={toolbar.panelId ?? "filter-sheet-panel"}
       aria-expanded={toolbar.open}
       aria-label={[toolbar.filterLabel, toolbar.scopeLabel, toolbar.count || ""].filter(Boolean).join(" · ")}
       onClick={(event) => { event.currentTarget.focus(); toolbar.onOpen?.(); }}
-      className={`relative flex h-11 min-w-11 shrink-0 items-center justify-center text-primary focus-ring ${embedded ? "rounded-e-full before:absolute before:inset-y-2 before:start-0 before:border-s before:border-border before:content-['']" : "rounded-full border border-border bg-surface"} ${className}`}
+      className={`relative flex h-11 min-w-[44px] shrink-0 items-center justify-center text-primary focus-ring ${embedded ? "rounded-e-full before:absolute before:inset-y-2 before:start-0 before:border-s before:border-border before:content-['']" : "rounded-full border border-border bg-surface"} ${className}`}
       data-testid={testId}>
       <Faders size={20} aria-hidden="true" />
       {Boolean(toolbar.count) && (

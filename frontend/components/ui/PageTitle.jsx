@@ -39,8 +39,10 @@ const TONE_CLASS = {
  * @param {{ kind?: "tool" | "page" | "hero", tone?: "default" | "primary" | "onDark", className?: string, children: import("react").ReactNode, "data-testid"?: string } & Omit<import("react").HTMLAttributes<HTMLHeadingElement>, "className" | "children">} props
  */
 export default function PageTitle({ kind = "page", tone = "default", className = "", children, ...rest }) {
+  // A title can carry what someone typed (a search, a business name): one long
+  // word must wrap inside the page, never widen it (320px, flows/16).
   return (
-    <h1 className={`${ROLE_CLASS[kind] ?? ROLE_CLASS.page} ${TONE_CLASS[tone] ?? TONE_CLASS.default} ${className}`} {...rest}>
+    <h1 className={`${ROLE_CLASS[kind] ?? ROLE_CLASS.page} ${TONE_CLASS[tone] ?? TONE_CLASS.default} [overflow-wrap:anywhere] ${className}`} {...rest}>
       {children}
     </h1>
   );

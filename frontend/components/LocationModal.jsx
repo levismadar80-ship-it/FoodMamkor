@@ -77,7 +77,11 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
         first.focus();
       }
     };
-    document.addEventListener("keydown", onKey);
+    // On the window, not the document (useDialogEscape's rule): the App Router
+    // hydrates React onto the document, so a field inside that stops its own
+    // Escape (CitySearch closing its open list) shared the node with this
+    // listener and the first Escape closed the whole sheet.
+    window.addEventListener("keydown", onKey);
 
     // Initial focus goes to the CLOSE button, not the city field. Focusing a
     // text input here would raise the on-screen keyboard the instant the modal
@@ -93,7 +97,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     const releaseScroll = acquireScrollLock(document.body);
 
     return () => {
-      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey);
       releaseScroll();
     };
   }, [open, onClose]);
@@ -279,7 +283,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
         {afterCityControls}
 
         <LocationNearMe onClick={handleGeo} pending={geoLoading} pendingLabel={t("geo_loading")}
-          label={t("geo_button")} className="mb-3" />
+          label={t("geo_button")} className="mb-3" testId="location-modal-near-me" />
 
         <Pressable
           type="button"

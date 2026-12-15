@@ -954,7 +954,7 @@ describe("ProducerCard — heart (Phase C)", () => {
     // MEH-2671: the inline-END corner (top-left in RTL), both densities.
     expect(heart.className).toMatch(/\bend-2\b/);
     expect(heart.className).toMatch(/\bsm:end-3\b/);
-    expect(heart).toHaveClass("size-11", "bg-transparent");
+    expect(heart).toHaveClass("size-[44px]", "bg-transparent");
     expect(heart).not.toHaveClass("rounded-full");
     expect(heart.className).not.toMatch(/\bstart-[23]\b/);
     const glyph = screen.getByTestId("card-heart-glyph");

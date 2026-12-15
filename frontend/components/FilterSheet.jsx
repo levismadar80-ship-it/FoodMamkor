@@ -263,6 +263,28 @@ export default function FilterSheet({
     return () => window.removeEventListener("popstate", onHistory, true);
   }, [open, onClose]);
 
+  // The listener above can miss its popstate: the router may hide the page
+  // (React Activity) before the event reaches it, and hiding runs this
+  // component's effect cleanups, which removes the listener mid-dispatch.
+  // The sheet then stayed open in the hidden tree and came back on Forward.
+  // So a sheet that is open when its page is hidden closes itself. Keyed on
+  // [open] only: a caller that recreates onClose every render must not close
+  // the sheet by re-running this effect.
+  // Armed one frame after opening, so React's dev StrictMode re-run of the
+  // effect (cleanup + setup in the same commit) cannot close a sheet that
+  // just opened.
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    let armed = false;
+    const frame = requestAnimationFrame(() => { armed = true; });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (armed) closeRef.current?.();
+    };
+  }, [open]);
+
   // MEH-4237: the desktop panel's class cap (600px, or the viewport less
   // 220px) assumes the trigger sits near the top. On /map it sits lower, and a
   // full sheet ran 10px past the window's bottom edge. Cap it by where it

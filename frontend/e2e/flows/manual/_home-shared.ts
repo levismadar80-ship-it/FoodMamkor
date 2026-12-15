@@ -817,7 +817,6 @@ export async function settledBackgroundColor(l: Locator): Promise<string> {
   throw new Error(`background-color never settled over 60 samples (last: ${last})`);
 }
 
-export const promotedChip = (page: Page, key: string) => scope(page).getByTestId(`home-promoted-chip-${key}`);
 export const filtersButton = (page: Page) => page.locator('[data-testid="home-hero-filter-button"]:visible, [data-testid="header-discovery-filters"]:visible, [data-testid="home-filters-button"]:visible');
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
 export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
@@ -833,6 +832,36 @@ export async function openSearch(page: Page): Promise<void> {
     .click();
   await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
 }
+/**
+ * MEH-3080 (preview, ADR-046 row 3): pickup left the promoted chip row. On a
+ * phone it is the «איך מקבלים?» choice of the location dialog the hero's place
+ * row opens; on desktop it is the pickup switch of the «סינון» sheet. Both end
+ * closed, and both write the same `pickup_points` axis (use-home-page.js
+ * handleFulfillmentChange / handleToggleChip).
+ */
+export async function setPickupOnly(page: Page, on: boolean): Promise<void> {
+  const phone = (page.viewportSize()?.width ?? 1280) < 768;
+  if (phone) {
+    await scope(page).getByTestId("home-entry-location").click();
+    const choice = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt });
+    await expect(choice).toBeVisible(FIRST_PAINT);
+    const name = on ? he.home.location.fulfillment_pickup_only : he.home.location.fulfillment_all;
+    await choice.getByRole("radio", { name, exact: true }).click();
+    await expect(choice.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+    await expect(choice).toBeHidden();
+    return;
+  }
+  await filtersButton(page).click();
+  const pickup = sheetPanel(page).getByTestId("chip-pickup_points");
+  await expect(pickup).toBeVisible(FIRST_PAINT);
+  if ((await pickup.getAttribute("aria-checked")) !== String(on)) await pickup.click();
+  await expect(pickup).toHaveAttribute("aria-checked", String(on));
+  await page.keyboard.press("Escape");
+  await expect(sheetPanel(page)).toBeHidden();
+}
+/** Whether the page holds the pickup filter: its URL mirrors the axes (use-home-page.js, replaceState). */
+export const pickupInUrl = (page: Page) => new URL(page.url()).searchParams.has("pickup_points");
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
 // MEH-3080 (11/12): near-me lives in the one location control above the list.
 const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
@@ -930,10 +959,18 @@ export async function grantGps(context: BrowserContext): Promise<void> {
  */
 const NON_RENDERING = ["template", "script", "style", "link", "noscript"];
 
-// MEH-2747: the rescue-bags module is the one block that may sit between the
-// grid and the map (MEH-2648 puts it right after the grid); it renders null
-// unless the pilot is on for the visitor's town.
-const ALLOWED_BETWEEN = ["rescue-home-module"];
+// MEH-2747: the rescue-bags module may sit between the grid and the map
+// (MEH-2648 puts it right after the grid); it renders null unless the pilot is
+// on for the visitor's town. ADR-046 rows 6a/6b (mobile preview, 15/12) put the
+// Friday strip and the personal shelves («המועדפים שלך», «צפית לאחרונה») after
+// the list too, with their same-height placeholders; each hides itself when
+// empty. Anything else between the two is still a stranger.
+const ALLOWED_BETWEEN = [
+  "rescue-home-module",
+  "friday-delivery-strip", "friday-delivery-strip-skeleton",
+  "home-favorites-strip", "home-favorites-placeholder",
+  "home-recently-viewed", "home-recent-placeholder",
+];
 
 export function strangersBetweenGridAndMap(page: Page): Promise<string[]> {
   return page.evaluate(([skip, allowed]) => {

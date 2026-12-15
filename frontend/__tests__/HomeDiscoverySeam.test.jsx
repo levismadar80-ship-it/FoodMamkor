@@ -171,10 +171,12 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     expect(q.get("city")).toBe("חיפה");
     expect(q.get("city_intent")).toBe("delivery");
     expect(q.getAll("category_group")).toContain("dairy");
-    expect(link).toHaveAccessibleName("home.producers.scoped_map_link");
+    expect(link).toHaveAccessibleName("nav.map");
+    expect(link).toHaveAccessibleDescription("home.producers.scoped_map_link");
     expect(link).toHaveTextContent("nav.map");
     rerender(<HomeProducersGrid {...selected} daysActive={["שישי"]} />);
-    expect(link).toHaveAccessibleName("home.producers.scoped_map_link");
+    expect(link).toHaveAccessibleName("nav.map");
+    expect(link).toHaveAccessibleDescription("home.producers.scoped_map_link");
     expect(link).toHaveTextContent("nav.map");
     expect(new URL(link.getAttribute("href"), "https://local.example").searchParams.getAll("delivery_days")).toEqual(["שישי"]);
   });

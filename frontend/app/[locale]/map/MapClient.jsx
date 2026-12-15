@@ -80,7 +80,10 @@ const DESKTOP_HEADER_OFFSET_PX = 82;
 
 // MEH-1019: same SSR/first-paint fallback for the MOBILE shell. Corrected by a
 // live measurement on mount (mobile mirror of the desktop reservation).
-const MOBILE_HEADER_OFFSET_PX = 82;
+// 60 = the phone top bar's height (one row since the discovery bar moved
+// search and filters into it; measured 60 at 320/375/390). At 82 the server
+// HTML drew the map 22px short and it grew on hydration (MEH-3820 guard).
+const MOBILE_HEADER_OFFSET_PX = 60;
 
 // MEH-3820: the mobile filter bar is in flow (a flex column), so the map
 // starts under it with no measured padding. The old 174px first-paint guess

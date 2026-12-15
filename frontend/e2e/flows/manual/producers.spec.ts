@@ -184,7 +184,8 @@ function icu(msg: string, count: number): string {
   while ((b = re.exec(m[1])) !== null) branches[b[1]] = b[2];
   const key =
     branches[`=${count}`] !== undefined ? `=${count}` : count === 1 ? "one" : count === 2 ? "two" : "other";
-  return (branches[key] ?? branches.other).replace("{count}", String(count));
+  // ICU: `#` in a plural branch is the number, like `{count}`.
+  return (branches[key] ?? branches.other).replace("{count}", String(count)).replace("#", String(count));
 }
 
 // ── fixtures ────────────────────────────────────────────────────────────────
@@ -524,12 +525,17 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
   }) => {
     const q = P_BADGES.name;
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1&q=${encodeURIComponent(q)}`);
-    const line = scope(page).getByTestId("producers-control-line");
-    await expect(line).toHaveCount(1);
-    await expect(line.getByTestId("producers-results-counter")).toHaveText(
+    // Mobile preview (15/12): the results toolbar carries the count, the map
+    // link and sort only; what clears (the × chips and «נקו הכל») is its own
+    // refinements row above the list, as Airbnb and Etsy split them.
+    const toolbar = scope(page).getByTestId("producers-results-toolbar");
+    await expect(toolbar).toHaveCount(1);
+    await expect(toolbar.getByTestId("producers-results-counter")).toHaveText(
       icu(P_HE.discovery.result_count, PRODUCERS.length),
     );
-    // The removable chips are descendants of the SAME line as the counter.
+    await expect(toolbar.getByTestId("producers-clear-all")).toHaveCount(0);
+    const line = scope(page).getByTestId("producers-active-refinements");
+    await expect(line).toHaveCount(1);
     const vegChip = line.getByRole("button", { name: AXES.vegetarian.label });
     await expect(vegChip).toHaveCount(1);
     await expect(line.getByTestId("active-search-chip")).toContainText(q);
@@ -548,7 +554,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     // removable chip, no search chip, no clear button survive the click.
     await expect(scope(page).getByTestId("producers-clear-all")).toHaveCount(0);
     await expect(scope(page).getByTestId("active-search-chip")).toHaveCount(0);
-    await expect(scope(page).getByTestId("producers-control-line").getByRole("button")).toHaveCount(0);
+    await expect(scope(page).getByTestId("producers-active-refinements").getByRole("button")).toHaveCount(0);
     await expect(allChip(page)).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -564,7 +570,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await expect(empty.getByRole("heading", { level: 2 })).toHaveText(P_HE.empty.no_match_filters);
     await expect(empty).toContainText(P_HE.empty.filters_hint);
     await expect(scope(page).getByTestId("producers-grid")).toHaveCount(0);
-    const line = scope(page).getByTestId("producers-control-line");
+    const line = scope(page).getByTestId("producers-active-refinements");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByTestId("producers-clear-all")).toHaveCount(1);
 
@@ -633,7 +639,7 @@ test.describe("manual › /producers hierarchy (MEH-1186)", () => {
     await gotoFiltered(page, `/producers?city=${encodeURIComponent(city)}&vegetarian=1`);
     const cityChip = scope(page).getByRole("button", { name: city, exact: true });
     await expect(cityChip).toHaveAttribute("aria-pressed", "true");
-    const line = scope(page).getByTestId("producers-control-line");
+    const line = scope(page).getByTestId("producers-active-refinements");
     // Control: the line IS rendered with its other removable tag, so a zero
     // below is not an unmounted line.
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
@@ -696,7 +702,7 @@ test.describe("manual › multi-category OR (MEH-1465)", () => {
   //   the exit is «הכל» or a re-tap. «נקו הכל» resets categories AND attributes.
   test("a selected category is not a × tag; «נקו הכל» resets category and attribute together", async ({ page }) => {
     await gotoFiltered(page, () => `/producers?${catQuery(CAT_MEAT)}&vegetarian=1`);
-    const line = scope(page).getByTestId("producers-control-line");
+    const line = scope(page).getByTestId("producers-active-refinements");
     await expect(line.getByRole("button", { name: AXES.vegetarian.label })).toHaveCount(1);
     await expect(line.getByRole("button", { name: G_HE.meat })).toHaveCount(0);
     await expect(line.getByRole("button")).toHaveCount(2); // the × chip + «נקו הכל»
@@ -744,7 +750,16 @@ test.describe("manual › category glyph tint (MEH-1452)", () => {
     await expect(dairy.locator("span[aria-hidden]")).toHaveCount(1);
     await expect(scope(page).getByTestId("producers-category-row").getByRole("button", { name: CAT_EGGS.name, exact: true })).toHaveCount(0);
 
-    await expect(allChip(page).locator("span")).toHaveCount(0);
+    // The preview wraps every category label in a truncating span (a long
+    // name ellipsizes instead of widening the chip), so "no glyph" is the
+    // aria-hidden glyph slot, not any span.
+    await expect(allChip(page).locator("span[aria-hidden]")).toHaveCount(0);
+    // The ellipsis is for an unusually long name only: «כל הקטגוריות» is
+    // never cut (a %-based cap once resolved against the content-sized row
+    // on phones and showed «כל …»).
+    const allLabel = allChip(page).getByTitle(P_HE.filters.category_all);
+    await expect(allLabel).toHaveCount(1);
+    expect(await allLabel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   });
 });
 

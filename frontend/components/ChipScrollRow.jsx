@@ -503,7 +503,7 @@ export default function ChipScrollRow({
               tabIndex={chip.key === tabStopKey ? 0 : -1}
               // MEH-764: chips are rounded-md on ALL surfaces (/home, /producers,
               // /map) per DESIGN §Shapes / BRAND §3 (no pill on rectangles).
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100%-var(--chip-category-clearance))]" : ""} ${stateClass}`}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${variant === "category" ? "max-w-[calc(100vw-2rem-var(--chip-category-clearance))]" : ""} ${stateClass}`}
               style={stateStyle}
             >
               {/* MEH-2500: a SELECTED category chip swaps its glyph for a ✓.
@@ -531,7 +531,10 @@ export default function ChipScrollRow({
               {variant === "category" ? (
                 // Keep the full label in the accessibility tree. An unusually
                 // long name may ellipsize, but never makes a chip wider than
-                // the rail's usable width (the end fade is 48px).
+                // the screen's usable width (page gutter + the 48px end fade).
+                // The cap is in vw, not %: on a phone the row is content-sized
+                // (shrink-0 inside the rail), so a % cap resolved against the
+                // chips themselves and cut «כל הקטגוריות» to «כל …».
                 <span className="min-w-0 truncate" title={chip.label}>{chip.label}</span>
               ) : chip.label}
             </Pressable>

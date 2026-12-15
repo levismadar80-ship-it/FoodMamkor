@@ -43,13 +43,13 @@ describe("filter chips are at least 44px tall", () => {
 });
 
 describe("small controls get a 44px hit area", () => {
-  it("the card heart is a 44px action button (size-11), the shared photo-action shape", () => {
+  it("the card heart is a 44px action button (size-[44px]), the shared photo-action shape", () => {
     const src = read("components/CardHeart.jsx");
     const heart = src.slice(src.indexOf('data-testid="card-heart"'));
     expect(heart.slice(0, 400)).toContain("BUSINESS_ACTION_BUTTON");
     const shared = read("components/ui/overlay-icon-button.js");
     const cls = shared.match(/BUSINESS_ACTION_BUTTON = "([^"]+)"/)[1];
-    expect(cls.split(/\s+/)).toContain("size-11");
+    expect(cls.split(/\s+/)).toContain("size-[44px]");
   });
 
   it("«טעות בפרטים» is a 44px-tall button that does not move the line", () => {

@@ -655,6 +655,6 @@ it("keeps full accessible category names even when a long chip needs one-line el
   render(<ChipScrollRow variant="category" chips={[{ key: "bread", label }]} onChipClick={() => {}} />);
   const chip = screen.getByRole("button", { name: label });
   expect(chip.classList.contains("whitespace-nowrap")).toBe(true);
-  expect(chip.className).toContain("max-w-[calc(100%-var(--chip-category-clearance))]");
+  expect(chip.className).toContain("max-w-[calc(100vw-2rem-var(--chip-category-clearance))]");
   expect(screen.getByTitle(label).classList.contains("truncate")).toBe(true);
 });

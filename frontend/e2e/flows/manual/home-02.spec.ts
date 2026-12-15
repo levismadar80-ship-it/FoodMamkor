@@ -240,8 +240,18 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 · task 11)", () => {
-  const nearMe = (page: Page) => page.getByTestId("home-delivery-near-me");
-  const openDeliveryPanel = (page: Page) => page.locator('[data-testid="home-hero-filter-button"]:visible, [data-testid="header-discovery-filters"]:visible, [data-testid="home-location-city"]:visible').click();
+  // MEH-3080 (preview, ADR-046 row 3): on desktop the location control above
+  // the list opens the delivery panel of the filter sheet; on a phone the
+  // hero's place row opens the location dialog. Both hold «קרוב אליי» and
+  // the city field. (The hero's and header's filter icons open the general
+  // filters, which hold no location.)
+  const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768;
+  const nearMe = (page: Page) =>
+    page.getByTestId(phone(page) ? "location-modal-near-me" : "home-delivery-near-me");
+  const openDeliveryPanel = (page: Page) =>
+    scope(page).getByTestId(phone(page) ? "home-entry-location" : "home-location-city").click();
+  const locationPanel = (page: Page) =>
+    phone(page) ? page.getByRole("dialog", { name: LOC_MODAL.title }) : page.locator("#filter-sheet-panel");
 
   // MT:1269:1 + MT:T11:1 — the button is in the one location control above
   //   the list (MEH-3080 11/12; it was in the hero chips row), with a glyph,
@@ -301,11 +311,17 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
       await openDeliveryPanel(page);
       await nearMe(page).click();
-      const dialog = page.getByTestId("filter-sheet-panel");
+      const dialog = locationPanel(page);
       await expect(dialog.getByText(message, { exact: true })).toBeVisible(FIRST_PAINT);
-      await expect(dialog.getByRole("alert")).toBeFocused();
+      if (phone(page)) {
+        // The dialog moves focus to its city field so a city can be typed at once.
+        await expect(dialog.getByRole("combobox")).toBeFocused();
+      } else {
+        await expect(dialog.getByRole("alert")).toBeFocused();
+        // The sheet keeps the error itself: no second (city) dialog opens over it.
+        await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
+      }
       await expect(dialog.getByRole("combobox")).toBeEnabled();
-      await expect(page.getByRole("dialog", { name: LOC_MODAL.title })).toHaveCount(0);
       await expect(cards(page)).toHaveCount(PAGE_SIZE);
       await expect(scope(page).getByTestId("location-filter-chip")).toHaveCount(0);
     });
@@ -329,8 +345,9 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     expect(radii, "exactly one widening retry, 15 → 30 (use-home-page.js:66-67)").toEqual(["15", "30"]);
   });
 
-  test("a stored coordinate neither filters on load nor replaces a fresh explicit fix", async ({ page }) => {
+  test("a stored coordinate neither filters on load nor replaces a fresh explicit fix", async ({ page, context }) => {
     await installGeo(page);
+    await grantGps(context);
     await seedStorage(page, "user_location", JSON.stringify({ lat: 31.25, lng: 34.8 }));
     const seen = await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("lat") ? [P1, P2] : PRODUCERS));
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
@@ -350,7 +367,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await gotoWithFeed(page, "/", (u: URL) => (u.searchParams.has("delivery_city") ? [P1] : PRODUCERS));
     await openDeliveryPanel(page);
     await nearMe(page).click();
-    const modal = page.getByTestId("filter-sheet-panel");
+    const modal = locationPanel(page);
     await expect(modal).toBeVisible(FIRST_PAINT);
     await modal.getByRole("combobox").fill(CITY);
     await modal.getByRole("option", { name: CITY, exact: true }).first().click();
@@ -358,7 +375,10 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(modal).toHaveCount(0);
     const chip = scope(page).getByTestId("location-filter-chip");
     await expect(chip).toBeVisible(FIRST_PAINT);
-    await expect(chip).toContainText(PROD.city_chip.replace("{city}", CITY));
+    // The phone modal keeps its default «משלוח או איסוף», so a town reads as
+    // the area («עסקים באזור …»); the desktop delivery panel is delivery-scoped.
+    const label = phone(page) ? PROD.city_chip_nearby : PROD.city_chip;
+    await expect(chip).toContainText(label.replace("{city}", CITY));
     await chip.click();
     await expect(chip).toHaveCount(0);
   });
@@ -587,8 +607,12 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
   });
 
   // MT:T9:9 + MT:T9:11 — the photo fills its frame with object-cover, and the
-  //   city line truncates rather than wrapping.
-  test("card photos are object-cover and the city line truncates", async ({ page }) => {
+  //   city line stays inside the card. DRIFT (preview train, MEH-3080 cards):
+  //   the place line is no longer one truncated row; the card's context line
+  //   (`card-context`) wraps a long city with overflow-wrap:anywhere, so the
+  //   whole name is readable. What is asserted is the claim under the old
+  //   row: nothing of the line spills out of the card.
+  test("card photos are object-cover and a long city stays inside the card", async ({ page }) => {
     // P5 — the deliberately over-long name and the one card carrying a photo —
     // exists only in the fixture, so this row needs the fixture to be what
     // rendered. `gotoFixtureFeed` both forces the client fetch and proves the
@@ -600,17 +624,14 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long).toHaveCount(1);
     await long.scrollIntoViewIfNeeded();
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
-    // The clipping element is the INNER `truncate` span, not the flex `<p>`
-    // around it — the row overflows inside, so measuring the wrapper reports
-    // scrollWidth === clientWidth and proves nothing. MEH-2440: the city now
-    // leads in the place line above the name (`card-place`), so that is the
-    // line the over-long city has to truncate in.
-    const line = long.getByTestId("card-place");
-    await expect(line).toHaveCSS("text-overflow", "ellipsis");
-    const inner = line.locator("span.truncate");
-    await expect(inner).toHaveCSS("text-overflow", "ellipsis");
-    const [scrollW, clientW] = await inner.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
-    expect(scrollW, "the long city line is genuinely being clipped").toBeGreaterThan(clientW);
+    const line = long.getByTestId("card-context");
+    await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
+    await expect(line).toHaveCSS("overflow-wrap", "anywhere");
+    const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
+    expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
+    const [lineBox, cardBox] = [await box(line), await box(long)];
+    expect(lineBox.x, "…and starts inside the card").toBeGreaterThanOrEqual(cardBox.x - 1);
+    expect(lineBox.x + lineBox.width, "…and ends inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width + 1);
   });
 
   // MEH-2487 — the description under the card is at most two lines on desktop.
@@ -689,11 +710,22 @@ test.describe("manual › search and discovery controls remain reachable on phon
       const barBox = (await bar.boundingBox())!;
       const categoryBox = (await compact.boundingBox())!;
       expect(categoryBox.y).toBeGreaterThanOrEqual(barBox.y + barBox.height - 1);
-      const location = stickyTools;
-      await location.click();
-      await expect(page.getByRole("dialog", { name: "סינון" }).getByRole("region", { name: "עיר ומשלוח" })).toBeVisible();
+      // 03854beab (final preview design): the sticky filter icon opens the
+      // advanced «סינון» sheet, which holds no town or fulfilment; those live
+      // behind the sticky place button, as in the hero entry row.
+      await stickyTools.click();
+      const sheet = page.getByRole("dialog", { name: "סינון" });
+      await expect(sheet).toBeVisible();
+      await expect(sheet.getByRole("region", { name: "עיר ומשלוח" })).toHaveCount(0);
+      await expect(sheet.getByTestId("chip-pickup_points")).toHaveCount(0);
       await page.keyboard.press("Escape");
-      await expect(location).toBeFocused();
+      await expect(stickyTools).toBeFocused();
+      const place = page.getByTestId("header-home-location");
+      await expect(place).toBeVisible();
+      await place.click();
+      await expect(page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(place).toBeFocused();
       await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1);
     });
   }

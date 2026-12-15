@@ -243,7 +243,7 @@ test.describe("MEH-2824 · footer reaches the screen edge under the floating nav
       expect.soft(m.bodyPad, "body no longer pads under the footer").toBe(0);
       // …so the footer ends at the screen edge…
       expect.soft(Math.abs(m.footerBottom - m.innerHeight), "footer bottom = screen bottom").toBeLessThanOrEqual(1);
-      // …and the bottom-edge pixel beside the nav pill is footer green, not cream.
+      // …and the pixel right above the tab bar is footer green, not cream.
       // Distance, not equality: the nav's shadow tints the cream by ~1 unit
       // (measured 244,239,231 vs 245,240,232), so `not.toEqual` would pass on
       // the very strip this test exists to catch. Footer green is >150 away.
@@ -268,7 +268,29 @@ test.describe("MEH-2824 · footer reaches the screen edge under the floating nav
           const f = document.querySelector("footer[data-site-footer]");
           return f ? Math.round(f.getBoundingClientRect().bottom - innerHeight) : null;
         });
-        edge = await pixel(page, 2, PHONE.height - 2);
+        // MEH-3080: the tab bar is a flat, opaque, full-width bar now, so the
+        // screen's last row is the bar itself. The strip this test exists for
+        // would show between the footer and the bar: read the pixel right
+        // above the bar's top edge.
+        // A page may stack its own fixed bar on top of it (/join's «מצטרפים»
+        // bar): walk up from the tab bar past every fixed layer at x=2.
+        const barTop = await page.evaluate(() => {
+          const nav = document.querySelector('[data-testid="bottom-nav"]');
+          let y = nav ? Math.floor(nav.getBoundingClientRect().top) : innerHeight;
+          const inFixed = (el: Element | null) => {
+            for (let e = el; e && e !== document.body; e = e.parentElement) {
+              if (getComputedStyle(e).position === "fixed") return e;
+            }
+            return null;
+          };
+          for (let guard = 0; guard < 10; guard++) {
+            const layer = inFixed(document.elementFromPoint(2, y - 3));
+            if (!layer) break;
+            y = Math.floor(layer.getBoundingClientRect().top);
+          }
+          return y;
+        });
+        edge = await pixel(page, 2, Math.min(barTop, PHONE.height) - 3);
         return footerGap !== null && Math.abs(footerGap) <= 1
           ? Math.max(...edge.map((c, i) => Math.abs(c - bg[i])))
           : -1;

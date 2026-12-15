@@ -118,8 +118,6 @@ const STUB_USER_ID = "00000000-0000-0000-0000-0000000000d1";
 /** Locked copy. Literals on purpose — reading these out of `messages/he.json`
  *  and comparing against a render OF that file is green whether the copy is
  *  right or wrong. Same call flows/29 and /30 made. */
-const GUEST_TOAST = "שמרתי — התחברו לראות את כל המועדפים";
-const GUEST_TOAST_CTA = "התחברו";
 
 /**
  * The detail heart, located in a way that survives BOTH things that vary.
@@ -430,7 +428,7 @@ test.describe("MEH-215 journey D — favourites", () => {
     await expect(page.getByTestId("producer-card")).toHaveCount(0);
   });
 
-  test("D3a (guest, CARD): tap arms the intent and prompts to sign in — and saves NOTHING", async ({
+  test("D3a (guest, CARD): tap arms the intent and opens the sign-in prompt — and saves NOTHING", async ({
     page,
   }) => {
     // No stubSignedIn: this is a guest. The favourites routes are still
@@ -443,12 +441,18 @@ test.describe("MEH-215 journey D — favourites", () => {
 
     const heart = page.getByTestId("card-heart").first();
     await expect(heart).toBeVisible();
+    const pathBefore = new URL(page.url()).pathname;
     await heart.click();
 
-    // The prompt: a toast with a login CTA (ProducerCard.jsx:106-112).
-    await expect(page.getByText(GUEST_TOAST)).toBeVisible();
-    const cta = page.getByRole("link", { name: GUEST_TOAST_CTA });
-    await expect(cta).toHaveAttribute("href", /\/login\?redirect=/);
+    // The prompt: the shared sign-in modal in place (CardHeart.jsx), the same
+    // one the detail heart opens (D3b). The card heart no longer fills for a
+    // guest, so the old «שמרתי» toast would have claimed a save that never
+    // happened.
+    await expect(page.getByRole("dialog")).toBeVisible();
+    expect(
+      new URL(page.url()).pathname,
+      "the tap must not navigate — the modal opens in place",
+    ).toBe(pathBefore);
 
     // The intent survives for after sign-in (post_login_action.js:14-21).
     const intent = await page.evaluate(() =>

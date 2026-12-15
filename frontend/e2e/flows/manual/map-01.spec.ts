@@ -58,6 +58,8 @@ import {
   sheetPanel,
   filtersButton,
   serviceChip,
+  serviceTag,
+  expectServiceOn,
   locationModal,
   cityPicker,
   citySearchInput,
@@ -119,7 +121,7 @@ test.describe("manual › /map multi-location epic (MEH-1388)", () => {
   test("the «איסוף עצמי» chip draws every pickup point", async ({ page }, info) => {
     await fitFixtureSpread(page, info);
     const { shell } = await gotoWithCatalog(page, info, "/map?pickup_points=1");
-    await expect(serviceChip(shell, "pickup_points")).toHaveAttribute("aria-pressed", "true");
+    await expectServiceOn(shell, info, "pickup_points");
     await expect(secondaryMarkers(shell)).toHaveCount(1, FIRST_PAINT);
   });
 });
@@ -270,14 +272,17 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     // «איסוף עצמי» never asks for a city (ServiceChipRow.test.jsx:234) — the
     // delivery chip would open the CityPickerModal here (MEH-1075 row 8 below).
     await serviceChip(shell, "pickup_points").click();
-    await expect(serviceChip(shell, "pickup_points")).toHaveAttribute("aria-pressed", "true");
+    await expectServiceOn(shell, info, "pickup_points");
     // MEH-2500: a lit service chip is on the bar already, so «סינון» adds no
     // count for it — «סינון · 1» read as a filter hidden in the sheet.
     await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
-    await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
+    // Desktop: the chip is its own off switch, no tag. Phone: the lit chip left
+    // the rail for one tag (expectServiceOn checks it is in one place only).
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project name, which the product cannot move: only the desktop shell has no applied-filter tags while a service chip is lit
+    if (isDesktop(info)) await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
 
-    await serviceChip(shell, "pickup_points").click();
-    await expect(serviceChip(shell, "pickup_points")).toHaveAttribute("aria-pressed", "false");
+    await (isDesktop(info) ? serviceChip(shell, "pickup_points") : serviceTag(shell, "pickup_points")).click();
+    await expectServiceOn(shell, info, "pickup_points", false);
     await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);
   });
 
@@ -400,9 +405,12 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(cards(shell)).toHaveCount(PRODUCERS.length);
   });
 
-  // MEH-2506 — the mobile origin is a compact tag UNDER the filter chips (it was
-  //   a full row above them): named after near me, cleared by its ✕.
-  test("mobile: after near me the origin tag sits under the filter chips and clears", async ({ page, context }, info) => {
+  // MEH-2506 — the mobile origin is a compact tag, named after near me and
+  //   cleared by its ✕. The discovery bar (preview, MEH-3080) puts every
+  //   applied filter ABOVE the chip rail, as home and /producers do, so the
+  //   origin tag leads that row now; its ✕'s 44px hit area must stay clear of
+  //   the top bar above and the rail below.
+  test("mobile: after near me the origin tag sits between the top bar and the filter chips, and clears", async ({ page, context }, info) => {
     mobileOnly(info, "the origin tag is the mobile bar's; desktop keeps it by the sort select");
     await grantGps(context, GPS_NEAR);
     const { shell } = await gotoWithCatalog(page, info);
@@ -412,11 +420,14 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     const label = bar.getByTestId("sort-origin-label");
     await expect(label).toHaveText(MC.sort.origin_gps);
     const rail = await box(bar.getByTestId("map-service-row"));
-    const tag = await label.boundingBox();
-    expect(tag!.y).toBeGreaterThan(rail.y + rail.height);
-    // …and the ✕'s 44px hit area (negative margin) stays off the filter buttons.
-    const clearBox = await bar.getByTestId("clear-user-location").boundingBox();
-    expect(clearBox!.y, "the ✕ 44px hit area (-my-3) must start below the category rail — the origin row's mt-3 keeps it clear").toBeGreaterThanOrEqual(rail.y + rail.height);
+    const header = await box(page.locator("header").first());
+    const tag = (await label.boundingBox())!;
+    expect(tag.y + tag.height, "the origin tag ends above the chip rail").toBeLessThanOrEqual(rail.y);
+    // …and the ✕'s 44px hit area (negative margin) stays off the top bar's
+    // buttons and off the chips.
+    const clearBox = (await bar.getByTestId("clear-user-location").boundingBox())!;
+    expect(clearBox.y, "the ✕ 44px hit area starts below the top bar").toBeGreaterThanOrEqual(header.y + header.height);
+    expect(clearBox.y + clearBox.height, "the ✕ 44px hit area ends above the chip rail").toBeLessThanOrEqual(rail.y + 0.5);
     await bar.getByTestId("clear-user-location").click();
     await expect(bar.getByTestId("sort-origin-label")).toHaveCount(0);
   });

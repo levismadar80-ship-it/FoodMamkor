@@ -5,7 +5,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 describe("public business action icons", () => {
   it("shares a 44px transparent target and glyph scale across save, share and updates", () => {
-    expect(BUSINESS_ACTION_BUTTON).toMatch(/\bsize-11\b.*\bbg-transparent\b.*\bfocus-ring\b/);
+    expect(BUSINESS_ACTION_BUTTON).toMatch(/\bsize-\[44px\].*\bbg-transparent\b.*\bfocus-ring\b/);
     expect(BUSINESS_ACTION_SIZE).toBe(22);
     expect(BUSINESS_ACTION_ICON).toContain("business-action-ink");
     for (const name of ["ShareButton", "ProducerUpdatesButton"]) {

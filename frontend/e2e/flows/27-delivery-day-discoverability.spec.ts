@@ -29,6 +29,11 @@ import { test, expect } from "./_cloudinary-stub";
  * MEH-1645 hydration path — so every state is reachable deterministically
  * regardless of what the live catalog contains.
  *
+ * Mobile preview (15/12): the phone home has no filter row any more; the
+ * hero's filter icon opens «סינון», and the day chip lives at its top (where
+ * the place is the town, not a near-me fix or pickup-only). Every guarantee
+ * below is checked there, with the sheet as the landmark.
+ *
  * Mobile only, at the 390px viewport the ticket specifies. Gated on the static
  * project identity (testing.md: never gate on the element under test — a
  * `count()===0 → skip` would report green against a row that had vanished,
@@ -70,13 +75,17 @@ test.use({ viewport: { width: 390, height: 844 } });
 //
 // MEH-2186 keeps all of the above verbatim. The reshape did not touch the
 // transition this guards, and the root element still carries the same testid.
-const scope = (page: import("@playwright/test").Page) => page.locator("#main-content");
+const scope = (page: import("@playwright/test").Page) => page.locator("#filter-sheet-panel");
 
 // Gate on the transition being over. `toHaveCount` counts rather than resolving
 // a single node, so it is immune to the strict-mode violation it exists to
 // prevent, and it still fails loudly at 0 (row vanished) and at 2+ (real
 // double-mount) — the two outcomes that must never be silently tolerated.
 async function settle(page: import("@playwright/test").Page) {
+  const trigger = page.getByTestId("home-hero-filter-button");
+  await expect(trigger).toBeVisible({ timeout: 15_000 });
+  await trigger.click();
+  await expect(scope(page)).toBeVisible();
   await expect(scope(page).getByTestId("delivery-day-row")).toHaveCount(1, {
     timeout: 15_000,
   });
@@ -122,27 +131,21 @@ test.describe("MEH-1771 delivery-day discoverability (390px)", () => {
     await expect(scope(page).getByTestId("delivery-day-clear")).toHaveCount(0);
   });
 
-  test("chip tap with no city opens the LocationModal (no new path)", async ({ page }) => {
+  test("chip tap with no city asks for a town in place, and applies no day", async ({ page }) => {
     await page.goto("/");
     await settle(page);
-    await expect(scope(page).getByTestId("delivery-day-chip")).toBeVisible({
-      timeout: 15_000,
-    });
+    const chip = scope(page).getByTestId("delivery-day-chip");
+    await expect(chip).toBeVisible({ timeout: 15_000 });
 
-    // No `force`. The pre-MEH-2186 pill needed it because its disabled ARIA
-    // flag made Playwright consider the control not-enabled; the chip is a
-    // plain enabled button, so the actionability wait runs for real and this
-    // click would fail if the control ever stopped being clickable.
-    //
-    // The dialog stays page-level on purpose: the modal is not a descendant of
-    // #main-content, so scoping it would match nothing and assert nothing.
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await scope(page).getByTestId("delivery-day-chip").click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    // No `force`: the chip is a plain enabled button, so the actionability
+    // wait runs for real and this click fails if it ever stops being clickable.
+    await chip.click();
 
-    // It asked for the precondition instead of pretending to filter: no panel
-    // opened, and no day landed in the URL.
-    await expect(scope(page).getByTestId("delivery-day-panel")).toHaveCount(0);
+    // It asked for the precondition instead of pretending to filter: a town
+    // field opened inside the sheet, no second dialog stacked on it, no pill
+    // and no day landed in the URL.
+    await expect(scope(page).getByRole("combobox")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
     await expect(pills(page)).toHaveCount(0);
     expect(new URL(page.url()).searchParams.get("day")).toBeNull();
   });
@@ -173,8 +176,8 @@ test.describe("MEH-1771 delivery-day discoverability (390px)", () => {
     await pill.click();
     await expect(pill).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(new RegExp(`day=${encodeURIComponent(DAY)}`));
-    // No modal — the precondition is satisfied, so the click filters instead.
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // No town prompt or second dialog: the precondition holds, so the click filters.
+    await expect(page.getByRole("dialog")).toHaveCount(1); // only the «סינון» sheet itself
     // The panel survives the selection. Closing per tap is the mutually-
     // exclusive-facet defect Baymard puts in the top 15% of filtering failures.
     await expect(pills(page)).toHaveCount(7);

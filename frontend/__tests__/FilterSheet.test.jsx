@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
+import { Activity, StrictMode } from "react";
 import FilterSheet from "@/components/FilterSheet";
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
 
@@ -533,5 +534,41 @@ describe("diet filters with gated options", () => {
     const vegan = screen.getByRole("switch", { name: "מתאים לטבעונים" });
     expect(vegan.parentElement).toHaveClass("grid-cols-2");
     expect(vegan).toHaveAttribute("aria-checked", "false");
+  });
+});
+
+// MEH-3080: a sheet left open on a page that the router hides (React
+// Activity, Back/Forward between cached routes) closes itself. The popstate
+// listener alone missed it: hiding removed the listener mid-dispatch, and the
+// sheet came back open on Forward.
+describe("FilterSheet — page hidden while open", () => {
+  const props = () => ({
+    open: true, onClose: vi.fn(), chipState: ALL_OFF, onToggleChip: vi.fn(), resultCount: 12, onClearAll: vi.fn(),
+  });
+  const frame = () => act(() => new Promise((r) => requestAnimationFrame(() => r(undefined))));
+
+  it("closes when its Activity is hidden", async () => {
+    const p = props();
+    const { rerender } = render(<Activity mode="visible"><FilterSheet {...p} /></Activity>);
+    await frame();
+    expect(p.onClose).not.toHaveBeenCalled();
+    rerender(<Activity mode="hidden"><FilterSheet {...p} /></Activity>);
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("StrictMode's re-run on open does not close a sheet that just opened", async () => {
+    const p = props();
+    render(<StrictMode><FilterSheet {...p} /></StrictMode>);
+    await frame();
+    expect(p.onClose).not.toHaveBeenCalled();
+  });
+
+  it("a new onClose each render does not close the sheet", async () => {
+    const p = props();
+    const { rerender } = render(<FilterSheet {...p} />);
+    await frame();
+    rerender(<FilterSheet {...p} onClose={vi.fn()} />);
+    rerender(<FilterSheet {...p} onClose={vi.fn()} />);
+    expect(p.onClose).not.toHaveBeenCalled();
   });
 });

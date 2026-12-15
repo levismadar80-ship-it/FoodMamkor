@@ -210,7 +210,9 @@ for (const locale of ["he", "en"] as const) {
     await expect(page).toHaveURL(EVENTS_GROUP);
     const hub = liveHub(page);
     await expect(hub).toHaveCount(1, { timeout: 15_000 });
-    await expect(hub.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
+    // The events hub also carries its list/calendar view switch (its own
+    // tablist, `toolbar` in ListingHubTabs), so count the group tabs only.
+    await expect(hub.locator('[role="tab"][aria-selected="true"]:is([data-tab-value="events"], [data-tab-value="experiences"])')).toHaveCount(1);
     await expect(hub.locator('[data-tab-value="groupBuys"], [data-tab-value="rescue"]')).toHaveCount(0);
     await expect(liveH1(page)).toBeVisible();
   });
@@ -232,10 +234,19 @@ test("mobile event and experience routes share one city filter and keep the view
 // Contract across public discovery pages. Keep this set in step when a new
 // public listing gains filters. Rescue is gated, so its on/off cases are
 // exercised separately from this unconditional navigation set.
+// Home shows its own hero search at the top; the header bar (and its filter
+// button) takes over once the list is reached, so home scrolls to its cards first.
+const reachResults: Record<string, (page: Page) => Promise<void>> = {
+  "/": async (page) => {
+    await page.getByTestId("home-producers-grid").getByTestId("producer-card").nth(4)
+      .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  },
+};
 for (const route of ["/", "/producers", "/map", "/group-buys"]) {
   test(`mobile discovery opens a single Header filter panel on ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route);
+    await (reachResults[route] ?? (async () => {}))(page);
     const trigger = page.getByTestId("header-discovery-filters").filter({ visible: true });
     await expect(trigger).toHaveCount(1);
     const panelId = await trigger.getAttribute("aria-controls");

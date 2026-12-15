@@ -428,6 +428,20 @@ export async function openCitySearchIfMobile(page: Page, info: TestInfo) {
   if (!isDesktop(info)) await page.getByTestId("header-discovery-location").click();
 }
 export const serviceChip = (shell: Locator, key: "pickup_points" | "has_delivery") => shell.getByRole("button", { name: AXES[key].label, exact: true });
+/** A lit service filter, as each layout shows it. Desktop: the row-2 chip is its
+ * own switch (aria-pressed). Phone (preview discovery bar): a lit chip leaves the
+ * scrolling rail, where it could sit off screen, and becomes an applied-filter
+ * tag at the top of the bar, so it is in one place only (MEH-2425 still holds). */
+export const serviceTag = (shell: Locator, key: "pickup_points" | "has_delivery") =>
+  shell.getByTestId("map-active-filter-tag").filter({ hasText: AXES[key].label });
+export async function expectServiceOn(shell: Locator, info: TestInfo, key: "pickup_points" | "has_delivery", on = true) {
+  if (isDesktop(info)) {
+    await expect(serviceChip(shell, key)).toHaveAttribute("aria-pressed", String(on));
+    return;
+  }
+  await expect(serviceTag(shell, key)).toHaveCount(on ? 1 : 0);
+  await expect(serviceChip(shell, key)).toHaveCount(on ? 0 : 1);
+}
 export const locationModal = (page: Page) => page.getByRole("dialog", { name: LOC.title });
 export const cityPicker = (page: Page) => page.getByRole("dialog", { name: CP.heading });
 export const citySearchInput = (page: Page, info: TestInfo) => page.locator(isDesktop(info) ? "#map-city-search-desktop" : "#location-modal-city");
@@ -760,6 +774,7 @@ export const SHELL_ONLY: Record<string, { shell: "desktop" | "phone"; why: strin
   "map-legend-toggle": { shell: "desktop", why: "lives inside map-legend" },
   "map-list-count": { shell: "desktop", why: "desktop list count; the phone shows sheet-count in the bottom sheet" },
   "map-sort-select": { shell: "desktop", why: "per-shell twin of map-sort-select-sheet: the same renderSortSelect in the desktop list header (MEH-4547)" },
+  "map-filters-button": { shell: "desktop", why: "the phone opens the same sheet from the top bar's filter icon, header-discovery-filters, outside the shell (MEH-3080)" },
   // mobile
   "map-key-toggle-mobile": { shell: "phone", why: "per-shell twin of map-key-toggle-desktop" },
   "map-near-me-pill": { shell: "phone", why: "phone GPS control; desktop uses map-gps-button" },

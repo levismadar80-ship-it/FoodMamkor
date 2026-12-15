@@ -14,6 +14,7 @@ import {
   FIRST_PAINT,
   scope,
   isDesktop,
+  HERO,
   HERO_SEARCH,
   CATS_COPY,
   CTA,
@@ -121,20 +122,20 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   //   AND as painted order on both projects — MEH-2635 had moved it with CSS
   //   `order-last` on phones only, which this row could not see in the DOM
   //   while the painted half of it disagreed.
-  test("the mini-map comes right after the businesses grid, in the DOM and on screen", async ({ page }) => {
+  test("the mini-map follows the businesses grid and the ADR-046 shelves only, in the DOM and on screen", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
-    for (const id of ["home-hero", "home-minimap", "trust-lead"]) {
+    for (const id of ["home-hero", "home-minimap"]) {
       await expect(scope(page).getByTestId(id), `${id} renders exactly once`).toHaveCount(1, FIRST_PAINT);
     }
     expect(
       (await strangersBetweenGridAndMap(page)).join(" | "),
       "the mini-map is the businesses grid's next block; these sat between them",
     ).toBe("");
-    // …and on screen the trust line (in the hero since ADR-046, 12/12) is
-    // above it, not below.
+    // …and on screen the hero is above it, not below (the hero's trust line
+    // left with ADR-046's short hero: title and one value sentence).
     // `home-minimap` is a `dynamic({ ssr:false, loading })` slot: the skeleton is
     // REPLACED by the live map, which detaches the node a boundingBox() read was
     // about to measure (observed on the mobile project: "element has no box").
@@ -144,10 +145,10 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         const el = document.querySelector(`[data-testid="${id}"]`);
         return el ? el.getBoundingClientRect().top + window.scrollY : NaN;
       };
-      return { map: y("home-minimap"), trust: y("trust-lead") };
+      return { map: y("home-minimap"), hero: y("home-hero") };
     });
-    expect(Number.isNaN(tops.map) || Number.isNaN(tops.trust), "both blocks are in the document").toBe(false);
-    expect(tops.trust, "the trust line is above the mini-map").toBeLessThan(tops.map);
+    expect(Number.isNaN(tops.map) || Number.isNaN(tops.hero), "both blocks are in the document").toBe(false);
+    expect(tops.hero, "the hero is above the mini-map").toBeLessThan(tops.map);
   });
 
   // MEH-2747 — one page order, phone and desktop. The same homepage at 375
@@ -371,25 +372,22 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect(hrefs.filter((h) => /openstreetmap\.org/.test(h))).toEqual([]);
   });
 
-  // ADR-046 (Sapir 12/12) retired MT:607:2 and the MEH-2804 count line: the
-  //   one trust line is the locked he.json sentence, in the hero under the
-  //   value line, with no data behind it, so it is in the first frame and
-  //   nothing replaces it later. The band in the grid and its business count
-  //   are gone (the doc allows one trust line). Checked from the count
-  //   threshold up, so a count line could not pass by being below it.
-  test("the one trust line is in the hero under the value line on the first frame, with no band and no count", async ({ page }) => {
+  // ADR-046 row 2 (mobile preview, 15/12): the hero is the title and ONE value
+  //   sentence. The trust line that sat under the value line since 12/12 left
+  //   with the greeting, the band in the grid and its business count stay
+  //   gone, and the joined-businesses count lives only in the join CTA.
+  //   Checked with /stats counted, so a count line could not pass by being
+  //   below its threshold.
+  test("the hero is the title and one value line on the first frame, with no trust line, band or count", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
     await gotoHome(page);
     const hero = scope(page).getByTestId("home-hero");
-    const lead = hero.getByTestId("trust-lead");
-    await expect(lead).toHaveText(TRUST.lead, FIRST_PAINT);
-    const follows = await page.evaluate(() => {
-      const value = document.querySelector('[data-testid="hero-value-line"]');
-      return value?.nextElementSibling?.getAttribute("data-testid") ?? null;
-    });
-    expect(follows, "the trust line is the value line's next element").toBe("trust-lead");
+    await expect(hero.getByTestId("hero-value-line")).toHaveText(HERO.subtitle, FIRST_PAINT);
+    await expect(hero.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(scope(page).getByTestId("trust-lead")).toHaveCount(0);
+    await expect(hero).not.toContainText(TRUST.lead);
     await expect(scope(page).getByTestId("home-trust-band")).toHaveCount(0);
     await expect(scope(page).getByTestId("trust-count")).toHaveCount(0);
     const body = await page.locator("body").innerText();
@@ -397,13 +395,14 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   });
 
   // MEH-2488: Hebrew is never letter-spaced (DESIGN.md) — tracking pulls the
-  // letters of a word apart. The band used to carry `tracking-wide`.
-  test("the trust line's Hebrew is not letter-spaced", async ({ page }) => {
+  // letters of a word apart. The band used to carry `tracking-wide`; the
+  // hero's value line is the sentence that replaced it above the fold.
+  test("the hero value line's Hebrew is not letter-spaced", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page, PRODUCERS, { stats: STATS_COUNTED });
     await gotoHome(page);
-    const line = scope(page).getByTestId("trust-lead");
+    const line = scope(page).getByTestId("hero-value-line");
     await expect(line).toBeVisible(FIRST_PAINT);
     expect(await line.textContent()).toMatch(/[\u0590-\u05FF]/);
     const spacing = await line.evaluate((el) => getComputedStyle(el).letterSpacing);
@@ -420,8 +419,16 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
     await gotoHome(page);
     const cta = scope(page).getByTestId("home-cta");
     await expect(cta).toHaveCount(1, FIRST_PAINT);
-    await expect(cta.getByRole("heading", { level: 2, name: CTA.heading })).toBeVisible();
-    for (const line of [CTA.body_l1, CTA.body_l2, CTA.body_l3]) await expect(cta).toContainText(line);
+    // Mobile preview (15/12): the band's heading is the header's own question
+    // («יש לכם עסק?», nav.business_question), so the site asks it in one wording.
+    await expect(cta.getByRole("heading", { level: 2, name: he.nav.business_question, exact: true })).toBeVisible();
+    // Line 1 is the joined-businesses count when /stats has one, else the
+    // generic line; no API mock here, so either may render, never both.
+    const first = await cta.innerText();
+    const counted = /\d+ בתי עסק הצטרפו עד היום|בית עסק אחד הצטרף עד היום|שני בתי עסק הצטרפו עד היום/.test(first);
+    expect(counted || first.includes(CTA.body_l1), "line 1 is the count or the generic line").toBe(true);
+    expect(counted && first.includes(CTA.body_l1), "never both").toBe(false);
+    for (const line of [CTA.body_l2, CTA.body_l3]) await expect(cta).toContainText(line);
     // MEH-2824: the band's one button is «מצטרפים», like /join (home.cta.button retired).
     // MEH-2983: the home band leads to /join, the main door for businesses.
     await expect(cta.getByRole("link", { name: he.join.cta })).toHaveAttribute("href", /\/join$/);
@@ -521,7 +528,9 @@ test.describe("manual › recently viewed (task 13)", () => {
     const band = scope(page).getByTestId("home-recently-viewed");
     await expect(band).toBeVisible(FIRST_PAINT);
     const card = band.getByTestId("home-recent-card").first();
-    const cardBox = await box(card);
+    // The link sits inside the bordered card surface since the heart moved
+    // onto the card (15/12), so the 160px is the surface's, border included.
+    const cardBox = await box(card.locator(".."));
     expect(Math.round(cardBox.width), "w-[160px]").toBe(160);
     const imgBox = await box(card.getByTestId("home-recent-card-image"));
     expect(Math.round(imgBox.height), "h-[100px]").toBe(100);
@@ -553,8 +562,10 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(heart).toHaveCount(1);
   });
 
-  // MT:T13:8 — a long name is clipped rather than wrapping the card open.
-  test("a long business name truncates inside the card", async ({ page }) => {
+  // MT:T13:8 — a long name never opens the card wider. Since the 15/12 review
+  //   it takes up to two lines like ProducerCard's name (a one-line cut split
+  //   «בדיקת הזמנות AI 13/12» in its Latin run), then clamps.
+  test("a long business name clamps at two lines inside the card", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P5.id]));
     await gotoWithFeed(page);
     const name = scope(page)
@@ -564,9 +575,15 @@ test.describe("manual › recently viewed (task 13)", () => {
       .locator("p")
       .first();
     await expect(name).toBeVisible(FIRST_PAINT);
-    await expect(name).toHaveCSS("text-overflow", "ellipsis");
-    const [scrollW, clientW] = await name.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
-    expect(scrollW, "the long name is genuinely clipped").toBeGreaterThan(clientW);
+    await expect(name).toHaveCSS("-webkit-line-clamp", "2");
+    await expect(name).toHaveCSS("overflow-wrap", "anywhere");
+    const m = await name.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { h: el.clientHeight, sh: el.scrollHeight, sw: el.scrollWidth, cw: (el as HTMLElement).clientWidth, lh: parseFloat(cs.lineHeight) };
+    });
+    expect(m.sw, "no line runs wider than the card").toBeLessThanOrEqual(m.cw + 1);
+    expect(m.h, "at most two lines are shown").toBeLessThanOrEqual(m.lh * 2 + 1);
+    expect(m.sh, "the long name is genuinely clamped, not short").toBeGreaterThan(m.h);
   });
 
   // MT:T13:11 + MT:T13:12 — with nothing stored the band renders NOTHING (no
@@ -744,6 +761,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     });
     await gotoHome(page);
     await openSearch(page);
+    // A keyboard walk: park the pointer off the list first. The tap that opened
+    // the phone sheet leaves the (emulated) mouse where the second row then
+    // renders, and a row under the pointer takes the highlight on hover.
+    await page.mouse.move(1, 1);
     await heroSearch(page).fill("לחם");
     const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);

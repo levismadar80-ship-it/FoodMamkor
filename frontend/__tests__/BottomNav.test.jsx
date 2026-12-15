@@ -276,7 +276,8 @@ describe("BottomNav", () => {
       expect(nav.className).toMatch(/(^|\s)h-14(\s|$)/);
       const labelWrap = screen.getByText("מפה").parentElement;
       expect(labelWrap.className).toBe(before.label);
-      expect(labelWrap).toHaveClass("sr-only");
+      // MEH-4059: the label is shown, not screen-reader-only.
+      expect(labelWrap).not.toHaveClass("sr-only");
       expect(screen.getByRole("link", { name: "מפה" })).toBeInTheDocument();
       expect(labelWrap.className).not.toMatch(/opacity-0|max-h-0/);
     } finally {
@@ -507,9 +508,15 @@ describe("bottom clearance on routes without a pill (MEH-2490)", () => {
     },
   );
 
-  it("a consumer page's server HTML sets no clearance (the pill publishes its own)", () => {
+  // The flat bar replaced the floating pill: the consumers' 4.5rem fallback is
+  // the old pill + gutter, so the server HTML now carries the bar's own height
+  // on phones and nothing moves when the measured value lands (MEH-3820).
+  it("a consumer page's server HTML carries the flat bar's height, on phones only", () => {
     pathnameRef.current = "/";
-    expect(renderToString(<BottomNav />)).not.toContain("--bottom-nav-clearance");
+    const html = renderToString(<BottomNav />);
+    expect(html).toContain("@media (max-width: 767.98px){:root{--bottom-nav-clearance:calc(3.5rem + env(safe-area-inset-bottom, 0px))}}");
+    // …and that height is the bar's: h-14 = 3.5rem.
+    expect(html).toMatch(/data-testid="bottom-nav"[^>]*class="[^"]*\bh-14\b/);
   });
 
   // The StickyContactBar sits at the bottom of a business page; the fallback is

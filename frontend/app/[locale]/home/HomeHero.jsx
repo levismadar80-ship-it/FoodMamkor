@@ -161,10 +161,9 @@ export const HERO_END_ID = "home-hero-end";
  *     It duplicated the claim the social-proof bar made immediately below,
  *     and under a search field the eye is looking for a hint about SEARCH, not
  *     a claim about the directory. Its gold seal was also the only
- *     accent-coloured mark above the fold. (ADR-046, 12/12: the band's own
- *     sentence, `home.trust.lead`, now sits in the hero under the value line
- *     as plain text with no seal, and the band below is gone, so nothing is
- *     said twice.)
+ *     accent-coloured mark above the fold. (ADR-046, 12/12, put the band's own
+ *     sentence in the hero as plain text; MEH-3080, 15/12, took it out again:
+ *     the hero is the title and one value sentence, ADR-046 row 2.)
  *   · the how-it-works text link. The block it pointed at (`#how-it-works`)
  *     was itself removed from home in MEH-2441, so there is no anchor left.
  * Neither the removed copy nor its message keys are quoted anywhere in this
@@ -357,7 +356,9 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
       <Pressable
         type="button"
         aria-haspopup="dialog"
-        aria-label={searchEntryLabel}
+        // No aria-label: the name comes from the visible label below (the
+        // example line is aria-hidden). An aria-label that left out visible
+        // text failed WCAG 2.5.3 «label in name» (axe, serious).
         onFocus={() => setSearchFocused(true)}
         onBlur={() => setSearchFocused(false)}
         data-testid="home-search-entry"

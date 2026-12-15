@@ -2,6 +2,7 @@
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_map-shared.ts.
 import { test, expect } from "../_cloudinary-stub";
+import { hydrated } from "../_hydrated";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
@@ -572,10 +573,15 @@ test.describe("manual › /map desktop ↔ phone: one control, one place (MEH-27
 
     // Control: the inventory must have seen the controls this test is about, in
     // BOTH shells. An empty or broken probe would otherwise pass (testing.md).
-    for (const id of ["sort-origin", "map-active-filter-tag", "map-filters-button", "map-card"]) {
+    for (const id of ["sort-origin", "map-active-filter-tag", "map-card"]) {
       expect(desktop.has(id), `desktop inventory saw ${id}`).toBe(true);
       expect(mobile.has(id), `phone inventory saw ${id}`).toBe(true);
     }
+    // «סינון»: desktop's sits in the shell; the phone's is the top bar's filter
+    // icon (mobile discovery bar, MEH-3080), outside the shell — both open the
+    // same sheet. Checked here so the SHELL_ONLY row below cannot hide a loss.
+    expect(desktop.has("map-filters-button"), "desktop inventory saw map-filters-button").toBe(true);
+    await expect(page.getByTestId("header-discovery-filters")).toBeVisible();
 
     const moved = [...desktop]
       .filter(([id, parent]) => mobile.has(id) && mobile.get(id) !== parent)
@@ -708,6 +714,8 @@ test("mobile: applied delivery stays visible across list and map, then can be re
   await stubExternal(page);
   const catalog = await mockCatalog(page);
   await page.goto("/producers");
+  // A tap before hydration has no handler yet (MEH-4176, _hydrated.ts).
+  await hydrated(page.getByTestId("header-discovery-location"), "the top bar's area button");
   await page.getByTestId("header-discovery-location").click();
   const picker = page.getByTestId("home-dialog-fulfillment");
   await picker.getByText("משלוח בלבד", { exact: true }).click();

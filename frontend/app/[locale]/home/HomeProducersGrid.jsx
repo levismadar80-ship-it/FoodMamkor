@@ -465,9 +465,13 @@ export function HomeProducersGrid({
             // Delivery days live with the place, in the delivery panel behind
             // the place pill (when goes with where, as Airbnb's search bar);
             // the generic «סינון» holds no delivery. The header's advanced
-            // sheet keeps them beside its city (HomeDiscoverySeam).
-            beforeGroups={advanced && cityActive && !chips.pickup_points ? (
-              <DiscoveryLocationFilters city={cityActive} days={daysActive} onSelectDay={onSelectDay} onClearDays={onClearDays} />
+            // sheet keeps them beside its city (HomeDiscoverySeam). With no
+            // town yet the day chip still shows and asks for one in place
+            // (MEH-1771: the day axis is reachable before a city); a near-me
+            // fix or pickup-only has no delivery days, so it shows none.
+            beforeGroups={advanced && !geoActive && !chips.pickup_points ? (
+              <DiscoveryLocationFilters city={cityActive} days={daysActive} onSelectDay={onSelectDay} onClearDays={onClearDays}
+                onSelectCity={onSelectDayCity} />
             ) : allFilters && dayOptions}
             serviceExtra={!allFilters && dayOptions}
             align="end"
@@ -606,7 +610,7 @@ export function HomeProducersGrid({
                     businesses: one row from lg, two rows of two on a phone.
                     By DOM position, never by CSS placement (VisualOrderGuard),
                     so it is drawn once and read where it is seen. */}
-                {bandInGrid && idx === FIRST_ROW - 1 && (
+                {bandInGrid && afterFirstRow && idx === FIRST_ROW - 1 && (
                   <div className="col-span-2 lg:col-span-4" data-testid="home-trust-band">{afterFirstRow}</div>
                 )}
               </Fragment>

@@ -805,7 +805,7 @@ test("group-buy navigation restores the listing header and usable help on Back",
   const help = page.getByTestId("group-buys-info");
   const summary = help.locator("summary");
   const search = page.getByTestId("header-search-mobile");
-  await expect(summary).toHaveText("איך זה עובד?");
+  await expect(summary).toHaveText("איך עובדת קבוצת רכישה?");
   await summary.click();
   await expect(help).toHaveAttribute("open", "");
   await expect(page.getByTestId("group-buys-status-hint")).toBeVisible();
@@ -905,7 +905,7 @@ test("home keeps a place control in compact chrome and ends the category rail at
   const y = await page.evaluate(() => scrollY);
   await compactPlace.click();
   await expect(page.getByTestId("home-dialog-fulfillment")).toBeVisible();
-  await expect(page.getByRole("group", { name: "איך מקבלים?" })).toHaveCount(1);
+  await expect(page.getByRole("radiogroup", { name: "איך מקבלים?" })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("home-dialog-fulfillment")).toHaveCount(0);
   await expect(compactPlace).toBeFocused();
@@ -965,7 +965,7 @@ test("home and sticky location open the same single fulfillment picker", async (
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const entry = page.getByTestId("home-entry-location");
   const summary = entry.getByTestId("home-entry-fulfillment-summary");
-  const picker = page.getByRole("group", { name: "איך מקבלים?" });
+  const picker = page.getByRole("radiogroup", { name: "איך מקבלים?" });
   await expect(entry.locator("select, input")).toHaveCount(0);
   await expect(picker).toHaveCount(0);
   await summary.click();

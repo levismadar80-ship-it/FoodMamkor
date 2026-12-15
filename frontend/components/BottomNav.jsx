@@ -36,6 +36,13 @@ import Pressable from "@/components/ui/Pressable";
 const isAdminRoute = (p) => p === "/admin" || (p || "").startsWith("/admin/");
 // MEH-2490: what those routes publish instead of removing the var.
 const NO_PILL_CLEARANCE = "calc(env(safe-area-inset-bottom, 0px) + 12px)";
+// The flat bar's own height (h-14 + the safe area), sent with the server HTML
+// on phones. The consumers' 4.5rem fallback is the old floating pill (56px +
+// a 16px gutter); without this rule the map, the cookie banner and every other
+// reserve moved by that gutter when the effect below published the real height
+// after hydration (map-banner-controls «does not move when the page hydrates»).
+// md:hidden bar → the rule stops at md, where the var stays absent as before.
+const FLAT_BAR_CLEARANCE = "calc(3.5rem + env(safe-area-inset-bottom, 0px))";
 const isOwnerDashboardRoute = (p) =>
   p === "/producer/dashboard" || (p || "").startsWith("/producer/dashboard/");
 // MEH-2927 (pilot B3c): the registration flow. Same shape as the two above —
@@ -47,9 +54,12 @@ const isOwnerDashboardRoute = (p) =>
 /**
  * Flat mobile tab bar. Site destinations and icons are independent of the
  * presentation. One local tint capsule marks the selected tab, with no scroll-
- * driven changes. Visible labels are replaced with stable accessible names;
- * the account button is still a dialog toggle, not a route.
+ * driven changes. Every tab shows its label under the icon, at every scroll
+ * position: Sapir read a tab bar without labels as a fault (MEH-4059, 06/12),
+ * and Apple's HIG and Material both label tab bar items. The account button
+ * is still a dialog toggle, not a route.
  */
+const TAB_LABEL_CLS = "relative z-10 max-w-full truncate text-[11px] leading-none font-medium";
 // MEH-1703 chunk 3: the pill's destination sequence. Order lives HERE and not
 // in the registry because it genuinely differs per shell — the Header renders
 // home/map/whatsOn/about, this pill renders home/map/(whatsOn|about), and no single
@@ -286,7 +296,7 @@ export default function BottomNav() {
 
   const tabCls = (active) =>
     [
-      "group relative w-full min-w-0 flex items-center justify-center min-h-touch rounded-full focus-ring",
+      "group relative w-full min-w-0 flex flex-col items-center justify-center gap-0.5 min-h-touch rounded-full focus-ring",
       "transition-colors duration-fast ease-quart motion-reduce:transition-none",
       active ? "text-text" : "text-fg-muted",
     ].join(" ");
@@ -330,6 +340,10 @@ export default function BottomNav() {
 
   return (
     <>
+      <style
+        data-flat-bottom-nav=""
+        dangerouslySetInnerHTML={{ __html: `@media (max-width: 767.98px){:root{--bottom-nav-clearance:${FLAT_BAR_CLEARANCE}}}` }}
+      />
       {/* Flat, opaque consumer chrome: safe area and the measured reserve
           continue to protect the cookie banner, toasts and the map. */}
       <div
@@ -378,7 +392,7 @@ export default function BottomNav() {
                   aria-current={active ? "page" : undefined}
                 >
                   <NavGlyph Icon={Icon} selected={selected} route />
-                  <span className="sr-only"><span>{tab.label}</span></span>
+                  <span className={TAB_LABEL_CLS}><span>{tab.label}</span></span>
                 </Link>
               </div>
             );
@@ -407,7 +421,7 @@ export default function BottomNav() {
               ) : (
                 <NavGlyph Icon={User} selected={sheetOpen} />
               )}
-              <span className="sr-only">{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
+              <span className={TAB_LABEL_CLS}>{user?.name ? user.name.split(" ")[0] : t("nav.account")}</span>
             </Pressable>
           </div>
           <span data-parse-end="" hidden />

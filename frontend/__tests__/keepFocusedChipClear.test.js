@@ -57,6 +57,14 @@ describe("keepFocusedChipClear", () => {
     expect(row.scrollBy).not.toHaveBeenCalled();
   });
 
+  it("a sticky lead with no box (display:none on phones) does not scroll", () => {
+    // MEH-3080: the hidden lead's empty box sits at 0–0, which read as an
+    // overlap with every chip in he and scrolled the rail on each tap.
+    const { row, chipEl } = rail({ dir: "rtl", lead: box(0, 0), chip: box(0, 64) });
+    focus(row, chipEl);
+    expect(row.scrollBy).not.toHaveBeenCalled();
+  });
+
   it("focus outside the row's DOM (a portalled panel) does not scroll", () => {
     const { row } = rail({ dir: "rtl", lead: box(280, 375), chip: box(200, 300) });
     focus(row, document.createElement("button"));

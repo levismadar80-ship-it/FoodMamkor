@@ -625,10 +625,12 @@ test.describe("manual › /producer/[id] — one primary action per screen", () 
 
     const actionsRow = root.getByTestId("producer-actions-row");
     if (isDesktop(info)) {
-      // Desktop home: the quiet actions row, labelled «שיתוף».
+      // Desktop home: the actions row. Since the 15/12 mobile preview its
+      // share is the round icon beside the heart (Airbnb's listing actions),
+      // so «שיתוף» is the start of its accessible name, not visible text.
       await expect(shareControls(actionsRow)).toHaveCount(1);
       await expect(shareControls(actionsRow)).toBeVisible();
-      await expect(shareControls(actionsRow)).toContainText(SHARE_QUIET_LABEL);
+      await expect(shareControls(actionsRow)).toHaveAccessibleName(new RegExp(`^${SHARE_QUIET_LABEL}`));
     } else {
       // Mobile home: the hero overlay circle — outside the actions row, and
       // above the header block.

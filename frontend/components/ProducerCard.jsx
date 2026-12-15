@@ -370,7 +370,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           href={producerHref}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] overflow-hidden bg-background">
+          {/* min-h in rem: the badge pills on the photo grow with the text,
+              the 4:3 photo of a narrow card did not. At 200% text the pills
+              covered the middle of the photo link (flows/71 E, MEH-3080).
+              6rem is under the 4:3 height of every phone card at 100%. */}
+          <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] min-h-[6rem] overflow-hidden bg-background">
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}
@@ -505,6 +509,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           ref={badgeStripRef}
           className="absolute bottom-3 start-3 flex items-center max-w-[calc(100%-1.25rem)]"
           data-testid="card-badge-strip"
+          // How many pills fit depends on the card's width, and the rest are
+          // one «+N» away at every width: the phone↔desktop parity read
+          // (69-viewport-parity.spec.ts) skips it, as it does other trims.
+          data-parity-trim=""
         >
           <div
             ref={badgeLineRef}

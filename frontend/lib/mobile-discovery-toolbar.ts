@@ -25,6 +25,20 @@ type Toolbar = {
 };
 
 const entries = new Map<string, { owner: object; data: Toolbar }>();
+/** A tap on the header's area button that came before the route's page
+ * registered its action (the header hydrates first). The page runs it once
+ * it registers, so the tap is not lost. Kept briefly: a request older than
+ * PENDING_MS is dropped, not replayed on a later visit (MEH-3080). */
+const PENDING_MS = 5_000;
+const pendingLocation = new Map<string, number>();
+
+/** The header's area button: run the route's action, or keep the request
+ * until the page registers one. */
+export function requestDiscoveryLocation(route: string) {
+  const action = entries.get(route)?.data.onLocation;
+  if (action) action();
+  else pendingLocation.set(route, Date.now());
+}
 const chrome = new Map<string, Set<object>>();
 const listeners = new Set<() => void>();
 function publishToolbarState() {
@@ -65,6 +79,11 @@ export function useMobileDiscoveryToolbar({ route, scopeLabel, locationLabel, on
       },
     });
     publishToolbarState();
+    const asked = pendingLocation.get(route);
+    if (asked !== undefined && hasLocation) {
+      pendingLocation.delete(route);
+      if (Date.now() - asked <= PENDING_MS) place.current?.();
+    }
     return () => {
       if (entries.get(route)?.owner === key) {
         entries.delete(route);
