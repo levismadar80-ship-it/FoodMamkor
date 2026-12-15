@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 STRING_TOO_LONG = "22001"  # SQLSTATE string_data_right_truncation
 # Postgres names the limit, not the column: «value too long for type
 # character varying(100)». The limit is what the person can act on.
-_LIMIT_RE = re.compile(r"varying\((\d+)\)")
+_LIMIT_RE = re.compile(r"(?:varying|character)\((\d+)\)")
 
 
 def _sqlstate(exc: DataError) -> str | None:
@@ -51,15 +51,18 @@ async def data_error(request: Request, exc: Exception) -> Response:
         request.url.path,
         str(exc.orig).splitlines()[0] if exc.orig else "",
     )
+    # «השמירה לא הושלמה», not «nothing was saved»: a route that commits twice
+    # may have kept its first commit.
     found = _LIMIT_RE.search(str(exc.orig))
-    limit = int(found.group(1)) if found else 0
-    return JSONResponse(
-        status_code=422,
-        content={
-            "detail": api_error_detail(
-                "text_too_long",
-                "השינויים לא נשמרו: אחד השדות ארוך מ-{max} תווים. צריך לקצר אותו ולשמור שוב.",
-                max=limit,
-            )
-        },
-    )
+    if found:
+        detail = api_error_detail(
+            "text_too_long",
+            "השמירה לא הושלמה: אחד השדות ארוך מ-{max} תווים. צריך לקצר אותו ולשמור שוב.",
+            max=int(found.group(1)),
+        )
+    else:
+        detail = api_error_detail(
+            "text_too_long_plain",
+            "השמירה לא הושלמה: אחד השדות ארוך מדי. צריך לקצר אותו ולשמור שוב.",
+        )
+    return JSONResponse(status_code=422, content={"detail": detail})
