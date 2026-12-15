@@ -1,5 +1,7 @@
 // @ts-check
 import ContactCard from "./ContactCard";
+import BusinessChatPrompt from "./BusinessChatPrompt";
+import { signatureProductOf } from "@/lib/signature-product";
 
 /**
  * Desktop-only sticky wrapper around the shared ContactCard — the second
@@ -22,6 +24,11 @@ export default function ContactSidebar({ producer, isVacation }) {
             viewports. The sticky child and the <aside> are unchanged, so the
             MEH-1546 sticky-travel constraint still holds. */}
         <ContactCard producer={producer} isVacation={isVacation} />
+        {/* Sapir 16/12 (card): the AI assistant box under the card on desktop,
+            seen on the first screen; below lg it stays under «שאלות נפוצות»
+            (BusinessQuestions). It hides itself on a preview or an
+            unapproved page. */}
+        <BusinessChatPrompt producer={producer} signatureProduct={signatureProductOf(producer)} className="mt-4" />
       </div>
     </aside>
   );

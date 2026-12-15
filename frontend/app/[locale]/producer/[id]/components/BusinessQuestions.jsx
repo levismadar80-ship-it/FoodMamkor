@@ -31,6 +31,8 @@ import BusinessChatPrompt from "./BusinessChatPrompt";
  *
  * @param {{ producer: any, signatureProduct?: any }} props
  */
+// Sapir 16/12 (card): at lg+ the assistant box sits in the side column under
+// the contact card (ContactSidebar), so this copy is the phone/tablet one.
 export default function BusinessQuestions({ producer, signatureProduct = null }) {
   return (
     <>
@@ -38,7 +40,7 @@ export default function BusinessQuestions({ producer, signatureProduct = null })
       <BusinessChatPrompt
         producer={producer}
         signatureProduct={signatureProduct}
-        className="mt-8 [#section-faq+&]:mt-4"
+        className="mt-8 [#section-faq+&]:mt-4 lg:hidden"
       />
     </>
   );
