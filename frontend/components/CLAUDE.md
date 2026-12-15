@@ -41,6 +41,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Business card photo + action layer (heart over the photo, one contrast source) | `ui/BusinessCardMedia.jsx` | `BusinessActionIcons` |
 | The business heart outline / filled glyph on cards | `ui/BusinessHeartGlyph.jsx` | `FavoritesBellLabel`, `TapTargets44` |
 | Photo slot of a list row for offers (cover or thumbnail size) | `ui/OfferListMedia.jsx` | — |
+| The box of a discovery card (business, group buy, offer): white on cream, 20px radius, no border; not the /map card | `ui/cardSurface.js` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` |
 | Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
 | Two or more actions under a panel or form, all one width: full width one under the other on a phone, equal columns (the widest label sets them) from `sm` — every save/cancel and confirm pair in the owner dashboard; not Dialog footers or a list row's own tools (MEH-4606) | `ui/ActionRow.jsx` | `ActionRow` |
@@ -96,7 +97,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «שאלות נפוצות» under a hub list, with FAQPage JSON-LD | `HubFaq.jsx` (questions per list: `lib/hub-faq.js`) | `HubFaq` |
 | A link to that «שאלות נפוצות», above the list or on an offer page | `HubFaqLink.jsx` | `HubFaqLink` |
 | Print a date | `lib/format-date.js` | `DateFormatGuard` |
-| «→ חזרה» to the previous page (no location trail since 13/12) | `HistoryBackLink.jsx` · `Breadcrumb.jsx` (wraps it) | — |
+| Where a page sits on the site (`items`; draws nothing: no trail since 13/12, no «→ חזרה» button since 15/12) | `Breadcrumb.jsx` | — |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי עמוד» request | `ReviewPhotoPicker.jsx` | — |

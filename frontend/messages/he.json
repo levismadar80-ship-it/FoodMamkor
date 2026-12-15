@@ -1389,8 +1389,7 @@
       "posts": {
         "heading": "עדכונים מבית העסק",
         "more": "{count, plural, one {עוד עדכון אחד} two {עוד שני עדכונים} other {עוד # עדכונים}}"
-      },
-      "back_label": "→ חזרה"
+      }
     },
     "card": {
       "contact": {

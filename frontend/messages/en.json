@@ -1389,8 +1389,7 @@
       "posts": {
         "heading": "Updates from the business",
         "more": "{count, plural, one {One more update} other {# more updates}}"
-      },
-      "back_label": "← Back"
+      }
     },
     "card": {
       "contact": {

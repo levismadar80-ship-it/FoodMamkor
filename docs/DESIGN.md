@@ -533,7 +533,17 @@ came in eight sizes (20–48px) and only some dashboard pages had a back link.
 Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
 `<Heading level={1}>`; the allowance list only shrinks).
 
-**No breadcrumb trail; «→ חזרה» on every width (13/12/2026).**
+**No «→ חזרה» button on any page (15/12/2026).** Sapir, from her mobile
+preview (MEH-3080): the generic back button is gone from every public page
+(business, event, workshop, group buy, recipe, organizer, surprise bag,
+listings). The browser's Back and the site navigation take the visitor back,
+and the scroll and filter return logic (`lib/use-list-return.js`,
+`lib/home-return-position.js`) is unchanged. `HistoryBackLink.jsx` is deleted
+and `components/Breadcrumb.jsx` draws nothing. «חזרה למפה» on the business
+page stays: a distinct action, shown only on an arrival from the map. The
+paragraph below describes 13–15/12.
+
+**No breadcrumb trail; «→ חזרה» on every width (13/12/2026, replaced 15/12).**
 Sapir's staging review: the «בית › … › page» trail on desktop repeated the
 header, the nav and the h1, so it is gone from every page (her decision
 «להוריד מכל הדפים»). `components/Breadcrumb.jsx` now renders only
@@ -675,7 +685,7 @@ ring measured ~1.8:1 on cream, under WCAG 1.4.11's 3:1 — with
 `ring-offset-2` when the element itself is green; `gold-on-dark` on the green
 bands, `white/70` on photos, `black/40` on the Apple button, `danger-400/40` on
 a destructive action. `.focus-ring` is the same look as a class. Files other
-open PRs own on 13/11 (ProductSheet, ProducerSections, HistoryBackLink) are
+open PRs own on 13/11 (ProductSheet, ProducerSections) are
 exempt until those land.
 `StateTokensGuard.test.js` reds anything else.
 

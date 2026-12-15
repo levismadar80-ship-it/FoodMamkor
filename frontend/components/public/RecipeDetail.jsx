@@ -40,7 +40,6 @@ import PrimaryContactButton from "@/components/PrimaryContactButton";
 import SaveButton from "@/components/SaveButton"; // MEH-2558
 import ShareButton from "@/components/ShareButton";
 import Seed from "@/components/brand/Seed"; // MEH-2844
-import HistoryBackLink from "@/components/HistoryBackLink"; // MEH-2857
 import { seedColorFor } from "@/lib/brand-seeds";
 import { splitRecipeLines } from "@/lib/recipe-lines"; // MEH-2540
 import { MAX_SERVINGS, MIN_SERVINGS, clampServings, scaleRecipeLine } from "@/lib/recipe-scale"; // MEH-3121
@@ -224,12 +223,6 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
       </div>
 
       <div className="px-4">
-        {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there is
-            one inside the site. 13/12: no «בית עסק › מתכונים» trail (Sapir's
-            staging review, trails removed site-wide); the OwnerRow below links
-            to the business. */}
-        <HistoryBackLink className="mt-2" />
-
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
           <PageTitle kind="page" className="mt-1">
