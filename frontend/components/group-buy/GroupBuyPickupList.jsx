@@ -42,22 +42,39 @@ export default function GroupBuyPickupList({ gb, allowNoShow = true, defaultOpen
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
+  // The request alone, no state: the mount effect and load() share it.
+  const fetchPickups = useCallback(async () => {
+    const r = await api.get(`/producers/me/group-buys/${gb.id}/pickups`);
+    const parsed = GroupBuyPickupsSchema.safeParse(r.data);
+    if (!parsed.success) throw new Error("bad pickups payload");
+    return parsed.data;
+  }, [gb.id]);
+
+  const failMessage = useCallback(
+    (/** @type {any} */ error_) => detailToMessage(error_.response?.data?.detail) || tSettings("failed"),
+    [tSettings],
+  );
+
   const load = useCallback(async (keepError = false) => {
     if (!keepError) setError("");
     try {
-      const r = await api.get(`/producers/me/group-buys/${gb.id}/pickups`);
-      const parsed = GroupBuyPickupsSchema.safeParse(r.data);
-      if (!parsed.success) throw new Error("bad pickups payload");
-      setData(parsed.data);
+      setData(await fetchPickups());
     } catch (error_) {
-      setError(detailToMessage(error_.response?.data?.detail) || tSettings("failed"));
+      setError(failMessage(error_));
     }
-  }, [gb.id, tSettings]);
+  }, [fetchPickups, failMessage]);
 
-  // defaultOpen: load once on mount, as a tap on the toggle would.
+  // defaultOpen: load once on mount, as a tap on the toggle would. State is
+  // set only from the request's callbacks, and not after unmount.
   useEffect(() => {
-    if (defaultOpen) load(false);
-  }, [defaultOpen, load]);
+    if (!defaultOpen) return;
+    let alive = true;
+    fetchPickups().then(
+      (next) => { if (alive) setData(next); },
+      (error_) => { if (alive) setError(failMessage(error_)); },
+    );
+    return () => { alive = false; };
+  }, [defaultOpen, fetchPickups, failMessage]);
 
   const toggle = () => {
     const next = !open;
