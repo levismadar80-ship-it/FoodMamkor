@@ -16948,6 +16948,11 @@
             "title": "Name",
             "type": "string"
           },
+          "price_unit": {
+            "default": "unit",
+            "title": "Price Unit",
+            "type": "string"
+          },
           "product_id": {
             "anyOf": [
               {

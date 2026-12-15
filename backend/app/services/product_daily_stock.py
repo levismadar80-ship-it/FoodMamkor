@@ -308,6 +308,7 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
             ProductOrderItem.variant_name,
             ProductOrderItem.qty,
             ProductOrderItem.options,
+            ProductOrderItem.price_unit,
         )
         .join(ProductOrderItem, ProductOrderItem.order_id == ProductOrder.id)
         .filter(
@@ -323,8 +324,12 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
     picked: dict[
         tuple[date, Any, Any, str, str | None], dict[tuple[str, str], dict[str, int]]
     ] = {}
-    for start, state, pid, vid, name, vname, qty, options in rows:
+    # MEH-3962: a weighed line counts 100 g steps or kilos, not pieces; the
+    # screen prints the weight. One unit per line (the newest order's).
+    units: dict[tuple[date, Any, Any, str, str | None], str] = {}
+    for start, state, pid, vid, name, vname, qty, options, unit in rows:
         key = (israel_day(start), pid, vid, str(name), vname)
+        units[key] = str(unit or "unit")
         cell = lines.setdefault(key, {"confirmed": 0, "waiting": 0})
         cell["confirmed" if state in CONFIRMED_STATUSES else "waiting"] += int(qty)
         bucket = "confirmed" if state in CONFIRMED_STATUSES else "waiting"
@@ -342,6 +347,7 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
                 "variant_name": vname,
                 "confirmed": cell["confirmed"],
                 "waiting": cell["waiting"],
+                "price_unit": units[(day, pid, vid, name, vname)],
                 # The variant's own limit on a variant line, else the
                 # product's; product_limit always (the screen sums variants).
                 "limit": limits.get(vid) if vid is not None else limits.get(pid),
