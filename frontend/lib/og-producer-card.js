@@ -39,8 +39,11 @@ export function metaLine({ type, city }) {
   return [type, city].filter(Boolean).join(" · ");
 }
 
-/** @param {"light" | "dark"} tone @param {string} mark */
-function brandPill(tone, mark) {
+/**
+ * The «מהמקור» pill in the top corner; also on the presence-check card.
+ * @param {"light" | "dark"} tone @param {string} mark
+ */
+export function brandPill(tone, mark) {
   return {
     type: "div",
     props: {

@@ -212,7 +212,7 @@ export const ROUTE_NAMESPACES = {
   "group-buys": ["badges", "common", "events", "filters", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "process", "rescue"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
-  "join/check": ["presence_check"],
+  "join/check": ["join", "presence_check"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "common", "favorites", "filters", "group_buys", "home", "map", "opening_hours", "phone_verify", "process", "rescue"], // MEH-4622: favorites + phone_verify for the picked card's heart

@@ -21,6 +21,7 @@ import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
+import { formatAiAssistants } from "@/lib/ai-assistants";
 import ServerUrl from "@/components/mcp/ServerUrl";
 import InstallLinks from "@/components/mcp/InstallLinks";
 
@@ -232,7 +233,7 @@ export default async function McpDocsPage({ params }) {
   return (
     <LegalPage
       testId="mcp-docs-page"
-      heading={tr("heading")}
+      heading={tr("heading", { assistants: formatAiAssistants(locale) })}
       // The same words as the footer link that leads here (one string, one key).
       dateLines={[(await getTranslations({ locale, namespace: "nav.footer" }))("developers")]}
       sections={SECTIONS.map((section) => ({
