@@ -87,9 +87,9 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     expect(await findCoveredControls(page, band)).toEqual(["button[over] covers button[under]"]);
   });
 
-  // The phone home header is a zero-height sticky band whose bar overflows it
-  // (MEH-3080). The band must count the bar, or every control the bar passes
-  // over at the page end reads as covered by it.
+  // A zero-height sticky band whose bar overflows it (the phone home header
+  // was one until spec 74, MEH-3080) must count the bar, or every control the
+  // bar passes over at the page end reads as covered by it.
   test("self-test: a zero-height sticky band is as tall as the bar it carries", async ({ page }, info) => {
     await onlyMobile(info);
     await page.setContent(`

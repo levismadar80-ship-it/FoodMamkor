@@ -22,7 +22,8 @@ import type { Page } from "@playwright/test";
  * input window names #main-content or anything in the bottom bar as a source
  * (its tab highlight slid by inset-inline-start, one small shift per frame).
  *
- * NOT COVERED: desktop (the header has the same height on every route there);
+ * NOT COVERED: WebKit (layout-shift entries are Chromium-only); desktop (the
+ * header has the same height on every route there);
  * shifts inside the new page's own content (the load guard in _load-guard.ts
  * reads those); a visitor with a larger text size, whose header is taller
  * than the 61px first-paint value of --chrome-top until Header.jsx measures it.
@@ -60,12 +61,15 @@ test("#main-content starts at the same y on home and on every discovery page", a
   expect(tops["/producers"]).toBeGreaterThan(0);
 });
 
-for (const [from, to, link] of [
-  ["/group-buys", "/", '[data-chrome-track] a[href="/"]'],
-  ["/", "/group-buys", 'nav a[href="/group-buys"]'],
+// [locale prefix, from, to, link]. The /en case puts the bottom bar's
+// highlight on a non-zero tab in LTR, where its direction sign is +1.
+for (const [prefix, from, to, link] of [
+  ["", "/group-buys", "/", '[data-chrome-track] a[href="/"]'],
+  ["", "/", "/group-buys", 'nav a[href="/group-buys"]'],
+  ["/en", "/", "/group-buys", 'nav a[href$="/group-buys"]'],
 ] as const) {
-  test(`a slow ${from} → ${to} navigation does not move #main-content`, async ({ page }) => {
-    await page.goto(from, { waitUntil: "load" });
+  test(`a slow ${prefix}${from} → ${prefix}${to} navigation does not move #main-content`, async ({ page }) => {
+    await page.goto(`${prefix}${from}`, { waitUntil: "load" });
     await expect(page.locator(`[data-discovery-chrome-route="${from}"]`)).toBeAttached();
     const target = page.locator(link).filter({ visible: true }).first();
     await expect(target).toBeVisible();
@@ -74,14 +78,16 @@ for (const [from, to, link] of [
       if (route.request().headers()["rsc"] === "1") await new Promise((r) => setTimeout(r, 900));
       await route.fallback();
     });
-    await page.evaluate(() => {
-      const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean; nav: boolean }[]; __t0: number };
+    type Probe = { __tops: number[]; __commitMs: number; __after: number; __shifts: { recent: boolean; main: boolean; nav: boolean }[] };
+    await page.evaluate((to) => {
+      const w = window as unknown as Probe;
       w.__tops = [];
       w.__shifts = [];
+      w.__commitMs = -1;
+      w.__after = 0;
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as unknown as { startTime: number; hadRecentInput: boolean; sources: { node?: Node }[] }[]) {
+        for (const e of list.getEntries() as unknown as { hadRecentInput: boolean; sources: { node?: Node }[] }[]) {
           w.__shifts.push({
-            t: e.startTime - w.__t0,
             recent: e.hadRecentInput,
             main: e.sources.some((s) => (s.node as Element | undefined)?.id === "main-content"),
             nav: e.sources.some((s) => !!(s.node as Element | undefined)?.closest?.('[data-testid="bottom-nav"]')),
@@ -89,29 +95,36 @@ for (const [from, to, link] of [
         }
       }).observe({ type: "layout-shift" });
       addEventListener("click", () => {
-        w.__t0 = performance.now();
+        const t0 = performance.now();
+        // Every frame from the tap until 30 frames after the new route shows.
         const tick = () => {
           w.__tops.push(Math.round(document.getElementById("main-content")!.getBoundingClientRect().top + scrollY));
-          if (performance.now() - w.__t0 < 3000) requestAnimationFrame(tick);
+          if (w.__commitMs < 0 && document.querySelector(`[data-discovery-chrome-route="${to}"]`)) w.__commitMs = performance.now() - t0;
+          if (w.__commitMs >= 0) w.__after += 1;
+          if (w.__after < 30) requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       }, { capture: true, once: true });
-    });
+    }, to);
     const before = await mainTop(page);
     await target.click();
     await expect(page.locator(`[data-discovery-chrome-route="${to}"]`)).toBeAttached({ timeout: 10_000 });
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __tops: number[] }).__tops.length), { timeout: 5_000 }).toBeGreaterThan(60);
-    const { tops, shifts } = await page.evaluate(() => {
-      const w = window as unknown as { __tops: number[]; __shifts: { t: number; recent: boolean; main: boolean; nav: boolean }[] };
-      return { tops: w.__tops, shifts: w.__shifts };
+    expect(await mainTop(page), "#main-content top once the new route shows").toBe(before);
+    await expect.poll(() => page.evaluate(() => (window as unknown as Probe).__after), { timeout: 5_000 }).toBeGreaterThanOrEqual(30);
+    const { tops, shifts, commitMs } = await page.evaluate(() => {
+      const w = window as unknown as Probe;
+      return { tops: w.__tops, shifts: w.__shifts, commitMs: w.__commitMs };
     });
+    // The hold must have pushed the commit past Chrome's 500 ms input window,
+    // or every shift below would be "recent" and the shift checks pass on anything.
+    expect(commitMs, "ms from the tap to the new route").toBeGreaterThan(500);
     if (to === "/") expect(await heroTop(page), "home hero top after a client navigation").toBe(0);
     expect(new Set(tops), `#main-content top in every frame (was ${before} before the tap)`).toEqual(new Set([before]));
     expect(shifts.filter((s) => !s.recent && s.main), "layout shifts that move #main-content").toEqual([]);
-    // The bottom bar's tab highlight slides to the new tab: by transform, so
-    // no frame of it is a layout shift (it was 13 small ones by inset).
+    // The bottom bar's tab highlight slides by transform, so no frame of it is
+    // a layout shift (by inset it was 11-13 small ones), and it lands under
+    // the tab of the page now shown.
     expect(shifts.filter((s) => !s.recent && s.nav), "layout shifts inside the bottom bar").toEqual([]);
-    // ...and it still lands under the tab of the page now shown.
     const centre = (box: { x: number; width: number } | null) => box!.x + box!.width / 2;
     const tab = page.getByTestId("bottom-nav").locator('a[aria-current="page"]');
     const mark = page.getByTestId("bottom-nav").locator("[data-bottom-nav-indicator]");

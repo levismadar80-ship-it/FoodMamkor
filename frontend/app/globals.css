@@ -1577,7 +1577,8 @@ body:has([aria-modal="true"]:not(
     background: transparent;
   }
   /* The first drawn child: the page puts <script> tags first, and a page
-     kept alive for Back sits in main hidden by display none. */
+     kept alive for Back sits in main hidden by display none. Needs :has()
+     and :nth-child(of S): Safari 15.4, Chrome 111, Firefox 121. */
   body:has([data-home-search-header]) #main-content
     > :nth-child(1 of :not(script, template, style, [hidden], [style*="display: none"])) {
     margin-top: calc(-1 * var(--chrome-top));

@@ -362,14 +362,10 @@ export default function BottomNav() {
               <span
                 data-bottom-nav-indicator=""
                 data-selected-index={selectedIndex}
-                // Slides by transform, never by inset: an animated inset moves
-                // the box in layout, and Chrome counted each of its frames as a
-                // layout shift after a tap (spec 74). The sign follows the
-                // page direction, so index 0 sits at the inline start.
+                // By transform, not inset: each inset frame was a layout shift (spec 74).
                 className="absolute inset-y-0 start-0 [--bottom-nav-dir:1] rtl:[--bottom-nav-dir:-1] motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-quart motion-reduce:transition-none"
                 style={{
                   inlineSize: slotWidth,
-                  // A translate % is of the box itself, one slot wide (not of the track).
                   transform: `translateX(calc(var(--bottom-nav-dir) * ${selectedIndex} * (100% + var(--bottom-tab-gap))))`,
                 }}
               >
