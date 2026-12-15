@@ -18,7 +18,7 @@
 import { useMemo } from "react";
 
 import { listSavedCarts } from "@/lib/order-cart-saved";
-import { pickedCount } from "@/lib/order-cart";
+import { pickedCount } from "@/lib/order-cart-picks";
 import { useStoredValue } from "@/lib/use-client-store";
 
 // useStoredValue needs a value that compares equal for the same storage, so

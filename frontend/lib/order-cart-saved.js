@@ -23,7 +23,7 @@
  *           cart page)
  */
 
-import { MAX_LINES, MAX_QTY_PER_ITEM, setQty } from "@/lib/order-cart";
+import { MAX_LINES, MAX_QTY_PER_ITEM, setQty } from "@/lib/order-cart-picks";
 import { notifyClientStore } from "@/lib/use-client-store";
 
 const PREFIX = "meh_cart_";
