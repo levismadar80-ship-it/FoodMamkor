@@ -7,7 +7,7 @@ import anyio
 import anyio.to_thread
 
 from fastapi import BackgroundTasks
-from sqlalchemy import Connection, create_engine, event
+from sqlalchemy import Connection, MetaData, create_engine, event
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import QueuePool
@@ -144,8 +144,20 @@ def migration_database_url() -> str:
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+# MEH-4443 step C4: one naming rule for every primary key, foreign key and
+# unique constraint. Revision 5c1e9a7d3b20 renamed the existing ones to match.
+# "ix" is SQLAlchemy's own default, written out so the whole rule is in one
+# place. CHECK constraints are all named by hand and keep their names.
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 # MEH-1665: the *_name_trgm indexes use gin_trgm_ops, which needs pg_trgm.

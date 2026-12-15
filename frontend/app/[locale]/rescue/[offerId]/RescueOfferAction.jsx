@@ -171,7 +171,7 @@ function PriceRow({ offer, price, t }) {
   return (
     <div className="flex items-start gap-3">
       <div className="leading-tight">
-        <b dir="ltr" className="block font-headline-display font-black text-3xl text-primary numeric" data-testid="rescue-offer-price">
+        <b dir="ltr" className="block font-headline-display font-bold text-3xl text-primary numeric" data-testid="rescue-offer-price">
           {t("row.price", { price })}
         </b>
         {low !== null && high === null && (

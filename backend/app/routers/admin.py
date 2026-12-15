@@ -318,7 +318,7 @@ def admin_delete_producer(
     # MEH-747: unlink any user pointing at this producer BEFORE db.delete.
     # User.producer_id has no ondelete (models.py), so deleting the producer
     # while a self-registered owner still references it violates
-    # users_producer_id_fkey → 500. Mirrors the auth.py::delete_account fix.
+    # fk_users_producer_id_producers → 500. Mirrors the auth.py::delete_account fix.
     # is_producer is also cleared: the producer is permanently gone, so the
     # "durable flag" no longer reflects reality, and leaving it True would
     # lock the owner out of re-registering (409 at auth.py — MEH-669 family).

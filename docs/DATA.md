@@ -266,6 +266,20 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > [DB_SCHEMA.md](./DB_SCHEMA.md), generated from the models (MEH-3929). The DDL below
 > is hand-kept prose; where it differs, DB_SCHEMA.md is right.
 
+> **Boolean flags (MEH-4443 C2, revision `9494f32ec563`, 14/12/2026).** The 26 nullable
+> boolean columns listed as `bool_null` in `tests/table_rules_exempt.txt` now have a server
+> default equal to their model default, and their NULLs were set to what NULL meant in code
+> (`events.is_active` → false, `producer_reviews.is_hidden` → true, `favorite_alerts`
+> group-buy/rescue alerts → true, other alerts and `whatsapp_opt_in` → false, the rest →
+> false). The update routes answer an explicit `null` for `is_active` (events),
+> `is_recurring` (experiences), `grass_fed` / `has_delivery` / `organic_certified`
+> (producers) with 422. NOT NULL follows in a later revision.
+
+> **Constraint names (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12/2026).** Every primary key,
+> foreign key and unique constraint follows `NAMING_CONVENTION` (`backend/app/database.py`):
+> `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
+> say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
+
 ### Core
 
 ```sql
@@ -1299,6 +1313,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-4157 stage B, part 1 (2026-12-02) — an ordering window per pickup point or delivery zone:** revision `2d84223616e6` (on `c4f2a8d6e1b9`; expand-only, nullable columns, no table, `EXPECTED_TABLES` unchanged) adds `producer_order_windows.location_id` (FK `producer_locations` CASCADE, indexed) and `zone_name` (varchar(40)), and on `product_orders` and `product_order_repeats` `pickup_location_id` (FK SET NULL) and `delivery_zone_name` (varchar(40)); a CHECK on each table allows a point only on pickup and a zone only on delivery. `GET`/`PUT /producers/me/order-windows` (and the admin on-behalf route, which shares `replace_week`) read and write `location_id` / `zone_name` per window: a point must be the business's own `kind=pickup` row and a zone one of its `delivery_zones` names, else 422 (Hebrew); two points may share an hour, one point may not hold two overlapping windows. Both NULL = the business as a whole, as before. Deleting a pickup point deletes its ordering windows with it (CASCADE); an order keeps its row and loses only the point (SET NULL). Until slots carry their point, two points at one hour give the public menu that slot once (`compute_slots` dedupes on start and fulfilment). Not yet: the slots and the order form by point or zone, and the order recording it (part 2).
 
 > **MEH-4180 stage 2b-2a (2026-12-02) — a slot and an order carry their place:** revision `5b7e9a1c3d2f` (on `2d84223616e6`; expand-only, one nullable column) adds `product_orders.place_label` (varchar(255)): the place as it read at ordering — «label, address, city» of the point (the street only for an `exact` point) or the zone's name — kept when the point is removed. `compute_slots` gives one slot per hour, kind and place (`Slot.location_id` / `zone_name`), so two points at one hour are two slots. `GET /producers/{id}/order-menu` (and the owner's preview) carries `location_id` and `zone_name` on each slot and `pickup_points: [{id, label, city, address}]` for the points those slots use. `POST /product-orders` takes optional `pickup_location_id` / `delivery_zone_name`: when sent, the slot must be offered at that place, else 409 «slot gone»; when omitted (a form from before), the slot is matched by time and kind, and the place is stored only when every slot at that time has the same one (`services/order_places.py`). The order stores the place and `place_label`; a weekly repeat copies the place and each week's order asks for it. Both order views carry `place_label`; the buyer's `pickup_address` for a confirmed pickup is the order's point (its kept text when the point is gone), the primary location only for an order without one. The per-slot cap counts per place since MEH-4196 (below).
+
+> **MEH-3080 orders lane (2026-12-15) — a route only to a street that is still published:** no schema change. `BuyerOrderOut.pickup_navigation_address` (every buyer read) is «address, city» for a confirmed or ready pickup of a published business, at its order point (`kind` in `order_places.ORDER_POINT_KINDS`, the order's own business) or, for an order without a point and without kept text, the primary location; only when that row is `exact` and has a street and a city (`services/product_order_views.py` `pickup_navigation_address`). Otherwise null: an approximate place, a point that is gone (the kept `place_label` is display text, never a route), an unpublished business, any other status. The order page builds its navigation links from this field only, never from `pickup_address`.
 
 > **MEH-4186 pilot (2026-12-10):** the buyer's `pickup_address` for an order at a point is the point's full text, «label, address, city» (`order_places.point_text`, the street only for an `exact` point), not its address alone: an approximate point read «חיפה» and the buyer could not tell where to collect. The WhatsApp and email messages read the same field.
 
