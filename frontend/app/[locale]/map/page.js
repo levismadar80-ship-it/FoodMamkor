@@ -58,11 +58,15 @@ export default async function MapPage({ params }) {
   setRequestLocale(locale);
   // MEH-473: page-level metadata translation deferred to Wave 6 (SEO).
   // sr-only nav strings are functional UI, translated here.
-  const t = await getTranslations({ locale });
   // MEH-4109: the counts of the count-gated chips («הזמנה במהמקור» and the
   // rest), so the chip row is in the server HTML. The page is regenerated
   // hourly; the browser's own snapshot still has the last word.
-  const [producers, chipGate] = await Promise.all([fetchProducersForSSR(), fetchChipGate(3600)]);
+  // MEH-4467: the translator and both fetches are independent.
+  const [t, producers, chipGate] = await Promise.all([
+    getTranslations({ locale }),
+    fetchProducersForSSR(),
+    fetchChipGate(3600),
+  ]);
 
   return (
     <>
