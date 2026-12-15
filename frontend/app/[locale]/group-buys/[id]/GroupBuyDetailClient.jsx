@@ -124,6 +124,7 @@ export default function GroupBuyDetailClient({ id }) {
   // an effect). The stored copy is cleared after commit, below.
   const draftKey = user ? `${user.id}|${id}` : null;
   const [draftReadFor, setDraftReadFor] = useState(/** @type {string | null} */ (null));
+  if (draftKey === null && draftReadFor !== null) setDraftReadFor(null); // signed out: read again at the next sign-in
   if (draftKey !== null && draftReadFor !== draftKey) {
     setDraftReadFor(draftKey);
     const kept = peekDraftQuantity(id);
