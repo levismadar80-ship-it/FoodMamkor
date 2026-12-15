@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * MEH-2923 chunk 1 — reproduce the pilot finding, NO fix.
@@ -41,7 +42,7 @@ async function reachStory(page) {
   await page.getByTestId("register-details-name").fill("משק הבדיקה");
   await page.getByTestId("register-details-phone").fill("0501234567");
   await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-3488: proves the pick landed
-  await page.getByTestId("register-fulfilment-onsite").check();
+  await checkSettled(page.getByTestId("register-fulfilment-onsite"));
   await page.getByTestId("register-details-next").click();
   await expect(page.getByTestId("register-frame-category")).toBeVisible();
   await page.getByTestId("category-chip-3").click();
