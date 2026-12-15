@@ -338,6 +338,7 @@ export function ProfileTab() {
         {/* Refs MEH-4259: our emails to this address bounce (every account). */}
         <EmailBouncedBanner onSettings />
         <div>
+          {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the account email: the line under it says how to change it (provider hint or the change form) */}
           <Input
             id="profile-email"
             type="email"

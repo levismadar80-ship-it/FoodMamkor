@@ -67,6 +67,15 @@
 #     The button opens a wa.me link to the business's number
 #     (components/CoverageRequestCta.jsx), so it IS a WhatsApp action, and the
 #     insights line counts presses of that button.
+#
+# ADDED BY MEH-4443 (14/12/2026)
+#
+#   feminine-address · singular-address   (services/whatsapp_template_bodies.py)
+#     A verbatim copy of four bodies Meta approved before the file existed
+#     (producer_welcome_v1/v2, producer_approved_v1, producer_changes_requested_v1,
+#     vacation/after-hours). The copy must equal what Meta holds, or the
+#     body-vs-class tests lie. Rewording means a new template version in WhatsApp
+#     Manager plus Sapir's word-for-word OK; until then these lines record it.
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
 backend/app/routers/chat.py	singular-address	 שלך
@@ -82,6 +91,14 @@ backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_risk.py	marketplace	marketplace
+backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
+backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
+backend/app/services/whatsapp_template_bodies.py	feminine-address	אלייך
+backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
+backend/app/services/whatsapp_template_bodies.py	singular-address	 אותך
+backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
+backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
+backend/app/services/whatsapp_template_bodies.py	singular-address	 שלך
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
 frontend/messages/he.json	feminine-address	אלייך
 frontend/messages/he.json	licensed-term	מורשה

@@ -25,6 +25,10 @@ Allow: /register/producer
 Disallow: /admin$
 Disallow: /admin/
 Disallow: /api/
+# MEH-3962: an owner's private calendar link. Google Calendar's «add by URL»
+# obeys robots.txt (Atlassian CONFSERVER-36148), so the feed path stays open;
+# the token keeps it private and the feed answers X-Robots-Tag: noindex.
+Allow: /api/calendar/orders/
 Disallow: /settings
 Disallow: /favorites
 Disallow: /producer/dashboard$
