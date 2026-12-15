@@ -35,6 +35,7 @@ vi.mock("next/image", () => ({ default: ({ src, alt, width, height, sizes: _s, .
 import GuideArticle, { GuideBlocks } from "@/components/GuideArticle";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { RELATED_GUIDES } from "@/lib/guide-dashboard-links";
+import { heFmt } from "./helpers/he-format";
 
 async function renderGuide(slug, locale) {
   h.locale = locale;
@@ -154,7 +155,7 @@ describe("«מדריכים נוספים»: one short row per guide", () => {
       const g = related[i];
       expect(row.querySelector("h3").textContent).toBe(he.guides[g.nsKey].title);
       expect(row.textContent).toContain(
-        he.dashboard.producer.guides.minutes.replace("{minutes}", String(g.readMinutes)),
+        heFmt(he.dashboard.producer.guides.minutes, { minutes: String(g.readMinutes) }),
       );
       const preview = g.cardKey.split(".").reduce((o, k) => o[k], he.guides);
       expect(row.textContent).not.toContain(preview);

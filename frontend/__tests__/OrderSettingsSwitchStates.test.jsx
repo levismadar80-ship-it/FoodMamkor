@@ -12,6 +12,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }));
 
 import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
+import { heFmt } from "./helpers/he-format";
 
 const S = he.dashboard.producer.orders.settings;
 const SETTINGS = {
@@ -51,7 +52,7 @@ describe("order settings switches say what they mean (MEH-4467)", () => {
     expect(line).toHaveTextContent(S[off]);
     expect(sw.getAttribute("aria-describedby")).toBe(line.id);
     fireEvent.click(sw);
-    const want = Object.entries(vars ?? {}).reduce((text, [k, v]) => text.replace(`{${k}}`, v), S[on]);
+    const want = heFmt(S[on], vars ?? {});
     expect(screen.getByTestId(`${id}-state`)).toHaveTextContent(want);
   });
 

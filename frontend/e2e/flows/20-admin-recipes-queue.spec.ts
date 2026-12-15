@@ -82,7 +82,7 @@ test.describe("Admin recipes moderation queue (MEH-997)", () => {
       .locator("visible=true");
     await expect(navRecipes).toHaveCount(1);
     await expect(navRecipes).toHaveAttribute("aria-current", "page");
-    const pill = navRecipes.locator('[aria-label$="פריטים לאישור"]');
+    const pill = navRecipes.locator('[aria-label$="לאישור"]');
     if (await row.isVisible()) {
       await expect(pill).toHaveCount(1);
     } else {

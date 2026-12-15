@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import JoinFeatures from "@/components/join/JoinFeatures";
 import { BUSINESS_FEATURE_GROUPS, countVisibleBusinessFeatures, visibleBusinessFeatures } from "@/lib/business-features";
+import { heFmt } from "./helpers/he-format";
 
 /**
  * MEH-2799 — the /join features section. Real he.json, so a copy edit moves
@@ -86,7 +87,7 @@ describe("count line", () => {
   it("shows the derived count once, under the heading — never per panel", () => {
     renderFeatures();
     const count = countVisibleBusinessFeatures();
-    const line = BF.total_line.replace("{count}", String(count));
+    const line = heFmt(BF.total_line, { count: String(count) });
     expect(screen.getByTestId("join-features-count").textContent).toBe(line);
     expect(screen.getAllByText(line)).toHaveLength(1);
     expect(within(panel()).queryByText(line)).toBeNull();
@@ -97,7 +98,7 @@ describe("count line", () => {
     renderFeatures();
     const off = countVisibleBusinessFeatures();
     expect(screen.getByTestId("join-features-count").textContent).toBe(
-      BF.total_line.replace("{count}", String(off)),
+      heFmt(BF.total_line, { count: String(off) }),
     );
   });
 });
@@ -119,7 +120,7 @@ describe("cards", () => {
     expect(within(cards()[0]).getByText(JF.panel_hint)).toBeTruthy();
     const contact = cards().find((c) => c.dataset.group === "contact");
     const n = visible.filter((f) => f.group === "contact").length;
-    expect(within(contact).getByText(JF.more.replace("{n}", String(n)))).toBeTruthy();
+    expect(within(contact).getByText(heFmt(JF.more, { n: String(n) }))).toBeTruthy();
   });
 
   it("the «שיחזרו לקנות» line drops the surprise bags when the flag is off", () => {

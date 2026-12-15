@@ -13,6 +13,7 @@ import he from "../messages/he.json";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import ProducerForm from "@/components/admin/ProducerForm";
+import { heFmt } from "./helpers/he-format";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -115,7 +116,7 @@ describe("ProducerForm — duplicate business on create (MEH-3883)", () => {
     await screen.findByText(FORM.sections.basic);
     submit();
     const box = await screen.findByTestId("admin-duplicate-matches");
-    expect(box.textContent).toContain(DUP.more.replace("{count}", "3"));
+    expect(box.textContent).toContain(heFmt(DUP.more, { count: "3" }));
   });
 
   it("another error still toasts and shows no list", async () => {

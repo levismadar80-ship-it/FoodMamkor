@@ -107,6 +107,6 @@ describe("approved copy (Sapir 14/11)", () => {
     expect(he.servings_stepper_label).toBe("מנות");
     expect(he.servings_less).toBe("פחות מנות");
     expect(he.servings_more).toBe("יותר מנות");
-    expect(he.servings_note).toBe("הכמויות חושבו ל-{n} מנות. שורה בלי מספר נשארת כמו שנכתבה.");
+    expect(he.servings_note).toBe("הכמויות חושבו ל{n, plural, one {מנה אחת} two {שתי מנות} other {-{n} מנות}}. שורה בלי מספר נשארת כמו שנכתבה.");
   });
 });

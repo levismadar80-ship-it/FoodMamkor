@@ -63,7 +63,7 @@ describe("MonthValueLine", () => {
   it("product orders and ledger bookings add up", async () => {
     api.get.mockResolvedValueOnce({ data: { ...summary(1, 8600), product_orders: 1, product_orders_value_agorot: 4200 } });
     mount();
-    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר 2 הזמנות, בשווי 128₪");
+    expect((await line()).textContent).toBe("החודש הגיעו דרך האתר שתי הזמנות, בשווי 128₪");
   });
 
   it("1 product order with no value: singular, no «בשווי»", async () => {

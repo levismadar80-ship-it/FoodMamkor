@@ -370,7 +370,7 @@ describe("AdminKashrutPage — expiry reminders (dry-run first)", () => {
       params: { dry_run: false },
     });
     expect(await screen.findByText("נשלחו 2 · נכשלו 0")).toBeInTheDocument();
-    expect(toastMock.success).toHaveBeenCalledWith("נשלחו 2 תזכורות");
+    expect(toastMock.success).toHaveBeenCalledWith("נשלחו שתי תזכורות");
     expect(screen.queryByRole("button", { name: K.reminders.send_now })).toBeNull();
     expect(screen.getAllByText(K.reminders.row_sent)).toHaveLength(2);
   });
