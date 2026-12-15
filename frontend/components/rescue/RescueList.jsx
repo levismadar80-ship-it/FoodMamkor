@@ -22,7 +22,7 @@ import { bagDay, fetchOffers } from "@/lib/rescue";
 import { sortBags } from "@/lib/rescue-sort";
 import useIsraelToday from "@/lib/use-israel-today";
 import { useMediaQuery } from "@/lib/use-client-store";
-import { useMobileDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
+import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
 import { useUserLocation } from "@/lib/user-location";
 
 /**
@@ -116,6 +116,8 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     if (cityRef.current === next) return;
     cityRef.current = next;
     setCommittedCity(next);
+    // A search typed for one town's bags means nothing for another's.
+    setSearchQuery("");
     load(next, { lat: latRef.current, lng: lngRef.current }, true);
   };
 
@@ -143,14 +145,15 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     : [{ key: null, rows: today }];
   const rowTag = heading ? "h3" : "h2";
 
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const closeLocation = useCallback(() => setLocationOpen(false), []);
   const desktop = useMediaQuery("(min-width: 768px)");
   const mobilePanelId = "rescue-mobile-filters-panel";
   const filterLabel = useRescueFilterLabel();
   const selectedCount = filters.size + Number(order !== "time");
-  const unified = useMobileDiscoveryToolbar({
+  // The shared panel hook: route-scoped open state, and a desktop resize
+  // dismisses the phone sheet (as on /group-buys).
+  const { connected: unified, open: mobileOpen, onClose: closeMobile } = useMobileDiscoveryPanel({
     route: "/rescue",
     searchLabel: tSearch("bags_label"),
     scopedSearch: ({ close, searchSite }) => <OfferScopedSearch initialQuery={searchQuery}
@@ -162,18 +165,14 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
     scopeLabel: committedCity,
     locationLabel: committedCity || tLocation("compact_area"),
     onLocation: () => setLocationOpen(true),
-    open: mobileOpen,
-    onOpen: () => setMobileOpen(true),
+    // «סינון» stays also for 0 or 1 bag: the header reserves this slot on
+    // /rescue, so a button that came and went with the list would jump.
     count: selectedCount,
   });
 
-  useEffect(() => {
-    if (mobileOpen && (!unified || desktop === true)) setMobileOpen(false);
-  }, [unified, desktop, mobileOpen]);
-
-  useEffect(() => {
-    if (locationOpen && (!unified || desktop === true)) closeLocation();
-  }, [locationOpen, unified, desktop, closeLocation]);
+  // The area picker is a phone surface: on desktop (or with no phone bar) it
+  // is closed during render, so it cannot reopen on the way back.
+  if (locationOpen && (!unified || desktop === true)) setLocationOpen(false);
 
   const cityField = (
     <CitySearch
@@ -227,7 +226,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           mobile={{
             id: mobilePanelId,
             open: mobileOpen,
-            onClose: () => setMobileOpen(false),
+            onClose: closeMobile,
             city: null, // The route's shared Area picker owns mobile city selection.
             sort: sortable ? sortField(true) : null,
             dirty: selectedCount > 0,

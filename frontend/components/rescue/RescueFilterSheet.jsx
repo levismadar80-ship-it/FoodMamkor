@@ -152,7 +152,7 @@ export default function RescueFilterSheet({
           <IconButton
             label={tSheet("close_aria")}
             onClick={close}
-            className="w-9 h-9 rounded-full grid place-items-center hover:bg-primary/5"
+            className="w-11 h-11 rounded-full grid place-items-center hover:bg-primary/5"
           >
             <X size={20} aria-hidden="true" />
           </IconButton>
