@@ -28,8 +28,11 @@ import { hydrated } from "./_hydrated";
  * way; Chromatic/Happo/Argos shoot widths but cannot tell an intended
  * difference from a gap, which is what KNOWN records.
  *
- * NOT COVERED: the choices inside the city dialog (66-discovery-city-parity
- * owns that dialog), a signed-in visitor, sort (a select, read by 69).
+ * The city dialog is read too: on desktop it holds delivery or pickup, which
+ * the phone also offers on its rail. Home's desktop category tiles count as
+ * the category choices (they link to each category page).
+ *
+ * NOT COVERED: a signed-in visitor, sort (a select, read by 69).
  */
 
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
@@ -43,14 +46,27 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/$/,
     side: "phone",
-    label: /.*/,
+    label: /^כל הקטגוריות$/,
     reason:
-      "Home's phone category chip row pins under the header after scroll; desktop offers the same categories as photo tiles that link to each category page (ADR-046 row 5). 69 holds that pair.",
+      "The reset chip of home's phone category row. Desktop shows the whole catalog until a category tile is picked, so it has nothing to reset (ADR-046 row 5).",
+  },
+  {
+    page: /^\/events$/,
+    side: "desktop",
+    label: /^הכל$/,
+    reason: "The reset chip of the desktop category row; the phone sheet clears with «ניקוי».",
+  },
+  {
+    page: /^\/(producers|map)$/,
+    side: "phone",
+    label: /^(משלוח|איסוף עצמי)$/,
+    reason:
+      "Phone shortcut chips on the rail (MEH-3062). Desktop picks the same thing in the city dialog («משלוח בלבד», «איסוף עצמי בלבד»), which the phone opens from the header too.",
   },
 ];
 
 type Side = "phone" | "desktop";
-type Read = { row: string[]; sheet: string[] };
+type Read = { row: string[]; sheet: string[]; city: string[]; tiles: string[]; hasCity: boolean };
 
 async function openContext(browser: Browser, side: Side, width = 1280) {
   return browser.newContext(
@@ -92,6 +108,13 @@ async function choicesIn(page: Page, root: string): Promise<string[]> {
 }
 
 const SHEET = "#filter-sheet-panel";
+const DIALOG = '[role="dialog"][aria-modal="true"]';
+/** The city control: the header's area button on the phone, the bar's
+ *  `*-bar-location` row on desktop (DiscoveryEntryRow testIds). */
+const CITY = {
+  phone: '[data-testid="header-discovery-location"]:visible, [data-testid="home-entry-location"]:visible',
+  desktop: '[data-testid$="-bar-location"]:visible',
+} as const;
 
 /** Read until three reads in a row agree: count-gated chips arrive with the
  *  list, so a read right after `goto` can see the row before its data. */
@@ -136,8 +159,24 @@ async function readChoices(browser: Browser, route: string, side: Side): Promise
       await trigger.click();
       await expect(page.locator(SHEET), `${route}: «סינון» opens its sheet (${side})`).toBeVisible();
       sheet = await stableChoices(page, SHEET);
+      await page.keyboard.press("Escape");
+      await expect(page.locator(SHEET), `${route}: Escape closes «סינון» (${side})`).toBeHidden();
     }
-    return { row: row.filter((l) => !sheet.includes(l) || side === "desktop"), sheet };
+    let city: string[] = [];
+    const cityTrigger = page.locator(CITY[side]).first();
+    const hasCity = (await cityTrigger.count()) > 0;
+    if (hasCity) {
+      await hydrated(cityTrigger, `${route} city control (${side})`);
+      await cityTrigger.click();
+      await expect(page.locator(DIALOG).first(), `${route}: the city control opens its dialog (${side})`).toBeVisible();
+      city = await stableChoices(page, DIALOG);
+    }
+    // Home's desktop category tiles are links, not toggles: read their names.
+    const tiles =
+      route === "/" && side === "desktop"
+        ? (await page.locator('[data-testid="home-category-grid"] a:visible').allInnerTexts()).map((t) => t.trim()).filter(Boolean)
+        : [];
+    return { row: row.filter((l) => !sheet.includes(l) || side === "desktop"), sheet, city, tiles, hasCity };
   } finally {
     await ctx.close();
   }
@@ -198,8 +237,10 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
       // be equal. Every discovery page offers at least one choice somewhere.
       expect(phone.row.length + phone.sheet.length, `${route}: the phone read must find choices`).toBeGreaterThan(0);
       expect(desktop.row.length + desktop.sheet.length, `${route}: the desktop read must find choices`).toBeGreaterThan(0);
-      const p = new Set([...phone.row, ...phone.sheet]);
-      const d = new Set([...desktop.row, ...desktop.sheet]);
+      // Every width has a city control; a dead selector would hide delivery/pickup.
+      expect([phone.hasCity, desktop.hasCity], `${route}: [phone, desktop] city control found`).toEqual([true, true]);
+      const p = new Set([...phone.row, ...phone.sheet, ...phone.city]);
+      const d = new Set([...desktop.row, ...desktop.sheet, ...desktop.city, ...desktop.tiles]);
       const onlyPhone = [...p].filter((l) => !d.has(l) && !explained(route, "phone", l));
       const onlyDesktop = [...d].filter((l) => !p.has(l) && !explained(route, "desktop", l));
       expect(onlyPhone, `${route}: a choice only the phone offers`).toEqual([]);

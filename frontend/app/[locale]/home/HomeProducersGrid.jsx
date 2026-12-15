@@ -469,6 +469,11 @@ export function HomeProducersGrid({
             onClose={onCloseFilterSheet}
             chips={advanced ? generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery") : allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
             title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
+            // MEH-3080: the city dialog picks delivery/pickup at every width
+            // (DiscoveryEntryRow → LocationModal), so «סינון» does not repeat
+            // them; 76-discovery-bar-parity found «איסוף עצמי» in both. Only
+            // the generic sheet beside the shared entry row (the old place control has no pickup).
+            areaPickerOutside={unifiedMobile && !deliveryPanel}
             clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
             onToggleChip={onToggleChip}

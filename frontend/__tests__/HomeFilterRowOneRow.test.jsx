@@ -1,3 +1,4 @@
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, renderHook, act } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
@@ -183,6 +184,19 @@ describe("MEH-2537 — chip taps are measured", () => {
     fireEvent.click(screen.getByTestId("chip-pickup_points"));
     expect(p.onToggleChip).toHaveBeenCalledWith("pickup_points");
     expect(p.onToggleChip).toHaveBeenCalledOnce();
+  });
+});
+
+describe("MEH-3080 — no choice twice: the entry row's dialog owns delivery and pickup", () => {
+  it("with the shared entry row, «סינון» does not repeat «איסוף עצמי» or «משלוח»", () => {
+    // Production always mounts the header, which connects the "/" chrome and
+    // makes the page use the shared entry row (DiscoveryEntryRow → LocationModal).
+    function HeaderStub() { useHeaderDiscoveryToolbar("/"); return null; }
+    render(<><HeaderStub /><HomeProducersGrid {...props({ filterSheetOpen: true })} /></>);
+    expect(screen.getByTestId("home-bar-location")).toBeTruthy();
+    expect(document.getElementById("filter-sheet-panel")).not.toBeNull();
+    expect(screen.queryByTestId("chip-pickup_points")).toBeNull();
+    expect(screen.queryByTestId("chip-has_delivery")).toBeNull();
   });
 });
 
