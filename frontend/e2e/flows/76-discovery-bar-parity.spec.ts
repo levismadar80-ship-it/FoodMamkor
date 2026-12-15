@@ -38,6 +38,13 @@ import { hydrated } from "./_hydrated";
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
+/** Where no DiscoveryBar is painted, by design. /producers keeps its own rail
+ *  (scripts/checks/discovery-bar-guard.sh ALLOWED); /map shows its phone
+ *  layout below lg, where the map would leave no room for a side list. */
+const NO_BAR: Record<string, (width: number) => boolean> = {
+  "/producers": () => true,
+  "/map": (width) => width < 1024,
+};
 
 type Known = { page: RegExp; side: "phone" | "desktop" | "both"; label: RegExp; reason: string };
 
@@ -215,9 +222,8 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                   }),
               })),
           );
-          // /producers keeps its own rail (scripts/checks/discovery-bar-guard.sh ALLOWED).
-          // eslint-disable-next-line playwright/no-conditional-in-test -- the route is this test's parameter
-          if (route !== "/producers") expect(rows.length, `${route} @${width}: a DiscoveryBar is painted`).toBeGreaterThan(0);
+          // eslint-disable-next-line playwright/no-conditional-in-test -- the route and width are this test's parameters
+          if (!NO_BAR[route]?.(width)) expect(rows.length, `${route} @${width}: a DiscoveryBar is painted`).toBeGreaterThan(0);
           for (const bar of rows) {
             const mids = bar.slots.map((s) => s.mid);
             const spread = Math.max(...mids) - Math.min(...mids);
