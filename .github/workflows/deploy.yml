@@ -65,6 +65,14 @@ on:
     branches: [main, staging]
   workflow_dispatch:
 
+# Superseded PR runs cancel themselves (MEH-3200, 09/12): one group per PR, so a
+# new commit's run cancels the old commit's run instead of queueing behind it in
+# the shared 20-job queue (60 of 242 queued runs were Deploy on 09/12). Push runs
+# (main/staging deploys) and manual runs get a unique group and are never cancelled.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('deploy-pr-{0}', github.event.pull_request.number) || format('deploy-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # MEH-572 — Shai-Hulud supply-chain hardening (May 2026). Default the
 # GITHUB_TOKEN scope to read-only for the whole workflow. Railway deploys
 # authenticate with a separate Railway-scoped token (RAILWAY_TOKEN) — no
