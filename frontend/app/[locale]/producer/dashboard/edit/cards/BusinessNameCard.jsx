@@ -148,7 +148,7 @@ export function BusinessNameCard({ profile }) {
             value={requestedName}
             onChange={(e) => setRequestedName(e.target.value)}
             placeholder={t("requested_placeholder")}
-            maxLength={100}
+            maxLength={200}
             data-testid="name-change-input"
           />
           <Input
