@@ -199,6 +199,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const endpoint = tab === "experiences" ? "/experiences" : "/events";
   const unfiltered = !city && !categories.length;
   const serverRows = Array.isArray(initialRows?.[tab]) ? initialRows[tab] : undefined;
+  /** @type {Record<string, unknown>} */
   const listParams = {};
   if (city) listParams.city = city;
   // MEH-2847: the whole array — lib/api.js serializes it as repeated
