@@ -76,6 +76,8 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
+> **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted.
+
 > **MEH-2080 chunk 2 (2026-10-29) — OAuth signup from /register records the consent.** `GoogleAuthRequest` / `AppleAuthRequest` gained an **optional** `terms_accepted: bool = False`. `/register` forwards its checkbox to both buttons (read when the provider answers, not at mount); `/auth/google` and `/auth/apple` stamp `terms_accepted_at` + `TERMS_VERSION` only when it is `True` — new or existing user, same as `register_producer`. An absent/`False` flag writes nothing and erases nothing, so `/login` (no checkbox) is unchanged and its new accounts stay NULL (the honest state; a sign-in-time consent banner would need new copy). Owners are covered elsewhere: Step 2 of `/register/producer` and `/producer-claim` both stamp it, so `/auth/register/producer/oauth` step-0 is deliberately left alone.
 
 > **MEH-762 (ADR-022 public tier contract, 2026-06-06):** `producers.verified_at` (TIMESTAMP WITH TIME ZONE, nullable, migration `f1c7b9a3e264`, Chunk 1) + `producers.verification_doc_type` (VARCHAR(20), nullable; `license`\|`exemption`\|`cosmetics`) record the tier-1 "מאומת" document review. **Chunk 2:** admin stamping via `POST /admin/producers/{id}/grant-verified` (`{doc_type}`) + `/revoke-verified`; the legacy `is_verified` column was fully retired and DROPPED in MEH-766 (writers ch3 #1420, contract ch5 #1578, column ch6 revision `d4e7a92c81b5`). **Chunk 3 public exposure:** `ProducerListOut`/`ProducerDetailOut` now carry `verification_tier` (`"verified"`\|`"declared"`\|`null` — **computed** in `_compute_verification_tier`, never stored), `verified_at` (**date granularity only** — the TIMESTAMPTZ is truncated so no time leaks), and `verification_doc_type`. Resolver (D2/D3): `verified_at` set → `"verified"`; else if no category has `requires_license` (MEH-3255; was the `LICENSE_REQUIRED_CATEGORIES` name list) → `"declared"`; else `null` (no badge, no negative label). Same predicate as `license_validation.categories_require_license`, read from the loaded categories' `requires_license`. Privacy: `verified_at`(date)/`doc_type`/`tier` are public; `declared_at`/`declaration_version`/`producer_license_number` stay admin-only (`ProducerAdminOut`, which also inherits the three public fields at date granularity).
@@ -3155,7 +3157,21 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
                                  returns { producers, products, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
+GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
+                                 returns [ProductCardOut]: id, name, image_url, price_min, price_max,
+                                 price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
+                                 rate-limited 60/minute per IP
 ```
+
+**Product cards on the results page (14/12/2026, `services/product_search.py`).**
+`GET /search/products` reads the same product match as the `products` group of
+`GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
+all, and retries a miss the same way (other keyboard layout, spelling, one word less)
+unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
+then a match in the description only. `can_add` is true only when the business takes site orders
+(`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
+priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
+tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
 business the same way (`natural_search.search_condition`): every word on `name` ·

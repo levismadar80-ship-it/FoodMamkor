@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
 import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
+import SearchProductRow, { useSearchProducts } from "@/components/SearchProductRow"; // 14/12/2026 product results
 import ChipScrollRow from "@/components/ChipScrollRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
@@ -76,13 +77,8 @@ import AppliedFilterPill from "@/components/AppliedFilterPill";
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
 
-// MEH-2634: the six hardcoded escape chips (בשר/גבינה/לחם/ירקות/שמן/דבש) are
-// gone. They were a free-text `?q=` guess, so a chip could lead to a SECOND
-// empty state — "בשר" matched nothing while the catalog had a live בשר
-// category — and the set never moved when the catalog did. The empty state now
-// offers the page's own live `categoryChips`, which are built from the
-// categories the API returned, and links `?category=<id>` (the canonical axis,
-// MEH-1081) instead of a search string.
+// MEH-2634: the empty state offers the live `categoryChips` (`?category=<id>`, MEH-1081),
+// not the old hardcoded free-text escape chips that could lead to a second empty state.
 
 function initChipsFromParams(searchParams) {
   const result = { ...CHIPS_DEFAULT };
@@ -947,6 +943,7 @@ export default function ProducersClient({
     open: sheetOpen,
     count: activeAttributeCount,
   });
+  const products = useSearchProducts(searchQ); // drawn with the list, never after it
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
@@ -1291,8 +1288,11 @@ export default function ProducersClient({
       )}
       </div>
 
+      {/* 14/12/2026: matching products from several businesses, above them; nothing if none match. */}
+      {searchQ && !showFilterEmpty && !loading && !products.pending && <SearchProductRow cards={products.cards} />}
+
       {/* Content area */}
-      {loading ? (
+      {loading || products.pending ? (
         <SkeletonProducerGrid count={8} />
       ) : showFilterEmpty ? (
         <FilterEmptyState
