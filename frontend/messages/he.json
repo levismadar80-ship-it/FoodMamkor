@@ -646,7 +646,7 @@
   "home": {
     "hero": {
       "title": "אוכל מקומי, במקום אחד",
-      "subtitle": "מזמינים ישירות מעסקים מקומיים, במשלוח או באיסוף עצמי.",
+      "subtitle": "מזמינים ישירות מבתי עסק מקומיים, במשלוח או באיסוף עצמי.",
       "friday_subtitle": "שישי בפתח. מה הולך על שולחן השבת?",
       "greeting": {
         "morning": "בוקר טוב",
@@ -725,7 +725,7 @@
       "fallback_day_caption_flexible": "משלוח ל{city} בתיאום מראש"
     },
     "location": {
-      "choose_locality": "בחרו יישוב",
+      "choose_locality": "בחרו עיר",
       "fulfillment_prompt": "איך מקבלים?",
       "fulfillment_delivery_only": "משלוח בלבד",
       "fulfillment_pickup_only": "איסוף עצמי בלבד",
@@ -737,7 +737,7 @@
       "fulfillment_pickup": "איסוף עצמי",
       "fulfillment_both": "משלוח או איסוף",
       "try_pickup": "בדקו איסוף עצמי ב{city}",
-      "label": "לאן?",
+      "label": "איפה אתם?",
       "delivery_panel_title": "עיר ומשלוח",
       "group_label": "מיקום לרשימת בתי העסק",
       "city": "בחירת עיר",
@@ -763,7 +763,7 @@
     },
     "cta": {
       "heading": "יש לכם עסק? בואו אלינו",
-      "body_with_count": "{count, plural, one {בית עסק אחד הצטרף עד היום} two {שני בתי עסק הצטרפו עד היום} other {# בתי עסק שהצטרפו עד היום}}",
+      "body_with_count": "{count, plural, one {בית עסק אחד הצטרף עד היום} two {שני בתי עסק הצטרפו עד היום} other {# בתי עסק הצטרפו עד היום}}",
       "body_l1": "מהמקור הוא הבית של בתי עסק מקומיים בישראל — כל עסק נבחר אישית.",
       "body_l2": "תקבלו עמוד משלכם: תמונות, סיפור, וקו ישיר ללקוחות.",
       "body_l3": "חינם להצטרף. נשמח להכיר."
@@ -1965,7 +1965,7 @@
         "label": "בדיקת משלוח לפי עיר",
         "placeholder": "הקלידו עיר",
         "yes_nationwide": "כן, יש משלוחים לכל הארץ, כולל {city}",
-        "yes": "יש משלוחים ל{city} לפי אזורי העסק",
+        "yes": "כן, יש משלוח ל{city}",
         "no": "עדיין לא מגיעים ל{city}",
         "my_location": "המיקום שלי"
       },
@@ -2118,7 +2118,7 @@
       }
     },
     "pane": {
-      "search_this_area": "הצגת תוצאות כאן",
+      "search_this_area": "חפשו באזור זה",
       "empty": {
         "heading": "אין עדיין בתי עסק באזור הזה"
       },
@@ -4577,8 +4577,8 @@
   },
   "modals": {
     "location": {
-      "clear_location": "המשך בלי סינון מיקום",
-      "use_saved_city": "משלוח ל{city}",
+      "clear_location": "ביטול סינון המיקום",
+      "use_saved_city": "ממשיכים עם {city}",
       "title": "מאיפה נתחיל?",
       "subtitle": "בחרו עיר או שתפו מיקום — ונציג בתי עסק מקומיים באזור שלכם",
       "search_label": "חיפוש עיר",
@@ -5111,16 +5111,16 @@
   "search": {
     "offer_scope": {
       "groups_label": "חיפוש בקבוצות רכישה",
-      "groups_placeholder": "שם מוצר, עסק או יישוב",
+      "groups_placeholder": "שם מוצר, בית עסק או עיר",
       "bags_label": "חיפוש בסלי הפתעה",
-      "bags_placeholder": "שם סל, פריט, עסק או יישוב",
-      "scope_hint": "החיפוש מתבצע ברשימה ובסינונים הנוכחיים.",
+      "bags_placeholder": "שם סל, פריט, בית עסק או עיר",
+      "scope_hint": "החיפוש מתבצע רק בתוצאות שמוצגות עכשיו.",
       "submit": "הצגת תוצאות",
       "site_wide": "חיפוש בכל האתר",
       "active_query": "חיפוש: {query}",
-      "no_match": "לא נמצאו תוצאות עבור ״{query}״ עם הסינונים הנוכחיים.",
+      "no_match": "לא נמצאו תוצאות עבור «{query}» עם הסינונים הנוכחיים.",
       "clear": "ניקוי חיפוש",
-      "group_how_it_works": "איך זה עובד?"
+      "group_how_it_works": "איך עובדת קבוצת רכישה?"
     },
     "hero": {
       "submit_aria": "חפש",
@@ -9279,7 +9279,7 @@
     "business": {
       "find_label": "חיפוש בעסק",
       "find_at": "חיפוש אצל {name}",
-      "find_ask": "שאלו את עוזרת ה־AI",
+      "find_ask": "שאלו את עוזרת ה-AI",
       "find_global": "חיפוש בכל האתר",
       "find_placeholder": "למשל: לחם כוסמין, משלוח או שעות",
       "find_no_results": "לא נמצאה התאמה בעמוד העסק. אפשר לשאול את העוזרת.",

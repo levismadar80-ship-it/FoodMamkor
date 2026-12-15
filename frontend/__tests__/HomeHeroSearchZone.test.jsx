@@ -356,7 +356,7 @@ it("the shared sheet prefills the listing query and can edit or clear it locally
 it("opens the place and fulfillment dialog from a single summary before search", () => {
   const onPick = vi.fn();
   const { rerender } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
-  const place = screen.getByRole("button", { name: /בחרו יישוב/ });
+  const place = screen.getByRole("button", { name: /בחרו עיר/ });
   const search = screen.getByTestId("home-search-entry");
   const summary = screen.getByTestId("home-entry-fulfillment-summary");
   expect(place).toContainElement(summary);

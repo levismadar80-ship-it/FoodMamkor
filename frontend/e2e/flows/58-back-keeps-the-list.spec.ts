@@ -1176,7 +1176,7 @@ test("map area action appears after zoom, keeps the keyword, and cannot replace 
     await zoom.click();
     await expect(shell.locator(".leaflet-zoom-anim")).toHaveCount(0);
   }
-  await expect(areaAction).toHaveText("הצגת תוצאות כאן");
+  await expect(areaAction).toHaveText("חפשו באזור זה");
   await expect(areaAction.locator("svg")).toHaveCount(0);
   const geo = page.waitForRequest((request) => {
     const url = new URL(request.url());

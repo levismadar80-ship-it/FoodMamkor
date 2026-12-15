@@ -2118,7 +2118,7 @@
       }
     },
     "pane": {
-      "search_this_area": "Show results here",
+      "search_this_area": "Search this area",
       "empty": {
         "heading": "No businesses in this area yet"
       },

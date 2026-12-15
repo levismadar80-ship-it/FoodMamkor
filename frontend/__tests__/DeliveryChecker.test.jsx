@@ -11,7 +11,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const city = vars?.city ?? "";
     if (key === "checker.yes_nationwide") return `כן, יש משלוחים לכל הארץ, כולל ${city}`;
-    if (key === "checker.yes") return `יש משלוחים ל${city} לפי אזורי העסק`;
+    if (key === "checker.yes") return `כן, יש משלוח ל${city}`;
     if (key === "checker.no") return `עדיין לא מגיעים ל${city}`;
     const map = {
       "checker.label": "בדיקת משלוח לפי עיר",
@@ -100,7 +100,7 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     setup({ areas: AREAS });
     check("חיפה");
     expect(result()).toHaveAttribute("data-result", "yes");
-    expect(screen.getByText("יש משלוחים לחיפה לפי אזורי העסק")).toBeInTheDocument();
+    expect(screen.getByText("כן, יש משלוח לחיפה")).toBeInTheDocument();
     expect(screen.getByText("חמישי", { exact: false })).toBeInTheDocument();
     // formatPrice canonical shekel format (MEH-1140), dir=ltr isolated.
     expect(screen.getByText("150₪")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("DeliveryChecker — answer states (MEH-1536)", () => {
     setup({ areas: AREAS });
     check("עתלית");
     expect(result()).toHaveAttribute("data-result", "yes");
-    expect(screen.getByText("יש משלוחים לעתלית לפי אזורי העסק")).toBeInTheDocument();
+    expect(screen.getByText("כן, יש משלוח לעתלית")).toBeInTheDocument();
     expect(screen.queryByText("מינימום", { exact: false })).not.toBeInTheDocument();
   });
 

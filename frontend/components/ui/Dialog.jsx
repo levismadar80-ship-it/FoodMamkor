@@ -80,7 +80,9 @@ export default function Dialog({
   return (
     <div
       role="presentation"
-      className={`fixed inset-0 z-modal flex justify-center bg-black/40 ${mobileSheet ? "items-end md:items-center md:p-4" : "items-center p-4"}`}
+      className={mobileSheet
+        ? "fixed inset-0 z-modal flex items-end md:items-center justify-center bg-black/40 md:p-4"
+        : "fixed inset-0 z-modal flex items-center justify-center bg-black/40 p-4"}
       onClick={(e) => {
         // A dialog holding typed text passes closeOnBackdrop={false}: a stray
         // click (or a text-selection drag ending on the scrim) must not discard it.
