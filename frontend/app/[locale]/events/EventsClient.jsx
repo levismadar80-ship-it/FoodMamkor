@@ -451,7 +451,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
   const hideOnConnectedPhone = mobileFilters.connected ? "max-md:hidden" : "";
 
   const discoveryToolbar = !datasetEmpty && (
-    <DiscoveryBar testId="events-discovery-toolbar" className="contents" slots={{
+    <DiscoveryBar testId="events-discovery-toolbar" className="contents md:w-full" slots={{
       city: `max-md:col-span-2 max-md:row-start-2 ${hideOnConnectedPhone}`,
       filter: hideOnConnectedPhone,
       chipRow: `max-md:col-span-2 ${hideOnConnectedPhone}`,

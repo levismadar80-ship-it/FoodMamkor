@@ -38,6 +38,7 @@ import { hydrated } from "./_hydrated";
 const ROUTES = ["/", "/producers", "/map", "/events", "/experiences", "/group-buys"] as const;
 const ROW_WIDTHS = [768, 1024, 1280] as const;
 const ROW_PX = 6;
+const SLACK_PX = 32;
 /** Where no DiscoveryBar is painted, by design. /producers keeps its own rail
  *  (scripts/checks/discovery-bar-guard.sh ALLOWED); /map shows its phone
  *  layout below lg, where the map would leave no room for a side list. */
@@ -218,7 +219,21 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
                   .filter((s) => s.checkVisibility() && s.getBoundingClientRect().height > 0)
                   .map((s) => {
                     const b = s.getBoundingClientRect();
-                    return { name: s.dataset.discoverySlot!, mid: b.top + b.height / 2 };
+                    // What the slot paints: the span of its text and icons.
+                    const xs: number[] = [];
+                    const walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+                    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+                      if (!n.textContent?.trim()) continue;
+                      const r = document.createRange();
+                      r.selectNodeContents(n);
+                      for (const q of r.getClientRects()) xs.push(q.left, q.right);
+                    }
+                    for (const svg of s.querySelectorAll("svg")) {
+                      const q = svg.getBoundingClientRect();
+                      if (q.width) xs.push(q.left, q.right);
+                    }
+                    const painted = xs.length ? Math.max(...xs) - Math.min(...xs) : b.width;
+                    return { name: s.dataset.discoverySlot!, mid: b.top + b.height / 2, slack: Math.round(b.width - painted) };
                   }),
               })),
           );
@@ -228,6 +243,10 @@ test.describe("MEH-3080 discovery bars: one row on desktop, same choices on ever
             const mids = bar.slots.map((s) => s.mid);
             const spread = Math.max(...mids) - Math.min(...mids);
             expect(spread, `${route} @${width} ${bar.id}: slots ${JSON.stringify(bar.slots)} stand in one row`).toBeLessThanOrEqual(ROW_PX);
+            // An empty stretch inside the city slot reads as a hole in the row
+            // (15/12: «בחרו עיר» sat in a 256px box, «סינון» 170px away).
+            const city = bar.slots.find((s) => s.name === "city");
+            expect(city?.slack ?? 0, `${route} @${width} ${bar.id}: the city slot is as wide as what it shows`).toBeLessThanOrEqual(SLACK_PX);
           }
         } finally {
           await ctx.close();

@@ -16,7 +16,7 @@
 
 /** Slot order is the DOM order at every width (no CSS reorder, VisualOrderGuard). */
 const SLOT_BASE = /** @type {const} */ ([
-  ["city", "min-w-0 md:w-64 md:flex-none md:shrink-0"],
+  ["city", "min-w-0 md:w-auto md:max-w-64 md:flex-none md:shrink-0"],
   ["filter", "relative shrink-0"],
   ["chipRow", "min-w-0 flex-1"],
   ["end", "shrink-0 md:ms-auto"],
