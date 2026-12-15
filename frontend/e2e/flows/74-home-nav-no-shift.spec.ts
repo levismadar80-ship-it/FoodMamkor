@@ -111,5 +111,12 @@ for (const [from, to, link] of [
     // The bottom bar's tab highlight slides to the new tab: by transform, so
     // no frame of it is a layout shift (it was 13 small ones by inset).
     expect(shifts.filter((s) => !s.recent && s.nav), "layout shifts inside the bottom bar").toEqual([]);
+    // ...and it still lands under the tab of the page now shown.
+    const centre = (box: { x: number; width: number } | null) => box!.x + box!.width / 2;
+    const tab = page.getByTestId("bottom-nav").locator('a[aria-current="page"]');
+    const mark = page.getByTestId("bottom-nav").locator("[data-bottom-nav-indicator]");
+    await expect.poll(async () => Math.abs(centre(await mark.boundingBox()) - centre(await tab.boundingBox())), {
+      message: "bottom bar highlight centre vs the current tab's centre",
+    }).toBeLessThan(2);
   });
 }
