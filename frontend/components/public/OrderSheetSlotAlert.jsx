@@ -30,7 +30,7 @@ import { useKeyedRead } from "@/lib/use-keyed-read";
 /** @typedef {{ start: string, fulfilment: string, location_id?: string | null, zone_name?: string | null }} SlotRef */
 
 /** One slot as the server names it: start instant, kind and place. @param {SlotRef} s */
-export function slotAlertKey(s) {
+function slotAlertKey(s) {
   return [Date.parse(s.start), s.fulfilment, s.location_id ?? "", s.zone_name ?? ""].join("|");
 }
 
