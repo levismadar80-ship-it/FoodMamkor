@@ -51,22 +51,22 @@ CAP_DETAIL = api_error_detail(
 )
 
 
-def _naive_utc(value: datetime) -> datetime:
+def _alert_naive_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value
     return value.astimezone(UTC).replace(tzinfo=None)
 
 
-def _key(body: SlotAlertIn) -> alerts.SlotKey:
+def _alert_key(body: SlotAlertIn) -> alerts.SlotKey:
     return (
-        _naive_utc(body.start),
+        _alert_naive_utc(body.start),
         body.fulfilment,
         str(body.location_id or ""),
         body.zone_name or "",
     )
 
 
-def _mine(db: Session, user: User, producer_id: UUID, key: alerts.SlotKey) -> Any:
+def _my_alert(db: Session, user: User, producer_id: UUID, key: alerts.SlotKey) -> Any:
     start, fulfilment, location_key, zone_name = key
     return db.query(ProductOrderSlotAlert).filter(
         ProductOrderSlotAlert.user_id == user.id,
@@ -87,7 +87,7 @@ def get_my_slot_alerts(
     db: Session = Depends(get_db),
 ) -> Any:
     """The full times of this business the caller waits for. Own rows only."""
-    rows = alerts.mine_for_producer(db, user.id, producer_id)
+    rows = alerts.my_alerts_for_producer(db, user.id, producer_id)
     return {
         "alerts": [
             {
@@ -118,11 +118,11 @@ def put_slot_alert(
     """Ask for one email when this full time has room again. Idempotent.
     404 when the business takes no orders or the time is not on its menu,
     409 when the time is open (order it now) or at the caller's cap."""
-    key = _key(body)
-    if _mine(db, user, producer_id, key).first() is not None:
+    key = _alert_key(body)
+    if _my_alert(db, user, producer_id, key).first() is not None:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     producer = db.get(Producer, producer_id)
-    state = alerts.menu_state(db, producer, alerts._now())
+    state = alerts.menu_state(db, producer, alerts._alert_now())
     if state is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL)
     open_slots, full_slots = state
@@ -131,7 +131,7 @@ def put_slot_alert(
     full = next((s for s in full_slots if alerts.slot_key(s) == key), None)
     if full is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL)
-    if alerts.open_count(db, user.id) >= alerts.MAX_OPEN_SLOT_ALERTS:
+    if alerts.open_alert_count(db, user.id) >= alerts.MAX_OPEN_SLOT_ALERTS:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=CAP_DETAIL)
     db.add(
         ProductOrderSlotAlert(
@@ -171,6 +171,6 @@ def delete_slot_alert(  # noqa: PLR0913 — the slot is four query fields
     body = SlotAlertIn(
         start=start, fulfilment=fulfilment, location_id=location_id, zone_name=zone_name
     )
-    _mine(db, user, producer_id, _key(body)).delete(synchronize_session=False)
+    _my_alert(db, user, producer_id, _alert_key(body)).delete(synchronize_session=False)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

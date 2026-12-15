@@ -30,6 +30,7 @@ from app.models.models import Category, Producer
 from app.services.hebrew_calendar import NISAN, SIVAN, TISHRI, hebrew_to_gregorian
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
+from app.utils.weekdays import HEBREW_DAY_NAMES
 
 log = logging.getLogger(__name__)
 
@@ -68,15 +69,6 @@ BODY = (
     "בעמוד החג ריכזנו בתי עסק מקומיים שמוכרים לקראתו. "
     "יש עוד זמן להזמין ולתאם איסוף או משלוח ישירות מול בית העסק."
 )
-_WEEKDAYS = (
-    "יום שני",
-    "יום שלישי",
-    "יום רביעי",
-    "יום חמישי",
-    "יום שישי",
-    "שבת",
-    "יום ראשון",
-)
 _MONTHS = (
     "בינואר", "בפברואר", "במרץ", "באפריל", "במאי", "ביוני",
     "ביולי", "באוגוסט", "בספטמבר", "באוקטובר", "בנובמבר", "בדצמבר",
@@ -107,7 +99,7 @@ def next_day(key: str, today: date) -> date:
 
 def day_text(day: date) -> str:
     """«יום ראשון, 13 בספטמבר» — the house date style, no year."""
-    return f"{_WEEKDAYS[day.weekday()]}, {day.day} {_MONTHS[day.month - 1]}"
+    return f"{HEBREW_DAY_NAMES[day.weekday()]}, {day.day} {_MONTHS[day.month - 1]}"
 
 
 def send_at_for(day: date) -> datetime:

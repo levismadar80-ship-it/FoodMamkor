@@ -45,6 +45,8 @@ function params(slot) {
 /** @param {{ producerId: string, slot: SlotRef }} props */
 export default function OrderSheetSlotAlert({ producerId, slot }) {
   const t = useTranslations("producer.detail.order_sheet");
+  // The same failure line as the restock button (one string, not two keys).
+  const tSave = useTranslations("restock");
   const auth = useOptionalAuth();
   const userId = auth?.user?.id ?? null;
   const key = userId ? `${producerId}:${userId}` : null;
@@ -70,9 +72,8 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
     }
     setBusy(true);
     try {
-      const url = `/producers/${producerId}/slot-alert`;
-      if (on) await api.put(url, params(slot));
-      else await api.delete(url, { params: params(slot) });
+      if (on) await api.put(`/producers/${producerId}/slot-alert`, params(slot));
+      else await api.delete(`/producers/${producerId}/slot-alert`, { params: params(slot) });
       setData((old) => {
         const next = new Set(old ?? []);
         if (on) next.add(mine);
@@ -80,7 +81,7 @@ export default function OrderSheetSlotAlert({ producerId, slot }) {
         return next;
       });
     } catch {
-      showToast.error(t("slot_alert_error"));
+      showToast.error(tSave("error"));
     } finally {
       setBusy(false);
     }

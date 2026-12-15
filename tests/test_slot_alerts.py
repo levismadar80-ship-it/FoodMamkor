@@ -62,7 +62,7 @@ def _full_shop(client, db, sent):
     return shop, full[0]
 
 
-def _body(slot):
+def _slot_body(slot):
     out = {"start": slot["start"], "fulfilment": slot["fulfilment"]}
     if slot.get("location_id"):
         out["location_id"] = slot["location_id"]
@@ -73,7 +73,7 @@ def _body(slot):
 
 def _ask(client, shop, slot, user):
     return client.put(
-        f"/producers/{shop.id}/slot-alert", json=_body(slot), headers=auth_header(user)
+        f"/producers/{shop.id}/slot-alert", json=_slot_body(slot), headers=auth_header(user)
     )
 
 
@@ -142,7 +142,7 @@ def test_a_business_without_orders_is_refused(client, db, flag_on):
 def test_signed_out_and_unverified_cannot_ask(client, db, flag_on, sent):
     shop, full = _full_shop(client, db, sent)
     url = f"/producers/{shop.id}/slot-alert"
-    assert client.put(url, json=_body(full)).status_code == 401
+    assert client.put(url, json=_slot_body(full)).status_code == 401
     assert _ask(client, shop, full, _buyer(db, email_verified=False)).status_code == 403
     assert _rows(db) == []
 
@@ -173,7 +173,7 @@ def test_delete_takes_only_her_own(client, db, flag_on, sent):
     assert _ask(client, shop, full, her).status_code == 204
     assert _ask(client, shop, full, other).status_code == 204
     url = f"/producers/{shop.id}/slot-alert"
-    res = client.delete(url, params=_body(full), headers=auth_header(her))
+    res = client.delete(url, params=_slot_body(full), headers=auth_header(her))
     assert res.status_code == 204
     assert [r.user_id for r in _rows(db)] == [other.id]
     assert alerts.waiting_count(db, shop.producer.id) == 1

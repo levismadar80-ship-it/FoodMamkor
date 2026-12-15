@@ -1314,7 +1314,6 @@
         "slot_alert_ask": "Email me if a spot opens",
         "slot_alert_waiting": "We'll email you if this time opens up.",
         "slot_alert_cancel": "Cancel the update",
-        "slot_alert_error": "We couldn't save that. Please try again.",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",

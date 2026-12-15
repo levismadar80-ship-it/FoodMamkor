@@ -36,6 +36,7 @@ from app.services.email_outbox import enqueue_email
 from app.services.product_order_menu import open_and_full_slots, takes_orders
 from app.services.product_order_slots import Slot
 from app.utils.clock import ISRAEL_TZ
+from app.utils.weekdays import HEBREW_DAY_NAMES
 
 # Open requests one account may hold (MEH-3022: nothing grows without bound).
 MAX_OPEN_SLOT_ALERTS = 10
@@ -58,7 +59,7 @@ def row_key(row: ProductOrderSlotAlert) -> SlotKey:
     )
 
 
-def _now() -> datetime:
+def _alert_now() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -79,7 +80,7 @@ def menu_state(
     return open_and_full_slots(db, producer, row, now_utc)
 
 
-def open_count(db: Session, user_id: Any) -> int:
+def open_alert_count(db: Session, user_id: Any) -> int:
     return int(
         db.query(func.count(ProductOrderSlotAlert.id))
         .filter(ProductOrderSlotAlert.user_id == user_id)
@@ -88,7 +89,7 @@ def open_count(db: Session, user_id: Any) -> int:
     )
 
 
-def mine_for_producer(
+def my_alerts_for_producer(
     db: Session, user_id: Any, producer_id: Any
 ) -> list[ProductOrderSlotAlert]:
     return (
@@ -109,7 +110,7 @@ def waiting_count(db: Session, producer_id: Any) -> int:
         db.query(func.count(func.distinct(ProductOrderSlotAlert.user_id)))
         .filter(
             ProductOrderSlotAlert.producer_id == producer_id,
-            ProductOrderSlotAlert.slot_start > _now(),
+            ProductOrderSlotAlert.slot_start > _alert_now(),
         )
         .scalar()
         or 0
@@ -164,7 +165,7 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
         u.id: u for u in db.query(User).filter(User.id.in_({t[0] for t in taken})).all()
     }
     business = str(producer.name)
-    link = _page_url(str(producer.id))
+    link = _alert_page_url(str(producer.id))
     owed = 0
     for user_id, start, end, fulfilment in taken:
         buyer = users.get(user_id)
@@ -175,9 +176,9 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
             db,
             "slot_freed",
             str(buyer.email),
-            _subject(business),
-            _body(when, business, link),
-            html=_html(when, business, link),
+            _alert_subject(business),
+            _alert_body(when, business, link),
+            html=_alert_html(when, business, link),
             test_cause=bool(getattr(producer, "is_test", False))
             or bool(getattr(buyer, "is_test", False)),
         )
@@ -189,7 +190,7 @@ def notify_for_producer(db: Session, producer: Producer, now_utc: datetime) -> i
 def notify_freed(db: Session, now_utc: datetime | None = None) -> int:
     """The order tick: drop requests whose slot has begun, then email the
     ones whose slot has room again, business by business."""
-    now = now_utc or _now()
+    now = now_utc or _alert_now()
     _drop_begun(db, now)
     producer_ids = [
         pid for (pid,) in db.query(ProductOrderSlotAlert.producer_id).distinct().all()
@@ -210,37 +211,28 @@ def notify_freed(db: Session, now_utc: datetime | None = None) -> int:
 
 # --- The email ----------------------------------------------------------------
 
-_WEEKDAYS = (
-    "יום שני",
-    "יום שלישי",
-    "יום רביעי",
-    "יום חמישי",
-    "יום שישי",
-    "שבת",
-    "יום ראשון",
-)
 _KIND = {"pickup": "איסוף", "delivery": "משלוח"}
 
 
-def _local(value: datetime) -> datetime:
+def _slot_local(value: datetime) -> datetime:
     return value.replace(tzinfo=timezone.utc).astimezone(ISRAEL_TZ)
 
 
 def slot_text(start: datetime, end: datetime, fulfilment: str) -> str:
     """«יום חמישי 17.12, 11:00–12:00, איסוף» in Israel time."""
-    s, e = _local(start), _local(end)
+    s, e = _slot_local(start), _slot_local(end)
     kind = _KIND.get(fulfilment, "")
-    text = f"{_WEEKDAYS[s.weekday()]} {s.day}.{s.month}, {s:%H:%M}–{e:%H:%M}"
+    text = f"{HEBREW_DAY_NAMES[s.weekday()]} {s.day}.{s.month}, {s:%H:%M}–{e:%H:%M}"
     return f"{text}, {kind}" if kind else text
 
 
-def _page_url(producer_id: str) -> str:
+def _alert_page_url(producer_id: str) -> str:
     # The UUID route, not the slug: it always resolves (REUSES:
     # app/services/product_restock.py _page_url).
     return f"{settings.frontend_url}/producer/{producer_id}"
 
 
-def _subject(business: str) -> str:
+def _alert_subject(business: str) -> str:
     return f"התפנה מקום במועד שביקשתם אצל {business}"
 
 
@@ -249,14 +241,14 @@ _HOLD = "המקום לא שמור, ומי שמזמין ראשון מקבל או�
 _ONCE = "קיבלתם את המייל כי ביקשתם עדכון על המועד הזה. הוא נשלח פעם אחת בלבד."
 
 
-def _body(when: str, business: str, link: str) -> str:
+def _alert_body(when: str, business: str, link: str) -> str:
     return (
         f"{_LEAD.format(b=business, w=when)}\n{_HOLD}\n\n"
         f"[להזמנה בדף של {business}]\n{link}\n\n{_ONCE}\n\nצוות מהמקור"
     )
 
 
-def _html(when: str, business: str, link: str) -> str:
+def _alert_html(when: str, business: str, link: str) -> str:
     b, w = html_escape(business), html_escape(when)
     para = 'style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 12px;"'
     small = 'style="color:#5C584F;font-size:13px;line-height:1.6;margin:0 0 12px;"'
