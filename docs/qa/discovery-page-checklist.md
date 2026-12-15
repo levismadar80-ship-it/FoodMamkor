@@ -21,8 +21,11 @@ mean the page is right.
    files the branch changed; `--only /a,/b` named routes. It writes
    `flagged.md` (screens with a finding, with their PNGs), `report.json` and
    `sweep-list.txt`, and prints the coverage line of
-   `scripts/qa/sweep-coverage.mjs`. Self-tests:
-   `node --test scripts/qa/discovery-sweep.test.mjs` and
+   `scripts/qa/sweep-coverage.mjs`. Then, on the same screen, it measures
+   the three states below the first screen never shows
+   (`frontend/e2e/_discovery-states.mjs`; `--no-states` skips them).
+   Self-tests: `node --test scripts/qa/discovery-sweep.test.mjs`,
+   `node --test scripts/qa/discovery-states.test.mjs` and
    `frontend/e2e/flows/00-screen-checks-selftest.spec.ts`.
 2. **Reviewer, Sonnet, only what needs eyes.** A fresh subagent started with
    `model: "sonnet"` that did not write the change reads the screenshots listed
@@ -82,6 +85,28 @@ Screenshots stay out of the repo (`qa-artifacts/` is ignored; testing.md
   2.4.11), names in Hebrew. *script* for axe (`axe <rule>`); Tab order *eyes*
   on the changed page.
 - **Images** load and have alt. *script*.
+
+### Past the first screen (Sapir 15/12)
+
+The first screen is measured at the top, with every overlay closed. Two bugs
+passed it on 15/12: a second city field inside the «סינון» sheet, and a sticky
+bar pinned under the header after a scroll. So the script also measures:
+
+- **Scrolled** (*script*): down 900px, then up 300px (a header that hides on
+  the way down comes back on the way up). No two visible sticky or fixed bars
+  overlap by more than 2px.
+- **An overlay open** (*script*): the «סינון» button and the city button are
+  opened in turn. No city, search or sort control inside the dialog when the
+  page behind it already shows one; the button that opened the dialog does not
+  count. The dialog closes on Escape. Whether the rest of what the dialog holds
+  belongs there is *eyes*.
+- **Back** (*script*): scrolled 600px into the list, the first same-site link
+  in view is opened and Back is pressed. The address is the same and the
+  scroll position is within 50px. A page that moves the script's own scroll is
+  not judged, and says so.
+
+A page without the button, the length or the link reports that state as not
+run (`states` in `report.json`), never as passed.
 
 ### The first screen
 

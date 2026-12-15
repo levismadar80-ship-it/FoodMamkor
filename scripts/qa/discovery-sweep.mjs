@@ -5,11 +5,13 @@
 //           screenChecks (frontend/e2e/_screen-checks.mjs): overflow, clipping,
 //           tap size, broken images, axe, search shown twice, the same label
 //           on two controls, the same heading twice, layout shift, controls in
-//           the first screen. No model runs here. A reviewer (Sonnet) then
+//           the first screen; then, from frontend/e2e/_discovery-states.mjs,
+//           the screen scrolled, with «סינון» / the city dialog open, and
+//           after Back. No model runs here. A reviewer (Sonnet) then
 //           reads only the screenshots in flagged.md plus the pages a PR
 //           changed: docs/qa/discovery-page-checklist.md «How it runs».
 // Usage:    node scripts/qa/discovery-sweep.mjs [--base URL] [--role anon|owner|consumer|admin]
-//                [--only /a,/b] [--changed] [--out DIR] [--no-shots]
+//                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--no-states]
 //           --base     default http://localhost:3000 (staging: the bypass and
 //                      TLS cap of .claude/rules/testing.md are applied when
 //                      VERCEL_AUTOMATION_BYPASS_SECRET is set)
@@ -17,6 +19,9 @@
 //                      /producer/dashboard/*; consumer = the signed-in customer
 //                      pages; admin = /admin/*. Logs in with the DEMO_* account.
 //           --only     these routes or paths only (comma separated)
+//           --no-states  skip the three states of _discovery-states.mjs
+//                      (scrolled bars, an overlay open, Back), which run on
+//                      every screen by default
 //           --changed  only the pages whose page file changed vs origin/staging
 //                      (components are not mapped: name routes with --only)
 // Output:   <out>/report.json (every screen, every problem, metrics),
@@ -92,7 +97,7 @@ export function sampleFor(route, hrefs, allRoutes = []) {
 }
 
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
@@ -101,6 +106,7 @@ function args(argv) {
     else if (k === "--changed") a.changed = true;
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
+    else if (k === "--no-states") a.states = false;
   }
   if (!["anon", ...Object.keys(CREDS)].includes(a.role)) {
     console.error(`--role must be anon, ${Object.keys(CREDS).join(", ")}; got "${a.role}"`);
@@ -171,6 +177,7 @@ async function main() {
   const req = createRequire(join(ROOT, "frontend/package.json"));
   const { chromium } = req("playwright");
   const { screenChecks } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_screen-checks.mjs")).href);
+  const { discoveryStates } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_discovery-states.mjs")).href);
   const { scopeBypassToOrigin } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_bypass-scope.mjs")).href);
 
   const all = routesFromTable(readFileSync(join(ROOT, "docs/FEATURES.md"), "utf8"));
@@ -205,7 +212,9 @@ async function main() {
   const screens = [];
   for (const [vpName, viewport, mobile] of [["390", { width: 390, height: 844 }, true], ["1280", { width: 1280, height: 800 }, false]]) {
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: "he-IL" });
-    if (remote && process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
+    // Production has no Vercel protection, so it sets no bypass cookie.
+    const protectedHost = remote && !/^https:\/\/(www\.)?mehamakor\.co\.il$/.test(a.base);
+    if (protectedHost && process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {
       await scopeBypassToOrigin(ctx, a.base, { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET });
     }
     const page = await ctx.newPage();
@@ -242,6 +251,13 @@ async function main() {
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems.push(...r.problems);
         row.metrics = r.discovery.metrics;
+        // Then the states the first screen never shows: scrolled, an overlay
+        // open, and Back. Last, because Back navigates.
+        if (a.states) {
+          const st = await discoveryStates(page);
+          row.problems.push(...st.problems);
+          row.states = st.ran;
+        }
       }
     } catch (e) {
       row.problems.push(`[NOT CHECKED] ${String(e.message).split("\n")[0]}`);
