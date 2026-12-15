@@ -13,6 +13,7 @@
  *           page links to); app/[locale]/producers/region/[region]/page.js.
  * History:  MEH-4406 (creation, 2026-12-07).
  */
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -40,7 +41,8 @@ const PER_PAGE = 24;
  *
  * @param {string} categorySlug
  */
-async function resolveCategoryPage(categorySlug) {
+// React.cache: one read for generateMetadata + the page (see [slug]/page.js).
+const resolveCategoryPage = cache(async function resolveCategoryPage(categorySlug) {
   if (RESERVED_CATEGORY_SLUGS.includes(categorySlug)) return null;
   const categories = await fetchLandingCategories();
   const category = categories.find((c) => c.slug === categorySlug);
@@ -48,7 +50,7 @@ async function resolveCategoryPage(categorySlug) {
   const { items, total } = await fetchListing(`category=${encodeURIComponent(category.id)}`, PER_PAGE);
   if (total < REGION_PAGE_MIN) return null;
   return { category, categories, items, total };
-}
+});
 
 /**
  * Chips (MEH-1204 §B): this category in each region whose cell passes the

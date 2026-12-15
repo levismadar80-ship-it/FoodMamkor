@@ -14,6 +14,7 @@
  *           identical copies became this helper, which retires MEH-1885's
  *           "four call sites, one pattern, inline" guard).
  */
+import { cache } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
@@ -37,7 +38,20 @@ import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transien
  * }} opts  path e.g. "/events"; noun names the entity in the thrown message
  * @returns {Promise<any>}
  */
-export async function fetchSsrEntity({ path, id, route, noun, schema }) {
+export function fetchSsrEntity({ path, id, route, noun, schema }) {
+  return fetchSsrEntityOnce(path, id, route, noun, schema);
+}
+
+// Vercel React best practices «server-cache-react» (15/12/2026 audit):
+// generateMetadata and the page both ask for the same entity in one request.
+// serverFetch passes an AbortSignal (its timeout), and Next skips its own
+// per-render fetch dedupe whenever a signal is passed
+// (next/dist/server/lib/dedupe-fetch.js), so without this the backend was
+// called twice per render on a cold cache. React.cache keys on the arguments
+// by identity: path/id/route/noun are strings and each schema is a module
+// constant, so the two calls share one result. Outside a server render it
+// passes straight through.
+const fetchSsrEntityOnce = cache(async function fetchSsrEntityOnce(path, id, route, noun, schema) {
   let res;
   try {
     res = await serverFetch(`${API_URL}${path}/${id}`, {
@@ -73,4 +87,4 @@ export async function fetchSsrEntity({ path, id, route, noun, schema }) {
     });
   }
   return data;
-}
+});
