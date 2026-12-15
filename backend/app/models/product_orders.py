@@ -730,6 +730,7 @@ class ProductOrderEvent(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
