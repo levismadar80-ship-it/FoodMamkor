@@ -89,9 +89,11 @@ function sweepAgainst(html) {
   });
 }
 
-test("end to end: a clean page is measured on both screens and not flagged (control)", async () => {
+test("end to end: a clean page is measured at all four widths and not flagged (control)", async () => {
   const r = await sweepAgainst(page(`<input type="search" aria-label="חיפוש">`));
-  assert.equal(r.report.filter((x) => x.route === "/" && x.metrics).length, 2, r.stdout);
+  assert.deepEqual(r.report.filter((x) => x.route === "/" && x.metrics).map((x) => x.viewport), ["390", "768", "1024", "1280"], r.stdout);
+  // The same page at every width: no cross-width row.
+  assert.deepEqual(r.report.filter((x) => x.viewport === "all"), []);
   assert.doesNotMatch(r.flagged, /Search shown twice/);
 });
 

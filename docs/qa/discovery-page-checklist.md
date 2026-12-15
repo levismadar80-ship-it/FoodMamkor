@@ -15,7 +15,8 @@ mean the page is right.
 
 1. **Script, every page, no model.** `node scripts/qa/discovery-sweep.mjs
    --base <preview or staging>` opens every route of the `docs/FEATURES.md`
-   table at 390×844 and 1280×800, takes a full-page screenshot and runs
+   table at four widths (390×844, 768×1024, 1024×768, 1280×800; `--widths`
+   picks some), takes a full-page screenshot and runs
    `screenChecks` (`frontend/e2e/_screen-checks.mjs`). `--role owner|consumer|admin`
    sweeps the signed-in pages with the demo accounts; `--changed` only the page
    files the branch changed; `--only /a,/b` named routes. It writes
@@ -24,7 +25,19 @@ mean the page is right.
    `scripts/qa/sweep-coverage.mjs`. Then, on the same screen, it measures
    the three states below the first screen never shows
    (`frontend/e2e/_discovery-states.mjs`; `--no-states` skips them).
+   Last, across the four widths (`frontend/e2e/_responsive-checks.mjs`, one
+   `all` row per page): every control label in the header, in main and in
+   the opened «סינון» sheet, flagged when it shows at one width only, on the
+   phone and not on desktop or the reverse, or both on the row and in the
+   sheet; and ReDeCheck's five responsive layout failures (Walsh et al.,
+   ISSTA 2017): overlap, past the screen edge, past its container, a flex row
+   that wraps at some widths only (HIGH when it wraps on a wider screen than
+   one where it is a single line, the PR #6632 case; LOW for ordinary reflow
+   on a narrower screen), and «small range», a failure at one width only.
+   A label on the phone only can be on purpose (no desktop header links,
+   Sapir 11/12): the reader decides.
    Self-tests: `node --test scripts/qa/discovery-sweep.test.mjs`,
+   `node --test scripts/qa/responsive-checks.test.mjs`,
    `node --test scripts/qa/discovery-states.test.mjs` and
    `frontend/e2e/flows/00-screen-checks-selftest.spec.ts`.
 2. **Reviewer, Sonnet, only what needs eyes.** A fresh subagent started with

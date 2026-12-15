@@ -1,0 +1,299 @@
+// Module:   _responsive-checks
+// Purpose:  Compare one page across widths (390, 768, 1024, 1280), which a
+//           check of one screen at a time cannot do (Sapir 15/12, after the
+//           desktop discovery bars stood in two rows unlike the phone and
+//           nothing caught it, PR #6632):
+//           (1) a control inventory: the label of every button, link, tab,
+//               radio, checkbox, chip and [aria-pressed] control in the header,
+//               in main and in the opened «סינון» sheet (#filter-sheet-panel);
+//               a label found at one width only, or on the phone and not on
+//               desktop (or the reverse), or both on the row and in the sheet
+//               at one width;
+//           (2) the five responsive layout failure classes of ReDeCheck
+//               (Walsh, McMinn, Kapfhammer, Sheffield, ISSTA 2017): collision,
+//               viewport protrusion, a row that wraps at some widths only,
+//               protrusion from the container, and a "small range" failure,
+//               one that shows at exactly one width.
+// Touches:  only the page it is given; opens and closes «סינון».
+// Does NOT: judge which width is right. A label on the phone only can be on
+//           purpose (Sapir 11/12: no desktop header links). It flags, the
+//           reader decides, and a known case is said once in the checklist.
+// Related:  scripts/qa/discovery-sweep.mjs (caller), scripts/qa/
+//           responsive-checks.test.mjs (self-test on fixtures),
+//           frontend/e2e/flows/76-discovery-bar-parity.spec.ts (PR #6632: the
+//           six discovery pages per PR; this is the whole-site net).
+// History:  MEH-4467 (15/12/2026).
+
+export const WIDTHS = [
+  ["390", { width: 390, height: 844 }, true],
+  ["768", { width: 768, height: 1024 }, true],
+  ["1024", { width: 1024, height: 768 }, false],
+  ["1280", { width: 1280, height: 800 }, false],
+];
+
+const CONTROL_SEL = [
+  "button",
+  "a[href]",
+  "[role=button]",
+  "[role=tab]",
+  "[role=radio]",
+  "[role=checkbox]",
+  "[role=switch]",
+  "[role=option]",
+  "[aria-pressed]",
+  "input[type=checkbox]",
+  "input[type=radio]",
+  "[data-testid^=chip-]",
+].join(",");
+
+/**
+ * Normalise a control's label so the same control matches across widths: a
+ * count or a number («סינון (2)», «24 בתי עסק») is dropped, spaces collapsed.
+ */
+export function normLabel(s) {
+  return String(s || "")
+    .replace(/[\d₪%()·•|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** In the page: labels of the visible controls under `root` (a selector or an element). */
+function labelsIn({ rootSel, controlSel }) {
+  const roots = [...document.querySelectorAll(rootSel)];
+  const seen = new Set();
+  for (const root of roots) {
+    for (const el of root.querySelectorAll(controlSel)) {
+      if (!el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (el.closest("[aria-hidden=true],[inert]")) continue;
+      // A card's own link carries the whole card text: a list, not a control.
+      if (el.closest("article,[data-testid$=-card],[data-testid*=-card-]")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      let label = el.getAttribute("aria-label") || "";
+      if (!label && el.labels?.length) label = el.labels[0].innerText;
+      if (!label) label = el.innerText || el.getAttribute("title") || "";
+      label = label.replace(/\s+/g, " ").trim();
+      if (label && label.length <= 40) seen.add(label);
+    }
+  }
+  return [...seen];
+}
+
+/**
+ * In the page: ReDeCheck's per-width failures. Each one has a signature that
+ * names the same element at every width (nearest data-testid, tag, label),
+ * so a failure can be compared across widths.
+ */
+function layoutFailures() {
+  const W = document.documentElement.clientWidth;
+  const out = [];
+  const vis = (el) => {
+    if (!el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true })) return false;
+    if (el.closest("[aria-hidden=true],[inert]")) return false;
+    const r = el.getBoundingClientRect();
+    return r.width >= 1 && r.height >= 1;
+  };
+  const sig = (el) => {
+    const owner = el.closest("[data-testid]");
+    const own = el.getAttribute("data-testid") || el.id || el.getAttribute("aria-label") || (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    const where = owner && owner !== el ? owner.getAttribute("data-testid") + ">" : "";
+    return `${where}${el.tagName.toLowerCase()}${own ? `«${own.replace(/[\d₪]+/g, "#")}»` : ""}`;
+  };
+  const clips = (el) => {
+    const cs = getComputedStyle(el);
+    return /(auto|scroll|hidden|clip)/.test(cs.overflowX) || /(auto|scroll|hidden|clip)/.test(cs.overflow);
+  };
+  // Clipped or scrolled by an ancestor: a carousel, a scroller. Not a failure.
+  const clippedBy = (el, stop) => {
+    for (let p = el.parentElement; p && p !== stop && p !== document.body; p = p.parentElement) if (clips(p)) return true;
+    return false;
+  };
+  const fixedish = (el) => {
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      const pos = getComputedStyle(p).position;
+      if (pos === "fixed" || pos === "sticky") return true;
+    }
+    return false;
+  };
+  const scope = document.querySelector("main") ? [document.querySelector("header"), document.querySelector("main")].filter(Boolean) : [document.body];
+  const items = scope
+    .flatMap((root) => [...root.querySelectorAll(`${"button,a[href],[role=button],[role=tab],input,select,textarea,img,h1,h2,h3,label,[data-testid^=chip-]"}`)])
+    .filter(vis)
+    .slice(0, 1500);
+
+  // Viewport protrusion: an element past the edge that nothing clips.
+  for (const el of items) {
+    const r = el.getBoundingClientRect();
+    if ((r.right > W + 1 || r.left < -1) && !clippedBy(el, null)) {
+      out.push({ kind: "viewport", sig: sig(el), detail: `${Math.round(r.left)}–${Math.round(r.right)} of ${W}` });
+    }
+  }
+  // Container protrusion: past the box (border or background) it sits in.
+  for (const el of items) {
+    const r = el.getBoundingClientRect();
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (clips(p)) break;
+      const cs = getComputedStyle(p);
+      const boxed = parseFloat(cs.borderTopWidth) > 0 || (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent");
+      if (!boxed) continue;
+      const pr = p.getBoundingClientRect();
+      const past = Math.max(pr.left - r.left, r.right - pr.right);
+      if (past > 2) out.push({ kind: "container", sig: sig(el), detail: `${Math.round(past)}px past ${sig(p)}` });
+      break;
+    }
+  }
+  // Collision: two controls or headings that overlap, neither inside the
+  // other, and the top one at the overlap is one of the two (not a layer
+  // beneath). Sticky and fixed bars are discovery-states' (a).
+  const ctl = items.filter((el) => !/^img$/i.test(el.tagName) && !fixedish(el));
+  for (let i = 0; i < ctl.length; i++) {
+    const a = ctl[i], ra = a.getBoundingClientRect();
+    for (let j = i + 1; j < ctl.length; j++) {
+      const b = ctl[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const rb = b.getBoundingClientRect();
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w <= 4 || h <= 4) continue;
+      const x = Math.max(ra.left, rb.left) + w / 2, y = Math.max(ra.top, rb.top) + h / 2;
+      if (y < 0 || y > innerHeight || x < 0 || x > W) continue;
+      const top = document.elementFromPoint(x, y);
+      if (!top || !(a.contains(top) || b.contains(top))) continue;
+      out.push({ kind: "collision", sig: `${sig(a)} × ${sig(b)}`, detail: `${Math.round(w)}×${Math.round(h)}px` });
+    }
+  }
+  // Rows: a flex row whose in-flow children sit on more than one line. The
+  // spread of centres (> 6px) alone also fires on an align-start row of
+  // unequal heights, so a line break is required as well.
+  const rows = [];
+  for (const root of scope) {
+    for (const el of root.querySelectorAll("*")) {
+      const cs = getComputedStyle(el);
+      if (!/flex/.test(cs.display) || !/^row/.test(cs.flexDirection) || !vis(el)) continue;
+      const kids = [...el.children].filter((k) => vis(k) && !/absolute|fixed/.test(getComputedStyle(k).position));
+      if (kids.length < 2) continue;
+      const rs = kids.map((k) => k.getBoundingClientRect());
+      const cs2 = rs.map((r) => r.top + r.height / 2);
+      const spread = Math.max(...cs2) - Math.min(...cs2);
+      const sorted = [...rs].sort((p, q) => p.top - q.top);
+      let lines = 1, bottom = sorted[0].bottom;
+      for (const r of sorted.slice(1)) {
+        if (r.top >= bottom - 2) { lines++; bottom = r.bottom; } else bottom = Math.max(bottom, r.bottom);
+      }
+      rows.push({ sig: sig(el), wrapped: spread > 6 && lines > 1, lines });
+      if (rows.length > 800) break;
+    }
+  }
+  return { W, out, rows };
+}
+
+/**
+ * Measure the page at its current width: control labels (header, main, the
+ * opened sheet) and layout failures. Opens «סינון» from the header on the
+ * phone, from the row on desktop (whichever opener is visible), and closes it.
+ */
+export async function collectLayout(page) {
+  // No catch here: a check that fails to read must not report "no labels".
+  const header = await page.evaluate(labelsIn, { rootSel: "header", controlSel: CONTROL_SEL });
+  const main = await page.evaluate(labelsIn, { rootSel: "main", controlSel: CONTROL_SEL });
+  const failures = await page.evaluate(layoutFailures).catch((e) => ({ W: null, out: [], rows: [], error: String(e.message) }));
+  let sheet = null;
+  const opener = page
+    .locator('[data-testid=header-discovery-filters], button[aria-controls="filter-sheet-panel"]')
+    .filter({ visible: true })
+    .first();
+  if (await opener.count().catch(() => 0)) {
+    const panel = page.locator("#filter-sheet-panel").filter({ visible: true });
+    await opener.click({ timeout: 5_000 }).catch(() => {});
+    if (await panel.waitFor({ timeout: 5_000 }).then(() => true, () => false)) {
+      sheet = await panel.evaluate((el, sel) => {
+        const seen = new Set();
+        for (const c of el.querySelectorAll(sel)) {
+          if (!c.checkVisibility?.({ visibilityProperty: true })) continue;
+          let l = c.getAttribute("aria-label") || (c.labels?.length ? c.labels[0].innerText : "") || c.innerText || "";
+          l = l.replace(/\s+/g, " ").trim();
+          if (l && l.length <= 40) seen.add(l);
+        }
+        return [...seen];
+      }, CONTROL_SEL);
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden", timeout: 3_000 }).catch(() => {});
+    }
+  }
+  return { header, main, sheet, ...failures };
+}
+
+/**
+ * Pure: the findings for one page from its layouts by width
+ * (`{ "390": collectLayout(...), "1280": ... }`). Widths missing a layout are
+ * left out of every comparison.
+ */
+export function crossWidth(byWidth) {
+  const widths = Object.keys(byWidth).filter((w) => byWidth[w]).sort((a, b) => a - b);
+  const problems = [];
+  if (widths.length < 2) return problems;
+  const phone = widths[0], desk = widths[widths.length - 1];
+
+  // (1) Inventory. A label's key is its normalised text.
+  const at = new Map(); // key → Set(width)
+  const shown = new Map(); // key → first raw label
+  for (const w of widths) {
+    const L = byWidth[w];
+    for (const raw of [...L.header, ...L.main, ...(L.sheet || [])]) {
+      const k = normLabel(raw);
+      if (!k) continue;
+      if (!at.has(k)) { at.set(k, new Set()); shown.set(k, raw); }
+      at.get(k).add(w);
+    }
+    if (L.sheet) {
+      const row = new Set([...L.header, ...L.main].map(normLabel));
+      for (const raw of L.sheet) {
+        const k = normLabel(raw);
+        if (k && row.has(k)) problems.push(`[MEDIUM] Row and sheet: «${raw}» is both on the page and in «סינון» at ${w}`);
+      }
+    }
+  }
+  for (const [k, ws] of at) {
+    const raw = shown.get(k);
+    if (ws.size === 1 && widths.length >= 3) {
+      problems.push(`[MEDIUM] One width only: «${raw}» only at ${[...ws][0]}`);
+    } else if (ws.has(phone) !== ws.has(desk)) {
+      problems.push(`[MEDIUM] Phone ≠ desktop: «${raw}» at ${ws.has(phone) ? phone : desk} not at ${ws.has(phone) ? desk : phone} (at ${[...ws].join(", ")})`);
+    }
+  }
+
+  // (2) Layout failures, grouped by kind + signature across widths.
+  const fail = new Map();
+  for (const w of widths) {
+    for (const f of byWidth[w].out || []) {
+      const key = `${f.kind}\u0000${f.sig}`;
+      if (!fail.has(key)) fail.set(key, { ...f, ws: [] });
+      fail.get(key).ws.push(`${w} (${f.detail})`);
+    }
+  }
+  const NAME = { viewport: "Past the screen edge", container: "Past its container", collision: "Overlap" };
+  for (const f of fail.values()) {
+    const small = f.ws.length === 1 && widths.length >= 3 ? "[SMALL RANGE] " : "";
+    problems.push(`[HIGH] ${small}${NAME[f.kind]}: ${f.sig} at ${f.ws.join(", ")}`);
+  }
+  // A row that is one line at some widths and wraps at others.
+  const rows = new Map();
+  for (const w of widths) for (const r of byWidth[w].rows || []) {
+    if (!rows.has(r.sig)) rows.set(r.sig, {});
+    rows.get(r.sig)[w] = r;
+  }
+  for (const [s, byW] of rows) {
+    const wrapped = widths.filter((w) => byW[w]?.wrapped);
+    const flat = widths.filter((w) => byW[w] && !byW[w].wrapped);
+    if (wrapped.length && flat.length) {
+      // Wrapping on a narrower screen than one where it fits is ordinary
+      // reflow (LOW). Wrapping on a WIDER screen than one where it is a
+      // single line is the PR #6632 case: the desktop bar in two rows while
+      // the phone keeps one scrolling row (HIGH).
+      const inverted = wrapped.some((w) => flat.some((f) => Number(f) < Number(w)));
+      const small = wrapped.length === 1 && widths.length >= 3 ? "[SMALL RANGE] " : "";
+      problems.push(`[${inverted ? "HIGH" : "LOW"}] ${small}Row wraps: ${s} on ${byW[wrapped[0]].lines} lines at ${wrapped.join(", ")}, one line at ${flat.join(", ")}`);
+    }
+  }
+  return problems;
+}

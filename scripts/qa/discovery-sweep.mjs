@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 // Module:   discovery-sweep
-// Purpose:  Shoot every page in the docs/FEATURES.md route table at phone
-//           (390×844) and desktop (1280×800) and measure each screen with
+// Purpose:  Shoot every page in the docs/FEATURES.md route table at four
+//           widths (390, 768, 1024, 1280) and measure each screen with
 //           screenChecks (frontend/e2e/_screen-checks.mjs): overflow, clipping,
 //           tap size, broken images, axe, search shown twice, the same label
 //           on two controls, the same heading twice, layout shift, controls in
 //           the first screen; then, from frontend/e2e/_discovery-states.mjs,
 //           the screen scrolled, with «סינון» / the city dialog open, and
-//           after Back. No model runs here. A reviewer (Sonnet) then
+//           after Back; then across the four widths, from
+//           frontend/e2e/_responsive-checks.mjs, the controls each width
+//           shows (header, main, the «סינון» sheet) and ReDeCheck's five
+//           responsive layout failures. No model runs here. A reviewer (Sonnet) then
 //           reads only the screenshots in flagged.md plus the pages a PR
 //           changed: docs/qa/discovery-page-checklist.md «How it runs».
 // Usage:    node scripts/qa/discovery-sweep.mjs [--base URL] [--role anon|owner|consumer|admin]
 //                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--no-states]
+//                [--widths 390,1280]
 //           --base     default http://localhost:3000 (staging: the bypass and
 //                      TLS cap of .claude/rules/testing.md are applied when
 //                      VERCEL_AUTOMATION_BYPASS_SECRET is set)
@@ -22,6 +26,7 @@
 //           --no-states  skip the three states of _discovery-states.mjs
 //                      (scrolled bars, an overlay open, Back), which run on
 //                      every screen by default
+//           --widths   a subset of 390,768,1024,1280 (default all four)
 //           --changed  only the pages whose page file changed vs origin/staging
 //                      (components are not mapped: name routes with --only)
 // Output:   <out>/report.json (every screen, every problem, metrics),
@@ -97,7 +102,7 @@ export function sampleFor(route, hrefs, allRoutes = []) {
 }
 
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, widths: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
@@ -107,6 +112,7 @@ function args(argv) {
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
     else if (k === "--no-states") a.states = false;
+    else if (k === "--widths") a.widths = argv[++i].split(",").map((s) => s.trim());
   }
   if (!["anon", ...Object.keys(CREDS)].includes(a.role)) {
     console.error(`--role must be anon, ${Object.keys(CREDS).join(", ")}; got "${a.role}"`);
@@ -179,6 +185,7 @@ async function main() {
   const { screenChecks } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_screen-checks.mjs")).href);
   const { discoveryStates } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_discovery-states.mjs")).href);
   const { scopeBypassToOrigin } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_bypass-scope.mjs")).href);
+  const { WIDTHS, collectLayout, crossWidth } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_responsive-checks.mjs")).href);
 
   const all = routesFromTable(readFileSync(join(ROOT, "docs/FEATURES.md"), "utf8"));
   if (!all.length) {
@@ -210,7 +217,7 @@ async function main() {
   // Both screens open at once: static pages first on both, so the links they
   // carry are collected before any dynamic route looks for a sample.
   const screens = [];
-  for (const [vpName, viewport, mobile] of [["390", { width: 390, height: 844 }, true], ["1280", { width: 1280, height: 800 }, false]]) {
+  for (const [vpName, viewport, mobile] of WIDTHS.filter(([w]) => !a.widths || a.widths.includes(w))) {
     const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, locale: "he-IL" });
     // Production has no Vercel protection, so it sets no bypass cookie.
     const protectedHost = remote && !/^https:\/\/(www\.)?mehamakor\.co\.il$/.test(a.base);
@@ -225,6 +232,7 @@ async function main() {
     screens.push({ vpName, ctx, page });
   }
 
+  const layouts = new Map(); // path → { width: collectLayout() }
   const visit = async ({ vpName, page }, route, path) => {
     const shot = join(a.out, shotName(vpName, path));
     const row = { route, path, viewport: vpName, shot: null, status: null, problems: [], metrics: null };
@@ -251,6 +259,10 @@ async function main() {
         const r = await screenChecks(page, `${vpName} ${path}`);
         row.problems.push(...r.problems);
         row.metrics = r.discovery.metrics;
+        // Controls and layout at this width, compared across widths at the end.
+        const lay = await collectLayout(page);
+        if (!layouts.has(path)) layouts.set(path, { route });
+        layouts.get(path)[vpName] = lay;
         // Then the states the first screen never shows: scrolled, an overlay
         // open, and Back. Last, because Back navigates.
         if (a.states) {
@@ -289,7 +301,13 @@ async function main() {
   for (const sc of screens) await sc.ctx.close();
   await browser.close();
 
-  const measured = report.filter((r) => r.path && !r.problems.some((p) => p.startsWith("[NOT CHECKED]")));
+  // Across widths: one row per page, viewport "all".
+  for (const [path, { route, ...byWidth }] of layouts) {
+    const problems = crossWidth(byWidth);
+    if (problems.length) report.push({ route, path, viewport: "all", shot: null, problems });
+  }
+
+  const measured = report.filter((r) => r.path && r.viewport !== "all" && !r.problems.some((p) => p.startsWith("[NOT CHECKED]")));
   for (const p of new Set(measured.map((r) => r.path))) list.push(p);
   writeFileSync(join(a.out, "report.json"), JSON.stringify(report, null, 1));
   writeFileSync(join(a.out, "sweep-list.txt"), list.join("\n") + "\n");
