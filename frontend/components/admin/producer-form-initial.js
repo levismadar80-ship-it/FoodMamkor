@@ -98,6 +98,7 @@ export const EMPTY_PRODUCER_FORM = {
   // MEH-3977: create only — on the edit page DeliveryCard owns it.
   partner_stores: [],
   sells_at_markets: false, // MEH-4423: «דוכן בשוק»
+  market_stands: [], // MEH-4423: the stands, on create only
   // MEH-291 — unified 4-state availability. Backend dual-writes to legacy
   // availability_status during the 7-day overlap; Phase 4 drops the legacy.
   availability_state: "accepting_orders",

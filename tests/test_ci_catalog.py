@@ -119,8 +119,29 @@ def test_an_unknown_trigger_shape_is_an_error_not_a_silent_drop(tmp_path: Path) 
             cat.parse_workflow(path)
 
 
-def test_job_level_concurrency_is_named() -> None:
-    assert cat.parse_workflow(cat.WORKFLOWS / "deploy.yml").cancels_older == "ברמת job"
+def test_job_level_concurrency_is_named(tmp_path: Path) -> None:
+    workflow = tmp_path / "job-concurrency.yml"
+    workflow.write_text(
+        "name: Job concurrency\non: push\njobs:\n  deploy:\n"
+        "    concurrency:\n      group: deploy\n      cancel-in-progress: true\n"
+        "    steps: []\n",
+        encoding="utf-8",
+    )
+    assert cat.parse_workflow(workflow).cancels_older == "ברמת job"
+
+
+def test_deploy_catalog_shows_pr_only_cancellation() -> None:
+    assert cat.parse_workflow(cat.WORKFLOWS / "deploy.yml").cancels_older == "רק ב-PR"
+
+
+def test_deploy_concurrency_is_shared_only_by_same_pr() -> None:
+    workflow = (cat.WORKFLOWS / "deploy.yml").read_text(encoding="utf-8")
+    block = workflow.split("\nconcurrency:\n", 1)[1].split("\n\n", 1)[0]
+    group, cancel = block.splitlines()
+    assert "github.event_name == 'pull_request'" in group
+    assert "format('deploy-pr-{0}', github.event.pull_request.number)" in group
+    assert "format('deploy-{0}', github.run_id)" in group
+    assert cancel.strip() == "cancel-in-progress: ${{ github.event_name == 'pull_request' }}"
 
 
 # ── test layers (MEH-4248) ──────────────────────────────────────────────────
