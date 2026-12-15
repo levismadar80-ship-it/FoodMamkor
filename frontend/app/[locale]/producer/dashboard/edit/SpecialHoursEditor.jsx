@@ -48,6 +48,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
+import { useSeededState } from "@/lib/use-seeded-state";
 import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
@@ -73,15 +74,12 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
     [seed, today],
   );
   const seedPayload = useMemo(() => JSON.stringify(serializeSpecialHours(seedRows)), [seedRows]);
-  const [rows, setRows] = useState([]);
+  // Re-seed when the stored value (or the clock) changes under us — during
+  // render, not in an effect (MEH-4467). seedRows is memoised on [seed, today].
+  const [rows, setRows] = useSeededState(seedRows, () => seedRows);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
-
-  // Re-seed when the stored value (or the clock) changes under us.
-  useEffect(() => {
-    setRows(seedRows);
-  }, [seedRows]);
 
   const current = serializeSpecialHours(rows);
   const dirty = JSON.stringify(current) !== seedPayload;

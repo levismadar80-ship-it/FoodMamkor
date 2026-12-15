@@ -77,7 +77,6 @@ frontend/app/[locale]/producer/dashboard/DashboardLayoutClient.jsx	design-system
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-placeholder-as-label	1
 frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx	design-system/no-html-button	1
-frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx	design-system/no-html-radio	1
@@ -95,7 +94,6 @@ frontend/app/[locale]/producer/dashboard/insights/page.js	design-system/no-html-
 frontend/app/[locale]/producer/dashboard/orders/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/page.js	jsx-a11y/no-redundant-roles	1
-frontend/app/[locale]/producer/dashboard/page.js	react-hooks/set-state-in-effect	3
 frontend/app/[locale]/producer/dashboard/qr-card/page.js	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/recipes/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js	design-system/no-html-heading	1
