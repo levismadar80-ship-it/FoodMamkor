@@ -2,8 +2,11 @@
 /**
  * LogoLockup — the site logo in the visitor's language (MEH-4380).
  *
- * he: the Hebrew lockup images, unchanged (logo.png, and logo-dark.png in
- *     dark mode — MEH-4353; CSS «theme-light-only» picks one, no script).
+ * he: the five-seed mark + «מהמקור» set in Rubik 800 (MEH-3080, Sapir 15/12:
+ *     the site's type moved to Rubik, and the wordmark with it; the word
+ *     itself is ADR-012's, unchanged). Live text, like /en, so the word follows
+ *     the theme's ink colour; the mark swaps to its on-dark set. Same box as the image
+ *     it replaced (width × height), so nothing around it moves.
  * en: the same five-seed mark + «Mehamakor» set in the headline face
  *     (Frank Ruhl Libre 900, already loaded for the English headings), mark
  *     first in reading order. Live text, so it follows the theme's ink colour
@@ -17,24 +20,24 @@
  * (nav.footer.brand_aria, MEH-3412), so the image alt is "" and the English
  * word is aria-hidden.
  */
-import Image from "next/image";
 import SeedMark from "@/components/brand/SeedMark";
-import { BRAND_NAME_LATIN } from "@/lib/constants";
+import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
 
 // Seeds and letters as a share of the lockup height — the proportions of
 // logo.png (seeds ~31px, letters ~22px in a 42px image).
 const MARK_SHARE = 0.74;
 const WORD_SHARE = 0.53;
+// The Hebrew word in Rubik 800, as the preview set it (0.48 of the height).
+const HE_WORD_SHARE = 0.48;
 
 /**
  * @param {object} props
  * @param {string} props.locale "he" | "en"
- * @param {number} props.width  width of the Hebrew lockup image in px
- * @param {number} props.height height of the Hebrew lockup image in px
- * @param {boolean} [props.priority] preload the light Hebrew image (header)
+ * @param {number} props.width  width of the Hebrew lockup box in px
+ * @param {number} props.height height of the Hebrew lockup box in px
  * @param {string} [props.className] extra classes for each rendered part
  */
-export default function LogoLockup({ locale, width, height, priority = false, className = "" }) {
+export default function LogoLockup({ locale, width, height, className = "" }) {
   if (locale === "en") {
     return (
       <span
@@ -45,7 +48,7 @@ export default function LogoLockup({ locale, width, height, priority = false, cl
       >
         <SeedMark size={Math.round(height * MARK_SHARE)} />
         <span
-          className="font-headline-md font-black text-text leading-none tracking-tight"
+          className="font-headline-md font-bold text-text leading-none tracking-tight"
           style={{ fontSize: Math.round(height * WORD_SHARE) }}
         >
           {BRAND_NAME_LATIN}
@@ -54,25 +57,23 @@ export default function LogoLockup({ locale, width, height, priority = false, cl
     );
   }
   return (
-    <>
-      <Image
-        src="/logo.png"
-        alt=""
-        width={width}
-        height={height}
-        priority={priority}
-        className={`theme-light-only ${className}`}
-        data-logo-locale="he"
-      />
-      <Image
-        src="/logo-dark.png"
-        alt=""
-        width={width}
-        height={height}
-        // eager, not priority: no preload for the light default.
-        loading="eager"
-        className={`theme-dark-only ${className}`}
-      />
-    </>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 ${className}`}
+      dir="rtl"
+      data-logo-locale="he"
+      aria-hidden="true"
+      style={{ width, height }}
+    >
+      {/* The mark is never recoloured: the light set on cream, the on-dark
+          set in dark mode (as the phone mark in Header.jsx). */}
+      <SeedMark size={Math.round(height * MARK_SHARE)} className="theme-light-only" />
+      <SeedMark size={Math.round(height * MARK_SHARE)} variant="dark" className="theme-dark-only" />
+      <span
+        className="whitespace-nowrap font-extrabold leading-none text-text"
+        style={{ fontFamily: "var(--font-ui)", fontSize: Math.round(height * HE_WORD_SHARE) }}
+      >
+        {BRAND_NAME}
+      </span>
+    </span>
   );
 }

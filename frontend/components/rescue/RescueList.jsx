@@ -228,7 +228,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
           {groups.map((group) => (
             <div key={group.key || "all"} data-testid={group.key ? `rescue-list-group-${group.key}` : undefined}>
               {group.key && (
-                <p className="font-headline-md text-base font-black text-text mb-2" data-testid="rescue-list-day">
+                <p className="font-headline-md text-base font-bold text-text mb-2" data-testid="rescue-list-day">
                   {/* The same «היום» / «מחר» the events list shows. */}
                   {tHub(group.key === "tomorrow" ? "when_tomorrow" : "when_today")}
                 </p>
