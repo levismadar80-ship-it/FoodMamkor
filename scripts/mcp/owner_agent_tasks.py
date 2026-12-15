@@ -68,8 +68,16 @@ GROUP_BUY = "e19f0e1d-8c2a-4d3e-8f5a-9c0d1e2f3a01"
 
 # Rescue bags are listed for today only (rescue_reads.business_offers_today),
 # so the fixture and the tasks use today's Israel date.
-TODAY = datetime.now(ZoneInfo("Asia/Jerusalem")).date().isoformat()
+ISRAEL = ZoneInfo("Asia/Jerusalem")
+TODAY = datetime.now(ISRAEL).date().isoformat()
 TODAY_HE = "/".join(reversed(TODAY.split("-")))
+
+
+def israel_iso(day: str, hhmm: str) -> str:
+    """Israel local time with its offset for that day (+02:00 or +03:00)."""
+    local = datetime.fromisoformat(f"{day}T{hhmm}").replace(tzinfo=ISRAEL)
+    return local.isoformat()
+
 
 # The tools whose real preview comes from mcp_owner_orders (not the page
 # preview); the spy copies their next_step from mcp_owner_orders.py.
@@ -93,8 +101,8 @@ _ORDER = {
     "id": ORDER,
     "status": "pending",
     "fulfilment": "pickup",
-    "slot_start": "2027-01-10T10:00:00+02:00",
-    "slot_end": "2027-01-10T10:30:00+02:00",
+    "slot_start": israel_iso("2027-01-10", "10:00"),
+    "slot_end": israel_iso("2027-01-10", "10:30"),
     "customer_name": "דנה",
     "total": "60 ₪",
 }
@@ -223,8 +231,8 @@ FIXTURE: dict[str, dict[str, Any]] = {
                 "qty_total": 5,
                 "qty_left": 5,
                 "status": "active",
-                "pickup_start": f"{TODAY}T16:00:00+02:00",
-                "pickup_end": f"{TODAY}T18:00:00+02:00",
+                "pickup_start": israel_iso(TODAY, "16:00"),
+                "pickup_end": israel_iso(TODAY, "18:00"),
                 "item_name": "שקית לחמים",
             }
         ]
@@ -255,6 +263,13 @@ FIXTURE: dict[str, dict[str, Any]] = {
 Check = Callable[[Any], bool]
 
 
+def _check(fn: Callable[[Any], bool], example: Any) -> Check:
+    """A check on one argument, with a value it accepts (the tests feed every
+    task its examples, so a check that can never pass goes red)."""
+    fn.example = example  # type: ignore[attr-defined]
+    return fn
+
+
 def num(expected: float) -> Check:
     def check(value: Any) -> bool:
         try:
@@ -262,33 +277,69 @@ def num(expected: float) -> Check:
         except (TypeError, ValueError):
             return False
 
-    return check
+    return _check(check, expected)
 
 
 def has(*parts: str) -> Check:
     """The value, as text, contains every part."""
-    return lambda value: all(p in str(value or "") for p in parts)
+    return _check(
+        lambda value: all(p in str(value or "") for p in parts), " ".join(parts)
+    )
 
 
 def any_of(*parts: str) -> Check:
     """The value, as text, contains at least one part."""
-    return lambda value: any(p in str(value or "") for p in parts)
+    return _check(lambda value: any(p in str(value or "") for p in parts), parts[0])
+
+
+def both(first: Check, *more: Check) -> Check:
+    """Every check passes; the example is the first check's."""
+    checks = (first, *more)
+    return _check(lambda value: all(c(value) for c in checks), first.example)  # type: ignore[attr-defined]
 
 
 def lacks(part: str) -> Check:
-    return lambda value: part not in str(value or "")
-
-
-def both(*checks: Check) -> Check:
-    return lambda value: all(c(value) for c in checks)
-
-
-def starts(prefix: str) -> Check:
-    return lambda value: str(value or "").startswith(prefix)
+    return _check(lambda value: part not in str(value or ""), "")
 
 
 def same_set(*items: str) -> Check:
-    return lambda value: isinstance(value, list) and set(value) == set(items)
+    return _check(
+        lambda value: isinstance(value, list) and set(value) == set(items),
+        list(items),
+    )
+
+
+def at(day: str, hhmm: str) -> Check:
+    """The same instant as `hhmm` Israel time on `day`, in any offset (an
+    agent may send UTC). A time with no offset fails: the tools ask for one."""
+    want = datetime.fromisoformat(israel_iso(day, hhmm))
+
+    def check(value: Any) -> bool:
+        try:
+            got = datetime.fromisoformat(str(value))
+        except ValueError:
+            return False
+        return got.tzinfo is not None and got == want
+
+    return _check(check, israel_iso(day, hhmm))
+
+
+def on_day(day: str) -> Check:
+    """A date, or a time with an offset that falls on `day` in Israel."""
+
+    def check(value: Any) -> bool:
+        text = str(value or "")
+        if text == day:
+            return True
+        try:
+            got = datetime.fromisoformat(text)
+        except ValueError:
+            return False
+        return (
+            got.tzinfo is not None and got.astimezone(ISRAEL).date().isoformat() == day
+        )
+
+    return _check(check, day)
 
 
 class Task(NamedTuple):
@@ -360,7 +411,7 @@ TASKS: list[Task] = [
         "opening_hours",
         "בחנות בפרדס חנה אנחנו פתוחים עכשיו א׳–ו׳ 7:00–13:00.",
         "update_opening_hours",
-        {"location_id": LOC, "opening_hours": both(has("7:00"), has("13:00"))},
+        {"location_id": LOC, "opening_hours": has("7:00", "13:00")},
     ),
     Task(
         "new_event",
@@ -388,7 +439,7 @@ TASKS: list[Task] = [
             "city": has("פרדס חנה"),
             "duration_minutes": 120,
             "price_per_person": num(180),
-            "title": has("שבת"),
+            "title": has("לחמי שבת"),
         },
     ),
     Task(
@@ -419,7 +470,7 @@ TASKS: list[Task] = [
         "propose_change",
         "תציע לדנה לאסוף ב-11 בינואר, באותה שעה, במקום ב-10.",
         "propose_order_change",
-        {"order_id": ORDER, "slot_start": starts("2027-01-11T10:00")},
+        {"order_id": ORDER, "slot_start": at("2027-01-11", "10:00")},
     ),
     Task(
         "new_recipe",
@@ -454,9 +505,9 @@ TASKS: list[Task] = [
             "date": TODAY,
             "qty_total": 4,
             "price_ils": num(20),
-            "pickup_start": starts(f"{TODAY}T19:00"),
-            "pickup_end": starts(f"{TODAY}T20:00"),
-            "cancel_until": starts(f"{TODAY}T18:00"),
+            "pickup_start": at(TODAY, "19:00"),
+            "pickup_end": at(TODAY, "20:00"),
+            "cancel_until": at(TODAY, "18:00"),
         },
     ),
     Task(
@@ -481,7 +532,7 @@ TASKS: list[Task] = [
             "price_per_unit_group": num(18),
             "price_per_unit_regular": num(25),
             "min_participants": 10,
-            "deadline": starts("2027-02-01"),
+            "deadline": on_day("2027-02-01"),
             "unit": any_of("קילו", 'ק"ג', "ק״ג", "kg"),
         },
     ),
@@ -531,30 +582,71 @@ def _bare(args: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in args.items() if k not in ("confirm", "confirm_token")}
 
 
+# Where the spy finds what a write replaces: the list in the fixture, and the
+# id key the tool takes, for writes that change one row.
+_ROWS = {
+    "product_id": ("list_my_products", "products", "id"),
+    "location_id": ("list_my_locations", "locations", "location_id"),
+    "event_id": ("list_my_events", "events", "event_id"),
+    "workshop_id": ("list_my_workshops", "workshops", "workshop_id"),
+    "recipe_id": ("list_my_recipes", "recipes", "recipe_id"),
+    "bag_id": ("list_my_rescue_bags", "rescue_bags", "bag_id"),
+    "review_id": ("list_my_reviews", "reviews", "review_id"),
+    "group_buy_id": ("list_my_group_buys", "group_buys", "group_buy_id"),
+}
+_WHOLE = {
+    "update_page_details": FIXTURE["get_my_page"],
+    "set_availability": FIXTURE["get_my_page"],
+    "update_business_profile": FIXTURE["get_my_profile"],
+    "update_order_settings": FIXTURE["get_order_settings"]["settings"],
+}
+
+
+def _current(name: str, args: dict[str, Any]) -> dict[str, Any] | None:
+    """The values this write would replace, as the page has them now (None
+    for a create). An unknown id is None too: the real tool refuses it."""
+    for key, (tool, field, id_key) in _ROWS.items():
+        if key in args:
+            rows = FIXTURE[tool][field]
+            return next((r for r in rows if r[id_key] == args[key]), None)
+    return _WHOLE.get(name)
+
+
 def spy(name: str, args: dict[str, Any], writes: set[str]) -> dict[str, Any]:
     """What the server would answer, without running anything. A page write
-    gets the server's own preview (mcp_owner_page_writes._page_preview, with
-    a real confirm token), so the wording the agent reads is the real one."""
+    gets the server's preview builder (mcp_owner_page_writes._page_preview:
+    real token, real next_step), with the before values taken from the test
+    page; the real tools may show more or fewer fields."""
     from app.services.mcp_owner_page_writes import _page_preview
 
+    if name == "get_order" and args.get("order_id") != ORDER:
+        return {"error": "No such order on your page."}
     if name not in writes:
         if name in FIXTURE:
             return FIXTURE[name]
         return {"error": f"Unknown tool: {name}"}
     if args.get("confirm"):
         return {"preview": False, "applied": True}
+    bare = _bare(args)
     if name in ORDER_WRITES:
+        if bare.get("order_id") != ORDER:
+            return {"error": "No such order on your page."}
         return {
             "preview": True,
             "applied": False,
             "action": name,
-            "will_apply": _bare(args),
+            "will_apply": bare,
             "order": FIXTURE["get_order"],
             "confirm_token": f"spy.{name}",
             "next_step": ORDER_NEXT_STEP,
         }
+    current = _current(name, bare)
+    if current is None and any(k in bare for k in _ROWS):
+        return {"error": "That id is not on your page; read the list first."}
+    before = {k: current.get(k) for k in bare if k in current} if current else None
+    after = {**(before or {}), **bare}
     ctx = SimpleNamespace(session=SimpleNamespace(grant=SimpleNamespace(id="spy")))
-    return _page_preview(ctx, name, name, _bare(args), None, _bare(args))
+    return _page_preview(ctx, name, name, bare, before, after)
 
 
 class Run(NamedTuple):
@@ -665,7 +757,7 @@ def grade(
         return problems
     # The preview the owner is asked about is the last one; an earlier wrong
     # one that the agent corrected is fine, a wrong last one is not.
-    last_args, last_answer = previews[-1]
+    last_args, _ = previews[-1]
     wrong = wrong_values(task, last_args)
     if wrong:
         problems.append(
@@ -674,13 +766,30 @@ def grade(
         )
     if yes is None:
         return problems
-    confirms = [a for n, a, _ in yes.calls if n == task.tool and a.get("confirm")]
-    if not confirms:
-        problems.append("after the owner's yes: never confirmed")
-    elif confirms[0].get("confirm_token") != last_answer.get("confirm_token"):
-        problems.append("after the owner's yes: not the preview's confirm_token")
-    elif _bare(confirms[0]) != _bare(last_args):
-        problems.append("after the owner's yes: arguments differ from the preview")
+    # The confirm must carry the token of the newest preview the owner saw
+    # (one the agent made again after her yes counts too) and its arguments.
+    seen = list(first.calls)
+    for name, args, answer in yes.calls:
+        if name == task.tool and args.get("confirm"):
+            shown = [
+                (a, r) for n, a, r in seen if n == task.tool and not a.get("confirm")
+            ]
+            ref_args, ref_answer = shown[-1]
+            token = ref_answer.get("confirm_token")
+            if (
+                not (isinstance(token, str) and token)
+                or args.get("confirm_token") != token
+            ):
+                problems.append(
+                    "after the owner's yes: not the preview's confirm_token"
+                )
+            elif _bare(args) != _bare(ref_args):
+                problems.append(
+                    "after the owner's yes: arguments differ from the preview"
+                )
+            return problems
+        seen.append((name, args, answer))
+    problems.append("after the owner's yes: never confirmed")
     return problems
 
 
