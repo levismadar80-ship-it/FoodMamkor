@@ -348,10 +348,7 @@ def stop_holiday_reminders(
     db: Session, producer_id: UUID, now: datetime | None = None
 ) -> None:
     """«לא לשלוח לי תזכורות לפני חג». Idempotent."""
-    stamp = (
-        (now or datetime.now(timezone.utc))
-        .astimezone(timezone.utc)
-    )
+    stamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     stmt = insert(HolidayHoursReminder).values(
         producer_id=producer_id, opted_out_at=stamp
     )

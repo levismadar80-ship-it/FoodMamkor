@@ -19,20 +19,14 @@ History:  MEH-2109 (agent readiness, Sapir 10/12/2026).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, or_
 from sqlalchemy.orm import Query
 
 from app.models import Producer
-
-
-def as_utc(moment: datetime) -> datetime:
-    """A time with no zone is read as UTC."""
-    if moment.tzinfo is None:
-        return moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc)
+from app.models.utc_datetime import as_utc as as_utc  # MEH-4443: one shared helper
 
 
 def changed_since(moment: datetime) -> ColumnElement[bool]:
