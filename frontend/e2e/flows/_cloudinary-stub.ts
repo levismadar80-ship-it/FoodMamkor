@@ -77,6 +77,8 @@ import {
   stubHolidayHoursForFakeToken,
 } from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
+// MEH-4467: records the pages each spec opens (only when E2E_ROUTE_MAP is set).
+import { attachRouteRecorder } from "./_route-map";
 // REUSES: lib/cloudinary.js — host match, not substring (CodeQL alert #32).
 import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
 
@@ -117,6 +119,7 @@ async function fulfillPlaceholder(route: Route): Promise<void> {
 export const test = base.extend<{ loadGuard: LoadGuardMode }>({
   loadGuard: ["on", { option: true }],
   page: async ({ page, loadGuard, browserName }, use, testInfo) => {
+    attachRouteRecorder(page.context(), testInfo.file, testInfo.project.use.baseURL);
     // MEH-3809: installed before any navigation, so the first document's
     // layout shifts and errors are seen. See _load-guard.ts.
     const loadState = loadGuard === "off" ? null : await installLoadGuard(page);
