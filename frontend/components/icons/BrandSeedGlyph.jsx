@@ -25,9 +25,13 @@ import { SEED_PATH, SEED_ROTATIONS, SEEDS_LIGHT } from "@/lib/brand-seeds";
 export const PRESSED_CREAM = "[button[aria-pressed=true]_&]:[--seed-green:#F5F0E8]";
 
 /**
- * @param {{ size?: number, className?: string, weight?: string }} props
+ * Like a Phosphor icon, it sets no aria-hidden of its own: a caller that shows
+ * it beside a label passes `aria-hidden="true"`; a chip already wraps its glyph
+ * in an aria-hidden span (lib/chip-icons.js), and a second one there doubled
+ * the count home-01 asserts (one aria-hidden glyph per promoted chip).
+ * @param {{ size?: number, className?: string, weight?: string, "aria-hidden"?: boolean | "true" | "false" }} props
  */
-export function BrandSeedGlyph({ size = 16, className = "" }) {
+export function BrandSeedGlyph({ size = 16, className = "", "aria-hidden": ariaHidden }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -35,7 +39,7 @@ export function BrandSeedGlyph({ size = 16, className = "" }) {
       height={size}
       viewBox="-48 -48 96 96"
       className={`${PRESSED_CREAM} ${className}`.trim()}
-      aria-hidden="true"
+      aria-hidden={ariaHidden}
       focusable="false"
       data-glyph="brand-seeds"
     >

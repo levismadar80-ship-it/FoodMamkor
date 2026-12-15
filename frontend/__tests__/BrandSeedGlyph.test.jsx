@@ -22,6 +22,12 @@ describe("BrandSeedGlyph", () => {
     expect(container.querySelector("svg").getAttribute("class")).toContain(PRESSED_CREAM);
   });
 
+  it("leaves hiding to the chip's wrapper span, as a Phosphor glyph does (home-01 counts one aria-hidden per chip)", () => {
+    const hidden = (key) => render(<span>{chipIcon(key)}</span>).container.querySelectorAll('[aria-hidden="true"]').length;
+    expect(hidden("site_orders")).toBe(hidden("has_delivery"));
+    expect(hidden("site_orders")).toBe(0);
+  });
+
   it("is the glyph of site_orders on the chip and the badge", () => {
     for (const el of [chipIcon("site_orders"), badgeIcon("site_orders")]) {
       const { container } = render(el);

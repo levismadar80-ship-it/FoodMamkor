@@ -132,7 +132,7 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
           className="flex items-center gap-1 text-xs font-semibold text-primary"
           data-testid="card-site-orders"
         >
-          <BrandSeedGlyph size={14} className="shrink-0" />
+          <BrandSeedGlyph size={14} aria-hidden="true" className="shrink-0" />
           {t("filter_axes.site_orders.label")}
         </p>
       )}
