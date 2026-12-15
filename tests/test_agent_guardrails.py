@@ -388,6 +388,20 @@ def test_a_scheme_less_safe_url_is_still_safe(guard: Path) -> None:
     assert gate(guard, TYPE, {"tabId": 3, "action": "type", "text": CLEAN}) == 0
 
 
+def test_cloudflare_dashboard_is_safe_but_lookalikes_are_not(guard: Path) -> None:
+    # MEH-4377 (Sapir 15/12): the uptime Worker is set up in the Cloudflare
+    # dashboard. Only dash.cloudflare.com is safe; a host that merely contains
+    # it is still a site that can send.
+    open_tab(guard, 3, "https://dash.cloudflare.com/abc/workers-and-pages/create")
+    assert gate(guard, TYPE, {"tabId": 3, "action": "type", "text": CLEAN}) == 0
+    open_tab(guard, 4, "https://dash.cloudflare.com.evil.example/")
+    assert gate(guard, TYPE, {"tabId": 4, "action": "type", "text": CLEAN}) == 2
+    open_tab(guard, 5, "https://community.cloudflare.com/")
+    assert gate(guard, TYPE, {"tabId": 5, "action": "type", "text": CLEAN}) == 2
+    open_tab(guard, 6, "https://evildash.cloudflare.com/")
+    assert gate(guard, TYPE, {"tabId": 6, "action": "type", "text": CLEAN}) == 2
+
+
 def test_javascript_english_text_into_the_editor_is_gated(guard: Path) -> None:
     open_tab(guard, 7, "https://web.whatsapp.com/")
     js = {
