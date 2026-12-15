@@ -78,7 +78,6 @@ function CategoriesEditor() {
 
   const load = () => api.get("/admin/categories").then((r) => setItems(r.data));
   // MEH-4467: declared before use (react-hooks/immutability); mount-only read.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: `load` is re-created each render, the list is read once and after each write
   useEffect(() => { load(); }, []);
 
   const create = (e) => {
