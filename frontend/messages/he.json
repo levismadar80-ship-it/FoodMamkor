@@ -4619,10 +4619,10 @@
       }
     },
     "install_prompt": {
-      "aria_label": "הוסיפו לדף הבית",
-      "title": "מהמקור על הדף הבית",
+      "aria_label": "הוסיפו למסך הבית",
+      "title": "מהמקור במסך הבית",
       "ios_instructions": "לחצו על <share>שתף</share> ← <add>הוסף למסך הבית</add>",
-      "android_subtitle": "הוסיפו לדף הבית — חוויה כמו אפליקציה, בלי App Store",
+      "android_subtitle": "הוסיפו למסך הבית — חוויה כמו אפליקציה, בלי App Store",
       "android_cta": "הוסיפו",
       "dismiss_aria": "סגרו"
     },
