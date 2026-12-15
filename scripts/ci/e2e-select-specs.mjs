@@ -46,12 +46,21 @@ const GLOBAL_FILES = [
   /^frontend\/(package(-lock)?\.json|jsconfig\.json|tsconfig[^/]*\.json|vercel\.json|tailwind\.tokens\.json|theme-dark\.tokens\.json)$/,
   /^frontend\/playwright\.config\.ts$/,
   /^frontend\/e2e\/(global-setup|auth-fixture|token-freshness|login-retry|webkit-tls|tls-proxy)\.ts$/,
-  /^frontend\/e2e\/webkit-core\.txt$/,
+  /^frontend\/e2e\/(webkit-core\.txt|golden-selection\.ts)$/,
   /^frontend\/public\//,
 ];
+/** Files outside frontend/ and backend/ that the E2E job itself runs or
+ * builds from: a change to one runs the full suite. Any other file outside
+ * those two folders does not start the suite on its own (the workflow's paths
+ * filter), so it is not counted here. */
+const ROOT_FULL = [/^public\//, /^package(-lock)?\.json$/, /^scripts\/e2e\//, /^scripts\/ci\/e2e-select-specs\.mjs$/, /^\.github\/workflows\/e2e\.yml$/];
+/** A Next route handler (route.js) answers requests a spec makes with its
+ * `request` fixture, which the recorder cannot see. */
+const ROUTE_HANDLER = /\/route\.(jsx?|tsx?)$/;
 
 const isUnitTest = (f) => /^frontend\/__tests__\//.test(f) || (/\.test\.[cm]?[jt]sx?$/.test(f) && !f.startsWith("frontend/e2e/"));
 const isSpec = (f) => /\.spec\.ts$/.test(f);
+const isCiSpec = (f) => /^frontend\/e2e\/(flows|visual)\/.*\.spec\.ts$/.test(f);
 
 // ── file walking and the import graph ─────────────────────────────────────
 
@@ -239,13 +248,19 @@ const keyHit = (key, lits) => {
 export function select({ repo, changed, routeMap, baseText }) {
   const reasons = [];
   const full = (why) => ({ mode: "full", specs: [], reasons: [...reasons, why] });
+  const rootFull = changed.find((f) => ROOT_FULL.some((re) => re.test(f)));
+  if (rootFull) return full(`${rootFull}: the E2E job runs or builds from it`);
   const relevant = changed.filter((f) => f.startsWith("frontend/") || f.startsWith("backend/"));
   if (!relevant.length) return { mode: "none", specs: [], reasons: ["no frontend or backend file changed"] };
 
   const frontFiles = walk(path.join(repo, "frontend"))
     .map((p) => path.relative(repo, p).split(path.sep).join("/"))
     .filter((f) => !f.startsWith("frontend/node_modules/"));
-  const allSpecs = frontFiles.filter((f) => /^frontend\/e2e\/(flows|visual)\/.*\.spec\.ts$/.test(f) || /^frontend\/e2e\/[^/]+\.spec\.ts$/.test(f));
+  // The specs CI runs: playwright.config.ts testMatch (e2e/flows, e2e/visual).
+  const allSpecs = frontFiles.filter(isCiSpec);
+  // Files at the frontend root (middleware, instrumentation, the configs) join
+  // the graph, so a library they import is seen to reach every page.
+  const rootSrc = frontFiles.filter((f) => /^frontend\/[^/]+$/.test(f) && SRC_EXT.some((e) => f.endsWith(e)));
   const srcFiles = frontFiles.filter((f) => SRC_DIRS.some((d) => f.startsWith(`frontend/${d}/`)) && SRC_EXT.some((e) => f.endsWith(e)));
   const pageDirs = srcFiles.filter((f) => /^frontend\/app\/.*\/page\.(jsx?|tsx?)$/.test(f) || /^frontend\/app\/page\./.test(f)).map((f) => path.posix.dirname(f));
 
@@ -255,10 +270,15 @@ export function select({ repo, changed, routeMap, baseText }) {
   const pageHit = new Set();
   const dirsHit = new Set();
   let rev = null;
-  const graph = () => (rev ||= reverseGraph(repo, [...srcFiles, ...frontFiles.filter((f) => f.startsWith("frontend/e2e/") && SRC_EXT.some((e) => f.endsWith(e)))]));
+  const graph = () => (rev ||= reverseGraph(repo, [...srcFiles, ...rootSrc, ...frontFiles.filter((f) => f.startsWith("frontend/e2e/") && SRC_EXT.some((e) => f.endsWith(e)))]));
 
   const reachPages = (file) => {
-    const entries = [...closure(file, graph())].filter((f) => f.startsWith("frontend/app/") && ENTRY_RE.test(`/${f}`));
+    const reach = [...closure(file, graph())];
+    const global = reach.find((f) => f !== file && GLOBAL_FILES.some((re) => re.test(f)));
+    if (global) return `reaches ${global}, which every page or the build goes through`;
+    const entries = reach.filter((f) => f.startsWith("frontend/app/") && ENTRY_RE.test(`/${f}`));
+    const handler = entries.find((e) => ROUTE_HANDLER.test(e));
+    if (handler) return `reaches the route handler ${handler}, which the recorder cannot see`;
     for (const e of entries) {
       if (GLOBAL_FILES.some((re) => re.test(e))) return `reaches ${e}, which every page renders`;
       (/\/page\.[jt]sx?$/.test(e) ? pageHit : dirsHit).add(path.posix.dirname(e));
@@ -274,14 +294,19 @@ export function select({ repo, changed, routeMap, baseText }) {
     const exists = existsSync(path.join(repo, f));
     if (f.startsWith("frontend/e2e/")) {
       if (isSpec(f)) {
-        if (exists) picked.add(f.replace(/^frontend\//, ""));
-        reasons.push(`${f}: the spec itself`);
+        if (exists && isCiSpec(f)) picked.add(f.replace(/^frontend\//, ""));
+        reasons.push(`${f}: the spec itself${isCiSpec(f) ? "" : " (not in CI's testMatch)"}`);
         continue;
       }
       if (!exists) return full(`${f}: a deleted e2e helper`);
-      const users = [...closure(f, graph())].filter(isSpec);
+      // A baseline image, fixture or stylesheet is read by path, not imported.
+      if (!SRC_EXT.some((e) => f.endsWith(e))) return full(`${f}: an e2e data file, read by path`);
+      const reach = [...closure(f, graph())];
+      const global = reach.find((r) => r !== f && GLOBAL_FILES.some((re) => re.test(r)));
+      if (global) return full(`${f}: imported by ${global}`);
+      const users = reach.filter(isCiSpec);
       if (!users.length) {
-        reasons.push(`${f}: no spec imports it`);
+        reasons.push(`${f}: no spec that CI runs imports it`);
         continue;
       }
       users.forEach((s) => picked.add(s.replace(/^frontend\//, "")));
@@ -304,6 +329,7 @@ export function select({ repo, changed, routeMap, baseText }) {
     }
     if (!exists) return full(`${f}: deleted; its importers are not known any more`);
     if (!SRC_EXT.some((e) => f.endsWith(e)) && !/\.(css|json)$/.test(f)) return full(`${f}: not a source file the graph can follow`);
+    if (ROUTE_HANDLER.test(f)) return full(`${f}: a route handler, which the recorder cannot see`);
     const why = reachPages(f);
     if (why) return full(`${f}: ${why}`);
     reasons.push(`${f}: reaches ${pageHit.size} page(s) and ${dirsHit.size} layout folder(s) so far`);
@@ -359,7 +385,7 @@ function main(argv) {
     else if (argv[i] === "--files") opt.files = argv[++i].split(/[\s,]+/).filter(Boolean);
   }
   const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
-  const changed = opt.files || git(repo, ["diff", "--name-only", opt.base, "HEAD"]).split("\n").filter(Boolean);
+  const changed = opt.files || git(repo, ["diff", "--name-only", "-z", opt.base, "HEAD"]).split("\0").filter(Boolean);
   const routeMap = opt.map && existsSync(opt.map) ? readFileSync(opt.map, "utf8") : null;
   const baseText = (f) => {
     try {

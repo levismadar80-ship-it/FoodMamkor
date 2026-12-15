@@ -176,3 +176,39 @@ test("a spec name with a space or a newline never reaches the output: the full s
   assert.equal(res.mode, "full");
   assert.deepEqual(res.specs, []);
 });
+
+// Fresh-review findings, 15/12 (PR #6634): each of these used to give
+// `none` or a partial `selected` while a spec that covers the change was left out.
+test("root files the E2E job runs or builds from run the full suite", () => {
+  const root = tree({ ...APP, ...SPECS });
+  for (const f of ["scripts/e2e/seed.sh", "public/x.png", "package-lock.json", "scripts/ci/e2e-select-specs.mjs"]) {
+    assert.equal(run(root, [f], { map: "x" }).mode, "full", f);
+  }
+  assert.equal(run(root, ["scripts/checks/other.sh"], { map: "x" }).mode, "none");
+});
+
+test("a library the middleware imports runs the full suite", () => {
+  const root = tree({ ...APP, ...SPECS, "frontend/middleware.js": 'import { r } from "./lib/routes";\n', "frontend/lib/routes.js": "export const r = 1;\n" });
+  const res = run(root, ["frontend/lib/routes.js"], { map: "x" });
+  assert.equal(res.mode, "full");
+  assert.match(res.reasons.at(-1), /middleware/);
+});
+
+test("an e2e data file (baseline, fixture, css) runs the full suite", () => {
+  const root = tree({ ...APP, ...SPECS, "frontend/e2e/visual/parity.css": "a{}\n", "frontend/e2e/visual/fixtures/f.json": "{}" });
+  assert.equal(run(root, ["frontend/e2e/visual/parity.css"], { map: "x" }).mode, "full");
+  assert.equal(run(root, ["frontend/e2e/visual/fixtures/f.json"], { map: "x" }).mode, "full");
+});
+
+test("a route handler, changed or reached, runs the full suite", () => {
+  const root = tree({ ...APP, ...SPECS, "frontend/app/og/[file]/route.js": 'import { fmt } from "@/lib/fmt";\n' });
+  assert.equal(run(root, ["frontend/app/og/[file]/route.js"], { map: "x" }).mode, "full");
+  assert.equal(run(root, ["frontend/lib/fmt.js"], { map: "x" }).mode, "full");
+});
+
+test("a spec outside CI's testMatch is never selected", () => {
+  const root = tree({ ...APP, ...SPECS, "frontend/e2e/rtl.spec.ts": 'test("x", async ({ page }) => { await page.goto("/"); });\n' });
+  const res = run(root, ["frontend/e2e/rtl.spec.ts"], { map: "x" });
+  assert.equal(res.mode, "none");
+  assert.deepEqual(res.specs, []);
+});
