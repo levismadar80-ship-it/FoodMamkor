@@ -418,7 +418,9 @@ def _read_link(scan: SiteScan, link: str, source: str) -> None:
         return
     host = _link_host(link)
     if host == "chat.whatsapp.com":
-        scan.put("whatsapp_group", link[:500], source)
+        scan.put(
+            "whatsapp_group", link[:300], source
+        )  # MEH-4443: column is String(300)
     elif host in ("wa.me", "api.whatsapp.com", "web.whatsapp.com"):
         scan.put("whatsapp", _whatsapp_phone(link), source)
     elif host == "instagram.com":
@@ -434,7 +436,7 @@ def _read_link(scan: SiteScan, link: str, source: str) -> None:
                 url = f"https://www.facebook.com/profile.php?id={page[3:]}"
             else:
                 url = link.split("?", 1)[0]
-            scan.put("facebook", url[:500], source)
+            scan.put("facebook", url[:200], source)  # MEH-4443: column is String(200)
 
 
 def read_html(url: str, html: str) -> SiteScan:

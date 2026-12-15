@@ -672,6 +672,9 @@ def _draft_props() -> dict[str, Any]:
     props: dict[str, Any] = {key: _SHORT for key in DRAFT_FIELDS}
     for key in ("description", "owner_bio", "admin_notes", "short_description"):
         props[key] = _TEXT
+    # MEH-4443: these three columns are String(100), narrower than _SHORT.
+    for key in ("instagram", "city", "price_range"):
+        props[key] = {"type": "string", "maxLength": 100}
     for key in (
         "has_delivery",
         "offers_delivery",

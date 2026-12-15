@@ -345,7 +345,7 @@ class ExperienceUpdate(BaseModel):
     event_time: time | None = None
     duration_minutes: int | None = Field(None, ge=15, le=1440)
     location_type: str | None = Field(None, pattern="^(home|public)$")
-    city: str | None = None
+    city: str | None = Field(default=None, max_length=100)
     address: str | None = None
     lat: float | None = None
     lng: float | None = None

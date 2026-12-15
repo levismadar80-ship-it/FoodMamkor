@@ -285,7 +285,7 @@ LeadWebsiteField = Annotated[
 class OutreachLeadCreate(BaseModel):
     name: SanitizedImportedNameField = Field(..., min_length=1, max_length=200)
     phone: PhoneNumberField | None = None
-    instagram: str | None = Field(None, max_length=100)
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: LeadWebsiteField | None = None
     city: str | None = Field(None, max_length=100)
     category: str | None = Field(None, max_length=100)
@@ -308,10 +308,10 @@ class OutreachLeadUpdate(BaseModel):
 
     name: SanitizedImportedNameField | None = None
     phone: PhoneNumberField | None = None
-    instagram: str | None = None
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: LeadWebsiteField | None = None
-    city: str | None = None
-    category: str | None = None
+    city: str | None = Field(None, max_length=100)
+    category: str | None = Field(None, max_length=100)
     notes: str | None = None
     status: str | None = None
 
@@ -391,7 +391,7 @@ class BusinessSuggestionCreate(BaseModel):
     # it out (Sapir 13/12, MEH-4399): the admin finds it from the links.
     city: str | None = Field(None, max_length=100)
     phone: PhoneNumberField | None = None
-    instagram: str | None = Field(None, max_length=100)
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
     website: SanitizedUrlField | None = None
     reason: str | None = Field(None, max_length=1000)
     suggester_name: str | None = Field(None, max_length=100)

@@ -9,7 +9,7 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import datetime
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from urllib.parse import urlparse
 from uuid import UUID
 from pydantic import (
@@ -160,8 +160,8 @@ class ProducerRegister(BaseModel):
     lat: float | None = None
     lng: float | None = None
     phone: str | None = None
-    instagram: str | None = None
-    website: str | None = None
+    instagram: str | None = None  # capped after normalising (_normalize_instagram)
+    website: str | None = Field(default=None, max_length=200)
     # MEH-2938: the online-store / order-form link, collected at signup (14 of
     # 31 pilot leads sell in a shop of their own). MEH-296's column, reused.
     external_order_form: str | None = Field(default=None, max_length=500)
@@ -269,7 +269,7 @@ class ProducerRegister(BaseModel):
     # MEH-2447: the third answer to «איך הלקוחות מקבלים את ההזמנה?».
     by_arrangement: bool = False
     delivery_nationwide: bool = False
-    delivery_cities: list[str] = Field(
+    delivery_cities: list[Annotated[str, Field(max_length=100)]] = Field(
         default_factory=list, max_length=MAX_DELIVERY_CITIES
     )
     # MEH-4423 (T9): «דוכן בשוק» — the fourth answer. Each stand becomes a
