@@ -22,6 +22,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const serverFetch = vi.fn();
 
@@ -102,7 +103,7 @@ describe("experience page — Event JSON-LD (MEH-2478)", () => {
     expect(ev.location["@type"]).toBe("Place");
     expect(ev.location.address.addressLocality).toBe("זכרון יעקב");
     expect(ev.eventStatus).toBe("https://schema.org/EventScheduled");
-    expect(ev.image).toBe(EXPERIENCE.image_url);
+    expect(ev.image).toBe(optimizeCloudinary(EXPERIENCE.image_url)); // MEH-4190: never the raw original
     expect(ev.offers.price).toBe("120");
     expect(ev.offers.priceCurrency).toBe("ILS");
     expect(ev.url).toContain(`/experiences/${EXPERIENCE.id}`);

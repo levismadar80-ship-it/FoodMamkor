@@ -95,8 +95,9 @@ passed to the page as `__MARKET__`. The page takes the host's theme, design toke
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no `fetch` of its own,
-DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
-`_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
+DOM built with `textContent`, images only from `img.mehamakor.co.il` (the R2
+copy, 4:3 at 640, `image_mirror.r2_image_url`, MEH-4190) or `res.cloudinary.com`
+(its CSP `_meta`; the fullscreen map below adds two origins). Its labels are existing `he.json` values, held equal by
 `tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
 the 2026-07-28 era advertises the extension in `server/discover`, the 2025
 handshake schema has no field for it (the SDK drops it), and hosts of that
@@ -117,8 +118,8 @@ pin, Escape asks the host for inline again. Pins come from each result's
 point, only when the business marked it exact, the bag page's rule) get the
 same map; group buys, experiences and recipes do not. If
 Leaflet fails to load or its bytes do not match the hash, the list still
-works. The CSP `_meta` lists `res.cloudinary.com`, `unpkg.com` and
-`tile.openstreetmap.org`.
+works. The CSP `_meta` lists `img.mehamakor.co.il`, `res.cloudinary.com`,
+`unpkg.com` and `tile.openstreetmap.org`.
 
 ## Example
 
@@ -512,6 +513,7 @@ pages, each a preview first and a confirm with the preview's token.
 | Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
 | Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`) |
 | Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
+| Website scan | `admin_scan_website` (MEH-297, read-only, reaches outside: reads one page of a business's own site through the SSRF guard `services/outside_fetch.py` and returns what it states, shaped as the arguments of `admin_create_draft_business`, `admin_add_draft_product` and `admin_update_draft_order_settings`, with a warning when the site has no phone or one that is not an Israeli mobile (the owner's takeover code goes by WhatsApp), and never reading Mehamakor's own Instagram or Facebook as the business's; `services/mcp_admin_scan.py`, `tests/test_meh297_admin_scan.py`) |
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the

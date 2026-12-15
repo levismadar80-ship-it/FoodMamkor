@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildRecipeSchema } from "@/components/public/RecipeJsonLd";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const RECIPE = {
   title: "חלת מחמצת",
@@ -25,6 +26,13 @@ describe("buildRecipeSchema (schema.org/Recipe JSON-LD)", () => {
     // MEH-3177: absolute — a relative url is invalid for schema.org Recipe.
     expect(s.url).toMatch(/^https?:\/\/[^/]+\/test-slug\/recipes\/abc$/);
     expect(s.inLanguage).toBe("he-IL");
+  });
+
+  // MEH-4190: the image is never the raw Cloudinary original (free-plan credits).
+  it("names the image through optimizeCloudinary, not the raw upload", () => {
+    const s = buildRecipeSchema({ recipe: RECIPE, producerName: "חוות הניסוי", canonicalUrl: "/test-slug/recipes/abc" });
+    expect(s.image).toBe(optimizeCloudinary(RECIPE.image_url));
+    expect(s.image).not.toBe(RECIPE.image_url);
   });
 
   it("splits ingredients by newline into recipeIngredient[]", () => {
