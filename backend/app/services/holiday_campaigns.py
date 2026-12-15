@@ -224,12 +224,12 @@ def _send_campaign(db: Session, campaign: HolidayCampaign) -> int:
             except Exception:  # noqa: BLE001 — one address never stops the rest
                 log.exception("[CAMPAIGN] %s: one send raised", campaign.id)
     finally:
-        db.add(campaign)  # back in the session, for the caller
         db.query(HolidayCampaign).filter(HolidayCampaign.id == campaign_id).update(
             {"status": "sent", "recipients_count": delivered},
             synchronize_session=False,
         )
         db.commit()
+        db.add(campaign)  # back in the session for the caller; expires on next commit
     log.info("[CAMPAIGN] %s sent: %d of %d", campaign.id, delivered, len(emails))
     return delivered
 

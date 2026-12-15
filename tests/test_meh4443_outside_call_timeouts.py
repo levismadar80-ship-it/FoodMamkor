@@ -89,8 +89,8 @@ def test_every_anthropic_http_client_names_a_timeout():
     bad = [
         f"{path}:{c.lineno}"
         for path, _, c in _calls()
-        if _dotted(c.func) == "anthropic.DefaultHttpxClient"
-        and not (_has_kw(c, "timeout") or c.args)
+        if _dotted(c.func).endswith("DefaultHttpxClient")
+        and not _has_kw(c, "timeout")
     ]
     assert bad == []
 
@@ -111,6 +111,8 @@ def test_the_bounded_waits_fit_under_the_idle_cutoff():
 
     cutoff_s = IDLE_IN_TRANSACTION_TIMEOUT_MS / 1000
     # The SDK's default 2 retries = 3 tries; review photos make two calls.
+    # httpx bounds each phase (connect, read, write), not the total, so this
+    # counts a hang that stalls in one phase, which is how a hang looks.
     assert 2 * 3 * AI_HTTP_TIMEOUT_S < cutoff_s
     assert CLOUDINARY_TIMEOUT_S < cutoff_s
     assert IDLE_IN_TRANSACTION_TIMEOUT_MS > STATEMENT_TIMEOUT_MS
