@@ -9,7 +9,9 @@ describe("discovery dialogs take precedence over optional floating help", () => 
     const css = source("../app/globals.css");
     expect(chat).toMatch(/data-testid="chat-launcher"\s+data-yield-to-modal/);
     expect(chat).toMatch(/aria-modal="false"\s+data-yield-to-modal/);
-    expect(css).toMatch(/body:has\(\[aria-modal="true"\][^\n]+\[data-yield-to-modal\]\s*\{\s*display: none !important;/);
+    // CSS that jsdom cannot apply (`:has`), so the rule is read as text. The
+    // selector may span lines (it skips modals inside a hidden Activity page).
+    expect(css).toMatch(/body:has\(\[aria-modal="true"\][^{]*\[data-yield-to-modal\]\s*\{\s*display: none !important;/);
     expect(source("../components/FilterSheet.jsx")).toMatch(/role="dialog"\s+aria-modal="true"/);
   });
 

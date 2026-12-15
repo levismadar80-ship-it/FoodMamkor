@@ -836,7 +836,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   });
 });
 
-test("neighboring business cards keep descriptions with their titles and align service dividers", async ({ page }) => {
+test("neighboring business cards keep descriptions with their titles and align their details rows", async ({ page }) => {
   await consent(page);
   await gotoWithFeed(page);
   const grid = scope(page).getByTestId("home-producers-grid");
@@ -868,7 +868,9 @@ test("neighboring business cards keep descriptions with their titles and align s
   const firstRow = layout.cards.filter((c) => c.top === layout.cards[0].top);
   expect(firstRow.length).toBeGreaterThanOrEqual(2);
   expect(layout.namePlates.every(Boolean), "fallback titles never show half a line").toBe(true);
-  expect(firstRow.every((card) => card.stroke === "1px" && card.detailsOverflow <= 1)).toBe(true);
+  // No divider line any more (Sapir 15/12: a flat white card with no rules
+  // inside); the details row still never spills sideways.
+  expect(firstRow.every((card) => card.stroke === "0px" && card.detailsOverflow <= 1)).toBe(true);
   expect(Math.max(...firstRow.map((card) => card.mediaHeight)) - Math.min(...firstRow.map((card) => card.mediaHeight))).toBeLessThanOrEqual(1);
   expect(firstRow.every((card) => card.contextGap >= 0 && card.contextGap <= 8),
     "one- and two-line titles should not reserve a blank title row in their neighbors").toBe(true);
