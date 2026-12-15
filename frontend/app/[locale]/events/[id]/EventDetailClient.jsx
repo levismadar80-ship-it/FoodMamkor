@@ -215,7 +215,6 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
         <div className="lg:col-start-1">
           <Breadcrumb
             items={[
-              { href: "/", label: t("breadcrumb_home") },
               { href: "/events", label: t("breadcrumb_events") },
               { label: event.title },
             ]}
