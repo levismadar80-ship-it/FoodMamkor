@@ -407,6 +407,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await stubTiles(page);
     await gotoFixtureFeed(page, "/", PRODUCERS);
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     const place = phone ? scope(page).getByTestId("home-entry-location") : scope(page).getByTestId("home-location-city");
     await expect(place).toBeVisible(FIRST_PAINT);
     await expect(filtersButton(page)).toHaveCount(1);
@@ -415,6 +416,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       await expect(control.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
     }
     await expect(page.locator('[data-testid^="home-promoted-chip-"]')).toHaveCount(0);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     if (!phone) {
       const row = scope(page).getByTestId("home-filter-row");
       await expect(row.getByTestId("home-location-control")).toHaveCount(1);
@@ -475,6 +477,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     // control's panel, and on a phone pickup does too (the dialog's «איך
     // מקבלים?»), so the generic «סינון» sheet no longer lists them.
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     const locationOwned = phone ? ["has_delivery", "pickup_points"] : ["has_delivery"];
     for (const key of locationOwned) {
       await expect(panel.getByTestId(`chip-${key}`), `${key} belongs to the location control`).toHaveCount(0);
@@ -561,6 +564,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await gotoFixtureFeed(page, "/", PRODUCERS);
     const phone = (page.viewportSize()?.width ?? 1280) < 768;
     let control;
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     if (phone) {
       await scope(page).getByTestId("home-entry-location").click();
       control = page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })

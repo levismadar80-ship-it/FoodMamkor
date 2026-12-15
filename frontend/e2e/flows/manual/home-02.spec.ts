@@ -313,6 +313,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
       await nearMe(page).click();
       const dialog = locationPanel(page);
       await expect(dialog.getByText(message, { exact: true })).toBeVisible(FIRST_PAINT);
+      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
       if (phone(page)) {
         // The dialog moves focus to its city field so a city can be typed at once.
         await expect(dialog.getByRole("combobox")).toBeFocused();
@@ -377,6 +378,7 @@ test.describe("manual › «קרוב אליי» is real geolocation (MEH-1269 ·
     await expect(chip).toBeVisible(FIRST_PAINT);
     // The phone modal keeps its default «משלוח או איסוף», so a town reads as
     // the area («עסקים באזור …»); the desktop delivery panel is delivery-scoped.
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project's viewport, which the product cannot move (phone and desktop show different controls)
     const label = phone(page) ? PROD.city_chip_nearby : PROD.city_chip;
     await expect(chip).toContainText(label.replace("{city}", CITY));
     await chip.click();
