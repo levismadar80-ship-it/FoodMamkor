@@ -110,19 +110,21 @@ export default function CardFulfillmentLine({ producer: p, t, tMap, fee, freeAbo
   if (!tags.length && !p.takes_site_orders) return null;
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      {tags.length > 0 && <p className="min-w-0 text-xs text-fg-muted" data-testid="card-fulfillment">
+      {tags.length > 0 && <p className="min-w-0 text-xs text-fg-muted [text-wrap:balance]" data-testid="card-fulfillment">
         {tags.map((tag, i) => (
           // Wrap between facts first, but allow a single long fact to wrap
           // inside a narrow card rather than clipping the fee or qualifier.
           <Fragment key={tag.key}>
             {i > 0 && " "}
             <span data-testid={`card-fulfillment-${tag.key}`} className="inline-block max-w-full [overflow-wrap:anywhere]">
-              {i > 0 && "· "}
               {!tag.key.startsWith("delivery") ? (
                 tag.label
               ) : (
                 <DeliveryText t={t} label={tag.label} fee={fee} freeAbove={freeAbove} nationwide={nationwide} />
               )}
+              {/* The dot stays with the fact before it, so a wrapped line
+                  never starts with « · » (Sapir 15/12). */}
+              {i < tags.length - 1 && "\u00a0·"}
             </span>
           </Fragment>
         ))}

@@ -655,8 +655,11 @@ a new one (MEH-4059).
 Mehamakor is a **flat, tonal** system. Depth comes from the cream-vs-white
 tonal step and hairline borders — **not** from shadows. There is **no shadow
 lift on hover** (that is a SaaS pattern, off-brand). Cards are white surfaces on
-cream with a `border #E5DFD3` hairline; that tonal contrast is the entire
-elevation language.
+cream; that tonal contrast is the entire elevation language. The cards a
+visitor browses (a business, a group buy, an offer) carry no hairline since
+15/12/2026 (Sapir): the white box alone is the edge, and
+`components/ui/cardSurface.js` owns it. Other cards keep the `border #E5DFD3`
+hairline.
 
 **Three shadows, for things that float (MEH-3067, 13/11/2026).** `shadow-sm` =
 a resting float (sticky bar, toggle knob); `shadow-lg` = menus, popovers,
@@ -715,8 +718,8 @@ icon buttons).
 panel (bordered, or a tinted `bg-background-alt` box) is `rounded-lg`; a small
 row or chip is `rounded-md`; a field is `rounded-sm`; a dialog, a sheet and
 large media are `rounded-xl`, and a bottom sheet rounds its top only
-(`rounded-t-xl`). ProducerCard and the listing cards stay square (Assembly v2,
-`ui/Card.jsx`). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
+(`rounded-t-xl`). ProducerCard and the listing cards are `rounded-xl`
+(`components/ui/cardSurface.js`, Sapir 15/12/2026). `rounded-2xl` / `rounded-3xl` are not on the token scale and are
 banned. `CardRadiusGuard.test.js` enforces both halves.
 
 **Fields look the same everywhere (MEH-3092, 13/11/2026).** Every bordered
@@ -780,8 +783,11 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
 - **Buttons:** `button-primary` is forest green (`primary`) with white
   (`surface`) text, `rounded-full` (see Shapes), `label-md` type. Hover goes **darker**
   (`primary-dark`), never lighter and never with a shadow.
-- **Cards (ProducerCard et al.):** white `surface` on cream, `border` hairline,
-  16px radius, 24px desktop padding. Captions and metadata use the `muted`
+- **Cards (ProducerCard et al.):** white `surface` on cream, no hairline and no
+  rule inside (15/12/2026), `rounded-xl`, 16px desktop padding. Every text line
+  has a fixed place: the name (2 lines at most), category and city on one line
+  (the lead text truncates, the city keeps its room), how it is received, the
+  order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
   opacity-on-cream) — never a gray placeholder block.
   - **Hover (shipped spec — LOCKED):** name → `text-primary` · border →

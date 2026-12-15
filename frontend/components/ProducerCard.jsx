@@ -47,6 +47,7 @@ import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import { producerCardTagline } from "@/lib/producer-card-tagline";
 import Pressable from "@/components/ui/Pressable";
 import CardHeart from "./CardHeart";
+import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 
 /**
@@ -356,10 +357,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       onClick={handleRootClick}
       data-testid="producer-card"
       className={[
-        // Soft corners unify the photo and card without adding a shadow.
+        // Sapir 15/12: a flat white box on the cream page, with no border
+        // line and no divider (components/ui/cardSurface.js owns the box).
         // MEH-991 (CARD-22): pressed feedback per v4 spec — opacity .95 + scale .98.
-        "bg-surface-card min-w-0 overflow-hidden border flex flex-col grid-cols-1 h-full rounded-xl group transition-colors duration-base ease-quart active:opacity-95 active:scale-[0.98]",
-        active ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary",
+        `${CARD_SURFACE} ${CARD_SURFACE_HOVER} min-w-0 flex flex-col grid-cols-1 h-full group active:opacity-95 active:scale-[0.98]`,
+        active ? "ring-2 ring-primary" : "",
         onClick ? "cursor-pointer" : "",
       ].join(" ")}
     >
@@ -646,7 +648,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
       {/* Identity then practical details, without empty rows to force
           two neighboring cards' metadata onto the same baseline. */}
-      <div ref={cardBodyRef} className="min-w-0 p-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-2" data-testid="card-body">
+      <div ref={cardBodyRef} className="min-w-0 p-3 sm:p-4 flex flex-col grid-cols-1 flex-1 gap-1.5" data-testid="card-body">
         <div className="min-w-0 flex flex-col gap-1" data-testid="card-identity">
         {/* MEH-2837: below sm the rating sits UNDER the name (stacked) — side
             by side in a 2-column grid at 390 it cut names early («חוות ערוגו…»).
@@ -654,7 +656,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-3 items-baseline">
           <Link href={producerHref} className="block min-w-0 focus-ring">
             {/* MEH-1028 (CARD-27): mobile density — 16px name on <640px, 20px sm: up. */}
-            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere]" dir="auto">
+            <h3 className="font-headline-md font-bold text-base sm:text-xl text-text group-hover:text-primary transition-colors duration-base ease-quart leading-snug line-clamp-2 [overflow-wrap:anywhere] [text-wrap:balance]" dir="auto">
               {highlightQuery
                 ? highlightMatch(producer.name, highlightQuery)
                 : producer.name}
@@ -685,7 +687,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
         <div className="min-w-0 flex flex-col gap-1" data-testid="card-context-zone">
         {(mobileTagline || hasLocationText || producer.city) && (
-          <div className="min-w-0 text-xs font-medium leading-snug text-fg-muted [overflow-wrap:anywhere]" data-testid="card-context">
+          // One line, like every card line on Wolt and Airbnb (measured
+          // 15/12): the lead text gives way with «…», and the place keeps
+          // its room, so a city never drops to a line of its own.
+          <div className="flex min-w-0 items-baseline text-xs font-medium leading-snug text-fg-muted" data-testid="card-context">
+            <span className="min-w-0 truncate">
             {mobileTagline && (
               <bdi className="sm:hidden" data-testid="card-mobile-tagline">{mobileTagline}</bdi>
             )}
@@ -700,10 +706,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {hasLocationText && producer.city && <span aria-hidden="true" className={mobileTagline ? "max-sm:hidden" : undefined}>{" ·\u00a0"}</span>}
             {mobileTagline && (producer.city || distanceLabel) && <span className="sm:hidden" aria-hidden="true">{" ·\u00a0"}</span>}
             {mobileTagline && !producer.city && distanceLabel && (
-              <span className="shrink-0 sm:hidden">{distanceLabel}</span>
+              <span className="sm:hidden">{distanceLabel}</span>
             )}
+            </span>
             {producer.city && (
-              <span data-testid="card-place">
+              <span data-testid="card-place" className="shrink-0 max-w-[70%] truncate">
                 <bdi>{producer.city}</bdi>
                 {distanceLabel && <> · <span data-testid="distance-pill">{distanceLabel}</span></>}
               </span>

@@ -533,7 +533,11 @@ describe("ProducerCard — Phase B anatomy", () => {
     const line = screen.getByTestId("location-line");
     expect(line.textContent).toContain("חלב וגבינות");
     expect(line.textContent).not.toContain("רחובות");
-    expect(line.parentElement).toBe(place.parentElement);
+    // One row holds both: the lead text truncates, the place keeps its room.
+    const row = screen.getByTestId("card-context");
+    expect(line.closest('[data-testid="card-context"]')).toBe(row);
+    expect(place.parentElement).toBe(row);
+    expect(place.className.split(/\s+/)).toContain("shrink-0");
   });
 
   it("keeps the distance in the line under the name when there is no city", () => {
@@ -829,7 +833,23 @@ describe("ProducerCard — Phase B anatomy", () => {
     const { container } = render(<ProducerCard producer={fullProducer} active={true} />);
     const article = container.querySelector("article");
     expect(article.className).toMatch(/ring-primary/);
-    expect(article.className).toMatch(/border-primary/);
+  });
+
+  // Sapir 15/12: a white box with no border line. The surface, not a rule
+  // or a shadow (DESIGN.md: cards stay flat), draws the card on the cream page.
+  it("draws the card as a flat white surface with no border line", () => {
+    const { container } = render(<ProducerCard producer={fullProducer} />);
+    const classes = container.querySelector("article").className.split(/\s+/);
+    expect(classes).not.toContain("border");
+    expect(classes).toContain("bg-surface-card");
+    expect(classes.filter((name) => /^shadow(-|$)/.test(name))).toEqual([]);
+  });
+
+  it("keeps the dot with the fact before it, so a wrapped line never starts with one", () => {
+    render(<ProducerCard producer={{ ...minimalProducer, delivers: true, delivery_nationwide: true, offers_pickup: true }} />);
+    const facts = [...screen.getByTestId("card-fulfillment").querySelectorAll("[data-testid^='card-fulfillment-']")];
+    expect(facts.length).toBeGreaterThan(1);
+    for (const fact of facts) expect(fact.textContent.trim().startsWith("·")).toBe(false);
   });
 });
 

@@ -34,6 +34,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import OfferListMedia from "@/components/ui/OfferListMedia";
+import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 import { useNow } from "@/lib/use-israel-today";
 import { pickupWindowText } from "@/lib/group-buy-pickup"; // MEH-3597
 
@@ -84,7 +85,7 @@ function GroupBuyCard({ gb }) {
     <Link
       href={`/group-buys/${gb.id}`}
       data-testid="group-buy-card"
-      className="group bg-surface rounded-lg border border-border overflow-hidden flex flex-col hover:border-primary transition focus-ring"
+      className={`group ${CARD_SURFACE} ${CARD_SURFACE_HOVER} flex flex-col focus-ring`}
     >
       <OfferListMedia variant="cover" data-testid="group-buy-card-image" className="bg-green-50">
         {showImg ? (

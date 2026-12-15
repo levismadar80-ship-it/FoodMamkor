@@ -1619,8 +1619,8 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
 }
 
 
-/* A quiet divider belongs to the receiving/ordering details, not the image.
-   Do not draw an empty rule when those details are absent. */
+/* The receiving/ordering details sit right under the context line, with no
+   divider (Sapir 15/12: a flat white card with no rules inside). */
 [data-testid="producer-card"] [data-testid="card-logistics"] {
   align-self: stretch;
   justify-self: stretch;
@@ -1628,20 +1628,10 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
   inline-size: 100%;
   min-inline-size: 0;
 }
-[data-testid="producer-card"] [data-testid="card-logistics"]:has(> :not(.sr-only)) {
-  border-block-start: 1px solid rgb(var(--ink-border));
-  padding-block-start: 0.375rem;
-}
-@media (min-width: 640px) {
-  [data-testid="producer-card"] [data-testid="card-logistics"]:has(> .sm\:not-sr-only) {
-    border-block-start: 1px solid rgb(var(--ink-border));
-    padding-block-start: 0.375rem;
-  }
-}
 
 /* Align within each row only. Older browsers still get the divider without
    the alignment. The title and context flow as one block; only the photo
-   and logistics separator align with adjacent cards. */
+   and the logistics row align with adjacent cards. */
 @supports (grid-template-rows: subgrid) {
   :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
     :is([data-testid="producer-card"], [data-producer-card-cell]) {
