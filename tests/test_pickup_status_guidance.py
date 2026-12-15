@@ -63,10 +63,27 @@ def test_only_an_agreed_order_exposes_a_current_exact_pickup_route(
         assert "הנשיא" not in after["pickup_address"]
 
 
+def _exact_primary(db, shop):
+    """The shop's main address made a published street, so a pickup with no
+    point has a route: each test below first shows the route is there, then
+    that its one change takes it away (otherwise None proves nothing)."""
+    primary = (
+        db.query(ProducerLocation)
+        .filter_by(producer_id=shop.producer.id, is_primary=True)
+        .one()
+    )
+    primary.address = "הנשיא 5"
+    primary.city = "זכרון יעקב"
+    primary.location_precision = "exact"
+    db.commit()
+
+
 @pytest.mark.usefixtures("flag_on")
 def test_deleted_pickup_point_text_never_becomes_a_route(client, db):
     shop = Shop(db)
+    _exact_primary(db, shop)
     order = due_order(db, shop, "ready")
+    assert _buyer_page(client, db, order)["pickup_navigation_address"] == "הנשיא 5, זכרון יעקב"
     order.place_label = "נקודה קודמת, הנשיא 5, זכרון יעקב"
     db.commit()
     assert _buyer_page(client, db, order)["pickup_navigation_address"] is None
@@ -75,8 +92,50 @@ def test_deleted_pickup_point_text_never_becomes_a_route(client, db):
 @pytest.mark.usefixtures("flag_on")
 def test_unpublished_shop_does_not_get_a_new_navigation_link(client, db):
     shop = Shop(db)
+    _exact_primary(db, shop)
     order = due_order(db, shop, "ready")
+    assert _buyer_page(client, db, order)["pickup_navigation_address"] == "הנשיא 5, זכרון יעקב"
     shop.producer.status = "pending"
+    db.commit()
+    assert _buyer_page(client, db, order)["pickup_navigation_address"] is None
+
+
+@pytest.mark.usefixtures("flag_on")
+def test_a_point_that_is_not_an_order_point_never_becomes_a_route(client, db):
+    shop = Shop(db)
+    point = ProducerLocation(
+        producer_id=shop.producer.id,
+        kind="pickup",
+        label="צרכנייה",
+        address="הנשיא 5",
+        city="זכרון יעקב",
+        location_precision="exact",
+    )
+    db.add(point)
+    db.commit()
+    order = due_order(db, shop, "ready", pickup_location_id=point.id)
+    assert _buyer_page(client, db, order)["pickup_navigation_address"] == "הנשיא 5, זכרון יעקב"
+    point.kind = "branch"  # a shop branch, not a place this order is picked up at
+    db.commit()
+    assert _buyer_page(client, db, order)["pickup_navigation_address"] is None
+
+
+@pytest.mark.usefixtures("flag_on")
+def test_another_business_point_never_becomes_a_route(client, db):
+    shop, other = Shop(db), Shop(db)
+    point = ProducerLocation(
+        producer_id=shop.producer.id,
+        kind="pickup",
+        label="צרכנייה",
+        address="הנשיא 5",
+        city="זכרון יעקב",
+        location_precision="exact",
+    )
+    db.add(point)
+    db.commit()
+    order = due_order(db, shop, "ready", pickup_location_id=point.id)
+    assert _buyer_page(client, db, order)["pickup_navigation_address"] == "הנשיא 5, זכרון יעקב"
+    point.producer_id = other.producer.id
     db.commit()
     assert _buyer_page(client, db, order)["pickup_navigation_address"] is None
 

@@ -5802,6 +5802,7 @@
         "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
         "storage_7": "The location or city you chose, to show businesses near you.",
         "storage_8": "An invitation link to manage a business, until you finish joining.",
+        "storage_9": "A delivery address, if you chose to keep it for your next orders. It is deleted when you sign out.",
         "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed, and the rest is not sent. You can delete all of it in your browser settings."
       },
       "retention": {

@@ -211,6 +211,29 @@ describe("OrderSheet", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("after a taken slot, shows the hours the server offers now", async () => {
+    const fresh = {
+      ...MENU,
+      slots: [MENU.slots[1], slot("2026-11-20T12:00:00Z", "2026-11-20T13:00:00Z"), MENU.slots[3]],
+    };
+    vi.mocked(api.get).mockResolvedValue({ data: fresh });
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/quote") return { data: QUOTE };
+      throw { response: { status: 409, data: { detail: "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר" } } };
+    });
+    renderSheet();
+    pick("order-sheet-slot", "2026-11-20T08:00:00Z");
+    await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
+    fireEvent.submit(screen.getByTestId("order-sheet"));
+    const slots = () => screen.getByTestId("order-sheet-slot");
+    await waitFor(() => expect(slots().querySelector('[data-value="2026-11-20T12:00:00Z"]')).not.toBeNull());
+    expect(api.get).toHaveBeenCalledWith(`/producers/${PRODUCER}/order-menu`);
+    // The rejected hour stays out even though the fresh menu still lists it.
+    expect(slots().querySelector('[data-value="2026-11-20T08:00:00Z"]')).toBeNull();
+    expect(slots().querySelector('[data-value="2026-11-20T10:00:00Z"]')).toBeNull();
+    vi.mocked(api.get).mockReset();
+  });
+
   // MEH-3658 — the lighter sheet. State × count: ways 1 / 2, slots 1 / 2–4 / 5+
   // × more closed / open, note closed / open.
   it("shows no way switch when one way is offered, and the delivery one when two are", () => {

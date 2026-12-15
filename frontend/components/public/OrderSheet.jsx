@@ -34,7 +34,7 @@
  *           repeat, her own name and phone never filled in
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import SellerDetails from "@/components/public/SellerDetails";
 
@@ -56,10 +56,12 @@ import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { addressLine } from "@/lib/address-line";
-import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { forgetSavedDeliveryAddress, normalizeDeliveryAddress, parseSavedDeliveryAddress, readSavedDeliveryAddressText, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { useStoredValue } from "@/lib/use-client-store";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { detailToMessage } from "@/lib/errors";
+import SHARED from "@/lib/server-constants.json";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
 import { dayLabel, hhmm, shekelsText } from "@/lib/product-orders";
 import {
@@ -88,7 +90,9 @@ import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4
 import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 
 const QUOTE_DELAY_MS = 400;
-const SLOT_GONE_DETAIL = "המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר";
+// The server's own words for a slot taken since the menu was read
+// (product_order_create.SLOT_GONE_DETAIL), read from the generated constants.
+const SLOT_GONE_DETAIL = SHARED.order_slot_gone_detail;
 
 // MEH-3640 (Nielsen #3, user control): closing the sheet used to throw away
 // her name, phone and address. Kept here, per business, for this page visit
@@ -144,11 +148,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const me = manual ? null : signedIn;
   const inert = usePreviewMode() && !manual;
   const addressAccount = !inert && me?.id ? String(me.id) : "";
-  const [remembered, setRemembered] = useState(() => ({ account: addressAccount, value: readSavedDeliveryAddress(addressAccount) }));
-  useEffect(() => {
-    setRemembered({ account: addressAccount, value: readSavedDeliveryAddress(addressAccount) });
-  }, [addressAccount]);
-  const savedAddress = remembered.account === addressAccount ? remembered.value : null;
+  // The raw text is the snapshot (a string is stable between reads); saving or
+  // forgetting it notifies the store, so the buttons follow without a setState.
+  const readAddressText = useCallback(() => readSavedDeliveryAddressText(addressAccount), [addressAccount]);
+  const savedAddressText = useStoredValue(readAddressText, null);
+  const savedAddress = useMemo(() => parseSavedDeliveryAddress(savedAddressText), [savedAddressText]);
   const [saveChoice, setSaveChoice] = useState("");
   const [removeAddressError, setRemoveAddressError] = useState(false);
   // MEH-4518: the owner's lines that are not on the menu (never a buyer's).
@@ -289,7 +293,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(detailToMessage(res?.data?.detail) || t("failed"));
-      if (res?.status === CONFLICT && (res.data?.detail === SLOT_GONE_DETAIL || res.data?.detail?.code === "slot_unavailable")) {
+      if (res?.status === CONFLICT && res.data?.detail === SLOT_GONE_DETAIL) {
         const rejected = JSON.stringify([fulfilment, slot, place]);
         setRejectedSlots((old) => new Set([...old, rejected]));
         setForm((old) => old.slot === slot ? { ...old, slot: "" } : old);
@@ -343,7 +347,6 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
                   onClick={() => {
                     const removed = forgetSavedDeliveryAddress(addressAccount);
                     setRemoveAddressError(!removed);
-                    if (removed) setRemembered({ account: addressAccount, value: null });
                   }}>{t("remove_saved_address")}</Button>
               </div>
             )}

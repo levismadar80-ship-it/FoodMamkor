@@ -12,7 +12,8 @@ vi.mock("@/lib/auth-context", () => ({ useOptionalAuth: () => auth.value }));
 
 import api from "@/lib/api";
 import OrderSheet, { forgetOrderDrafts } from "@/components/public/OrderSheet";
-import { readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { forgetAllSavedDeliveryAddresses, readSavedDeliveryAddress, saveDeliveryAddress } from "@/lib/saved-delivery-address";
+import { PreviewModeProvider } from "@/lib/preview-mode";
 import { orderBody, sameIlPhone } from "@/lib/order-sheet";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -244,6 +245,8 @@ describe("OrderSheet saved delivery address", () => {
     fireEvent.click(screen.getByTestId("order-sheet-remove-saved-address"));
     expect(screen.getByTestId("order-sheet-address")).toHaveValue(destination.address);
     expect(readSavedDeliveryAddress(account)).toBeNull();
+    // The store tells the open sheet: the offer goes away without a reopen.
+    expect(screen.queryByTestId("order-sheet-use-saved-address")).toBeNull();
     unmount();
     forgetOrderDrafts();
     renderSheet(deliveryMenu);
@@ -263,6 +266,30 @@ describe("OrderSheet saved delivery address", () => {
     auth.value = user({ id: "other-account" });
     renderSheet();
     expect(screen.queryByTestId("order-sheet-use-saved-address")).toBeNull();
+  });
+
+  it("never offers or keeps an address on an order the owner adds for someone else", async () => {
+    saveDeliveryAddress(account, destination);
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <PreviewModeProvider manualOrder>
+          <OrderSheet producer={{ id: PRODUCER }} menu={deliveryMenu} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+        </PreviewModeProvider>
+      </NextIntlClientProvider>,
+    );
+    expect(screen.queryByTestId("order-sheet-use-saved-address")).toBeNull();
+    typeDestination();
+    expect(screen.queryByTestId("order-sheet-save-address")).toBeNull();
+  });
+
+  it("forgets every kept address on sign-out", () => {
+    saveDeliveryAddress(account, destination);
+    saveDeliveryAddress("other-account", destination);
+    localStorage.setItem("unrelated", "1");
+    forgetAllSavedDeliveryAddresses();
+    expect(readSavedDeliveryAddress(account)).toBeNull();
+    expect(readSavedDeliveryAddress("other-account")).toBeNull();
+    expect(localStorage.getItem("unrelated")).toBe("1");
   });
 
   it("resets consent after editing and does not save on a failed order", async () => {
