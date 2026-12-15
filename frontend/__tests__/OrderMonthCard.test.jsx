@@ -27,6 +27,7 @@ vi.mock("@/lib/use-israel-today", () => ({ default: () => "2026-12-09" }));
 import api from "@/lib/api";
 import OrderMonthCard from "@/components/dashboard/orders/OrderMonthCard";
 import { paymentsCsv, shiftMonth } from "@/lib/order-month";
+import { ORDERS_CHANGED_EVENT } from "@/lib/product-orders";
 
 const month = (over = {}) => ({
   month: "2026-12",
@@ -147,6 +148,19 @@ describe("OrderMonthCard: never another month's numbers", () => {
 });
 
 describe("order-month helpers", () => {
+  it("a payment saved on the board reaches the month and its file without a reload", async () => {
+    // Spec 74 (persona day): a deposit logged on a card, then «הורדת קובץ
+    // התשלומים», gave a file without that deposit (the card read once).
+    api.get.mockReset();
+    api.get.mockResolvedValueOnce({ data: month() });
+    renderCard();
+    expect(await screen.findByTestId("orders-month-empty")).toBeInTheDocument();
+    api.get.mockResolvedValueOnce({ data: month({ orders: 1, total_agorot: 5000, received_agorot: 1000, payments: [payment] }) });
+    window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
+    expect(await screen.findByTestId("orders-month-csv")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
   it("shiftMonth crosses the year both ways", () => {
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");
     expect(shiftMonth("2027-01", -1)).toBe("2026-12");
