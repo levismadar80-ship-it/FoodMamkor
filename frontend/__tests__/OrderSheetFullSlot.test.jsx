@@ -1,0 +1,141 @@
+// MEH-3216 follow-up — a time the business's cap per slot has filled is shown
+// as «מלא», and a tap on it offers the nearest open times (OpenTable's
+// pattern). Before, a full slot simply vanished from the sheet.
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+
+import OrderSheet from "@/components/public/OrderSheet";
+import { nearestOpen } from "@/components/public/OrderSheetFullSlot";
+import { withFull } from "@/components/public/OrderSheetSlots";
+
+const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
+const BREAD = "0a000000-0000-4000-8000-00000000000a";
+const S = he.producer.detail.order_sheet;
+
+const product = { id: BREAD, name: "חלה", image_url: null, price_min_agorot: 2800, price_max_agorot: 2800, price_unit: "unit", price_is_estimate: false, in_stock: true, contains_alcohol: false };
+const slot = (start) => ({ start, end: start.replace(/T(\d\d)/, (_, h) => `T${String(Number(h) + 1).padStart(2, "0")}`), fulfilment: "pickup", alcohol_ok: true });
+// Israel is UTC+2 in November: 08Z is 10:00.
+const D1_08 = "2026-11-20T08:00:00Z";
+const D1_10 = "2026-11-20T10:00:00Z";
+const D1_12 = "2026-11-20T12:00:00Z";
+const D1_14 = "2026-11-20T14:00:00Z";
+const D2_08 = "2026-11-22T08:00:00Z";
+const D2_10 = "2026-11-22T10:00:00Z";
+const D3_08 = "2026-11-23T08:00:00Z";
+
+const menu = (slots, full) => ({
+  producer_id: PRODUCER,
+  min_order_agorot: null,
+  cancel_cutoff_hours: 12,
+  lead_time_hours: 0,
+  business_id_number: "512345678",
+  products: [product],
+  pickup_points: [],
+  slots: slots.map(slot),
+  ...(full ? { full_slots: full.map(slot) } : {}),
+});
+
+const radios = (testId) => [...screen.getByTestId(testId).querySelectorAll("[role=radio]")];
+const byValue = (testId, value) => screen.getByTestId(testId).querySelector(`[data-value="${value}"]`);
+
+function renderSheet(m) {
+  return render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <OrderSheet producer={{ id: PRODUCER }} menu={m} picks={{ [BREAD]: 1 }} onClose={() => {}} />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe("nearestOpen", () => {
+  const open = [D1_08, D1_14, D2_08, D2_10].map(slot);
+  it("gives nothing when nothing is open", () => {
+    expect(nearestOpen([], D1_10)).toEqual([]);
+  });
+  it("gives the one open time when there is one", () => {
+    expect(nearestOpen([slot(D2_08)], D1_10).map((s) => s.start)).toEqual([D2_08]);
+  });
+  it("gives the three nearest, in time order; a tie goes to the later one", () => {
+    // 10:00 is full: 08:00 is 2 h off, 14:00 4 h, the next day's 08:00 48 h.
+    expect(nearestOpen(open, D1_10).map((s) => s.start)).toEqual([D1_08, D1_14, D2_08]);
+    expect(nearestOpen([slot(D1_08), slot(D1_12)], D1_10, 1).map((s) => s.start)).toEqual([D1_12]);
+  });
+});
+
+describe("withFull", () => {
+  it("marks the full slots, in time order, and drops a full start that is also open", () => {
+    const merged = withFull([slot(D1_12)], [slot(D1_08), slot(D1_12)]);
+    expect(merged.map((s) => [s.start, Boolean(s.full)])).toEqual([[D1_08, true], [D1_12, false]]);
+  });
+});
+
+describe("order sheet with full times", () => {
+  it("without full_slots the sheet is as before: no «מלא»", () => {
+    renderSheet(menu([D1_08, D1_12]));
+    expect(radios("order-sheet-slot").map((b) => b.textContent).join(" ")).not.toContain("מלא");
+  });
+
+  it("shows a full time as «מלא» beside the open ones, none picked", () => {
+    renderSheet(menu([D1_08, D1_12], [D1_10]));
+    const full = byValue("order-sheet-slot", D1_10);
+    expect(full.textContent).toContain("מלא");
+    expect(full.getAttribute("aria-label")).toContain("מלא");
+    expect(full.className).toContain("border-dashed");
+    expect(byValue("order-sheet-slot", D1_08).className).not.toContain("border-dashed");
+    expect(radios("order-sheet-slot").map((b) => b.getAttribute("data-value"))).toEqual([D1_08, D1_10, D1_12]);
+  });
+
+  it("a tap on a full time picks nothing and offers the nearest open times; a tap on one picks it", () => {
+    renderSheet(menu([D1_08, D1_14, D2_08, D2_10], [D1_10]));
+    expect(screen.queryByTestId("order-sheet-full")).toBeNull();
+    fireEvent.click(byValue("order-sheet-slot", D1_10));
+    expect(byValue("order-sheet-slot", D1_10).getAttribute("aria-checked")).toBe("false");
+    const block = screen.getByTestId("order-sheet-full");
+    expect(block.textContent).toContain(S.full_nearest);
+    expect(radios("order-sheet-full-nearest").map((b) => b.getAttribute("data-value"))).toEqual([D1_08, D1_14, D2_08]);
+    fireEvent.click(byValue("order-sheet-full-nearest", D2_08));
+    expect(screen.queryByTestId("order-sheet-full")).toBeNull();
+    expect(byValue("order-sheet-slot", D2_08).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("offers an open time on another day when the full day has none", () => {
+    renderSheet(menu([D3_08], [D1_08, D1_10]));
+    // The day in view is the first with an open time; the full day is still in the row.
+    expect(radios("order-sheet-day").length).toBe(2);
+    fireEvent.click(radios("order-sheet-day")[0]);
+    fireEvent.click(byValue("order-sheet-slot", D1_08));
+    const block = screen.getByTestId("order-sheet-full");
+    expect(within(block).getAllByRole("radio").map((b) => b.getAttribute("data-value"))).toEqual([D3_08]);
+  });
+
+  it("names the full day's times as full when every time that day is taken", () => {
+    renderSheet(menu([D2_08, D2_10], [D1_08, D1_10]));
+    expect(radios("order-sheet-day").length).toBe(2);
+    // Opens on the first day with room.
+    expect(byValue("order-sheet-slot", D2_08)).not.toBeNull();
+    fireEvent.click(radios("order-sheet-day")[0]);
+    expect(radios("order-sheet-slot").every((b) => b.textContent.includes("מלא"))).toBe(true);
+  });
+
+  it("a full time with nothing open anywhere says so", () => {
+    renderSheet(menu([D1_12], [D1_08]));
+    // The one open time is picked for her; tapping the full one shows it.
+    fireEvent.click(byValue("order-sheet-slot", D1_08));
+    expect(radios("order-sheet-full-nearest").map((b) => b.getAttribute("data-value"))).toEqual([D1_12]);
+  });
+
+  it("every time full: says the times are full, not that none exist", () => {
+    renderSheet(menu([], [D1_08]));
+    expect(screen.getByTestId("order-sheet-no-slots").textContent).toBe(S.all_full);
+  });
+
+  it("nothing at all: the old message", () => {
+    renderSheet(menu([], []));
+    expect(screen.getByTestId("order-sheet-no-slots").textContent).toBe(S.no_slots);
+  });
+});

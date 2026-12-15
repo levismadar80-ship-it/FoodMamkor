@@ -243,6 +243,11 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const remaining = reachSlots.filter((open) =>
     !rejectedSlots.has(JSON.stringify([fulfilment, open.start, places.length ? open.location_id : ""])));
   const slots = places.length ? remaining.filter((open) => open.location_id === place) : remaining;
+  // MEH-3216 follow-up: the times her cap per slot has filled, through the
+  // same cuts (way, alcohol, the cart's days, city, place), shown as «מלא».
+  const fullMade = manual ? [] : cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId).slots;
+  const fullReach = byCity ? deliverySlotsForCity(fullMade, producer.delivery_areas, form.city) : fullMade;
+  const fullSlots = places.length ? fullReach.filter((s) => s.location_id === place) : fullReach;
   const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
     cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId).slots, menu, picks,
   ).slots.length > 0;
@@ -375,7 +380,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
             </Button>
           </div>
         ) : openSlots.length === 0 && !(delivery && rejectedSlots.size > 0 && pickupAvailable) ? (
-          <InlineMessage tone="info">{t("no_slots")}</InlineMessage>
+          <InlineMessage tone="info"><span data-testid="order-sheet-no-slots">{t(fullMade.length ? "all_full" : "no_slots")}</span></InlineMessage>
         ) : cityRefused ? (
           // MEH-4231: said where she typed the city, in place of times that
           // cannot reach it, with the cities it does reach and pickup.
@@ -394,7 +399,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
           <>
             <PlaceChoice places={places} value={place} onChange={(id) => set({ place: id, slot: "" })} />
             {(places.length === 0 || place) && (
-              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} />
+              <SlotChoice key={`${fulfilment}:${place}`} slots={slots} value={slot} onChange={(start) => set({ slot: start })} onOtherTime={askOtherTime} dayOnly={menu.time_mode === "day"} full={fullSlots} />
             )}
           </>
         )}
