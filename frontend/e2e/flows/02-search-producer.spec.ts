@@ -18,13 +18,8 @@ test.describe("Search", () => {
     await expect(searchInput).toBeFocused({ timeout: 15_000 });
 
     await searchInput.fill("חלב");
-    // Click the submit button directly — avoids the autocomplete dropdown
-    // intercepting Enter (highlightIdx=0 on open, so Enter would navigate
-    // to the first suggestion instead of /producers).
-    // The sheet holds one HeroSearch, so its submit is unambiguous.
-    const submit = sheet.getByTestId("hero-search-submit");
-    await expect(submit).toBeVisible({ timeout: 15_000 });
-    await submit.click();
+    // With no explicit selection, Enter submits the query, not a fuzzy suggestion.
+    await searchInput.press("Enter");
 
     // Should land on /producers (with or without query string)
     await page.waitForURL(/\/producers/, { timeout: 20_000 });
