@@ -148,6 +148,7 @@ function ManualCopyBox({ text, tClaim }) {
       <p id={noteId} role="alert" className="text-xs text-error" data-testid="draft-claim-copy-failed">
         {tClaim("copy_failed")}
       </p>
+      {/* eslint-disable-next-line design-system/no-readonly-or-disabled-inputs -- the manual-copy fallback: read-only text to select, named by the alert above it */}
       <Textarea inline size="xs"
         ref={ref}
         data-testid="draft-claim-message-manual"

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
+from app.market import MARKET  # MEH-4443
 from app.schemas.payment_link import prepay_link
 
 
@@ -53,9 +54,9 @@ def buyer_pay_lines(p: Prepay, code: str, price: str) -> list[str]:
     בקופה ומשלמים X ₪». The ask / via / note lines are the bag page's
     (messages/he.json «prepay»), so the email and the page say the same."""
     ask = (
-        f"הסל עולה {price} ₪. בית העסק מבקש מקדמה"
+        f"הסל עולה {price} {MARKET.currency_symbol}. בית העסק מבקש מקדמה"
         if p.deposit
-        else f"בית העסק מבקש לשלם מראש {price} ₪"
+        else f"בית העסק מבקש לשלם מראש {price} {MARKET.currency_symbol}"
     )
     counter = (
         "באיסוף אומרים את הקוד ומשלמים את היתרה."
@@ -75,10 +76,10 @@ def business_pay_line(p: Prepay, code: str, price: str) -> str:
     ומשלמים X ₪» — a business that asks for money ahead checks it arrived."""
     if p.deposit:
         return (
-            f"קוד האיסוף: {code}. הסל עולה {price} ₪. ביקשנו לשלם מקדמה בקישור "
+            f"קוד האיסוף: {code}. הסל עולה {price} {MARKET.currency_symbol}. ביקשנו לשלם מקדמה בקישור "
             "התשלום שלכם, עם הקוד בהערה לתשלום. את היתרה גובים בקופה."
         )
     return (
-        f"קוד האיסוף: {code}. ביקשנו לשלם מראש {price} ₪ בקישור התשלום שלכם, "
+        f"קוד האיסוף: {code}. ביקשנו לשלם מראש {price} {MARKET.currency_symbol} בקישור התשלום שלכם, "
         "עם הקוד בהערה לתשלום. אם התשלום לא התקבל, גובים אותו בקופה."
     )

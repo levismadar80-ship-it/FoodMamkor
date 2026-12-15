@@ -398,6 +398,16 @@ def _link_host(link: str) -> str:
     return host
 
 
+# Mehamakor's own profiles, as frontend/lib/brand-profiles.js spells them
+# (instagram.com/meha_makor, facebook.com/mehamakor). A page that links to
+# us, or our own business page that was scanned, is not the business's own
+# account (MEH-297, 14/12: the scan of a Mehamakor page returned our footer's
+# Facebook). tests/test_meh297_admin_scan.py reads brand-profiles.js and
+# fails when a profile there is not ignored here.
+_OWN_INSTAGRAM = frozenset({"meha_makor"})
+_OWN_FACEBOOK = frozenset({"mehamakor"})
+
+
 def _read_link(scan: SiteScan, link: str, source: str) -> None:
     lower = link.lower()
     if lower.startswith("tel:"):
@@ -412,9 +422,19 @@ def _read_link(scan: SiteScan, link: str, source: str) -> None:
     elif host in ("wa.me", "api.whatsapp.com", "web.whatsapp.com"):
         scan.put("whatsapp", _whatsapp_phone(link), source)
     elif host == "instagram.com":
-        scan.put("instagram", instagram_key(link), source)
-    elif host in ("facebook.com", "fb.com") and facebook_key(link):
-        scan.put("facebook", link.split("?", 1)[0][:500], source)
+        handle = instagram_key(link)
+        if handle not in _OWN_INSTAGRAM:
+            scan.put("instagram", handle, source)
+    elif host in ("facebook.com", "fb.com"):
+        page = facebook_key(link)
+        if page and page not in _OWN_FACEBOOK:
+            # MEH-297: a profile.php link is the id in its query; cutting the
+            # query left a link to no one (pri-teva's page, 14/12).
+            if page.startswith("id:"):
+                url = f"https://www.facebook.com/profile.php?id={page[3:]}"
+            else:
+                url = link.split("?", 1)[0]
+            scan.put("facebook", url[:500], source)
 
 
 def read_html(url: str, html: str) -> SiteScan:

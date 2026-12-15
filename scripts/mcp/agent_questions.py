@@ -283,7 +283,7 @@ def main() -> int:
 
     table = truth_table(args.base)
     print(f"{len(table)} businesses read from {args.base}\n")
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(http_client=anthropic.DefaultHttpxClient())
     perfect = True
     for number, q in enumerate(QUESTIONS, start=1):
         if args.only and number != args.only:
