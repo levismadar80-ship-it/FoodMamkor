@@ -81,6 +81,26 @@ test.describe("discovery pages: one city control, one dialog, at every width", (
     expect(Math.max(...tops) - Math.min(...tops), `button centres: ${tops.join(",")}`).toBeLessThanOrEqual(8);
   });
 
+  // MEH-3080 (Sapir 15/12, «יש כאן כפילות… איך הבדיקות החדשות לא מצאו את זה»):
+  // the «סינון» sheet of /events, /experiences and /group-buys carried a second
+  // city field under the top bar's city button. It shows only once the sheet is
+  // open, so the checks above, which read the closed page, never saw it.
+  for (const route of ROUTES.filter((r) => r !== "/")) {
+    test(`${route}: the «סינון» sheet has no city field of its own`, async ({ page }, info) => {
+      await page.goto(route);
+      await expect(cityControl(page, info)).toHaveCount(1, { timeout: 20_000 });
+      const trigger = isDesktop(info)
+        ? page.getByRole("button", { name: /^סינון/ }).locator("visible=true").first()
+        : page.getByTestId("header-discovery-filters").locator("visible=true");
+      await hydrated(trigger, `${route} filter trigger`);
+      await trigger.click();
+      const panel = page.locator("#filter-sheet-panel");
+      await expect(panel).toBeVisible();
+      await expect(panel.getByRole("combobox"), "a city or search field inside «סינון»").toHaveCount(0);
+      await expect(panel.getByText(/חיפוש לפי עיר/), "a city section inside «סינון»").toHaveCount(0);
+    });
+  }
+
   test("the dialog reads the same on every page", async ({ page }, info) => {
     // Run on its own (retry, --grep) the map is empty: measure it here instead.
     for (const route of ROUTES.filter((r) => !titles.has(r))) {

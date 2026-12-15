@@ -52,23 +52,23 @@ async function readSamples(page) {
 // user only ever sees one, so every locator and the marker address the
 // visible row; nothing here asserts how many hidden copies exist.
 const liveHub = (page: Page) => page.locator(HUB).filter({ visible: true });
-// Desktop keeps its inline field; mobile must have exactly one entry, in the Header.
-const cityInput = (page: Page) => page.locator("#events-city, #events-city-mobile").filter({ visible: true });
+// MEH-3080 (Sapir 15/12): one city control. Phone: the top bar's city button
+// shows the city and «סינון» has no city field; desktop: the page's city row.
 async function expectCity(page: Page, value: string) {
   const mobile = await page.evaluate(() => matchMedia("(max-width: 767px)").matches);
   if (mobile) {
+    await expect(page.getByTestId("header-discovery-location").filter({ visible: true })).toContainText(value);
     const triggers = page.getByTestId("header-discovery-filters").filter({ visible: true });
     await expect(triggers).toHaveCount(1);
-    await expect(cityInput(page)).toHaveCount(0);
     await triggers.click();
     const sheet = page.locator("#filter-sheet-panel");
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator("#events-city-mobile")).toHaveValue(value);
+    await expect(sheet.getByRole("combobox"), "«סינון» has no city field").toHaveCount(0);
     await sheet.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(triggers).toBeFocused();
   } else {
-    await expect(cityInput(page)).toHaveValue(value);
+    await expect(page.getByTestId("events-bar-location").filter({ visible: true })).toContainText(value);
   }
 }
 // MEH-3773: the hidden copy carries HubShell's <h1> too, so a bare "h1" can
