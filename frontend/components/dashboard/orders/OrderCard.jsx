@@ -213,6 +213,10 @@ function OrderMeta({ order }) {
   const tRepeat = useTranslations("order_repeat");
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const parts = [
+    // Sapir 15/12: the buyer tapped «אני מגיע/ה לאסוף» on the day-before WhatsApp.
+    order.arrival_confirmed_at && (
+      <span key="arrival" className="font-semibold text-primary" data-testid="order-arrival-confirmed">{t("arrival_confirmed")}</span>
+    ),
     // MEH-3962: taken on and not marked paid; the one fact here that asks for money.
     isOwed(order) && <span key="unpaid" className="font-semibold text-error" data-testid="order-unpaid-badge">{tPaid("unpaid")}</span>,
     // MEH-4389: asked for outside the list, answered with a price.

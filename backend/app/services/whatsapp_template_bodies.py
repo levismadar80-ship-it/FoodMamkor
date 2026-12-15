@@ -105,6 +105,16 @@ _HE: dict[str, str] = {
         "לכל פרטי ההזמנה: {{5}}\n"
         "תודה, צוות מהמקור"
     ),
+    # Pickup confirm (Sapir 15/12): v2 for a pickup order, plus a line that
+    # asks to confirm and a quick-reply button (META_BUTTONS). Same {{n}}.
+    "product_order_tomorrow_v3": (
+        "שלום, תזכורת להזמנה שלכם מבית העסק {{1}} מחר.\n"
+        "אופן קבלה: {{2}}\n"
+        "בין השעות {{3}} ל-{{4}}\n"
+        "לכל פרטי ההזמנה: {{5}}\n"
+        "מגיעים לאסוף? אשרו בכפתור למטה, וכך בית העסק יידע.\n"
+        "תודה, צוות מהמקור"
+    ),
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
     # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".
     "rescue_codes_digest_v1": (
@@ -142,3 +152,9 @@ META_BODIES_BY_LANGUAGE: dict[str, dict[str, str]] = {"he": _HE}
 
 # The bodies this deployment sends (its market's language).
 META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]
+
+# Quick-reply button text per template, as submitted with it (Meta caps a
+# button at 25 characters). Only templates that carry a quick-reply button.
+META_BUTTONS: dict[str, str] = {
+    "product_order_tomorrow_v3": "אני מגיע/ה לאסוף",
+}

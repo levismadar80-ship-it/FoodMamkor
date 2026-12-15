@@ -52,6 +52,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import product_daily_stock  # daily stock (27/11)
+from app.services import product_order_arrival  # pickup confirm (15/12)
 from app.services import email as email_service
 from app.services import email_layout
 from app.services import whatsapp
@@ -95,6 +96,11 @@ _FULFILMENT = {"pickup": "איסוף", "delivery": "משלוח"}
 # only for an approximate location, and a pickup point by its name first
 # (MEH-4186; product_order_views.pickup_address).
 PICKUP_AT = "איסוף מהכתובת {address}"
+# Sapir 15/12: the day-before reminder of a pickup order carries the
+# «אני מגיע/ה לאסוף» button (product_order_tomorrow_v3). DO NOT set True before
+# WhatsApp Manager shows that template approved: an unknown template is a 4xx
+# and the buyer would get no reminder at all.
+PICKUP_CONFIRM_LIVE = False
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 
 NEW_ORDER_SUBJECT = "הזמנה חדשה מחכה לאישור"
@@ -657,6 +663,16 @@ def _buyer_template(
     if kind == "change_proposed":
         return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
+        if PICKUP_CONFIRM_LIVE and str(order.fulfilment) == "pickup":
+            # Sapir 15/12: v3 adds «אני מגיע/ה לאסוף» (product_order_arrival).
+            return wt.ProductOrderTomorrowV3(
+                business_name=name,
+                fulfilment=_fulfilment_text(order, place),
+                starts=_hhmm(_starts(order)),
+                ends=_hhmm(_ends(order)),
+                link=link,
+                payload=product_order_arrival.payload_for(order),
+            )
         # MEH-4343: v2, no «לא מסתדר? אפשר לבטל כאן», with the pickup address.
         return wt.ProductOrderTomorrowV2(
             business_name=name,

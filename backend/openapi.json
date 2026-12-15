@@ -3229,6 +3229,18 @@
             ],
             "title": "Paid At"
           },
+          "arrival_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Confirmed At"
+          },
           "payments": {
             "anyOf": [
               {
@@ -15789,6 +15801,18 @@
               }
             ],
             "title": "Paid At"
+          },
+          "arrival_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrival Confirmed At"
           },
           "payments": {
             "anyOf": [
