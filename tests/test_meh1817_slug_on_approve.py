@@ -336,6 +336,11 @@ def test_is_slug_collision_sorts_the_three_cases_it_has_to_tell_apart():
     separate them, nothing the retry path reports afterwards is worth reading.
     """
     assert (
+        admin_module._is_slug_collision(_integrity_error("uq_producers_slug")) is True
+    )
+    # MEH-4443 C4: the pre-rename name still counts until production has run
+    # revision 5c1e9a7d3b20 (LEGACY marker in producer_approval.py).
+    assert (
         admin_module._is_slug_collision(_integrity_error("producers_slug_key")) is True
     )
     assert admin_module._is_slug_collision(_integrity_error("users_email_key")) is False
