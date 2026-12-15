@@ -53,45 +53,41 @@ test.describe("manual › Hebrew typography (MEH-2488)", () => {
   // exists only in Chromium. The same spec runs in the Chromium projects.
   test.skip(({ browserName }) => browserName !== "chromium", "CDP is Chromium-only");
 
-  test("/about/process: Hebrew inside .font-english renders in Frank Ruhl Libre, never a system serif", async ({ page }) => {
+  // MEH-3080 (Sapir 15/12): Rubik sets every text role, .font-english
+  // included. Hebrew, Latin and digits there all render in Rubik's two halves,
+  // and no glyph falls to a system face (the MEH-2488 failure this spec was
+  // written for).
+  const allRubik = async (page: Page, selector: string) => {
+    const fonts = await renderedFonts(page, selector);
+    const total = fonts.reduce((a, f) => a + f.glyphCount, 0);
+    expect(total, `${selector}: glyphs were counted — else this check is vacuous`).toBeGreaterThan(0);
+    const rubik = fonts.filter((f) => /Rubik/i.test(f.familyName)).reduce((a, f) => a + f.glyphCount, 0);
+    expect(rubik, `${selector}: every glyph in Rubik (${JSON.stringify(fonts)})`).toBe(total);
+  };
+
+  test("/about/process: Hebrew inside .font-english renders in Rubik, never a system face", async ({ page }) => {
     await page.goto("/about/process");
     for (const selector of ['[data-testid="process-hero"] em', '[data-testid="process-steps-lead"]']) {
       const text = (await page.locator(selector).first().textContent()) ?? "";
       expect(text, `${selector} carries Hebrew — else this check is vacuous`).toMatch(/[֐-׿]/);
-      const fonts = await renderedFonts(page, selector);
-      const frank = fonts.find((f) => /Frank Ruhl/i.test(f.familyName));
-      expect(frank?.glyphCount ?? 0, `${selector}: Hebrew glyphs in Frank Ruhl (${JSON.stringify(fonts)})`).toBeGreaterThan(0);
-      const stray = fonts.filter((f) => !/Frank Ruhl|Cormorant/i.test(f.familyName));
-      expect(stray, `${selector}: no glyph may fall to a system face`).toEqual([]);
+      await allRubik(page, selector);
     }
   });
 
-  // Control: the reorder must not take the LATIN runs away from Cormorant — the
-  // reason `.font-english` exists (numerals, English twin).
-  test("/en/about/process: Latin inside .font-english still renders in Cormorant", async ({ page }) => {
+  test("/en/about/process: Latin inside .font-english renders in Rubik", async ({ page }) => {
     await page.goto("/en/about/process");
     const selector = '[data-testid="process-hero"] em';
     const text = (await page.locator(selector).first().textContent()) ?? "";
     expect(text).toMatch(/[A-Za-z]/);
     expect(text).not.toMatch(/[֐-׿]/);
-    const fonts = await renderedFonts(page, selector);
-    const cormorant = fonts.find((f) => /Cormorant/i.test(f.familyName));
-    const total = fonts.reduce((a, f) => a + f.glyphCount, 0);
-    expect(cormorant?.glyphCount ?? 0, JSON.stringify(fonts)).toBe(total);
+    await allRubik(page, selector);
   });
 
-  // Control on the Hebrew page itself: digits in .font-english (the step
-  // numerals 01–04) must stay 100% Cormorant — Frank Ruhl's half leads the
-  // stack only because its unicode-range is Hebrew-only and excludes digits.
-  test("/about/process: digits inside .font-english still render in Cormorant", async ({ page }) => {
+  test("/about/process: digits inside .font-english render in Rubik", async ({ page }) => {
     await page.goto("/about/process");
     const selector = '[data-testid="process-steps"] span.numeric';
     expect((await page.locator(selector).first().textContent()) ?? "").toMatch(/^\d+$/);
-    const fonts = await renderedFonts(page, selector);
-    const cormorant = fonts.find((f) => /Cormorant/i.test(f.familyName));
-    const total = fonts.reduce((a, f) => a + f.glyphCount, 0);
-    expect(total).toBeGreaterThan(0);
-    expect(cormorant?.glyphCount ?? 0, JSON.stringify(fonts)).toBe(total);
+    await allRubik(page, selector);
   });
 
   test("a guide headline at 375 wraps without a one-word last line", async ({ page }) => {

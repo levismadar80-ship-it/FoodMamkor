@@ -21,7 +21,7 @@ export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, wh
           Profile "pending review, ~3 business days" pattern. Replaces the
           old heading/body/next-stages block, which described OUR process
           stages rather than what the seller should do next. */}
-      <h2 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.success.title")}</h2>
+      <h2 className="font-headline-lg text-3xl font-bold text-text mb-2">{t("auth.register.producer.success.title")}</h2>
       <p className="text-fg-muted mb-6">{t("auth.register.producer.success.body")}</p>
       {!whatsappSent && (
         <div

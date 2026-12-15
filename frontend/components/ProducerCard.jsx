@@ -458,7 +458,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   />
                 )}
                 <span
-                  className="relative shrink-0 font-headline-lg font-black text-base sm:text-xl leading-tight text-text line-clamp-1 [word-break:keep-all] [overflow-wrap:anywhere]"
+                  className="relative shrink-0 font-headline-lg font-bold text-base sm:text-xl leading-tight text-text line-clamp-1 [word-break:keep-all] [overflow-wrap:anywhere]"
                   data-testid="card-name-plate"
                   aria-hidden="true"
                 >

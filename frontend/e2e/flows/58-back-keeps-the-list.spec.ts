@@ -613,7 +613,7 @@ test("login and registration keep the shared mobile search and flower geometry",
     const chrome = page.locator("[data-chrome-track]");
     const flower = chrome.getByTestId("header-home-mobile-symbol");
     await expect(flower).toBeVisible();
-    await expect(chrome.getByTestId("header-home-desktop-lockup")).toBeHidden();
+    await expect(chrome.getByTestId("header-logo-lockup")).toBeHidden();
     const search = chrome.getByTestId("header-search-mobile");
     await expect(search).toBeVisible();
     sizes.push((await chrome.boundingBox())!.height);

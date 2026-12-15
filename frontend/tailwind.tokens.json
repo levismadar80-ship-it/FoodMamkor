@@ -85,13 +85,13 @@
         "headline-display": [
           "48px",
           {
-            "fontWeight": "900"
+            "fontWeight": "700"
           }
         ],
         "headline-lg": [
           "32px",
           {
-            "fontWeight": "900"
+            "fontWeight": "700"
           }
         ],
         "headline-md": [
