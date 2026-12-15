@@ -133,7 +133,7 @@ FIXTURE: dict[str, dict[str, Any]] = {
     "list_my_recipes": {
         "recipes": [
             {
-                "id": "rec-1",
+                "recipe_id": "rec-1",
                 "title": "פוקאצ'ה עם רוזמרין",
                 "servings": 4,
                 "prep_time_min": 30,
@@ -142,9 +142,9 @@ FIXTURE: dict[str, dict[str, Any]] = {
         ]
     },
     "list_my_rescue_bags": {
-        "bags": [
+        "rescue_bags": [
             {
-                "id": "bag-1",
+                "bag_id": "bag-1",
                 "date": "2027-01-12",
                 "producer_location_id": "loc-1",
                 "qty_total": 5,
@@ -156,8 +156,8 @@ FIXTURE: dict[str, dict[str, Any]] = {
     "list_my_reviews": {
         "reviews": [
             {
-                "id": "rev-1",
-                "rating": 5,
+                "review_id": "rev-1",
+                "stars": 5,
                 "text": "הלחם הכי טוב שאכלתי, תודה!",
                 "reply": None,
             }
@@ -166,7 +166,7 @@ FIXTURE: dict[str, dict[str, Any]] = {
     "list_my_group_buys": {
         "group_buys": [
             {
-                "id": "gb-1",
+                "group_buy_id": "gb-1",
                 "title": "רכישה משותפת: קמח כוסמין",
                 "status": "open",
                 "deadline": "2027-01-20",
