@@ -10,6 +10,7 @@ import { INERT_PRESENT } from "@/lib/inert-attr";
 import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import Button from "@/components/ui/Button";
+import ExternalLink from "@/components/ui/ExternalLink";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 
 // MEH-1411: the sticky CTA mirrors the inline button's per-method icon.
@@ -139,7 +140,7 @@ export default function StickyContactBar({
       )}
       {/* Primary CTA */}
       {href && !takesSiteOrdersFirst(producer) && (
-        <a
+        <ExternalLink
           // MEH-2916: in the owner's preview the CTA stays VISIBLE — she is
           // looking at how her page reads, and a missing button would
           // misrepresent it — but it does not act. No href (so no WhatsApp
@@ -177,7 +178,7 @@ export default function StickyContactBar({
         >
           <CtaIcon size={20} />
           {isVacation ? t("producer.detail.sticky_bar.vacation_msg") : getPrimaryContactLabel(producer, t)}
-        </a>
+        </ExternalLink>
       )}
       {handover.dialog}
     </div>

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Leaf } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { useApi } from "@/lib/use-api";
 import { renumberTitle, stepNumberOf } from "@/lib/wizard-step-numbers";
 import { trackEvent } from "@/lib/analytics";
 import { detailToMessage } from "@/lib/errors";
@@ -117,14 +118,19 @@ function RegisterProducerPageBody({ routeKind }) {
   // was a whole screen of things to prepare before the first field — the
   // first of the six screens Sapir named as too much (MEH-3653). Its organizer
   // door is kept on the account step below; the rest lives on /join.
-  const [categories, setCategories] = useState([]);
+  // MEH-4467: through the shared read cache (the same key as the admin form),
+  // read on mount instead of in a mount effect.
+  const categoriesRead = useApi("/categories");
+  const categories = useMemo(
+    () => (Array.isArray(categoriesRead.data) ? categoriesRead.data : []),
+    [categoriesRead.data],
+  );
   // MEH-3193: a failed /categories left step 3 with no tiles and a required
-  // choice nobody could make. Now it says so and offers a retry.
-  const [categoriesFailed, setCategoriesFailed] = useState(false);
-  const loadCategories = () => {
-    setCategoriesFailed(false);
-    api.get("/categories").then((r) => setCategories(r.data)).catch(() => setCategoriesFailed(true));
-  };
+  // choice nobody could make. Now it says so and offers a retry; while the
+  // retry runs the error goes away, as before.
+  const categoriesFailed =
+    Boolean(categoriesRead.error) && categoriesRead.data === undefined && !categoriesRead.isValidating;
+  const loadCategories = () => categoriesRead.mutate();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   // MEH-1769: false on the server AND on the first client render, raised only
@@ -278,9 +284,13 @@ function RegisterProducerPageBody({ routeKind }) {
       .some((c) => FARMER_DECLARATION_CATEGORIES.includes(c.name));
 
   // Sync step when auth resolves (user may load after initial render).
-  useEffect(() => {
+  // During render, when isUpgrade changes (MEH-4467: was an effect, which
+  // painted one frame of the account step first).
+  const [upgradeSeen, setUpgradeSeen] = useState(false);
+  if (isUpgrade !== upgradeSeen) {
+    setUpgradeSeen(isUpgrade);
     if (isUpgrade && step === STEP.ACCOUNT) setStep(STEP.DETAILS);
-  }, [isUpgrade]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   // MEH-435: funnel instrumentation. One effect covers every step transition
   // (forward, back, OAuth jump, and the CONFIRM landing) — DRY over
@@ -372,7 +382,6 @@ function RegisterProducerPageBody({ routeKind }) {
   // submit. The producer case joins it (409 already_has_producer at submit).
 
   useEffect(() => {
-    loadCategories();
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
       const saved = localStorage.getItem(DRAFT_KEY);
@@ -411,6 +420,11 @@ function RegisterProducerPageBody({ routeKind }) {
           // empty-storage visit never reaches here at all (getItem returns
           // null); a draft that exists but holds nothing the seller typed no
           // longer earns a banner promising a "מילוי קודם".
+          // MEH-4467 deliberate: a banner decided once from browser storage
+          // after hydration. Reading it in render would differ from the
+          // server HTML, and a live storage read (useSyncExternalStore) would
+          // raise the banner while she types, since every keystroke saves.
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of browser storage after hydration; see the lines above
           if (hasDraftContent(draft.form)) setShowDraftBanner(true);
         }
       }

@@ -1413,7 +1413,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
       {searchQ && onPickCategory && escapeChips.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {escapeChips.map((c) => (
-            <button
+            <Pressable
               key={c.id}
               type="button"
               onClick={() => onPickCategory(c.id)}
@@ -1421,7 +1421,7 @@ export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories 
               className="bg-surface border border-border text-text rounded-full px-4 py-1.5 text-sm hover:border-primary hover:text-primary transition"
             >
               {categoryLabel(tRoot, c)}
-            </button>
+            </Pressable>
           ))}
         </div>
       )}

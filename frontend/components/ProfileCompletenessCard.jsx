@@ -508,14 +508,14 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
         <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
       )}
       {dh.hints.length > 0 && (
-        <button
+        <Pressable
           type="button"
           onClick={dh.restoreAll}
           data-testid="dismissed-hints-restore"
           className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
         >
           {tQ("restore")}
-        </button>
+        </Pressable>
       )}
     </>
   );
