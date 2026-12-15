@@ -92,6 +92,7 @@ export default function Toaster() {
           )}
           <span className="min-w-0 flex-1">{t.message}</span>
           {t.action && (
+            // eslint-disable-next-line design-system/no-html-anchor -- the action href is the caller's and can be a page of ours or another site; one plain anchor serves both
             <a
               href={t.action.href}
               className="underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
