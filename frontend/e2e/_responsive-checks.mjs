@@ -375,3 +375,76 @@ export function crossWidth(byWidth) {
   }
   return problems;
 }
+
+/**
+ * Small-range failures between the fixed widths (ReDeCheck's fifth class):
+ * the same page resized from 320 to 1440 in 40px steps, layout failures only
+ * (no inventory, no sheet, no screenshot). Resizes the given page and puts
+ * its viewport back.
+ */
+export const BAND = Array.from({ length: 29 }, (_, i) => 320 + i * 40);
+
+export async function bandLayouts(page, band = BAND) {
+  const back = page.viewportSize();
+  const by = {};
+  try {
+    for (const w of band) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      by[w] = await page.evaluate(layoutFailures).catch((e) => ({ out: [], rows: [], error: String(e.message) }));
+    }
+  } finally {
+    if (back) await page.setViewportSize(back);
+  }
+  return by;
+}
+
+/**
+ * Pure: failures that show only inside a band of widths none of `fixed`
+ * falls in, so the four-width check cannot see them. A failure seen at a
+ * fixed width is the four-width check's to report. Rows: only a wrap at a
+ * width where the row is at least as wide as at a narrower width where it is
+ * one line (the inverted case); ordinary reflow is not reported here.
+ */
+export function bandFindings(by, fixed = WIDTHS.map(([w]) => Number(w))) {
+  const ws = Object.keys(by).map(Number).sort((a, b) => a - b);
+  const problems = [];
+  const lo = ws[0], hi = ws[ws.length - 1];
+  const missed = (set) => !fixed.some((f) => {
+    // A fixed width lies in a run of `set` when the band steps around it are both in it.
+    const below = ws.filter((w) => w <= f).pop(), above = ws.find((w) => w >= f);
+    return below != null && above != null && set.has(below) && set.has(above);
+  });
+  const runs = (set) => {
+    const out = [];
+    for (const w of ws) {
+      if (!set.has(w)) continue;
+      const last = out[out.length - 1];
+      if (last && ws[ws.indexOf(w) - 1] === last[1]) last[1] = w; else out.push([w, w]);
+    }
+    return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
+  };
+  for (const w of ws) if (by[w].error) problems.push(`[NOT CHECKED] Band probe failed at ${w}: ${by[w].error}`);
+  const NAME = { viewport: "Past the screen edge", container: "Past its container", collision: "Overlap", overlay: "Floating element covers text" };
+  const fail = new Map();
+  for (const w of ws) for (const f of by[w].out || []) {
+    const key = `${f.kind}\u0000${f.sig}`;
+    if (!fail.has(key)) fail.set(key, { ...f, at: new Set() });
+    fail.get(key).at.add(w);
+  }
+  for (const f of fail.values()) {
+    if (f.at.size === ws.length || !missed(f.at)) continue;
+    problems.push(`[HIGH] [BAND ${runs(f.at)}] ${NAME[f.kind]}: ${f.sig} (between the fixed widths, ${lo}–${hi} in steps)`);
+  }
+  const rows = new Map();
+  for (const w of ws) for (const r of by[w].rows || []) {
+    if (!rows.has(r.sig)) rows.set(r.sig, {});
+    const prev = rows.get(r.sig)[w];
+    rows.get(r.sig)[w] = prev ? { ...prev, wrapped: prev.wrapped || r.wrapped, width: Math.min(prev.width, r.width) } : r;
+  }
+  for (const [s, byW] of rows) {
+    const bad = new Set(ws.filter((w) => byW[w]?.wrapped && ws.some((f) => f < w && byW[f] && !byW[f].wrapped && byW[w].width >= byW[f].width)));
+    if (bad.size && missed(bad)) problems.push(`[HIGH] [BAND ${runs(bad)}] Row wraps on a wider screen than one where it fits: ${s}`);
+  }
+  return problems;
+}

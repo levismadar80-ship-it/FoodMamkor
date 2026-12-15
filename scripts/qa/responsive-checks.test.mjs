@@ -177,6 +177,43 @@ test("a layout probe that threw is reported NOT CHECKED, never as a clean page",
   assert.equal(only(p, /^\[NOT CHECKED\] Layout probe failed at 1280: boom/).length, 1, p.join("\n"));
 });
 
+// Two buttons that overlap only between 600 and 679px: none of the four
+// fixed widths sees it; the 40px band does.
+const NARROW_BAND = (bug) => shell(`<main><style>${bug ? "@media (min-width:600px) and (max-width:679px){.b{margin-inline-start:-60px}}" : ""}</style>
+  <div style="display:flex;gap:8px;padding:20px"><button style="width:120px">ראשון</button><button class="b" style="width:120px;position:relative;top:10px">שני</button></div></main>`);
+
+async function band(html) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.route(`${ORIGIN}/**`, (r) => r.fulfill({ contentType: "text/html", body: html }));
+  const page = await ctx.newPage();
+  await page.goto(`${ORIGIN}/`);
+  const by = await R.bandLayouts(page);
+  const back = page.viewportSize();
+  await ctx.close();
+  return { by, back };
+}
+
+test("an overlap only between the fixed widths is found by the band; without it, nothing", async () => {
+  const { by, back } = await band(NARROW_BAND(true));
+  assert.deepEqual(back, { width: 1280, height: 800 }, "viewport put back");
+  const fixedOnly = R.crossWidth(await measure(NARROW_BAND(true)));
+  assert.deepEqual(only(fixedOnly, /Overlap/), [], "control: the four widths miss it");
+  const p = R.bandFindings(by);
+  assert.equal(only(p, /^\[HIGH\] \[BAND 600–640\] Overlap: .*«ראשון».*«שני»/).length, 1, p.join("\n"));
+  const ok = R.bandFindings((await band(NARROW_BAND(false))).by);
+  assert.deepEqual(ok, [], ok.join("\n"));
+});
+
+test("bandFindings leaves a failure seen at a fixed width to the four-width check", () => {
+  const f = { kind: "collision", sig: "a × b", detail: "" };
+  const by = {};
+  for (const w of R.BAND) by[w] = { out: w >= 360 && w <= 440 ? [f] : [], rows: [] };
+  assert.deepEqual(R.bandFindings(by), []); // 390 is inside 360–440
+  const by2 = {};
+  for (const w of R.BAND) by2[w] = { out: w >= 480 && w <= 520 ? [f] : [], rows: [] };
+  assert.equal(R.bandFindings(by2).length, 1);
+});
+
 test("crossWidth: fewer than two widths compares nothing; a missing width is left out", () => {
   const L = { header: [], main: ["א"], sheet: null, out: [], rows: [] };
   assert.deepEqual(R.crossWidth({ 390: L }), []);

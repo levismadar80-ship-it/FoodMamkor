@@ -14,7 +14,7 @@
 //           reads only the screenshots in flagged.md plus the pages a PR
 //           changed: docs/qa/discovery-page-checklist.md «How it runs».
 // Usage:    node scripts/qa/discovery-sweep.mjs [--base URL] [--role anon|owner|consumer|admin]
-//                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--no-states]
+//                [--only /a,/b] [--changed] [--out DIR] [--no-shots] [--no-states] [--no-band]
 //                [--widths 390,1280]
 //           --base     default http://localhost:3000 (staging: the bypass and
 //                      TLS cap of .claude/rules/testing.md are applied when
@@ -24,6 +24,7 @@
 //                      pages; admin = /admin/*. Logs in with the DEMO_* account.
 //           --only     these routes or paths only (comma separated)
 //           --no-states  skip the three states of _discovery-states.mjs
+//           --no-band    skip the 320–1440 band (40px steps) on the widest screen
 //                      (scrolled bars, an overlay open, Back), which run on
 //                      every screen by default
 //           --widths   a subset of 390,768,1024,1280 (default all four)
@@ -102,7 +103,7 @@ export function sampleFor(route, hrefs, allRoutes = []) {
 }
 
 function args(argv) {
-  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, widths: null };
+  const a = { base: "http://localhost:3000", role: "anon", only: null, changed: false, out: null, shots: true, states: true, band: true, widths: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (k === "--base") a.base = argv[++i].replace(/\/$/, "");
@@ -112,6 +113,7 @@ function args(argv) {
     else if (k === "--out") a.out = argv[++i];
     else if (k === "--no-shots") a.shots = false;
     else if (k === "--no-states") a.states = false;
+    else if (k === "--no-band") a.band = false;
     else if (k === "--widths") a.widths = argv[++i].split(",").map((s) => s.trim());
   }
   if (!["anon", ...Object.keys(CREDS)].includes(a.role)) {
@@ -185,7 +187,7 @@ async function main() {
   const { screenChecks } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_screen-checks.mjs")).href);
   const { discoveryStates } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_discovery-states.mjs")).href);
   const { scopeBypassToOrigin } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_bypass-scope.mjs")).href);
-  const { WIDTHS, collectLayout, crossWidth } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_responsive-checks.mjs")).href);
+  const { WIDTHS, collectLayout, crossWidth, bandLayouts, bandFindings } = await import(pathToFileURL(join(ROOT, "frontend/e2e/_responsive-checks.mjs")).href);
 
   const all = routesFromTable(readFileSync(join(ROOT, "docs/FEATURES.md"), "utf8"));
   if (!all.length) {
@@ -263,6 +265,12 @@ async function main() {
         const lay = await collectLayout(page);
         if (!layouts.has(path)) layouts.set(path, { route });
         layouts.get(path)[vpName] = lay;
+        // Small-range failures between the fixed widths: once per page, on
+        // the widest (desktop) screen, resized through the band and back.
+        if (a.band && vpName === screens[screens.length - 1].vpName) {
+          const band = bandFindings(await bandLayouts(page));
+          if (band.length) report.push({ route, path, viewport: "band", shot: null, problems: band });
+        }
         // Then the states the first screen never shows: scrolled, an overlay
         // open, and Back. Last, because Back navigates.
         if (a.states) {
@@ -307,7 +315,7 @@ async function main() {
     if (problems.length) report.push({ route, path, viewport: "all", shot: null, problems });
   }
 
-  const measured = report.filter((r) => r.path && r.viewport !== "all" && !r.problems.some((p) => p.startsWith("[NOT CHECKED]")));
+  const measured = report.filter((r) => r.path && r.viewport !== "all" && r.viewport !== "band" && !r.problems.some((p) => p.startsWith("[NOT CHECKED]")));
   for (const p of new Set(measured.map((r) => r.path))) list.push(p);
   writeFileSync(join(a.out, "report.json"), JSON.stringify(report, null, 1));
   writeFileSync(join(a.out, "sweep-list.txt"), list.join("\n") + "\n");

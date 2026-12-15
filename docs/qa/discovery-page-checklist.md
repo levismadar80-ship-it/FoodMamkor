@@ -36,6 +36,10 @@ mean the page is right.
    on a narrower screen), and «small range», a failure at one width only.
    A label on the phone only can be on purpose (no desktop header links,
    Sapir 11/12): the reader decides.
+   Between the fixed widths, the widest screen is resized from 320 to 1440
+   in 40px steps (layout failures only, `viewport: "band"` row; `--no-band`
+   skips it): a failure or an inverted wrap that shows only in a band none of
+   the four widths falls in is `[HIGH] [BAND a–b]`.
    A small fixed element (a chat bubble) over the glyphs of text in main is
    flagged too; the overlap check skips fixed elements. A probe that threw
    is `[NOT CHECKED]`, never a clean page. Not seen: overlaps below the
