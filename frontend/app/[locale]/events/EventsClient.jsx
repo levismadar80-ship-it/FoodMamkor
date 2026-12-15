@@ -538,7 +538,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         <FilterSheetSection title={t("filter_city_label")}>
           {renderCity("events-city-mobile")}
           {!city && <LocationCityShortcuts onPick={setCity}
-            cities={scopedCityShortcuts(rowsTab === tab && !busy && !loadError ? events.map((row) => row.city) : [], savedCity)} />}
+            cities={scopedCityShortcuts(!busy && !loadError ? events.map((row) => row.city) : [], savedCity)} />}
         </FilterSheetSection>
         {showChipRow && <FilterSheetSection title={t("chips_aria")}>
           <div className="flex flex-wrap gap-2" data-testid="events-sheet-refinements">
