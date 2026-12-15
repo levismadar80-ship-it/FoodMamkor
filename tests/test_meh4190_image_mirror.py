@@ -20,9 +20,12 @@ from app.services.image_mirror import (
     render_variants,
 )
 
-KEYS_PER_IMAGE = len(MIRROR_RATIOS) * len(MIRROR_WIDTHS)
+# The WebP copies plus the og JPEG (MEH-4190, 14/12).
+KEYS_PER_IMAGE = len(MIRROR_RATIOS) * len(MIRROR_WIDTHS) + 1
 PATH = "v1733/mehamakor/u/ab/cd.jpg"
-DONE = f"done/v1/{PATH}"
+DONE = f"done/v2/{PATH}"
+LEGACY_DONE = f"done/v1/{PATH}"
+OG = f"og/w1200/{PATH}"
 
 CLOUD = "dfzpscjks"
 URL = f"https://res.cloudinary.com/{CLOUD}/image/upload/v1733/mehamakor/u/ab/cd.jpg"
@@ -53,6 +56,12 @@ class FakeS3:
     def head_object(self, **kw):
         if kw["Key"] not in self.existing:
             raise S3Error(self.head_status)
+
+    def get_object(self, **kw):
+        body = self.bodies.get(kw["Key"]) if hasattr(self, "bodies") else None
+        if body is None:
+            raise S3Error(404)
+        return {"Body": io.BytesIO(body)}
 
     def delete_objects(self, **kw):
         self.deleted += [o["Key"] for o in kw["Delete"]["Objects"]]
@@ -130,7 +139,10 @@ def test_render_variants_crops_centred_caps_width_and_never_upscales():
     assert sizes[("16x9", 640)] == (640, 360)
     assert sizes[("16x10", 320)] == (320, 200)
     assert len(out) == KEYS_PER_IMAGE  # no 1920 for a 1000px source
-    assert all(Image.open(io.BytesIO(b)).format == "WEBP" for b in out.values())
+    webp = {k: b for k, b in out.items() if k != ("og", 1200)}
+    assert all(Image.open(io.BytesIO(b)).format == "WEBP" for b in webp.values())
+    og = Image.open(io.BytesIO(out[("og", 1200)]))
+    assert (og.format, og.size) == ("JPEG", (1200, 630))  # filled, as c_fill did
 
 
 def test_a_wide_source_also_gets_1920_for_the_wide_shapes_only():
@@ -152,13 +164,15 @@ def test_mirror_image_writes_every_width_with_immutable_cache(monkeypatch):
     assert mirror_image(URL, client=s3) is True
     assert fetched == [URL]
     assert sorted(s3.puts) == sorted(
-        [f"{r}/w{w}/{PATH}" for r in MIRROR_RATIOS for w in MIRROR_WIDTHS] + [DONE]
+        [f"{r}/w{w}/{PATH}" for r in MIRROR_RATIOS for w in MIRROR_WIDTHS] + [OG, DONE]
     )
     assert s3.order[-1] == DONE  # the marker only after every copy
     put = s3.puts[f"4x3/w640/{PATH}"]
     assert put["ContentType"] == "image/webp"
     assert put["CacheControl"] == "public, max-age=31536000, immutable"
     assert put["Bucket"] == "mehamakor-images"
+    assert s3.puts[OG]["ContentType"] == "image/jpeg"
+    assert s3.puts[OG]["CacheControl"] == "public, max-age=31536000, immutable"
 
 
 @pytest.mark.usefixtures("r2")
@@ -362,7 +376,7 @@ def test_sweep_never_prunes_on_an_empty_listing(sweep):
 def _bucket_of(n_images):
     """n_images originals, each with its done marker and one copy: 2n keys."""
     paths = [PATH.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
-    keys = {f"done/v1/{p}" for p in paths} | {f"4x3/w320/{p}" for p in paths}
+    keys = {f"done/v2/{p}" for p in paths} | {f"4x3/w320/{p}" for p in paths}
     urls = [URL.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
     return urls, keys
 
@@ -478,3 +492,84 @@ def test_list_bucket_reads_every_page():
     s3 = Paged()
     assert image_mirror.list_bucket(s3) == {"a": 1, "b": 2}
     assert s3.calls[1]["ContinuationToken"] == "t"
+
+
+# MEH-4190 (14/12): the og JPEG. An image finished under done/v1 already has
+# its WebP copies in R2; the sweep adds the og copy from the R2 copy and never
+# downloads the image from Cloudinary again.
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_v1_image_gets_its_og_copy_from_r2_not_cloudinary(monkeypatch, sweep):
+    s3 = FakeS3(existing={LEGACY_DONE})
+    s3.bodies = {f"o/w1200/{PATH}": _jpeg(900, 1200)}
+    fetched = []
+    _serve(monkeypatch, _jpeg(500, 500), fetched)
+    assert sweep([URL], s3) == (1, 0)
+    assert fetched == []  # nothing from Cloudinary
+    assert s3.order == [OG, DONE]
+    og = Image.open(io.BytesIO(s3.puts[OG]["Body"]))
+    assert (og.format, og.size) == ("JPEG", (1200, 630))
+    assert s3.puts[OG]["ContentType"] == "image/jpeg"
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_v1_image_whose_r2_copy_is_gone_is_copied_in_full(monkeypatch, sweep):
+    s3 = FakeS3(existing={LEGACY_DONE})
+    fetched = []
+    _serve(monkeypatch, _jpeg(800, 600), fetched)
+    assert sweep([URL], s3) == (1, 0)
+    assert fetched == [URL]
+    assert len(s3.puts) == KEYS_PER_IMAGE + 1  # every copy, og and the marker
+    assert s3.order[-1] == DONE
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_v1_marker_is_not_an_orphan(sweep):
+    s3 = FakeS3(existing={DONE, LEGACY_DONE, OG})
+    sweep([URL], s3)
+    assert s3.deleted == []
+
+
+def test_deleting_an_image_drops_its_og_copy_and_both_markers():
+    keys = image_mirror.all_keys(PATH)
+    assert {OG, DONE, LEGACY_DONE} <= set(keys)
+
+
+def test_a_transparent_logo_goes_on_white():
+    buf = io.BytesIO()
+    Image.new("RGBA", (600, 600), (0, 0, 0, 0)).save(buf, "PNG")
+    og = Image.open(io.BytesIO(render_variants(buf.getvalue())[("og", 1200)]))
+    assert og.mode == "RGB"
+    assert og.getpixel((600, 315)) == (255, 255, 255)
+
+
+def _save_jpeg(img, quality=None):
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=quality, optimize=True, progressive=True)
+    return buf.getvalue()
+
+
+def test_a_noisy_photo_still_gets_an_og_copy_under_300kb():
+    # Seeded noise is JPEG's worst case: at the default q82 it is ~477 KB, and
+    # WhatsApp drops a link-preview image above ~300 KB.
+    import random
+
+    noise = random.Random(4190).randbytes(1200 * 630 * 3)
+    source = _save_jpeg(Image.frombytes("RGB", (1200, 630), noise), quality=95)
+    og = render_variants(source)[("og", 1200)]
+    assert len(og) <= 300 * 1024, f"{len(og) // 1024} KB"
+    assert Image.open(io.BytesIO(og)).size == (1200, 630)
+
+
+def test_an_ordinary_photo_keeps_the_full_og_quality():
+    gradient = Image.linear_gradient("L").resize((1200, 630)).convert("RGB")
+    og = render_variants(_save_jpeg(gradient, quality=95))[("og", 1200)]
+    filled = Image.open(io.BytesIO(og))
+    assert len(og) < 100 * 1024
+    # Same quantisation tables as a q82 save: the ladder did not step down.
+    assert (
+        filled.quantization
+        == Image.open(io.BytesIO(_save_jpeg(filled, 82))).quantization
+    )

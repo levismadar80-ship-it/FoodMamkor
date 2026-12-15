@@ -53,7 +53,6 @@
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
       "brand_line": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
-      "brand_tagline": "Mehamakor: your business's first home online. Where the story begins.",
       "instagram_aria": "Mehamakor's Instagram page — opens in new tab",
       "facebook_aria": "Mehamakor's Facebook page — opens in new tab",
       "tiktok_aria": "Mehamakor's TikTok page — opens in new tab",
@@ -253,7 +252,7 @@
           "item_account": "An email address for your account (or Google sign-in)",
           "item_story": "A short story about your business",
           "item_photos": "2–3 photos of your business or products",
-          "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later",
+          "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later",
           "duration": "The whole process takes about 3 minutes",
           "after_title": "What happens next",
           "after_body": "After signing up you complete your page in the dashboard and send it for review. Every business is checked before it goes live, and your business goes live within 3 business days of sending it.",
@@ -551,6 +550,7 @@
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_payments_too_many": "You can log up to {max} payments on one order",
       "orders_month_too_many": "This month has more orders than can be summed here. Write to us and we'll help.",
+      "orders_feed_not_found": "The calendar link is not active",
       "orders_month_invalid": "Invalid month",
       "order_payment_future_day": "The payment date cannot be after today",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
@@ -722,7 +722,8 @@
       "searching": "Searching…"
     },
     "seasonal": {
-      "heading": "In season now"
+      "heading": "In season now",
+      "all_link": "To the page: what's in season now"
     },
     "seasonal_recipes": {
       "heading": "Recipes from the season",
@@ -1263,7 +1264,7 @@
         "add": "Add",
         "add_one": "One more: {name}",
         "remove_one": "One less: {name}",
-        "sold_out": "Sold out today",
+        "sold_out": "Sold out for now",
         "estimate": "About {price} ₪ · the final price is set on weighing",
         "estimate_range": "Up to {price} ₪ · the final price is set when the business confirms",
         "alcohol": "18+ only. You will be asked to show ID at pickup.",
@@ -2126,6 +2127,16 @@
       "wa_message": "Hi! I found you on Mehamakor — {name}",
       "full_profile": "Full profile",
       "business_page": "Business page",
+      "open_until": "Open now · until {time}",
+      "closing_soon": "Closing soon · at {time}",
+      "closed_opens_today": "Closed · opens today at {time}",
+      "closed_opens_tomorrow": "Closed · opens tomorrow at {time}",
+      "closed_opens_day": "Closed · opens {day} at {time}",
+      "deal_group_buy": "Group buy · join now",
+      "deal_event": "Event coming up",
+      "closed_opens_next_week": "Closed · opens next {day} at {time}",
+      "contact_whatsapp_aria": "WhatsApp {name}",
+      "contact_phone_aria": "Call {name}",
       "fulfillment": {
         "delivery": "Delivery",
         "pickup": "Self-pickup",
@@ -2555,7 +2566,7 @@
           "license_expires_at": "License valid until (from the document)",
           "license_expires_at_hint": "The date printed on the license document. Businesses whose license expires within 30 days appear in the reminder list.",
           "in_season_until": "In season until",
-          "in_season_until_hint": "The last day this business appears in the \"In season now\" module on the homepage. Empty means not marked. The module only shows when three or more businesses are marked.",
+          "in_season_until_hint": "Until this date, inclusive, the business appears on the \"What's in season now\" page and in the \"In season now\" module on the homepage. With no date it appears there only if it sells honey (August and September) or olive oil (November to January). The module only shows when three or more businesses are in season.",
           "place_onsite": "Buy or pick up on site",
           "place_when": "When can they come?",
           "when_onsite": "At set hours",
@@ -4491,7 +4502,7 @@
         },
         "safety": {
           "title": "Safety",
-          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge."
+          "body": "Clean preparation areas, proper storage, and compliance with the regulations relevant to the category. In some categories the law requires a production licence. A business that showed us a licence or an exemption certificate, which we checked, gets the \"verified\" badge. A business that has not shown one yet is listed without it."
         }
       },
       "verification": {
@@ -5419,7 +5430,7 @@
       "step1_text": "A short form about your business and contact details. About 3 minutes. Photos come later, from the dashboard.",
       "step2_title": "Complete your page",
       "step2_text": "In the dashboard you add a photo and one product, verify your phone and email, then press «Send for review».",
-      "step3_title": "A check before going live",
+      "step3_title": "We check before your page goes live",
       "step3_text": "Our team goes over the business and the story, and reaches out for a short intro if needed. Within 3 business days of sending it, your business is on the site.",
       "step4_title": "Customers reach you directly",
       "step4_text": "The contact button on the page opens a direct conversation with you — WhatsApp, phone, or another channel. Contact and payment stay strictly between you and your customers.",
@@ -5429,7 +5440,7 @@
       "title": "Good to have ready",
       "item_story": "A short story about your business",
       "item_photos": "2–3 photos of your business or products",
-      "item_license": "Producer license number, if your category requires one. Don't have it yet? You can add it later"
+      "item_license": "Producer license, if you have one. Without it the page goes live without the \"verified\" badge, and you can add it later"
     },
     "faq": {
       "eyebrow": "Common questions",
@@ -5464,9 +5475,9 @@
     "features": {
       "eyebrow": "What you get",
       "heading": "Fill in your details once. Your page works for you.",
-      "shelf_aria": "Sections",
+      "shelf_aria": "Kinds of tools",
       "more": "All {n} tools",
-      "panel_hint": "This section's tools are shown below",
+      "panel_hint": "Tap to see this group's tools below",
       "pause": "Pause video",
       "play": "Play video",
       "sample_label": "Sample business",
@@ -5482,21 +5493,24 @@
     "closing": {
       "heading": "Join the local businesses already here",
       "line": "One link with everything people need to know about you: for your Instagram bio, your WhatsApp status, and anyone who asks.",
-      "question": "A question first?"
+      "question": "Have a question before you join?"
     },
-    "meta_line": "Free to join · about 3 minutes · live within 3 business days",
+    "meta_line": "Free to join · about 3 minutes to sign up · live within 3 business days of sending it for review",
     "guide_link": "How orders work",
     "guide_links": {
       "rescue_bags": "How to sell surprise bags",
       "group_buys": "How to open a group buy"
     },
     "benefits": {
+      "found_pain": "Hard for new customers to find you?",
+      "direct_pain": "Customers do not know how to reach you?",
+      "one_place_pain": "Orders arrive as messages and get lost?",
       "found_title": "Easy to find",
       "found_text": "Your page appears on the site's map and in its search.",
       "direct_title": "Customers contact you directly",
       "direct_text": "A button on your page opens a chat with you, on WhatsApp, by phone or the channel you choose. Your customers stay yours.",
       "one_place_title": "Everything in one place",
-      "one_place_text": "Orders, delivery and reviews, managed from one dashboard. Everything is free during the launch."
+      "one_place_text": "Orders, delivery areas and reviews, all in one dashboard. Everything is free during the launch."
     }
   },
   "about_business": {
@@ -5516,7 +5530,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost — and what happens when you start charging?",
-        "a": "Your page is free. Some tools, such as orders through the site, carry a fee. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
+        "a": "Your page is free. A fee applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. Before we start charging we will tell you in writing, {noticeDays} days ahead, and you can keep just the page, for free. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If everything is free — how does Mehamakor make money?",
@@ -5548,7 +5562,7 @@
       },
       "time": {
         "q": "How much time and effort does this take from me?",
-        "a": "Signing up takes about 3 minutes, and our team reviews and approves your business within 3 business days. After that the page works for you: it automatically answers \"do you deliver to me?\" and \"how do I order?\", and if wording is hard for you — there's a tool that writes your business description with you. An updated photo once a week is enough, and when you need a break — there's vacation mode."
+        "a": "Signing up takes about 3 minutes. Once you complete your page and send it for review, our team checks and approves it within 3 business days. From then on the page works for you: it answers \"do you deliver to me?\" and \"how do I order?\" by itself, and there's a tool that helps write your business description. You update it only when something changes, and when you need a break there's vacation mode."
       },
       "difference": {
         "q": "How is this different from Instagram or delivery apps — and who's behind it?",
@@ -7499,7 +7513,7 @@
         "remove_range": "Remove range",
         "save_cta": "Save",
         "saving": "Saving…",
-        "save_success": "Order window saved",
+        "save_success": "Order hours saved",
         "save_error": "Save failed. Please try again.",
         "revert_cta": "Discard changes",
         "clear_cta": "Clear all",
@@ -7818,7 +7832,7 @@
           "lead": "Customers pick products and a time on your page, and you confirm. They pay you directly. You can switch it off at any time.",
           "enabled": "Take orders on the site",
           "auto_confirm": "Confirm orders automatically, up to {count} per slot",
-          "slot_cap": "Up to how many orders per slot (optional)",
+          "slot_cap": "Most orders per slot (required only for automatic approval)",
           "cutoff": "{hours, plural, =72 {Customers can cancel up to 3 days before the slot} =96 {Customers can cancel up to 4 days before the slot} =120 {Customers can cancel up to 5 days before the slot} =168 {Customers can cancel up to a week before the slot} one {Customers can cancel up to 1 hour before the slot} other {Customers can cancel up to {hours} hours before the slot}}",
           "cutoff_label": "Cancellation by customers",
           "shabbat": "No orders or messages on Shabbat and holidays",
@@ -7937,7 +7951,7 @@
         },
         "status": {
           "pending": "New",
-          "change_proposed": "Waiting for the customer",
+          "change_proposed": "Waiting for the customer to reply",
           "confirmed": "Confirmed",
           "ready": "Ready for pickup",
           "handed": "Handed over",
@@ -7997,7 +8011,7 @@
           "limit_total": "Per day, all kinds together",
           "limit_by_variant": "You can also limit each kind on its own:",
           "limit_none": "No limit",
-          "limit_unit_100g": "× 100 g",
+          "limit_unit_100g": "units of 100 g",
           "limit_invalid": "A whole number from 1 to 999, or empty for no limit",
           "lead": "How far ahead to order",
           "lead_none": "No need to order ahead",
@@ -8083,6 +8097,21 @@
             "last": "Last order",
             "total": "Orders total (₪)"
           }
+        },
+        "feed": {
+          "title": "Your orders in your calendar",
+          "intro": "Orders you confirmed show up in your calendar (Google or iPhone): the time, the customer's first name and what was ordered. No phone number, no address.",
+          "make": "Make a calendar link",
+          "link_label": "Your private link",
+          "copy": "Copy the calendar link",
+          "copied": "Link copied. In Google Calendar choose «Add calendar», then «From URL», and paste it there.",
+          "google": "Add to Google Calendar",
+          "iphone": "Add to iPhone calendar",
+          "private_note": "Anyone with the link can see your orders, so don't share it. Add it to your calendar now: once you leave this page we can't show it again, but you can always make a new one.",
+          "active": "You have a live calendar link. If you lost it or shared it by mistake, make a new one and add it to your calendar again. The old link will stop working. «Stop the link» deletes no orders: the calendar just stops updating.",
+          "remake": "Make a new link",
+          "stop": "Turn the link off",
+          "sync_note": "The calendar updates by itself, but not right away: Google checks the link every few hours, and on an iPhone you can choose how often."
         },
         "month": {
           "title": "This month",
@@ -8346,7 +8375,7 @@
       },
       "staff": {
         "heading": "Order team",
-        "intro": "You can add up to {max} people to handle orders. They see only the orders tab, including the phone and address of whoever ordered.",
+        "intro": "You can add up to {max} people to handle orders. They see only the orders tab, including the phone and address of whoever ordered. When a customer comes to collect a surprise bag or a group-buy order, they check the pickup code and mark it “Handed over”.",
         "email_label": "Email address of the person joining",
         "invite": "Send a join link",
         "sent": "We sent a join link to {email}. It is valid for 7 days.",
@@ -9273,6 +9302,18 @@
     "breadcrumb_producers": "Businesses",
     "back_to_hub": "All businesses",
     "offers_heading": "Ahead of {name}: events and group buys"
+  },
+  "season_page": {
+    "meta_title": "What's in season now: businesses, recipes and holidays",
+    "meta_description": "Honey at the end of summer, new olive oil in winter, and what's ready for each holiday. Every business on the site was checked before it went up.",
+    "heading": "What's in season now",
+    "intro": "Honey, new olive oil and other produce of the month, recipes from the season, and when each holiday falls.",
+    "businesses_heading": "What you can buy now",
+    "businesses_note": "Our team marked some of these businesses because they have seasonal produce now. The others sell something whose season is now: honey in August and September, olive oil from November to January.",
+    "businesses_empty": "No businesses have seasonal produce right now.",
+    "holidays_heading": "Coming holidays",
+    "owners_text": "Customers look for holiday products a few weeks ahead. Our guide says what to prepare for each holiday and when to start.",
+    "owners_link": "To the guide: a holiday calendar"
   },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
@@ -10609,7 +10650,7 @@
       "sub_fit": "A fit for a business with many paid bookings.",
       "sub_example": "The subscription pays off in any month your commissions without it would reach ₪{breakEvenFees} or more.",
       "fee_fit": "A fit for a business that is starting out or has few bookings.",
-      "fee_note": "You pay only for a month in which paid bookings reached ₪{threshold}.",
+      "fee_note": "In a month when your paid orders through the site reach ₪{threshold}, you pay a fee on that month's orders. In other months you pay nothing.",
       "fee_example": "For example: on a ₪{examplePrice} booking, the fee is ₪{exampleFee} and you keep ₪{exampleKeep}.",
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
@@ -10620,7 +10661,7 @@
       "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
       "stay_title": "Just the page",
       "stay_price": "Free",
-      "stay_body": "No paid tools and nothing to pay. Your page stays on the site, as it is today.",
+      "stay_body": "Your page stays on the site, for free. New paid orders and bookings through the site close, orders already placed go ahead as usual, and customers keep contacting you directly.",
       "cta": "Join, free"
     }
   },
@@ -10709,7 +10750,7 @@
     "more_title": "Who else can get your orders",
     "more_lead": "Someone helps you with orders? There are three ways, depending on what they need to do.",
     "more_staff_title": "A team member who answers orders",
-    "more_staff_body": "Invite them under «Tools», in the «Order team» card, up to {maxStaff} people. They sign in with their own account, see the orders and can confirm them. They don't see the business settings.",
+    "more_staff_body": "Add up to {maxStaff} people under «Tools», in the «Order team» card. They sign in with their own account, see the orders, confirm and cancel them and mark them paid, but can't change the business settings. For surprise bags and group buys they see only today's pickup codes and can mark “Handed over” when a customer comes to collect. For bags and group buys, only you mark that a customer didn't come or has paid.",
     "more_copy_title": "A copy of every order by WhatsApp or email",
     "more_copy_body": "In «Orders», «Settings» tab, add a WhatsApp number or an email in the «Send orders to someone else too» card. They confirm once, and from then on every new order reaches them too. A copy gives no access to the site: you or a team member confirm the order.",
     "more_courier_title": "A courier or delivery company",
@@ -11294,6 +11335,12 @@
     "meta_title": "Mehamakor for AI assistants (MCP)",
     "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor inside Claude and ChatGPT",
+    "install": {
+      "title": "One-click install",
+      "cursor": "Add to <ui>Cursor</ui>",
+      "vscode": "Add to <ui>VS Code</ui>",
+      "note": "The editor opens with the server's URL and asks you to confirm before adding it."
+    },
     "sections": {
       "about": {
         "title": "What it is",
@@ -11339,12 +11386,18 @@
         "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
         "item_orders": "see new orders, and confirm or decline them",
         "item_ordering": "switch ordering on the site on or off, and change the ordering settings",
-        "item_products": "update a product's price, description, ingredients, allergens or stock",
+        "item_products": "update a product's price, description, ingredients, allergens or stock, or delete it",
         "item_new_product": "add a new product (you add its photo later in the dashboard)",
         "item_order_times": "change your ordering times, and add a closed day or special holiday hours",
         "item_payment": "update payment methods and delivery fees",
         "item_vacation": "go on vacation and come back",
-        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when a product is deleted. It cannot change your business name, address or photos. You can disconnect it any time in your account settings.",
+        "item_page": "change your business description, opening hours and contact details on the page",
+        "item_activities": "add, change or cancel events and workshops, and open or cancel group buys (several customers joining one order together)",
+        "item_rescue": "publish discounted surprise bags of leftover food, or cancel them, where surprise bags are available to your business",
+        "item_recipes": "add, edit or delete recipes",
+        "item_reviews": "read reviews and reply to them",
+        "item_stats": "see how many people visited your page, and how many tapped to contact you, for example on WhatsApp or by phone",
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve, also when a product or a recipe is deleted. It cannot change your business name, address or photos. You can disconnect it any time in your account settings.",
         "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
       },
       "contact": {

@@ -198,11 +198,36 @@ html[dir="rtl"] {
 :root {
   color-scheme: only light;
 }
+
+/* MEH-3200: the first-paint value of --chrome-top, the bottom edge of the
+   sticky header. Header.jsx measures it on mount and sets it inline; until
+   then every `var(--chrome-top,82px)` used the 82px of the old floating pill,
+   so on a phone (flat 61px bar: py-2 + 44 + 1px hairline) a sticky bar sat
+   21px low before hydration. md+ keeps 82, the height the desktop rules were
+   written against. */
+:root {
+  --chrome-top: 61px;
+}
+@media (min-width: 768px) {
+  :root {
+    --chrome-top: 82px;
+  }
+}
 :root[data-theme="system"] {
   color-scheme: light dark;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* Theme switch fade (lib/theme-choice.js applyThemeChoice, Sapir 07/12/2026):
+   a pick in the theme picker repaints inside a view transition, so the page,
+   logo included, fades across instead of jumping. The browser's own
+   crossfade, a little slower. Never runs under reduced motion (the script
+   skips the transition), and a browser without the API just switches. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
 }
 
 /* Brand touches on the browser's own controls (Sapir 07/12/2026): selected
@@ -555,7 +580,8 @@ body:has([data-meets-footer]) footer[data-site-footer] {
   /* MEH-3343: <main> is min-h-svh so the footer never starts inside the
      first screen while a page streams (layout.js). /map has no footer and
      sizes its own shell to calc(100dvh - header), so the minimum only added
-     the header's height as a scroll (measured 82px in E2E). The id selector
+     the header's height as a scroll (measured 82px in E2E; 61px on a
+     phone since the flat header, MEH-3200). The id selector
      outranks the .min-h-svh utility. */
   #main-content:has([data-map-shell]) {
     min-height: 0;

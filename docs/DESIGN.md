@@ -1024,7 +1024,9 @@ On any mobile viewport, at most **one** sticky top layer and **one** fixed
 bottom layer may be visible at once. Stacked chrome eats the reading area and
 reads as a rendering bug (the ghost-strip class). Rules:
 
-- **Top:** the global `Header` pill is the top layer. A page-level sticky
+- **Top:** the global `Header` bar is the top layer (MEH-3200: on a phone a
+  flat 61px bar, seed mark + search; from md the full-width bar with the logo
+  lockup). A page-level sticky
   element (e.g. the `/producer` section tab bar) attaches directly *below* it
   and the two read as one unit — never a second free-floating top bar.
 - **Bottom:** `StickyContactBar` and `BottomNav` must not co-stack. On
@@ -1535,7 +1537,7 @@ input belongs to the form-field primitives (MEH-3060). Guard:
 ## Small brand touches (Sapir 07/12/2026)
 
 Details a visitor meets without looking for them. Each one is quiet, uses the
-brand green, and costs no JavaScript where CSS can do it.
+brand's own colours, and costs no JavaScript where CSS can do it.
 
 - **Selected text** is a 22% tint of the green ink (`::selection` in
   `frontend/app/globals.css`); the text keeps its own colour, so contrast does
@@ -1548,6 +1550,11 @@ brand green, and costs no JavaScript where CSS can do it.
   article ends. CSS scroll-driven animation on the article's view timeline; a
   browser without support or with reduced motion enabled draws nothing. Guard:
   `frontend/e2e/flows/67-reading-progress.spec.ts`.
+- **Theme switch fades.** A pick in the theme picker repaints inside a view
+  transition (`applyThemeChoice` in `frontend/lib/theme-choice.js`), so the
+  page and the logo fade across in 320 ms instead of jumping. None under
+  reduced motion; a browser without the View Transitions API just switches.
+  Guard: `frontend/__tests__/ThemeChoiceFade.test.js`.
 
 ## References
 

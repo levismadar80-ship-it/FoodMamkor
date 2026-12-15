@@ -29,7 +29,7 @@ import { producerPath } from "@/lib/producer-path";
 import { weekMenuText } from "@/lib/weekly-menu-share";
 
 /**
- * @param {{ business: { name?: string | null, slug?: string | null, id?: string | null } | null, refresh?: number, now?: Date }} props
+ * @param {{ business: { name?: string | null, slug?: string | null, id?: string | null, kind?: string | null } | null, refresh?: number, now?: Date }} props
  *   business: GET /producers/me, for the name and the page link;
  *   refresh: changes when a product is switched, so the text is read again
  */

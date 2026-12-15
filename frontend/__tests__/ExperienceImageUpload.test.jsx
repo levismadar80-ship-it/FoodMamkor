@@ -33,6 +33,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ExperienceForm from "@/components/ExperienceForm";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190: previews ask for the stored copy
 
 // MEH-1981: the surface now renders CollectionNotice, whose privacy link is
 // the next-intl Link — stubbed like the register/EventForm suites do, so the
@@ -130,7 +131,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
     expect(path).toBe("/upload/image");
     expect(body).toBeInstanceOf(FormData);
     expect(body.get("file")).toBeInstanceOf(File);
-    await waitFor(() => expect(preview()).toHaveAttribute("src", CLOUD_URL));
+    await waitFor(() => expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 320 })));
   });
 
   it("shows a thumbnail preview, and remove clears it back to the upload control", async () => {
@@ -150,7 +151,7 @@ describe("MEH-2012 — the image field is an upload, not a URL box", () => {
     // mode="edit" must not make the owner re-upload an image she already has.
     renderForm({ mode: "edit", initial: { image_url: CLOUD_URL, title: "", description: "" } });
 
-    expect(preview()).toHaveAttribute("src", CLOUD_URL);
+    expect(preview()).toHaveAttribute("src", optimizeCloudinary(CLOUD_URL, { width: 320 }));
   });
 
   it("a failed upload reports INLINE, not as a toast", async () => {

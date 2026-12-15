@@ -342,7 +342,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
             {DELIVERY_DAYS.map((day) => {
               const active = selected.includes(day);
               return (
-                <button
+                <Pressable
                   key={day}
                   type="button"
                   onClick={() => onSelectDay(day)}
@@ -356,7 +356,7 @@ export function DeliveryDayRow({ cityActive, daysActive, onSelectDay, onClearDay
                   }`}
                 >
                   {day}
-                </button>
+                </Pressable>
               );
             })}
           </div>

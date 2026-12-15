@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import api from "@/lib/api";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 const NS = "group_buys.list";
 vi.mock("next-intl", () => ({
@@ -48,19 +49,19 @@ afterEach(cleanup);
 describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
   it("many with rows → those; a 0 tab is not drawn", async () => {
     counts = { "": { open: 3, funded: 0, fulfilled: 2 } };
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_fulfilled"]));
   });
 
   it("the selected tab stays even at 0", async () => {
     counts = { "": { open: 0, funded: 1, fulfilled: 0 } };
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded"]));
   });
 
   it("the city decides", async () => {
     counts = { "": { open: 1, funded: 1, fulfilled: 1 }, "חיפה": { open: 1, funded: 0, fulfilled: 0 } };
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     await waitFor(() => expect(tabs()).toEqual(["status_open"]));
@@ -69,14 +70,14 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
 
   it("counts failed → every tab, as before (fail open)", async () => {
     counts = "fail";
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: {} }));
     expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]);
   });
 
   it("a failure after a good count shows every tab again (not the old city's set)", async () => {
     counts = { "": { open: 1, funded: 0, fulfilled: 0 }, "חיפה": "fail" };
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     await waitFor(() => expect(tabs()).toEqual(["status_open"]));
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     await waitFor(() => expect(tabs()).toEqual(["status_open", "status_funded", "status_fulfilled"]));
@@ -86,7 +87,7 @@ describe("/group-buys status tabs hide when empty (MEH-3128)", () => {
     let releaseOld;
     const old = new Promise((r) => { releaseOld = () => r({ data: { open: 1, funded: 1, fulfilled: 1 } }); });
     counts = { "": () => old, "חיפה": { open: 1, funded: 0, fulfilled: 0 } };
-    render(<GroupBuysClient />);
+    render(<GroupBuysClient />, { wrapper: FreshSwr });
     fireEvent.change(screen.getByTestId("city-input"), { target: { value: "חיפה" } });
     await waitFor(() => expect(tabs()).toEqual(["status_open"]));
     releaseOld();

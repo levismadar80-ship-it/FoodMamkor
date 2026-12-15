@@ -162,6 +162,7 @@ host:unpkg.com	none	CSP allowance for a static asset host; nothing of ours sent
 host:validator.schema.org	none	docs link
 host:vercel.com	none	links and comments
 host:vercel.live	infra	Vercel preview toolbar (previews only)
+host:vscode.dev	none	VS Code install link on /mcp, opened by the user; carries only our public MCP server URL
 host:wa.me	none	a WhatsApp link the user opens; the message goes from her own app
 host:waze.com	none	navigation links opened by the user
 host:whatsapp.com	none	links
@@ -237,3 +238,4 @@ pip:sqlalchemy	none	database
 pip:structlog	none	logs
 pip:uvicorn	none	server
 pip:webauthn	none	passkeys, checked on our server
+host:calendar.google.com	none	opens Google Calendar's «add by URL» page with the owner's own feed link; nothing personal is in that link (MEH-3962)
