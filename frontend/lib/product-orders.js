@@ -33,6 +33,7 @@ import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a mone
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { addDays } from "@/lib/order-date";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -218,16 +219,6 @@ export function dayLabel(iso, locale = "he") {
 }
 
 /**
- * The Israel day after `day` ("YYYY-MM-DD"), across month and year ends.
- * @param {string} day
- */
-function nextDay(day) {
-  const [year, month, date] = day.split("-").map(Number);
-  if (!year) return "";
-  return dateTimeFormat("en-CA", { timeZone: "UTC" }).format(Date.UTC(year, month - 1, date + 1));
-}
-
-/**
  * A day as a compact tile (MEH-4600): the short weekday above the date.
  * `rel` is "today" / "tomorrow" on the Israel clock, so the caller can say
  * «היום» / «מחר» instead of the weekday, as Wolt and Ontopo do.
@@ -246,7 +237,7 @@ export function dayTile(iso, { locale = "he", today = israelDay(new Date().toISO
   /** @type {"today" | "tomorrow" | null} */
   let rel = null;
   if (key === today) rel = "today";
-  else if (key === nextDay(today)) rel = "tomorrow";
+  else if (today && key === addDays(today, 1)) rel = "tomorrow";
   return { weekday, date: `${Number(date)}.${Number(month)}`, rel };
 }
 

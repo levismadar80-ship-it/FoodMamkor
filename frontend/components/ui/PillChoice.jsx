@@ -28,7 +28,7 @@ const OFF = "bg-surface-card text-text border-border hover:border-primary/40";
 // On a 375-390 phone five whole tiles show and a cut-off sixth says the row
 // scrolls sideways, as on Ontopo.
 const TILE =
-  "shrink-0 w-12 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-xl border transition focus-visible:ring-2 focus-visible:ring-primary";
+  "shrink-0 w-12 snap-start inline-flex flex-col items-center justify-center gap-0.5 min-h-touch py-1.5 rounded-md border transition focus-visible:ring-2 focus-visible:ring-primary";
 // One row; on a phone it scrolls sideways, from sm up (a mouse, no swipe) it wraps.
 const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:overflow-visible";
 // Equal columns for a list of like options (the times of a day): every pill is
@@ -36,12 +36,12 @@ const STRIP = "flex gap-1.5 overflow-x-auto snap-x p-0.5 pb-1 sm:flex-wrap sm:ov
 // 8rem at least; a 390 phone sheet gets 2, a wider one 3 or more.
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2";
 const TIME =
-  "w-full inline-flex items-center justify-center min-h-touch px-3 rounded-xl border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
+  "w-full inline-flex items-center justify-center min-h-touch px-3 rounded-md border text-sm font-semibold tabular-nums transition focus-visible:ring-2 focus-visible:ring-primary";
 /** The row and the button of each layout. */
 const LAYOUT = {
   pills: { row: "flex flex-wrap gap-2", button: PILL },
   strip: { row: STRIP, button: TILE },
-  // Sapir 15/12: the times look like the day tiles above them (same corners,
+  // Sapir 15/12: the times look like the day tiles above them (same chip corners,
   // same weight, same picked colour), not like the rounder chips elsewhere.
   grid: { row: GRID, button: TIME },
 };

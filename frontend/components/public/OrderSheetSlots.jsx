@@ -55,6 +55,7 @@ function slotDays(slots) {
  */
 export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = false }) {
   const t = useTranslations("producer.detail.order_sheet");
+  const tDay = useTranslations("opening_hours"); // the same «היום» / «מחר» (messages-hygiene)
   const locale = useLocale();
   const days = slotDays(slots);
   const valueDay = value ? israelDay(value) : null;
@@ -76,7 +77,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
   // MEH-4600: «היום» / «מחר» / «ג׳» above «16.12»; the full day is the tile's name.
   const tile = (/** @type {Slot} */ slot) => {
     const { weekday, date, rel } = dayTile(slot.start, { locale });
-    return { top: rel ? t(`day_${rel}`) : weekday, label: date, ariaLabel: name(slot) };
+    return { top: rel ? tDay(rel) : weekday, label: date, ariaLabel: name(slot) };
   };
   const one = days.length === 1 && !dayOnly;
   const timesShown = !dayOnly || day.slots.length > 1;
