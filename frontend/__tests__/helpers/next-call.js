@@ -16,8 +16,10 @@
 //
 // `nextCall` keeps the mock answering as before (its current implementation
 // runs). It sets a lasting implementation, not a «once» one: a once left
-// unused by a failed test would answer the next test's first call. Set the
-// mock's answer before calling it; a later mockImplementation replaces it. `untilCalled` waits outside act(), as waitFor does, so React renders
+// unused by a failed test would answer the next test's first call, so the
+// test file's beforeEach must set the mock's answer again (vi.clearAllMocks
+// keeps implementations). Call it with no «…Once» answer queued: it would
+// read that one as the lasting answer. `untilCalled` waits outside act(), as waitFor does, so React renders
 // through its own scheduler meanwhile; a plain `await put` would leave those
 // renders queued and never resolve. If the call never comes, the test fails
 // at the test timeout. It never passes without the call.

@@ -134,7 +134,9 @@ describe("SaveButton — signed in", () => {
       JSON.stringify({ type: "save:recipe", producerId: RID, scrollY: 0 }),
     );
     window.scrollTo = vi.fn();
-    // Awaits the POST itself, not a polled 1 s waitFor (helpers/next-call.js).
+    // Awaits the POST itself, like the ProducerUpdatesButton resume test
+    // (helpers/next-call.js). Here the POST comes within microtasks of the
+    // render, so this is for one shape, not a measured fix.
     const post = nextCall(api.post);
     render(<SaveButton itemType="recipe" itemId={RID} />);
     const [url] = await untilCalled(post);
