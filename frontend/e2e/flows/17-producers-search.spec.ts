@@ -73,6 +73,13 @@ test.describe("Producers search", () => {
     await page.goto("/producers?q=");
     await expect(page.locator("#producers-search-input:visible").first()).toBeVisible({ timeout: 15_000 });
     await page.waitForURL((url) => !new URL(url).searchParams.has("q"), { timeout: 20_000 });
+    // The router must hold the clean URL too, or its next history write puts
+    // «?q=» back (a review finding: a replaceState carrying Next's own state
+    // skips its URL update). A refresh makes the router write its URL.
+    await page.evaluate(() => (window as unknown as { next: { router: { refresh: () => void } } }).next.router.refresh());
+    await expect
+      .poll(() => new URL(page.url()).search, { timeout: 5_000, intervals: [250, 500, 1_000] })
+      .toBe("");
     await expect(page.getByTestId("active-search-chip")).toHaveCount(0);
   });
 
