@@ -162,6 +162,7 @@ host:unpkg.com	none	CSP allowance for a static asset host; nothing of ours sent
 host:validator.schema.org	none	docs link
 host:vercel.com	none	links and comments
 host:vercel.live	infra	Vercel preview toolbar (previews only)
+host:vscode.dev	none	VS Code install link on /mcp, opened by the user; carries only our public MCP server URL
 host:wa.me	none	a WhatsApp link the user opens; the message goes from her own app
 host:waze.com	none	navigation links opened by the user
 host:whatsapp.com	none	links
