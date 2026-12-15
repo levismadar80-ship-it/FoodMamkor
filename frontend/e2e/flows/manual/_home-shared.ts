@@ -536,7 +536,13 @@ export async function mockApi(
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
     const real = await route.fetch().catch(() => null);
-    if (real?.ok()) return route.fulfill({ response: real });
+    // A test that ends while this real /stats read is still out closes the
+    // page, Playwright disposes the fetched response, and fulfil threw «Fetch
+    // response has been disposed» into a test that had already passed (flaky
+    // on home-03:463, PR #6610 run 49660213408, 15/12). Nothing is listening
+    // by then, so that one failure is dropped. `page.unrouteAll` is not the
+    // way out here: it also drops the fixture's routes (MEH-3880).
+    if (real?.ok()) return route.fulfill({ response: real }).catch(() => undefined);
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
