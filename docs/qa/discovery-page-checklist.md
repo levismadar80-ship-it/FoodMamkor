@@ -11,6 +11,17 @@ Each line says where it comes from and who checks it: **script** (measured by
 screenshot). The script's lines are the measured half; an empty report does not
 mean the page is right.
 
+**Base list: Vercel's Web Interface Guidelines**
+(github.com/vercel-labs/web-interface-guidelines, MIT, checked 15/12/2026).
+One public list for interactions, animation, layout, content, forms,
+performance and design, written for an agent to audit a page against. Its
+layout section asks for deliberate alignment and checks on mobile, laptop and
+ultra-wide. The fresh reviewer reads it with the screenshots. This file keeps
+only what that list doesn't hold, or what this site decided: phone/desktop
+parity, the search on the page axis, nothing twice, the measured checks, and
+the states past the first screen. axe-core and Lighthouse cover the part a
+machine measures.
+
 ## How it runs
 
 1. **Script, every page, no model.** `node scripts/qa/discovery-sweep.mjs
