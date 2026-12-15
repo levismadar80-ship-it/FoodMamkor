@@ -529,7 +529,7 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
   await page.goto("/producers");
   const chrome = page.locator("[data-chrome-track]");
   const toolbar = page.getByTestId("producers-results-toolbar");
-  const mapLink = toolbar.getByTestId("producers-map-link");
+  const mapLink = page.getByTestId("producers-map-link");
   const sort = toolbar.getByTestId("producers-sort");
   const counter = toolbar.getByTestId("producers-results-counter");
   const rail = page.getByTestId("producers-filter-row");
@@ -1186,4 +1186,27 @@ test("map area action appears after zoom, keeps the keyword, and cannot replace 
   await expect(areaAction).toHaveCount(0);
   await expect(page.getByTestId("header-discovery-location")).toContainText("חיפה");
   expect(new URL(page.url()).searchParams.get("city")).toBe("חיפה");
+});
+
+
+// Sapir 15/12 (decision card): on desktop the map is a pill floating at the
+// bottom centre, still in view after the list scrolls (Baymard: a map link in
+// the sort row goes unseen). Phones keep the map in the bottom nav only.
+test("desktop: «מפה» floats at the bottom centre and stays in view while the list scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers");
+  const mapLink = page.getByTestId("producers-map-link");
+  await expect(mapLink).toBeVisible();
+  await expect(page.getByTestId("producers-results-toolbar").getByTestId("producers-map-link")).toHaveCount(0);
+  for (const y of [0, 1200]) {
+    await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
+    const box = await mapLink.boundingBox();
+    expect(box).not.toBeNull();
+    expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThan(4);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+    expect(box!.y + box!.height).toBeGreaterThan(800 - 60);
+  }
+  await expect(mapLink).toHaveAttribute("href", /^\/(he\/)?map/);
 });

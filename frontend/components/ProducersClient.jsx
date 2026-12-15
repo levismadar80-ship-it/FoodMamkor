@@ -1270,13 +1270,16 @@ export default function ProducersClient({
               {counterText}
             </span>
             <div className={headerConnected ? "contents max-md:hidden" : "contents"}>
-              <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
               {renderSort("producers-sort")}
             </div>
           </div>
         </div>
       )}
       </div>
+
+      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
+          desktop instead of sitting beside the sort. */}
+      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
 
       {/* Content area */}
       {loading ? (
