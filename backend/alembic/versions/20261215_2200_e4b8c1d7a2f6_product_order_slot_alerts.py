@@ -50,6 +50,7 @@ def upgrade() -> None:
         sa.Column("location_key", sa.String(length=36), nullable=False),
         sa.Column("zone_name", sa.String(length=40), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), nullable=False),
         # MEH-4443: every constraint named by the rule in app/database.py.
         sa.PrimaryKeyConstraint("id", name="pk_product_order_slot_alerts"),
         sa.ForeignKeyConstraint(

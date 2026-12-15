@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-92 tables, 1139 columns.
+92 tables, 1140 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -89,7 +89,7 @@
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_order_slot_alerts` | 9 | producers, users |
+| `product_order_slot_alerts` | 10 | producers, users |
 | `product_orders` | 45 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
@@ -1883,6 +1883,7 @@
 | `location_key` | `VARCHAR(36)` | NOT NULL | app: `''` |  | cookies |
 | `zone_name` | `VARCHAR(40)` | NOT NULL | app: `''` |  | cookies |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | cookies |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | cookies |
 
 **UNIQUE**
 

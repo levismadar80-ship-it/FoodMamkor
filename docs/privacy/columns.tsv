@@ -983,6 +983,7 @@ product_order_slot_alerts.location_key	cookies	a signed-in user asked for one em
 product_order_slot_alerts.producer_id	cookies	a signed-in user asked for one email when a full order time frees up
 product_order_slot_alerts.slot_end	cookies	a signed-in user asked for one email when a full order time frees up
 product_order_slot_alerts.slot_start	cookies	a signed-in user asked for one email when a full order time frees up
+product_order_slot_alerts.updated_at	cookies	a signed-in user asked for one email when a full order time frees up
 product_order_slot_alerts.user_id	cookies	a signed-in user asked for one email when a full order time frees up
 product_order_slot_alerts.zone_name	cookies	a signed-in user asked for one email when a full order time frees up
 product_restock_requests.created_at	cookies	a signed-in user asked for one email when a sold-out product is back

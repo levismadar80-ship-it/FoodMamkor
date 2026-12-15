@@ -59,3 +59,4 @@ class ProductOrderSlotAlert(Base):
     # Slot.place(): the delivery zone's name, or "".
     zone_name = Column(String(40), nullable=False, default="")
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)

@@ -663,6 +663,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         CON,
         "test_cause or buyer.is_test (producer.is_test, MEH-2952)",
     ),
+    # --- MEH-3216 follow-up: «לעדכן אותי במייל אם יתפנה», one email per buyer ---
+    ("services/product_order_slot_alerts.py", "notify_for_producer", "enqueue_email"): (
+        1,
+        CON,
+        "test_cause = producer.is_test or buyer.is_test (MEH-2952)",
+    ),
     # --- MEH-3296: the on-site order outbox (business and buyer alike) ---
     ("services/product_order_outbox.py", "_wa.send", "send_template_result"): (
         1,
