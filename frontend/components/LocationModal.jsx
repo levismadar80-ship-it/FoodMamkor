@@ -13,7 +13,6 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
 import PopularCityChips from "@/components/PopularCityChips";
 
-
 export default function LocationModal({ open, onClose, onSelectCity }) {
   const t = useTranslations("modals.location");
   const [searchValue, setSearchValue] = useState("");

@@ -7,8 +7,8 @@
  *           site: LocationModal (home, «שינוי עיר») and the /map delivery
  *           city picker both render this.
  * Does NOT: search for a city (CitySearch.jsx) or ask the device (locate-city.js).
- * Related:  scripts/checks/one-owner-per-job.json job "popular-cities";
- *           docs/audits/2026-12-duplicate-components.md.
+ * Related:  the one-owner guard and the duplicate-components audit of
+ *           PR #6619 (job "popular-cities"); frontend/components/CLAUDE.md.
  * History:  MEH-4467 (15/12/2026): the list and the buttons were built twice,
  *           with two looks; the /map copy was a 36px-tall pill.
  */
