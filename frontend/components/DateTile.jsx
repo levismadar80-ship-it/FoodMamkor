@@ -18,7 +18,7 @@ export default function DateTile({ month, day, bandClass = "bg-primary", testId 
       className="shrink-0 w-11 rounded-md border border-border bg-surface text-center overflow-hidden"
     >
       <span className={`block ${bandClass} text-white text-2xs font-bold leading-4`}>{month}</span>
-      <span className="block font-headline-display font-black text-lg leading-6 numeric">{day}</span>
+      <span className="block font-headline-display font-bold text-lg leading-6 numeric">{day}</span>
     </span>
   );
 }
