@@ -100,15 +100,17 @@ describe("/group-buys", () => {
     expect(empty.querySelector(".bg-green-50.w-20.rounded-full")).not.toBeNull();
   });
 
-  it("groups listed: no hint", async () => {
+  // 15/12 (Baymard: few results get a way forward): one or two groups show the
+  // hint beside them (GroupBuysServerFirstList.test.jsx); three or more don't.
+  it("three groups listed: no hint", async () => {
     const gb = (id) => ({
       id, producer_id: "p1", producer_name: "מאפייה", title: "קמח", product_name: "קמח", unit: "ק״ג",
       status: "open", price_per_unit_group: 8, price_per_unit_regular: 10, min_participants: 3,
       commits_count: 1, deadline: new Date(Date.now() + 864e5 * 5).toISOString(), city: "חיפה",
     });
-    api.get.mockResolvedValue({ data: [gb("a"), gb("b")] });
+    api.get.mockResolvedValue({ data: [gb("a"), gb("b"), gb("c")] });
     render(wrap(<GroupBuysClient />), { wrapper: FreshSwr });
-    await waitFor(() => expect(screen.getAllByTestId("group-buy-card").length).toBe(2));
+    await waitFor(() => expect(screen.getAllByTestId("group-buy-card").length).toBe(3));
     expect(screen.queryByTestId("hub-alert-hint-group_buys")).toBeNull();
   });
 });

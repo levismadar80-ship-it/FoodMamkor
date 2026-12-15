@@ -73,6 +73,13 @@ describe("/group-buys server-first list (MEH-2233)", () => {
     expect(html).toContain("קמח כוסמין");
   });
 
+  it("one or two cards get the «how to hear about the next one» cell; three do not (review 15/12)", () => {
+    const one = renderToString(<GroupBuysClient initialItems={[GB]} initialCounts={COUNTS} />);
+    expect(one).toContain('data-testid="group-buys-few-hint"');
+    const three = renderToString(<GroupBuysClient initialItems={[GB, { ...GB, id: "b" }, { ...GB, id: "c" }]} initialCounts={COUNTS} />);
+    expect(three).not.toContain('data-testid="group-buys-few-hint"');
+  });
+
   it("without server data the server HTML is the skeleton, as before", () => {
     const html = renderToString(<GroupBuysClient />);
     expect(html).not.toContain('data-testid="group-buy-card"');

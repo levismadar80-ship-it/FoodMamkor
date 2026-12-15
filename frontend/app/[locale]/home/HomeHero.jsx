@@ -290,11 +290,12 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         <DiscoverySearchBar
           showLocation={Boolean(discoveryEntry)}
           locationTestId="home-entry-location"
-          locationLabel={toolbar?.locationLabel || t("home.location.compact_area")}
+          locationLabel={toolbar?.locationLabel}
           locationAriaName={t("home.location.fulfillment_and_area")}
           onLocation={() => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"))}
           searchTestId="home-search-entry"
-          searchLabel={t("home.search.sr_label")}
+          searchLabel={t("nav.search_label")}
+          searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
           toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
           className="shadow-md" />

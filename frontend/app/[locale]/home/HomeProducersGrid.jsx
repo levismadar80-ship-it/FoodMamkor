@@ -316,7 +316,7 @@ export function HomeProducersGrid({
   const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
-    locationLabel: cityActive || (geoActive ? t("home.location.near_me") : t("home.location.compact_area")),
+    locationLabel: cityActive || (geoActive ? t("home.location.near_me") : null),
     onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,

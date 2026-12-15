@@ -14,6 +14,8 @@ import { brandNameFor } from "@/lib/constants";
 import { RATING_SORT_THRESHOLD, isRatingSortEnabled } from "@/lib/rating-gate";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
+import { redirect } from "@/i18n/navigation";
+import { resolveCategoryParams } from "@/lib/category-param";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -181,6 +183,22 @@ export default async function ProducersIndexPage(props) {
     fetchCategoryRow(),
     fetchChipGate(CATALOG_REVALIDATE_SECONDS),
   ]);
+  // Review 15/12: ?category= must name real categories, or the list (0) and
+  // the chips («כל הקטגוריות») disagree. A slug becomes its id, an unknown
+  // value is dropped (lib/category-param.js).
+  const rawCategories = [].concat(searchParams?.category ?? []).map(String);
+  const { ids: categoryIds, changed } = resolveCategoryParams(rawCategories, categories);
+  if (changed) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(searchParams ?? {})) {
+      if (key === "category") continue;
+      for (const v of [].concat(value)) query.append(key, String(v));
+    }
+    for (const id of categoryIds) query.append("category", id);
+    const { locale } = await props.params;
+    const qs = query.toString();
+    redirect({ href: qs ? `/producers?${qs}` : "/producers", locale });
+  }
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
   const page = clampPage(requestedPage, totalPages);
 

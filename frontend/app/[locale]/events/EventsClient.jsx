@@ -14,12 +14,12 @@ import {
   ArrowRight,
   CalendarBlank,
   CalendarX,
-  CookingPot,
   Plus,
   Rows,
 } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import { ExperienceIcon } from "@/lib/fulfillment-icons";
 import LocationModal from "@/components/LocationModal";
 import { unstable_serialize, useSWRConfig } from "swr";
 import { apiKey, useApi } from "@/lib/use-api";
@@ -410,7 +410,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
     route: pathname || `/${initialTab}`,
     filterLabel: tFilters("button"),
     scopeLabel: city || undefined,
-    locationLabel: city || tLoc("compact_area"), onLocation: () => setLocationOpen(true),
+    locationLabel: city || null, onLocation: () => setLocationOpen(true),
     count: categories.length + Number(Boolean(when)),
     enabled: !datasetEmpty,
     // MEH-3080: no chip to offer (after load) → no «סינון» button with an empty sheet.
@@ -437,16 +437,17 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   data-tab-value="list"
                   aria-selected={view === "list"}
                   tabIndex={view === "list" ? 0 : -1}
-                  // Label is icon-only on mobile (hidden md:inline); keep a stable
+                  // Text label on every viewport since 15/12 (NN/g: icon-only toggles are
+                  // ambiguous on touch); keep a stable
                   // accessible name on every viewport (MEH-134 — a11y + E2E locator).
                   aria-label={t("view_list")}
                   onClick={() => setView("list")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-0 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
                     view === "list" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
                   <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
-                  <span className="hidden md:inline">{t("view_list")}</span>
+                  <span>{t("view_list")}</span>
                 </Pressable>
                 <Pressable
                   role="tab"
@@ -455,12 +456,12 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   tabIndex={view === "calendar" ? 0 : -1}
                   aria-label={t("view_calendar")}
                   onClick={() => setView("calendar")}
-                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-0 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
+                  className={`inline-flex items-center justify-center gap-1.5 min-w-11 px-3 py-2 min-h-touch md:px-4 text-sm font-medium transition ${
                     view === "calendar" ? "bg-primary text-white" : "text-fg-muted hover:text-primary"
                   }`}
                 >
                   <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
-                  <span className="hidden md:inline">{t("view_calendar")}</span>
+                  <span>{t("view_calendar")}</span>
                 </Pressable>
               </div>
           {/* Desktop keeps the existing shortcuts; connected mobile uses the drawer. */}
@@ -535,18 +536,28 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         beforeGroups={<>
         {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
             control only; the sheet keeps «when» and category. */}
-        {showChipRow && <FilterSheetSection title={t("chips_aria")}>
-          <div className="flex flex-wrap gap-2" data-testid="events-sheet-refinements">
-            {gatedChips.filter((chip) => chip.key !== "all").map((chip) => {
-              const selected = activeChipKeys.has(chip.key);
-              return <Pressable key={chip.key} type="button" aria-pressed={selected}
-                className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
-                onClick={() => onChipClick(chip.key)}>
-                {chip.label}
-              </Pressable>;
-            })}
-          </div>
-        </FilterSheetSection>}
+        {/* MEH-3080 (review 15/12): two short headings, like the /producers
+            sheet groups, instead of one «סינון לפי…» line under the «סינון»
+            title. «מתי» is single-select, «קטגוריה» multi-select. */}
+        {showChipRow && <div className="contents" data-testid="events-sheet-refinements">{[
+          ["when", t("sheet_when"), (c) => c.key.startsWith(WHEN_CHIP_PREFIX)],
+          ["category", t("sheet_category"), (c) => c.key !== "all" && !c.key.startsWith(WHEN_CHIP_PREFIX)],
+        ].map(([group, title, inGroup]) => {
+          const groupChips = gatedChips.filter(inGroup);
+          if (groupChips.length === 0) return null;
+          return <FilterSheetSection key={group} title={title}>
+            <div className="flex flex-wrap gap-2" data-testid={`events-sheet-${group}`}>
+              {groupChips.map((chip) => {
+                const selected = activeChipKeys.has(chip.key);
+                return <Pressable key={chip.key} type="button" aria-pressed={selected}
+                  className={`min-h-touch rounded-lg border px-3 py-2 text-sm font-medium focus-ring ${selected ? "bg-primary border-primary text-white" : "bg-surface border-border text-text"}`}
+                  onClick={() => onChipClick(chip.key)}>
+                  {chip.label}
+                </Pressable>;
+              })}
+            </div>
+          </FilterSheetSection>;
+        })}</div>}
         </>}
       />}
 
@@ -636,7 +647,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 // real on BOTH tabs when the shelf is bare: go look at the businesses.
 function EmptyState({ tab, t }) {
   const isExp = tab === "experiences";
-  const Icon = isExp ? CookingPot : CalendarX;
+  const Icon = isExp ? ExperienceIcon : CalendarX; // 15/12: the experiences glyph, as in lib/chip-icons.js
   return (
     <div data-testid="events-empty-dataset" className="flex flex-col items-center text-center px-6 py-16">
       {/* MEH-3466: the shared ui/EmptyState disc (green-50, w-20, size md) —

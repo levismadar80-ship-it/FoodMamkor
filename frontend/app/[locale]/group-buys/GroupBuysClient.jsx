@@ -235,7 +235,7 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
       label={tSearch("groups_label")} placeholder={tSearch("groups_placeholder")}
       searchSite={searchSite} onCommit={(query) => { setSearchQuery(query); close(); }} />,
     scopeLabel: city || undefined,
-    locationLabel: city || tErr("home.location.compact_area"), onLocation: () => setLocationOpen(true),
+    locationLabel: city || null, onLocation: () => setLocationOpen(true),
     filterLabel: tFilters("button"),
     count: Number(statusFilter !== "open"),
   });
@@ -405,6 +405,14 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
             {searchResults.map((gb) => (
               <GroupBuyCard key={gb.id} gb={gb} />
             ))}
+            {/* Review 15/12: one or two cards left the row empty beside them.
+                Fewer than 3 results get the way to hear about the next one
+                in the free cell (Baymard «few results»: offer a next step). */}
+            {searchResults.length < 3 && (
+              <div className="flex items-center justify-center rounded-2xl border border-dashed border-border p-6" data-testid="group-buys-few-hint">
+                <HubAlertHint kind="group_buys" />
+              </div>
+            )}
           </div>
         )}
       </div>

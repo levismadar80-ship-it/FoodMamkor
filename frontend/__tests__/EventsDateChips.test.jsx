@@ -225,7 +225,12 @@ it("uses the connected mobile sheet for date filters and keeps applied choices r
   expect(screen.getByTestId("chip-row").parentElement).toHaveClass("hidden", "md:block");
   fireEvent.click(screen.getByRole("button", { name: "Open event filters" }));
   const refinements = await screen.findByTestId("events-sheet-refinements");
-  const shortcut = within(refinements).getByRole("button", { name: /when_tomorrow/ });
+  // Review 15/12: two short headings, not one «filter by…» line under «סינון».
+  expect(within(refinements).queryByText("events.list.chips_aria")).toBeNull();
+  const whenGroup = within(refinements).getByTestId("events-sheet-when");
+  expect(within(refinements).getByText("events.list.sheet_when")).toBeInTheDocument();
+  expect(within(whenGroup).getAllByRole("button").every((b) => /when_/.test(b.textContent))).toBe(true);
+  const shortcut = within(whenGroup).getByRole("button", { name: /when_tomorrow/ });
   expect(shortcut).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(shortcut);
   expect(shortcut).toHaveAttribute("aria-pressed", "true");

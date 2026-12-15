@@ -1,6 +1,7 @@
 "use client";
 
 import { MagnifyingGlass, MapPin } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
 import DiscoveryFilterButton from "@/components/DiscoveryFilterButton";
 import Pressable from "@/components/ui/Pressable";
 
@@ -24,7 +25,7 @@ export const COMPACT_SEARCH_CLASS =
 /**
  * @param {{
  *   className?: string, showLocation?: boolean, locationTestId: string,
- *   locationLabel: string, locationAriaName: string, onLocation: () => void,
+ *   locationLabel?: string | null, locationAriaName: string, onLocation: () => void,
  *   searchTestId: string, searchLabel: string, searchAriaLabel?: string,
  *   searchContext?: string, onSearch: (target: HTMLElement) => void,
  *   toolbar?: any, reserveFilter?: boolean, filterTestId?: string,
@@ -35,16 +36,21 @@ export default function DiscoverySearchBar({
   searchTestId, searchLabel, searchAriaLabel, searchContext, onSearch,
   toolbar, reserveFilter = false, filterTestId,
 }) {
+  const t = useTranslations();
+  // One empty label on every page and both widths (review 15/12: the phone
+  // said «עיר», the desktop row «בחרו עיר»). Callers pass the city, «קרוב
+  // אליי», or nothing; the empty state is decided here only.
+  const place = locationLabel || t("home.location.choose_locality");
   return (
     <div className={`flex min-w-0 items-center h-11 rounded-full border border-border bg-surface ${className}`}
       data-mobile-discovery-cluster="">
       {showLocation && (
         <Pressable type="button" aria-haspopup="dialog" data-testid={locationTestId}
-          aria-label={`${locationAriaName} · ${locationLabel}`}
+          aria-label={place === locationAriaName ? place : `${locationAriaName} · ${place}`}
           onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
           className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
-          <span className="min-w-0 truncate">{locationLabel}</span>
+          <span className="min-w-0 truncate">{place}</span>
         </Pressable>
       )}
       <Pressable

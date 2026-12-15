@@ -199,10 +199,11 @@ export default function Header() {
   // The header action stays short while the search sheet names its business scope.
   const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
   const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
-  // The phone pill shows the same words as the desktop field («חפשו מוצר או
-  // בית עסק»), and its name always contains what it shows (WCAG 2.5.3, axe
-  // label-content-name-mismatch; MEH-3080 review 15/12).
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel ?? t("home.search.sr_label"));
+  // The phone pill shows a short «חיפוש» (the long «חפשו מוצר או בית עסק»
+  // was cut to «חפשו מוצר או בי…» at 390px; Amazon «Search Amazon», Wolt
+  // «חיפוש באתר»: a placeholder fits its box). The long words stay in its
+  // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel ?? t("nav.search_label"));
   const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
@@ -600,7 +601,7 @@ export default function Header() {
               <DiscoverySearchBar className="md:hidden flex-1"
                 showLocation={hasDiscoveryArea}
                 locationTestId="header-discovery-location"
-                locationLabel={mobileToolbar?.locationLabel || t("home.location.compact_area")}
+                locationLabel={mobileToolbar?.locationLabel}
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"

@@ -795,7 +795,7 @@ export default function MapPage({ initialChipGate = null }) {
       originTag={originTag}
       committedScopePills={visibleScopePills || null}
       singleRow={singleRow}
-      locationLabel={singleRow ? filters.urlCity || t("home.location.compact_area") : undefined}
+      locationLabel={singleRow ? filters.urlCity || null : undefined}
       onLocation={singleRow ? () => setLocationModalOpen(true) : undefined}
       searchQuery={singleRow ? discovery.text : undefined}
       onSearch={singleRow ? (text) => filters.updateDiscovery({ text: text.trim().slice(0, 200) }) : undefined}
