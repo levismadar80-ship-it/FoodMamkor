@@ -29,10 +29,11 @@ import BusinessChatPrompt from "./BusinessChatPrompt";
  * assistant only → the box, as before; FAQ only (preview, not approved) →
  * the FAQ section; neither → nothing.
  *
+ * Sapir 16/12 (card): at lg+ the assistant box sits in the side column under
+ * the contact card (ContactSidebar), so this copy is the phone/tablet one.
+ *
  * @param {{ producer: any, signatureProduct?: any }} props
  */
-// Sapir 16/12 (card): at lg+ the assistant box sits in the side column under
-// the contact card (ContactSidebar), so this copy is the phone/tablet one.
 export default function BusinessQuestions({ producer, signatureProduct = null }) {
   return (
     <>
