@@ -192,7 +192,7 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     expect(screen.queryByTestId("register-market-stands")).toBeNull();
   });
 
-  it("open with no filled stand: the advance is blocked before any request", async () => {
+  it("open with no filled stand: the advance is blocked before any registration request", async () => {
     await toDetails();
     fireEvent.click(screen.getByTestId("register-fulfilment-market"));
     expect(screen.getByTestId("register-market-stand-label-0")).toBeInTheDocument();

@@ -243,7 +243,7 @@ describe("MEH-2640 — one question, the right two booleans in the POST body", (
 });
 
 describe("MEH-2640 — the question is required, and the gate can actually fire", () => {
-  it("neither ticked → the advance is BLOCKED before any request (MEH-2939)", async () => {
+  it("neither ticked → the advance is BLOCKED before any registration request (MEH-2939)", async () => {
     await renderWizard();
     await fillAccountToDetails();
     fillDetailsFields();

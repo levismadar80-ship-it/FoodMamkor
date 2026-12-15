@@ -871,7 +871,7 @@ describe("RegisterProducerClient — cross-step validation (MEH-1807)", () => {
     screen.getAllByRole("checkbox").forEach((cb) => fireEvent.click(cb));
     fireEvent.click(screen.getByText(`${K}.actions.submit`));
 
-    // navigated back to the step that owns the field — no request went out
+    // navigated back to the step that owns the field — no registration request went out
     expect(registerPosts(api.post)).toHaveLength(0);
     expect(await screen.findByTestId("register-frame-details")).toBeInTheDocument();
     expect(screen.queryByTestId("register-frame-category")).not.toBeInTheDocument();
