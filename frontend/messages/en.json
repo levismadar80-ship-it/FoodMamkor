@@ -11618,7 +11618,7 @@
       "gap": {
         "maps": "Customers can't find you on maps, or see no reviews",
         "website": "No single page with everything customers need to know",
-        "details": "Your details differ from place to place, and customers may not know which is right",
+        "details": "When your details differ from place to place, customers don't know which is right",
         "ai": "AI assistants can't tell people about you",
         "products": "Customers can't see what you sell and for how much",
         "ordering": "No clear way to order from you in advance",
@@ -11629,7 +11629,7 @@
       "fill": {
         "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
         "page": "A business page of your own with photos, story, products and hours, and a short link to share",
-        "details": "You connect your Google profile in the dashboard and see whether the name, phone, website and hours there match your Mehamakor page",
+        "details": "You connect your Google profile in the dashboard; the tool checks whether the name, phone and website there match your Mehamakor page, and shows the opening hours from both side by side",
         "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
         "products": "A product list with prices and photos. Upload a photo of your menu and get a ready list to check and publish",
         "orders": "Customers order on your page, you approve each order, and payment goes straight to you",
