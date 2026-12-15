@@ -162,4 +162,27 @@ describe("ui/Input", () => {
       unmount();
     }
   });
+  // Vercel web interface guidelines (15/12/2026 audit): email and phone
+  // fields carry their autofill token and no spellcheck, md and compact;
+  // a caller's own value still wins.
+  it("email and tel fields default their autofill attributes", () => {
+    for (const size of ["md", "sm"]) {
+      const { unmount } = render(
+        <>
+          <Input type="email" label="מייל" size={size} />
+          <Input type="tel" label="טלפון" size={size} />
+          <Input type="email" label="מייל עסק" size={size} autoComplete="off" />
+          <Input type="text" label="שם" size={size} />
+        </>
+      );
+      const email = screen.getByLabelText("מייל");
+      expect(email).toHaveAttribute("autocomplete", "email");
+      expect(email).toHaveAttribute("spellcheck", "false");
+      expect(email).toHaveAttribute("autocapitalize", "none");
+      expect(screen.getByLabelText("טלפון")).toHaveAttribute("autocomplete", "tel");
+      expect(screen.getByLabelText("מייל עסק")).toHaveAttribute("autocomplete", "off");
+      expect(screen.getByLabelText("שם")).not.toHaveAttribute("autocomplete");
+      unmount();
+    }
+  });
 });
