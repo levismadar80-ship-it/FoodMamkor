@@ -253,7 +253,9 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   ).slots.length > 0;
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
-  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 && rejectedSlots.size === 0 ? slots[0].start : "";
+  // A lone open time beside full ones is hers to tap: picking it for her
+  // would pin the day row to it (MEH-3216 follow-up).
+  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 && rejectedSlots.size === 0 && fullSlots.length === 0 ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
   const currentAddress = normalizeDeliveryAddress(form);

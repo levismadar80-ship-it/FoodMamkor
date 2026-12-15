@@ -3,9 +3,9 @@
 /**
  * Module:   OrderSheetFullSlot
  * Purpose:  When the buyer taps a time the business's cap per slot has
- *           filled («מלא»), say so and offer the nearest open times as pills,
- *           OpenTable's «other open times» pattern. One tap on an
- *           alternative picks it.
+ *           filled («מלא»), say so and offer the nearest open times on other
+ *           days as pills, OpenTable's «other open times» pattern. One tap
+ *           on an alternative picks it.
  * Does NOT: decide which slots are full (backend product_order_menu.
  *           open_and_full_slots → menu.full_slots) or show the time row
  *           (OrderSheetSlots.jsx).
@@ -18,10 +18,10 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import PillChoice from "@/components/ui/PillChoice";
-import { dayLabel, rangeEnds } from "@/lib/product-orders";
+import { dayLabel, israelDay, rangeEnds } from "@/lib/product-orders";
 
 /** How many open times are offered in place of a full one. */
-export const ALTERNATIVES = 3;
+const ALTERNATIVES = 3;
 
 /** @typedef {{ start: string, end: string }} Slot */
 
@@ -46,28 +46,34 @@ export function nearestOpen(open, wanted, count = ALTERNATIVES) {
 }
 
 /**
+ * The times of the day in view are already in the row above, so the block
+ * offers only other days, each day's name said once (MEH-3216 follow-up:
+ * the first draft listed «יום חמישי 17.12» three times over times the row
+ * already showed).
  * @param {{ open: Slot[], wanted: string, onPick: (start: string) => void }} props
  */
 export default function OrderSheetFullSlot({ open, wanted, onPick }) {
   const t = useTranslations("producer.detail.order_sheet");
   const locale = useLocale();
-  const near = nearestOpen(open, wanted);
+  const day = israelDay(wanted);
+  const sameDay = open.some((slot) => israelDay(slot.start) === day);
+  const near = nearestOpen(open.filter((slot) => israelDay(slot.start) !== day), wanted);
   return (
     <div className="rounded-lg border border-border bg-surface p-3 space-y-2" role="status" data-testid="order-sheet-full">
-      {near.length === 0 ? (
-        <p className="text-sm text-text" data-testid="order-sheet-full-none">{t("full_none")}</p>
-      ) : (
+      {near.length > 0 ? (
         <PillChoice
-          label={t("full_nearest")}
+          label={t("full_other_days")}
           value=""
           options={near.map((slot) => {
             const ends = rangeEnds(slot.start, slot.end);
-            const day = dayLabel(slot.start, locale);
-            return { value: slot.start, label: t("slot", { day, ...ends }), ariaLabel: t("slot", { day, ...ends }) };
+            const name = dayLabel(slot.start, locale);
+            return { value: slot.start, group: name, label: t("slot_time", ends), ariaLabel: t("slot", { day: name, ...ends }) };
           })}
           onChange={onPick}
           testId="order-sheet-full-nearest"
         />
+      ) : (
+        <p className="text-sm text-text" data-testid="order-sheet-full-none">{t(sameDay ? "full_same_day" : "full_none")}</p>
       )}
     </div>
   );

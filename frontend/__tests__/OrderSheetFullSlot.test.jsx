@@ -11,7 +11,7 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 
 import OrderSheet from "@/components/public/OrderSheet";
-import { nearestOpen } from "@/components/public/OrderSheetFullSlot";
+import OrderSheetFullSlot, { nearestOpen } from "@/components/public/OrderSheetFullSlot";
 import { withFull } from "@/components/public/OrderSheetSlots";
 
 const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
@@ -96,8 +96,11 @@ describe("order sheet with full times", () => {
     fireEvent.click(byValue("order-sheet-slot", D1_10));
     expect(byValue("order-sheet-slot", D1_10).getAttribute("aria-checked")).toBe("false");
     const block = screen.getByTestId("order-sheet-full");
-    expect(block.textContent).toContain(S.full_nearest);
-    expect(radios("order-sheet-full-nearest").map((b) => b.getAttribute("data-value"))).toEqual([D1_08, D1_14, D2_08]);
+    expect(block.textContent).toContain(S.full_other_days);
+    // Only other days: the day in view's open times are already in the row.
+    expect(radios("order-sheet-full-nearest").map((b) => b.getAttribute("data-value"))).toEqual([D2_08, D2_10]);
+    // The day's name is said once, as a heading, not on every time.
+    expect(screen.getAllByTestId("order-sheet-full-nearest-day")).toHaveLength(1);
     fireEvent.click(byValue("order-sheet-full-nearest", D2_08));
     expect(screen.queryByTestId("order-sheet-full")).toBeNull();
     expect(byValue("order-sheet-slot", D2_08).getAttribute("aria-checked")).toBe("true");
@@ -122,11 +125,22 @@ describe("order sheet with full times", () => {
     expect(radios("order-sheet-slot").every((b) => b.textContent.includes("מלא"))).toBe(true);
   });
 
-  it("a full time with nothing open anywhere says so", () => {
+  it("open times only on the same day: points to them, offers nothing twice", () => {
     renderSheet(menu([D1_12], [D1_08]));
-    // The one open time is picked for her; tapping the full one shows it.
+    // A lone open time beside a full one is not picked for her.
+    expect(byValue("order-sheet-slot", D1_12).getAttribute("aria-checked")).toBe("false");
     fireEvent.click(byValue("order-sheet-slot", D1_08));
-    expect(radios("order-sheet-full-nearest").map((b) => b.getAttribute("data-value"))).toEqual([D1_12]);
+    expect(screen.queryByTestId("order-sheet-full-nearest")).toBeNull();
+    expect(screen.getByTestId("order-sheet-full-none").textContent).toBe(S.full_same_day);
+  });
+
+  it("nothing open at all: says so and sends her to the business", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+        <OrderSheetFullSlot open={[]} wanted={D1_08} onPick={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("order-sheet-full-none").textContent).toBe(S.full_none);
   });
 
   it("every time full: says the times are full, not that none exist", () => {
