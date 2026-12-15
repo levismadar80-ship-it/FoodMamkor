@@ -9,7 +9,7 @@ now carry a naming convention (`NAMING_CONVENTION` in app/database.py), so a
 new constraint gets a predictable name, and an Alembic revision can drop or
 alter one by a name that is the same in tests and in production.
 
-This revision renames the 229 constraints whose Postgres-chosen name differs
+This revision renames the 232 constraints whose Postgres-chosen name differs
 from the rule (90 primary keys, 122 foreign keys, 17 unique constraints).
 Indexes keep their names (they already follow the rule); CHECK constraints are
 all named by hand and are not touched.
@@ -19,7 +19,7 @@ not by its old name, so a database whose names drifted (a `_fkey1` from an old
 re-create) is renamed all the same. A constraint already holding the new name
 is skipped, so the revision can run again after a partial run.
 
-Before the first rename every one of the 229 lookups is checked: exactly one
+Before the first rename every one of the 232 lookups is checked: exactly one
 match, and its new name not already taken by another constraint or relation.
 Any problem stops the revision with the full list and nothing renamed.
 
@@ -462,6 +462,14 @@ RENAMES: tuple[tuple[str, str, tuple[str, ...], str, str, str], ...] = (
         "producer_staff",
         "producer_order_destinations_staff_id_fkey",
         "fk_producer_order_destinations_staff_id_producer_staff",
+    ),
+    (
+        "producer_order_feeds",
+        "f",
+        ("producer_id",),
+        "producers",
+        "producer_order_feeds_producer_id_fkey",
+        "fk_producer_order_feeds_producer_id_producers",
     ),
     (
         "producer_order_settings",
@@ -1282,6 +1290,14 @@ RENAMES: tuple[tuple[str, str, tuple[str, ...], str, str, str], ...] = (
         "pk_producer_order_destinations",
     ),
     (
+        "producer_order_feeds",
+        "p",
+        ("producer_id",),
+        "",
+        "producer_order_feeds_pkey",
+        "pk_producer_order_feeds",
+    ),
+    (
         "producer_order_settings",
         "p",
         ("producer_id",),
@@ -1557,6 +1573,14 @@ RENAMES: tuple[tuple[str, str, tuple[str, ...], str, str, str], ...] = (
         "",
         "uq_outbound_messages_meta_id",
         "uq_outbound_messages_meta_message_id",
+    ),
+    (
+        "producer_order_feeds",
+        "u",
+        ("token_hash",),
+        "",
+        "producer_order_feeds_token_hash_key",
+        "uq_producer_order_feeds_token_hash",
     ),
     ("producers", "u", ("slug",), "", "producers_slug_key", "uq_producers_slug"),
     (

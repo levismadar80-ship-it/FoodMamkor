@@ -1,7 +1,7 @@
 """foreign-key indexes: every FK column leads an index (MEH-4443 step C)
 
 Revision ID: d7528873d405
-Revises: c4a8e2b6d1f3
+Revises: 3b7e5f1c9d24
 Create Date: 2026-12-14 22:30:00.000000+00:00
 
 MEH-4443 step C, part 1 (Sapir chose all of step C on 8/12/2026 and set it
@@ -29,7 +29,7 @@ from alembic import op
 # EXCLUSIVE, which blocks no reads or writes, and 5 s would leave it INVALID.
 
 revision: str = "d7528873d405"
-down_revision: Union[str, None] = "c4a8e2b6d1f3"
+down_revision: Union[str, None] = "3b7e5f1c9d24"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
