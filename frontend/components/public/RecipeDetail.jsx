@@ -313,7 +313,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                     <li key={i} className="flex gap-4">
                       <span
                         aria-hidden="true"
-                        className="shrink-0 w-8 text-center font-headline-lg text-3xl font-black text-primary leading-none"
+                        className="shrink-0 w-8 text-center font-headline-lg text-3xl font-bold text-primary leading-none"
                       >
                         {i + 1}
                       </span>
