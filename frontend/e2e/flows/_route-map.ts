@@ -25,10 +25,10 @@ const MAP_FILE = process.env.E2E_ROUTE_MAP || "";
 const seen = new Set<string>();
 const attached = new WeakSet<BrowserContext>();
 
-export type RouteKind = "doc" | "rsc" | "api";
+type RouteKind = "doc" | "rsc" | "api";
 
 /** What a request tells about the page it belongs to, or null if nothing. */
-export function classifyRequest(
+function classifyRequest(
   url: string,
   resourceType: string,
   headers: Record<string, string>,
@@ -53,7 +53,7 @@ export function classifyRequest(
 }
 
 /** Spec path as the selector names it: relative to frontend/, e.g. e2e/flows/x.spec.ts. */
-export function specKey(file: string): string {
+function specKey(file: string): string {
   const i = file.replace(/\\/g, "/").lastIndexOf("/e2e/");
   return i >= 0 ? file.replace(/\\/g, "/").slice(i + 1) : file;
 }
