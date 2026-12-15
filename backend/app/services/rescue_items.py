@@ -97,7 +97,7 @@ def item_fields(
             detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
     fields["product_id"] = product.id
-    fields["item_name"] = body.item_name or product.name[:120]
+    fields["item_name"] = body.item_name or product.name
     regular = regular_price_agorot(product)
     if regular is not None and regular > body.price_agorot:
         fields["value_min_agorot"] = fields["value_max_agorot"] = regular
@@ -105,7 +105,7 @@ def item_fields(
         # named by the product: «חצי עוגה» beside the whole cake's price would
         # be a false struck price (review, MEH-4421). A typed name stays only
         # where there is no struck price («2 ק״ג עגבניות» of a per-kg product).
-        fields["item_name"] = product.name[:120]
+        fields["item_name"] = product.name
     return fields
 
 
