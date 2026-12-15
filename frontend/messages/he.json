@@ -2405,7 +2405,7 @@
         "confirm_delete_type_name": "כדי למחוק, הקלידו את שם בית העסק",
         "delete_error": "מחיקת בית העסק נכשלה. נסו שוב.",
         "deleting": "מוחקים…",
-        "waiting_badge": "ממתין {days, plural, one {יום עסקים אחד} other {{days} ימי עסקים}}",
+        "waiting_badge": "ממתין {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
         "waiting_tooltip_submitted": "נשלח לבדיקה: {when}",
         "waiting_tooltip_created": "נוצר: {when}",
         "waiting_tooltip_resubmitted": "נשלח שוב לבדיקה: {when}",
@@ -2620,7 +2620,7 @@
         }
       },
       "toast_approved": "העסק אושר",
-      "queue_summary": "{count, plural, one {ממתין אחד} two {שניים ממתינים} other {{count} ממתינים}} · הוותיק: {days, plural, one {יום עסקים אחד} other {{days} ימי עסקים}}",
+      "queue_summary": "{count, plural, one {ממתין אחד} two {שניים ממתינים} other {{count} ממתינים}} · הוותיק: {days, plural, one {יום עסקים אחד} two {שני ימי עסקים} other {{days} ימי עסקים}}",
       "toast_status_updated": "הסטטוס עודכן",
       "reject": {
         "confirm": "פעולה זו תשלח מייל לבית העסק. להמשיך?",
