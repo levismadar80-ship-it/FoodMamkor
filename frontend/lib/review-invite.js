@@ -33,3 +33,23 @@ export function captureReviewInvite(producerId, search) {
     return rt;
   }
 }
+
+/**
+ * The token on file for this producer without writing anything: `?rt=` in
+ * `search` wins, else the stored copy. A render-time read (MEH-4467); the
+ * write stays in `captureReviewInvite`, called from an effect.
+ * @param {string | number | null | undefined} producerId
+ * @param {string} search a location.search string
+ * @returns {string | null}
+ */
+export function peekReviewInvite(producerId, search) {
+  if (!producerId) return null;
+  const rt = new URLSearchParams(search || "").get("rt") || null;
+  if (rt) return rt;
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- the invite token kept across the login detour; read after hydration only (useStoredValue's server value is null)
+    return sessionStorage.getItem(keyFor(producerId));
+  } catch {
+    return null;
+  }
+}
