@@ -202,6 +202,9 @@ export default function MapKey({ buttonClassName = "", buttonStyle, panelClassNa
           id={panelId}
           aria-labelledby={`${panelId}-title`}
           data-testid="map-key-panel"
+          // MEH-4622: NearMePill hides while this is in the mobile shell
+          // (group-has on group/mapshell) — it floated over the rows.
+          data-map-key-panel=""
           className={`absolute z-map-controls rounded-lg border border-border bg-surface-floating p-4 shadow-lg ${panelClassName}`}
         >
           <div className="flex items-start justify-between gap-3 mb-2">

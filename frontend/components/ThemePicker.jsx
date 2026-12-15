@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
 import SeedMark from "@/components/brand/SeedMark";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ThemePicker
@@ -64,7 +65,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
 
   const active = choice ?? "light";
   const options = THEME_CHOICES.map((value, i) => (
-    <button
+    <Pressable
       key={value}
       ref={(el) => {
         refs.current[i] = el;
@@ -80,12 +81,12 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
     >
       <ThemePreview mode={value} />
       {t(value)}
-    </button>
+    </Pressable>
   ));
 
   return (
     <div className={className} data-testid="theme-picker">
-      <button
+      <Pressable
         type="button"
         aria-expanded={open}
         aria-controls={listId}
@@ -103,7 +104,7 @@ export default function ThemePicker({ className = "", toggleClassName = "", icon
           ))}
         </span>
         <Chevron open={open} />
-      </button>
+      </Pressable>
       <div
         id={listId}
         role="radiogroup"

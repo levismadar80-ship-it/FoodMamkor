@@ -13,8 +13,9 @@
  * Does NOT: render the business card (MapProducerCard.jsx, central, untouched)
  *           or decide when it is shown (MobileSheetSelectedCard.jsx). Does not
  *           compute the days or the next date (components/PickupSchedule.jsx),
- *           or build a nav URL (lib/nav-links.js). No phone / WhatsApp: contact
- *           stays on the profile (MEH-1243).
+ *           or build a nav URL (lib/nav-links.js). The one WhatsApp / call
+ *           button and the heart sit just above, in MapPickedCardExtras.jsx
+ *           (MEH-4622).
  * States:   no tapped location (picked from the list) → the business's first
  *           non-secondary point, else its first point; no usable point → only
  *           the button. An approximate point → no nav links (its pin is not
