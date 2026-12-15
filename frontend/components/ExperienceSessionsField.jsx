@@ -29,7 +29,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { X, Plus } from "@phosphor-icons/react";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -96,15 +96,14 @@ export default function ExperienceSessionsField({ sessions, onChange, invalid = 
       <p className="text-xs text-fg-muted">{t(keys.hint)}</p>
       {sessions.map((s, i) => (
         <div key={i} className="flex items-center gap-2" data-testid="experience-session-row">
-          <Input
+          <DateField
             id={i === firstHalf && !s.date ? incompleteId : undefined}
-            type="date"
             size="sm"
-            inline
-            aria-label={label("field_date", i)}
-            aria-invalid={invalid && isHalfSession(s) && !s.date ? true : undefined}
+            block={false}
+            ariaLabel={label("field_date", i)}
+            invalid={Boolean(invalid && isHalfSession(s) && !s.date)}
             value={s.date}
-            onChange={edit(i, "date")}
+            onChange={(v) => edit(i, "date")({ target: { value: v } })}
             disabled={held(s)}
             className="flex-1 min-w-0"
           />

@@ -2,6 +2,7 @@
 // owner account (19 «כשר» about texts, 18 of them with nobody to upload).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -41,7 +42,7 @@ const fill = async () => {
   const file = new File(["x"], "cert.png", { type: "image/png" });
   fireEvent.change(screen.getByTestId("kashrut-grant-file"), { target: { files: [file] } });
   await waitFor(() => expect(screen.getByAltText(copy.cert_label)).toHaveAttribute("src", CERT));
-  fireEvent.change(screen.getByTestId("kashrut-grant-expires"), { target: { value: "2027-01-29" } });
+  pickDate(screen.getByTestId("kashrut-grant-expires"), "2027-01-29");
 };
 
 describe("AdminKashrutPanel", () => {
@@ -60,7 +61,7 @@ describe("AdminKashrutPanel", () => {
     fireEvent.change(screen.getByTestId("kashrut-grant-file"), {
       target: { files: [new File(["x"], "cert.png", { type: "image/png" })] },
     });
-    await waitFor(() => expect(screen.getByTestId("kashrut-grant-expires")).toHaveValue("2027-02-14"));
+    await waitFor(() => expect(dateValue(screen.getByTestId("kashrut-grant-expires"))).toBe("2027-02-14"));
     expect(reading.seen).toEqual([{ producerId: "p-9", certUrl: CERT }]);
   });
 

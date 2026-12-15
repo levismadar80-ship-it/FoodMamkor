@@ -4,6 +4,7 @@
 // can no longer join. Harness from GroupBuyAfterGoal.test.jsx.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import GroupBuyDetailClient from "@/app/[locale]/group-buys/[id]/GroupBuyDetailClient";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings";
 import api from "@/lib/api";
@@ -224,7 +225,7 @@ describe("owner settings", () => {
     const box = screen.getByTestId("gb-pickup-window");
     // MEH-3955: a date + 24-hour selects for the start, 24-hour selects for the end.
     const [startTime, end] = timeFields(box);
-    expect(box.querySelector('input[type="date"]').value).toBe("2099-12-04");
+    expect(dateValue(box.querySelector('button[data-value]'))).toBe("2099-12-04");
     expect(timeValue(startTime)).toBe("09:00");
     expect(timeValue(end)).toBe("13:00");
     setTime(end, "14:00");
@@ -255,7 +256,7 @@ describe("owner settings", () => {
     render(<GroupBuyOwnerSettings gb={{ ...gb, pickup_starts_at: "2099-12-04T07:00:00", pickup_ends_at: "2099-12-04T11:00:00" }} onSaved={vi.fn()} />);
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     const box = screen.getByTestId("gb-pickup-window");
-    fireEvent.change(box.querySelector('input[type="date"]'), { target: { value: "" } });
+    pickDate(box.querySelector('button[data-value]'), "");
     setTime(timeFields(box)[1], "");
     fireEvent.click(screen.getByTestId("group-buy-settings-save"));
     await waitFor(() => expect(api.patch).toHaveBeenCalledWith("/group-buys/gb-1/settings", expect.objectContaining({ pickup_starts_at: null, pickup_ends_at: null })));
@@ -265,7 +266,7 @@ describe("owner settings", () => {
     render(<GroupBuyOwnerSettings gb={gb} onSaved={vi.fn()} />);
     fireEvent.click(screen.getByTestId("group-buy-settings-toggle"));
     const box = screen.getByTestId("gb-pickup-window");
-    fireEvent.change(box.querySelector('input[type="date"]'), { target: { value: "2099-12-04" } });
+    pickDate(box.querySelector('button[data-value]'), "2099-12-04");
     setTime(timeFields(box)[0], "09:00");
     fireEvent.click(screen.getByTestId("group-buy-settings-save"));
     expect(screen.getByTestId("gb-pickup-window-error").textContent).toBe("pickup_window_both");

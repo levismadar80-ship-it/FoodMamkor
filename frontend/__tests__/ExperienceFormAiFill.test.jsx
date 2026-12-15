@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
@@ -133,7 +134,7 @@ describe("«יש לכם מודעה על החוויה?»", () => {
     expect(screen.getByTestId("form-fill-experience-text")).not.toBeVisible();
     expect(field("experience-description").value).toBe(FULL.description);
     expect(field("experience-category").value).toBe("בישול");
-    expect(field("experience-date").value).toBe("2026-11-27");
+    expect(dateValue(field("experience-date"))).toBe("2026-11-27");
     expect(timeValue(screen.getAllByLabelText(T.field_time)[0].closest("[data-time-value]"))).toBe("09:00");
     expect(field("experience-duration").value).toBe("180");
     expect(field("experience-city").value).toBe("זכרון יעקב");

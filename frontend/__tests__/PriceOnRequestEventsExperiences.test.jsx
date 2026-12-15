@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -57,7 +58,7 @@ beforeEach(() => {
 describe("EventForm — «מחיר בפנייה» checkbox", () => {
   function fill() {
     set("title", "טעימות יין פרטיות");
-    set("event_date", "2099-12-03");
+    pickDate(byId("event_date"), "2099-12-03");
     set("category", "טעימות");
     set("city", "חדרה");
   }

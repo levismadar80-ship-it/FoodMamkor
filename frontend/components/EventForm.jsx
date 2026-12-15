@@ -39,6 +39,7 @@ import { showToast } from "@/lib/toast";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
 import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -421,13 +422,14 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div>
             <FieldHelpLabel htmlFor="event_date" label={t("field_date_label")} help={help("event_date")} required testId="event-help-event_date" />
-            <Input
+            <DateField
+              size="md"
               id="event_date"
-              type="date"
               required
               value={form.event_date}
-              onChange={update("event_date")}
-              error={fieldErrors.event_date}
+              onChange={(v) => update("event_date")({ target: { value: v } })}
+              helperText={fieldErrors.event_date}
+              invalid={Boolean(fieldErrors.event_date)}
             />
           </div>
           <div>

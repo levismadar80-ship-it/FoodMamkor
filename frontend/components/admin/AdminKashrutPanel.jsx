@@ -25,7 +25,7 @@ import { KashrutGrantSchema } from "@/lib/api-responses";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Select from "@/components/ui/Select";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import InlineMessage from "@/components/ui/InlineMessage";
 import KashrutBadgeStrip, { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import { isKashrutCurrent } from "@/lib/badges";
@@ -175,13 +175,14 @@ function GrantForm({ form, t, tOwner, tBadges, producerId }) {
           onExpiry={form.fillFromCert}
         />
       )}
-      <Input
-        type="date"
+      <DateField
+        size="md"
         label={t("expires_label")}
         value={form.expiresOn}
-        onChange={(e) => form.setExpiresOn(e.target.value)}
-        data-testid="kashrut-grant-expires"
-        className="sm:w-64"
+        onChange={form.setExpiresOn}
+        testId="kashrut-grant-expires"
+        block={false}
+        className="w-full sm:w-64"
         disabled={form.busy}
       />
       <Button type="button" variant="primary" size="sm" onClick={form.submit} disabled={!form.ready} data-testid="kashrut-grant-submit">

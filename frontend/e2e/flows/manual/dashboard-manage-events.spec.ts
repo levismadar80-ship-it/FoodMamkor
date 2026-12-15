@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
+import { expectDate } from "../_pick-date";
 import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
 import { hydrated } from "../_hydrated";
@@ -232,7 +233,7 @@ test.describe("my events", () => {
     await expect(page.getByRole("heading", { level: 1, name: "עריכת אירוע" })).toBeVisible();
     await expect(page.getByLabel(/^כותרת/)).toHaveValue("יום פתוח במאפייה");
     await expect(page.getByLabel(/^תיאור/)).toHaveValue("בואו לראות איך נאפה הלחם, עם טעימות לכל המשפחה.");
-    await expect(page.getByLabel(/^תאריך/)).toHaveValue(A().event_date as string);
+    await expectDate(page.getByLabel(/^תאריך/), A().event_date as string);
     await expectTime(timeField(page, /^שעה/), "18:00");
     await expect(page.getByLabel("מיקום ספציפי", { exact: true })).toHaveValue("בחווה שלנו");
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");

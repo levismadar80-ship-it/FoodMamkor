@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -55,7 +56,7 @@ function wrap(node) {
 
 function fillValid() {
   fireEvent.change(document.getElementById("title"), { target: { value: "קטיף פטל" } });
-  fireEvent.change(document.getElementById("event_date"), { target: { value: "2099-01-01" } });
+  pickDate(document.getElementById("event_date"), "2099-01-01");
   fireEvent.change(document.getElementById("category"), { target: { value: "קטיף" } });
   fireEvent.change(document.getElementById("city"), { target: { value: "גבעת עדה" } });
 }
@@ -198,8 +199,8 @@ describe("AdminBusinessEventsPanel", () => {
     wrap(<AdminBusinessEventsPanel producerId="p1" />);
     fireEvent.click(screen.getByTestId("admin-business-event-copy"));
     expect(/** @type {HTMLInputElement} */ (document.getElementById("title")).value).toBe("קטיף פטל");
-    expect(/** @type {HTMLInputElement} */ (document.getElementById("event_date")).value).toBe("");
-    fireEvent.change(document.getElementById("event_date"), { target: { value: "2099-03-01" } });
+    expect(dateValue(document.getElementById("event_date"))).toBe("");
+    pickDate(document.getElementById("event_date"), "2099-03-01");
     fireEvent.click(screen.getByTestId("event-owner-consent"));
     fireEvent.click(screen.getByText(T.submit));
     await waitFor(() =>

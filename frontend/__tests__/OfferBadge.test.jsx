@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -269,9 +270,7 @@ describe("OffersCard — the three write states", () => {
     expect(screen.getByTestId("offer-save")).toBeDisabled();
     expect(screen.getByTestId("offer-expiry-error")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByTestId("offer-expires-input"), {
-      target: { value: FUTURE },
-    });
+    pickDate(screen.getByTestId("offer-expires-input"), FUTURE);
     fireEvent.click(screen.getByTestId("offer-save"));
     await waitFor(() =>
       expect(api.put).toHaveBeenCalledWith("/producers/me", {
@@ -291,7 +290,7 @@ describe("OffersCard — the three write states", () => {
     fireEvent.change(screen.getByTestId("offer-type-select"), {
       target: { value: "free_delivery_above" },
     });
-    fireEvent.change(screen.getByTestId("offer-expires-input"), { target: { value: FUTURE } });
+    pickDate(screen.getByTestId("offer-expires-input"), FUTURE);
     fireEvent.change(screen.getByTestId("offer-threshold-input"), { target: { value: "10" } });
     // Value without a unit — the same rule the DB CHECK enforces.
     expect(screen.getByTestId("offer-pair-error")).toBeInTheDocument();
@@ -454,9 +453,7 @@ describe("OffersCard — custom (MEH-1898)", () => {
   it("requires the headline: save stays blocked and the Hebrew error shows", () => {
     renderCard({});
     chooseCustom();
-    fireEvent.change(screen.getByTestId("offer-expires-input"), {
-      target: { value: FUTURE },
-    });
+    pickDate(screen.getByTestId("offer-expires-input"), FUTURE);
     // Expiry is satisfied, so the ONLY thing blocking save is the headline —
     // which is what makes this discriminating rather than a restatement of the
     // existing expiry guard.
@@ -493,9 +490,7 @@ describe("OffersCard — custom (MEH-1898)", () => {
     fireEvent.change(screen.getByTestId("offer-headline-input"), {
       target: { value: "שני מגשים במחיר אחד" },
     });
-    fireEvent.change(screen.getByTestId("offer-expires-input"), {
-      target: { value: FUTURE },
-    });
+    pickDate(screen.getByTestId("offer-expires-input"), FUTURE);
     fireEvent.click(screen.getByTestId("offer-save"));
 
     await waitFor(() =>

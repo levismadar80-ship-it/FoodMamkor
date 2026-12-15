@@ -21,7 +21,7 @@ import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
-import Input from "@/components/ui/Input";
+import DateField from "@/components/ui/DateField";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
@@ -358,15 +358,14 @@ export default function AdminKashrutPage() {
             <label htmlFor="kashrut-expires-on" className="text-sm font-medium block mb-1.5">
               {t("kashrut.approve_modal.date_label")}
             </label>
-            <Input inline size="sm"
+            <DateField
+              size="sm"
               id="kashrut-expires-on"
-              type="date"
               required
               min={israelDateOffset(1)}
               max={israelDateOffset(400)}
               value={approveDate}
-              onChange={(e) => setApproveDate(e.target.value)}
-              className="w-full min-h-touch"
+              onChange={setApproveDate}
             />
             {/* MEH-4238: an empty date field shows today's date on an iPhone; say it is empty. */}
             {!approveDate && (

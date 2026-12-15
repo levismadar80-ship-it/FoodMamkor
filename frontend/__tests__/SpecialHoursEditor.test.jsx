@@ -15,6 +15,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import SpecialHoursEditor from "@/app/[locale]/producer/dashboard/edit/SpecialHoursEditor";
 import api from "@/lib/api";
 import {
@@ -200,7 +201,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
     renderEditor(ONE);
     expect(screen.queryByTestId("special-hours-empty")).toBeNull();
     expect(rows()).toHaveLength(1);
-    expect(screen.getByTestId("special-hours-date-0").value).toBe("2026-09-21");
+    expect(dateValue(screen.getByTestId("special-hours-date-0"))).toBe("2026-09-21");
     expect(screen.getByTestId("special-hours-closed-0").checked).toBe(true);
     expect(screen.getByTestId("special-hours-note-0").value).toBe("יום כיפור");
     // Closed → no time inputs shown for that row.
@@ -277,7 +278,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
   it("MEH-3770: a newly closed date is checked against accepted orders, the old one is not", async () => {
     renderEditor(ONE);
     fireEvent.click(screen.getByTestId("special-hours-add-date"));
-    fireEvent.change(screen.getByTestId("special-hours-date-1"), { target: { value: "2026-09-30" } });
+    pickDate(screen.getByTestId("special-hours-date-1"), "2026-09-30");
     await act(async () => {
       fireEvent.click(screen.getByTestId("special-hours-save"));
     });
@@ -308,7 +309,7 @@ describe("SpecialHoursEditor — the state matrix", () => {
   it("refuses to save a duplicate date and names the problem — no request is made", async () => {
     renderEditor(ONE);
     fireEvent.click(screen.getByTestId("special-hours-add-date"));
-    fireEvent.change(screen.getByTestId("special-hours-date-1"), { target: { value: "2026-09-21" } });
+    pickDate(screen.getByTestId("special-hours-date-1"), "2026-09-21");
     await act(async () => {
       fireEvent.click(screen.getByTestId("special-hours-save"));
     });

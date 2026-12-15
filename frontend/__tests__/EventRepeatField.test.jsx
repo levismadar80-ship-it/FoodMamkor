@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
@@ -43,7 +44,7 @@ const set = (id, value) => fireEvent.change(byId(id), { target: { value } });
 
 function fillRequired() {
   set("title", "שוק איכרים");
-  set("event_date", "2026-12-03");
+  pickDate(byId("event_date"), "2026-12-03");
   set("category", "שוק");
   set("city", "חדרה");
 }
@@ -92,7 +93,7 @@ describe("EventForm × «האירוע חוזר כל שבוע»", () => {
     wrap(<EventForm onSuccess={onSuccess} />);
     fillRequired();
     fireEvent.click(byId("repeat_weekly"));
-    set("repeat_until", "2026-12-24");
+    pickDate(byId("repeat_until"), "2026-12-24");
     submit();
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
     expect(api.post.mock.calls[0][1].repeat_weekly_until).toBe("2026-12-24");
@@ -114,7 +115,7 @@ describe("EventForm × «האירוע חוזר כל שבוע»", () => {
     wrap(<EventForm />);
     fillRequired();
     fireEvent.click(byId("repeat_weekly"));
-    set("repeat_until", "2026-12-01");
+    pickDate(byId("repeat_until"), "2026-12-01");
     submit();
     expect(screen.getByText(R.error_until_after_start)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();
@@ -124,7 +125,7 @@ describe("EventForm × «האירוע חוזר כל שבוע»", () => {
     wrap(<EventForm />);
     fillRequired();
     fireEvent.click(byId("repeat_weekly"));
-    set("repeat_until", "2027-06-04");
+    pickDate(byId("repeat_until"), "2027-06-04");
     submit();
     expect(screen.getByText(R.error_too_long)).toBeInTheDocument();
     expect(api.post).not.toHaveBeenCalled();

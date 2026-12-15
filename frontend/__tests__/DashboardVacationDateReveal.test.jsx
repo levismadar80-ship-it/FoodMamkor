@@ -18,6 +18,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { pickDate, dateValue } from "./helpers/pick-date";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 const mockPush = vi.fn();
@@ -57,6 +58,7 @@ vi.mock("next/link", () => ({
 }));
 
 vi.mock("@phosphor-icons/react", () => ({
+  CalendarBlank: (p) => <span {...p} />,
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,
@@ -146,9 +148,7 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
     await screen.findByRole("button", { name: /availability\.pause/ });
     fireEvent.click(screen.getByRole("button", { name: /availability\.pause/ }));
 
-    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
-      target: { value: "2099-01-01" },
-    });
+    pickDate(screen.getByLabelText(/vacation_return_label/), "2099-01-01");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
 
     expect(availabilityPost()).toHaveLength(1);
@@ -174,10 +174,10 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
 
     // Field is present on first paint — no switch click needed.
     const input = await screen.findByLabelText(/vacation_return_label/);
-    expect(input).toHaveValue("2099-01-01");
+    expect(dateValue(input)).toBe("2099-01-01");
 
     // Edit the date and confirm → POST carries the updated value.
-    fireEvent.change(input, { target: { value: "2099-02-02" } });
+    pickDate(input, "2099-02-02");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
 
     expect(availabilityPost()).toHaveLength(1);
@@ -208,11 +208,9 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
     render(<ProducerDashboardPage />);
     // MEH-4467: «יציאה להפסקה» is a named button now, not a switch.
     fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
-    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
-      target: { value: "2099-01-01" },
-    });
+    pickDate(screen.getByLabelText(/vacation_return_label/), "2099-01-01");
     fireEvent.click(screen.getByRole("checkbox", { name: /no_return_date/ }));
-    expect(screen.getByLabelText(/vacation_return_label/)).toHaveValue("");
+    expect(dateValue(screen.getByLabelText(/vacation_return_label/))).toBe("");
   });
 
   it("a business saved as «סגור זמנית» loads with the box ticked", async () => {
@@ -234,9 +232,7 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
   it("after saving a dated pause the status line shows the return date", async () => {
     render(<ProducerDashboardPage />);
     fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
-    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
-      target: { value: "2099-01-01" },
-    });
+    pickDate(screen.getByLabelText(/vacation_return_label/), "2099-01-01");
     fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
     await waitFor(() =>
       expect(screen.getByTestId("availability-status")).toHaveTextContent(/vacation_return_label/),
@@ -260,11 +256,11 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
     const input = screen.getByLabelText(/vacation_return_label/);
     expect(input).toHaveFocus();
-    fireEvent.change(input, { target: { value: "2099-01-01" } });
+    pickDate(input, "2099-01-01");
     fireEvent.click(screen.getByTestId("availability-pause-cancel"));
     const pause = screen.getByRole("button", { name: /availability\.pause/ });
     expect(pause).toHaveFocus();
     fireEvent.click(pause);
-    expect(screen.getByLabelText(/vacation_return_label/)).toHaveValue("");
+    expect(dateValue(screen.getByLabelText(/vacation_return_label/))).toBe("");
   });
 });

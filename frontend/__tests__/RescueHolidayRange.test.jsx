@@ -4,6 +4,7 @@
 // many; save closed (no dates) / sent; a refused range shows its error.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { pickDate } from "./helpers/pick-date";
 
 import { renderHe as render } from "./helpers/render-with-he";
 import he from "../messages/he.json";
@@ -56,7 +57,7 @@ describe("«חג או חופשה» block", () => {
     expect(within(block).getByText(s.holiday_help)).toBeTruthy();
     expect(within(block).queryByTestId("rescue-holiday-list")).toBeNull();
     expect(within(block).getByTestId("rescue-holiday-save").disabled).toBe(true);
-    fireEvent.change(within(block).getByTestId("rescue-holiday-from"), { target: { value: "2026-12-11" } });
+    pickDate(within(block).getByTestId("rescue-holiday-from"), "2026-12-11");
     expect(within(block).getByTestId("rescue-holiday-save").disabled).toBe(true); // tomorrow is the strip's
   });
 
@@ -67,8 +68,8 @@ describe("«חג או חופשה» block", () => {
     render(<Form today={THU} />);
     const block = await screen.findByTestId("rescue-holiday");
     expect(within(block).getByText(s.holiday_help_many)).toBeTruthy();
-    fireEvent.change(within(block).getByTestId("rescue-holiday-from"), { target: { value: "2026-12-20" } });
-    fireEvent.change(within(block).getByTestId("rescue-holiday-to"), { target: { value: "2026-12-21" } });
+    pickDate(within(block).getByTestId("rescue-holiday-from"), "2026-12-20");
+    pickDate(within(block).getByTestId("rescue-holiday-to"), "2026-12-21");
     fireEvent.click(within(block).getByTestId("rescue-holiday-save"));
     await waitFor(() => expect(within(block).getByTestId("rescue-holiday-note").textContent).toBe(s.holiday_saved));
     expect(put).toHaveBeenCalledTimes(1);
@@ -92,8 +93,8 @@ describe("«חג או חופשה» block", () => {
     put.mockRejectedValue({ response: { data: { detail: "אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה" } } });
     render(<Form today={THU} />);
     const block = await screen.findByTestId("rescue-holiday");
-    fireEvent.change(within(block).getByTestId("rescue-holiday-from"), { target: { value: "2026-12-20" } });
-    fireEvent.change(within(block).getByTestId("rescue-holiday-to"), { target: { value: "2026-12-21" } });
+    pickDate(within(block).getByTestId("rescue-holiday-from"), "2026-12-20");
+    pickDate(within(block).getByTestId("rescue-holiday-to"), "2026-12-21");
     fireEvent.click(within(block).getByTestId("rescue-holiday-save"));
     await waitFor(() => expect(within(block).getByTestId("rescue-holiday-note").textContent).toBe("אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה"));
   });
