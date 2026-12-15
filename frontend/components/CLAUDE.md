@@ -99,6 +99,14 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Print a date | `lib/format-date.js` | `DateFormatGuard` |
 | Where a page sits on the site (`items`; draws nothing: no trail since 13/12, no «→ חזרה» button since 15/12) | `Breadcrumb.jsx` | — |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
+| An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
+| The «סינון» button and the map link of a discovery toolbar (home, lists, map) | `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | — |
+| City, «איך מקבלים?» and delivery days inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
+| One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
+| Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
+| The favourite heart on a card | `CardHeart.jsx` | — |
+| The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
+| Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי עמוד» request | `ReviewPhotoPicker.jsx` | — |
 | A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי עמוד» form (`fields` picks a subset; `after` puts a caller's row under one field) | `ContactChannelFields.jsx` | — |

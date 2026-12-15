@@ -178,3 +178,21 @@ describe("LocationModal visible close on the phone (MEH-3271)", () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe("LocationModal focus on a parent re-render (15/12 review)", () => {
+  it("a new inline onClose does not pull focus off the field in use; Escape calls the newest one", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<LocationModal open onClose={() => first()} onSelectCity={() => {}} />);
+    const input = screen.getByRole("combobox");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    // The list and the map pass an inline onClose and re-render on every
+    // fulfilment pick or finished fetch while the sheet stays open.
+    rerender(<LocationModal open onClose={() => second()} onSelectCity={() => {}} />);
+    expect(document.activeElement).toBe(input);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});

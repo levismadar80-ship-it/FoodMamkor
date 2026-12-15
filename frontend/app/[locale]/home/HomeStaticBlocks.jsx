@@ -19,6 +19,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import CardHeart from "@/components/CardHeart";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
+import { CARD_SURFACE } from "@/components/ui/cardSurface";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -120,7 +121,7 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
 
 // MEH-2743: the sizing classes the real card and the loading frame SHARE, so
 // a card restyle cannot change one height without the other.
-const STRIP_CARD = "shrink-0 w-[160px] bg-background border border-border rounded-md overflow-hidden";
+const STRIP_CARD = `shrink-0 w-[160px] ${CARD_SURFACE}`;
 const STRIP_CARD_IMAGE = "w-full h-[100px] bg-green-50";
 // Two lines like ProducerCard's name (line-clamp-2 + overflow-wrap:anywhere +
 // dir="auto"), not one: a 160px card cut «בדיקת הזמנות AI 13/12» in the middle
