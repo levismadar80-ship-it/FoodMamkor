@@ -62,7 +62,7 @@ describe("FilterChipsBar — origin tag in the active-filter strip (MEH-2506)", 
     render(<FilterChipsBar {...baseProps} activeFilterTags={KOSHER} />);
     expect(screen.queryByTestId("map-origin-row")).toBeNull();
     const strip = screen.getByTestId("map-active-filter-tags");
-    expect(strip.className).toContain("mb-2");
+    expect(strip.parentElement.className).toContain("mb-2"); // the row that also holds «רשימה» (15/12)
     const kids = [...strip.children].map((el) => el.getAttribute("data-testid"));
     expect(kids).toEqual(["map-active-filter-tag", "map-clear-all"]);
   });

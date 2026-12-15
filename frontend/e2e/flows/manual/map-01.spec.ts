@@ -258,7 +258,7 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
   //   the sheet. Desktop: the same two rows + the tag strip once a filter is on.
   // MEH-2425: a lit service chip is NOT repeated as a "× איסוף עצמי" tag under
   //   it (Sapir 27/10 — the same filter in two places). The chip is its own
-  //   off switch; «× נקו הכל» is covered with sheet-only filters in the next test.
+  //   off switch; «נקו הכל» is covered with sheet-only filters in the next test.
   test("category row + service row + «סינון» with no count; a service chip lights itself and adds no count or tag", async ({ page }, info) => {
     await stubExternal(page);
     await gotoMap(page);
@@ -315,11 +315,11 @@ test.describe("manual › /map filter IA: chips + FilterSheet (MEH-1075 · two-r
     await expect(sheetPanel(page).getByTestId("chip-vegan")).toHaveAttribute("aria-checked", "false");
     await expect(sheetPanel(page).getByTestId("chip-gluten_free")).toHaveAttribute("aria-checked", "true");
 
-    // MT:two-row:m8 — «× נקו הכל» resets every filter and the tag strip goes away.
+    // MT:two-row:m8 — «נקו הכל» resets every filter and the tag strip goes away.
     await page.keyboard.press("Escape");
     await expect(sheetPanel(page)).toHaveCount(0);
     const strip = shell.getByTestId("map-active-filter-tags");
-    await expect(strip.getByTestId("map-clear-all")).toHaveText(MF.clear_all);
+    await expect(strip.getByTestId("map-clear-all")).toHaveText(he.producers.filters.clear_all);
     await strip.getByTestId("map-clear-all").click();
     await expect(shell.getByTestId("map-active-filter-tags")).toHaveCount(0);
     await expect(filtersButton(shell)).toHaveAccessibleName(FILTERS_BTN);

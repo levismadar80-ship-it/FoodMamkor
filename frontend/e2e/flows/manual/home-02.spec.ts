@@ -154,7 +154,7 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
     const note = scope(page).getByTestId("day-empty-suggestion");
     await expect(note).toBeVisible(FIRST_PAINT);
     await expect(note).toContainText(
-      PROD.day_empty_suggestion.replace("{city}", CITY).replace("{day}", DAY_NOBODY),
+      PROD.day_empty_suggestion.replace("{city}", CITY).replace("{day}", PROD.day_in.replace("{day}", DAY_NOBODY)),
     );
     await expect(note.getByRole("button", { name: PROD.day_empty_clear_cta })).toBeVisible();
     // The discriminating half: exactly ONE zero state.

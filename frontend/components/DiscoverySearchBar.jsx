@@ -42,7 +42,7 @@ export default function DiscoverySearchBar({
         <Pressable type="button" aria-haspopup="dialog" data-testid={locationTestId}
           aria-label={`${locationAriaName} · ${locationLabel}`}
           onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); onLocation(); }}
-          className="focus-ring flex h-11 w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+          className="focus-ring flex h-11 min-w-[min(4.875rem,24vw)] max-w-[min(9.5rem,38vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
           <MapPin size={16} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0 truncate">{locationLabel}</span>
         </Pressable>
