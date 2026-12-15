@@ -35,6 +35,7 @@ import {
   readUserCity,
   seedCityFromProfile,
 } from "./use-user-city";
+import { forgetAllSavedDeliveryAddresses } from "./saved-delivery-address";
 
 const AuthContext = createContext(null);
 
@@ -285,6 +286,7 @@ export function AuthProvider({ children }) {
     // account that has just been deleted must not leave an unfinished
     // registration draft behind on the device.
     try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
+    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
@@ -307,6 +309,7 @@ export function AuthProvider({ children }) {
     // her work, which is the opposite of what the draft is for. Signing out is
     // a deliberate "I am done here"; an expiry is not.
     try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
+    forgetAllSavedDeliveryAddresses(); // a kept delivery address leaves with its account
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();

@@ -171,6 +171,15 @@ class EventUpdate(BaseModel):
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
     # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("is_active")
+    @classmethod
+    def _reject_null_flag(cls, v: bool | None) -> bool | None:
+        # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
+        # Omit the field to leave it unchanged.
+        if v is None:
+            raise ValueError("הערך חייב להיות true או false")
+        return v
+
     @field_validator("price")
     @classmethod
     def _non_negative_price(cls, v: int | None) -> int | None:
