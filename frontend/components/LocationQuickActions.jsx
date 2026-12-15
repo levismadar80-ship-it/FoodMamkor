@@ -26,7 +26,10 @@ export function LocationCityShortcuts({ onPick, savedCity = null, includeSaved =
     <div className={`${cities ? "flex flex-wrap" : "grid grid-cols-2"} gap-2 ${desktopWrap ? "sm:flex sm:flex-wrap" : ""} ${className}`} data-testid={testId}>
       {quickCities.map(({ key, canonical }) => (
         <Pressable key={canonical} type="button" onClick={() => onPick(canonical)}
-          className="min-h-touch min-w-0 rounded-lg border border-accent/40 bg-background-alt px-3 py-2 text-sm font-medium text-gold-deep hover:border-primary hover:bg-primary hover:text-white focus-ring [overflow-wrap:anywhere]">
+          // 15/12: the same look as every other choice in the sheets (the
+          // events «מחר / סוף השבוע» chips, PillChoice off): a gold city chip
+          // read as a different kind of control from the chips beside it.
+          className="min-h-touch min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-text hover:border-primary/40 focus-ring [overflow-wrap:anywhere]">
           {key ? t(`popular_cities.${key}`) : canonical}
         </Pressable>
       ))}
