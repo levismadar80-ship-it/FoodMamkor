@@ -1148,7 +1148,7 @@ export default function ProducersClient({
         </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
-        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} fulfillment={discoveryFulfillmentMode(chips)} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
+        {headerConnected && <div className="hidden md:flex shrink-0 md:w-64"><DiscoveryEntryRow city={cityFilter} showFulfillment={false} onPick={() => setLocationModalOpen(true)} testId="producers-bar-location" /></div>}
         {/* The phone sheet is portaled; when Header owns the mobile trigger
             this wrapper consumes no rail space. On desktop it anchors the panel. */}
         <div data-discovery-fallback="producers" className={`${headerConnected ? "hidden md:block" : ""} sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0`}>
@@ -1237,13 +1237,13 @@ export default function ProducersClient({
             semantics, toggle visuals); one chip never overflows its own
             scroller, so the rail is what scrolls. -mb-1 cancels that
             scroller's pb-1, which would otherwise centre the chip 2px above
-            its neighbours. */}
+            its neighbours. md+: the city row owns the city (MEH-3080). */}
         <ChipScrollRow
           variant="toggle"
           chips={cityRowChips}
           activeKeys={activeKeys}
           onChipClick={handleChipClick}
-          className="shrink-0 -mb-1"
+          className={`shrink-0 -mb-1 ${headerConnected ? "md:hidden" : ""}`}
         />
         {!orderDate && <DeliveryDayRow
           cityActive={cityFilter}

@@ -49,6 +49,21 @@ test.describe("discovery pages: one city control, one dialog, at every width", (
     });
   }
 
+  // MEH-3080 review (15/12): with a city chosen, /producers desktop said it twice
+  // (the row and a green city chip). The city is a control once per screen.
+  for (const route of ["/producers", "/map"] as const) {
+    test(`${route}: a chosen city is named by one control`, async ({ page }, info) => {
+      const city = "תל אביב-יפו";
+      await page.goto(`${route}?city=${encodeURIComponent(city)}`);
+      const control = cityControl(page, info);
+      await expect(control).toHaveCount(1, { timeout: 20_000 });
+      await hydrated(control, `${route} city control`);
+      await expect(control).toHaveAccessibleName(new RegExp(city));
+      const named = page.getByRole("button", { name: new RegExp(city) }).locator("visible=true");
+      await expect(named, `buttons naming ${city}`).toHaveCount(1);
+    });
+  }
+
   test("the dialog reads the same on every page", async ({ page }, info) => {
     // Run on its own (retry, --grep) the map is empty: measure it here instead.
     for (const route of ROUTES.filter((r) => !titles.has(r))) {

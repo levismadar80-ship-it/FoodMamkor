@@ -1067,7 +1067,7 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="px-4 pb-3 shrink-0">
             <div className="mb-3">
               {/* MEH-3080 (Sapir 15/12): the phone's row and dialog, not a field of its own. */}
-              <DiscoveryEntryRow city={filters.urlCity} fulfillment={discoveryFulfillmentMode(filters.chipState)}
+              <DiscoveryEntryRow city={filters.urlCity} showFulfillment={false}
                 onPick={() => setLocationModalOpen(true)} testId="map-bar-location" />
             </div>
             {renderFilterChipsBar(desktopOriginTag)}

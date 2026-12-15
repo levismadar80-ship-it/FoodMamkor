@@ -358,16 +358,17 @@ it("opens the place and fulfillment dialog from a single summary before search",
   const { rerender } = render(<HomeHero discoveryEntry={{ fulfillment: "all", onPick }} />);
   const place = screen.getByRole("button", { name: /בחרו עיר/ });
   const search = screen.getByTestId("home-search-entry");
-  const summary = screen.getByTestId("home-entry-fulfillment-summary");
-  expect(place).toContainElement(summary);
+  // The default «משלוח או איסוף» is not repeated in the row (the subtitle says it).
+  expect(screen.queryByTestId("home-entry-fulfillment-summary")).toBeNull();
   expect(place.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(place).toHaveAttribute("aria-haspopup", "dialog");
   expect(place.querySelector("input,select")).toBeNull();
   expect(onPick).not.toHaveBeenCalled();
-  fireEvent.click(summary);
+  fireEvent.click(place);
   expect(onPick).toHaveBeenCalledTimes(1);
   rerender(<HomeHero discoveryEntry={{ city: "חיפה", fulfillment: "pickup", onPick }} />);
-  expect(screen.getByRole("button", { name: /חיפה/ })).toContainElement(summary);
+  const summary = screen.getByTestId("home-entry-fulfillment-summary");
+  expect(screen.getByRole("button", { name: /חיפה · איסוף/ })).toContainElement(summary);
   expect(summary.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
 });
 
