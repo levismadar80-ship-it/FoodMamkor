@@ -22,13 +22,26 @@
  *   claims — [{ says, check }]. `check` is a function (throws or returns
  *            false when the code no longer does it) or a string
  *            "vitest:<path from frontend/>::<it name>" /
- *            "pytest:<path from repo root>::<def name>" naming a test CI runs.
+ *            "pytest:<path from repo root>::<def name>" (or
+ *            "…::<Class>::<method>") naming a test CI runs.
  */
 import { CONTACT_METHODS, contactHref } from "@/lib/contact-method";
 import { PAYMENT_METHODS, paymentAnswer } from "@/lib/payment-info";
 import { fulfilmentsOffered } from "@/lib/order-sheet";
 import { LOW_STOCK_AT } from "@/lib/daily-stock";
+import { BUSINESS_FEATURES } from "@/lib/business-features";
+import { ORDER_STYLES, ORDER_STYLE_IDS } from "@/lib/order-style";
+import { currentPriceList, pricingCopyValues, PRICING_PATH } from "@/lib/pricing";
+import { ORDERS_GUIDE_NUMBERS } from "@/lib/orders-guide";
+import { numberFormat } from "@/lib/intl-cache";
 import he from "@/messages/he.json";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+const FRONTEND = path.resolve(__dirname, "..", "..");
+const REPO = path.resolve(FRONTEND, "..");
+/** Every id is an entry of the business-features registry (each held by its codeRef guard). */
+const hasFeature = (...ids) => ids.every((id) => BUSINESS_FEATURES.some((f) => f.id === id));
 
 const SAMPLE = {
   phone: "0521234567",
@@ -110,4 +123,434 @@ export const SITE_CLAIMS = {
   "shopper_faq.items.pickup.q": { sha: "5bb0024ff734", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.sold_out.q": { sha: "e8b76911c4f8", noClaim: "a question; its answer carries the claims" },
   "shopper_faq.items.who.q": { sha: "5bce8173e8fa", noClaim: "a question; its answer carries the claims" },
+
+  // ── MEH-4406 follow-up: the strings staging added or changed (merge of 15/12) ──
+
+  "home.seasonal.all_link": {
+    sha: "5b95a948f2d0",
+    claims: [
+      { says: "«מה בעונה עכשיו» is a page of its own", check: () => he.season_page.heading === "מה בעונה עכשיו" && existsSync(path.join(FRONTEND, "app/[locale]/producers/season/page.js")) },
+      { says: "the page lists the businesses in season", check: "vitest:__tests__/SeasonHubPage.test.jsx::draws one card per business in season, and says how many are left out" },
+    ],
+  },
+
+  // /join, the questions
+  "join.faq.q_no_time": { sha: "08e0a648d779", noClaim: "a question; its answer carries the claims" },
+  "join.faq.a_no_time": {
+    sha: "6211cb21b507",
+    claims: [
+      { says: "we build a draft page: an admin adds the products to a draft no one owns yet", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+      { says: "the business gets a link of its own to check the draft", check: "pytest:tests/test_producer_draft_preview.py::test_holder_of_the_link_reads_the_draft_page" },
+      { says: "the draft stays off the site until it is approved", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
+      { says: "publishing a draft for the business needs its recorded consent", check: "pytest:tests/test_producer_draft_preview.py::test_publish_refused_without_the_consent_box" },
+    ],
+  },
+  "join.faq.q_orders": { sha: "9efe435c7915", noClaim: "a question; its answer carries the claims" },
+  // COPY PROBLEM (reported 15/12, not backed): «אתם מאשרים» says every order
+  // waits for the business. An order at «בשעות קבועות» is approved by itself
+  // (ORDER_STYLES.hours.auto_confirm, up to the slot cap) — the same sentence
+  // orders_guide.lead dropped on 12/12. The claims below cover the rest.
+  "join.faq.a_orders": {
+    sha: "b00c3db47440",
+    claims: [
+      { says: "customers contact the business directly, on WhatsApp, phone or the channel it chose", check: () => ["whatsapp", "phone", "email", "instagram", "facebook", "website"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+      { says: "or send an order request through the site, priced by the server", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_guest_sends_an_order_priced_by_the_server" },
+      { says: "an order the business must approve waits for it unless it turned auto-approval on", check: () => ORDER_STYLES.coordinated.auto_confirm === false },
+      { says: "the customer pays the business directly: the site never marks an order paid", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "join.faq.q_leave": { sha: "666ca3ab5cbb", noClaim: "a question; its answer carries the claims" },
+  "join.faq.a_leave": {
+    sha: "c499ac721c7f",
+    claims: [
+      // «בלי שאלות» is how we answer such a message; no code holds it (reported).
+      { says: "we remove a business on request: the admin deletes it", check: "pytest:tests/test_admin_delete_producer.py::test_admin_delete_self_registered_producer_unlinks_fk" },
+      { says: "the contact is the business's own channel, not one the site holds", check: () => CONTACT_METHODS.length > 0 && contactHref("phone", SAMPLE)?.startsWith("tel:") },
+      { says: "the business keeps its customers: one row per phone in its own list", check: "pytest:tests/test_meh3561_order_customers.py::test_one_row_per_phone_latest_name_count_and_date" },
+    ],
+  },
+  "join.benefits.found_pain": { sha: "9fb224ebb4b4", noClaim: "a question to the reader about her own business; nothing the site does" },
+  "join.benefits.direct_pain": { sha: "f0f6ec6abe77", noClaim: "a question to the reader about her own business; nothing the site does" },
+  "join.benefits.one_place_pain": { sha: "4290bd12e16a", noClaim: "a question to the reader about her own business; nothing the site does" },
+  "join.benefits.one_place_text": {
+    sha: "5dc08419655a",
+    claims: [
+      { says: "orders, delivery areas and reviews are tools of the business dashboard", check: () => hasFeature("product_orders", "delivery_areas", "review_request") },
+      { says: "the owner answers reviews from her account", check: "pytest:tests/test_reviews.py::test_owner_can_reply" },
+      { says: "delivery areas are saved by the owner", check: "pytest:tests/test_meh1772_delivery_area_fee.py::test_owner_put_rows_persist_per_area_fee" },
+      { says: "in the launch period everything is free: nothing is billed", check: () => currentPriceList().phase === "launch" },
+      { says: "billing stays off in the code", check: "pytest:tests/test_meh3180_billing_state.py::test_the_shipped_switch_is_off" },
+    ],
+  },
+  "join.closing.question": { sha: "e13fde6fc887", noClaim: "a heading that invites a question" },
+  "join.draft.body": {
+    sha: "ca188adcb7f3",
+    claims: [
+      { says: "we build a draft of the page with the products", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+      { says: "the business gets a personal link to the draft", check: "pytest:tests/test_meh3896_share_links.py::test_admin_claim_link_is_short_and_on_the_c_path" },
+      { says: "the link shows the draft before anything is sent", check: "vitest:__tests__/ClaimPage.test.jsx::shows the draft's public fields and the explainer" },
+      { says: "after claiming it she edits it in her own dashboard", check: "pytest:tests/test_producer_claim.py::TestClaim::test_owner_can_open_her_dashboard_after_claiming" },
+      { says: "the page does not go up without her approval: the draft is 404 to the public", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
+      { says: "and publishing it for her needs her recorded consent", check: "pytest:tests/test_producer_draft_preview.py::test_publish_refused_without_the_consent_box" },
+    ],
+  },
+  "join.features.panel_hint": {
+    sha: "95e2b395a69e",
+    claims: [
+      { says: "the selected card says its tools are below", check: "vitest:__tests__/JoinFeatures.test.jsx::the selected card says the tools are below; the others count their tools" },
+      { says: "a tap brings that group's panel into view", check: "vitest:__tests__/JoinFeatures.test.jsx::a tap centres the tapped card in the shelf, then brings the panel into view" },
+    ],
+  },
+  "join.features.shelf_aria": { sha: "2de76209b060", noClaim: "the accessible name of the row of group cards" },
+  "join.how.step3_title": {
+    sha: "1160dd427f40",
+    claims: [
+      { says: "a page waiting for review is not on the site", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "an admin approves it, and then it is public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_an_approved_business_is_public_to_everyone" },
+    ],
+  },
+  "join.how.step4_text": {
+    sha: "93048302870f",
+    claims: [
+      { says: "the contact button opens WhatsApp, a call, or the channel the business chose", check: () => contactHref("whatsapp", SAMPLE)?.includes("wa.me") && contactHref("phone", SAMPLE)?.startsWith("tel:") && Boolean(contactHref("instagram", SAMPLE)) },
+      { says: "payment is between the business and the customer: the site never takes it", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "join.meta_line": {
+    sha: "0dba74b062ec",
+    claims: [
+      // «כ־3 דקות» is an estimate of typing time; no code holds it (reported).
+      { says: "joining is free: the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "the 3 business days are counted from the submission for review", check: "pytest:tests/test_submission_confirmation_email.py::test_body_carries_every_approved_line_and_both_interpolations" },
+      { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
+    ],
+  },
+  "join.prepare.item_license": {
+    sha: "9361c3e0e0c3",
+    claims: [
+      { says: "without a licence the page goes up, without «מאומת»", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "with one it is checked and the badge is granted", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_stamps_verified_at_and_doc_type" },
+      { says: "the dashboard sends a business with no licence to add it later", check: "vitest:__tests__/LicenseRecommendedChipAndLink.test.jsx::licence missing → the licence section" },
+    ],
+  },
+
+  // /about for businesses, the questions
+  "about_business.faq.license.q": { sha: "11a460298baf", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.license.a": {
+    sha: "e04ec339bb35",
+    claims: [
+      { says: "a business without a licence is approved and appears as usual", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+    ],
+  },
+  "about_business.faq.price.q": { sha: "a93d5b5cfbaa", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.price.a": {
+    sha: "64bcb775b461",
+    claims: [
+      { says: "the price is the one the business wrote: an order never takes a price from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
+      { says: "the owner sets and changes her prices", check: "pytest:tests/test_owner_mcp_page_writes.py::test_price_and_allergen_change_previews_then_saves" },
+    ],
+  },
+  "about_business.faq.updates.q": { sha: "615c2dc093ff", noClaim: "a question; its answer carries the claims" },
+  // Reported 15/12: «אזל כרגע» and the «back» email exist only for a business
+  // that takes orders on the site (require_product_orders_enabled on
+  // /producers/me/products/ordering); the answer does not say so.
+  "about_business.faq.updates.a": {
+    sha: "7caad91ea87e",
+    claims: [
+      { says: "«אזל כרגע» is one switch on the product", check: "vitest:__tests__/ProductOrderGaps.test.jsx::«אזל כרגע» on sends in_stock false" },
+      { says: "the label is the dashboard's own", check: () => he.dashboard.producer.orders.products.sold_out === "אזל כרגע" },
+      { says: "who asked gets an email when it is back, once", check: "pytest:tests/test_meh4000_restock_requests.py::test_back_in_stock_sends_one_email_each_and_only_once" },
+    ],
+  },
+  "about_business.faq.home.q": { sha: "33377091f0e3", noClaim: "a question; its answer carries the claims" },
+  // «כתובת מלאה מופיעה»: the street is never on the page; with an exact point
+  // it goes only to a buyer whose pickup order was confirmed (reported).
+  "about_business.faq.home.a": {
+    sha: "606be1c32555",
+    claims: [
+      { says: "the page shows the town, never the street", check: "pytest:tests/test_meh1509_pickup_serialization.py::test_by_slug_never_leaks_pickup_street_address" },
+      { says: "an approximate place is a choice on the map", check: () => hasFeature("map_precision") },
+      { says: "an approximate point keeps its street off the page", check: "pytest:tests/test_meh3610_group_buy_bag_parity.py::test_an_approximate_branch_keeps_its_street_and_pin_off_the_page" },
+      { says: "the full address is given only for an exact point", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_an_approximate_location_gives_the_city_only" },
+      { says: "and only to a buyer whose pickup was confirmed", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_no_address_before_confirmation_or_for_a_delivery" },
+    ],
+  },
+  "about_business.faq.branches.q": { sha: "c5b400b76411", noClaim: "a question; its answer carries the claims" },
+  "about_business.faq.branches.a": {
+    sha: "138bf36a3743",
+    claims: [
+      { says: "one page holds every branch, pickup point and market stand", check: () => hasFeature("multi_locations") },
+      { says: "the owner adds them from her dashboard", check: "pytest:tests/test_producer_locations_crud.py::test_create_first_location_is_forced_primary" },
+      { says: "the public page shows each point", check: "pytest:tests/test_admin_locations.py::test_admin_adds_a_pickup_point_and_the_public_page_shows_it" },
+      { says: "the map shows all of a business's points", check: "vitest:__tests__/MapOnePinPerBusiness.test.jsx::many: adds all of its points, and only its" },
+    ],
+  },
+  "about_business.faq.cost.a": {
+    sha: "553c430fa538",
+    claims: [
+      { says: "the page is free: a business whose paid tools are closed keeps it", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "free sign-ups never count toward the fee", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_free_sign_ups_never_reach_the_threshold" },
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "the threshold and the notice are the price list's numbers", check: () => currentPriceList().thresholdPaidBookingsPerMonth > 0 && currentPriceList().noticeDays > 0 },
+      { says: "billing cannot start before the written notice is built and recorded", check: "pytest:tests/test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open" },
+      { says: "«page only» is a billing state of its own, and it keeps the page", check: "pytest:tests/test_meh3180_billing_state.py::test_every_state_has_an_answer_and_closed_states_are_real_states" },
+      { says: "the amounts are on the price list page", check: () => PRICING_PATH === "/join/pricing" && existsSync(path.join(FRONTEND, "app/[locale]/join/pricing/page.js")) },
+    ],
+  },
+  // Reported 15/12: «מספרות על כל בית עסק חדש ברשתות שלנו» is our practice and
+  // «מי שמצטרף עכשיו הוא מהראשונים» an opinion; no code holds either.
+  "about_business.faq.new_site.a": {
+    sha: "bcbb43f991f2",
+    claims: [
+      { says: "the dashboard shows views and contact clicks", check: "pytest:tests/test_insights_previous_period.py::test_previous_windows_count_the_period_just_before" },
+      { says: "the page has story, photos, products with prices and delivery areas", check: () => hasFeature("gallery_story", "product_details", "delivery_areas") },
+      { says: "a button opens a chat in the channel the business chose", check: () => ["whatsapp", "phone"].every((k) => Boolean(contactHref(k, SAMPLE))) },
+      { says: "the AI assistant answers from the page's own facts", check: "pytest:tests/test_meh3481_chat_business_context.py::test_a_city_in_the_area_and_one_outside_it" },
+      { says: "a customer checks delivery to her town herself", check: "vitest:__tests__/DeliveryChecker.test.jsx::state 5 — no: city matches no delivery area" },
+      { says: "group buys, events and workshops, and offers are tools of the page", check: () => hasFeature("group_buys", "events", "experiences", "offer") },
+      { says: "people who saved the business hear about something new", check: "pytest:tests/test_owner_mcp_page_writes.py::test_a_new_product_alerts_followers_after_the_save" },
+      { says: "a QR to print and ready share cards", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::approved: the share page holds the QR card and the share kit" },
+      { says: "we build the page with the business: drafts and claim links", check: () => hasFeature("draft_claim") },
+      { says: "the page is open to search engines and AI answers", check: "vitest:__tests__/AgentReadyFiles.test.js::robots.txt: every group that allows crawling says search yes, AI answers yes, training no (MEH-2109)" },
+      { says: "customers order from inside an AI assistant, with a preview first", check: "pytest:tests/test_meh2109_customer_order_tools.py::test_preview_sends_nothing_and_confirm_sends_one_order" },
+      { says: "ChatGPT, Claude and Gemini can connect", check: "pytest:tests/test_meh2109_more_assistants.py::test_gemini_registers_all_six_callbacks_at_once" },
+    ],
+  },
+  // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
+  "about_business.faq.time.a": {
+    sha: "d87f1b4fa021",
+    claims: [
+      { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
+      { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },
+      { says: "the page answers «יש משלוח אליי?» and «איך מזמינים?» by itself", check: "vitest:__tests__/ResolvedQuestionsParity.test.jsx::marks the data-driven rows answered and the chips by channel" },
+      { says: "a tool writes the business description", check: "vitest:__tests__/EditTabDescriptionCard.test.jsx::success fills the hero field, fires the toast, and closes the assist" },
+      { says: "there is a vacation mode", check: "vitest:__tests__/ProducerCardOrderWindow.test.jsx::says the business is on vacation, with the return date when there is one" },
+    ],
+  },
+
+  // /about (shoppers)
+  // Reported 15/12: «מקום הכנה נקי, אחסון נכון, ועמידה ברגולציה» is what we
+  // ask of a business; no code checks a kitchen.
+  "about.consumer.values.safety.body": {
+    sha: "0e398e523e79",
+    claims: [
+      { says: "some categories need a production licence", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_with_license_succeeds" },
+      { says: "a licence or an exemption, once checked, grants «מאומת»", check: "pytest:tests/test_meh_762_verification_stamping.py::test_grant_accepts_each_doc_type" },
+      { says: "a business that showed none appears without the badge", check: "pytest:tests/test_admin_approval_transitions.py::test_approve_license_required_no_license_is_approved_without_badge" },
+    ],
+  },
+
+  // the business-features list
+  "business_features.groups.page.lead": {
+    sha: "8340c8b419ae",
+    claims: [
+      { says: "the page reads as an article: about, owner, products, reviews, delivery, place", check: "vitest:__tests__/ProducerSectionsOrder.test.jsx::renders about → owner → products → reviews → delivery → location → fine print" },
+      { says: "we help build it: an admin fills a draft for the business", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+    ],
+  },
+  "business_features.items.draft_claim.tile_line": {
+    sha: "32f442f3be41",
+    claims: [
+      { says: "we write the draft", check: "pytest:tests/test_admin_draft_products.py::TestCreate::test_admin_adds_a_product_to_an_ownerless_draft" },
+      { says: "the business approves it: nothing is public before", check: "pytest:tests/test_producer_draft_preview.py::test_the_draft_stays_404_on_the_public_route" },
+      { says: "publishing for her needs her recorded consent", check: "pytest:tests/test_producer_draft_preview.py::test_publish_refused_without_the_consent_box" },
+    ],
+  },
+
+  // the delivery-days guide
+  "guides.delivery_days.body.s25.i1": {
+    sha: "836725b8b5d6",
+    claims: [
+      { says: "the field is named as on the screen, in «הזמנות באתר» under «הגדרות מתקדמות»", check: () => {
+        const s = he.dashboard.producer.orders.settings;
+        return s.title === "הזמנות באתר" && s.advanced_cta === "הגדרות מתקדמות" && s.slot_cap.startsWith("כמה הזמנות לכל היותר בכל מועד");
+      } },
+      { says: "the cap counts per pickup point and per delivery zone", check: "pytest:tests/test_meh4196_cap_per_point.py::test_slot_load_rules" },
+      { says: "an order at one point leaves the same hour open at another", check: "pytest:tests/test_meh4196_cap_per_point.py::test_an_order_at_one_point_leaves_the_same_hour_open_at_the_other" },
+      { says: "the cap holds for orders approved by hand too", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_slot_cap_holds_for_orders_confirmed_by_hand_too" },
+    ],
+  },
+
+  // /join/orders
+  "orders_guide.styles_title": {
+    sha: "70453b76779f",
+    claims: [{ says: "there are three ways", check: () => ORDER_STYLE_IDS.length === 3 }],
+  },
+  "orders_guide.styles_lead": {
+    sha: "5d449f602669",
+    claims: [
+      { says: "the dashboard asks «איך מזמינים אצלכם?»", check: () => he.dashboard.producer.orders.style.title === "איך מזמינים אצלכם?" },
+      { says: "one answer fills the settings", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a tap fills the settings and every window (many windows); nothing is saved" },
+      { says: "each value can still be changed", check: "vitest:__tests__/OrderStyleQuestion.test.jsx::a second tap on the same answer puts back a value she changed" },
+    ],
+  },
+  "orders_guide.owner_auto": {
+    sha: "abb6c3a4bff1",
+    claims: [
+      { says: "at fixed hours the order is approved by itself", check: () => ORDER_STYLES.hours.auto_confirm === true },
+      { says: "up to the slot cap", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_auto_confirm_fills_a_slot_up_to_the_cap_and_no_further" },
+      { says: "and the business gets a message that there is something to prepare", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
+      { says: "by arrangement it waits for approval", check: () => ORDER_STYLES.coordinated.auto_confirm === false },
+      { says: "for delivery the answer leaves auto-approval to the settings", check: () => !("auto_confirm" in ORDER_STYLES.delivery) },
+    ],
+  },
+  "orders_guide.faq_mcp_q": { sha: "58055ad27af9", noClaim: "a question; its answer carries the claims" },
+  "orders_guide.faq_mcp_a": {
+    sha: "7d485718519f",
+    claims: [
+      { says: "Claude and ChatGPT connect to the business account", check: "pytest:tests/test_owner_mcp_oauth.py::test_registration_accepts_claude_and_chatgpt_redirects" },
+      { says: "it shows the new orders", check: "pytest:tests/test_owner_mcp_orders.py::test_list_orders_shows_her_open_orders_only" },
+      { says: "it approves only after the preview is confirmed", check: "pytest:tests/test_owner_mcp_orders.py::test_confirm_previews_first_and_applies_only_with_the_token" },
+      { says: "it declines", check: "pytest:tests/test_owner_mcp_orders.py::test_decline_with_a_note" },
+      { says: "it proposes a new time, and the preview says what will change", check: "pytest:tests/test_owner_mcp_orders.py::test_the_preview_says_what_will_be_applied" },
+      { says: "the link goes to the page that explains connecting", check: "vitest:__tests__/OrdersGuidePage.test.jsx::the AI-assistant answer links to /mcp" },
+    ],
+  },
+  "orders_guide.after_intro": {
+    sha: "7e500cb7f950",
+    claims: [
+      { says: "approving sends the customer a message", check: "pytest:tests/test_meh3296_order_notifications.py::test_confirming_owes_the_buyer_a_message_and_a_day_before_reminder" },
+      { says: "each answer of the business sends the customer a message", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_business_answer_owes_the_buyer_a_message" },
+    ],
+  },
+  "orders_guide.after_steps.day_before.body": {
+    sha: "0a360abe8437",
+    claims: [
+      { says: "approved early enough: a WhatsApp reminder the day before", check: "pytest:tests/test_meh3296_order_notifications.py::test_confirming_owes_the_buyer_a_message_and_a_day_before_reminder" },
+      { says: "approved too close to the slot: no separate reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_order_confirmed_close_to_its_slot_gets_no_separate_reminder" },
+      { says: "{dayBeforeHours} is the backend's constant", check: () => ORDERS_GUIDE_NUMBERS.dayBeforeHours > 0 },
+    ],
+  },
+  "orders_guide.chip_approve": {
+    sha: "e8f36db0d3c6",
+    claims: [
+      { says: "approval is automatic or by hand, as the business chooses", check: () => ORDER_STYLES.hours.auto_confirm === true && ORDER_STYLES.coordinated.auto_confirm === false },
+      { says: "automatic approval needs a cap the business sets", check: "pytest:tests/test_meh3218_product_orders.py::test_auto_confirm_without_a_slot_cap_is_refused_in_hebrew" },
+    ],
+  },
+  "orders_guide.customer_title": { sha: "e9bb669c58ff", noClaim: "a heading over the customer's steps" },
+  "orders_guide.customer_1": {
+    sha: "3ab1bbe7da63",
+    claims: [{ says: "the customer adds products from the business's page", check: "vitest:__tests__/OrderCartRows.test.jsx::offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one" }],
+  },
+  "orders_guide.customer_2": {
+    sha: "339049b48665",
+    claims: [{ says: "the bar shows the total and reads «להזמנה»", check: () => he.producer.detail.order_cart.bar.startsWith("להזמנה") && he.producer.detail.order_cart.bar.includes("{total}") }],
+  },
+  "orders_guide.customer_3": {
+    sha: "eafb482c3f70",
+    claims: [
+      { says: "only a time the business opened is accepted", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
+      { says: "pickup or delivery, as the business offers", check: () => JSON.stringify(fulfilmentsOffered({ slots: [slot("delivery"), slot("pickup")] }, false)) === '["pickup","delivery"]' },
+    ],
+  },
+  "orders_guide.customer_3_after": {
+    sha: "e384a3b4b657",
+    claims: [
+      { says: "the phone is proven with a code before the order goes", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_without_whatsapp_there_is_no_code_and_so_no_order" },
+      { says: "a code works once and only for its phone", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_code_works_once_and_only_for_its_own_phone" },
+      { says: "the form names the business and says Mehamakor is not a party", check: "vitest:__tests__/SellerDetails.test.jsx::closed: «not a party» and the link are in view, the number is not" },
+    ],
+  },
+  "orders_guide.faq_missed_a": {
+    sha: "8c811538c948",
+    claims: [
+      { says: "every new order is a message to the business, and a reminder is queued", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "an auto-approved order gets no «waiting» reminder", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_auto_confirmed_order_is_not_announced_as_waiting" },
+      { says: "an unanswered order expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
+      { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
+    ],
+  },
+  "orders_guide.late_body": {
+    sha: "ac4c267dff2f",
+    claims: [
+      { says: "a waiting order gets a reminder after {remindHours}", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" },
+      { says: "after {answerHours} it expires and the customer is told", check: "pytest:tests/test_meh3296_order_notifications.py::test_an_unanswered_request_expires_and_the_buyer_is_told" },
+      { says: "the hours are the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::states each number where the copy says, and leaves no placeholder" },
+    ],
+  },
+  // «אין שליחים שלנו» states an absence; nothing to run (reported).
+  "orders_guide.faq_wolt_a": {
+    sha: "dae6ca012cce",
+    claims: [
+      { says: "the price is the business's: an order never takes one from the customer", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_the_request_cannot_carry_a_price" },
+      { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+      { says: "the business chooses pickup, delivery or both", check: () => JSON.stringify(fulfilmentsOffered({ slots: [slot("pickup")] }, false)) === '["pickup"]' },
+      { says: "free in the launch period", check: () => currentPriceList().phase === "launch" },
+      { says: "the price list is public", check: () => existsSync(path.join(FRONTEND, "app/[locale]/join/pricing/page.js")) },
+    ],
+  },
+  "orders_guide.lead": {
+    sha: "51922f8a94bc",
+    claims: [
+      { says: "the customer orders from the page and picks a time the business opened", check: "pytest:tests/_test_meh3263_order_route__p01.py::test_a_slot_the_business_does_not_offer_is_refused" },
+      { says: "the business picks how: fixed hours, by arrangement, or delivery", check: () => ORDER_STYLE_IDS.join() === "hours,coordinated,delivery" },
+      { says: "the customer pays the business directly", check: "pytest:tests/test_meh3218_product_orders.py::test_an_order_cannot_be_marked_paid" },
+    ],
+  },
+  "orders_guide.more_staff_body": {
+    sha: "2c6e446ede09",
+    claims: [
+      { says: "up to {maxStaff} people, and the number is the backend's", check: "vitest:__tests__/OrdersGuidePage.test.jsx::names three ways to share the orders, at #more" },
+      { says: "a member joins with an account of her own", check: "pytest:tests/test_producer_staff.py::test_accept_makes_the_person_staff_and_me_says_so" },
+      { says: "she sees the orders and moves them", check: "pytest:tests/test_producer_staff.py::test_staff_sees_and_moves_their_business_orders" },
+      { says: "she marks an order paid", check: "pytest:tests/test_meh3962_order_paid.py::test_active_staff_may_mark_and_a_stale_closed_order_is_404" },
+      { says: "she cannot change the business's settings", check: "pytest:tests/test_producer_staff.py::test_staff_is_refused_everything_but_the_orders" },
+      { says: "for bags and group buys she sees today's codes, with «נמסר» only", check: "vitest:__tests__/StaffOrdersPageCodes.test.jsx::«היום» shows the group buy's and the bag's codes, open, with «נמסר» only" },
+      { says: "she cannot mark a bag no-show or paid", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestSurpriseBag::test_staff_cannot_mark_paid" },
+      { says: "she cannot mark a group-buy no-show", check: "pytest:tests/test_meh4461_staff_hand_over.py::TestGroupBuy::test_staff_cannot_mark_a_no_show" },
+    ],
+  },
+  "orders_guide.owner_wa_label": {
+    sha: "6f54b1d98663",
+    claims: [{ says: "a waiting order is a WhatsApp message and an email", check: "pytest:tests/test_meh3296_order_notifications.py::test_a_new_order_owes_the_business_a_message_and_a_reminder" }],
+  },
+
+  // the presence check
+  "presence_check.result.cta_body": {
+    sha: "7cc9a3846957",
+    claims: [
+      { says: "every business is approved by hand: until then it is not public", check: "pytest:tests/test_meh2916_owner_preview_contract.py::test_a_stranger_still_gets_a_real_404" },
+      { says: "before approval the dashboard has no tabs, so no ordering", check: "vitest:__tests__/DashboardSharePlacement.test.jsx::not approved: no tabs at all, only the waiting line" },
+    ],
+  },
+
+  // the price list
+  "pricing.page.fee_note": {
+    sha: "4f735048bb02",
+    claims: [
+      { says: "a month is billed only when its paid bookings reach the threshold", check: "pytest:tests/test_meh3181_billing_summary.py::TestSummarize::test_the_threshold_is_an_amount_reached_at_exactly_its_value" },
+      { says: "a month over it pays its own fees, a month under pays nothing", check: "pytest:tests/test_meh3181_billing_summary.py::TestAdminOverview::test_a_month_over_the_threshold_would_pay_its_stored_fees" },
+      { says: "{threshold} is the price list's number", check: () => pricingCopyValues().threshold === numberFormat("en-US").format(currentPriceList().thresholdPaidBookingsPerMonth) },
+    ],
+  },
+  // Reported 15/12: «הזמנות ... בתשלום נסגרות» — no route closes product
+  // orders yet (capabilities.PAID_TOOL_ROUTES["product_orders"] is empty);
+  // paid sign-ups, group buys and bags do close.
+  "pricing.page.stay_body": {
+    sha: "e2c543ac8b16",
+    claims: [
+      { says: "the page stays, free", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
+      { says: "new paid sign-ups and group buys close", check: "pytest:tests/test_meh3180_billing_state.py::test_a_closed_state_cannot_open_a_new_paid_booking" },
+      { says: "what was already booked carries on", check: "pytest:tests/test_meh3180_billing_state.py::TestWhatIsNeverClosed::test_a_running_paid_event_can_still_be_cancelled" },
+      { says: "customers keep reaching the business directly", check: () => Boolean(contactHref("whatsapp", SAMPLE)) },
+    ],
+  },
+
+  // the surprise-bag guide
+  "rescue_guide.customer_after": {
+    sha: "c36ff7ba7e70",
+    claims: [
+      { says: "a bag for today alerts the people who saved the business", check: "pytest:tests/test_meh3117_rescue_alert.py::TestTrigger::test_a_bag_for_today_fires_once_with_the_approved_copy" },
+      { says: "a single item does too, by name", check: "pytest:tests/test_meh3117_rescue_alert.py::TestTrigger::test_a_single_item_is_named_in_the_alert" },
+      { says: "at most one a week", check: "pytest:tests/test_tov_shenishar_alert_week_cap.py::test_a_rescue_alert_three_days_ago_blocks_the_next_one" },
+      {
+        // Source text on purpose: vitest does not run the Python, and no test
+        // holds this one; the routine's job must never reach the alert.
+        says: "a bag the weekly routine publishes sends no alert",
+        check: () => !/rescue_alert|fire_alerts/.test(readFileSync(path.join(REPO, "backend/app/services/rescue_schedule.py"), "utf8")),
+      },
+    ],
+  },
 };

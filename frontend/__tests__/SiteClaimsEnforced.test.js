@@ -50,7 +50,7 @@ function claimKeys(messages) {
 const valueAt = (key) => key.split(".").reduce((o, k) => o?.[k], he);
 const sha12 = (text) => createHash("sha256").update(text, "utf8").digest("hex").slice(0, 12);
 
-const UNBACKED_MAX = 1413;
+const UNBACKED_MAX = 1369;
 
 function readUnbacked() {
   const file = path.join(__dirname, "site-claims", "unbacked.txt");
@@ -62,16 +62,32 @@ function readUnbacked() {
   );
 }
 
+/** The lines of a top-level `class Name` up to the next top-level line, or null. */
+function classBody(src, cls) {
+  const head = new RegExp(`^class ${cls}\\b.*$`, "m").exec(src);
+  if (!head) return null;
+  const after = src.slice(head.index + head[0].length);
+  const end = after.search(/^(?=\S)/m);
+  return end < 0 ? after : after.slice(0, end);
+}
+
 function refExists(ref) {
   const [kind, rest] = ref.split(/:(.*)/s);
-  const [file, name] = rest.split("::");
+  const [file, ...names] = rest.split("::");
   const full = path.join(kind === "pytest" ? REPO : FRONTEND, file);
   if (!existsSync(full)) return `${ref}: file not found`;
   const src = readFileSync(full, "utf8");
+  // A pytest method is named «Class::method»: the def must sit inside that class.
+  const method = kind === "pytest" && names.length === 2 ? classBody(src, names[0]) : null;
+  const name = names.at(-1);
   const found =
-    kind === "pytest"
-      ? new RegExp(`^(async )?def ${name}\\(`, "m").test(src)
-      : src.includes(`it(${JSON.stringify(name)}`) || src.includes(`test(${JSON.stringify(name)}`);
+    names.length > (kind === "pytest" ? 2 : 1)
+      ? false
+      : kind === "pytest" && names.length === 2
+        ? method !== null && new RegExp(`^\\s+(async )?def ${name}\\(`, "m").test(method)
+        : kind === "pytest"
+          ? new RegExp(`^(async )?def ${name}\\(`, "m").test(src)
+          : src.includes(`it(${JSON.stringify(name)}`) || src.includes(`test(${JSON.stringify(name)}`);
   return found ? null : `${ref}: no test with that name`;
 }
 
