@@ -2,6 +2,7 @@
 // to the month, press the day. The field is a button, so its value is read
 // from `data-value` (dateValue), not `.value`.
 import { fireEvent, within, screen } from "@testing-library/react";
+import { vi } from "vitest";
 
 const MAX_MONTHS = 36;
 const MAX_YEAR_JUMPS = 200;
@@ -10,11 +11,33 @@ const MAX_YEAR_JUMPS = 200;
 export const dateValue = (field) => field.getAttribute("data-value") || "";
 
 /**
+ * Open the calendar. An empty field opens on today's month, so a far date
+ * (a fixture's 2099) would need ~70 re-renders of year jumps: over 5 s on a
+ * loaded CI runner. Instead the clock reads the target day for the one click
+ * that opens it, so the calendar opens on that month, then the clock goes
+ * back: fake timers keep their own time, real ones are restored.
+ * @param {HTMLElement} field @param {string} iso
+ */
+function openOn(field, iso) {
+  const farYear = iso && !dateValue(field) && Math.abs(Number(iso.slice(0, 4)) - new Date().getFullYear()) > 1;
+  if (!farYear) return fireEvent.click(field);
+  const fake = vi.isFakeTimers();
+  const before = Date.now();
+  vi.setSystemTime(new Date(`${iso}T12:00:00`));
+  try {
+    fireEvent.click(field);
+  } finally {
+    if (fake) vi.setSystemTime(before);
+    else vi.useRealTimers();
+  }
+}
+
+/**
  * @param {HTMLElement} field the DateField button (by label, id or testId)
  * @param {string} iso «YYYY-MM-DD», or "" to clear an optional field
  */
 export function pickDate(field, iso) {
-  fireEvent.click(field);
+  openOn(field, iso);
   const dialog = screen.getAllByRole("dialog").at(-1);
   const scope = within(dialog);
   if (!iso) {
