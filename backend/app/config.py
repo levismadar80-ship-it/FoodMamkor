@@ -179,6 +179,13 @@ class Settings(BaseSettings):
     # env var + billed Enterprise SKU).
     google_places_api_key: str = ""
 
+    # MEH-4463: Meta system-user token for the owner's Instagram details
+    # check (services/instagram_profile.py, Business Discovery: name and
+    # website of a public business/creator account). Sapir approved the new
+    # var on 15/12/2026; she pastes the value in Railway herself. Empty = the
+    # check says «לא זמין» and makes no call. SERVER-SIDE ONLY.
+    instagram_graph_token: str = ""
+
     # MEH-4369: Gemini API key for the meaning-based search fallback
     # (services/semantic_search.py, gemini-embedding-001, free tier). Make it
     # in an AI Studio project WITHOUT billing so it cannot be charged. Empty =
