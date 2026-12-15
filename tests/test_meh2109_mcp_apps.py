@@ -77,6 +77,7 @@ def test_the_view_is_listed_and_read_with_the_app_mime(client):
     assert view["mimeType"] == "text/html;profile=mcp-app"
     # Photos, the pinned Leaflet build, and the map tiles: nothing else.
     assert view["_meta"]["ui"]["csp"]["resourceDomains"] == [
+        "https://img.mehamakor.co.il",  # MEH-4190: our R2 copies
         "https://res.cloudinary.com",
         "https://unpkg.com",
         "https://tile.openstreetmap.org",

@@ -49,6 +49,7 @@ import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 
 // MEH-1809: unified submit-validation — every required/range check runs
@@ -807,7 +808,7 @@ export default function ProductsSection({
               {product.image_url && failedThumbs[product.id] !== product.image_url ? (
                 <div className="relative w-12 h-12 shrink-0 rounded-sm overflow-hidden">
                   <Image
-                    src={product.image_url}
+                    src={optimizeCloudinary(product.image_url, { aspectRatio: "1:1", width: 320 })}
                     alt={product.name}
                     fill
                     className="object-cover"
@@ -1140,7 +1141,7 @@ function UploadZone({ imageUrl, uploading, onUpload, onRemove, tForm }) {
     return (
       <div className="flex items-center gap-3">
         <div className="relative w-16 h-16 rounded-sm overflow-hidden shrink-0 border border-border">
-          <Image src={imageUrl} alt={tForm("image_alt")} fill className="object-cover" sizes="64px" onError={() => setFailedSrc(imageUrl)} />
+          <Image src={optimizeCloudinary(imageUrl, { aspectRatio: "1:1", width: 320 })} alt={tForm("image_alt")} fill className="object-cover" sizes="64px" onError={() => setFailedSrc(imageUrl)} />
         </div>
         {/* MEH-2033: sr-only (NOT hidden) keeps the input in the tab order —
             display:none removes it and the wrapping label is not natively

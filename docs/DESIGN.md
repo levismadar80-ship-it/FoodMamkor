@@ -1024,7 +1024,9 @@ On any mobile viewport, at most **one** sticky top layer and **one** fixed
 bottom layer may be visible at once. Stacked chrome eats the reading area and
 reads as a rendering bug (the ghost-strip class). Rules:
 
-- **Top:** the global `Header` pill is the top layer. A page-level sticky
+- **Top:** the global `Header` bar is the top layer (MEH-3200: on a phone a
+  flat 61px bar, seed mark + search; from md the full-width bar with the logo
+  lockup). A page-level sticky
   element (e.g. the `/producer` section tab bar) attaches directly *below* it
   and the two read as one unit — never a second free-floating top bar.
 - **Bottom:** `StickyContactBar` and `BottomNav` must not co-stack. On

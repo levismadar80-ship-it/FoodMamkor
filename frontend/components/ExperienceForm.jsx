@@ -56,6 +56,7 @@ import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draf
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Pressable from "@/components/ui/Pressable";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -638,7 +639,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 (CI reviewer, PR #2814.) */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={form.image_url}
+              src={optimizeCloudinary(form.image_url, { width: 320 })}
               alt={t("field_image")}
               className="w-24 h-24 object-cover rounded-sm border border-border"
             />
