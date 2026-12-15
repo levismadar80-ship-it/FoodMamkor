@@ -472,7 +472,7 @@ function CardPicture({ entry, children, show }) {
             highlight
             className="absolute -top-[46px] -end-[30px] pointer-events-none ltr:-scale-x-100"
           />
-          <span className="relative font-headline-lg font-black text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
+          <span className="relative font-headline-lg font-bold text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
             {entry.plate}
           </span>
         </div>
@@ -510,7 +510,7 @@ function DateTile({ at, locale }) {
       className="absolute top-2 start-2 w-12 overflow-hidden rounded-sm border border-border bg-surface-card text-center"
     >
       <span className="block bg-primary py-0.5 text-2xs font-bold text-white">{part({ month: "short" })}</span>
-      <span className="block font-headline-display text-xl font-black leading-tight text-text numeric">
+      <span className="block font-headline-display text-xl font-bold leading-tight text-text numeric">
         {part({ day: "numeric" })}
       </span>
     </div>
