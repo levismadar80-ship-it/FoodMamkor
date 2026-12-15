@@ -4,7 +4,7 @@
 **Date:** 2026-11-07
 **Deciders:** Smadar Levi
 **Source:** MEH-2804 (approved 07/11/2026); narrows the numeral half of MEH-2488
-**Amended:** 2026-12-08 — times of day, the `/events` year and the rescue row price join the upright Frank Ruhl face (MEH-4487, see «Amendment 2026-12-08»). 2026-11-07 — scope narrowed to the price token; the trust-band half was built (#4143), rejected on the phone the same evening, and replaced (see «Amendment» below)
+**Amended:** 2026-12-15 — the face of every text role, the price token included, is Rubik (MEH-3080, see «Amendment 2026-12-15»). 2026-12-08 — times of day, the `/events` year and the rescue row price join the upright Frank Ruhl face (MEH-4487, see «Amendment 2026-12-08»). 2026-11-07 — scope narrowed to the price token; the trust-band half was built (#4143), rejected on the phone the same evening, and replaced (see «Amendment» below)
 
 ## Context
 Two places on the site carry a number that IS the message: the home trust band
@@ -79,3 +79,22 @@ face for the same reason. So the date-rail time (`EventEntryRow`, now
 Frank Ruhl. Cormorant italic remains for inline Latin text only.
 `EventEntryRow.test.jsx` and `RescueBagLogo.test.jsx` pin the time and the
 rescue price.
+
+## Amendment 2026-12-15 — the face is Rubik (MEH-3080)
+
+Sapir approved (15/12/2026) Rubik as the site's one face, for headings and
+body, from her mobile preview. One CSS rule in `globals.css` sets the family
+of the shared text roles, `.font-headline-display` and `.font-english`
+included. What this ADR decided about the price token still holds, with the
+face changed: **upright, bold, `text-primary`, a display step, `dir="ltr"`,
+never `align-middle`**. It is set in Rubik, not Frank Ruhl Libre.
+
+Cormorant Garamond italic for inline Latin is retired with it: Rubik ships
+upright only, and `font-synthesis-style: none` on the same rule keeps the
+browser from faking a slant, so an `italic` Latin island renders upright.
+The English lockup («Mehamakor») keeps Frank Ruhl Libre 900; logo lockups
+are outside the rule.
+
+The token stacks in `tailwind.config.js` still name the old families and
+are dead behind the rule for these roles. Moving the tokens to Rubik and
+deleting the rule is the follow-up, tracked on MEH-3080.
