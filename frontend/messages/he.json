@@ -713,7 +713,7 @@
       "day_in": "ב{day}",
       "day_or": "או",
       "day_empty_suggestion": "אין כרגע משלוח ל{city} {day}",
-      "day_empty_clear_cta": "הצגת כל הימים",
+      "day_empty_clear_cta": "הציגו את כל הימים",
       "clear_location_filter": "הסרת סינון מיקום",
       "geo_empty": "לא מצאנו בתי עסק קרובים, אז מציגים את כולם",
       "region_fallback_header": "אין עדיין משלוחים ל{city} — בתי עסק שמגיעים לאזור {region}:",
@@ -4822,7 +4822,7 @@
       "submit": "חיפוש"
     },
     "few_results": {
-      "hint": "רוצים לראות עוד? הסירו סינון, או עברו לכל בתי העסק."
+      "hint": "רוצים לראות עוד? אפשר להסיר את הסינון."
     },
     "discovery": {
       "result_count": "{count, plural, one {בית עסק אחד} two {2 בתי עסק} other {# בתי עסק}}",

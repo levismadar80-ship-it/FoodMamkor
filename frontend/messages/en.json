@@ -4825,7 +4825,7 @@
       "submit": "Search"
     },
     "few_results": {
-      "hint": "Want to see more? Remove a filter, or see every business."
+      "hint": "Want to see more? You can remove the filter."
     },
     "discovery": {
       "result_count": "{count, plural, one {1 business} other {# businesses}}",
