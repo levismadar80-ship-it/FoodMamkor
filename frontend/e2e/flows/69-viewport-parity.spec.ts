@@ -116,7 +116,7 @@ const KNOWN: readonly Known[] = [
     page: /^\/$/,
     side: "phone",
     key: /^button (בחרו עיר ?משלוח או איסוף|חפשו מוצר או בית עסק.*)$/,
-    reason: "The phone hero's area and search entries; desktop offers both in the top bar (site chrome, out of this spec): «בחירת אזור ואופן קבלה» and «חיפוש בתי עסק וערים».",
+    reason: "The phone hero's area and search entries; desktop offers both in the top bar (site chrome, out of this spec): «בחירת עיר ואופן קבלה» and «חיפוש בתי עסק וערים».",
     card: "MEH-3080",
   },
   {
