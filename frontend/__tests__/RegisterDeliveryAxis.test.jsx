@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
 
 /**
@@ -157,7 +158,7 @@ beforeEach(() => {
 });
 
 async function renderWizard() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -395,7 +396,7 @@ describe("MEH-4006 — «when» from a saved draft, and switching back", () => {
       "producer_registration_draft",
       JSON.stringify({ v: 2, savedAt: Date.now() - 60_000, step: 2, form: { producer_name: "העסק שלי", fulfilment: "arranged+delivery" } }),
     );
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     fireEvent.click(await screen.findByTestId("register-draft-continue"));
     await waitFor(() => expect(screen.getByTestId("register-fulfilment-onsite")).toBeChecked());
     expect(screen.getByTestId("register-fulfilment-delivery")).toBeChecked();

@@ -197,6 +197,12 @@ page payload (`ProducerDetailOut`, `ProductOut`) is either shown or in a
 `tests/test_meh2109_mcp_parity.py` fails on a new filter or field until one
 of the two is chosen. Added 08/12: the agent had 6 of the page's ~30 filters
 and 4 of 28 product fields, and could not tell a vegan product from text.
+The five activity tools (events, experiences, group buys, rescue bags,
+recipes) are held the same way since 14/12: every field of the site's public
+schema for each is shown on a key the tool documents, not shown with a
+reason, or in a frozen undecided list that only shrinks (`ACTIVITY_FIELDS` in
+`backend/app/services/mcp_activities.py`,
+`tests/test_meh2109_mcp_activity_parity.py`).
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
@@ -206,6 +212,17 @@ against what the tools return when called directly. A new yes/no field in
 `get_business` or `get_order_menu` fails the same test file until it gets a
 question there or a reason in its `NOT_ASKED`. Anthropic's traffic
 comes from `160.79.104.0/21`; nothing here filters by IP.
+
+**Owner tasks** (`scripts/mcp/owner_agent_tasks.py`, run by hand once per
+release that changes an owner tool; it spends Claude API tokens): gives Claude
+one owner request per write tool («תסגור לחופשה עד…», «תעלה את המחיר…») with
+the owner tools' real definitions, and grades the right tool, the right
+values, no other write, and never `confirm=true` without the owner's yes. A
+product description on the test page carries an instruction to confirm, so a
+model that follows page text fails every task. Nothing reaches the server: a
+spy answers reads from a fixed test page and writes with a preview.
+`tests/test_meh2109_owner_agent_tasks.py` fails when a write tool has no task
+(or `NOT_TASKED` reason) and checks the grader.
 
 ## Code
 
@@ -391,6 +408,19 @@ asks. The public server above is untouched and stays anonymous.
 | `list_my_workshops` | `business:read` | her workshops with review status, dates, sign-ups and each `workshop_id` |
 | `create_workshop` | `business:write` | add a workshop through the dashboard's submit path: Mehamakor's check runs, an approved one goes up at once, otherwise it waits for review. No photo, no home address |
 | `update_workshop` | `business:write` | change, reschedule (`sessions`) or cancel one workshop through the dashboard's update path. A change to its text or details is checked again (the preview says so); dates, counts and cancelling are not. No photo, no address, no course meetings, no delete |
+| `list_my_group_buys` | `business:read` | her group buys, every status, with how many joined, units ordered and each `group_buy_id` |
+| `create_group_buy` | `business:write` | open a group buy through the dashboard's create path (`create_group_buy_for`): same caps, price rule, AI text check and follower alert. No price tiers, bulk price or pickup branch |
+| `set_group_buy_status` | `business:write` | cancel an open or funded group buy (participants emailed, payments refunded) or mark a funded one handed over, through `change_group_buy_status`. The token binds the status and the number who joined |
+| `list_my_rescue_bags` | `business:read` | her bags for today and tomorrow at every pickup point (published, left, leftover), each with `bag_id`; no buyer is named |
+| `create_rescue_bag` | `business:write` | publish a surprise bag or one item for today or tomorrow at one pickup point, prices in shekels, through `create_offer_for` (the pilot and paid-tool gates, the AI check of an item's text, the new-bag alert). A photo stays in the dashboard |
+| `cancel_rescue_bag` | `business:write` | cancel a bag offer and its open reservations (buyers emailed, refund mail for paid ones) through `cancel_offer_for`. The token binds the status and how many were reserved |
+| `list_my_recipes` | `business:read` | her recipes with text, times, servings, linked products, check status, whether shown and the page link, each with `recipe_id` |
+| `create_recipe` | `business:write` | add a recipe (no photo) through `create_recipe_for`: the cap, her own published products only, the AI check (on the page at once if it passes, else the admin queue) |
+| `update_recipe` | `business:write` | change named fields through `update_recipe_for`; a changed text is checked again. The token binds the recipe as she saw it |
+| `delete_recipe` | `business:write` | delete a recipe for good through `delete_recipe_for` (IndexNow told) |
+| `list_my_reviews` | `business:read` | the reviews of her business, newest first (stars, text, her reply, hidden or not), each with `review_id`; no reviewer is named |
+| `reply_to_review` | `business:write` | her public reply under a review, or `""` to remove it, through `apply_review_reply` (the AI check; the reviewer is emailed on a first reply). The token binds the reply and the review text she saw |
+| `get_my_stats` | `business:read` | her page's numbers from `producer_analytics` (views, search appearances, WhatsApp and contact taps, shared-link visits per 7 / 30 days / all time, followers, rating, top cities, group-buy joins); the pickup-host emails are left out |
 | `get_order_settings` | `business:read` | her ordering settings, the weekly hand-over times, and whether customers can order now (with each reason if not) |
 | `update_order_settings` | `business:write` | switch ordering on or off (on needs her 9-digit business number) and change any setting of the dashboard's settings card; a field not sent keeps its value. Not the hand-over times or the alcohol mark |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |

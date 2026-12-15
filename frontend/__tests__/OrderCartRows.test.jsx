@@ -151,7 +151,7 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
     expect(screen.queryByTestId("order-open-line")).toBeNull();
   });
 
-  it("offers «הוספה» only on products the menu has, and «אזל להיום» on a sold-out one", () => {
+  it("offers «הוספה» only on products the menu has, and «אזל כרגע» on a sold-out one", () => {
     render(<Page />);
     expect(screen.getByTestId("order-open-line")).toBeTruthy();
     // חלה and יין are open; עוגה is sold out; the fourth is not on the menu.
