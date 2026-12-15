@@ -1115,6 +1115,8 @@ test("public route headers share one usable search control at phone widths", asy
       widths.push((await page.locator("[data-mobile-discovery-cluster]").filter({ visible: true }).boundingBox())!.width);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(391);
+      // A click before hydration is dropped (the button is server HTML until then).
+      await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
       await mobile.click();
       const sheet = page.getByTestId("header-search-sheet");
       await expect(sheet).toHaveCount(1);
