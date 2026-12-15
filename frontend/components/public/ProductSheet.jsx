@@ -683,7 +683,7 @@ export default function ProductSheet({
             phone are missing — the one state with genuinely nothing to offer. */}
         {primaryHref && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-            <a
+            <ExternalLink
               href={primaryFinalHref}
               {...(waIsPrimary || primaryExternal
                 ? {
@@ -708,7 +708,7 @@ export default function ProductSheet({
               {waIsPrimary
                 ? t("producer.detail.sections.products.sheet_cta")
                 : getPrimaryContactLabel(producer, t)}
-            </a>
+            </ExternalLink>
 
             {showSecondaryWa && (
               <ExternalLink

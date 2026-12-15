@@ -336,6 +336,8 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     // The only dynamic destination: `/producer/${user.producer_id}`
     // (Header.jsx:574). Held as a template because the registry is static data.
+    // MEH-4503: Header.jsx also drops it for an organizer, whose page is
+    // /organizers/<slug> (/producer/<id> is a 404 for her).
     href: "/producer/:producerId",
     surfaces: {
       // MEH-2882 (8): «צפייה בדף», the same name the dashboard tab bar uses

@@ -62,6 +62,7 @@ import { israelLocalToUtcStamp } from "@/lib/event-ics";
 import { eventWhen } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { formatEventDate } from "@/lib/format-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region"; // MEH-4443
 import { israelNowParts } from "@/lib/order-window-status";
 import { formatPrice } from "@/lib/utils";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -130,7 +131,7 @@ function ddmm(at, locale) {
     day: "2-digit",
     month: "2-digit",
     // guard-ok: a timeZone option on the shared formatter, not a private one.
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
   });
 }
 
@@ -502,7 +503,7 @@ function DateTile({ at, locale }) {
     formatEventDate(at.toISOString(), locale, {
       ...options,
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   return (
     <div
@@ -562,7 +563,7 @@ function WhatsOnCard({ entry, labels }) {
             </span>
             {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}
           </span>
-          <span className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+          <span className="flex items-baseline justify-between gap-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
                 is aria-hidden), so the date itself is said here. sr-only is
                 position:absolute — the card link is `relative` so that a card
@@ -729,7 +730,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     formatEventDate(entry.at.toISOString(), locale, {
       weekday: "long",
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   const withTime = (day, time) => (
     <>

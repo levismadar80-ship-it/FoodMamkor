@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import CategoryDirectoryDialog from "@/components/CategoryDirectoryDialog";
 import Pressable from "@/components/ui/Pressable";
+import Heading from "@/components/ui/Heading";
 import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/DiscoveryActionPill";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3748
 
@@ -70,7 +71,7 @@ export const HomeCategoryGrid = forwardRef(
       <>
         <div ref={ref} data-chat-hide="" className="mt-2 pb-4 min-w-0" data-testid="home-category-grid">
           <div className={`flex items-center gap-2 ${actions ? "justify-between md:justify-end" : "justify-end"}`} data-testid="home-category-actions">
-            <h3 className="sr-only">{t("search.hero.section_categories")}</h3>
+            <Heading level={3} className="sr-only">{t("search.hero.section_categories")}</Heading>
             {/* A horizontal shelf may hide cards even when it contains every category. */}
             <Pressable type="button" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}
               className={DISCOVERY_ACTION_TARGET}

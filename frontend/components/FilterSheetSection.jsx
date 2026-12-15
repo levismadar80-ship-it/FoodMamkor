@@ -1,10 +1,11 @@
 // @ts-check
+import Heading from "@/components/ui/Heading";
 
 /** A shared heading and rhythm for optional sections inside filter sheets. */
 export default function FilterSheetSection({ title, children }) {
   return (
     <section className="space-y-2 py-2">
-      {title && <h3 className="text-sm font-medium text-text">{title}</h3>}
+      {title && <Heading level={3} size={4} variant="sans" className="!text-sm !font-medium">{title}</Heading>}
       {children}
     </section>
   );

@@ -53,6 +53,7 @@ import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 import OrderMonthCard from "@/components/dashboard/orders/OrderMonthCard";  // Refs MEH-3962
+import OrderCalendarFeedCard from "@/components/dashboard/orders/OrderCalendarFeedCard"; // Refs MEH-3962
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
@@ -96,7 +97,7 @@ async function loadAll() {
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
-  const business = me ? { name: me.name, slug: me.slug, id: me.id } : null;
+  const business = me ? { name: me.name, slug: me.slug, id: me.id, kind: me.kind } : null; // MEH-4503: kind → an organizer's link is /organizers/{slug}
   // MEH-4011: before setup, the answer her category suggests fills the cards.
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.
@@ -276,7 +277,11 @@ export default function OrdersPage() {
                 off ordering would open a page that takes no orders. */}
             {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
           </SectionPanel>
-          <SectionPanel value="settings" current={tabs.section}>{setupCards}</SectionPanel>
+          <SectionPanel value="settings" current={tabs.section}>
+            {setupCards}
+            {/* Refs MEH-3962: her orders in her own calendar app; owner only. */}
+            {!staffOf && setUp && <OrderCalendarFeedCard />}
+          </SectionPanel>
           <SectionPanel value="messages" current={tabs.section}>
             {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
             <OrderCustomerMessagesCard />

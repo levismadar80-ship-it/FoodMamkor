@@ -54,7 +54,11 @@ test.describe("Producers search", () => {
   // without racing hydration: an empty ?q= is dropped once the page is live.
   test("an empty ?q= (a pre-hydration submit) is dropped from the URL", async ({ page }) => {
     await page.goto("/producers?q=");
-    await expect(page.locator("#producers-search-input:visible").first()).toBeVisible({ timeout: 15_000 });
+    // The page is live once its search control is: the top-bar search (the
+    // in-page form is not rendered while it is connected, MEH-3080).
+    await expect(
+      page.locator(':is([data-testid="header-search"],[data-testid="header-search-mobile"]):visible').first(),
+    ).toBeVisible({ timeout: 15_000 });
     await page.waitForURL((url) => !new URL(url).searchParams.has("q"), { timeout: 20_000 });
     // The router must hold the clean URL too, or its next history write puts
     // «?q=» back (a review finding: a replaceState carrying Next's own state
