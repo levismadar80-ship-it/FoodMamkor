@@ -10,7 +10,8 @@ vi.mock("next-intl", () => ({
 
 import HomeFulfillmentChoice from "@/app/[locale]/home/HomeFulfillmentChoice";
 
-const glyphs = (radio) => radio.querySelectorAll('[aria-hidden="true"] svg').length;
+// The glyphs sit in the radio's own <label>, beside the hidden input.
+const glyphs = (radio) => radio.closest("label").querySelectorAll('[aria-hidden="true"] svg').length;
 
 describe("HomeFulfillmentChoice icons", () => {
   it("all = truck + package, delivery = truck, pickup = package; names stay the words", () => {
@@ -20,7 +21,9 @@ describe("HomeFulfillmentChoice icons", () => {
     const delivery = within(group).getByRole("radio", { name: "home.location.fulfillment_delivery_only" });
     const pickup = within(group).getByRole("radio", { name: "home.location.fulfillment_pickup_only" });
     expect([glyphs(all), glyphs(delivery), glyphs(pickup)]).toEqual([2, 1, 1]);
-    expect(all).toHaveAttribute("aria-checked", "true");
+    expect(all).toBeChecked();
+    // Her preview's layout: three equal tiles in one row, glyph above the words.
+    expect(all.closest("label").parentElement.className).toContain("grid-cols-3");
   });
 
   it("the kept «both» value also carries both glyphs, and a tap still picks", () => {
