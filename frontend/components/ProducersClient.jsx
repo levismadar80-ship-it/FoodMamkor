@@ -51,6 +51,7 @@ import { useUserCity } from "@/lib/use-user-city";
 import { useUserLocation, setUserLocation } from "@/lib/user-location";
 import { useLatestRef } from "@/lib/use-latest-ref";
 import { useSeededState } from "@/lib/use-seeded-state";
+import { useOrderReset } from "@/lib/use-order-reset";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
@@ -234,8 +235,7 @@ export default function ProducersClient({
   });
 
   // MEH-820: free-text search box driving the existing q filter.
-  // Seeded from q, and re-seeded during render when q changes elsewhere
-  // (🔍 chip ×, clear all, Back): never an effect one frame late (MEH-4467).
+  // Re-seeded in render when q changes elsewhere (chip ×, clear all, Back).
   const [searchInput, setSearchInput] = useSeededState(searchQ, () => searchQ);
   const searchInputRef = useRef(null);
   const shouldFocus = searchParams.get("focus") === "1";
@@ -246,14 +246,12 @@ export default function ProducersClient({
   // already here, which wipes q / category / chips from the URL while the page
   // keeps showing them (a refresh or a shared link then loses the search).
   // Once focused, write the live filter state back over that URL.
-  // (The effect sits below syncUrl, which it calls.)
 
 
   const hasActiveChips =
     Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
-  // A shared link with filters has no filtered list until its first fetch
-  // lands: that is loading too, so the first frame is the skeleton and not
-  // «נמצאו 0» over an empty grid (rule 44).
+  // Filters with no list yet (a shared link before its fetch) is loading too:
+  // the first frame is the skeleton, not «נמצאו 0» (rule 44).
   const listLoading = loading || (hasActiveChips && filteredItems === null);
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
@@ -335,8 +333,7 @@ export default function ProducersClient({
     [],
   );
 
-  // MEH-2987: the ?focus=1 effect (see above). An effect event, so it writes
-  // the filter state of the moment it runs without re-running on every change.
+  // MEH-2987: the ?focus=1 effect (see above); the event reads live filters.
   const restoreUrl = useEffectEvent(() => syncUrl(chips, cityFilter, searchQ, categoryFilter));
   useEffect(() => {
     if (!shouldFocus) return;
@@ -468,8 +465,7 @@ export default function ProducersClient({
     return () => observer.disconnect();
   }, [hasMore, hasActiveChips, loadNextPage]);
 
-  // Refetch the filtered list for the filters of this moment. An effect event:
-  // the effects below read the filters, they are not keyed on them.
+  // Effect event: the effects below read the filters, not keyed on them.
   const refetchActiveFilters = useEffectEvent(() => {
     if (hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
   });
@@ -494,30 +490,17 @@ export default function ProducersClient({
   // too. On a real change the filtered list is refetched here as well — this
   // effect is the single owner of "the order changed", so the select handler
   // and a live location event cannot double-fetch.
-  // MEH-4467: the list's own state is reset during render, in the render that
-  // shows the new order, not by an effect one frame later. The fetches stay in
-  // the effect below.
-  const [orderSeen, setOrderSeen] = useState({
-    sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages,
-  });
-  const orderChanged = orderSeen.sort !== effectiveSort || orderSeen.origin !== distanceOrigin;
-  const pageChanged =
-    orderSeen.items !== initialItems || orderSeen.page !== initialPage || orderSeen.pages !== totalPages;
-  if (orderChanged || pageChanged) {
-    setOrderSeen({
-      sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages,
-    });
-    // A new server page under the default order changes nothing (as before).
-    if (orderChanged || effectiveSort !== SORT_DEFAULT) {
+  // MEH-4467: reset in render (lib/use-order-reset.js); the fetch is below.
+  useOrderReset(
+    { sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages, isDefault: effectiveSort === SORT_DEFAULT },
+    (restoreServerPage) => {
       setAppendItems([]);
-      if (effectiveSort === SORT_DEFAULT) {
-        // Revert to the exact SSR order + pagination.
-        setBaseItems(initialItems);
-        setNextPage(initialPage + 1);
-        setHasMore(initialPage < totalPages);
-      }
-    }
-  }
+      if (!restoreServerPage) return;
+      setBaseItems(initialItems); // the exact SSR order + pagination
+      setNextPage(initialPage + 1);
+      setHasMore(initialPage < totalPages);
+    },
+  );
   const prevSortRef = useRef(effectiveSort);
   const prevOriginRef = useRef(distanceOrigin);
   useEffect(() => {
