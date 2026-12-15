@@ -535,8 +535,15 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
+    // The body is read here, at once, and handed to fulfill as bytes. Passing
+    // `{ response: real }` alone made fulfill read the body later, from the
+    // fetched response; when it had been disposed by then, the handler threw
+    // «route.fulfill: Fetch response has been disposed» and the test failed
+    // (PR #6619 run 49627597140, home-03 «category tiles», passed on retry).
+    // The other specs that forward a real answer already pass its body.
     const real = await route.fetch().catch(() => null);
-    if (real?.ok()) return route.fulfill({ response: real });
+    const body = real?.ok() ? await real.body().catch(() => null) : null;
+    if (real && body) return route.fulfill({ status: real.status(), headers: real.headers(), body });
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
