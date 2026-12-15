@@ -77,7 +77,7 @@ export function saveGoogleCheck(placeId, verdicts) {
  * @param {string} raw
  * @returns {{ day: string, verdicts?: Record<string, string>, failedAt?: number } | null}
  */
-function parse(raw) {
+function parseSavedCheck(raw) {
   try {
     const v = JSON.parse(raw);
     return v && typeof v.day === "string" && (v.verdicts || typeof v.failedAt === "number") ? v : null;
@@ -114,7 +114,7 @@ export default function GoogleDetailsCheck({ producer, quiet = false, className 
   // eslint-disable-next-line no-restricted-syntax -- owner dashboard, behind sign-in and drawn only in the browser; the quiet form adds a block only after a check
   const raw = useStoredValue(() => window.localStorage.getItem(key) || "", "");
   const today = useIsraelToday();
-  const saved = useMemo(() => parse(raw), [raw]);
+  const saved = useMemo(() => parseSavedCheck(raw), [raw]);
   const fresh = saved?.day === today && saved.verdicts ? saved : null;
   const waiting = saved?.day === today && typeof saved.failedAt === "number";
 
