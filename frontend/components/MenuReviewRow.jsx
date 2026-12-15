@@ -14,6 +14,7 @@
  *           product, each with its price, removable before publishing).
  */
 
+import SHARED from "@/lib/server-constants.json";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
@@ -122,7 +123,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <Input size="sm" label={label("name_label", "name")} value={row.name}
-            onChange={(e) => set({ name: e.target.value })} maxLength={120} required />
+            onChange={(e) => set({ name: e.target.value })} maxLength={SHARED.product_name_max} required />
         </div>
         <IconButton
           type="button"

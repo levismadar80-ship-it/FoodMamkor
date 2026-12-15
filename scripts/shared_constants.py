@@ -154,7 +154,9 @@ def build() -> dict[str, object]:
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
-        "order_payment_methods": list(product_order_payments.PAYMENT_METHODS),  # MEH-3962
+        "order_payment_methods": list(
+            product_order_payments.PAYMENT_METHODS
+        ),  # MEH-3962
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
         # MEH-4320: numbers the orders guide quotes to businesses.
@@ -199,6 +201,14 @@ def build() -> dict[str, object]:
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,
         "google_min_reviews": google_rating.MIN_REVIEWS,
+        # MEH-4443: the server's own limit for each contact field, read from
+        # the schema that enforces it (which a test ties to its column), so
+        # the form never allows more than the save accepts.
+        "producer_field_max": {
+            name: _schema_max_length(schemas.ProducerUpdate, name)
+            for name in PRODUCER_FIELD_MAX_FIELDS
+        },
+        "product_name_max": _column_length("products", "name"),
     }
     body = dict(sorted(values.items()))
     return {
@@ -207,6 +217,35 @@ def build() -> dict[str, object]:
         "_sha256": _digest(body),
         **body,
     }
+
+
+# The ProducerUpdate fields whose limit the dashboard forms read (MEH-4443).
+PRODUCER_FIELD_MAX_FIELDS = (
+    "website",
+    "whatsapp_group",
+    "facebook",
+    "external_order_form",
+    "reservation_url",
+    "contact_email",
+)
+
+
+def _schema_max_length(model: type, field: str) -> int:
+    """The maxLength the server enforces on one field, from its JSON schema."""
+    prop = model.model_json_schema(mode="validation")["properties"][field]  # type: ignore[attr-defined]
+    for part in (prop, *prop.get("anyOf", [])):
+        if "maxLength" in part:
+            return int(part["maxLength"])
+    raise SystemExit(f"shared_constants: {model.__name__}.{field} has no max length")
+
+
+def _column_length(table: str, column: str) -> int:
+    from app.models.models import Base
+
+    length = Base.metadata.tables[table].c[column].type.length
+    if not length:
+        raise SystemExit(f"shared_constants: {table}.{column} has no length")
+    return int(length)
 
 
 def _digest(body: dict[str, object]) -> str:

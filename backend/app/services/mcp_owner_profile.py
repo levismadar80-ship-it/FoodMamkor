@@ -192,7 +192,16 @@ def tool_delete_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 
 _TEXT = {"type": "string", "maxLength": 2000}
 _SHORT = {"type": "string", "maxLength": 30}
-_URL = {"type": "string", "maxLength": 500}
+
+
+def _server_max(field: str) -> int:
+    """MEH-4443: the limit ProducerUpdate enforces, so the tool never offers more."""
+    prop = ProducerUpdate.model_json_schema(mode="validation")["properties"][field]
+    for part in (prop, *prop.get("anyOf", [])):
+        if "maxLength" in part:
+            return int(part["maxLength"])
+    raise RuntimeError(f"ProducerUpdate.{field} has no max length")
+
 
 PROFILE_TOOLS: list[dict[str, Any]] = [
     {
@@ -238,10 +247,13 @@ PROFILE_TOOLS: list[dict[str, Any]] = [
                     "type": "string",
                     "enum": list(CONTACT_METHODS),
                 },
-                "contact_email": {"type": "string", "maxLength": 254},
+                "contact_email": {
+                    "type": "string",
+                    "maxLength": _server_max("contact_email"),
+                },
                 "instagram": {"type": "string", "maxLength": 200},
-                "website": _URL,
-                "facebook": _URL,
+                "website": {"type": "string", "maxLength": _server_max("website")},
+                "facebook": {"type": "string", "maxLength": _server_max("facebook")},
                 "clear": {
                     "type": "array",
                     "maxItems": len(CLEARABLE),
