@@ -4818,7 +4818,7 @@
       "all": "All businesses",
       "search_results": "Search results",
       "search_none": "No businesses match your search",
-      "search_related": "Businesses you might like instead:",
+      "search_related": "Businesses close to what you searched for:",
       "map_link": "View on map",
       "page": "{label} — page {page}"
     },
