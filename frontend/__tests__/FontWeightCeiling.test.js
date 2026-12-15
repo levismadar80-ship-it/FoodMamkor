@@ -2,6 +2,7 @@
 // Rubik, weight 900 reads about twice as dark as Frank Ruhl 900 did, so
 // product code tops out at font-bold (Sapir 15/12, MEH-3080). The Hebrew
 // logo's Rubik 800 (LogoLockup) is the one heavier text on the site.
+import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import tokens from "../tailwind.tokens.json";
