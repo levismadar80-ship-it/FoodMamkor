@@ -25,3 +25,4 @@ class DismissHintIn(BaseModel):
 class DismissHintOut(BaseModel):
     dismissed_hints: list[str]
     customer_questions_missing: list[str]
+    customer_questions_asked: list[str] = []
