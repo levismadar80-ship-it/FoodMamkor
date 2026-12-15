@@ -253,8 +253,8 @@ export default function CatalogSync({ onSynced, hidden = false }) {
         <p className="text-sm font-semibold text-text">{t("connected_title")}</p>
         {live.map((c) => (
           <div key={c.id} className="space-y-2" data-testid="catalog-connection">
-            <p className="text-sm text-text break-all">
-              {c.kind === "sheet" ? t("kind_sheet") : t("kind_csv", { name: c.source_url })}
+            <p className="text-sm text-text [overflow-wrap:anywhere]">
+              {c.kind === "sheet" ? t("source_sheet") : t("kind_csv", { name: c.source_url })}
             </p>
             <p className="text-xs text-fg-muted">
               {c.last_ok_at ? t("last_ok", { when: when(c.last_ok_at) }) : t("never_ok")}
@@ -273,7 +273,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
                 <p className="text-sm text-text">{t("disconnect_question")}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" size="sm" variant="outlined" loading={busy} disabled={busy}
-                    onClick={() => disconnect(c.id)}>{t("disconnect_yes")}</Button>
+                    onClick={() => disconnect(c.id)}>{t("disconnect")}</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmingId(null)}>
                     {tp("cancel_edit_cta")}
                   </Button>
@@ -359,7 +359,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
             data-testid="catalog-pick-file" onClick={() => fileRef.current?.click()}>
             {t("file_button")}
           </Button>
-          {file && <p className="text-sm text-text break-all" data-testid="catalog-file-name">{t("file_chosen", { name: file.name })}</p>}
+          {file && <p className="text-sm text-text [overflow-wrap:anywhere]" data-testid="catalog-file-name">{t("file_chosen", { name: file.name })}</p>}
           <p className="text-xs text-fg-muted">{t("file_help")}</p>
           {fieldError === "file_required" && <InlineMessage size="xs">{t("file_required")}</InlineMessage>}
         </div>

@@ -220,7 +220,7 @@ describe("CatalogSync — connected", () => {
   it("1 sheet: when it was last updated, «update now» reads it again", async () => {
     const onSynced = mount([conn()]);
     const row = await screen.findByTestId("catalog-connection");
-    expect(row).toHaveTextContent(C.kind_sheet);
+    expect(row).toHaveTextContent(C.source_sheet);
     expect(screen.queryByTestId("catalog-button")).toBeNull();
     api.post.mockResolvedValueOnce({ data: run() });
     fireEvent.click(screen.getByTestId("catalog-run"));
@@ -259,7 +259,7 @@ describe("CatalogSync — connected", () => {
     fireEvent.click(screen.getByTestId("catalog-disconnect"));
     api.delete.mockResolvedValueOnce({});
     api.get.mockResolvedValue({ data: [] });
-    fireEvent.click(within(screen.getByTestId("catalog-disconnect-confirm")).getByRole("button", { name: C.disconnect_yes }));
+    fireEvent.click(within(screen.getByTestId("catalog-disconnect-confirm")).getByRole("button", { name: C.disconnect }));
     await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/producers/me/catalog-connections/11111111-1111-4111-8111-111111111111"));
     expect(await screen.findByTestId("catalog-button")).toBeInTheDocument();
   });
