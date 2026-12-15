@@ -418,6 +418,34 @@ export const markerOf = (shell: Locator, p: Producer) => shell.locator(`.leaflet
 export const primaryMarkers = (shell: Locator) => shell.locator(".leaflet-marker-icon:not(.mehamakor-marker-secondary):not(.mehamakor-cluster)");
 export const secondaryMarkers = (shell: Locator) => shell.locator(".leaflet-marker-icon.mehamakor-marker-secondary");
 export const mapCanvas = (shell: Locator) => shell.locator(".leaflet-container");
+
+/**
+ * The zooms of the tiles in the map's CURRENT level, as a sorted
+ * comma-separated string ("no tiles" when it holds none).
+ *
+ * Leaflet keeps one `.leaflet-tile-container` per zoom level and gives the
+ * current level the highest z-index (GridLayer `_updateLevels`: maxZoom for
+ * the current zoom, lower the further a level is from it). The levels a
+ * flight passed through stay in the DOM under it until Leaflet prunes them,
+ * and on a slow WebKit frame that prune can be skipped (MEH-4331, measured
+ * 15/12: the map at 13 with every z13 tile opaque, plus z8/z9/z11/z12
+ * levels left below it for 10 s; 6 of 70 local runs). Counting every
+ * `img.leaflet-tile` read those leftovers as "the camera stopped between
+ * levels". The top level is where the camera is.
+ */
+export function currentTileZooms(shell: Locator): Promise<string> {
+  return mapCanvas(shell).evaluate((root) => {
+    const levels = [...root.querySelectorAll<HTMLElement>(".leaflet-tile-container")];
+    const top = levels.reduce<HTMLElement | null>(
+      (best, el) => (!best || Number(el.style.zIndex) > Number(best.style.zIndex) ? el : best),
+      null,
+    );
+    const zs = [...(top?.querySelectorAll<HTMLImageElement>("img.leaflet-tile") ?? [])].map(
+      (e) => /\/(\d+)\/\d+\/\d+\.png/.exec(e.src)?.[1] ?? "?",
+    );
+    return [...new Set(zs)].sort().join(",") || "no tiles";
+  });
+}
 // MEH-3076: a legend row is a group, found by its key (data-group) so the
 // helper reads the same in /he and /en.
 export const legendRow = (shell: Locator, group: string) => shell.locator(`[data-testid="map-legend-row"][data-group="${group}"]`);

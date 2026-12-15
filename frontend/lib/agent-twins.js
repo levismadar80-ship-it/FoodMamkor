@@ -18,6 +18,7 @@ import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
+import { formatAiAssistants } from "./ai-assistants";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 
@@ -75,7 +76,9 @@ const SECTION_URLS = {
  * @param {"he" | "en"} locale
  */
 export function buildMcpMd(docs, locale) {
-  const lines = [`# ${docs.heading}`, "", docs.date_label, "", `- ${pageUrl(locale, "mcp")}`];
+  // The title names the assistants from lib/ai-assistants.json, as the page does.
+  const heading = docs.heading.replace("{assistants}", formatAiAssistants(locale));
+  const lines = [`# ${heading}`, "", docs.date_label, "", `- ${pageUrl(locale, "mcp")}`];
   for (const [id, section] of Object.entries(docs.sections)) {
     lines.push("", `## ${plain(section.title)}`, "");
     for (const [key, value] of Object.entries(section)) {
