@@ -155,7 +155,6 @@ frontend/__tests__/ApiResponsesNoFieldLists.test.js	sonarjs/super-linear-regex	2
 frontend/__tests__/AuthBootstrapTransient.test.jsx	design-system/no-html-button	2
 frontend/__tests__/AuthBootstrapTransient.test.jsx	no-restricted-syntax	8
 frontend/__tests__/AuthBootstrapTransient.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/AuthBootstrapTransient.test.jsx	vitest/expect-expect	3
 frontend/__tests__/AuthHydrationNoFallback.test.jsx	design-system/no-html-heading	1
 frontend/__tests__/AuthHydrationNoFallback.test.jsx	testing-library/no-unnecessary-act	2
 frontend/__tests__/AuthPagesAuthedRedirect.test.jsx	testing-library/no-container	1
@@ -163,7 +162,6 @@ frontend/__tests__/AuthPagesAuthedRedirect.test.jsx	testing-library/no-node-acce
 frontend/__tests__/AuthPagesOneTemplate.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/AuthPagesOneTemplate.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/AuthPagesOneTemplate.test.jsx	testing-library/no-node-access	7
-frontend/__tests__/AuthPagesOneTemplate.test.jsx	vitest/expect-expect	2
 frontend/__tests__/AuthUnreachableGate.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/AuthUnreachableGate.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/AvatarGuard.test.js	security/detect-unsafe-regex	1
@@ -267,7 +265,6 @@ frontend/__tests__/ChatWidgetLazy.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatWidgetMobile.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatWidgetMobile.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ChatWidgetMobile.test.jsx	testing-library/no-manual-cleanup	1
-frontend/__tests__/ChatWidgetMobile.test.jsx	vitest/expect-expect	2
 frontend/__tests__/ChatWidgetPrint.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ChatWidgetPrint.test.jsx	testing-library/no-manual-cleanup	1
@@ -311,7 +308,6 @@ frontend/__tests__/CollectionNoticeApprovedCopy.test.jsx	design-system/no-html-a
 frontend/__tests__/CollectionNoticeApprovedCopy.test.jsx	jsx-a11y/anchor-is-valid	2
 frontend/__tests__/CollectionNoticeApprovedCopy.test.jsx	testing-library/no-manual-cleanup	1
 frontend/__tests__/CollectionNoticeApprovedCopy.test.jsx	testing-library/no-node-access	6
-frontend/__tests__/CollectionNoticeApprovedCopy.test.jsx	vitest/expect-expect	5
 frontend/__tests__/CommunityRow.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/CompletenessFieldsMessages.test.jsx	testing-library/no-container	1
 frontend/__tests__/CompletenessFieldsMessages.test.jsx	testing-library/no-node-access	2
@@ -1007,7 +1003,6 @@ frontend/__tests__/ImageGalleryPreload.test.jsx	jsx-a11y/anchor-is-valid	1
 frontend/__tests__/ImageGalleryUpdatesSlot.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/ImageGalleryUpdatesSlot.test.jsx	design-system/no-html-button	1
 frontend/__tests__/ImageGalleryUpdatesSlot.test.jsx	testing-library/no-node-access	2
-frontend/__tests__/ImageGalleryUpdatesSlot.test.jsx	vitest/expect-expect	2
 frontend/__tests__/ImageWithFallback.test.jsx	testing-library/no-node-access	3
 frontend/__tests__/InfoTooltip.test.jsx	design-system/no-html-button	2
 frontend/__tests__/InfoTooltip.test.jsx	testing-library/no-node-access	1
@@ -1064,7 +1059,6 @@ frontend/__tests__/KashrutLabelParity.test.js	@next/next/no-img-element	1
 frontend/__tests__/KashrutLabelParity.test.js	design-system/no-html-anchor	2
 frontend/__tests__/KashrutLabelParity.test.js	testing-library/no-container	5
 frontend/__tests__/KashrutLabelParity.test.js	testing-library/no-node-access	10
-frontend/__tests__/LabelInNameProducerActions.test.jsx	vitest/expect-expect	1
 frontend/__tests__/LabelScopeContract.test.js	@next/next/no-img-element	1
 frontend/__tests__/LabelScopeContract.test.js	design-system/no-html-anchor	2
 frontend/__tests__/LanguageToggle.test.jsx	design-system/no-html-anchor	1
@@ -1106,9 +1100,8 @@ frontend/__tests__/LoginPromptModalGoogle.test.jsx	design-system/no-html-button	
 frontend/__tests__/LoginReasonFavorites.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/LoginRegisterKeepsRedirect.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/LoginSubmitAlwaysEnabled.test.jsx	design-system/no-html-anchor	1
-frontend/__tests__/LogoLockupLocale.test.jsx	@next/next/no-img-element	1
-frontend/__tests__/LogoLockupLocale.test.jsx	testing-library/no-container	3
-frontend/__tests__/LogoLockupLocale.test.jsx	testing-library/no-node-access	5
+frontend/__tests__/LogoLockupLocale.test.jsx	testing-library/no-container	4
+frontend/__tests__/LogoLockupLocale.test.jsx	testing-library/no-node-access	10
 frontend/__tests__/MEH2863EventsReshow.test.jsx	design-system/no-html-anchor	2
 frontend/__tests__/MEH2863EventsReshow.test.jsx	design-system/no-html-button	1
 frontend/__tests__/MEH2863EventsReshow.test.jsx	jsx-a11y/anchor-is-valid	1
@@ -1194,7 +1187,6 @@ frontend/__tests__/MiniMapLazy.test.jsx	testing-library/no-node-access	6
 frontend/__tests__/MiniMapLazy.test.jsx	testing-library/prefer-screen-queries	2
 frontend/__tests__/MobileNoOuterCard.test.jsx	design-system/no-html-anchor	1
 frontend/__tests__/MobileNoOuterCard.test.jsx	testing-library/no-node-access	1
-frontend/__tests__/MobileNoOuterCard.test.jsx	vitest/expect-expect	2
 frontend/__tests__/ModalFocusReturn.test.jsx	design-system/no-html-button	7
 frontend/__tests__/ModalFocusReturn.test.jsx	no-restricted-syntax	1
 frontend/__tests__/ModalFocusReturn.test.jsx	testing-library/no-node-access	12
@@ -1590,7 +1582,6 @@ frontend/__tests__/PublicPageReachabilityGuard.test.js	sonarjs/super-linear-rege
 frontend/__tests__/QuestionChipsChannelAware.test.jsx	sonarjs/no-unused-vars	1
 frontend/__tests__/QuestionChipsChannelAware.test.jsx	testing-library/no-node-access	5
 frontend/__tests__/QuestionChipsChannelAware.test.jsx	testing-library/render-result-naming-convention	1
-frontend/__tests__/QuestionChipsChannelAware.test.jsx	vitest/expect-expect	1
 frontend/__tests__/QuestionChipsPayment.test.jsx	testing-library/no-node-access	1
 frontend/__tests__/QuestionChipsSection.test.jsx	testing-library/no-container	2
 frontend/__tests__/QuestionChipsSection.test.jsx	testing-library/no-node-access	3

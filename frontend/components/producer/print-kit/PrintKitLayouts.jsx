@@ -76,7 +76,7 @@ function A6Card({ name, svg, t }) {
       style={{ minHeight: "148mm" }}
     >
       <TopBar />
-      <h1 className="font-headline-md text-2xl font-black text-primary mb-5 break-words">{name}</h1>
+      <h1 className="font-headline-md text-2xl font-bold text-primary mb-5 break-words">{name}</h1>
       <div className={QR_FRAME}>
         <QrBox svg={svg} testId="business-qr-print-code" className="w-[50mm] h-[50mm]" />
       </div>
@@ -95,7 +95,7 @@ function A4Poster({ name, svg, t }) {
       style={{ minHeight: "297mm" }}
     >
       <TopBar />
-      <h1 className="font-headline-md text-4xl print:text-5xl font-black text-primary mb-8 break-words line-clamp-3">{name}</h1>
+      <h1 className="font-headline-md text-4xl print:text-5xl font-bold text-primary mb-8 break-words line-clamp-3">{name}</h1>
       <div className={QR_FRAME}>
         <QrBox svg={svg} className="w-[min(110mm,70vw)] h-[min(110mm,70vw)] print:w-[110mm] print:h-[110mm]" />
       </div>
@@ -106,7 +106,7 @@ function A4Poster({ name, svg, t }) {
   );
 }
 
-const TABLE_NAME = "font-headline-md text-2xl print:text-3xl font-black text-primary mb-5 break-words";
+const TABLE_NAME = "font-headline-md text-2xl print:text-3xl font-bold text-primary mb-5 break-words";
 
 /** @param {LayoutProps & { flipped?: boolean }} props */
 function TableSignHalf({ name, svg, t, flipped = false }) {

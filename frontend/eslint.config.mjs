@@ -230,6 +230,10 @@ export default [
       ),
       // vitest's expect(value, message) takes a second argument (jest's does not).
       "vitest/valid-expect": ["warn", { maxArgs: 2 }],
+      // A test that asserts through a helper (expectX / assertX) has asserts.
+      // The rule can't look inside the helper, so it needs the name (its docs:
+      // list the helper in assertFunctionNames; the list replaces the default).
+      "vitest/expect-expect": ["warn", { assertFunctionNames: ["expect", "expect*", "assert*", "expectTypeOf"] }],
     },
   },
 
