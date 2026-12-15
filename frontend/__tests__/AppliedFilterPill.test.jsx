@@ -25,4 +25,25 @@ describe("applied filters", () => {
     expect(clearCity).toHaveBeenCalledOnce();
     expect(clearStatus).not.toHaveBeenCalled();
   });
+
+  // 15/12 (Sapir): the map's «מרחק מהמיקום שלכם» tag was a white bordered pill
+  // while home's «איסוף עצמי» was the filled compact one. One look for every
+  // applied refinement, whoever renders it.
+  it("draws every applied refinement the same way, with a 44px tap target", () => {
+    render(
+      <NextIntlClientProvider locale="he" messages={{ map: { filter: { aria: he.map.filter.aria } } }}>
+        <AppliedFilterPill label="מרחק מהמיקום שלכם" onRemove={() => {}} testId="origin" />
+        <AppliedFilterPill label="איסוף עצמי" onRemove={() => {}} testId="service" />
+      </NextIntlClientProvider>,
+    );
+    const looks = ["origin", "service"].map((id) => {
+      const button = screen.getByTestId(id);
+      const visual = screen.getByTestId(`${id}-visual`);
+      expect(button.className).toContain("min-h-11");
+      expect(button.className).not.toContain("border");
+      return visual.className;
+    });
+    expect(looks[0]).toBe(looks[1]);
+    expect(looks[0]).toContain("bg-primary/10");
+  });
 });

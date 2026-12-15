@@ -17,7 +17,7 @@ export default function DiscoveryAppliedFilters({ chips, onRemove, pillTestId, c
   unique.sort((a, b) => (canonicalOrder.get(a.key) ?? Infinity) - (canonicalOrder.get(b.key) ?? Infinity));
   return unique.map(withChipCopy).map((chip) => (
     <AppliedFilterPill key={chip.key} filterKey={chip.key} label={chip.label}
-      compact testId={pillTestId(chip.key)} onRemove={() => onRemove(chip.key)}
+      testId={pillTestId(chip.key)} onRemove={() => onRemove(chip.key)}
       className={classForChip?.(chip.key)} />
   ));
 }
