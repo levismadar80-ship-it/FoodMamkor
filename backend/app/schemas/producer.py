@@ -272,7 +272,9 @@ class ProducerAdminCreate(BaseModel):
     def _validate_location_mode(self) -> Self:
         # MEH-4423: the flag and the stand rows are one fact, as on
         # registration; stands sent without the flag are dropped.
-        self.market_stands = stands_follow_flag(self.sells_at_markets, self.market_stands)
+        self.market_stands = stands_follow_flag(
+            self.sells_at_markets, self.market_stands
+        )
         # MEH-3977: partner stores alone are a valid way to reach customers.
         if (
             not self.has_physical_location

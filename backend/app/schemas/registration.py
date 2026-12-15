@@ -476,7 +476,9 @@ class ProducerRegister(BaseModel):
             return self
         # MEH-4423: a stand is the declaration plus at least one market; stands
         # sent without the flag are dropped rather than written unasked.
-        self.market_stands = stands_follow_flag(self.sells_at_markets, self.market_stands)
+        self.market_stands = stands_follow_flag(
+            self.sells_at_markets, self.market_stands
+        )
         if (
             not self.has_physical_location
             and not self.offers_delivery
