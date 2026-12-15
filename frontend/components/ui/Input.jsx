@@ -5,6 +5,12 @@ import { forwardRef, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
 
+/** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
+const TYPE_DEFAULTS = {
+  email: { autoComplete: "email", spellCheck: false, autoCapitalize: "none" },
+  tel: { autoComplete: "tel" },
+};
+
 /**
  * Input — labelled text field primitive (MEH-602).
  *
@@ -71,12 +77,6 @@ import { fieldClasses, FieldShell } from "./field";
  *   invalid?: boolean,
  * } & Omit<import("react").InputHTMLAttributes<HTMLInputElement>, "size"> & import("react").RefAttributes<HTMLInputElement>>}
  */
-/** @type {Record<string, import("react").InputHTMLAttributes<HTMLInputElement>>} */
-const TYPE_DEFAULTS = {
-  email: { autoComplete: "email", spellCheck: false, autoCapitalize: "none" },
-  tel: { autoComplete: "tel" },
-};
-
 const Input = forwardRef(function Input({
   type = "text",
   label,
