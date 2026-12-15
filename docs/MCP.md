@@ -269,7 +269,11 @@ builder, or the grader misses a bad run.
 * **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
   detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
   200, so a database outage inside a tool does not move the 5xx rate: Sentry
-  (and the `outcome=crash` log line) is the signal.
+  (and the `outcome=crash` log line) is the signal. The `MCPError` that
+  sentry-sdk's MCP integration reports on the way out is dropped in
+  `before_send` (class 3 in `backend/app/sentry.py`), so that log line is the
+  only Sentry event for a crash. An unknown tool, resource, prompt or method
+  is an answer to the client and reaches Sentry not at all.
 * A string padded with spaces past its `maxLength`, or an enum value with a
   trailing space, is now refused where the handler used to strip it.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /

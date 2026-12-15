@@ -228,6 +228,28 @@ describe("MEH-2173 — the applied-filter strip", () => {
     expect(p.onRemoveChip).toHaveBeenCalledTimes(1);
   });
 
+  // Sapir 15/12 (screenshot): the day pill was a raw bordered button «ראשון · שני ×»
+  // beside the rounded applied pills. Every removable choice in the row is now
+  // the one AppliedFilterPill (it paints a `<testid>-visual` inner span), and
+  // «נקו הכל» ends the row as on /producers and /map.
+  it("draws every removable choice in the row with the one applied-filter pill, plus «נקו הכל»", () => {
+    const p = props({ cityActive: "תל אביב-יפו", daysActive: ["ראשון", "שני"], chips: { vegan: true },
+      onClearLocation: vi.fn(), onClearDays: vi.fn(), onClearChips: vi.fn() });
+    render(<HomeProducersGrid {...p} />);
+    const summary = screen.getByTestId("home-active-filter-summary");
+    const days = screen.getByTestId("home-active-filter-days");
+    expect(summary).toContainElement(days);
+    expect(screen.getByTestId("home-active-filter-days-visual").className).toContain("rounded-full");
+    for (const button of summary.querySelectorAll("button")) {
+      if (button.dataset.testid === "home-clear-all") continue;
+      expect(button.querySelector('[data-testid$="-visual"]'), button.outerHTML).not.toBeNull();
+    }
+    fireEvent.click(days);
+    expect(p.onClearDays).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTestId("home-clear-all"));
+    expect(p.onClearChips).toHaveBeenCalledWith(true);
+  });
+
   it("leaves the summary absent when no filter is active", () => {
     render(<HomeProducersGrid {...props()} />);
     expect(tags()).toHaveLength(0);

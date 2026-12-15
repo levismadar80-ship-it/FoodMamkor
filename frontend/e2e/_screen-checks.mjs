@@ -111,6 +111,28 @@ export async function runLayoutChecks(page, viewportName) {
       });
     }
 
+    // CHECK 2b — text the CSS cut (Sapir 15/12: «תל אב…» in the city button).
+    // A control's label or a heading that the browser ends with "…" because the
+    // box is narrower than the words. The literal check above cannot see it: the
+    // DOM text is whole. WARN, not HIGH: a long business name on a card is cut
+    // on purpose; a button label or a city name is the finding. Read the list.
+    const cssCut = [];
+    document.querySelectorAll("button,a,h1,h2,h3,label,[role=button],span").forEach((el) => {
+      if (cssCut.length >= 8 || !isVisible(el) || isScreenReaderOnly(el)) return;
+      const s = getComputedStyle(el);
+      if (s.textOverflow !== "ellipsis" && s.webkitLineClamp === "none") return;
+      const cut = s.textOverflow === "ellipsis" ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1;
+      if (cut) cssCut.push(`${desc(el)} ("${(el.textContent || "").trim().slice(0, 30)}")`);
+    });
+    if (cssCut.length) {
+      out.push({
+        check: 2.5,
+        checkName: "Text cut by CSS",
+        severity: "WARN",
+        detail: `${cssCut.length} element(s) shown with "…" because the box is too narrow: ${cssCut.join(" | ")}`,
+      });
+    }
+
     // CHECK 3 — tap target below the floor. HIGH.
     // MEH-3816: the floor is docs/DESIGN.md «Interactive sizing minimums»:
     // 44×44 below md (768px), 32×32 from md up. Its documented exceptions are

@@ -154,7 +154,7 @@ test.describe("manual › day-filter zero state (MEH-2197 + MEH-2198)", () => {
     const note = scope(page).getByTestId("day-empty-suggestion");
     await expect(note).toBeVisible(FIRST_PAINT);
     await expect(note).toContainText(
-      PROD.day_empty_suggestion.replace("{city}", CITY).replace("{day}", DAY_NOBODY),
+      PROD.day_empty_suggestion.replace("{city}", CITY).replace("{day}", PROD.day_in.replace("{day}", DAY_NOBODY)),
     );
     await expect(note.getByRole("button", { name: PROD.day_empty_clear_cta })).toBeVisible();
     // The discriminating half: exactly ONE zero state.
@@ -535,7 +535,7 @@ test.describe("manual › category shelf and full directory", () => {
     await mockApi(page);
     await gotoHome(page);
     const shelf = scope(page).getByTestId("home-category-shelf");
-    const trigger = scope(page).getByTestId("home-all-categories");
+    const trigger = scope(page).getByTestId("home-all-categories-tile");
     await expect(shelf.getByTestId("home-category-card").first()).toBeVisible(FIRST_PAINT);
     await expect(trigger).toBeVisible();
     expect(await shelf.getByTestId("home-all-categories").count()).toBe(0);
@@ -641,7 +641,9 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     await expect(long.locator("img").first()).toHaveCSS("object-fit", "cover");
     const line = long.getByTestId("card-context");
     await expect(line.getByTestId("card-place")).toContainText(String(P5.city));
-    await expect(line).toHaveCSS("overflow-wrap", "anywhere");
+    // One line, like Wolt and Airbnb cards (15/12): a long city ends in «…»
+    // inside its own box instead of wrapping.
+    await expect(line.getByTestId("card-place")).toHaveCSS("text-overflow", "ellipsis");
     const [scrollW, clientW] = await line.evaluate((el) => [el.scrollWidth, (el as HTMLElement).clientWidth]);
     expect(scrollW, "the long city line does not spill sideways").toBeLessThanOrEqual(clientW + 1);
     const [lineBox, cardBox] = [await box(line), await box(long)];
@@ -735,7 +737,7 @@ test.describe("manual › search and discovery controls remain reachable on phon
       await expect(sheet.getByTestId("chip-pickup_points")).toHaveCount(0);
       await page.keyboard.press("Escape");
       await expect(stickyTools).toBeFocused();
-      const place = page.getByTestId("header-home-location");
+      const place = page.getByTestId("home-entry-location");
       await expect(place).toBeVisible();
       await place.click();
       await expect(page.getByRole("radiogroup", { name: he.home.location.fulfillment_prompt })).toBeVisible();

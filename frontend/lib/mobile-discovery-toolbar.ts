@@ -123,13 +123,15 @@ export function useHeaderDiscoveryToolbar(route: string) {
 
 /** Open a registered filter panel for the current route only. A desktop
  * resize dismisses the mobile sheet so its focus trap cannot outlive it. */
-export function useMobileDiscoveryPanel(options: Omit<Toolbar, "open" | "onOpen">) {
+// `filters: false` registers the city control without a «סינון» button: a page
+// whose sheet would be empty (MEH-3080, /experiences once its city field left).
+export function useMobileDiscoveryPanel({ filters = true, ...options }: Omit<Toolbar, "open" | "onOpen"> & { filters?: boolean }) {
   const { route, enabled = true } = options;
   const [openRoute, setOpenRoute] = useState<string | null>(null);
   const open = enabled && openRoute === route;
   const onOpen = useCallback(() => setOpenRoute(route), [route]);
   const onClose = useCallback(() => setOpenRoute(null), []);
-  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen });
+  const connected = useMobileDiscoveryToolbar({ ...options, open, onOpen: filters ? onOpen : undefined });
   // A panel opened for another route (or while disabled) is forgotten during
   // render, so it cannot reopen when that route returns.
   if (!open && openRoute !== null) setOpenRoute(null);

@@ -3,7 +3,7 @@
 
 import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { ShoppingCart, Clock, MapPin, Truck, CalendarBlank, Info } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -17,11 +17,9 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 // MEH-1140: canonical shekel format ("35₪") — one owner in lib/utils.
 import { formatPrice } from "@/lib/utils";
 import { groupBuyProgressPct, groupBuyDiscountPct } from "@/lib/group-buy-progress"; // MEH-2540, MEH-2544
-import CitySearch from "@/components/CitySearch";
 import OfferScopedSearch from "@/components/OfferScopedSearch";
 import { groupBuySearchFields, offersMatching } from "@/lib/offer-search";
 import AppliedFilterPill from "@/components/AppliedFilterPill";
-import { LocationCityShortcuts, scopedCityShortcuts } from "@/components/LocationQuickActions";
 import FilterSheet from "@/components/FilterSheet";
 import FilterSheetSection from "@/components/FilterSheetSection";
 import { useMobileDiscoveryPanel } from "@/lib/mobile-discovery-toolbar";
@@ -207,7 +205,6 @@ function GroupBuyCard({ gb }) {
  */
 export default function GroupBuysClient({ initialItems = null, initialCounts = null, serverSupply = null }) {
   const t = useTranslations("group_buys.list");
-  const tHub = useTranslations("events.list");
   const tSearch = useTranslations("search.offer_scope");
   const tFilters = useTranslations("filters");
   // Hub copy belongs to the shared navigation namespace, not a home shelf.
@@ -219,18 +216,9 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // copy. A failed refresh keeps the server's list on screen. Fixed at mount.
   const [initialList] = useState(() => (Array.isArray(initialItems) ? initialItems : null));
   const [city, setCity] = useState("");
-  const [cityDraft, setCityDraft] = useState("");
   const [locationOpen, setLocationOpen] = useState(false);
-  const changeCityDraft = useCallback((value) => {
-    setCityDraft(value);
-    // Clearing is itself an explicit change; don't wait for another Enter.
-    if (value === "") setCity("");
-  }, []);
   const submitCity = useCallback((value) => {
-    // CitySearch supplies the selected value in this event, before its onChange
-    // update is reflected in state.
     const next = value.trim();
-    setCityDraft(next);
     setCity(next);
   }, []);
   // MEH-3736 → MEH-3857: the city the user saved on the site is offered as
@@ -249,21 +237,8 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
     scopeLabel: city || undefined,
     locationLabel: city || tErr("home.location.compact_area"), onLocation: () => setLocationOpen(true),
     filterLabel: tFilters("button"),
-    count: Number(Boolean(city)) + Number(statusFilter !== "open"),
+    count: Number(statusFilter !== "open"),
   });
-  const closeFilters = useCallback(() => {
-    dismissFilters();
-    setCityDraft(city);
-  }, [city, dismissFilters]);
-  const wasFiltersOpen = useRef(false);
-  useEffect(() => {
-    if (wasFiltersOpen.current && !filtersOpen) setCityDraft(city);
-    wasFiltersOpen.current = filtersOpen;
-  }, [filtersOpen, city]);
-  const resetFilters = () => {
-    submitCity("");
-    setStatusFilter("open");
-  };
   const statusKeys = useMemo(() => ({ [statusFilter]: true }), [statusFilter]);
   // MEH-3128: rows per status tab for this city — a tab with 0 is not drawn.
   // null = unknown (loading or failed) → every tab, as before.
@@ -274,18 +249,6 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
   // MEH-2233: the server's counts draw the first tabs; the effect still asks
   // for fresh ones, which replace them without a flicker.
   const [statusCounts, setStatusCounts] = useState(initialParsedCounts);
-  const renderCitySearch = (id, className = "") => (
-    <CitySearch
-      id={id}
-      label={tHub("filter_city_label")}
-      value={cityDraft}
-      onChange={changeCityDraft}
-      onSubmit={submitCity}
-      suggestion={savedCity}
-      placeholder={tHub("filter_city_placeholder")}
-      className={className}
-    />
-  );
   const renderStatus = () => (
     <ChipScrollRow
       variant="toggle"
@@ -389,32 +352,19 @@ export default function GroupBuysClient({ initialItems = null, initialCounts = n
         )}
         <FilterSheet
           open={filtersOpen}
-          onClose={closeFilters}
+          onClose={dismissFilters}
           chipState={statusKeys}
           chips={NO_BUSINESS_FACETS}
           resultCount={null}
           onToggleChip={setStatusFilter}
-          onClearAll={resetFilters}
-          beforeGroups={
-            <div role="presentation"
-              onKeyDown={(event) => {
-                // Dismiss the city list first; the next Escape closes the sheet.
-                if (event.key === "Escape" && event.target instanceof HTMLInputElement
-                  && event.target.getAttribute("aria-expanded") === "true") {
-                  event.stopPropagation();
-                }
-              }}
-            >
-              <FilterSheetSection title={tHub("filter_city_label")}>
-                {renderCitySearch("group-buys-city-mobile")}
-                {!cityDraft && <LocationCityShortcuts onPick={submitCity}
-                  cities={scopedCityShortcuts(!loading && !error ? items.map((offer) => offer.city) : [], savedCity)} />}
-              </FilterSheetSection>
-              <FilterSheetSection title={t("filter_status_label")}>
-                {renderStatus()}
-              </FilterSheetSection>
-            </div>
-          }
+          onClearAll={() => setStatusFilter("open")}
+          beforeGroups={<>
+            {/* MEH-3080 (Sapir 15/12): the city is picked in the top bar's city
+                control only; the sheet keeps the status. */}
+            <FilterSheetSection title={t("filter_status_label")}>
+              {renderStatus()}
+            </FilterSheetSection>
+          </>}
         />
 
         {searchQuery && <div className="mb-3" aria-live="polite"><AppliedFilterPill

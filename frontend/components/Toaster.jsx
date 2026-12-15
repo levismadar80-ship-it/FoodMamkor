@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle, Info, WarningCircle } from "@phosphor-icons/react";
 import { getToasts, subscribe } from "@/lib/toast";
+import { Link } from "@/i18n/navigation";
 
 const ICON_SIZE = 18;
 
@@ -92,14 +93,13 @@ export default function Toaster() {
           )}
           <span className="min-w-0 flex-1">{t.message}</span>
           {t.action && (
-            // eslint-disable-next-line design-system/no-html-anchor -- the action href is the caller's and can be a page of ours or another site; one plain anchor serves both
-            <a
+            <Link
               href={t.action.href}
               className="underline underline-offset-2 font-semibold whitespace-nowrap hover:opacity-90"
               data-testid="toast-action"
             >
               {t.action.label}
-            </a>
+            </Link>
           )}
         </div>
         );

@@ -46,10 +46,11 @@ const GB = {
 const ALL = { open: 3, funded: 0, fulfilled: 0 };
 const listCalls = () => api.get.mock.calls.filter(([url, cfg]) => url === "/group-buys" && cfg?.params?.status);
 const cityAsked = () => api.get.mock.calls.some(([, cfg]) => cfg?.params?.city);
-// MEH-3080: the desktop field is gone (the city row opens the location dialog);
-// the typed field these tests cover is the one in the «סינון» panel.
+// MEH-3080 (Sapir 15/12): one city control. The typed field lives only in the
+// location dialog that the city row (and the phone top bar) opens; the
+// «סינון» panel has no city field.
 const field = () => {
-  if (!screen.queryByRole("dialog")) fireEvent.click(screen.getByRole("button", { name: "filters.button" }));
+  if (!screen.queryByRole("dialog")) fireEvent.click(screen.getByTestId("group-buys-bar-location"));
   return within(screen.getByRole("dialog")).getByRole("combobox");
 };
 const options = () => screen.queryAllByRole("option");
@@ -92,24 +93,18 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
     expect(cityAsked()).toBe(false);
   });
 
-  it("focusing the empty field offers the saved city as its only option", async () => {
+  it("the dialog offers the saved city as one button, and picking it filters the list", async () => {
     localStorage.setItem("user_city", "זכרון יעקב");
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
     await settle();
-    fireEvent.focus(field());
-    expect(options().map((o) => o.textContent)).toEqual(["זכרון יעקב"]);
-  });
-
-  it("picking the offered city filters the list by it", async () => {
-    localStorage.setItem("user_city", "זכרון יעקב");
-    render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>, { wrapper: FreshSwr });
-    await settle();
-    fireEvent.focus(field());
-    fireEvent.mouseDown(options()[0]);
-    expect(field().value).toBe("זכרון יעקב");
+    field();
+    const offer = within(screen.getByRole("dialog")).getByRole("button", { name: "modals.location.use_saved_city" });
+    expect(cityAsked()).toBe(false);
+    fireEvent.click(offer);
     await waitFor(() =>
       expect(listCalls().some(([, cfg]) => cfg.params.city === "זכרון יעקב")).toBe(true),
     );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("no saved city: focusing the empty field offers nothing", async () => {
@@ -158,29 +153,29 @@ describe("/group-buys offers the saved city, never fills it in (MEH-3857)", () =
 
     api.get.mockClear();
     field();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "search.city_search.clear_aria" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "modals.location.clear_location" }));
     await waitFor(() => expect(api.get).toHaveBeenCalledWith("/group-buys/counts", { params: {} }));
     expect((await screen.findAllByText(GB.title)).length).toBeGreaterThan(0);
     expect(api.get.mock.calls.some(([, cfg]) => cfg?.params?.city === offList)).toBe(false);
-    expect(field()).toHaveValue("");
   });
 
-  it("registers one named mobile action with live count and returns focus when the sheet closes", async () => {
+  it("registers one named mobile action; the sheet has no city field and the count leaves the city out", async () => {
     render(<><TestHeader /><GroupBuysClient initialItems={[GB]} initialCounts={ALL} /></>);
     await settle();
     const opener = screen.getByRole("button", { name: "filters.button" });
     expect(opener).toHaveTextContent("0");
     expect(screen.queryByTestId("group-buys-applied-scope")).not.toBeInTheDocument();
-    expect(document.querySelector("#group-buys-city-mobile")).not.toBeInTheDocument();
+
+    // The city comes from the one city control (the location dialog).
+    fireEvent.change(field(), { target: { value: "חיפ" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("group-buys-applied-scope")).toHaveTextContent("חיפה"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // The top bar already shows the city, so «סינון» does not count it.
+    expect(opener).toHaveTextContent("0");
 
     fireEvent.click(opener);
-    const sheet = screen.getByRole("dialog");
-    const input = within(sheet).getByRole("combobox");
-    fireEvent.change(input, { target: { value: "חיפ" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => expect(opener).toHaveTextContent("1"));
-    expect(screen.getByTestId("group-buys-applied-scope")).toHaveTextContent("חיפה");
-
+    expect(within(screen.getByRole("dialog")).queryByRole("combobox")).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(opener).toHaveFocus();

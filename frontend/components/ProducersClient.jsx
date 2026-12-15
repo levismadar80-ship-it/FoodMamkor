@@ -24,6 +24,7 @@ import { DeliveryDayRow } from "@/components/DeliveryDayRow";
 import { keepFocusedChipClear } from "@/lib/keep-focused-chip-clear";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import BackToTop from "@/components/BackToTop";
+import { useHideOnScrollDown } from "@/lib/use-hide-on-scroll-down"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useListReturn } from "@/lib/use-list-return";
 import { SORT_DEFAULT, SORT_DISTANCE, sortValuesFor, initSortFromParams, sortRequestParams } from "@/lib/producers-sort";
@@ -112,6 +113,8 @@ export default function ProducersClient({
   initialChipGate = null,
 }) {
   const t = useTranslations("producers");
+  const stickyControlsRef = useRef(null); // MEH-3080: phone rail leaves on scroll down
+  const railHidden = useHideOnScrollDown({ containerRef: stickyControlsRef });
   const tGlobal = useTranslations();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
   const searchParams = useSearchParams();
@@ -968,7 +971,17 @@ export default function ProducersClient({
       <option value={SORT_DISTANCE} data-testid={`${testId}-distance`}>{t("sort.distance")}</option>
     </SortSelect>
   );
+  // Sapir 15/12 (decision card): the list says where she is and how many,
+  // «בשר ודגים · 3 בתי עסק», like Etsy and Wolt category pages. No map button
+  // beside it on the phone: the bottom nav's «מפה» already keeps the filters.
+  const activeCategoryLabels = categoryChips.filter((c) => c.key !== "all" && activeCategoryKeys.has(c.key)).map((c) => c.label);
   const counterText = (() => {
+    const count = countText();
+    // Desktop names the category in the page heading, so its line keeps the
+    // count; the phone's heading is screen-reader only, so its line carries both.
+    return count && activeCategoryLabels.length ? <><span className="md:hidden">{activeCategoryLabels.join(" · ")} · </span>{count}</> : count;
+  })();
+  function countText() {
     if (!showGrid) return null;
     if (hasActiveChips) return t("discovery.result_count", { count: filteredItems?.length ?? 0 });
     // MEH-1483: baseItems (SSR page, or sorted page 1 when a non-default sort
@@ -981,7 +994,7 @@ export default function ProducersClient({
     return loaded >= liveTotal
       ? t("discovery.result_count", { count: liveTotal })
       : t("discovery.showing_count", { loaded, total: liveTotal });
-  })();
+  }
 
   const activeRefinements = activeChipDefs.length + [categoryFilter.length, cityFilter, dayFilters.length, orderDate, searchQ].filter(Boolean).length;
   const showReset = activeRefinements > 1;
@@ -992,10 +1005,11 @@ export default function ProducersClient({
       <Breadcrumb
         items={[
           { href: "/", label: t("breadcrumb.home") },
-          searchQ
+          searchQ || activeCategoryLabels.length
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },
-          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }] : []),
+          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }]
+            : activeCategoryLabels.length ? [{ label: activeCategoryLabels.join(" · ") }] : []),
         ]}
         className="mb-4"
       />
@@ -1007,7 +1021,7 @@ export default function ProducersClient({
             {t("title.search_results")}{" "}
             <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
           </>
-        ) : t("title.all")}
+        ) : activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
       </PageTitle>
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
@@ -1137,7 +1151,7 @@ export default function ProducersClient({
           inset keeps the actions below the real (possibly resized) category
           rail. Above the phone breakpoint keep the original layout and
           tablet-only sticky filter bar. */}
-      <div className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background md:contents" data-testid="producers-sticky-controls">
+      <div ref={stickyControlsRef} data-scroll-hidden={railHidden ? "true" : undefined} className="max-md:sticky max-md:top-[var(--chrome-top,60px)] max-md:z-30 max-md:bg-background max-md:transition-transform max-md:duration-200 motion-reduce:transition-none max-md:data-[scroll-hidden=true]:-translate-y-full md:contents" data-testid="producers-sticky-controls">
       <div
         className="-mx-4 px-4 mb-3 bg-background md:max-lg:sticky md:max-lg:top-[var(--chrome-top,82px)] md:max-lg:z-30 max-lg:pt-1 lg:mx-0 lg:px-0"
         data-testid="producers-filter-bar"
@@ -1247,22 +1261,25 @@ export default function ProducersClient({
       {/* One mount of each action; the phone wrapper pins both rows. MEH-3080
           (Sapir 15/12, «להסיר את השורה»): with the header connected the phone
           drops this row like Airbnb / Wolt: the count rides «סינון»'s show
-          button and stays here for screen readers only, sort moves into the
+          button and is the list's title line with the category (card 15/12 17:17), sort moves into the
           sheet, and the map is in the bottom nav. */}
       {(counterText || hasActiveChips) && (
-        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-0" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
+        <div className={`mb-3 text-sm ${headerConnected ? "max-md:mb-2" : "max-md:bg-background max-md:-mx-4 max-md:px-4 max-md:py-1"}`} data-testid="producers-control-line">
           <div className="flex flex-wrap items-center gap-x-2" data-testid="producers-results-toolbar">
-            <span className={`min-w-0 flex-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:sr-only" : ""}`} data-testid="producers-results-counter" aria-live="polite">
+            <span className={`min-w-0 flex-1 line-clamp-1 font-medium tabular-nums text-fg-muted ${headerConnected ? "max-md:text-base max-md:font-semibold max-md:text-text" : ""}`} data-testid="producers-results-counter" aria-live="polite">
               {counterText}
             </span>
             <div className={headerConnected ? "contents max-md:hidden" : "contents"}>
-              <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" />
               {renderSort("producers-sort")}
             </div>
           </div>
         </div>
       )}
       </div>
+
+      {/* MEH-3080 (Sapir 15/12): the map floats at the bottom centre on
+          desktop instead of sitting beside the sort. */}
+      <DiscoveryMapLink href={mapHref} label={t("title.map_link")} testId="producers-map-link" floating />
 
       {/* Content area */}
       {loading ? (
@@ -1304,6 +1321,15 @@ export default function ProducersClient({
             ))}
           </div>
 
+          {/* Sapir 15/12: a filter that leaves 1–3 businesses offers the way
+              out under them, as Etsy and Airbnb do, instead of half a screen. */}
+          {hasActiveChips && shownItems.length > 0 && shownItems.length <= 3 && (
+            <div className="mt-6 flex flex-col items-center gap-2 text-center" data-testid="producers-few-results">
+              <p className="text-sm text-fg-muted">{t("few_results.hint")}</p>
+              <Pressable type="button" onClick={clearAll} data-testid="producers-few-results-all"
+                className="focus-ring min-h-touch rounded-full border border-primary px-4 text-sm font-semibold text-primary">{t("title.all")}</Pressable>
+            </div>
+          )}
           {/* Infinite scroll — unfiltered mode only */}
           {!hasActiveChips && (
             <>

@@ -37,6 +37,7 @@
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
+import { hydrated } from "./_hydrated";
 import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
 type BackFrame = {
@@ -529,11 +530,12 @@ test("directory keeps the selected category rail pinned as results scroll, sort 
   await page.goto("/producers");
   const chrome = page.locator("[data-chrome-track]");
   const toolbar = page.getByTestId("producers-results-toolbar");
-  const mapLink = toolbar.getByTestId("producers-map-link");
+  const mapLink = page.getByTestId("producers-map-link");
   const sort = toolbar.getByTestId("producers-sort");
   const counter = toolbar.getByTestId("producers-results-counter");
   const rail = page.getByTestId("producers-filter-row");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
   await category.click();
   await expect(category).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
@@ -576,6 +578,10 @@ for (const width of [320, 390]) for (const count of [1, 3]) {
     });
     await page.goto("/producers");
     const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+    // WebKit core 15/12 (#6576 run 49605435059): a click on the server copy,
+    // before React took the chip over, changed nothing for 20 s; the retry
+    // passed in 4.8 s. Same shape as MEH-4176.
+    await hydrated(category, "category chip");
     await category.click();
     await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(true);
     await expect(page.getByTestId("producers-grid").getByTestId("producer-card")).toHaveCount(count);
@@ -612,7 +618,7 @@ test("login and registration keep the shared mobile search and flower geometry",
     const chrome = page.locator("[data-chrome-track]");
     const flower = chrome.getByTestId("header-home-mobile-symbol");
     await expect(flower).toBeVisible();
-    await expect(chrome.getByTestId("header-home-desktop-lockup")).toBeHidden();
+    await expect(chrome.getByTestId("header-logo-lockup")).toBeHidden();
     const search = chrome.getByTestId("header-search-mobile");
     await expect(search).toBeVisible();
     sizes.push((await chrome.boundingBox())!.height);
@@ -907,7 +913,7 @@ test("home keeps a place control in compact chrome and ends the category rail at
   // MEH-3080: with no mode chosen the row names none (the dialog does).
   await expect(page.getByTestId("home-entry-location")).toBeVisible();
   await expect(page.getByTestId("home-entry-fulfillment-summary")).toHaveCount(0);
-  const compactPlace = page.getByTestId("header-home-location");
+  const compactPlace = page.getByTestId("home-entry-location");
   const cards = page.getByTestId("home-producers-grid").getByTestId("producer-card");
   await cards.nth(4).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect(compactPlace).toBeVisible();
@@ -925,52 +931,31 @@ test("home keeps a place control in compact chrome and ends the category rail at
   await expect(categories).toHaveAttribute("data-shown", "false");
 });
 
-test("the same mobile map action sits with categories without or with filters", async ({ page }) => {
+test("phone home: «כל הקטגוריות» ends the category shelf and the map is only the bottom nav's (Sapir 15/12)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
-  const shelfMap = page.getByTestId("home-category-actions").getByTestId("home-map-link-inline");
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(shelfMap).toBeVisible();
-  await expect(shelfMap).toHaveAttribute("href", "/map");
-  const categories = page.getByTestId("home-all-categories");
-  await expect(categories.locator("svg")).toHaveCount(1);
-  const chromeFace = (control: typeof categories) => control.locator("[data-discovery-action-face]").evaluate(el => {
-    const css = getComputedStyle(el);
-    return {
-      height: Math.round(el.getBoundingClientRect().height),
-      background: css.backgroundColor, border: css.borderTopColor,
-      radius: css.borderTopLeftRadius, size: css.fontSize,
-    };
-  });
-  const compactFace = await chromeFace(categories);
-  expect(compactFace.height).toBeLessThanOrEqual(28);
-  expect(await chromeFace(shelfMap)).toEqual(compactFace);
-  expect((await categories.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await shelfMap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  // A click before React hydrates the button is dropped (the page arrived at
-  // domcontentloaded): wait for the app's own hydration flag, as the tests
-  // above do. Seen 15/12: the directory never opened, staging and preview.
-  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
-  await categories.click();
-  await expect(page.getByTestId("home-category-directory")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(categories).toBeFocused();
   await page.goto("/?verified=1&site_orders=1", { waitUntil: "domcontentloaded" });
-  const actions = page.getByTestId("home-category-actions");
-  await expect(actions.getByTestId("home-all-categories")).toBeVisible();
-  const map = actions.getByTestId("home-map-link-inline");
-  await expect(map).toBeVisible();
-  await expect(map).toHaveAttribute("href", /[?&]site_orders=1(?:&|$)/);
-  const href = (await map.getAttribute("href"))!;
-  const filters = new URL(href, page.url()).searchParams;
-  expect(filters.get("verified")).toBe("1");
-  expect(filters.get("site_orders")).toBe("1");
-  await expect(page.getByTestId("home-map-link")).toBeHidden();
+  const shelf = page.getByTestId("home-category-shelf");
+  const all = shelf.getByTestId("home-all-categories-tile");
+  await expect(all).toBeAttached();
+  // The last child of the shelf, one row with the photo tiles.
+  expect(await shelf.evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("home-all-categories-tile");
+  await expect(page.getByTestId("home-category-actions")).toBeHidden();
+  await expect(page.getByTestId("home-map-link-inline")).toHaveCount(0);
+  // The bottom nav's map keeps the filters the page shows.
+  const navMap = page.locator('nav a[href^="/map"]').last();
+  await expect.poll(async () => new URL((await navMap.getAttribute("href"))!, page.url()).searchParams.get("site_orders")).toBe("1");
   const order = page.getByTestId("home-active-filter-site_orders");
   const orderVisual = order.getByTestId("home-active-filter-site_orders-visual");
   await expect(orderVisual).toBeVisible();
   expect((await order.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect((await orderVisual.boundingBox())!.height).toBeLessThan((await order.boundingBox())!.height);
+  await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
+  await all.scrollIntoViewIfNeeded();
+  expect((await all.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await all.click();
+  await expect(page.getByTestId("home-category-directory")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(all).toBeFocused();
 });
 
 test("home and sticky location open the same single fulfillment picker", async ({ page }) => {
@@ -979,11 +964,9 @@ test("home and sticky location open the same single fulfillment picker", async (
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => (window as Window & { __revealReady?: boolean }).__revealReady === true);
   const entry = page.getByTestId("home-entry-location");
-  const summary = entry.getByTestId("home-entry-fulfillment-summary");
   const picker = page.getByRole("radiogroup", { name: "איך מקבלים?" });
   await expect(entry.locator("select, input")).toHaveCount(0);
   await expect(picker).toHaveCount(0);
-  await expect(summary).toHaveCount(0);
   await entry.click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio")).toHaveCount(3);
@@ -992,9 +975,8 @@ test("home and sticky location open the same single fulfillment picker", async (
   await expect.poll(() => new URL(page.url()).searchParams.get("pickup_points")).toBe("1");
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
-  await expect(summary).toHaveText("איסוף עצמי");
   await page.getByTestId("home-category-grid").evaluate(el => scrollTo({ top: el.getBoundingClientRect().bottom + scrollY + 130, behavior: "instant" }));
-  await page.getByTestId("header-home-location").click();
+  await page.getByTestId("home-entry-location").click();
   await expect(picker).toHaveCount(1);
   await expect(picker.getByRole("radio", { name: "איסוף עצמי בלבד" })).toBeChecked();
 });
@@ -1014,6 +996,7 @@ test("typing a search in the directory keeps it through category and map changes
   await expect.poll(() => query().get("q")).toBe(keyword);
   await expect(header).toContainText(keyword);
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
   await category.click();
   await expect.poll(() => query().has("category")).toBe(true);
   expect(query().get("q")).toBe(keyword);
@@ -1138,6 +1121,7 @@ test("the mobile Area picker is shared by the list and map, with category preser
   const picker = page.getByTestId("home-dialog-fulfillment");
   const advanced = page.getByTestId("header-discovery-filters");
   const category = page.getByTestId("producers-category-row").locator("button[data-roving-chip]").nth(1);
+  await hydrated(category, "category chip");
   await category.click();
   await expect.poll(() => params().has("category")).toBe(true);
   const categories = params().getAll("category");
@@ -1210,4 +1194,27 @@ test("map area action appears after zoom, keeps the keyword, and cannot replace 
   await expect(areaAction).toHaveCount(0);
   await expect(page.getByTestId("header-discovery-location")).toContainText("חיפה");
   expect(new URL(page.url()).searchParams.get("city")).toBe("חיפה");
+});
+
+
+// Sapir 15/12 (decision card): on desktop the map is a pill floating at the
+// bottom centre, still in view after the list scrolls (Baymard: a map link in
+// the sort row goes unseen). Phones keep the map in the bottom nav only.
+test("desktop: «מפה» floats at the bottom centre and stays in view while the list scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+  await page.goto("/producers");
+  const mapLink = page.getByTestId("producers-map-link");
+  await expect(mapLink).toBeVisible();
+  await expect(page.getByTestId("producers-results-toolbar").getByTestId("producers-map-link")).toHaveCount(0);
+  for (const y of [0, 1200]) {
+    await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(y - 1);
+    const box = await mapLink.boundingBox();
+    expect(box).not.toBeNull();
+    expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThan(4);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+    expect(box!.y + box!.height).toBeGreaterThan(800 - 60);
+  }
+  await expect(mapLink).toHaveAttribute("href", /^\/(he\/)?map/);
 });

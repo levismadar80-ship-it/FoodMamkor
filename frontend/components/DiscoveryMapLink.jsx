@@ -11,13 +11,35 @@ import { DISCOVERY_ACTION_TARGET, DiscoveryActionPill } from "@/components/Disco
 /** Switch the current discovery results to their map view.
  * The accessible name is the visible word («מפה» / «רשימה»), so a voice user
  * can say what they see (WCAG 2.5.3, axe label-content-name-mismatch). A
- * longer `label` («הצגת התוצאות במפה») is the link's description. */
-export default function DiscoveryMapLink({ href, label, view = "map", testId }) {
+ * longer `label` («הצגת התוצאות במפה») is the link's description.
+ *
+ * `floating` (Sapir 15/12, decision card): a solid pill fixed at the bottom
+ * centre of the viewport, from md up, so the map stays one tap away while the
+ * list scrolls. Airbnb and Google's local results float their map toggle the
+ * same way; Baymard found shoppers miss a map link that sits in the sort and
+ * filter row (baymard.com/blog/accommodations-split-view). Phones keep the map
+ * in the bottom nav, so the pill is hidden there: one map button per screen. */
+export default function DiscoveryMapLink({ href, label, view = "map", testId, floating = false }) {
   const t = useTranslations();
   const Icon = view === "list" ? Rows : MapTrifold;
   const visibleLabel = t(view === "list" ? "map.applied.list_view" : "nav.map");
   const intent = useIntentPrefetch();
   const describedBy = useId();
+  if (floating) {
+    return (
+      <>
+      {/* rtl-ok: left-1/2 + -translate-x-1/2 is the centring idiom. */}
+      <Link href={href} prefetch={false} {...intent(href)} data-testid={testId}
+        aria-describedby={label ? describedBy : undefined}
+        data-floating-map=""
+        className="focus-ring fixed bottom-6 left-1/2 z-40 hidden -translate-x-1/2 items-center gap-2 rounded-full bg-text px-5 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-[1.03] motion-reduce:transition-none md:inline-flex">
+        <Icon size={18} weight="bold" aria-hidden="true" />
+        {visibleLabel}
+      </Link>
+      {label && <span id={describedBy} hidden>{label}</span>}
+      </>
+    );
+  }
   return (
     <>
     <Link href={href} prefetch={false} {...intent(href)} data-testid={testId}
