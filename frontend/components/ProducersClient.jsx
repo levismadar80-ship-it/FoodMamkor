@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
@@ -49,6 +49,8 @@ import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
 import { useUserLocation, setUserLocation } from "@/lib/user-location";
+import { useLatestRef } from "@/lib/use-latest-ref";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { showToast } from "@/lib/toast";
 import { trackEvent } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth-context";
@@ -232,7 +234,9 @@ export default function ProducersClient({
   });
 
   // MEH-820: free-text search box driving the existing q filter.
-  const [searchInput, setSearchInput] = useState(() => searchQ);
+  // Seeded from q, and re-seeded during render when q changes elsewhere
+  // (🔍 chip ×, clear all, Back): never an effect one frame late (MEH-4467).
+  const [searchInput, setSearchInput] = useSeededState(searchQ, () => searchQ);
   const searchInputRef = useRef(null);
   const shouldFocus = searchParams.get("focus") === "1";
 
@@ -242,20 +246,15 @@ export default function ProducersClient({
   // already here, which wipes q / category / chips from the URL while the page
   // keeps showing them (a refresh or a shared link then loses the search).
   // Once focused, write the live filter state back over that URL.
-  const restoreUrlRef = useRef(null);
-  useEffect(() => {
-    if (!shouldFocus) return;
-    searchInputRef.current?.focus();
-    restoreUrlRef.current?.();
-  }, [shouldFocus]);
+  // (The effect sits below syncUrl, which it calls.)
 
-  // Keep the box in sync when q is cleared elsewhere (🔍 chip ×, clear all).
-  useEffect(() => {
-    setSearchInput(searchQ);
-  }, [searchQ]);
 
   const hasActiveChips =
     Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
+  // A shared link with filters has no filtered list until its first fetch
+  // lands: that is loading too, so the first frame is the skeleton and not
+  // «נמצאו 0» over an empty grid (rule 44).
+  const listLoading = loading || (hasActiveChips && filteredItems === null);
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
@@ -268,8 +267,8 @@ export default function ProducersClient({
   // MEH-4613: which businesses this search showed, for their owners' insights.
   // Not while a fetch is in flight: the list on screen still answers the last search.
   useEffect(() => {
-    if (searchQ && !loading) reportSearchImpressions(searchQ, shownItems);
-  }, [searchQ, loading, shownItems]);
+    if (searchQ && !listLoading) reportSearchImpressions(searchQ, shownItems);
+  }, [searchQ, listLoading, shownItems]);
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
@@ -336,8 +335,14 @@ export default function ProducersClient({
     [],
   );
 
-  // MEH-2987: read by the ?focus=1 effect above (declared before syncUrl).
-  restoreUrlRef.current = () => syncUrl(chips, cityFilter, searchQ, categoryFilter);
+  // MEH-2987: the ?focus=1 effect (see above). An effect event, so it writes
+  // the filter state of the moment it runs without re-running on every change.
+  const restoreUrl = useEffectEvent(() => syncUrl(chips, cityFilter, searchQ, categoryFilter));
+  useEffect(() => {
+    if (!shouldFocus) return;
+    searchInputRef.current?.focus();
+    restoreUrl();
+  }, [shouldFocus]);
 
   const filterReqRef = useRef(0);
   const fetchFiltered = useCallback((chipState, city, q, category) => {
@@ -420,7 +425,7 @@ export default function ProducersClient({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [fetchFiltered]);
+  }, [fetchFiltered, syncUrl, setSearchInput]);
 
   const loadNextPage = useCallback(() => {
     if (loadingMore || !hasMore) return;
@@ -463,14 +468,19 @@ export default function ProducersClient({
     return () => observer.disconnect();
   }, [hasMore, hasActiveChips, loadNextPage]);
 
+  // Refetch the filtered list for the filters of this moment. An effect event:
+  // the effects below read the filters, they are not keyed on them.
+  const refetchActiveFilters = useEffectEvent(() => {
+    if (hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
+  });
+
   // Fetch on mount if URL already has active chips/search (shared link / back-nav).
+  // Until it lands, listLoading shows the skeleton.
   useEffect(() => {
     if (mountFetched.current) return;
     mountFetched.current = true;
-    const anyActive =
-      Object.values(chips).some(Boolean) || !!cityFilter || !!searchQ || categoryFilter.length > 0 || !!orderDate;
-    if (anyActive) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    refetchActiveFilters();
+  }, []);
 
   // MEH-1483: keep the unfiltered base list in sync with the sort axis. Keyed on
   // sortOrder ONLY (not on the filters) so toggling a filter never resets the
@@ -484,6 +494,30 @@ export default function ProducersClient({
   // too. On a real change the filtered list is refetched here as well — this
   // effect is the single owner of "the order changed", so the select handler
   // and a live location event cannot double-fetch.
+  // MEH-4467: the list's own state is reset during render, in the render that
+  // shows the new order, not by an effect one frame later. The fetches stay in
+  // the effect below.
+  const [orderSeen, setOrderSeen] = useState({
+    sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages,
+  });
+  const orderChanged = orderSeen.sort !== effectiveSort || orderSeen.origin !== distanceOrigin;
+  const pageChanged =
+    orderSeen.items !== initialItems || orderSeen.page !== initialPage || orderSeen.pages !== totalPages;
+  if (orderChanged || pageChanged) {
+    setOrderSeen({
+      sort: effectiveSort, origin: distanceOrigin, items: initialItems, page: initialPage, pages: totalPages,
+    });
+    // A new server page under the default order changes nothing (as before).
+    if (orderChanged || effectiveSort !== SORT_DEFAULT) {
+      setAppendItems([]);
+      if (effectiveSort === SORT_DEFAULT) {
+        // Revert to the exact SSR order + pagination.
+        setBaseItems(initialItems);
+        setNextPage(initialPage + 1);
+        setHasMore(initialPage < totalPages);
+      }
+    }
+  }
   const prevSortRef = useRef(effectiveSort);
   const prevOriginRef = useRef(distanceOrigin);
   useEffect(() => {
@@ -491,16 +525,8 @@ export default function ProducersClient({
       prevSortRef.current !== effectiveSort || prevOriginRef.current !== distanceOrigin;
     prevSortRef.current = effectiveSort;
     prevOriginRef.current = distanceOrigin;
-    if (!changed && effectiveSort === SORT_DEFAULT) return; // mount, default → no-op
-    if (changed && hasActiveChips) fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
-    setAppendItems([]);
-    if (effectiveSort === SORT_DEFAULT) {
-      // Revert to the exact SSR order + pagination.
-      setBaseItems(initialItems);
-      setNextPage(initialPage + 1);
-      setHasMore(initialPage < totalPages);
-      return;
-    }
+    if (changed) refetchActiveFilters();
+    if (effectiveSort === SORT_DEFAULT) return; // the render above restored the SSR page
     // No global `loading` flip here — keep the current grid + the sort select
     // visible and swap baseItems in when the sorted page 1 arrives (avoids a
     // skeleton flash + hiding the control the user just used).
@@ -522,9 +548,10 @@ export default function ProducersClient({
         if (!cancelled) { setBaseItems([]); setHasMore(false); }
       });
     return () => { cancelled = true; };
-    // Filter state is read, not keyed: a filter toggle must never reset the
-    // infinite-scroll base (MEH-1483), and fetchFiltered is stable.
-  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Filter state is read (refetchActiveFilters), not keyed: a filter toggle
+    // must never reset the infinite-scroll base (MEH-1483). A new server page
+    // refetches the sorted page 1 too.
+  }, [effectiveSort, distanceOrigin, initialItems, initialPage, totalPages]);
 
   // MEH-1081: load the DB categories for the radio row. Rule-19: shape
   // validated; on parse/network failure the row self-hides (categories=[]).
@@ -624,8 +651,7 @@ export default function ProducersClient({
   // chips/search stay usable. The callback calls the LATEST applySort through
   // this ref, so it syncs the URL with the current filters, not the ones
   // captured at pick time. `mountedRef` drops an answer that lands after unmount.
-  const applySortRef = useRef(applySort);
-  applySortRef.current = applySort;
+  const applySortRef = useLatestRef(applySort);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -922,11 +948,11 @@ export default function ProducersClient({
   const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
   const showFilterEmpty =
-    hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
+    hasActiveChips && !listLoading && filteredItems !== null && filteredItems.length === 0;
   const showPageOverflow =
     !hasActiveChips && baseItems.length === 0 && liveTotal > 0;
   const showCatalogEmpty = !hasActiveChips && liveTotal === 0;
-  const showGrid = !loading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
+  const showGrid = !listLoading && !showFilterEmpty && !showPageOverflow && !showCatalogEmpty;
 
   const counterText = (() => {
     if (!showGrid) return null;
@@ -1294,7 +1320,7 @@ export default function ProducersClient({
       )}
 
       {/* Content area */}
-      {loading ? (
+      {listLoading ? (
         <SkeletonProducerGrid count={8} />
       ) : showFilterEmpty ? (
         <FilterEmptyState
