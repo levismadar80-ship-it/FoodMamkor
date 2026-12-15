@@ -143,7 +143,7 @@ const KNOWN: readonly Known[] = [
   {
     page: /^\/events$/,
     side: "desktop",
-    key: /^button (הכל|סוף השבוע|שוק|אחר)$/,
+    key: /^button (הכל|היום|מחר|סוף השבוע|שוק|אחר)$/,
     reason: "On the phone the time and category choices sit in the top bar's «סינון» sheet (EventsClient.jsx events-sheet-refinements).",
     card: "MEH-3080",
   },
