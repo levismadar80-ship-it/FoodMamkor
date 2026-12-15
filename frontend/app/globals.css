@@ -1633,8 +1633,8 @@ html[data-reveal] body:has([data-discovery-chrome-route="/producers"]) [data-dis
   min-inline-size: 0;
 }
 
-/* Align within each row only. Older browsers still get the divider without
-   the alignment. The title and context flow as one block; only the photo
+/* Align within each row only. Older browsers get the same card without the
+   alignment. The title and context flow as one block; only the photo
    and the logistics row align with adjacent cards. */
 @supports (grid-template-rows: subgrid) {
   :is([data-testid="home-producers-grid"], [data-testid="producers-grid"]) >
