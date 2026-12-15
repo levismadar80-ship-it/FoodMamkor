@@ -199,6 +199,7 @@ plugins = ["pydantic.mypy"]
 files = [
     "app/models/ai_visibility.py",  # AI-visibility test
     "app/routers/admin_ai_visibility.py",
+    "app/schemas/ai_visibility.py",
     "app/services/ai_visibility.py",
     "app/services/ai_visibility_runner.py",
     "app/services/request_photo_purge.py",

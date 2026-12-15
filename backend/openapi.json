@@ -32005,6 +32005,7 @@
         "type": "object"
       },
       "RunRequest": {
+        "description": "Up to MAX_BUSINESSES business slugs, each asked MAX_REPEATS times at most.",
         "properties": {
           "repeats": {
             "default": 2,

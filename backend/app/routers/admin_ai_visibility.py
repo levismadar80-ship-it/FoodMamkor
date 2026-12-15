@@ -14,22 +14,17 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import get_db
 from app.api_errors import api_error_detail
 from app.models import AiVisibilityRun, Producer, User
+from app.schemas.ai_visibility import RunRequest
 from app.services import ai_visibility_runner as runner
 from app.services.ai_visibility import build_questions
 
 router = APIRouter(prefix="/admin/ai-visibility", tags=["admin-ai-visibility"])
-
-
-class RunRequest(BaseModel):
-    slugs: list[str] = Field(min_length=1, max_length=runner.MAX_BUSINESSES)
-    repeats: int = Field(default=2, ge=1, le=runner.MAX_REPEATS)
 
 
 @router.post("/runs")
