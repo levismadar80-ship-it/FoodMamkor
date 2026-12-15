@@ -777,7 +777,11 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         <div
           data-testid="user-menu-panel"
           className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
-          style={{ minWidth: 240, insetInlineStart: 0 }}
+          // MEH-4503: the avatar sits at the inline END of the header (the left in
+          // Hebrew), so the panel hangs from that edge and opens into the page.
+          // insetInlineStart hung it from the avatar's right edge, so it opened
+          // to the left, 158–186px past the edge of the screen at 1280.
+          style={{ minWidth: 240, insetInlineEnd: 0 }}
         >
           <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
             <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
