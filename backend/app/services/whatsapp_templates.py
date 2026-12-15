@@ -22,7 +22,7 @@ and field order verified against the call sites in Phase 0):
     producer_approved_v1   he  1 param  (producer_name)
     producer_changes_requested_v1 he 2 params (producer_name, missing_details)
     after_hours_response_he he 0 params
-    vacation_response_he_v2 he 1 param  (return_date, ISO date string)
+    vacation_response_he_v2 he 1 param  (recipient: who got the message)
     producer_otp_v1        he  1 param  (code) — AUTHENTICATION category,
                                               copy-code button
 
@@ -44,6 +44,8 @@ from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict
 
+from app.market import MARKET
+
 
 class WhatsAppTemplate(BaseModel):
     """Base for a single Meta-approved WhatsApp template.
@@ -59,7 +61,7 @@ class WhatsAppTemplate(BaseModel):
     # Meta template name + language code. ClassVars → not model fields,
     # so they are never treated as body parameters.
     name: ClassVar[str]
-    language: ClassVar[str] = "he"
+    language: ClassVar[str] = MARKET.whatsapp_language  # MEH-4443
 
     # MEH-3414: may this template be sent outside production? The body text
     # (and any URL button's base) is registered with Meta as-is, so a link in
@@ -148,11 +150,16 @@ class AfterHoursResponseHe(WhatsAppTemplate):
 
 
 class VacationResponseHeV2(WhatsAppTemplate):
-    """Auto-reply while on vacation. One param: return date (ISO string)."""
+    """Auto-reply while on vacation. One param: who got the message.
+
+    Meta's approved body reads «הודעתך ל{{1}} התקבלה», so {{1}} is a name.
+    Until 9/12/2026 the code sent the ISO return date there, and customers
+    read «הודעתך ל2026-12-20 התקבלה» (Sapir chose the name, 9/12).
+    """
 
     name: ClassVar[str] = "vacation_response_he_v2"
     meta_category: ClassVar[str] = "MARKETING"  # WhatsApp Manager, read 21/11/2026
-    return_date: str
+    recipient: str
 
 
 class OtpCodeV1(WhatsAppTemplate):
@@ -312,8 +319,7 @@ class AdminBusinessPendingV1(WhatsAppTemplate):
         {{2}} city          — its city, «לא צוין» when empty
 
     Body registered with Meta (copy approved by Sapir 14/11/2026):
-        בית עסק מחכה לאישור במהמקור: {{1}}, עיר: {{2}}.
-        לבדיקה ולאישור: https://mehamakor.co.il/admin/producers
+    whatsapp_template_bodies.META_BODIES[name].
 
     # DO NOT put a newline or a tab in a parameter — Meta rejects the send
     # (132000). Callers pass `_sanitize_wa_param` output.

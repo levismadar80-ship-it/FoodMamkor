@@ -24,6 +24,7 @@ import { avatarInitial } from "@/components/ui/Avatar";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
 import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -434,8 +435,7 @@ export default function HeroSearch({
       />
 
       {/* Magnifying glass on the end-side (left in RTL) */}
-      <button
-        type="button"
+      <IconButton
         onClick={() => submitRaw()}
         // MEH-991 (HOME-05): filled green submit per S14 (was icon-only).
         // MEH-1684: rounded-md → rounded-full. The Airbnb-editorial pill wants a
@@ -447,11 +447,11 @@ export default function HeroSearch({
         // chips the same ring is fine; on this control the browser default
         // outline is the stronger indicator, so it is deliberately left alone.
         className="shrink-0 bg-action-primary hover:bg-action-primary-hover text-white rounded-full transition p-1 min-h-touch min-w-touch flex items-center justify-center"
-        aria-label={t("submit_aria")}
+        label={t("submit_aria")}
         data-testid="hero-search-submit"
       >
         <MagnifyingGlass size={24} weight="bold" aria-hidden="true" />
-      </button>
+      </IconButton>
 
       {/* ---- Autocomplete dropdown (≥2 chars) ---- */}
       {showAutocomplete && (

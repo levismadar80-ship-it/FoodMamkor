@@ -122,10 +122,11 @@ function AssistForm({ t, assist }) {
 // One structured question row. dir="auto" so Hebrew answers flow RTL (fixes the
 // old LTR source field's broken bidi).
 function AssistField({ label, value, onChange, placeholder, optional }) {
+  const fieldId = useId();
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <label className="text-xs font-medium">{label}</label>
+        <label htmlFor={fieldId} className="text-xs font-medium">{label}</label>
         {optional && (
           <span className="text-2xs text-fg-muted border border-border rounded-full px-2 py-px">
             {optional}
@@ -133,6 +134,7 @@ function AssistField({ label, value, onChange, placeholder, optional }) {
         )}
       </div>
       <Input inline size="sm"
+        id={fieldId}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value.slice(0, 200))}
@@ -149,6 +151,7 @@ function AssistField({ label, value, onChange, placeholder, optional }) {
 export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.description_card");
   const descId = useId(); // MEH-3351: ties the visible label to its textarea
+  const taglineId = useId();
   const [description, setDescription] = useState(profile.description || "");
   const [savedDescription, setSavedDescription] = useState(profile.description || "");
   const [tagline, setTagline] = useState(profile.short_description || "");
@@ -241,7 +244,7 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* MEH-1116: card chrome + heading live in the EditAccordionCard header. */}
       <p className="text-xs text-fg-muted">{t("intro")}</p>
       {/* MEH-1306: back-link to the public description section. */}
-      <ViewOnPageLink producerId={profile?.id} status={profile?.status} anchor="section-bio" />
+      <ViewOnPageLink producerId={profile?.id} status={profile?.status} kind={profile?.kind} slug={profile?.slug} anchor="section-bio" />
 
       {/* Hero: the description IS the product. Always visible, prefilled. */}
       <div className="space-y-1.5">
@@ -295,10 +298,11 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
       {/* Tagline → short_description (public card in search + listings). */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
-          <label className="text-sm font-medium">{t("tagline_label")}</label>
+          <label htmlFor={taglineId} className="text-sm font-medium">{t("tagline_label")}</label>
           <span className="text-2xs text-fg-muted">{t("tagline_where")}</span>
         </div>
         <Input inline size="sm"
+          id={taglineId}
           type="text"
           value={tagline}
           onChange={(e) => { setTagline(e.target.value.slice(0, TAGLINE_MAX)); setSaved(false); }}
