@@ -38,7 +38,6 @@ frontend/app/[locale]/admin/settings/PasskeySettings.jsx	design-system/no-html-h
 frontend/app/[locale]/admin/settings/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/users/page.js	design-system/no-html-button	1
 frontend/app/[locale]/admin/users/page.js	design-system/no-placeholder-as-label	1
-frontend/app/[locale]/claim/ClaimClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/forgot-password/ForgotPasswordClient.jsx	design-system/no-placeholder-as-label	1
@@ -64,7 +63,6 @@ frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/map/state/useMapSync.js	sonarjs/no-unused-vars	2
 frontend/app/[locale]/messages/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx	design-system/no-html-anchor	1
-frontend/app/[locale]/owner-invite/OwnerInviteClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	design-system/no-html-anchor	4
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1

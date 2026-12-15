@@ -103,6 +103,22 @@ describe("token handling", () => {
     expect(await screen.findByTestId("claim-name")).toHaveTextContent(PREVIEW.name);
     expect(api.post).toHaveBeenCalledWith("/producer-claim/preview", { token: TOKEN });
   });
+
+  it("a tab that refuses storage keeps the path's token in memory and still loads the preview", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    try {
+      previewOk();
+      wrap(<ClaimClient tokenFromPath={TOKEN} />);
+      expect(await screen.findByTestId("claim-name")).toHaveTextContent(PREVIEW.name);
+      expect(replace).not.toHaveBeenCalled();
+      expect(api.post).toHaveBeenCalledTimes(1);
+      expect(api.post).toHaveBeenCalledWith("/producer-claim/preview", { token: TOKEN });
+    } finally {
+      setItem.mockRestore();
+    }
+  });
 });
 
 describe("states from the preview", () => {
