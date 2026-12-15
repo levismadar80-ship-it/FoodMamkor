@@ -54,7 +54,28 @@ describe("the dashboard preview, once approved", () => {
   });
 });
 
+describe("the dashboard preview, before approval", () => {
+  it("sends a pending organizer to her dashboard, not a business layout", () => {
+    userRef.current = { role: "producer", producer_id: "p-2", producer_status: "pending", producer_kind: "organizer" };
+    wrap(<PreviewClient />);
+    expect(replace).toHaveBeenCalledWith("/producer/dashboard");
+    expect(screen.queryByTestId("producer-detail")).toBeNull();
+  });
+
+  it("still shows a pending business its page", () => {
+    userRef.current = { role: "producer", producer_id: "p-1", producer_status: "pending", producer_kind: "producer" };
+    wrap(<PreviewClient />);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId("producer-detail")).toBeTruthy();
+  });
+});
+
 describe("«צפייה בעמוד» in an edit card", () => {
+  it("shows nothing for an organizer before approval", () => {
+    wrap(<ViewOnPageLink producerId="p-2" status="pending" kind="organizer" slug="s" anchor="section-bio" />);
+    expect(screen.queryByTestId("view-on-page-section-bio")).toBeNull();
+  });
+
   it("points an approved organizer at /organizers/{slug}", () => {
     wrap(<ViewOnPageLink producerId="p-2" status="approved" kind="organizer" slug="shuk-ha-ikarim" anchor="section-bio" />);
     expect(screen.getByTestId("view-on-page-section-bio")).toHaveAttribute("href", "/organizers/shuk-ha-ikarim");

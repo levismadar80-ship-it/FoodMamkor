@@ -31,14 +31,16 @@ export default function PreviewClient() {
   // to show that the real page does not, so the route sends her there. The
   // tab link stops pointing here at the same moment (DashboardLayoutClient),
   // so this is the direct-URL and already-open-tab path, not the usual one.
-  // MEH-4503: an organizer has no /producer/<id> page (404 to the page's
-  // tokenless server fetch); her page is /organizers/<slug>, linked from the
-  // dashboard overview, so she goes there.
+  // MEH-4503: an organizer has no business page: /producer/<id> is a 404 to
+  // the page's tokenless server fetch, and before approval the preview would
+  // draw a business layout (products, categories) she does not have. Her page
+  // is /organizers/<slug>, linked from the dashboard overview, so she goes to
+  // the dashboard whatever her status.
   const isOrganizer = user?.producer_kind === "organizer";
   useEffect(() => {
-    if (!loading && isApproved && producerId) {
-      router.replace(isOrganizer ? "/producer/dashboard" : `/producer/${producerId}`);
-    }
+    if (loading || !producerId) return;
+    if (isOrganizer) router.replace("/producer/dashboard");
+    else if (isApproved) router.replace(`/producer/${producerId}`);
   }, [loading, isApproved, producerId, isOrganizer, router]);
 
   // The dashboard layout owns the auth gate (skeleton, /login redirect, the
@@ -46,7 +48,7 @@ export default function PreviewClient() {
   // left is the window where `user` has not arrived yet, and the approved case
   // above while the replace is in flight: render nothing rather than fire a
   // fetch for `/producers/undefined`.
-  if (loading || !producerId || isApproved) return null;
+  if (loading || !producerId || isApproved || isOrganizer) return null;
 
   return (
     <div className="max-w-6xl mx-auto" data-testid="producer-page-preview">
