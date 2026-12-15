@@ -8845,6 +8845,7 @@
         "how": "A new product from the list waits for our review before it appears on your page. Products that came from the list get price and stock updates, except what you changed yourself on the page. A product you already typed on the page with the same name isn't added again. A product removed from the list is marked «Sold out for now», not deleted from the page.",
         "columns": "Put headers in the first row. Required: «Name». You can add «Price», «Unit», «In stock», «Description» and «SKU».",
         "template": "Download a sample file",
+        "template_csv": "name,price,unit,in stock,description,sku\nSourdough loaf,32,unit,yes,Wholemeal flour and water,\n",
         "source_label": "Where is the list?",
         "source_sheet": "Google Sheet",
         "source_csv": "Excel file (CSV)",

@@ -42,15 +42,14 @@ import {
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024; // catalog_sources.MAX_SOURCE_BYTES
 const ROW_REASONS = new Set(["missing_name", "id_too_long", "unknown_stock", "duplicate", "too_many_rows"]);
-// The headers the server reads (catalog_sources._HEADERS) and one example row.
-const TEMPLATE_CSV = "שם,מחיר,יחידה,במלאי,תיאור,מק״ט\nלחם שאור,32,יחידה,כן,קמח מלא ומים,\n";
 
 /** @typedef {{ id: string, kind: string, source_url: string, status: string, is_primary: boolean, last_run_at?: string | null, last_ok_at?: string | null }} Connection */
 /** @typedef {{ outcome: string, items_seen: number, items_created: number, items_updated: number, items_skipped: number, row_errors: {row: number, reason: string}[], row_errors_truncated: boolean, connection: Connection }} Run */
 
 /** A blank-but-headed CSV the owner can open in Excel (BOM so Excel reads the Hebrew). */
-function downloadTemplate() {
-  const blob = new Blob(["﻿" + TEMPLATE_CSV], { type: "text/csv;charset=utf-8" });
+/** @param {string} csv the sample in the owner's language (headers the server reads, catalog_sources._HEADERS) */
+function downloadTemplate(csv) {
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -331,7 +330,7 @@ export default function CatalogSync({ onSynced, hidden = false }) {
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       <p className="text-sm text-fg-muted">{t("how")}</p>
       <p className="text-sm text-fg-muted">{t("columns")}</p>
-      <Pressable type="button" onClick={downloadTemplate} data-testid="catalog-template"
+      <Pressable type="button" onClick={() => downloadTemplate(t("template_csv"))} data-testid="catalog-template"
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
         {t("template")}
       </Pressable>
