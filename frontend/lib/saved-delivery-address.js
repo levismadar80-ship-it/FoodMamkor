@@ -42,6 +42,7 @@ export function normalizeDeliveryAddress(value) {
 export function readSavedDeliveryAddressText(accountId) {
   if (!accountId) return null;
   try {
+    // eslint-disable-next-line no-restricted-syntax -- read only inside the order sheet, a dialog opened by a tap; nothing on the page moves
     return globalThis.localStorage.getItem(addressKey(accountId));
   } catch {
     return null;
