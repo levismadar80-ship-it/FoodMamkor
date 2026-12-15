@@ -53,6 +53,7 @@ import OrderSheetLines from "@/components/public/OrderSheetLines"; // MEH-4002
 import { OrderByLine, OrderTotals, SendHint } from "@/components/public/OrderSheetSummary"; // MEH-4004
 import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
+import AutoConfirmNote from "@/components/public/AutoConfirmNote"; // MEH-4467
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
 import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
@@ -357,7 +358,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
           except on a short (sideways) screen — see DialogFooter. */}
       <DialogFooter testId="order-sheet-footer">
-        {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>}
+        {!inert && (afterSendKey(menu, quote, manual) === "auto_after_send"
+          ? <AutoConfirmNote title={t("auto_title")} body={t("auto_after_send")} />
+          : <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(afterSendKey(menu, quote, manual))}</p>)}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
             {busy && <ButtonSpinner />}
