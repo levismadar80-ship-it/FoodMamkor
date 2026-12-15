@@ -726,7 +726,6 @@
       "fulfillment_prompt": "Delivery or pickup?",
       "fulfillment_delivery_only": "Delivery only",
       "fulfillment_pickup_only": "Pickup only",
-      "compact_area": "Area",
       "fulfillment_and_area": "Choose an area and fulfillment method",
       "fulfillment_all": "Delivery or pickup",
       "fulfillment_delivery": "Delivery",
@@ -4132,6 +4131,8 @@
       "when_today": "Today",
       "when_tomorrow": "Tomorrow",
       "when_weekend": "This weekend",
+      "sheet_when": "When",
+      "sheet_category": "Category",
       "submit_experience": "Add experience",
       "view_mode_label": "View mode",
       "chips_aria": "Filter by date and category",
@@ -4811,11 +4812,13 @@
     "breadcrumb": {
       "home": "Home",
       "all": "All businesses",
-      "search": "Search: {q}"
+      "search": "Search"
     },
     "title": {
       "all": "All businesses",
-      "search_results": "Results for:",
+      "search_results": "Search results",
+      "search_none": "No businesses match your search",
+      "search_related": "Businesses you might like instead:",
       "map_link": "View on map",
       "page": "{label} — page {page}"
     },

@@ -59,7 +59,8 @@ import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
-import { readCorrectedQuery } from "@/lib/corrected-query"; // MEH-4562
+import { readCorrectedQuery, readSearchRelated } from "@/lib/corrected-query"; // MEH-4562
+import SearchResultsTitle from "@/components/SearchResultsTitle";
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -220,7 +221,8 @@ export default function ProducersClient({
   const [searchQ, setSearchQ] = useState(() => searchParams.get("q") || "");
   // MEH-4562: the query the backend searched instead of searchQ, when it
   // corrected a misspelt word (X-Corrected-Query); null otherwise.
-  const [correctedQ, setCorrectedQ] = useState(null);
+  const [searchMeta, setSearchMeta] = useState({ corrected: null, related: false });
+  const correctedQ = searchMeta.corrected;
   // MEH-4562: «לחפש בכל זאת» was pressed for this exact query — ask for it as
   // typed. A new query differs from it, so the next search corrects again.
   const asTypedRef = useRef("");
@@ -358,7 +360,7 @@ export default function ProducersClient({
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
-      setCorrectedQ(null);
+      setSearchMeta({ corrected: null, related: false });
       setLoading(false);
       return;
     }
@@ -373,14 +375,14 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true);
-    setCorrectedQ(null); // MEH-4562: never the previous query's note
+    setSearchMeta({ corrected: null, related: false }); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
         if (!isLatest()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setFilteredItems(items);
-        setCorrectedQ(readCorrectedQuery(r.headers));
+        setSearchMeta({ corrected: readCorrectedQuery(r.headers), related: readSearchRelated(r.headers) });
         trackEvent("producers_filter_results", { count: items.length });
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
@@ -815,7 +817,7 @@ export default function ProducersClient({
     setOrderDate((orderDateRef.current = "")); bumpOrderDate((n) => n + 1);
     setSearchQ("");
     asTypedRef.current = ""; // MEH-4562
-    setCorrectedQ(null);
+    setSearchMeta({ corrected: null, related: false });
     setCategoryFilter([]);
     setFilteredItems(null);
     syncUrl(CHIPS_DEFAULT, null, "", []);
@@ -944,7 +946,7 @@ export default function ProducersClient({
   // Keep the anchored trigger on larger screens and as a standalone fallback.
   const headerConnected = useMobileDiscoveryToolbar({
     route: "/producers", searchQuery: searchQ, onSearch: submitListingSearch, mapHref: mapHref !== "/map" ? mapHref : undefined,
-    locationLabel: cityFilter || tGlobal("home.location.compact_area"), onLocation: () => setLocationModalOpen(true),
+    locationLabel: cityFilter || null, onLocation: () => setLocationModalOpen(true),
     scopeLabel: dayFilters.length ? dayFilters.join(" · ") : undefined,
     filterLabel: t("filters.filter_label"),
     onOpen: () => setSheetOpen(true),
@@ -1008,21 +1010,18 @@ export default function ProducersClient({
           searchQ || activeCategoryLabels.length
             ? { href: "/producers", label: t("breadcrumb.all") }
             : { label: t("breadcrumb.all") },
-          ...(searchQ ? [{ label: t("breadcrumb.search", { q: searchQ }) }]
+          ...(searchQ ? [{ label: t("breadcrumb.search") }]
             : activeCategoryLabels.length ? [{ label: activeCategoryLabels.join(" · ") }] : []),
         ]}
         className="mb-4"
       />
       {/* Keep the page landmark without repeating an already visible
           category on phones. A committed text query still gets its heading. */}
-      <PageTitle kind="page" className={searchQ ? "mb-4" : "max-md:sr-only md:mb-6"}>
-        {searchQ ? (
-          <>
-            {t("title.search_results")}{" "}
-            <span className="text-primary">&ldquo;{searchQ}&rdquo;</span>
-          </>
-        ) : activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
-      </PageTitle>
+      {searchQ ? <SearchResultsTitle related={searchMeta.related} className="mb-4" /> : (
+        <PageTitle kind="page" className="max-md:sr-only md:mb-6">
+          {activeCategoryLabels.length ? activeCategoryLabels.join(" · ") : t("title.all")}
+        </PageTitle>
+      )}
 
       {/* MEH-820: free-text search — drives the existing ?q= filter */}
       {/* Server HTML keeps it for a visit without Javascript; CSS hides it
