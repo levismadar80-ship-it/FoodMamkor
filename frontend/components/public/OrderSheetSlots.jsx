@@ -158,7 +158,7 @@ export function SlotChoice({ slots, value, onChange, onOtherTime, dayOnly = fals
         testId="order-sheet-slot"
         required
       />}
-      {wanted && day.slots.some((slot) => slot.start === wanted) && (
+      {wanted && day.slots.some((slot) => slot.start === wanted && slot.full) && (
         <OrderSheetFullSlot
           open={slots}
           wanted={wanted}

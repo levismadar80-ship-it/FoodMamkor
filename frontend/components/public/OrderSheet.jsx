@@ -245,9 +245,13 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   const slots = places.length ? remaining.filter((open) => open.location_id === place) : remaining;
   // MEH-3216 follow-up: the times her cap per slot has filled, through the
   // same cuts (way, alcohol, the cart's days, city, place), shown as «מלא».
-  const fullMade = manual ? [] : cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId).slots;
+  // Daily stock cuts them too, so a sold-out day never reads «מלא».
+  const fullMade = manual ? [] : stockSlots(cartSlots(slotsFor({ ...menu, slots: menu.full_slots ?? [] }, fulfilment, hasAlcohol), picks, byId).slots, menu, picks).slots;
   const fullReach = byCity ? deliverySlotsForCity(fullMade, producer.delivery_areas, form.city) : fullMade;
-  const fullSlots = places.length ? fullReach.filter((s) => s.location_id === place) : fullReach;
+  // One open point (no chooser): only that point's full times, never another's.
+  const onePoint = fulfilment === "pickup" && !places.length && openSlots.length ? openSlots[0].location_id ?? null : undefined;
+  const fullSlots = places.length ? fullReach.filter((s) => s.location_id === place)
+    : onePoint !== undefined ? fullReach.filter((s) => (s.location_id ?? null) === onePoint) : fullReach;
   const pickupAvailable = delivery && ways.includes("pickup") && stockSlots(
     cartSlots(slotsFor(menu, "pickup", hasAlcohol), picks, byId).slots, menu, picks,
   ).slots.length > 0;
@@ -255,7 +259,7 @@ export default function OrderSheet({ producer, menu: initialMenu, picks, onStale
   // single slot is picked for her; with more she taps one.
   // A lone open time beside full ones is hers to tap: picking it for her
   // would pin the day row to it (MEH-3216 follow-up).
-  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 && rejectedSlots.size === 0 && fullSlots.length === 0 ? slots[0].start : "";
+  const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 && rejectedSlots.size === 0 && (fullSlots.length === 0 || menu.time_mode === "day") ? slots[0].start : "";
   const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
   const currentAddress = normalizeDeliveryAddress(form);

@@ -153,3 +153,22 @@ describe("order sheet with full times", () => {
     expect(screen.getByTestId("order-sheet-no-slots").textContent).toBe(S.no_slots);
   });
 });
+
+describe("full times: review follow-ups (#6640)", () => {
+  const at = (start, location_id) => ({ ...slot(start), location_id });
+  it("one open pickup point: another point's full time is not shown under it", () => {
+    renderSheet({ ...menu([]), slots: [at(D1_08, "a")], full_slots: [at(D1_10, "b"), at(D1_12, "a")] });
+    const values = radios("order-sheet-slot").map((b) => b.getAttribute("data-value"));
+    expect(values).toEqual([D1_08, D1_12]);
+  });
+  it("a day sold out on stock never reads «מלא»", () => {
+    const m = { ...menu([D2_08], [D1_08]), stock: [{ day: "2026-11-20", product_id: BREAD, variant_id: null, left: 0 }] };
+    renderSheet(m);
+    expect(screen.queryByTestId("order-sheet-day")).toBeNull();
+    expect(radios("order-sheet-slot").map((b) => b.getAttribute("data-value"))).toEqual([D2_08]);
+  });
+  it("day mode: the one open day is still picked for her beside a full one", () => {
+    renderSheet({ ...menu([D2_08], [D1_08]), time_mode: "day" });
+    expect(radios("order-sheet-day").some((b) => b.getAttribute("aria-checked") === "true")).toBe(true);
+  });
+});

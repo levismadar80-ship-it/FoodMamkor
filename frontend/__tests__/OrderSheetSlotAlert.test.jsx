@@ -68,7 +68,9 @@ describe("«לעדכן אותי במייל אם יתפנה»", () => {
 
   it("signed in: asks with the slot's start, kind and place; then waits; cancel deletes the same slot", async () => {
     auth.user = { id: "u1" };
-    renderSheet(menu([slot(D1_08)], [{ ...slot(D1_10), location_id: "11111111-1111-4111-8111-111111111111" }]));
+    // One pickup point: the menu gives every time, open or full, its id.
+    const point = "11111111-1111-4111-8111-111111111111";
+    renderSheet(menu([{ ...slot(D1_08), location_id: point }], [{ ...slot(D1_10), location_id: point }]));
     fireEvent.click(byValue("order-sheet-slot", D1_10));
     // The button waits for /mine, so a tap cannot race its answer.
     expect(screen.getByTestId("order-sheet-slot-alert").disabled).toBe(true);
