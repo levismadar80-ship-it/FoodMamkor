@@ -156,6 +156,9 @@ run it locally: `npx playwright test <spec> --project=desktop
   callback free of side effects (it may run 20 more times).
   `WaitForLastCheck.test.js` goes red if a version stops waitFor or findBy*
   from reading the patched function.
+- **A shared test helper or a setup-file patch is written against the
+  questions in `.claude/commands/adversarial-review.md` «Extra step for PRs
+  that add a shared test helper»**, before the review, not after it.
 - No gate can hold this without flaking itself, so the measurement is a tool:
   `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
   `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
