@@ -113,7 +113,7 @@ export default function AdminAiVisibilityPage() {
         showToast.info(
           t("started_partial", {
             ran: started.models.map((m) => MODEL_NAMES[m] ?? m).join(", "), // eslint-disable-line security/detect-object-injection -- fixed model names
-            skipped: MODEL_NAMES[skipped.model] ?? skipped.model, // eslint-disable-line security/detect-object-injection -- fixed model names
+            skipped: MODEL_NAMES[skipped.model] ?? skipped.model,
             limit: skipped.limit === "day" ? "day" : "month",
           }),
         );
