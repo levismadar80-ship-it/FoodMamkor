@@ -54,6 +54,7 @@ import {
   primaryMarkers,
   secondaryMarkers,
   mapCanvas,
+  currentTileZooms,
   legendRow,
   sheetPanel,
   filtersButton,
@@ -472,11 +473,10 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     // z8 tile and none is z13. The toast above is what proves this branch ran
     // — the tile census alone would also describe a page that did nothing.
     await expect
-      .poll(async () => {
-        const zs = await mapCanvas(shell).locator("img.leaflet-tile").evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1]));
-        return zs.length > 0 && zs.every((z) => z === String(NEAR_ME_DEFAULT_ZOOM));
-      }, { message: "the camera must settle on the default zoom" })
-      .toBe(true);
+      // The map's current level, not every tile in the DOM: the levels the
+      // flight passed through can stay under it (currentTileZooms, MEH-4331).
+      .poll(() => currentTileZooms(shell), { message: "the camera must settle on the default zoom (received: the zooms in the current tile level)" })
+      .toBe(String(NEAR_ME_DEFAULT_ZOOM));
     await expect(cards(shell)).toHaveCount(PRODUCERS.length);
     await expect(primaryMarkers(shell)).toHaveCount(PRODUCERS.length);
   });
@@ -527,20 +527,15 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
       // Every tile the visible map holds is at the zoom this cell must end on.
       // Read the tiles, not the request log: the flight to the fix asks for z13
       // tiles in both cells before the far cell flies back.
-      // 13/12 (staging run 49052013199, iPhone/WebKit, first try only): this
-      // timed out as a bare «false». Not reproduced (the map needs the local
-      // backend), so the poll now returns the zooms it saw: a red says whether
-      // the camera stopped elsewhere, stopped between levels, or showed no tiles.
+      // 15/12 (MEH-4331): read the CURRENT level only. Counting every tile
+      // read «11,12,13,8,9» on the iPhone nightly with the map already at 13:
+      // Leaflet had left the levels of the flight in the DOM under it
+      // (currentTileZooms says why). Reproduced 3 of 30 locally in WebKit.
       await expect
-        .poll(
-          async () => {
-            const zs = await mapCanvas(shell)
-              .locator("img.leaflet-tile")
-              .evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1] ?? "?"));
-            return [...new Set(zs)].sort().join(",") || "no tiles";
-          },
-          { message: `the camera must settle on zoom ${zoom} (received: the zoom of every tile on the map)`, timeout: 10_000 },
-        )
+        .poll(() => currentTileZooms(shell), {
+          message: `the camera must settle on zoom ${zoom} (received: the zooms in the current tile level)`,
+          timeout: 10_000,
+        })
         .toBe(String(zoom));
       expect(tiles.length, "control: the tile route must be recording").toBeGreaterThan(0);
       // Again after the camera settled: the near cell's real check (the
