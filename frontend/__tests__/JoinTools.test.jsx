@@ -38,11 +38,26 @@ describe("MEH-4024 · /join benefits", () => {
       "benefits.direct_title",
       "benefits.one_place_title",
     ]);
-    expect(items.map((li) => li.querySelector("p")?.textContent)).toEqual([
+    expect(items.map((li) => li.querySelector('[data-testid="join-benefit-text"]')?.textContent)).toEqual([
       "benefits.found_text",
       "benefits.direct_text",
       "benefits.one_place_text",
     ]);
+  });
+
+  it("opens each benefit with the owner's pain as a question, above its title (MEH-4406)", () => {
+    render(<JoinBenefits />);
+    const items = screen.getAllByTestId("join-benefit");
+    expect(items.map((li) => li.querySelector('[data-testid="join-benefit-pain"]')?.textContent)).toEqual([
+      "benefits.found_pain",
+      "benefits.direct_pain",
+      "benefits.one_place_pain",
+    ]);
+    for (const li of items) {
+      const pain = li.querySelector('[data-testid="join-benefit-pain"]');
+      const title = li.querySelector("h3");
+      expect(pain.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
   it("links to the full tool list on /join/tools", () => {

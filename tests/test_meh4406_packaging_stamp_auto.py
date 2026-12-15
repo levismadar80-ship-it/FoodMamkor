@@ -1,0 +1,128 @@
+"""MEH-4406: a product's package stamp is approved with no admin only when
+everything matches (Sapir 14/12/2026, «אוטומטי רק כשהכול תואם»). Anything
+less stays 'pending' for the admin's list (MEH-4254)."""
+
+from app.config import settings
+from app.models.models import Product
+from app.services import packaging_stamp_auto as auto
+from conftest import make_producer
+
+BODY = "בד״ץ קהילת חב״ד ליובאוויטש בת חפר"
+STAMP = "https://res.cloudinary.com/demo/image/upload/v1/stamp.jpg"
+
+
+def _stamp_reading(issuer, packaging_stamp=True):
+    return {
+        "is_certificate": False,
+        "packaging_stamp": packaging_stamp,
+        "issuer": issuer,
+        "level": "כשר",
+        "business_name": None,
+        "expires_on": None,
+        "expiry_uncertain": False,
+        "name_match": "unclear",
+    }
+
+
+# --- pure: when do the names agree -------------------------------------------
+
+
+def test_same_body_in_other_quote_marks_matches():
+    assert auto.bodies_match('בד"ץ העדה החרדית', "בד״ץ העדה החרדית")
+
+
+def test_bhashgachat_and_the_definite_article_are_ignored():
+    assert auto.bodies_match("רבנות גוש עציון", "בהשגחת הרבנות גוש עציון")
+
+
+def test_a_longer_printed_name_holding_the_typed_one_matches():
+    assert auto.bodies_match("בד״ץ העדה החרדית", "בד״ץ העדה החרדית ירושלים")
+
+
+def test_a_different_body_does_not_match():
+    assert not auto.bodies_match("רבנות גוש עציון", "רבנות מטה יהודה")
+    assert not auto.bodies_match("בד״ץ העדה החרדית", "בד״ץ בית יוסף")
+
+
+def test_a_short_fragment_is_not_enough():
+    # «בדץ» is 3 letters: it sits inside many bodies' names.
+    assert not auto.bodies_match("בד״ץ", "בד״ץ בית יוסף")
+
+
+def test_nothing_printed_or_nothing_typed_is_no_match():
+    assert not auto.bodies_match(BODY, None)
+    assert not auto.bodies_match("", "רבנות מטה יהודה")
+
+
+def test_full_match_needs_a_package_stamp():
+    assert auto.full_match(_stamp_reading(BODY), BODY)
+    # A business certificate sent as a stamp photo is not a package stamp.
+    assert not auto.full_match(_stamp_reading(BODY, packaging_stamp=False), BODY)
+    assert not auto.full_match(None, BODY)
+
+
+# --- DB: the background task ------------------------------------------------
+
+
+def _pending(db, supervisor=BODY, url=STAMP):
+    p = Product(
+        producer_id=make_producer(db).id,
+        name="חסה ערבית בשקית",
+        packaging_supervisor=supervisor,
+        packaging_stamp_url=url,
+        packaging_stamp_status="pending",
+    )
+    db.add(p)
+    db.commit()
+    return p
+
+
+def _reads(monkeypatch, reading):
+    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(auto, "fetch_cert_image", lambda url: ("image/jpeg", b"x"))
+    monkeypatch.setattr(auto, "read_certificate", lambda image, name: reading)
+
+
+def _status(db, p):
+    db.expire_all()
+    return db.get(Product, p.id).packaging_stamp_status
+
+
+def test_a_full_match_is_approved(db, monkeypatch):
+    p = _pending(db)
+    _reads(monkeypatch, _stamp_reading("בהשגחת " + BODY))
+    assert auto.auto_review_stamp(p.id, STAMP, BODY) is True
+    assert _status(db, p) == "approved"
+
+
+def test_another_body_on_the_photo_stays_for_the_admin(db, monkeypatch):
+    p = _pending(db)
+    _reads(monkeypatch, _stamp_reading("רבנות מטה יהודה"))
+    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert _status(db, p) == "pending"
+
+
+def test_an_unreadable_photo_stays_for_the_admin(db, monkeypatch):
+    p = _pending(db)
+    _reads(monkeypatch, None)
+    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert _status(db, p) == "pending"
+
+
+def test_a_photo_swapped_after_the_read_is_not_approved(db, monkeypatch):
+    p = _pending(db, url="https://res.cloudinary.com/demo/image/upload/v1/new.jpg")
+    _reads(monkeypatch, _stamp_reading(BODY))
+    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert _status(db, p) == "pending"
+
+
+def test_without_an_ai_key_nothing_is_fetched(db, monkeypatch):
+    p = _pending(db)
+    monkeypatch.setattr(settings, "anthropic_api_key", "")
+
+    def boom(url):
+        raise AssertionError("fetched without a key")
+
+    monkeypatch.setattr(auto, "fetch_cert_image", boom)
+    assert auto.auto_review_stamp(p.id, STAMP, BODY) is False
+    assert _status(db, p) == "pending"

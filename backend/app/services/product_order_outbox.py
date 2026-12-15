@@ -41,8 +41,8 @@ from types import ModuleType
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4443
 from app.config import settings
-from app.market import MARKET
 from app.models.engagement import ProducerReview
 from app.models.models import Producer, User
 from app.models.product_orders import (

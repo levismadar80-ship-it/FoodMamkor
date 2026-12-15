@@ -132,7 +132,7 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
     },
     "in_season": {
         "type": "boolean",
-        "description": "true: only businesses an editor marked as in season now.",
+        "description": "true: only businesses in season now: an editor marked them, or what they sell is in season this month (e.g. honey in August and September).",
     },
     "grass_fed": {
         "type": "boolean",

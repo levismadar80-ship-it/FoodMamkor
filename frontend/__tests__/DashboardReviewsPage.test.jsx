@@ -23,8 +23,11 @@ vi.mock("next-intl", () => {
   return { useLocale: () => "he", useTranslations: () => t };
 });
 
-const { reviewsRef, failRef, meRef, putMock } = vi.hoisted(() => ({
+const { reviewsRef, failRef, meRef, meHold, putMock } = vi.hoisted(() => ({
   reviewsRef: { current: [] },
+  // MEH-4503: a promise that /producers/me answers with, to hold the page
+  // before the business is known.
+  meHold: { current: null },
   failRef: { current: false },
   meRef: { current: { id: "p1" } },
   putMock: { fn: null },
@@ -38,7 +41,7 @@ vi.mock("@/lib/api", () => {
     default: {
       get: vi.fn((url) => {
         if (failRef.current) return Promise.reject(new Error("boom"));
-        if (url === "/producers/me") return Promise.resolve({ data: meRef.current });
+        if (url === "/producers/me") return meHold.current ?? Promise.resolve({ data: meRef.current });
         if (url === "/reviews") return Promise.resolve({ data: reviewsRef.current });
         return Promise.resolve({ data: null });
       }),
@@ -64,6 +67,7 @@ describe("dashboard reviews page (MEH-3107)", () => {
   beforeEach(() => {
     failRef.current = false;
     meRef.current = { id: "p1" };
+    meHold.current = null;
   });
 
   it("0 reviews: the owner empty state, no list, no summary", async () => {
@@ -136,6 +140,42 @@ describe("dashboard reviews page (MEH-3107)", () => {
     meRef.current = {};
     renderPage();
     expect(await screen.findByTestId("owner-reviews-error")).toBeInTheDocument();
+  });
+
+  it("before /producers/me answers: one placeholder and no request card; after it, the card, still one placeholder (MEH-4503)", async () => {
+    // The request card (≈310px on a phone) mounts only once /producers/me
+    // answers. A list skeleton already on screen was pushed down by it (CLS
+    // 0.24 on staging). The page holds one placeholder of its own until then,
+    // replaced rather than moved.
+    let answer;
+    meHold.current = new Promise((resolve) => { answer = resolve; });
+    let releaseList;
+    reviewsRef.current = [];
+    const listHeld = new Promise((resolve) => { releaseList = resolve; });
+    const api = (await import("@/lib/api")).default;
+    const realGet = api.get.getMockImplementation();
+    api.get.mockImplementation((url, ...rest) =>
+      url === "/reviews" ? listHeld.then(() => ({ data: [] })) : realGet(url, ...rest),
+    );
+    try {
+      renderPage();
+      const [first] = screen.getAllByRole("status");
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(screen.queryByTestId("owner-reviews-request")).toBeNull();
+      answer({ data: { id: "p1", status: "approved" } });
+      expect(await screen.findByTestId("owner-reviews-request")).toBeInTheDocument();
+      // The list is still on its way: its placeholder sits below the card.
+      const request = screen.getByTestId("owner-reviews-request");
+      const busy = screen.getAllByRole("status").filter((el) => !request.contains(el));
+      expect(busy).toHaveLength(1);
+      // Replaced, not moved: the first placeholder left the page. Kept, it
+      // would be the box the card pushed down.
+      expect(first.isConnected).toBe(false);
+      releaseList();
+      expect(await screen.findByText("owner_empty_title")).toBeInTheDocument();
+    } finally {
+      api.get.mockImplementation(realGet);
+    }
   });
 
   it("the «ביקורות» tile in «כלים» links here, not to the public page", () => {

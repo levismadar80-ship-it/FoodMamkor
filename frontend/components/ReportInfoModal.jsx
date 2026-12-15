@@ -86,6 +86,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={t("placeholder")}
+            aria-labelledby="report-info-title"
             className="text-start resize-none"
           />
 

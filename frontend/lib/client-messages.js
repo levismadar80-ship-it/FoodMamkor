@@ -45,6 +45,8 @@ export const SERVER_ONLY_NAMESPACES = [
   "region_pages",
   // MEH-4285: the holiday pages, a server page.
   "holiday_pages",
+  // MEH-4406: the season hub, a server page.
+  "season_page",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
 ];
@@ -189,7 +191,7 @@ export const ROUTE_NAMESPACES = {
   "join/check": ["presence_check"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "common", "cuisine", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue"],
+  "map": ["badges", "common", "cuisine", "favorites", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "rescue"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
@@ -238,6 +240,8 @@ export const ROUTE_NAMESPACES = {
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
+  // MEH-4406: the season hub; RecipeCard reads `recipes`, the page `holidays`.
+  "producers/season": ["holidays", "recipes"],
   "recommend": ["contact", "contact_fields", "home", "join", "recommend", "reviews", "whats_this"],
   "register": ["auth", "forms"],
   "register/organizer": ["badges", "map", "map_category_chips", "market_stands", "social_consent"],

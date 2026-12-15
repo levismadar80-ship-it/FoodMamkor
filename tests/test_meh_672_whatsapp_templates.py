@@ -44,7 +44,7 @@ def test_missing_required_field_raises():
     with pytest.raises(ValidationError):
         ProducerApprovedV1()  # type: ignore[call-arg]
     with pytest.raises(ValidationError):
-        VacationResponseHeV2()  # type: ignore[call-arg] — missing return_date
+        VacationResponseHeV2()  # type: ignore[call-arg] — missing recipient
 
 
 # ---- Extra field → ValidationError (extra="forbid") ------------------------
@@ -82,10 +82,10 @@ def test_producer_approved_components():
     ]
 
 
-def test_vacation_components_single_return_date_param():
-    comps = VacationResponseHeV2(return_date="2026-06-10").to_components()
+def test_vacation_components_single_recipient_param():
+    comps = VacationResponseHeV2(recipient="מהמקור").to_components()
     assert comps == [
-        {"type": "body", "parameters": [{"type": "text", "text": "2026-06-10"}]}
+        {"type": "body", "parameters": [{"type": "text", "text": "מהמקור"}]}
     ]
 
 

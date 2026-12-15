@@ -7,10 +7,11 @@
  *           8/12: «הזמנות» is everything customers bought, one list with a
  *           type filter; setting a tool up stays in its own screen.
  * Touches:  GET /producers/me/group-buys · GET /producers/me/rescue/offers ·
- *           GET /producers/me/rescue/history (loadOwnerToolItems only).
- * Does NOT: carry who bought: the three reads return counts and codes, never
- *           a buyer (MEH-1651). Load for order staff (the routes are the
- *           owner's; staff hand-over is PR D of MEH-4461).
+ *           GET /producers/me/rescue/history (loadOwnerToolItems);
+ *           GET /producers/me/group-buys · GET /producers/me/rescue/orders
+ *           (loadStaffToolItems: the reads order staff may make, MEH-4461).
+ * Does NOT: carry who bought: the reads return counts and codes, never a
+ *           buyer (MEH-1651).
  * Related:  lib/product-orders.js (groupOrders, israelDay) ·
  *           components/dashboard/orders/OrdersBoard.jsx · ToolItemCard.jsx
  */
@@ -101,4 +102,37 @@ export async function loadOwnerToolItems() {
     bagsOn ? listOrNone(api.get("/producers/me/rescue/history")) : [],
   ]);
   return { groupBuys, bagsToday, bagsHistory };
+}
+
+/**
+ * MEH-4461: today's bag reservations as one item per bag, the shape toolLists
+ * reads, plus the reservations themselves for the codes list. Order staff
+ * cannot read the owner's offers, only the reservations (codes, no buyer).
+ * @param {any[]} rows  GET /producers/me/rescue/orders
+ * @param {string} today  the Israel day, YYYY-MM-DD
+ */
+export function bagsFromReservations(rows, today) {
+  /** @type {Map<string, any>} */
+  const bags = new Map();
+  for (const row of list(rows)) {
+    if (!row?.offer_id || row.date !== today) continue;
+    const bag = bags.get(row.offer_id) ?? {
+      id: row.offer_id, date: row.date, status: "active", item_name: null,
+      pickup_start: row.pickup_start, pickup_end: row.pickup_end, qty_total: 0, qty_left: 0, orders: [],
+    };
+    bag.orders.push(row);
+    if (row.status !== "cancelled") bag.qty_total += row.qty ?? 0;
+    bags.set(row.offer_id, bag);
+  }
+  return [...bags.values()].filter((bag) => bag.qty_total > 0);
+}
+
+/** The order staff's reads behind toolLists: group buys and today's bag codes. */
+export async function loadStaffToolItems(now = new Date()) {
+  const bagsOn = rescueBagsEnabled();
+  const [groupBuys, reservations] = await Promise.all([
+    listOrNone(api.get("/producers/me/group-buys")),
+    bagsOn ? listOrNone(api.get("/producers/me/rescue/orders")) : [],
+  ]);
+  return { groupBuys, bagsToday: bagsFromReservations(reservations, israelDay(now.toISOString())), bagsHistory: [] };
 }
