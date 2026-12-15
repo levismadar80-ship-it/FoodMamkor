@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from app.models import InboundMessage
 from app.services import product_order_arrival as arrival
 from app.services import product_order_outbox as outbox
@@ -22,10 +21,15 @@ from app.services import whatsapp
 from app.services import whatsapp_templates as wt
 from app.services.whatsapp_template_bodies import META_BODIES, META_BUTTONS
 from app.services.whatsapp_template_lint import lint
-from tests.test_meh3263_order_route import PHONE_STORED, Shop, stored_order
-from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of, owe_now
+
 from tests import test_meh_509_pr2c_webhook as hook
-from tests.test_meh3263_order_route import flag_on  # noqa: F401
+from tests.test_meh3263_order_route import (
+    PHONE_STORED,
+    Shop,
+    flag_on,  # noqa: F401
+    stored_order,
+)
+from tests.test_meh3296_order_notifications import Wire, due_order, outcome_of, owe_now
 
 OTHER_PHONE = "972509999999"
 
@@ -133,6 +137,50 @@ def test_once_live_a_delivery_still_gets_v2(db, monkeypatch):
     outbox.dispatch_due(db)
     ((_, template, _),) = wire.wa
     assert isinstance(template, wt.ProductOrderTomorrowV2)
+
+
+def _meta_refuses_v3(monkeypatch, status):
+    """Meta answers `status` to v3 (still in review, or rejected) and accepts v2."""
+    sent = []
+
+    def fake_wa(to, template, test_cause=False):
+        sent.append(template)
+        if isinstance(template, wt.ProductOrderTomorrowV3):
+            return whatsapp.WhatsAppSendResult(
+                outcome="failed", ok=False, http_status=status
+            )
+        return whatsapp.WhatsAppSendResult(outcome="accepted", ok=True, http_status=200)
+
+    monkeypatch.setattr(outbox.whatsapp, "send_template_result", fake_wa)
+    return sent
+
+
+def test_the_button_is_live_by_sapirs_word():
+    # Sapir 15/12 23:09: «תניח שמטא אישרה».
+    assert outbox.PICKUP_CONFIRM_LIVE is True
+
+
+def test_a_v3_meta_has_not_approved_falls_back_to_v2_at_once(db, monkeypatch):
+    monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
+    sent = _meta_refuses_v3(monkeypatch, 404)
+    order = due_order(db, Shop(db), "confirmed")
+    row = owe_now(db, order, "day_before", "whatsapp")
+    outbox.dispatch_due(db)
+    assert [type(t) for t in sent] == [
+        wt.ProductOrderTomorrowV3,
+        wt.ProductOrderTomorrowV2,
+    ]
+    assert outcome_of(db, row) == ("sent", None, 0)
+
+
+def test_a_meta_outage_on_v3_is_retried_not_downgraded(db, monkeypatch):
+    monkeypatch.setattr(outbox, "PICKUP_CONFIRM_LIVE", True)
+    sent = _meta_refuses_v3(monkeypatch, 503)
+    order = due_order(db, Shop(db), "confirmed")
+    row = owe_now(db, order, "day_before", "whatsapp")
+    outbox.dispatch_due(db)
+    assert [type(t) for t in sent] == [wt.ProductOrderTomorrowV3]
+    assert outcome_of(db, row) == (None, "provider", 1)  # retried later, still v3
 
 
 # --- the tap ------------------------------------------------------------------
