@@ -78,12 +78,11 @@ const CATS_B = [
   { key: "candles", declaredOnly: true },
 ];
 
-export default function AboutProcessClient() {
-  const t = useTranslations("process");
-  const tBadge = useTranslations("producer.badge");
-
-  // section marker: hairline gold rule + eyebrow (MEH-2439 dropped the numeral)
-  const Marker = ({ children }) => (
+// section marker: hairline gold rule + eyebrow (MEH-2439 dropped the numeral).
+// Module scope (MEH-4467): a component declared inside the page is a new type
+// every render, so React remounts its subtree each time.
+function Marker({ children }) {
+  return (
     <div className="flex items-center gap-3.5 mb-6">
       <span className="h-px w-10 bg-accent/70" aria-hidden />
       <span className="font-body-md font-medium text-2xs text-fg-muted">
@@ -91,6 +90,11 @@ export default function AboutProcessClient() {
       </span>
     </div>
   );
+}
+
+export default function AboutProcessClient() {
+  const t = useTranslations("process");
+  const tBadge = useTranslations("producer.badge");
 
   // FRL-900 gold-geresh: tier label sits on a cream↔gold seam after its icon —
   // ms-[0.14em] nudges the accent word off the seam (margin-inline-start, RTL-safe).

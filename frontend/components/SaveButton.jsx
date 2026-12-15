@@ -1,8 +1,9 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { usePreviewMode } from "@/lib/preview-mode";
@@ -73,18 +74,6 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     };
   }, [user, itemType, itemId]);
 
-  // Finish a guest's save after sign-in (one-shot; see FavoriteButton).
-  const toggleRef = useRef(null);
-  useEffect(() => {
-    if (!user) return;
-    const intent = consumePendingAction(pendingType, itemId);
-    if (!intent) return;
-    ensureSavedLoaded().then(() => {
-      if (!isSaved(itemType, itemId)) toggleRef.current?.();
-    });
-    window.scrollTo({ top: intent.scrollY });
-  }, [user, pendingType, itemType, itemId]);
-
   const toggle = async () => {
     if (!user) {
       setPendingAction(pendingType, itemId);
@@ -127,7 +116,18 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
     setLoading(false);
   };
 
-  toggleRef.current = toggle;
+  // MEH-4467: synced after commit (useLatestRef), not written during render.
+  const toggleRef = useLatestRef(toggle);
+  // Finish a guest's save after sign-in (one-shot; see FavoriteButton).
+  useEffect(() => {
+    if (!user) return;
+    const intent = consumePendingAction(pendingType, itemId);
+    if (!intent) return;
+    ensureSavedLoaded().then(() => {
+      if (!isSaved(itemType, itemId)) toggleRef.current?.();
+    });
+    window.scrollTo({ top: intent.scrollY });
+  }, [user, pendingType, itemType, itemId, toggleRef]);
 
   const label = saved ? t("remove_aria") : t("add_aria");
   const look = VARIANT[variant] ?? VARIANT.overlay;
