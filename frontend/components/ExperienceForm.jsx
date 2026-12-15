@@ -820,7 +820,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
         >
           {LOCATION_TYPE_KEYS.map((lt, i) => (
-            <button
+            <Pressable
               key={lt.value}
               id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
               type="button"
@@ -833,7 +833,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               }`}
             >
               {t(lt.labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {fieldErrors.location_type && (

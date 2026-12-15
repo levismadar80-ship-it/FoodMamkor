@@ -1250,7 +1250,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             { value: "accepting_orders", labelKey: "producers.form.fields.avail_accepting" },
             { value: "on_vacation",      labelKey: "producers.form.fields.avail_vacation" },
           ].map(({ value, labelKey }) => (
-            <button
+            <Pressable
               key={value}
               type="button"
               onClick={() => update("availability_state", value)}
@@ -1261,7 +1261,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               }`}
             >
               {t(labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {form.availability_state === "on_vacation" && (
