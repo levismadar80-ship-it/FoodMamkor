@@ -262,6 +262,12 @@ export default async function LocaleLayout({ children, params }) {
   // Each call stays in the scope it was in (setRequestLocale is above).
   const [tSweep, navSupply, messages, renderedAt] = await Promise.all([
     getTranslations({ locale, namespace: "sweep_tail.layout" }),
+    // MEH-4060: which conditional nav links exist («אירועים», «חוויות»,
+    // «הזדמנויות») is the same for every visitor, so it is read here and
+    // drawn into the HTML. Before, each nav asked from the browser and the
+    // link landed seconds after the page. Cached an hour, like this layout.
+    // DO NOT read anything personal here (cookies, headers): every page
+    // under this layout would become dynamic.
     cachedNavSupply(),
     getMessages(),
     renderTimeIso(),
@@ -273,12 +279,6 @@ export default async function LocaleLayout({ children, params }) {
   // layout's own generateMetadata.alternates above provides the root-URL
   // fallback signal for any route that doesn't override (auth chrome).
   const dir = locale === "he" ? "rtl" : "ltr";
-  // MEH-4060: which conditional nav links exist («אירועים», «חוויות»,
-  // «הזדמנויות») is the same for every visitor, so it is read here and drawn
-  // into the HTML. Before, each nav asked from the browser and the link landed
-  // seconds after the page. Cached an hour, like this layout (`revalidate`).
-  // DO NOT read anything personal here (cookies, headers): every page under
-  // this layout would become dynamic.
 
   return (
     // suppressHydrationWarning: PREHYDRATION_FLAGS_SCRIPT adds data-* flags to
