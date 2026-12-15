@@ -549,6 +549,7 @@
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_payments_too_many": "You can log up to {max} payments on one order",
       "orders_month_too_many": "This month has more orders than can be summed here. Write to us and we'll help.",
+      "orders_feed_not_found": "The calendar link is not active",
       "orders_month_invalid": "Invalid month",
       "order_payment_future_day": "The payment date cannot be after today",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
@@ -2130,6 +2131,16 @@
       "wa_message": "Hi! I found you on Mehamakor — {name}",
       "full_profile": "Full profile",
       "business_page": "Business page",
+      "open_until": "Open now · until {time}",
+      "closing_soon": "Closing soon · at {time}",
+      "closed_opens_today": "Closed · opens today at {time}",
+      "closed_opens_tomorrow": "Closed · opens tomorrow at {time}",
+      "closed_opens_day": "Closed · opens {day} at {time}",
+      "deal_group_buy": "Group buy · join now",
+      "deal_event": "Event coming up",
+      "closed_opens_next_week": "Closed · opens next {day} at {time}",
+      "contact_whatsapp_aria": "WhatsApp {name}",
+      "contact_phone_aria": "Call {name}",
       "fulfillment": {
         "delivery": "Delivery",
         "pickup": "Self-pickup",
@@ -8091,6 +8102,21 @@
             "last": "Last order",
             "total": "Orders total (₪)"
           }
+        },
+        "feed": {
+          "title": "Your orders in your calendar",
+          "intro": "Orders you confirmed show up in your calendar (Google or iPhone): the time, the customer's first name and what was ordered. No phone number, no address.",
+          "make": "Make a calendar link",
+          "link_label": "Your private link",
+          "copy": "Copy the calendar link",
+          "copied": "Link copied. In Google Calendar choose «Add calendar», then «From URL», and paste it there.",
+          "google": "Add to Google Calendar",
+          "iphone": "Add to iPhone calendar",
+          "private_note": "Anyone with the link can see your orders, so don't share it. Add it to your calendar now: once you leave this page we can't show it again, but you can always make a new one.",
+          "active": "You have a live calendar link. If you lost it or shared it by mistake, make a new one and add it to your calendar again. The old link will stop working. «Stop the link» deletes no orders: the calendar just stops updating.",
+          "remake": "Make a new link",
+          "stop": "Turn the link off",
+          "sync_note": "The calendar updates by itself, but not right away: Google checks the link every few hours, and on an iPhone you can choose how often."
         },
         "month": {
           "title": "This month",

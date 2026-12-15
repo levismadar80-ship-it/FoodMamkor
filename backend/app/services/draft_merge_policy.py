@@ -288,9 +288,12 @@ REPLACE_TABLES = frozenset(
 # products keep their values and stop syncing until the owner reconnects.
 # social_posts (MEH-3325): a brand post queued for her old row is not moved
 # (one queued row per business); the merged page is queued on its own approval.
+# producer_order_feeds (MEH-3962): her private calendar link is a secret made
+# for her old row; she makes a new one on the merged page (one row per business).
 LEFT_TABLES = frozenset(
     {
         "phone_otp_tokens",
+        "producer_order_feeds",
         "retired_slugs",
         "share_links",
         "oauth_grants",

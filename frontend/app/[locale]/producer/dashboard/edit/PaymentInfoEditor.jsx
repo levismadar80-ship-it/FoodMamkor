@@ -189,7 +189,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
           {PAYMENT_TIMINGS.map((k) => {
             const on = state.timing === k;
             return (
-              <button
+              <Pressable
                 key={k}
                 type="button"
                 aria-pressed={on}
@@ -200,7 +200,7 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
                 }`}
               >
                 {t(`timings.${k}`)}
-              </button>
+              </Pressable>
             );
           })}
         </div>
