@@ -14,6 +14,7 @@ import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { usePreviewMode } from "@/lib/preview-mode"; // MEH-3999
 import { waGreeting } from "@/lib/wa-greeting";
 import { useHandoverChoice } from "@/components/HandoverChooser";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Primary CTA button on ProducerDetail — color + icon + Hebrew label
@@ -76,7 +77,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
 
   return (
     <>
-    <a
+    <ExternalLink
       href={isPreview ? undefined : href}
       {...(isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {})}
       // MEH-2999: the button records its own click, every channel, so no
@@ -103,7 +104,7 @@ export default function PrimaryContactButton({ producer, onClick, waMessage, tra
     >
       <Icon size={20} />
       {label}
-    </a>
+    </ExternalLink>
     {handover.dialog}
     </>
   );

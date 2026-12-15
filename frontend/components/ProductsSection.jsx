@@ -14,7 +14,8 @@
  *           never rendered); MEH-1809 (unified submit validation: all field
  *           errors computed together, rendered inline via ui/Input, focus to
  *           the first invalid field — replaced the one-at-a-time setError chain);
- *           MEH-3430 (mounts MenuImport — upload a menu, review, publish).
+ *           MEH-3430 (mounts MenuImport — upload a menu, review, publish);
+ *           MEH-4425 (mounts CatalogSync — import from a Google Sheet or CSV).
  */
 "use client";
 
@@ -41,6 +42,7 @@ import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
 import MenuImport from "@/components/MenuImport";
+import CatalogSync from "@/components/CatalogSync";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import OptionGroupsPanel from "@/components/dashboard/options/OptionGroupsPanel"; // MEH-4572
 import ProductOptionGroupsField from "@/components/dashboard/options/ProductOptionGroupsField"; // MEH-4572
@@ -621,6 +623,15 @@ export default function ProductsSection({
           productCount={products.length}
           hidden={adding || editingId !== null}
           onPublished={() => setReloadKey((k) => k + 1)}
+        />
+      )}
+
+      {/* MEH-4425: «ייבוא מגיליון» — a secondary import action on the product
+          list (Shopify / Wix / Square place import there). Same step-aside rule. */}
+      {products && !loadError && (
+        <CatalogSync
+          hidden={adding || editingId !== null}
+          onSynced={() => setReloadKey((k) => k + 1)}
         />
       )}
 
