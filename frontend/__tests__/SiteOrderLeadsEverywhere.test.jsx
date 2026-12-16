@@ -103,6 +103,11 @@ const EXEMPT = {
   "components/public/OrderBar.jsx": "the order bar itself; the contact is the round icon beside «להזמנה»",
   "app/[locale]/order/[id]/OrderBusinessLinks.jsx": "after an order exists: contact about that order",
   "app/[locale]/order/[id]/OrderProblemHelp.jsx": "after an order exists: help with a problem",
+  "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx":
+    "a workshop: WhatsApp only for the waitlist when full; registration follows the method the host chose",
+  "app/[locale]/organizers/[slug]/page.js": "an event organiser's page, not a business that takes orders",
+  "app/[locale]/map/components/MapPickedCardExtras.jsx":
+    "map card: one small contact icon beside a card that opens the business page (Sapir 11/12, MEH-4622)",
   "components/public/RecipeDetail.jsx":
     "recipe page names one business; leads with its contact even when it takes site orders — open question to Sapir (MEH-4692)",
 };
@@ -119,7 +124,7 @@ describe("site orders lead on every business-page surface (MEH-4692)", () => {
 
 describe("every file that renders a business's contact is checked or exempt", () => {
   const ROOT = join(__dirname, "..");
-  const USES = /\b(PrimaryContactButton|getPrimaryContactHref|getPrimaryContactLabel|getPrimaryMethod)\b/;
+  const USES = /\b(PrimaryContactButton|ContactCircle|getPrimaryContactHref|getPrimaryContactLabel|getPrimaryMethod|getResolvedMethod|contactHref)\b/;
   const files = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {

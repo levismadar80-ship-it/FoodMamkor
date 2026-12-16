@@ -24,7 +24,6 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
-import { takesSiteOrdersFirst } from "@/components/public/OrderBar";
 import { pickedOf } from "@/lib/product-variants";
 import {
   formatPriceRange,
@@ -166,6 +165,9 @@ export default function ProductSheet({
   // when the business takes orders; null otherwise. Only read by the variants
   // block — a product with two or more variants is added from here.
   order = null,
+  // MEH-4692: true while a business that takes site orders is still loading
+  // its order menu; the footer then waits with the quiet contact link.
+  menuPending = false,
   // Stable frame while paging: true when ANY product in the list the
   // sheet pages through has a photo. Then every product, photo or not, gets the
   // same 4:3 frame, so paging never resizes the picture (Instagram crops every
@@ -420,7 +422,9 @@ export default function ProductSheet({
   // before the order menu arrives. At a business that takes site orders the
   // footer then waits quietly (contact as the text link) instead of flashing
   // the loud contact button that «הוספה» replaces a moment later.
-  const menuPending = order === null && takesSiteOrdersFirst(producer);
+  // `menuPending` is the order cart's own "still reading the menu" flag
+  // (use-order-cart.js `pending`): once the read ends with no menu (failed,
+  // paused, nothing orderable) the loud contact button comes back.
   const canOrder = Boolean(order?.orderable && order.onChange);
   const orderHere = canOrder || menuPending;
   // Marked out by the owner: the body's wide «לעדכן אותי» stands in — unless

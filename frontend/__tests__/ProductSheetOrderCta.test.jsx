@@ -106,10 +106,23 @@ describe("ProductSheet — what the footer offers", () => {
         producer={{ ...producer, takes_site_orders: true, products: [product] }}
         onClose={() => {}}
         order={null}
+        menuPending
       />,
     );
     expect(screen.queryByTestId("product-sheet-wa-cta")).toBeNull();
     expect(screen.getByTestId("product-sheet-contact-secondary")).toBeTruthy();
+  });
+
+  it("menu read ended with no menu (failed, paused, nothing orderable): the WhatsApp button comes back", () => {
+    render(
+      <ProductSheet
+        product={product}
+        producer={{ ...producer, takes_site_orders: true, products: [product] }}
+        onClose={() => {}}
+        order={null}
+      />,
+    );
+    expect(screen.getByTestId("product-sheet-wa-cta")).toBeTruthy();
   });
 
   it("business that takes no site orders: the WhatsApp button stays the main action", () => {
