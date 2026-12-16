@@ -122,7 +122,9 @@ async def validation_error(request: Request, exc: Exception) -> Response:
     assert isinstance(exc, RequestValidationError)
     # MEH-4443: Pydantic's own checks answer in English; the site prints `msg`.
     hebrew = RequestValidationError(in_hebrew(exc.errors()), body=exc.body)
-    return as_problem(request, await request_validation_exception_handler(request, hebrew))
+    return as_problem(
+        request, await request_validation_exception_handler(request, hebrew)
+    )
 
 
 def rate_limited(request: Request, exc: Exception) -> Response:
