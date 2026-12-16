@@ -27,6 +27,7 @@ import {
   Storefront,
 } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
+import { WorkshopIcon } from "@/lib/fulfillment-icons";
 import SaveButton from "./SaveButton";
 import useImageLoads from "@/lib/use-image-loads";
 import { cssUrl } from "@/lib/css-url";
@@ -39,7 +40,7 @@ import { formatPrice } from "@/lib/utils";
 // Category glyph per wire value (Phosphor only — ADR-013). Falls back to
 // CalendarBlank for any unmapped/free-text category.
 export const CATEGORY_ICON = {
-  "סדנה": CookingPot,
+  "סדנה": WorkshopIcon,
   "סיור": Path,
   "שוק": Storefront,
   "קטיף": Basket,

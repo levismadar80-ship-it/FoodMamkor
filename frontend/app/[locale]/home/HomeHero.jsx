@@ -2,7 +2,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import DiscoverySearchBar from "@/components/DiscoverySearchBar";
+import DiscoverySearchBar, { SearchPillContent } from "@/components/DiscoverySearchBar";
+import Pressable from "@/components/ui/Pressable";
 import { requestDiscoveryLocation, useDiscoveryToolbarState } from "@/lib/mobile-discovery-toolbar";
 import FadeInSection from "@/components/FadeInSection";
 import { useTranslations } from "next-intl";
@@ -290,14 +291,36 @@ export function HomeHero({ locale = "he", discoveryEntry = undefined } = {}) {
         <DiscoverySearchBar
           showLocation={Boolean(discoveryEntry)}
           locationTestId="home-entry-location"
-          locationLabel={toolbar?.locationLabel || t("home.location.compact_area")}
+          locationLabel={toolbar?.locationLabel}
           locationAriaName={t("home.location.fulfillment_and_area")}
           onLocation={() => (discoveryEntry?.onPick ? discoveryEntry.onPick() : requestDiscoveryLocation("/"))}
           searchTestId="home-search-entry"
-          searchLabel={t("home.search.sr_label")}
+          searchLabel={t("nav.search_label")}
+          searchAriaLabel={`${t("nav.search_label")} · ${t("home.search.sr_label")}`}
           onSearch={(target) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: target }))}
           toolbar={toolbar} reserveFilter filterTestId="home-hero-filter-button"
           className="shadow-md" />
+      </div>
+    </div>
+    {/* The desktop search bar (Sapir 15/12, «כמו Airbnb»): the same place and
+        the same behaviour as the phone's. It opens centred, half over the
+        photo's lower edge, and its slot is sticky: it rises with the page and
+        docks in the header's centre column, where every other page has its
+        search. Its width is the header grid's centre column: at most 34rem,
+        and the row minus its padding, two gaps and two 8rem sides (24rem,
+        26rem from lg; Header.jsx), so the docked pill lands on it. */}
+    <div data-home-search-entry-desktop
+      className="pointer-events-none sticky top-3 z-header -mt-6 mb-0 hidden w-full md:block">
+      <div className="pointer-events-auto mx-auto w-[min(34rem,calc(100%-24rem))] lg:w-[min(34rem,calc(100%-26rem))]">
+        <Pressable
+          onClick={(e) => window.dispatchEvent(new CustomEvent("home:open-search", { detail: e.currentTarget }))}
+          aria-label={t("home.search.sr_label")}
+          aria-haspopup="dialog"
+          className="flex w-full min-w-0 items-center justify-between gap-3 h-12 rounded-full border border-border bg-surface shadow-md ps-5 pe-1.5 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart"
+          data-testid="home-search-entry-desktop"
+        >
+          <SearchPillContent label={t("home.search.sr_label")} iconEnd />
+        </Pressable>
       </div>
     </div>
     </>

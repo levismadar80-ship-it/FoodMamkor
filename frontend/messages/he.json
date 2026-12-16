@@ -727,7 +727,6 @@
       "fulfillment_prompt": "איך מקבלים?",
       "fulfillment_delivery_only": "משלוח בלבד",
       "fulfillment_pickup_only": "איסוף עצמי בלבד",
-      "compact_area": "עיר",
       "fulfillment_and_area": "בחירת עיר ואופן קבלה",
       "fulfillment_all": "משלוח או איסוף",
       "fulfillment_delivery": "משלוח",
@@ -4139,9 +4138,10 @@
       "when_today": "היום",
       "when_tomorrow": "מחר",
       "when_weekend": "סוף השבוע",
+      "sheet_when": "מתי",
+      "sheet_category": "קטגוריה",
       "submit_experience": "הוסיפו חוויה",
       "view_mode_label": "מצב תצוגה",
-      "chips_aria": "סינון לפי מועד וקטגוריה",
       "view_list": "רשימה",
       "view_calendar": "לוח שנה",
       "filter_city_label": "חיפוש לפי עיר",
@@ -4815,11 +4815,13 @@
     "breadcrumb": {
       "home": "בית",
       "all": "כל בתי העסק",
-      "search": "חיפוש: {q}"
+      "search": "חיפוש"
     },
     "title": {
       "all": "כל בתי העסק",
-      "search_results": "תוצאות עבור:",
+      "search_results": "תוצאות חיפוש",
+      "search_none": "לא מצאנו בתי עסק שמתאימים לחיפוש",
+      "search_related": "בתי עסק שקרובים למה שחיפשתם:",
       "map_link": "הצגה במפה",
       "page": "{label} — עמוד {page}"
     },
@@ -5131,8 +5133,10 @@
   "search": {
     "offer_scope": {
       "groups_label": "חיפוש בקבוצות רכישה",
+      "groups_short": "חיפוש בקבוצות",
       "groups_placeholder": "שם מוצר, בית עסק או עיר",
       "bags_label": "חיפוש בסלי הפתעה",
+      "bags_short": "חיפוש סלים",
       "bags_placeholder": "שם סל, פריט, בית עסק או עיר",
       "scope_hint": "החיפוש מתבצע רק בתוצאות שמוצגות עכשיו.",
       "submit": "הצגת תוצאות",

@@ -200,10 +200,19 @@ export default function Header() {
   // The header action stays short while the search sheet names its business scope.
   const committedSearch = pathname === "/producers" || pathname === "/map" ? mobileToolbar?.searchQuery : undefined;
   const searchActionLabel = [searchLabel ?? t("home.search.sr_label"), committedSearch].filter(Boolean).join(" · ");
-  // The phone pill shows the same words as the desktop field («חפשו מוצר או
-  // בית עסק»), and its name always contains what it shows (WCAG 2.5.3, axe
-  // label-content-name-mismatch; MEH-3080 review 15/12).
-  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : searchLabel ?? t("home.search.sr_label"));
+  // The phone pill shows a short «חיפוש» (the long «חפשו מוצר או בית עסק»
+  // was cut to «חפשו מוצר או בי…» at 390px; Amazon «Search Amazon», Wolt
+  // «חיפוש באתר»: a placeholder fits its box). The long words stay in its
+  // name, which always contains what it shows (WCAG 2.5.3, review 15/12).
+  // A scoped page (group buys, bags) keeps its scope in a short form that fits
+  // the 375px pill: «חיפוש בקבוצות רכישה» was cut to «חיפוש בקבוצות ר…» (15/12).
+  const shortScopeLabel = offerSearchKey ? t(`search.offer_scope.${offerSearchKey.replace("_label", "_short")}`) : null;
+  const visibleSearchLabel = committedSearch || (mobileToolbar?.askBusiness ? t("nav.search_label") : shortScopeLabel ?? searchLabel ?? t("nav.search_label"));
+  // The desktop field has room for the full words, so it never takes the
+  // phone's short label (Sapir 15/12: a phone-only fix had shortened the
+  // desktop field to «חיפוש» on every page). One label per width, so a
+  // change to one cannot leak into the other.
+  const desktopSearchLabel = committedSearch || searchLabel || t("home.search.sr_label");
   const mobileSearchName = searchActionLabel.includes(visibleSearchLabel) ? searchActionLabel : `${visibleSearchLabel} · ${searchActionLabel}`;
   const assistantButton = mobileToolbar?.askBusiness ? (
     <Pressable type="button" aria-haspopup="dialog" aria-label={t("chat.business.find_ask")}
@@ -503,7 +512,7 @@ export default function Header() {
           {/* LOGO — start of the row (visual right in RTL). MEH-3080 (Sapir
               11/12): the nav links that shared this group left the desktop
               header; on md+ the logo cell is the grid's first column. */}
-          <div className="flex shrink-0 items-center md:justify-self-start">
+          <div className="flex shrink-0 items-center md:min-w-32 md:justify-self-start">
             <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch w-11 justify-center md:w-auto" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
               {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
                   seeds (.logo-glow, globals.css); data-cursor-plain keeps the
@@ -540,17 +549,21 @@ export default function Header() {
             onClick={(e) => openSearch(e.currentTarget)}
             aria-label={searchActionLabel}
             aria-haspopup="dialog"
-            className={`flex ${DESKTOP_SEARCH_CLASS}`}
+            // On home the page's own bar docks here (HomeHero, Sapir 15/12):
+            // this one keeps its box so the row does not move, but is not
+            // painted or reachable.
+            className={`flex ${DESKTOP_SEARCH_CLASS} ${fromHome ? "invisible" : ""}`}
+            aria-hidden={fromHome || undefined}
+            tabIndex={fromHome ? -1 : undefined}
             data-testid="header-search"
           >
-            <SearchPillContent label={visibleSearchLabel ?? t("home.search.sr_label")} iconEnd />
+            <SearchPillContent label={desktopSearchLabel} iconEnd />
           </Pressable>
-            {assistantButton}
           </div>
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:min-w-32 md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -602,7 +615,7 @@ export default function Header() {
               <DiscoverySearchBar className="md:hidden flex-1"
                 showLocation={hasDiscoveryArea}
                 locationTestId="header-discovery-location"
-                locationLabel={mobileToolbar?.locationLabel || t("home.location.compact_area")}
+                locationLabel={mobileToolbar?.locationLabel}
                 locationAriaName={t(cityOnlyArea ? "home.location.choose_locality" : "home.location.fulfillment_and_area")}
                 onLocation={() => requestDiscoveryLocation(pathname ?? "/")}
                 searchTestId="header-search-mobile"
@@ -612,7 +625,10 @@ export default function Header() {
                 onSearch={(target) => openSearch(target)}
                 toolbar={mobileToolbar} reserveFilter={reserveFilter} />
             )}
-            {assistantButton && <div className="md:hidden">{assistantButton}</div>}
+            {/* One assistant button at every width (it was rendered twice,
+                one per breakpoint): it closes the action cluster, so the
+                desktop search keeps the bar's axis. */}
+            {assistantButton}
           </div>
         </nav>
       </div>

@@ -164,6 +164,9 @@ const DRAG_CLOSE_PX = 80;
 
 // z-[1200] per the /map token ledger (.claude/rules/rtl.md): above
 // controls/BottomNav (1000) and the cookie banner (1100), below chat (9999).
+// A stable default: a fresh [] per render would change on every render.
+const NO_RAIL_KEYS = [];
+
 export default function FilterSheet({
   open,
   onClose,
@@ -175,6 +178,13 @@ export default function FilterSheet({
   // Shown at every width, above beforeGroups (e.g. /producers' phone sort, MEH-3080).
   leading = null,
   separatePhoneFulfillment = false,
+  // The width where the page's own phone row (and the header's city button)
+  // stops. /map keeps its phone layout up to lg, so it passes 1024 (MEH-3080).
+  phoneBelow = 768,
+  // Choices the page's phone row already shows (the service chips): below
+  // `phoneBelow` the sheet leaves them out, so no choice is offered twice
+  // (MEH-3080, Sapir 15/12). A lit one stays in the applied-filters row.
+  railKeys = NO_RAIL_KEYS,
   // The page has its own city dialog that also picks delivery/pickup at
   // every width (/producers desktop row, MEH-3080): the sheet leaves both out.
   areaPickerOutside = false,
@@ -329,7 +339,7 @@ export default function FilterSheet({
     typeof window !== "undefined" &&
     window.matchMedia("(min-width: 1024px)").matches;
 
-  const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia("(max-width: 767px)").matches;
+  const phoneHasAreaPicker = separatePhoneFulfillment && window.matchMedia(`(max-width: ${phoneBelow - 1}px)`).matches;
 
   const onHandleTouchStart = (e) => {
     dragStartY.current = e.touches[0].clientY;
@@ -484,6 +494,7 @@ export default function FilterSheet({
         {GROUP_ORDER.map((group) => {
           const groupChips = chipsForGroup(group, chips)
             .filter(chip => !(phoneHasAreaPicker || areaPickerOutside) || (chip.key !== "has_delivery" && chip.key !== "pickup_points"))
+            .filter(chip => !phoneHasAreaPicker || !railKeys.includes(chip.key))
             .map(withChipCopy);
           // MEH-1862 (5-state rule, 0 items): a group with no chips renders
           // NOTHING — not a bare heading. This is reachable, not defensive

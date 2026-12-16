@@ -7,10 +7,10 @@ import { useTranslations } from "next-intl";
 import {
   Leaf,
   MapTrifold,
-  NavigationArrow,
   SquaresFour,
 } from "@phosphor-icons/react";
 
+import { LocateMeIcon } from "@/lib/location-icons";
 import { CATEGORY_LEGEND } from "@/lib/category-registry";
 import MapKey from "./MapKey";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -213,7 +213,7 @@ export default function MapPane({
       >
         {gpsLoading
           ? <ButtonSpinner size={20} />
-          : <NavigationArrow size={20} weight="fill" aria-hidden="true" />
+          : <LocateMeIcon size={20} weight="bold" aria-hidden="true" />
         }
       </Pressable>
 

@@ -2100,6 +2100,8 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                ids (a producer in any selected category matches). A single ?category=5 still works
                                                (parses to [5]). Filtered via EXISTS on producer_categories (Producer.categories.any),
                                                so a producer in two selected categories appears once; X-Total-Count stays consistent.
+                                               15/12: with ?q=, rows that came from the meaning or Haiku fallback (no word matched)
+                                               carry the response header X-Search-Related: 1 (SearchResult.related); the page says «no match» first.
                                                MEH-1282: ?require_physical (geo-only, default false). Geo results include
                                                delivery-only producers (has_physical_location=false) by default so the home
                                                "קרוב אליי" flow surfaces every nearby business; require_physical=true keeps

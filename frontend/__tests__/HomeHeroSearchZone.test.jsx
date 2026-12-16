@@ -103,7 +103,11 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
     // so the hero has no second, bigger pill with its own filled button.
     const entry = screen.getByTestId("home-search-entry");
     expect(entry.closest("[data-mobile-discovery-cluster]")).not.toBeNull();
-    expect(filledPrimaryControls(container)).toEqual([]);
+    // The desktop pill (Sapir 15/12, «כמו Airbnb») is the header's search
+    // bar starting in the page: its green magnifier is the header's, not a
+    // second CTA. Nothing else in the zone is filled.
+    const desktop = screen.getByTestId("home-search-entry-desktop");
+    expect(filledPrimaryControls(container).filter((el) => !desktop.contains(el))).toEqual([]);
     expect(screen.queryByTestId("home-search-example")).toBeNull();
   });
 
@@ -129,7 +133,8 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     render(<HomeHero {...baseProps} />);
     expect(screen.queryByTestId("hero-chips-row")).toBeNull();
     expect(screen.queryByTestId("hero-delivery-cta")).toBeNull();
-    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry")]);
+    // The two search bars: the phone's and the desktop's (each hidden at the other width).
+    expect(screen.queryAllByRole("button")).toEqual([screen.getByTestId("home-search-entry"), screen.getByTestId("home-search-entry-desktop")]);
     expect(screen.queryByText("קרוב אליי")).toBeNull();
   });
 

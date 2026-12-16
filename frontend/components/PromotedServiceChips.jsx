@@ -7,6 +7,7 @@ import { chipIcon } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import Pressable from "@/components/ui/Pressable";
+import { DISCOVERY_CHIP, DISCOVERY_CHIP_IDLE } from "@/components/ui/discovery-chip";
 
 /**
  * Module:   PromotedServiceChips
@@ -44,10 +45,10 @@ export default function PromotedServiceChips({ chips = [], chipState = {}, onTog
         onClick={() => onToggle(chip.key)}
         aria-pressed={active}
         data-testid={`${testIdPrefix}-${chip.key}`}
-        className={`inline-flex items-center gap-1.5 whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition shrink-0 snap-start ${active ? activeElsewhereClass : ""} ${
+        className={`${DISCOVERY_CHIP} shrink-0 snap-start ${active ? activeElsewhereClass : ""} ${
           active
             ? "bg-green-50 text-primary border-primary ring-1 ring-primary"
-            : "bg-surface text-text border-border hover:border-primary hover:text-primary"
+            : DISCOVERY_CHIP_IDLE
         }`}
       >
         <span aria-hidden="true">{active ? <Check size={16} weight="bold" /> : chipIcon(chip.key)}</span>

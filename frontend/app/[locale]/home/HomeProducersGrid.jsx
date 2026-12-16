@@ -23,6 +23,7 @@ import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 import FilterSheet from "@/components/FilterSheet";
 import { discoveryFulfillmentMode, discoveryListHref, producersToMapQuery } from "@/lib/filter-url";
 import DiscoveryEntryRow from "@/components/DiscoveryEntryRow";
+import DiscoveryBar from "@/components/DiscoveryBar";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
 // MEH-1825: the day row is shared with /producers — one definition in components/.
 import DiscoveryLocationFilters from "@/components/DiscoveryLocationFilters";
@@ -46,6 +47,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_COMPACT_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import { FILTER_TRIGGER_CLASS } from "@/components/ui/discovery-chip";
 
 /** MEH-3080: how many businesses come before the trust band (one lg row). */
 const FIRST_ROW = 4;
@@ -316,7 +318,7 @@ export function HomeProducersGrid({
   const mapKeepsScope = scopedMapHref !== "/map";
   const unifiedMobile = useMobileDiscoveryToolbar({
     route: "/", filterLabel: t("filters.button"), scopeLabel: mobileScope, open: Boolean(filterSheetOpen),
-    locationLabel: cityActive || (geoActive ? t("home.location.near_me") : t("home.location.compact_area")),
+    locationLabel: cityActive || (geoActive ? t("home.location.near_me") : null),
     onLocation: onPickLocation, mapHref: mapKeepsScope ? scopedMapHref : undefined,
     onOpen: () => openFilterPanel("advanced"),
     count: tagChips.filter(chip => chip.key !== "has_delivery" && chip.key !== "pickup_points").length,
@@ -421,22 +423,25 @@ export function HomeProducersGrid({
         className={`max-lg:sticky max-lg:top-[var(--chrome-top,64px)] max-lg:z-30 -mx-4 px-4 py-1.5 mb-2 bg-background ${unifiedMobile ? "hidden md:block" : ""}`}
         data-home-filter-fallback=""
         data-testid="home-filter-bar">
-      <div className="flex min-w-0 items-center gap-2" data-testid="home-filter-row">
+      {/* MEH-3080 (Sapir 15/12): the shared discovery bar, city then «סינון»
+          at the row's start as on every discovery page (the city had sat at
+          one edge and «סינון» in the middle). */}
+      <DiscoveryBar testId="home-filter-row" slots={{ city: "flex-1" }}
+        city={<>
         {/* MEH-3080 (Sapir 15/12): the same row as the phone hero, opening the
             same location dialog. The desktop bar used to say «עיר ומשלוח» and
             open a panel of its own. A test that passes its own control keeps it. */}
         {locationControl || (unifiedMobile ? (
-          <div className="min-w-0 flex-1 md:max-w-md">
             <DiscoveryEntryRow city={cityActive} near={geoActive} loading={Boolean(locationControlProps?.geoLoading)}
-              fulfillment={discoveryFulfillmentMode(chips)} onPick={onPickLocation} testId="home-bar-location" />
-          </div>
+              fulfillment={discoveryFulfillmentMode(chips)} onPick={onPickLocation} testId="home-bar-location" chip />
         ) : <HomeLocationControl {...locationControlProps}
           onPickCity={() => openFilterPanel(true)} combined
           detailLabel={daysActive.length > 1 ? t("home.producers.days_chip_more", { day: daysActive[0], count: daysActive.length - 1 }) : daysActive[0]}
           daysLabel={daysActive.join(" · ")} deliveryActive={Boolean(chips?.has_delivery)}
           scopeLabel={cityActive ? (filters.cityIntent === "nearby" ? cityActive : t("home.search.delivery_scope", { city: cityActive })) : undefined}
           expanded={Boolean(filterSheetOpen && deliveryPanel)} />)}
-        <div className="relative shrink-0">
+        </>}
+        filter={<>
           <Pressable
             type="button"
             onClick={() => openFilterPanel(false)}
@@ -445,7 +450,7 @@ export function HomeProducersGrid({
             data-testid="home-filters-button"
             // REUSES: frontend/components/ProducersClient.jsx:775-787 — same
             // trigger, same inactive chip visuals, same inline count.
-            className="inline-flex items-center gap-1.5 whitespace-nowrap px-4 max-[359px]:px-2.5 min-h-11 py-2.5 rounded-md text-sm font-medium border transition bg-surface text-text border-border hover:border-primary hover:text-primary"
+            className={`${FILTER_TRIGGER_CLASS} max-[359px]:px-2.5`}
           >
             {/* `Faders`, not `FadersHorizontal` as the card's prose says: the
                 two shipped sheet triggers both use `Faders`
@@ -465,6 +470,11 @@ export function HomeProducersGrid({
             onClose={onCloseFilterSheet}
             chips={advanced ? generalChips.filter(chip => chip.key !== "pickup_points" && chip.key !== "has_delivery") : allFilters ? [...deliveryChips, ...generalChips] : deliveryPanel ? deliveryChips : generalChips}
             title={deliveryPanel === true ? t("home.location.delivery_panel_title") : undefined}
+            // MEH-3080: the city dialog picks delivery/pickup at every width
+            // (DiscoveryEntryRow → LocationModal), so «סינון» does not repeat
+            // them; 76-discovery-bar-parity found «איסוף עצמי» in both. Only
+            // the generic sheet beside the shared entry row (the old place control has no pickup).
+            areaPickerOutside={unifiedMobile && !deliveryPanel}
             clearLabel={deliveryPanel === true ? t("home.producers.delivery_filter_clear") : undefined}
             chipState={chips}
             onToggleChip={onToggleChip}
@@ -484,10 +494,9 @@ export function HomeProducersGrid({
                 onSelectCity={onSelectDayCity} />
             ) : allFilters && dayOptions}
             serviceExtra={!allFilters && dayOptions}
-            align="end"
+            align="start"
           />
-        </div>
-      </div>
+        </>} />
       </div>
       {/* Location and fulfilment are independent filters, shown together in
           one summary. Each pill only clears the choice it represents. Keep
@@ -552,9 +561,18 @@ export function HomeProducersGrid({
         </div>
       )}
 
-      {/* Mobile keeps the map beside the category heading. Use the toolbar
-          as a fallback if category tiles are unavailable. */}
-      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 md:min-h-11 ${showResultCount || !categoryMapAction ? "flex" : "hidden md:flex"}`}
+      {/* The map: from md up the same floating pill as /producers (Sapir 15/12,
+          decision card «כפתור צף למטה במרכז»: one map pattern on every
+          discovery list, Airbnb-style), so desktop no longer has a row holding
+          only a «מפה» pill. On a phone the bottom nav has the map; the inline
+          pill stays only as the fallback when category tiles are unavailable. */}
+      <DiscoveryMapLink
+        href={mapKeepsScope ? scopedMapHref : "/map"}
+        label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+        testId="home-map-link"
+        floating
+      />
+      <div className={`mb-2 flex-wrap items-center justify-between gap-x-3 ${showResultCount ? "flex" : !categoryMapAction ? "flex md:hidden" : "hidden"}`}
         data-testid="home-results-toolbar">
         <div>
           {showResultCount && (
@@ -563,13 +581,15 @@ export function HomeProducersGrid({
             </p>
           )}
         </div>
-          <span className={categoryMapAction ? "hidden md:inline-flex" : undefined}>
-            <DiscoveryMapLink
-              href={mapKeepsScope ? scopedMapHref : "/map"}
-              label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
-              testId="home-map-link"
-            />
-          </span>
+          {!categoryMapAction && (
+            <span className="md:hidden">
+              <DiscoveryMapLink
+                href={mapKeepsScope ? scopedMapHref : "/map"}
+                label={t(mapKeepsScope ? "home.producers.scoped_map_link" : "home.producers.map_link")}
+                testId="home-map-link-phone"
+              />
+            </span>
+          )}
       </div>
 
       <div data-home-filter-pending data-testid="home-filter-pending">

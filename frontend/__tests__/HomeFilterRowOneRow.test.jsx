@@ -1,3 +1,4 @@
+import { useHeaderDiscoveryToolbar } from "@/lib/mobile-discovery-toolbar";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, renderHook, act } from "@testing-library/react";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
@@ -186,12 +187,27 @@ describe("MEH-2537 — chip taps are measured", () => {
   });
 });
 
+describe("MEH-3080 — no choice twice: the entry row's dialog owns delivery and pickup", () => {
+  it("with the shared entry row, «סינון» does not repeat «איסוף עצמי» or «משלוח»", () => {
+    // Production always mounts the header, which connects the "/" chrome and
+    // makes the page use the shared entry row (DiscoveryEntryRow → LocationModal).
+    function HeaderStub() { useHeaderDiscoveryToolbar("/"); return null; }
+    render(<><HeaderStub /><HomeProducersGrid {...props({ filterSheetOpen: true })} /></>);
+    expect(screen.getByTestId("home-bar-location")).toBeTruthy();
+    expect(document.getElementById("filter-sheet-panel")).not.toBeNull();
+    expect(screen.queryByTestId("chip-pickup_points")).toBeNull();
+    expect(screen.queryByTestId("chip-has_delivery")).toBeNull();
+  });
+});
+
 describe("MEH-2537 — the lg+ sheet opens toward the page, not off it", () => {
-  it("home's sheet aligns to the trigger's END edge (the location leads the row)", () => {
+  // MEH-3080: «סינון» now sits at the row's start, right after the city
+  // (one desktop row on every discovery page), so it opens from its START edge.
+  it("home's sheet aligns to the trigger's START edge («סינון» sits right after the city)", () => {
     render(<HomeProducersGrid {...props({ filterSheetOpen: true })} />);
     const panel = document.getElementById("filter-sheet-panel");
-    expect(panel.className).toContain("lg:end-0");
-    expect(panel.className).not.toContain("lg:start-0");
+    expect(panel.className).toContain("lg:start-0");
+    expect(panel.className).not.toContain("lg:end-0");
   });
 });
 

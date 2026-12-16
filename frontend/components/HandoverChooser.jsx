@@ -26,7 +26,8 @@
 import { useId, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { Package, Truck, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
+import { DeliveryIcon, PickupIcon } from "@/lib/fulfillment-icons";
 import Dialog from "@/components/ui/Dialog";
 import Heading from "@/components/ui/Heading";
 import Button from "@/components/ui/Button";
@@ -185,7 +186,7 @@ function HandoverDialog({ options, onClose, hrefOf, dateOf }) {
 function OptionRow({ option, date, onPick }) {
   const t = useTranslations("handover_choice");
   const tSheet = useTranslations("producer.detail.order_sheet");
-  const Icon = option.kind === "pickup" ? Package : Truck;
+  const Icon = option.kind === "pickup" ? PickupIcon : DeliveryIcon;
   const place = { place: option.place || "" };
   const name =
     option.kind === "pickup"

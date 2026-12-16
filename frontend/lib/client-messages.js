@@ -341,7 +341,7 @@ export const CORE_SUBTREES = {
   home: [
     "hero.search_area_label", "search", "producers.delivery_any_destination",
     "location.city", "location.delivery_panel_title", "location.near_me",
-    "location.compact_area", "location.fulfillment_and_area",
+    "location.fulfillment_and_area",
     // The header's city button names a city-only page «בחרו עיר» (MEH-3080).
     "location.choose_locality",
     // The same delivery-day control is used in home, list and map. Keep its

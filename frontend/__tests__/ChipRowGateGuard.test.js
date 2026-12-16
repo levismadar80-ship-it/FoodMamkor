@@ -26,7 +26,8 @@ const REGISTRY = {
   "app/[locale]/group-buys/GroupBuysClient.jsx::NO_BUSINESS_FACETS": {
     exempt: "The shared sheet renders no business facet chips; group status is gated separately.",
   },
-  "app/[locale]/events/EventsClient.jsx::gatedChips": { gate: "dropZeroChips" }, // categories: visibleCategoryChips; dates: dropZeroChips
+  // MEH-3080: the desktop row is split into «מתי» and «קטגוריה», both cut from gatedChips.
+  "app/[locale]/events/EventsClient.jsx::gatedCategoryChips": { gate: "visibleCategoryChips" }, // categories
   // The one sheet's chips, written inline: deliveryChips / generalChips are
   // sheetChips (withChipGroups(gatedChips)) split by key (15/12 preview merge).
   "app/[locale]/home/HomeProducersGrid.jsx::<inline>": { gate: "visibleAxisChips" },
@@ -64,9 +65,6 @@ const REGISTRY = {
   },
   "app/[locale]/home/HomeClient.jsx::chips": {
     exempt: "pass-through: HomeProducersGrid gates it (gatedChips, visibleAxisChips)",
-  },
-  "app/[locale]/map/components/ServiceChipRow.jsx::chips": {
-    exempt: "pass-through: FilterChipsBar hands it visibleToggleChips (gated in useMapFilters)",
   },
 };
 
@@ -109,7 +107,7 @@ describe("every chip row hides chips with no results (MEH-3128)", () => {
 
   it("the scan sees the rows it must see (control: a dead scan would pass everything)", () => {
     // Anchored to real files: if the regex or the walk broke, these vanish.
-    expect(sites).toContain("app/[locale]/events/EventsClient.jsx::gatedChips");
+    expect(sites).toContain("app/[locale]/events/EventsClient.jsx::gatedCategoryChips");
     expect(sites).toContain("components/ProducersClient.jsx::sheetChips");
   });
 

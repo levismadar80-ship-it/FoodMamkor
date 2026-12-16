@@ -727,7 +727,6 @@
       "fulfillment_prompt": "Delivery or pickup?",
       "fulfillment_delivery_only": "Delivery only",
       "fulfillment_pickup_only": "Pickup only",
-      "compact_area": "Area",
       "fulfillment_and_area": "Choose an area and fulfillment method",
       "fulfillment_all": "Delivery or pickup",
       "fulfillment_delivery": "Delivery",
@@ -4139,9 +4138,10 @@
       "when_today": "Today",
       "when_tomorrow": "Tomorrow",
       "when_weekend": "This weekend",
+      "sheet_when": "When",
+      "sheet_category": "Category",
       "submit_experience": "Add experience",
       "view_mode_label": "View mode",
-      "chips_aria": "Filter by date and category",
       "view_list": "List",
       "view_calendar": "Calendar",
       "filter_city_label": "Search by city",
@@ -4818,11 +4818,13 @@
     "breadcrumb": {
       "home": "Home",
       "all": "All businesses",
-      "search": "Search: {q}"
+      "search": "Search"
     },
     "title": {
       "all": "All businesses",
-      "search_results": "Results for:",
+      "search_results": "Search results",
+      "search_none": "No businesses match your search",
+      "search_related": "Businesses close to what you searched for:",
       "map_link": "View on map",
       "page": "{label} — page {page}"
     },
@@ -5134,8 +5136,10 @@
   "search": {
     "offer_scope": {
       "groups_label": "Search group buys",
+      "groups_short": "Search groups",
       "groups_placeholder": "Product, business or town",
       "bags_label": "Search surprise bags",
+      "bags_short": "Search bags",
       "bags_placeholder": "Bag, item, business or town",
       "scope_hint": "Searches this list with your current filters.",
       "submit": "Show results",
