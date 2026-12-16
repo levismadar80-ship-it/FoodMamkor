@@ -675,7 +675,7 @@
       "author_verified": false,
       "last_audit_date": "2026-12-16",
       "audit_verdict": "review_needed",
-      "notes": "vercel/next.js @c6585fe7 (canary, 16/12/2026), upstream dir skills/next-performance, license MIT (repo). 1 file(s), all .md. Guidance only: no scripts, no env reads, no injection canaries; links only to nextjs.org docs. Commands it names (next analyze, next experimental-request-insights, @next/playwright) run only on request. Read 16/12/2026 (MEH-4167).",
+      "notes": "vercel/next.js @c6585fe7 (canary, 16/12/2026), upstream dir skills/next-performance, license MIT (repo). 1 file(s), all .md. Guidance only: no scripts, no env reads, no injection canaries; links to nextjs.org docs and github.com/vercel/next.js. Commands it names (next analyze, next experimental-request-insights, @next/playwright) run only on request. Read 16/12/2026 (MEH-4167). It suggests `npx skills add vercel/next.js ...` (asking first) for sibling skills: in this repo a skill is added only through .claude/rules/skills.md, never with that command.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     },
@@ -684,7 +684,7 @@
       "author_verified": false,
       "last_audit_date": "2026-12-16",
       "audit_verdict": "review_needed",
-      "notes": "vercel/next.js @c6585fe7 (canary, 16/12/2026), upstream dir skills/next-bundle-optimizer, license MIT (repo). 4 file(s), all .md. Guidance only: no scripts, no env reads, no injection canaries; links only to nextjs.org docs. Commands it names (next analyze, next experimental-request-insights, @next/playwright) run only on request. Read 16/12/2026 (MEH-4167).",
+      "notes": "vercel/next.js @c6585fe7 (canary, 16/12/2026), upstream dir skills/next-bundle-optimizer, license MIT (repo). 4 file(s), all .md. Guidance only: no scripts, no env reads, no injection canaries; links to nextjs.org docs and github.com/vercel/next.js. Commands it names (next analyze, next experimental-request-insights, @next/playwright) run only on request. Read 16/12/2026 (MEH-4167). It suggests `npx skills add vercel/next.js ...` (asking first) for sibling skills: in this repo a skill is added only through .claude/rules/skills.md, never with that command.",
       "allowed_shell_invocations": [],
       "allowed_network_hosts": []
     }
