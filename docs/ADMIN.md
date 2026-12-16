@@ -418,10 +418,11 @@ npx playwright test             # E2E
   לא היה להם מסך אדמין (הטאבים הוסרו ב-MEH-1406); הם אינם תור בסרגל ולא
   בדף הבית. אם יחזור מסך — מוסיפים שורה ל-`admin/queues.js`.
 - **נייד (MEH-2426, מחליף את A-narrow של MEH-2070):** כל מסכי `/admin` mobile-ready
-  ואין יותר באנר «זמין במחשב». כל טבלת אדמין נושאת `.table-stack` (globals.css):
+  ואין יותר באנר «זמין במחשב». כל טבלה בתוך מעטפת האדמין נערמת כברירת מחדל
+  (globals.css, ‏`[data-admin-root]` על השורש של `AdminLayoutClient`, ‏MEH-3531):
   מתחת ל-md כל שורה = כרטיס, כל תא «תווית: ערך» מ-`data-label`, תא הפעולות
-  (`data-cell="actions"`) ברוחב מלא. טבלה חדשה בלי זה — `AdminTablesStackGuard.test.js`
-  אדום. החריג היחיד: `AdminProducersTable` (MEH-2070: בנייד ארבע עמודות מוסתרות, וכל שורה
+  (`data-cell="actions"`) ברוחב מלא. עמודה בלי `data-label` — `AdminTablesStackGuard.test.js`
+  אדום. החריג היחיד, עם `.table-keep`: `AdminProducersTable` (MEH-2070: בנייד ארבע עמודות מוסתרות, וכל שורה
   היא שתי שורות: שם + עיר + סטטוס למעלה, כל הפעולות ברוחב מלא מתחת; מעבר עיצוב
   10/12), וסרגל החיפוש מחזיק את «חפש» ליד שדה החיפוש. רשימה ארוכה
   (משתמשים, ביקורות) מוסיפה `.table-stack--compact`: שורה בשתי שורות, השם
