@@ -27,6 +27,8 @@
 
 set -uo pipefail
 
+source "$(dirname "${BASH_SOURCE[0]}")/lib/exact-pr-diff.sh"
+
 pr_body() {
   if [ -n "${REAL_DATA_PR_BODY+x}" ]; then printf '%s\n' "$REAL_DATA_PR_BODY"; return 0; fi
   local ev="${GITHUB_EVENT_PATH:-}"
@@ -43,6 +45,7 @@ print(pr.get("body") or "")
 changed_files() {
   if [ -n "${REAL_DATA_CHANGED+x}" ]; then printf '%s\n' "$REAL_DATA_CHANGED"; return 0; fi
   [ -n "${GITHUB_BASE_REF:-}" ] || return 1
+  exact_pr_diff --name-only && return 0
   git fetch --no-tags --quiet --depth=100 origin "$GITHUB_BASE_REF" 2>/dev/null || true
   git fetch --no-tags --quiet --deepen=100 2>/dev/null || true
   git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" 2>/dev/null
