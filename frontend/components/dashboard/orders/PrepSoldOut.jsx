@@ -95,7 +95,7 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
   const [stage, setStage] = useState(/** @type {"idle" | "ask" | "busy"} */ ("idle"));
   const [failed, setFailed] = useState(false);
   // Focus follows the step: the question's first button, then back to «נגמר».
-  const here = useRef(/** @type {HTMLElement | null} */ (null));
+  const here = useRef(/** @type {any} */ (null));
   const asked = stage !== "idle";
   const moved = useRef(false);
   useEffect(() => {
