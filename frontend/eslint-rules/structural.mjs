@@ -131,6 +131,12 @@ const keptPageMotion = {
 };
 
 const fileOf = (context) => (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+/** The linted file's path relative to ESLint's cwd, with forward slashes. */
+const relFileOf = (context) => {
+  const file = fileOf(context);
+  const cwd = (context.cwd ?? (context.getCwd ? context.getCwd() : "")).replace(/\\/g, "/").replace(/\/$/, "");
+  return cwd && file.startsWith(`${cwd}/`) ? file.slice(cwd.length + 1) : file;
+};
 const attrName = (a) => (a.type === "JSXAttribute" && a.name.type === "JSXIdentifier" ? a.name.name : null);
 const isStr = (n, v) => n && n.type === "Literal" && n.value === v;
 /** `obj.prop`, `obj?.prop` or `obj["prop"]`. */
@@ -141,6 +147,16 @@ const memberIs = (n, obj, prop) =>
   n.object.name === obj &&
   (n.computed ? isStr(n.property, prop) : n.property.name === prop);
 const unchain = (n) => (n && n.type === "ChainExpression" ? n.expression : n);
+/** `<anything>.navigator.clipboard` (window., globalThis., self.). */
+const isNavigatorRef = (n) => {
+  if (!n || n.type !== "MemberExpression") return false;
+  if (n.computed ? !isStr(n.property, "clipboard") : n.property.name !== "clipboard") return false;
+  const o = unchain(n.object);
+  return Boolean(
+    o && o.type === "MemberExpression" &&
+    (o.computed ? isStr(o.property, "navigator") : o.property.name === "navigator")
+  );
+};
 
 /*
  * dialog-contract (MEH-3093 / MEH-3096). An element with aria-modal true needs
@@ -245,7 +261,9 @@ const dateFormatOwner = {
     },
   },
   create(context) {
-    if (/(^|\/)lib\//.test(fileOf(context))) return {};
+    // Relative to where ESLint runs: an absolute path such as /var/lib/… or
+    // /usr/lib/… must not switch the rule off for the whole tree.
+    if (/(^|\/)lib\//.test(relFileOf(context))) return {};
     return {
       CallExpression(n) {
         const c = unchain(n.callee);
@@ -310,11 +328,14 @@ const clipboardOwner = {
     const report = (node) => context.report({ node, messageId: "clip" });
     return {
       MemberExpression(n) {
+        // `navigator.clipboard`, and also `window.navigator.clipboard` /
+        // `globalThis.navigator.clipboard` (the old ClipboardGuard regex caught both).
         if (memberIs(n, "navigator", "clipboard")) report(n);
+        else if (isNavigatorRef(n)) report(n);
       },
       VariableDeclarator(n) {
         const init = unchain(n.init);
-        const fromNavigator = init && ((init.type === "Identifier" && init.name === "navigator") || memberIs(init, "window", "navigator"));
+        const fromNavigator = init && ((init.type === "Identifier" && init.name === "navigator") || (init.type === "MemberExpression" && !init.computed && init.property.name === "navigator"));
         if (fromNavigator && n.id.type === "ObjectPattern" && n.id.properties.some((p) => p.key && (p.key.name === "clipboard" || p.key.value === "clipboard"))) report(n);
       },
       CallExpression(n) {

@@ -324,6 +324,7 @@ export default function ProducersClient({
       if (qs === current) return;
       const path = window.location.pathname;
       const url = qs ? `${path}?${qs}` : path;
+      // eslint-disable-next-line structural/no-route-push-state -- MEH-1084: same-path query push on /producers (path = location.pathname), so Back cancels the category
       if (method === "push") window.history.pushState(null, "", url);
       else window.history.replaceState(null, "", url);
     },

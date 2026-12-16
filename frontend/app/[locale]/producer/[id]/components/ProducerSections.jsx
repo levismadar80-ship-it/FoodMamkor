@@ -46,8 +46,13 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 // MEH-4467: both overlays leave the page bundle. The product sheet mounts
 // only after a tap, so its code loads then; the report dialog is always
 // mounted closed, so its chunk loads after hydration.
+// The product sheet stays on plain dynamic(), like the order sheet: a buyer who
+// tapped a product must see a failed download (the error screen and «נסו שוב»),
+// not a tap that does nothing. The report dialog loads in the background, so
+// its failure must not take the page down: it keeps optionalChunk().
 // REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
-const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
+// guard-ok: opened by a tap; a failed load must show (see above)
+const ProductSheet = dynamic(() => import("@/components/public/ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617

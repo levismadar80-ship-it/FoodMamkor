@@ -146,6 +146,14 @@ describe("structural/date-format-owner", () => {
   it("lib/ owns the formatter", () => {
     expect(ids(R, 'const f = new Intl.DateTimeFormat("he-IL");', "lib/format-date.js")).toEqual([]);
   });
+  it("a checkout under /var/lib or /usr/lib is still checked (the path is read from ESLint's cwd)", () => {
+    const out = new Linter({ cwd: "/var/lib/ci/repo/frontend" }).verify(
+      'const t = d.toLocaleTimeString();',
+      [{ files: ["**/*.jsx", "**/*.js"], languageOptions: LANG, plugins: { s: plugin }, rules: { [`s/${R}`]: "error" } }],
+      "/var/lib/ci/repo/frontend/components/X.jsx",
+    );
+    expect(out.map((m) => m.messageId)).toEqual(["date"]);
+  });
 });
 
 describe("structural/tel-href-owner", () => {
@@ -170,6 +178,10 @@ describe("structural/clipboard-owner", () => {
     "navigator['clipboard'].writeText(x)",
     "fn(navigator.clipboard, x)",
     "    navigator.clipboard\n      .writeText(url)",
+    // reviewer, train 18: the old ClipboardGuard regex caught these two too
+    "window.navigator.clipboard.writeText(x);",
+    "globalThis.navigator?.clipboard.writeText(x);",
+    "const { clipboard } = globalThis.navigator;",
     'ok = document.execCommand("copy");',
   ])("reports %s", (code) => {
     expect(ids(R, code)).toEqual(["clip"]);
