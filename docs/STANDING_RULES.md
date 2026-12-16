@@ -199,6 +199,30 @@ load only then (code.claude.com/docs/en/memory). So:
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
   hand edits. Only the tests the change touches, then one full run before the
   PR. One CI check at the time the run should end, not every few minutes.
+- **The same change in more than 5 files starts with a script (Sapir
+  16/12/2026, «תכתוב את זה ככלל קבוע»).** On 15/12 a date-field migration
+  changed about 40 test files one by one in about 50 minutes; a script would
+  have taken minutes. Big sites work this way: Google's large-scale changes
+  are made by tools (ClangMR, Rosie), not by hand (Software Engineering at
+  Google, ch. 22); Facebook wrote jscodeshift for it; Airbnb's 3,500-file test
+  migration (2025) and current practice run a deterministic codemod first and
+  hand only what it could not do to a model.
+  1. Before the plan, count the blast radius: `grep` the call sites and the
+     tests that touch them, and write the number in the plan.
+  2. More than 5 files with one shape of change → a script. A transform that
+     can come back goes in `scripts/codemods/` (house style:
+     `button.mjs`); a one-off goes in the scratchpad. A subagent gets the
+     script, not a list of files.
+  3. Replacing a component that tests drive → write the shared test helper
+     first, then switch the tests to it by script.
+  4. Run the script, then fix by hand (or a light model) only what it
+     reported as not done, and say the two counts.
+  5. Quick gates before slow ones: `bash scripts/checks/run-all.sh` and
+     `python scripts/test_related.py` before the full suite.
+  6. Long commands (build, full suite, guards) run in the background, side by
+     side, while the session does the next step.
+  7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
+     `pr-checks.yml`), or the run fails on env validation and is wasted.
 - **Merge queue (16/12, MEH-4440):** prepare fixes in parallel. Group only
   dependent changes in a small integration PR and record its member PRs and
   heads. Test the combined head against the current `staging` tip. A green
