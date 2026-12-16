@@ -232,10 +232,72 @@ def check_journey(url: str, add: Add) -> None:
         add(FAIL, "MCP journey", str(exc))
 
 
+# The read-only tools outside the ordering journey (Sapir 16/12/2026). Each is
+# called once with no filters and its answer is checked, not only that it
+# came back: the shape a client reads, counts that agree, every link on the
+# site. An empty list is a fact (no group buy open today), not a failure.
+LISTING_TOOLS = (
+    "search_events",
+    "search_experiences",
+    "search_group_buys",
+    "search_rescue_bags",
+    "search_recipes",
+)
+SITE_PREFIX = "https://mehamakor.co.il/"
+MIN_CATEGORIES = 5
+
+
+def listing_problems(body: dict[str, Any], site: str = SITE_PREFIX) -> list[str]:
+    """What is wrong with one search_* answer; empty means right."""
+    results = body.get("results")
+    total = body.get("total")
+    if not isinstance(results, list) or not isinstance(total, int):
+        return [f"no results list or total (keys {sorted(body)[:6]})"]
+    problems = []
+    if body.get("returned") != len(results):
+        problems.append(f"returned={body.get('returned')} but {len(results)} results")
+    if len(results) > total:
+        problems.append(f"{len(results)} results but total={total}")
+    off_site = [
+        r.get("url") for r in results if not str(r.get("url", "")).startswith(site)
+    ]
+    if off_site:
+        problems.append(
+            f"{len(off_site)} result(s) without a site URL, e.g. {off_site[0]!r}"
+        )
+    return problems
+
+
+def check_other_tools(url: str, add: Add) -> None:
+    s = Session(url, CLIENT_VERSIONS[-1])
+    try:
+        cats = s.tool("list_categories", {}).get("categories") or []
+        add(
+            PASS if len(cats) >= MIN_CATEGORIES else FAIL,
+            "MCP list_categories lists the categories",
+            f"{len(cats)} categories (at least {MIN_CATEGORIES} expected)",
+        )
+    except McpError as exc:
+        add(FAIL, "MCP list_categories", str(exc))
+    for name in LISTING_TOOLS:
+        try:
+            body = s.tool(name, {})
+        except McpError as exc:
+            add(FAIL, f"MCP {name}", str(exc))
+            continue
+        problems = listing_problems(body)
+        add(
+            FAIL if problems else PASS,
+            f"MCP {name} answers in shape",
+            "; ".join(problems) if problems else f"total {body['total']}",
+        )
+
+
 def run(url: str, add: Add) -> None:
     """Every check, reported through `add(verdict, name, measured)`."""
     if check_versions(url, add):
         check_journey(url, add)
+        check_other_tools(url, add)
     else:
         add(
             SKIP,

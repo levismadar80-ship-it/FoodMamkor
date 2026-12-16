@@ -55,6 +55,8 @@
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
 | גרסת MCP | גרסה ראשית חדשה של `mcp` ב-PyPI מול `backend/uv.lock` | `recurring-checks.yml` (job monthly), בלי AI | GitHub | פעילה | issue כשיש גרסה ראשית חדשה |
+| כלי שרת ה-MCP | כל 10 הכלים הציבוריים נקראים ב-production, והתשובה נבדקת: מחיר לסל, קישורים לאתר, ספירות שמתאימות (`scripts/checks/mcp_journey.py`) | `uptime.yml`, כל 30 דקות, דרך `smoke_production.py`, בלי AI | GitHub | פעילה | issue אחרי שני כישלונות |
+| טביעת אצבע של כלי ה-MCP | sha256 לכל כלי (שם, תיאור, סכמות, רמזים) מול `docs/mcp-tool-fingerprints.json`; שינוי שלא התכוונו אליו נכשל ב-PR | `tests/test_meh2109_mcp_contract.py`, בכל PR | GitHub | פעילה | PR אדום |
 | **נראות חודשית** | מה עוזרי AI עונים על 20 שאלות קבועות (5 הרצות לכל שאלה), ‏Bing AI Performance, אינדוקס בגוגל וב-Bing | משימה מתוזמנת, ב-9 לחודש 10:23 | א׳ | מושהית, ממתינה להפעלה | [ai-visibility-protocol.md](./ai-visibility-protocol.md) + קבצי הפרויקט |
 | ChatGPT | אותן שאלות, בצילומי מסך של ספיר | ידני | ספיר | לפי הצורך | נרשם בנפרד, לא נספר ב-100 |
 | סקילים מוכנים חדשים | סקילים ציבוריים שמתאימים לסטאק שלנו (Next.js, React, נגישות, עברית ו-RTL, FastAPI, Postgres, Playwright) ב-github.com/vercel-labs/agent-skills, ‏github.com/anthropics/skills, ‏skills.sh ו-claude-plugins.dev. ממליצים רק על מה ששווה, וכל סקיל נקרא לפני שמוסיפים אותו ([skills.md](../../.claude/rules/skills.md)). משימה פתוחה מהסריקה הראשונה: לקרוא את הסקיל skills-discovery ‏(skills.sh/dereknex/skills) ולנעוץ גרסה, ואם הוא נקי להציע שכל שיחה תריץ אותו לפני שבונה בדיקה או תהליך (15/12 לא היה נגיש מהסביבה) | שיחה בפרויקט, מודל Sonnet. עוד אין לה משימה מתוזמנת | — | פעילה, ידנית (הראשונה 15/12/2026, הבאה באמצע ינואר) | רשימה קצרה לספיר עם המלצה |
