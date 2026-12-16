@@ -81,29 +81,59 @@ Backend runtime variables (Railway) are listed in `backend/app/config.py` and
 | Linear, Sentry, PostHog | Sapir | Tasks, errors, analytics | Sentry: the Developer ($0) plan allows **one** cron monitor and **one** uptime monitor, and both are full — see `docs/audits/2026-11-sentry-crons.md` |
 | ~~UptimeRobot~~ | — | **Nothing.** No code or workflow uses it | `.github/workflows/uptime.yml:5` says so in as many words: *«No account»*. It is a GitHub Actions probe that opens an issue on failure (MEH-2202). If an UptimeRobot account exists, nothing here depends on it |
 
-### 5b. Meta: business portfolios and assets (22/11/2026, MEH-3710)
+### 5b. Meta: business portfolios and assets (MEH-3710; remapped 16/12/2026)
 
-Recorded after Meta restricted portfolio `1814713552900594` on 22/11 (ads and
-audiences only; Instagram and WhatsApp kept working). Nothing said which
-Facebook account owned which portfolio, so it had to be rediscovered.
-Seen in Sapir's Chrome on 22/11 (Business Support Home → «החשבונות שלי»).
-`?` = not yet checked; fill it from that owner's login, never from the API.
+One row per asset: what it is, which portfolio owns it, who holds access,
+where its secret lives (a name, never a value), when it expires, and when
+someone last looked. This is the shape asset inventories use in big companies
+(owner · location · access · secret location · rotation · last verified;
+NIST SP 800-53 CM-8). Fill a row only from the owner's login in Meta Business
+settings, never from the API.
 
-| Asset | ID | Owner / where | Status 22/11 |
+**Last verified: 16/12/2026**, in Sapir's Chrome (Business settings). The 22/11
+version of this section guessed that every live asset sat in a portfolio on
+another person's login. It does not: all three portfolios are under Sapir's
+Facebook account. Meta restricted `1814713552900594` on 22/11 (ads and
+audiences only; Instagram and WhatsApp kept working).
+
+**Portfolios (3)**
+
+| Portfolio | ID | Owns | Notes |
 |---|---|---|---|
-| Facebook account «Sapir Schnapp» | — | Sapir | No advertising issues |
-| Portfolio «מהמקור» | `1422363846599298` | Sapir · **0 assets** | No advertising issues |
-| Portfolio «מהמקור \| אוכל מקומי» | `2686992615091560` | Sapir · **0 assets** | No advertising issues |
-| **Portfolio «meha_makor»** | **`1814713552900594`** | **Smadar's Facebook account** (Sapir is not a member on her own login) | **Restricted: ads + audiences** (Meta mail 22/11 11:54) |
-| Instagram `meha_makor` | IG user `17841427777150370` | ? (probably in `1814713552900594`) | Working |
-| Facebook Page «מהמקור» | Page `1088677131001002` | ? | Working |
-| WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | ? | Working |
-| Meta app + system user (Graph API token for posting) | ? | ? | Token still set as a network secret in Claude's cloud environment; nothing uses it |
+| **«meha_makor»** | `1814713552900594` | Facebook Page, Instagram account | **Restricted: ads + audiences** (Meta mail 22/11). Content publishing works |
+| **«מהמקור»** | `1422363846599298` | The 3 apps, system user «Mehamakor API», WhatsApp accounts | Partner access to the Page; since 16/12 also to the Instagram account (content only) |
+| «מהמקור \| אוכל מקומי» | `2686992615091560` | Nothing (0 assets) | Candidate for deletion; nothing depends on it |
 
-Sapir's two portfolios are empty, so every live asset is most likely in
-Smadar's. To close the `?` rows, Smadar opens business.facebook.com →
-Business settings: the assets of `1814713552900594`, «System users», and
-«People» (is Sapir a member, with what role).
+**Assets**
+
+| Asset | ID | Owned by | Access | Secret (name only) |
+|---|---|---|---|---|
+| Facebook Page «מהמקור» | `1088677131001002` | `meha_makor` | `מהמקור` as partner | none |
+| Instagram `meha_makor` | IG user `17841427777150370`, asset `1300734263133377` | `meha_makor` | Shared 16/12 to `מהמקור` as partner, **content only**; assigned to the system user (partial: content) | none |
+| App «Mehamakor Publishing» | `1157611323396208` | `מהמקור` | Used by the system-user token | none |
+| Apps «Mehamakor», «Mehamakor Staging» | developers.facebook.com › My Apps | `מהמקור` | WhatsApp webhook (§5, Meta row) | webhook verify token: Railway |
+| System user «Mehamakor API» | `61589193733530` | `מהמקור` | Page + Instagram (content) | `META_PUBLISH_TOKEN` |
+| WhatsApp Business (WABA + number) | Railway `WHATSAPP_BUSINESS_ID`, `WHATSAPP_PHONE_NUMBER_ID` | `מהמקור` (WhatsApp accounts) | Sends from `backend/app/services/whatsapp.py` | see Railway |
+
+**`META_PUBLISH_TOKEN`**: Railway service `api`, environment `production`. A
+system-user token with **no expiry**, so there is no rotation date; rotate it
+only if it leaks or the system user changes. Sapir generates and pastes it
+herself (Business settings › System users › «Mehamakor API» › generate token,
+app «Mehamakor Publishing»). Claude never sees or types it, and it never goes
+in the repo.
+
+**Traps**
+
+- The app offers no `pages_*` permission (`pages_manage_posts`,
+  `pages_read_engagement`, `pages_show_list`) in the token dialog until a use
+  case that adds them is enabled on the app in developers.facebook.com.
+- «Add Instagram profile» started from an automated click hangs (the popup is
+  blocked). Sapir clicks it herself.
+- Undo of the 16/12 share: meha_makor › Instagram profiles › Partners › remove
+  `מהמקור`.
+- Not done, on purpose: moving everything into one portfolio (the clean
+  long-term shape). Moving the Page and Instagram needs the Instagram login and
+  is the riskiest path.
 
 **What reached Meta automatically** (scheduled tasks in the Claude project, not repo code):
 
