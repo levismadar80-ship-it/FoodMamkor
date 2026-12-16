@@ -779,15 +779,10 @@ def admin_create_draft_product(
     return product
 
 
-@router.delete("/admin/producers/{producer_id}/products/{product_id}", status_code=204)
-@limiter.limit("60/hour")
-def admin_delete_draft_product(
-    request: Request,
-    producer_id: UUID,
-    product_id: UUID,
-    user: User = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> None:
+def remove_admin_product(db: Session, producer_id: UUID, product_id: UUID) -> None:
+    """Delete one product of a page no account owns yet, and commit. The one
+    delete for the admin's product: this route and the admin MCP tool
+    (services/mcp_admin_draft_sections.py) both call it."""
     _admin_products_editable(db, producer_id)
     product = _scoped_product(db, producer_id, product_id)
     # Same external-cleanup order as producer_me.delete_my_product (MEH-375):
@@ -803,6 +798,18 @@ def admin_delete_draft_product(
             context="producer_claim.admin_delete_draft_product image",
             db=db,  # MEH-3247
         )
+
+
+@router.delete("/admin/producers/{producer_id}/products/{product_id}", status_code=204)
+@limiter.limit("60/hour")
+def admin_delete_draft_product(
+    request: Request,
+    producer_id: UUID,
+    product_id: UUID,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    remove_admin_product(db, producer_id, product_id)
     logger.info(
         "producer_claim.draft_product_deleted",
         producer_id=str(producer_id),
