@@ -9,13 +9,25 @@ export async function pickDate(page: Page, field: Locator, iso: string): Promise
   const dialog = page.getByRole("dialog").last();
   await expect(dialog).toBeVisible();
   if (!iso) {
-    await dialog.getByRole("button", { name: "ניקוי" }).click();
+    // common.date_field.clear
+    await dialog.getByRole("button", { name: "הסרת התאריך" }).click();
+    await expect(dialog).toBeHidden();
     return;
   }
   // Days carry their date in `data-day`, so the month shown is known.
+  const shown = async () => (await dialog.locator("[data-day]:not([data-outside])").first().getAttribute("data-day")) || "";
+  // A far year (a licence that ran out in 2024): Shift+PageUp/Down jumps a
+  // year from the focused day, DayPicker's own keyboard. Focus opens on a day.
+  const year = Number(iso.slice(0, 4));
+  for (let i = 0; i < 200; i += 1) {
+    const from = await shown();
+    if (Math.abs(year - Number(from.slice(0, 4))) <= 1) break;
+    await page.keyboard.press(iso > from ? "Shift+PageDown" : "Shift+PageUp");
+    await expect.poll(shown).not.toBe(from);
+  }
   const day = dialog.locator(`[data-day="${iso}"]:not([data-outside]) button`);
   for (let i = 0; i < MAX_MONTHS && (await day.count()) === 0; i += 1) {
-    const first = (await dialog.locator("[data-day]:not([data-outside])").first().getAttribute("data-day")) || "";
+    const first = await shown();
     await dialog.getByRole("button", { name: iso > first ? "עבור לחודש הבא" : "עבור לחודש הקודם" }).click();
   }
   await day.click();

@@ -5,7 +5,8 @@
  * Module:   DateField
  * Purpose:  The one date field of the site: a button that reads like a field
  *           («יום ה׳, 17.12.2026») and opens a Hebrew month calendar
- *           (React DayPicker, MIT) in ui/Dialog. The value is the string a
+ *           (React DayPicker, MIT, in ui/DateCalendar, loaded on first
+ *           use) in ui/Dialog. The value is the string a
  *           native <input type="date"> gives («YYYY-MM-DD»), so callers swap
  *           in without touching their state or their API payloads.
  * Why:      a native date field shows the phone's own format and picker
@@ -46,10 +47,7 @@
  */
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DayPicker } from "react-day-picker";
-import { he } from "react-day-picker/locale";
 import { CalendarBlank } from "@phosphor-icons/react";
-import "react-day-picker/style.css";
 
 import Button from "./Button";
 import Dialog from "./Dialog";
@@ -73,23 +71,26 @@ export function toIsoDate(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// WAI-ARIA date picker dialog: focus opens on the chosen day, else today.
-// ui/Dialog focuses the `data-autofocus` element after its children mount,
-// so the day is marked instead of using DayPicker's own autoFocus.
-/** @param {any} props */
-function ChosenFirst({ day, modifiers, ...props }) {
-  return <button {...props} data-autofocus={modifiers.selected || undefined} />;
+// The calendar (DayPicker, date-fns, its CSS) is loaded on first use, not
+// with the page: a date field sits on public pages (/producers «למתי?»), and
+// the grid only matters once she opens it. Hover or focus starts the load, so
+// it is usually in by the time she presses.
+/** @type {any} */
+let Calendar = null;
+/** @type {Promise<any> | null} */
+let calendarLoad = null;
+export function loadCalendar() {
+  calendarLoad ??= import("./DateCalendar").then(
+    (m) => {
+      Calendar = m.default;
+    },
+    (err) => {
+      calendarLoad = null; // a failed chunk is tried again on the next press
+      throw err;
+    },
+  );
+  return calendarLoad;
 }
-/** @param {any} props */
-function TodayFirst({ day, modifiers, ...props }) {
-  return <button {...props} data-autofocus={modifiers.today || undefined} />;
-}
-
-const ACCENT = /** @type {import("react").CSSProperties} */ ({
-  "--rdp-accent-color": "rgb(var(--color-primary))",
-  "--rdp-accent-background-color": "rgb(var(--color-primary) / 0.12)",
-  "--rdp-today-color": "rgb(var(--color-primary))",
-});
 
 const DISPLAY_OPTIONS = /** @type {const} */ ({ weekday: "short", day: "numeric", month: "numeric", year: "numeric" });
 
@@ -147,12 +148,20 @@ export default function DateField({
   const selected = parseIsoDate(value);
   const minDate = parseIsoDate(min);
   const maxDate = parseIsoDate(max);
-  /** @type {any[]} */
-  const disabledDays = [];
-  if (minDate) disabledDays.push({ before: minDate });
-  if (maxDate) disabledDays.push({ after: maxDate });
   const canClear = clearable ?? !required;
   const describedBy = helperText ? `${id}-desc` : undefined;
+
+  // Open only once the grid is in, so the dialog mounts with the day to
+  // focus (ui/Dialog focuses `data-autofocus` on mount).
+  const openCalendar = () => {
+    if (Calendar) return setOpen(true);
+    // A chunk that failed to load leaves the field closed; the next press
+    // tries again (loadCalendar forgets the failure).
+    loadCalendar().then(() => setOpen(true), () => {});
+  };
+  const preload = () => {
+    loadCalendar().catch(() => {});
+  };
 
   const pick = (/** @type {Date | undefined} */ d) => {
     // Pressing the chosen day again deselects it in DayPicker; a required
@@ -177,7 +186,10 @@ export default function DateField({
           aria-describedby={[`${id}-value`, describedBy, describedByProp].filter(Boolean).join(" ")}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          aria-invalid={invalid || undefined}
+          onPointerEnter={preload}
+          onFocus={preload}
+          onClick={openCalendar}
           className={`${fieldClasses({ size, invalid, block: true })} flex items-center justify-between gap-2 text-start`}
         >
           <span id={`${id}-value`} className={selected ? "" : "text-fg-muted"}>{selected ? formatHebrewDate(selected) : t("choose")}</span>
@@ -200,25 +212,10 @@ export default function DateField({
           />
         )}
       </div>
-      {open && (
+      {open && Calendar && (
         <Dialog open onClose={() => setOpen(false)} label={typeof label === "string" ? label : ariaLabel || t("choose")} size="sm" testId={testId ? `${testId}-calendar` : undefined}>
           <div className="flex flex-col items-center gap-3">
-            <DayPicker
-              mode="single"
-              locale={he}
-              dir="rtl"
-              weekStartsOn={0}
-              selected={selected}
-              onSelect={pick}
-              defaultMonth={selected || minDate || maxDate}
-              startMonth={minDate}
-              endMonth={maxDate}
-              disabled={disabledDays}
-              components={{ DayButton: selected ? ChosenFirst : TodayFirst }}
-              // On the picker root itself: react-day-picker/style.css sets these
-              // on .rdp-root, so a value on a parent never reaches the days.
-              style={ACCENT}
-            />
+            <Calendar selected={selected} onSelect={pick} minDate={minDate} maxDate={maxDate} />
             <div className="flex w-full justify-end gap-2">
               {canClear && value && (
                 <Button variant="ghost" size="sm" onClick={() => pick(undefined)} data-testid={testId ? `${testId}-clear` : undefined}>

@@ -3,6 +3,12 @@
 // from `data-value` (dateValue), not `.value`.
 import { fireEvent, within, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import { loadCalendar } from "@/components/ui/DateField";
+
+// DateField loads its calendar on first press (async import). Load it with
+// the test file, so a press opens the dialog in the same tick, as it does for
+// her once the hover/focus preload has landed.
+await loadCalendar();
 
 const MAX_MONTHS = 36;
 const MAX_YEAR_JUMPS = 200;

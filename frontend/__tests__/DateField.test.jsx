@@ -1,11 +1,11 @@
 // The shared date field: Hebrew display, the native «YYYY-MM-DD» value in and
 // out, min/max honoured, required keeps its day, clear empties an optional one.
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import Dialog from "../components/ui/Dialog";
-import DateField, { parseIsoDate, toIsoDate, formatHebrewDate } from "../components/ui/DateField";
+import DateField, { parseIsoDate, toIsoDate, formatHebrewDate, loadCalendar } from "../components/ui/DateField";
 
 const wrap = (ui) => render(<NextIntlClientProvider locale="he" messages={he}>{ui}</NextIntlClientProvider>);
 
@@ -22,7 +22,33 @@ describe("DateField helpers", () => {
   });
 });
 
+// Runs before anything in this file loads the calendar module.
+describe("DateField — the calendar is loaded on first press, not with the page", () => {
+  it("opens once the grid is in, with focus on the chosen day", async () => {
+    wrap(<DateField label="תאריך" value="2026-12-17" onChange={() => {}} testId="df" />);
+    expect(screen.queryByTestId("df-calendar")).toBeNull();
+    fireEvent.click(screen.getByTestId("df"));
+    const dialog = await screen.findByTestId("df-calendar");
+    expect(within(dialog).getByRole("button", { name: /, 17 בדצמבר 2026/ })).toHaveFocus();
+  });
+});
+
 describe("DateField", () => {
+  beforeAll(async () => {
+    await loadCalendar();
+  });
+
+  it("an invalid field says so to a screen reader (aria-invalid on the button)", () => {
+    const { rerender } = wrap(<DateField label="חזרה ב:" value="" onChange={() => {}} testId="df" />);
+    expect(screen.getByTestId("df")).not.toHaveAttribute("aria-invalid");
+    rerender(
+      <NextIntlClientProvider locale="he" messages={he}>
+        <DateField label="חזרה ב:" value="" invalid onChange={() => {}} testId="df" />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId("df")).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("shows the placeholder, opens a Hebrew calendar and returns the picked day as YYYY-MM-DD", () => {
     const onChange = vi.fn();
     wrap(<DateField label="תאריך פתיחה" value="" min="2026-12-10" max="2026-12-31" onChange={onChange} testId="df" />);
