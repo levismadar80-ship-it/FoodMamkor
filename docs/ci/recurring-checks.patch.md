@@ -1,0 +1,30 @@
+# Patch — new workflow `recurring-checks.yml`: recurring checks as code, not Claude scheduled tasks
+
+> Prepared 16/12/2026 in the thread «בדיקה שבועית על בתי עסק חיים». Sapir chose
+> «כן, כל ארבעת השלבים» on the proposal in `docs/ops/recurring-checks.md`
+> (workflow rule 49). The sandbox cannot write `.github/workflows/**`, so the
+> Chrome keeper thread commits it through the GitHub web editor.
+
+1. **New file** `.github/workflows/recurring-checks.yml` = [`recurring-checks.yml`](./recurring-checks.yml)
+   byte for byte. sha256 of the prepared file: `8abffc8b46491c5fbc8b5660eae14befec8f156b043b2900089a65905fc752be`.
+2. **Same PR, after the paste:** a `docs/ci/catalog.tsv` row for the file
+   (`python scripts/ci/ci_catalog.py` regenerates `docs/CI_CATALOG.md`),
+   `UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py` for `docs/JOBS.md`,
+   rows in `docs/ops/recurring-checks.md` (weekly maintenance, monthly MCP,
+   reminders) set to «GitHub, פעילה», and this register row moved to `applied`.
+3. **First run by hand:** Actions → Recurring checks → Run workflow, `job=weekly`.
+   Read the issue it opens (if any). A guard that fails only because a schedule
+   event has no PR body is a false finding: fix the guard to skip non-PR events
+   in the same PR.
+
+## What it does
+
+| Job | When (UTC) | Opens an issue when |
+|---|---|---|
+| weekly | Mon 04:40 | `scripts/checks/run-all.sh` prints WARN or FAIL, or `scripts/ops/recurring_checks_drift.py` finds a scheduled workflow with no register row |
+| monthly | 1st, 06:23 | always: the monthly AI-checks reminder; plus one for a new major `mcp` SDK or a PyPI read that failed (`scripts/ops/mcp_version_check.py`) |
+| quarterly | 2 Jan/Apr/Jul/Oct, 07:23 | always: privacy, terms and accessibility reminder |
+
+Issues, not Linear cards: the Linear free plan's issue limit was reached (a
+create failed on 16/12/2026). One open issue per title; a repeat adds a comment.
+Free while the repo is public; in private mode it runs on the self-hosted runner.

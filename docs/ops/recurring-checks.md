@@ -36,6 +36,7 @@
 | בדיקה | מה היא בודקת | איפה רצה | חשבון | מצב | לאן התוצאה |
 |---|---|---|---|---|---|
 | חולשות בספריות | חבילות עם בעיות אבטחה | `.github/workflows/dependency-audit.yml`, ב׳ 05:00 | GitHub | פעילה | GitHub |
+| מסלול הזהב ב-staging | שבע הדמויות המוכנות (`frontend/e2e/golden/`) עוברות את האתר ב-staging | `.github/workflows/golden-path.yml`, ב׳ 06:00 | GitHub | פעילה | issue `ci-alert` כשנכשל |
 | שחזור גיבוי | שהגיבוי של מסד הנתונים באמת עולה | `.github/workflows/backup-restore-verify.yml`, ב׳ 06:00 | GitHub | פעילה | GitHub |
 | בדיקת אייפון | האתר ב-Safari של אייפון | `.github/workflows/ios-safari-check.yml`, ב׳ 05:40 | GitHub | פעילה | GitHub |
 | בדיקות אחרי עלייה לאוויר | דפים מרכזיים באתר החי | `.github/workflows/post-deploy-checks.yml`, א׳ 05:17 | GitHub | פעילה | GitHub |
