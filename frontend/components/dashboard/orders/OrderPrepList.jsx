@@ -41,19 +41,22 @@ function PrepLine({ line, soldOut = null }) {
   const weighed = useWeighedLine();
   const total = line.confirmed + line.waiting;
   return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-3" data-testid="orders-prep-line">
-      <span className="text-text">
-        {weighed({ price_unit: line.price_unit, qty: total, name: isolate(orderLineName(line)) }) ?? t("line", { count: total, name: isolate(orderLineName(line)) })}
-        {line.all && <span className="text-fg-muted"> {t("all_kinds")}</span>}
-        {addOnsText(line, "all") && (
-          <span className="block text-xs text-fg-muted" data-testid="orders-prep-add-ons">{addOnsText(line, "all")}</span>
-        )}
-      </span>
-      <span className="text-xs text-fg-muted">
-        {line.waiting > 0 && t("waiting", { count: line.waiting })}
-        {line.waiting > 0 && typeof line.limit === "number" && " · "}
-        {typeof line.limit === "number" && t("of_limit", { limit: line.limit })}
-      </span>
+    <li className="flex flex-wrap items-center gap-x-3" data-testid="orders-prep-line">
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+        <span className="text-text">
+          {weighed({ price_unit: line.price_unit, qty: total, name: isolate(orderLineName(line)) }) ?? t("line", { count: total, name: isolate(orderLineName(line)) })}
+          {line.all && <span className="text-fg-muted"> {t("all_kinds")}</span>}
+          {addOnsText(line, "all") && (
+            <span className="block text-xs text-fg-muted" data-testid="orders-prep-add-ons">{addOnsText(line, "all")}</span>
+          )}
+        </span>
+        <span className="text-xs text-fg-muted">
+          {line.waiting > 0 && t("waiting", { count: line.waiting })}
+          {line.waiting > 0 && typeof line.limit === "number" && " · "}
+          {typeof line.limit === "number" && t("of_limit", { limit: line.limit })}
+        </span>
+      </div>
+      {/* MEH-4296: «נגמר במלאי» at the row's end, the same place on every row. */}
       {soldOut}
     </li>
   );

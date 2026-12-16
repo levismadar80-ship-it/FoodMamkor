@@ -118,8 +118,8 @@ export default function PrepSoldOut({ productId, name, day, dayName, onDone }) {
 
   if (!asked) {
     return (
-      <span ref={here} className="contents">
-      <Button type="button" variant="outlined" size="sm" onClick={() => setStage("ask")} aria-label={t("button_label", { name })} data-testid="sold-out-open">
+      <span ref={here} className="shrink-0">
+      <Button type="button" variant="text" size="sm" onClick={() => setStage("ask")} aria-label={t("button_label", { name })} data-testid="sold-out-open">
         {t("button")}
       </Button>
       </span>
