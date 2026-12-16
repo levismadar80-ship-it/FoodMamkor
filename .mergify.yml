@@ -14,7 +14,9 @@
 #   together, once, on one draft PR from a mergify/merge-queue/* branch. The
 #   full E2E runs there (rule 40), so nothing reaches staging without it. A
 #   red batch is split until the PR that broke it is found; that PR leaves
-#   the queue and the rest merge.
+#   the queue and the rest merge. Staging health is read at both doors: a
+#   batch does not merge into a staging that went red after its PRs queued
+#   (rule 41).
 #
 # The batch PR needs docs/ci/merge-queue-batches.patch.md applied (the
 # workflows run their legs on mergify/merge-queue/* drafts and the Branch
@@ -38,6 +40,7 @@ queue_rules:
       - check-success=Staging health
       - check-success=@github-actions/Repo guards
     merge_conditions:
+      - check-success=Staging health
       - check-success=CI gate (required)
       - check-success=Deploy gate (required)
       - check-success=E2E gate

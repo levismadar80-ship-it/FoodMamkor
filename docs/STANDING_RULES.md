@@ -231,8 +231,8 @@ load only then (code.claude.com/docs/en/memory). So:
   last. Mergify then tests up to 5 queued PRs together on one
   `mergify/merge-queue/*` draft PR, on top of the current `staging` tip, and
   runs the full E2E (WebKit core included) once for that batch; it merges
-  them only when `CI gate`, `Deploy gate`, `E2E gate` and `Repo guards` are
-  green there. A red batch is split until the PR that broke it leaves the
+  them only when `Staging health`, `CI gate`, `Deploy gate`, `E2E gate` and
+  `Repo guards` are green there. A red batch is split until the PR that broke it leaves the
   queue; that thread quotes the failing run (rule 40) and fixes it. One batch
   runs at a time (`.mergify.yml`). If a conflict arises, the owning thread
   merges the new base in, pushes once and verifies the new checks before
