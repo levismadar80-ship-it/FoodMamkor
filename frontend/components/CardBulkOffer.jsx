@@ -18,7 +18,8 @@
 import { Package } from "@phosphor-icons/react";
 import { formatPrice } from "@/lib/utils";
 
-/** @param {{ offer?: { min_units: number, product_name?: string | null, unit?: string | null, price_per_unit: string | number } | null, t: (key: string, values?: Record<string, any>) => string }} props */
+/** offer: GET /producers `bulk_offer` ({ min_units, product_name, unit, price_per_unit }), loosely typed on ProducerSummary.
+ * @param {{ offer?: any, t: (key: string, values?: Record<string, any>) => string }} props */
 export default function CardBulkOffer({ offer, t }) {
   const units = Number(offer?.min_units);
   const price = Number(offer?.price_per_unit);
