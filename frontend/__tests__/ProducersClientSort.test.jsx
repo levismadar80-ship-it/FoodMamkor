@@ -210,6 +210,27 @@ describe("ProducersClient sort select (MEH-1483)", () => {
     });
   });
 
+  // MEH-4467 pin: the reset moved from an effect into render. Back to newest
+  // still shows the server page again, with no fetch for it.
+  it("rating then newest: the sorted page is replaced by the server page, no refetch", async () => {
+    const ratingItems = [{ id: "r1", categories: [] }, { id: "r2", categories: [] }, { id: "r3", categories: [] }];
+    apiGet.mockImplementation((url, cfg) =>
+      Promise.resolve(
+        cfg?.params?.sort === "rating"
+          ? { data: ratingItems, headers: { "x-total-count": "3" } }
+          : { data: [], headers: { "x-total-count": "1" } },
+      ),
+    );
+    render(<ProducersClient {...PROPS} />);
+    expect(screen.getAllByTestId("card")).toHaveLength(1);
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "rating" } });
+    await waitFor(() => expect(screen.getAllByTestId("card")).toHaveLength(3));
+    const callsBefore = apiGet.mock.calls.length;
+    fireEvent.change(screen.getByTestId("producers-sort"), { target: { value: "newest" } });
+    expect(screen.getAllByTestId("card")).toHaveLength(1);
+    expect(apiGet.mock.calls.slice(callsBefore).filter(([url]) => url === "/producers")).toHaveLength(0);
+  });
+
   it("hydrates from a ?sort=rating deep-link and fetches sorted page 1", async () => {
     params = { sort: "rating" };
     render(<ProducersClient {...PROPS} />);

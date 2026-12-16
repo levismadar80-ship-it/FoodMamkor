@@ -17,7 +17,7 @@ import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
-import { optimizeCloudinary } from "@/lib/cloudinary";
+import { previewPhotoUrl } from "@/lib/cloudinary";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
 
@@ -36,18 +36,16 @@ export function carouselSlides(current, count) {
 }
 
 /**
- * A small copy (320px, our R2 copy when one exists) painted behind the
- * hero while the full photo loads, so the slot shows the photo softly at
- * once instead of an empty sand box (LQIP — the placeholder pattern of
- * next/image `placeholder="blur"` and Cloudinary's «image loading
- * reloaded»). Load jumps 04/12.
+ * A small copy (320px, our R2 copy) painted behind the hero while the full
+ * photo loads, so the slot shows the photo softly at once instead of an empty
+ * sand box (LQIP; lib/cloudinary.js previewPhotoUrl, shared with
+ * ProducerCard). Load jumps 04/12.
  * @param {string | undefined} src @returns {Record<string, string> | undefined}
  */
 function previewBackground(src) {
-  const small = optimizeCloudinary(src, { width: 320 });
-  // Not one of our uploads (no smaller copy to ask for) → no preview: the
-  // original itself would be the "small" file.
-  if (!small || typeof small !== "string" || small === src) return undefined;
+  const small = previewPhotoUrl(src);
+  // No R2 copy (an outside photo) → no preview.
+  if (!small) return;
   return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
 }
 

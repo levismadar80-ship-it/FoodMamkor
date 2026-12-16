@@ -38,6 +38,7 @@ import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
 import { buttonLook } from "@/components/ui/Button";
+import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import dynamic from "next/dynamic";
 import { optionalChunk } from "@/lib/optional-chunk";
 // MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
@@ -534,7 +535,36 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1.5 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
+            {/* At 200% text (MEH-2522) rem widths double: the area button is
+                capped in vw and the filter icon keeps a 44px box in px, so
+                the cluster fits 375px and the page never scrolls sideways. */}
+            <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
+              data-mobile-discovery-cluster="">
+              {hasDiscoveryArea && (
+                <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
+                  aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
+                  onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
+                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
+                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
+                  <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
+                </Pressable>
+              )}
+              <Pressable
+                onClick={(e) => openSearch(e.currentTarget)}
+                aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
+                aria-haspopup="dialog"
+                className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
+                data-testid="header-search-mobile"
+              >
+                <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={fromHome ? undefined : mobileSearchScope} />
+              </Pressable>
+              <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
+            </div>
+            <HeaderCartLink />
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -572,34 +602,6 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
-                phone header): a labelled pill, not a bare magnifier, opening the
-                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
-            {/* At 200% text (MEH-2522) rem widths double: the area button is
-                capped in vw and the filter icon keeps a 44px box in px, so
-                the cluster fits 375px and the page never scrolls sideways. */}
-            <div className="md:hidden flex min-w-0 flex-1 items-center h-11 rounded-full border border-border bg-surface"
-              data-mobile-discovery-cluster="">
-              {hasDiscoveryArea && (
-                <Pressable type="button" aria-haspopup="dialog" data-testid={fromHome ? "header-home-location" : "header-discovery-location"}
-                  aria-label={`${t("home.location.fulfillment_and_area")} · ${mobileToolbar?.locationLabel || t("home.location.compact_area")}`}
-                  onClick={(event) => { event.currentTarget.focus({ preventScroll: true }); requestDiscoveryLocation(pathname ?? "/"); }}
-                  className="focus-ring flex h-11 w-[min(4.875rem,24vw)] shrink-0 items-center gap-1 border-e border-border ps-2 pe-1.5 text-xs font-semibold text-primary">
-                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
-                  <span className="min-w-0 truncate">{mobileToolbar?.locationLabel || t("home.location.compact_area")}</span>
-                </Pressable>
-              )}
-              <Pressable
-                onClick={(e) => openSearch(e.currentTarget)}
-                aria-label={[searchActionLabel, mobileSearchScope].filter(Boolean).join(" · ")}
-                aria-haspopup="dialog"
-                className={`flex h-11 flex-1 ${COMPACT_SEARCH_CLASS}`}
-                data-testid="header-search-mobile"
-              >
-                <SearchPillContent label={visibleSearchLabel ?? t("nav.search_label")} quiet context={fromHome ? undefined : mobileSearchScope} />
-              </Pressable>
-              <DiscoveryFilterButton toolbar={mobileToolbar} embedded reserve={reserveFilter} />
-            </div>
             {assistantButton && <div className="md:hidden">{assistantButton}</div>}
           </div>
         </nav>
@@ -976,7 +978,7 @@ function SearchPillContent({ label, labelClassName = "", iconEnd = false, quiet 
   </>;
   const icon = (
     <span
-      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "w-8 h-8"}`}
+      className={`shrink-0 flex items-center justify-center rounded-full bg-action-primary text-white ${iconEnd ? "w-9 h-9" : "size-[32px]"}`}
       aria-hidden="true"
     >
       <MagnifyingGlass size={18} weight="bold" />

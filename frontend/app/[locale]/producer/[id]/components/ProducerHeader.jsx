@@ -137,12 +137,12 @@ export default function ProducerHeader({
   // the visitor tapped.
   const { user } = useAuth();
   const [favorited, setFavorited] = useState(false);
+  // Signed out: nothing is favorited. Reset during render, not in the watch
+  // effect (MEH-4467, react-hooks/set-state-in-effect; SaveButton does the same).
+  if (!user && favorited) setFavorited(false);
 
   useEffect(() => {
-    if (!user) {
-      setFavorited(false);
-      return undefined;
-    }
+    if (!user) return undefined;
     return watchFavorited(producer.id, setFavorited);
   }, [user, producer.id]);
 
