@@ -470,6 +470,11 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "business_id_number": "The business's registration number, shown before ordering by law.",
         "min_order_ils": "Minimum order in shekels; null when none.",
         "cancel_cutoff_hours": "She can cancel up to this many hours before the time.",
+        "day_orders": (
+            "True: she picks a day only («השעה בתיאום»); each slot is a whole "
+            "day and the business sets the hour when it confirms."
+        ),
+        "lead_time_hours": "Orders must be sent at least this many hours before the slot.",
         "products": "What can be ordered.",
         "products[].id": "Pass as product_id to quote_order and send_order.",
         "products[].name": "Product name (Hebrew).",
@@ -482,6 +487,14 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].serve_hours": (
             "Served only between these hours ({start, end}, HH:MM Israel time): "
             "pick a slot that starts inside them; null: any hour."
+        ),
+        "products[].made_on_days": (
+            "The weekdays it is made (sunday … saturday): pick a slot on one "
+            "of them; null: every day."
+        ),
+        "products[].contains_alcohol": (
+            "True: alcohol. She must declare she is 18 or over (age_declared) "
+            "and pick a slot with alcohol_ok."
         ),
         "products[].variants": "Sizes or flavours; pass the chosen id as variant_id.",
         "products[].variants[].id": "Pass as variant_id.",
@@ -514,6 +527,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "slots[].pickup_point": "The pickup point's name; null for the main address.",
         "slots[].pickup_location_id": "Pass as pickup_location_id with this slot.",
         "slots[].delivery_zone": "Pass as delivery_zone_name with a delivery slot.",
+        "slots[].alcohol_ok": "False on a night hour: no order with alcohol on this slot.",
         "pickup_points": "Places to collect from.",
         "pickup_points[].id": "Its id (pickup_location_id).",
         "pickup_points[].label": "Its name.",

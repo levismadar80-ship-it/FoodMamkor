@@ -26,8 +26,12 @@ from tests.test_meh2109_customer_order_tools import (
     _shop,
 )
 from tests.test_meh2109_customer_order_tools import on as _on
+from tests.test_meh2109_mcp_orders import _ok as _menu
+from tests.test_meh2109_mcp_orders import _shop as _menu_shop
+from tests.test_meh2109_mcp_orders import flag_on as _menu_flag_on
 
 on = _on
+menu_flag_on = _menu_flag_on
 HE_JSON = Path(__file__).resolve().parents[1] / "frontend" / "messages" / "he.json"
 
 
@@ -109,3 +113,16 @@ def test_her_order_has_hebrew_status_agorot_and_the_day_hour(client, db, on):
 def test_status_words_are_her_orders_page(client, db):
     page = json.loads(HE_JSON.read_text(encoding="utf-8"))["my_orders"]["status"]
     assert mcp_customer_orders.STATUS_HE == page
+
+
+def test_the_menu_names_the_facts_sending_refuses_on(client, db, menu_flag_on):
+    producer, challah = _menu_shop(db)
+    challah.available_weekdays = 0b0000011  # Sunday and Monday
+    db.commit()
+    menu = _menu(client, "get_order_menu", {"slug": producer.slug})
+    product = menu["products"][0]
+    assert product["made_on_days"] == ["sunday", "monday"]
+    assert product["contains_alcohol"] is False
+    assert menu["day_orders"] is False
+    assert menu["lead_time_hours"] == 0
+    assert all(isinstance(s["alcohol_ok"], bool) for s in menu["slots"])
