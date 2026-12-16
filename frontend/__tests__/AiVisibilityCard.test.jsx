@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import AiVisibilityCard from "@/components/producer/AiVisibilityCard";
 
 // AI-visibility test — the card hides for untested businesses, shows «X מתוך
@@ -10,10 +10,11 @@ vi.mock("next-intl", () => ({
   useLocale: () => "he",
 }));
 vi.mock("@/i18n/navigation", () => ({
+  // A stand-in with the link role, so the test needs no hand-written <a>.
   Link: ({ href, children, ...rest }) => (
-    <a href={href} {...rest}>
+    <span role="link" data-href={href} {...rest}>
       {children}
-    </a>
+    </span>
   ),
 }));
 
@@ -81,13 +82,10 @@ const summary = (over = {}) => ({
 
 describe("AiVisibilityCard", () => {
   it("renders nothing for a business that was not tested", () => {
-    expect(
-      render(<AiVisibilityCard visibility={null} />).container.firstChild,
-    ).toBeNull();
-    expect(
-      render(<AiVisibilityCard visibility={summary({ answers: 0 })} />)
-        .container.firstChild,
-    ).toBeNull();
+    render(<AiVisibilityCard visibility={null} />);
+    expect(screen.queryByTestId("insights-ai-visibility")).toBeNull();
+    render(<AiVisibilityCard visibility={summary({ answers: 0 })} />);
+    expect(screen.queryByTestId("insights-ai-visibility")).toBeNull();
   });
 
   it("shows X of N, one named and one missed question, and at most three steps", () => {
@@ -110,9 +108,11 @@ describe("AiVisibilityCard", () => {
       screen.getByTestId("insights-ai-visibility-competitors").textContent,
     ).toContain("מאפיית הכרמל");
     expect(
-      screen.getByTestId("insights-ai-visibility-steps").querySelectorAll("li"),
+      within(screen.getByTestId("insights-ai-visibility-steps")).getAllByRole(
+        "listitem",
+      ),
     ).toHaveLength(3);
-    expect(screen.getByRole("link").getAttribute("href")).toContain(
+    expect(screen.getByRole("link").getAttribute("data-href")).toContain(
       "/producer/dashboard/edit",
     );
   });
@@ -123,9 +123,8 @@ describe("AiVisibilityCard", () => {
   });
 
   it("survives a malformed payload", () => {
-    expect(
-      render(<AiVisibilityCard visibility={"oops"} />).container.firstChild,
-    ).toBeNull();
+    render(<AiVisibilityCard visibility={"oops"} />);
+    expect(screen.queryByTestId("insights-ai-visibility")).toBeNull();
   });
 
   // Review item 10: the steps stay frozen at test time, but when AiGapsCard
