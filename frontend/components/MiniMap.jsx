@@ -338,7 +338,7 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
           OSM tile-policy violation with a real tile-blocking risk.
           react-leaflet defaults the prop to true, so its ABSENCE is the
           fix — do not re-add it in any form;
-          scripts/checks/map-attribution-guard.sh reds the PR if you do.
+          the ESLint rule structural/map-attribution (eslint-rules/structural.mjs) reds the PR if you do.
           MEH-1659: `zoomControl` is now absent for the same reason and by
           the same mechanism — its default is true, and the +/− buttons are
           the inline preview's only zoom affordance.
