@@ -14,10 +14,11 @@ on:
     - cron: "40 4 * * 1"       # weekly maintenance, Monday 06:40 Israel (winter)
     - cron: "23 6 1 * *"       # monthly: MCP version + reminder issue
     - cron: "23 7 2 1,4,7,10 *" # quarterly reminder issue
+    - cron: "13 8 * * 0"       # AI golden set on staging, Sunday 10:13 Israel (winter)
   workflow_dispatch:
     inputs:
       job:
-        description: "weekly | monthly | quarterly"
+        description: "weekly | monthly | quarterly | ai_golden"
         required: true
         default: weekly
 
@@ -132,3 +133,40 @@ jobs:
                 'כל פער נפתח כ-issue משלו. שינוי טקסט מחכה לאישור של ספיר, מילה במילה.',
               ].join('\n'),
             });
+
+  ai_golden:
+    name: AI readers golden set (staging)
+    # Real owner texts through staging's own AI routes, as the demo owner
+    # (scripts/ai_golden/run.py --staging, MEH-4554). Staging pays the model
+    # calls with its own key: about 6 short calls a week. No new secret.
+    if: github.event.schedule == '13 8 * * 0' || inputs.job == 'ai_golden'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run the golden set
+        id: run
+        env:
+          DEMO_OWNER_PASSWORD: ${{ secrets.DEMO_OWNER_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          set +e
+          pip install --quiet requests==2.32.5
+          python3 scripts/ai_golden/run.py --staging > "$RUNNER_TEMP/golden.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/golden.txt"
+          if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update the issue
+        if: steps.run.outputs.found == '1'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync(process.env.RUNNER_TEMP + '/golden.txt', 'utf8');
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const title = 'סט הזהב של ה-AI: תשובה שגויה או שלא הגיעה';
+            const body = ['טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            const existing = open.find((i) => !i.pull_request && i.title === title);
+            if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });

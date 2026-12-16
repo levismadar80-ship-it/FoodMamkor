@@ -5,13 +5,14 @@
 > (workflow rule 49). The sandbox cannot write `.github/workflows/**`, so the
 > Chrome keeper thread commits it through the GitHub web editor.
 
+0. **16/12, third version (stage 4, Sapir «מאשרת את שלב 4»).** Adds the job `ai_golden`: Sunday 10:13 Israel, `scripts/ai_golden/run.py --staging` with the secrets the E2E workflows already use (no new secret); an issue only when a case fails. Second version (`5a6b4817…`, keeper commit 2ac87001) verified.
 0. **16/12, second version.** The first version (sha256 `8abffc8b…`) was committed
    by the keeper (9199e03c) and verified byte for byte. This version only pins every job to
    `ubuntu-latest`, so the checks keep running when the repo goes private and Sapir's PC
    (the private-mode runner) is asleep: about 25 GitHub minutes a month of the 2,000 included.
    Replace the whole file again.
 1. **New file** `.github/workflows/recurring-checks.yml` = [`recurring-checks.yml`](./recurring-checks.yml)
-   byte for byte. sha256 of the prepared file: `5a6b48177a877dfb152ff3214b8001643e4f9c10ca9c30ec6a6eafc403384ef2`.
+   byte for byte. sha256 of the prepared file: `81958dff7114fcdfc686cf8553f3e2deae97e881d3f1b70f12bf5353f173fdb2`.
 2. **Same PR, after the paste:** a `docs/ci/catalog.tsv` row for the file
    (`python scripts/ci/ci_catalog.py` regenerates `docs/CI_CATALOG.md`),
    `UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py` for `docs/JOBS.md`,
