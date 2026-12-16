@@ -1,7 +1,7 @@
 """product_orders.arrival_confirmed_at
 
 Revision ID: c5c6b6e6da62
-Revises: a9f2c7d41b6e
+Revises: 153934643da5
 Create Date: 2026-12-15 22:00:00.000000+00:00
 
 Sapir 15/12/2026: the day-before WhatsApp of a pickup order gets a quick-reply
@@ -27,7 +27,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "c5c6b6e6da62"
-down_revision: Union[str, None] = "a9f2c7d41b6e"
+down_revision: Union[str, None] = "153934643da5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
