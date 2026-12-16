@@ -1,6 +1,7 @@
 // @ts-check
 import RescueSection from "@/components/rescue/RescueSection";
 import dynamic from "next/dynamic";
+import { optionalChunk } from "@/lib/optional-chunk"; // MEH-3946
 import { useCallback, useRef, useState } from "react";
 import { useHydrated, useUrlSearch } from "@/lib/use-client-store";
 import Image from "next/image";
@@ -45,7 +46,7 @@ import { productDietKeys } from "@/lib/product-diet-keys";
 // only after a tap, so its code loads then; the report dialog is always
 // mounted closed, so its chunk loads after hydration.
 // REUSES: frontend/app/[locale]/producer/[id]/ProducerDetail.jsx:44 (OrderSheet)
-const ProductSheet = dynamic(() => import("@/components/public/ProductSheet"), { ssr: false });
+const ProductSheet = dynamic(optionalChunk(() => import("@/components/public/ProductSheet"), "ProductSheet"), { ssr: false });
 import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
@@ -59,7 +60,7 @@ import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-o
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
 // ContactCard — its modal/email logic (v1, MEH-1443) is unchanged.
-const ReportInfoModal = dynamic(() => import("@/components/ReportInfoModal"), { ssr: false });
+const ReportInfoModal = dynamic(optionalChunk(() => import("@/components/ReportInfoModal"), "ReportInfoModal"), { ssr: false });
 import ReviewsSection from "@/components/ReviewsSection";
 // MEH-1490: quiet live-fetch Google-rating line — renders below (and detached
 // from) the native reviews block, only for producers an admin mapped.

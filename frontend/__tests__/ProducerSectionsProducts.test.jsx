@@ -23,6 +23,8 @@ vi.mock("next/image", () => ({
 
 // next/dynamic → null for the map; MEH-4467: the two tap-only overlays the
 // page now loads lazily resolve to the real components, so the tests still see them.
+// optionalChunk passes the loader through, so the mock below still reads its source (MEH-3946).
+vi.mock("@/lib/optional-chunk", () => ({ optionalChunk: (load) => load }));
 vi.mock("next/dynamic", async () => {
   const { default: ProductSheet } = await import("@/components/public/ProductSheet");
   const { default: ReportInfoModal } = await import("@/components/ReportInfoModal");
