@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, queryByAttribute } from "@testing-library/react";
 import ProducerCard from "@/components/ProducerCard";
 
 /**
@@ -11,9 +11,6 @@ import ProducerCard from "@/components/ProducerCard";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 
-vi.mock("next/link", () => ({
-  default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
-}));
 // next/image is the REAL component: the assertion is on the attribute it writes.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
@@ -41,9 +38,10 @@ vi.mock("@/lib/favorites-cache", () => ({
 // next-intl's navigation into the module graph — unresolvable under this vitest
 // config. Mocking the wrapper keeps the import chain jsdom-safe, exactly as
 // ProducerCard.test.jsx does.
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return { Link: (props) => <NextLink prefetch={false} {...props} /> };
+});
 vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
@@ -81,54 +79,55 @@ const producer = (images) => ({
   images,
 });
 const photo = () => screen.getByRole("img", { name: "מאפיית רוח השדה" });
-const preview = (container) => container.querySelector("[data-blur-preview]");
+// One card per test (auto cleanup, or unmount below), so the body is that card.
+// queryBy* throws if there were two previews.
+const preview = () => queryByAttribute("data-blur-preview", document.body, () => true);
 
 describe("ProducerCard — blurred preview while the photo loads", () => {
   it("shows our 320px R2 copy of its own photo, blurred, under the photo", () => {
-    const { container } = render(<ProducerCard producer={producer([RAW])} />);
-    const el = preview(container);
+    render(<ProducerCard producer={producer([RAW])} />);
+    const el = preview();
     expect(el.getAttribute("src")).toBe(R2_PREVIEW);
     expect(el.className).toContain("blur-md");
     expect(el.getAttribute("aria-hidden")).toBe("true");
-    // Under the photo: earlier in the same box, so the photo paints on top.
-    expect(el.parentElement).toBe(photo().parentElement);
+    // Under the photo: earlier in the same box, so the photo paints on top
+    // (the photo is a later sibling of the preview).
+    expect(photo().matches("[data-blur-preview] ~ *")).toBe(true);
     expect(el.compareDocumentPosition(photo()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("is lazy like the photo, eager on a first-screen card", () => {
-    const { container, unmount } = render(<ProducerCard producer={producer([RAW])} />);
-    expect(preview(container).getAttribute("loading")).toBe("lazy");
+    const { unmount } = render(<ProducerCard producer={producer([RAW])} />);
+    expect(preview().getAttribute("loading")).toBe("lazy");
     unmount();
-    const eager = render(<ProducerCard producer={producer([RAW])} imagePriority="high" />);
-    expect(preview(eager.container).getAttribute("loading")).toBe("eager");
+    render(<ProducerCard producer={producer([RAW])} imagePriority="high" />);
+    expect(preview().getAttribute("loading")).toBe("eager");
   });
 
   it("is removed once the photo has loaded", async () => {
-    const { container } = render(<ProducerCard producer={producer([RAW])} />);
-    expect(preview(container)).not.toBeNull();
+    render(<ProducerCard producer={producer([RAW])} />);
+    expect(preview()).not.toBeNull();
     // next/image calls onLoad after its own decode() promise, so wait for it.
     fireEvent.load(photo());
-    await waitFor(() => expect(preview(container)).toBeNull());
+    await waitFor(() => expect(preview()).toBeNull());
   });
 
   it("is removed when the photo fails (the name plate shows instead)", async () => {
-    const { container } = render(<ProducerCard producer={producer([RAW])} />);
+    render(<ProducerCard producer={producer([RAW])} />);
     fireEvent.error(photo());
-    await waitFor(() => expect(preview(container)).toBeNull());
+    await waitFor(() => expect(preview()).toBeNull());
   });
 
   it("none for a photo with no R2 copy: an outside URL or an already-sized one", () => {
-    const outside = render(<ProducerCard producer={producer(["https://example.com/x.jpg"])} />);
-    expect(preview(outside.container)).toBeNull();
-    outside.unmount();
-    const sized = render(
-      <ProducerCard producer={producer(["https://res.cloudinary.com/dfzpscjks/image/upload/w_640/v1/a.jpg"])} />
-    );
-    expect(preview(sized.container)).toBeNull();
+    const { unmount } = render(<ProducerCard producer={producer(["https://example.com/x.jpg"])} />);
+    expect(preview()).toBeNull();
+    unmount();
+    render(<ProducerCard producer={producer(["https://res.cloudinary.com/dfzpscjks/image/upload/w_640/v1/a.jpg"])} />);
+    expect(preview()).toBeNull();
   });
 
   it("none on the no-photo name plate", () => {
-    const { container } = render(<ProducerCard producer={producer([])} />);
-    expect(preview(container)).toBeNull();
+    render(<ProducerCard producer={producer([])} />);
+    expect(preview()).toBeNull();
   });
 });

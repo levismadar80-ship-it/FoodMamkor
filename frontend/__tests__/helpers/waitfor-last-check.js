@@ -30,9 +30,9 @@
  * click inside a waitFor callback repeats on the failure path). Under full
  * fake timers waitFor never times out on its own, so this never runs there.
  */
-import "@testing-library/react"; // RTL sets its asyncWrapper on import
+// RTL sets its asyncWrapper on import, and re-exports dom's getConfig.
+import { getConfig } from "@testing-library/react";
 import { createRequire } from "node:module";
-import { getConfig } from "@testing-library/dom";
 import { expect } from "vitest";
 
 const require = createRequire(import.meta.url);
@@ -50,6 +50,7 @@ const nextTurn = globalThis.setImmediate;
 // in the ProducerUpdatesButton resume test); 20 turns of ready work take
 // well under a millisecond.
 const LAST_CHECK_TURNS = 20;
+const currentTestName = () => expect.getState().currentTestName ?? "";
 
 function waitForWithLastCheck(callback, options) {
   return original(callback, options).catch((timeoutError) =>
@@ -60,9 +61,8 @@ function waitForWithLastCheck(callback, options) {
         await new Promise((resolve) => nextTurn(resolve));
         try {
           const value = await quietly(callback);
-          const { currentTestName = "" } = expect.getState();
           process.stderr.write(
-            `[waitfor-last-check] saved after ${turn + 1} turn(s): ${currentTestName}\n`,
+            `[waitfor-last-check] saved after ${turn + 1} turn(s): ${currentTestName()}\n`,
           );
           return value;
         } catch {

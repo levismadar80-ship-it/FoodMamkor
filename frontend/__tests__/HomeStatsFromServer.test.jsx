@@ -80,14 +80,14 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
 
   it("a later visit in the same tab opens on the browser's fresher answer, not the cached shell", async () => {
     // The first visit: /stats answers 50 while the shell said 42.
-    const first = renderHook(() =>
+    const { unmount: leaveFirstVisit } = renderHook(() =>
       useHomePage({ initialProducers: producers, initialCategories: [], initialStats: { producers_count: 42, categories_count: 7 } }),
     );
     await act(async () => {
       answerStats({ data: { producers_count: 50, categories_count: 7 } });
       await Promise.resolve();
     });
-    first.unmount();
+    leaveFirstVisit();
 
     // The later visit, same module (same tab), the same cached shell.
     const { result } = renderHook(() =>

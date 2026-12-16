@@ -8,16 +8,19 @@
  * Real he.json.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { SWRConfig } from "swr";
 import he from "../messages/he.json";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, prefetch: _p, ...rest }) => <a href={href} {...rest}>{children}</a>,
-  useRouter: () => ({ push: vi.fn() }),
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return {
+    Link: ({ prefetch: _p, ...rest }) => <NextLink prefetch={false} {...rest} />,
+    useRouter: () => ({ push: vi.fn() }),
+  };
+});
 
 import api from "@/lib/api";
 import {
@@ -82,7 +85,7 @@ describe("saved carts, all at once", () => {
     saveCart(CLOSED, { [GONE]: 1 }, now - SAVED_CART_MAX_AGE_MS - 1);
     localStorage.setItem("unrelated", "x");
     expect(listSavedCarts(now).map((c) => c.producerId)).toEqual([DAIRY, BAKERY]);
-    expect(localStorage.getItem(`meh_cart_${CLOSED}`)).toBeNull();
+    expect(Object.keys(localStorage)).not.toContain(`meh_cart_${CLOSED}`);
   });
 
   it("addToSavedCart adds to what is saved and keeps the per-line limit", () => {
@@ -99,11 +102,11 @@ describe("/cart", () => {
     saveCart(BAKERY, { [BREAD]: 1 });
     show(<CartClient />);
     const card = await screen.findByTestId("cart-business");
-    act(() => within(card).getByTestId("order-plus").click());
+    fireEvent.click(within(card).getByTestId("order-plus"));
     await waitFor(() => expect(listSavedCarts()[0].picks).toEqual({ [BREAD]: 2 }));
     await waitFor(() => expect(within(card).getByTestId("order-qty").textContent).toBe("2"));
-    act(() => within(card).getByTestId("order-minus").click());
-    act(() => within(card).getByTestId("order-minus").click());
+    fireEvent.click(within(card).getByTestId("order-minus"));
+    fireEvent.click(within(card).getByTestId("order-minus"));
     await waitFor(() => expect(listSavedCarts()).toEqual([]));
     expect(await screen.findByText(he.cart.empty_title)).toBeTruthy();
   });
@@ -161,7 +164,7 @@ describe("/cart", () => {
       show(<CartClient />);
       const card = await screen.findByTestId("cart-business");
       expect((await within(card).findByTestId("cart-min-short")).textContent).toContain("22");
-      act(() => within(card).getByTestId("order-plus").click());
+      fireEvent.click(within(card).getByTestId("order-plus"));
       await waitFor(() => expect(within(card).queryByTestId("cart-min-short")).toBeNull());
     } finally {
       READS[`/producers/${BAKERY}/order-menu`] = menu(BAKERY, [product(BREAD, "חלה", 2800)]);
@@ -195,7 +198,7 @@ describe("/cart", () => {
     await waitFor(() => expect(screen.getAllByTestId("cart-business")).toHaveLength(2));
     const dairy = screen.getAllByTestId("cart-business")[0];
     expect(dairy.getAttribute("data-producer-id")).toBe(DAIRY);
-    act(() => within(dairy).getByTestId("cart-clear").click());
+    fireEvent.click(within(dairy).getByTestId("cart-clear"));
     await waitFor(() => expect(screen.getAllByTestId("cart-business")).toHaveLength(1));
     expect(screen.getByTestId("cart-business").getAttribute("data-producer-id")).toBe(BAKERY);
   });
