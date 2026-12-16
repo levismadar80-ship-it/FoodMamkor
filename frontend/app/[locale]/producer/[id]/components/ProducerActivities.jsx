@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CaretLeft, MapPin, Truck } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // Topaz 16/12
 import { useNow } from "@/lib/use-israel-today";
 import { groupBuyDiscountPct, groupBuyFulfillment } from "@/lib/group-buy-progress";
 import EventEntryRow, { toEventEntry } from "@/components/EventEntryRow";
@@ -95,6 +96,10 @@ function GroupBuyRow({ gb }) {
               </p>
             );
           })}
+          {/* Topaz 16/12: the quantity price for a big buyer (a restaurant),
+              on the business page too, not only on the group's page. The
+              same line and the same gate as there (MEH-4446). */}
+          <GroupBuyBulkOffer gb={gb} joinable={gb.status === "open" && !gb.joins_closed} />
         </>
       }
       price={formatPrice(Number(gb.price_per_unit_group).toFixed(0))}

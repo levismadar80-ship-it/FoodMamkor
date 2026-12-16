@@ -1403,6 +1403,8 @@
         "overflow_aria": "הצגת עוד {count} תגיות",
         "overflow_heading": "עוד על העסק הזה"
       },
+      "bulk_unit_fallback": "יח׳",
+      "bulk_offer": "מחיר כמות: מ-{units} {unit} בהזמנה אחת, {price} ליחידה",
       "favorites_count_short": "{count, plural, one {אחת שמרה} two {שניים שמרו} other {# שמרו}}"
     },
     "offer": {

@@ -11,6 +11,7 @@ import Image from "next/image";
 import { Clock, HeartStraight } from "@phosphor-icons/react";
 import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
+import CardBulkOffer from "./CardBulkOffer"; // Topaz 16/12
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
 import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
@@ -968,6 +969,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             delivery row below instead — one delivery item, amount visible. */}
         {!freeAbove && <OfferBadge offer={producer.active_offer} variant="chip" />}
         {/* /MEH-1823 */}
+
+        {/* Topaz 16/12: the quantity price for a big buyer, from an open group
+            buy. Nothing without one. */}
+        <CardBulkOffer offer={producer.bulk_offer} t={t} />
 
         {localFavCount >= 5 && (
           <p className="flex items-center gap-1 text-xs text-fg-muted">

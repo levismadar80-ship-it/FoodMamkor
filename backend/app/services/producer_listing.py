@@ -42,7 +42,12 @@ from app.models.product_orders import ProducerOrderSettings
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services.availability_validation import ON_VACATION
 from app.services.cert_badges import attach_page_badges, in_season_now_clause
-from app.services.offer_supply import OFFER_KEYS, attach_offer_flags, offer_condition
+from app.services.offer_supply import (
+    OFFER_KEYS,
+    attach_bulk_offers,
+    attach_offer_flags,
+    offer_condition,
+)
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_counts,
@@ -1360,6 +1365,7 @@ def _finalize_results(
         attach_page_badges(results, db)  # MEH-2716 · MEH-4159
         attach_rescue_today(results, db)  # MEH-3824
         attach_offer_flags(results, db)  # MEH-3824 map switches
+        attach_bulk_offers(results, db)  # Topaz 16/12: quantity price on the card
         _attach_site_orders(results, db)  # MEH-4000
         return results
 
@@ -1370,6 +1376,7 @@ def _finalize_results(
     attach_page_badges(rows, db)  # MEH-2716 · MEH-4159
     attach_rescue_today(rows, db)  # MEH-3824
     attach_offer_flags(rows, db)  # MEH-3824 map switches
+    attach_bulk_offers(rows, db)  # Topaz 16/12: quantity price on the card
     _attach_site_orders(rows, db)  # MEH-4000
     return rows
 
