@@ -170,8 +170,7 @@ load only then (code.claude.com/docs/en/memory). So:
 - **Thread model (30/11).** New threads start on Opus. A light thread that
   will not commit to the repo (a message draft, a photo swap, an admin edit
   of a business page, Linear cleanup, screenshots, research) may start on
-  Sonnet. A thread that may commit starts on Opus (`builder-model-guard.sh`
-  rejects a commit by the reviewer's model). Subagents:
+  Sonnet. A thread that may commit starts on Opus. Subagents:
   [model-routing.md](../.claude/rules/model-routing.md).
 - **Fix obvious mistakes, then report (02/12).** E.g. a business in the wrong
   category. Ask only when the right value is unclear or it changes the
@@ -328,6 +327,18 @@ These are the cross-cutting rules:
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
 
 ## Switching between accounts (Sapir, 09/12/2026)
+
+**Home account (Sapir 16/12/2026).** Account A (the one that runs the
+scheduled checks, «חשבון א׳» in `docs/ops/recurring-checks.md`) is the home:
+every scheduled task, the main project, its memory and its environment live
+there. Account B («מהמקור של ספיר») is overflow only, for plain threads when
+A's quota runs out: no recurring scheduled tasks, nothing kept only there.
+The move list is `docs/ops/scheduled-tasks-account-b.md` «Moving to the home
+account». Where to look: what runs on a schedule → `recurring-checks.md`;
+what is to do → Linear; rules → this file.
+No thread creates a recurring Claude scheduled task: a recurring check is
+code that runs on a clock and opens an issue only on a finding
+(`.claude/rules/workflow.md` rule 49).
 
 Each account has its own project memory, project files, threads, scheduled
 tasks, environment and Claude docs. The other account sees none of them.
