@@ -598,6 +598,13 @@ color". Now: **green stays the only action colour**, and the logo's colours
 layer, not UI colours. Source of truth in code: `frontend/lib/brand-seeds.js`
 (shape, both colour sets, order, `seedColorFor`); components
 `components/brand/SeedMark.jsx` (the bloom) and `Seed.jsx` (one seed).
+One exception is a glyph, not a colour: `components/icons/BrandSeedGlyph.jsx`
+draws the five seeds as the icon of «הזמנה במהמקור» (site orders) on chips,
+the card line and the map card (Sapir 15/12, like Amazon's Prime mark). It is
+decorative (`aria-hidden`); the label beside it carries the meaning. On a
+pressed `<button aria-pressed>` chip its green seed turns cream. It is a
+separate file from SeedMark because it takes the Phosphor icon contract
+(`size`, `className`) and the pressed-chip CSS variable.
 
 | Seed | On light (cream) | On dark (`bg-primary`, footer) |
 |---|---|---|
