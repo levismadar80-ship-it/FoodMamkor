@@ -304,7 +304,7 @@ def test_the_admin_route_takes_only_the_on_behalf_forms_and_a_real_business(
         headers=auth_header(admin),
     )
     assert r.status_code == 404
-    assert r.json()["detail"] == "בית העסק לא נמצא"
+    assert r.json()["detail"]["code"] == "business_not_found"
 
 
 def test_the_admin_route_needs_a_login_and_says_when_the_ai_is_off(

@@ -80,7 +80,9 @@ _NO_OWNER_FOR_EXPERIENCE = (
 def _business(db: Session, producer_id: UUID) -> Producer:
     producer = db.get(Producer, producer_id)
     if producer is None:
-        raise HTTPException(status_code=404, detail=_NO_BUSINESS)
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("business_not_found", _NO_BUSINESS)
+        )
     return producer
 
 
@@ -189,7 +191,9 @@ def admin_update_business_event(  # noqa: PLR0913 — all args are FastAPI-injec
 ) -> EventOut:
     event = db.query(Event).filter(Event.id == event_id).first()
     if event is None:
-        raise HTTPException(status_code=404, detail=_NO_EVENT)
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("event_not_found", _NO_EVENT)
+        )
     _check_event_consent(db, _business(db, event.producer_id), data.owner_consent)  # type: ignore[arg-type]
     out = update_event_row(
         db,
@@ -248,7 +252,12 @@ def admin_create_business_experience(  # noqa: PLR0913 — all args are FastAPI-
     _business(db, producer_id)
     host = _owner_account(db, producer_id)
     if host is None:
-        raise HTTPException(status_code=409, detail=_NO_OWNER_FOR_EXPERIENCE)
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "admin_experience_needs_owner", _NO_OWNER_FOR_EXPERIENCE
+            ),
+        )
     out = submit_experience_for(
         db,
         host,
@@ -273,7 +282,10 @@ def admin_update_business_experience(  # noqa: PLR0913 — all args are FastAPI-
     owner_shape = ExperienceUpdate.model_validate(without_consent(data))
     ex = _experience_for_edit(db, experience_id, owner_shape)
     if ex is None:
-        raise HTTPException(status_code=404, detail=_NO_EXPERIENCE)
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("experience_not_found", _NO_EXPERIENCE),
+        )
     out = update_experience_row(
         db, ex, owner_shape, actor=admin, background_tasks=background_tasks
     )

@@ -1,22 +1,6 @@
 # Raw Hebrew HTTPException details per file (MEH-1943). Only goes down.
 # count<SPACE>path. Lower a line when its count falls; never raise one (MEH-1943).
 8 backend/app/auth.py
-8 backend/app/routers/admin.py
-4 backend/app/routers/admin_business_content.py
-4 backend/app/routers/admin_checklist.py
-11 backend/app/routers/admin_decisions.py
-9 backend/app/routers/admin_draft_merge.py
-4 backend/app/routers/admin_experiences.py
-3 backend/app/routers/admin_extra.py
-11 backend/app/routers/admin_kashrut.py
-15 backend/app/routers/admin_outreach.py
-15 backend/app/routers/admin_passkey.py
-2 backend/app/routers/admin_producer_locations.py
-2 backend/app/routers/admin_product_import.py
-2 backend/app/routers/admin_product_organize.py
-2 backend/app/routers/admin_recipes.py
-2 backend/app/routers/admin_review_link.py
-1 backend/app/routers/admin_test_business.py
 2 backend/app/routers/alerts.py
 21 backend/app/routers/auth.py
 16 backend/app/routers/auth_register_producer.py
@@ -71,10 +55,6 @@
 12 backend/app/routers/upload.py
 8 backend/app/routers/users_me.py
 1 backend/app/services/account_guards.py
-11 backend/app/services/admin_category_writes.py
-1 backend/app/services/admin_producer_reads.py
-2 backend/app/services/admin_producer_writes.py
-8 backend/app/services/admin_user_writes.py
 1 backend/app/services/approved_edit_moderation.py
 1 backend/app/services/capabilities.py
 6 backend/app/services/course_meetings.py

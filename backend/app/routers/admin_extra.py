@@ -77,6 +77,7 @@ from app.services.admin_user_writes import (  # MEH-3537
 from app.services.email_failure_digest import undeliverable_addresses
 from app.utils.clock import utc_now
 from app.utils.sql import LIKE_ESCAPE, escape_like
+from app.api_errors import api_error_detail
 
 router = APIRouter(prefix="/admin", tags=["admin-extra"])
 logger = logging.getLogger(__name__)
@@ -244,9 +245,16 @@ def admin_delete_user(
     """
     target = db.query(User).filter(User.id == user_id).first()
     if not target:
-        raise HTTPException(status_code=404, detail="משתמש לא נמצא")
+        raise HTTPException(
+            status_code=404, detail=api_error_detail("user_not_found", "משתמש לא נמצא")
+        )
     if target.id == user.id:
-        raise HTTPException(status_code=400, detail="אי אפשר למחוק את עצמך מכאן")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "admin_cannot_delete_self", "אי אפשר למחוק את עצמך מכאן"
+            ),
+        )
     # MEH-3248: one rule for both doors (services/account_guards.py).
     assert_deletable(target, door="admin")
     # Irreversible, so leave a trail in the Railway logs: ids only, no email.
@@ -480,7 +488,10 @@ def test_service(
             and cfg.cloudinary_api_secret
         )
         return {"ok": ok, "configured": ok, "service": "cloudinary"}
-    raise HTTPException(status_code=400, detail="שירות לא מוכר")
+    raise HTTPException(
+        status_code=400,
+        detail=api_error_detail("admin_service_unknown", "שירות לא מוכר"),
+    )
 
 
 # ============================================================

@@ -35,6 +35,7 @@ from app.services.producer_queries import attach_badge_fields
 from app.utils.clock import business_days_waiting, israel_now
 from app.utils.pii import mask_phone
 from app.utils.sql import LIKE_ESCAPE, escape_like
+from app.api_errors import api_error_detail
 
 
 def attach_has_owner(db: Session, producers: list[Any]) -> None:
@@ -260,7 +261,10 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
         .first()
     )
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     attach_badge_fields(producer)
     attach_aging(producer)
     attach_has_owner(db, [producer])

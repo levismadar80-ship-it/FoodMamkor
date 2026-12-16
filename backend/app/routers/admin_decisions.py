@@ -108,7 +108,10 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # MEH-2121: a draft never asked to be reviewed. Approving one publishes a
     # business that skipped the whole machine and leaves
     # `submitted_for_review_at` NULL, which is the column MEH-2110's SLA badge
@@ -129,7 +132,9 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
     if producer.status == "draft":
         raise HTTPException(
             status_code=409,
-            detail="העסק עדיין בטיוטה — טרם נשלח לבדיקה",
+            detail=api_error_detail(
+                "admin_business_not_submitted", "העסק עדיין בטיוטה — טרם נשלח לבדיקה"
+            ),
         )
     overrides = ApprovalOverrides(
         unverified_phone=allow_unverified_phone,
@@ -261,7 +266,12 @@ def reject_producer(
     # handler-side 400 (same file, below).
     preset_key = body.preset_key
     if preset_key is not None and preset_key not in PRODUCER_REJECTION_PRESETS:
-        raise HTTPException(status_code=400, detail="סיבת דחייה לא מוכרת")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "admin_rejection_reason_unknown", "סיבת דחייה לא מוכרת"
+            ),
+        )
     reason = (body.reason or "").strip()
     if preset_key == "other" and not reason:
         raise HTTPException(
@@ -274,7 +284,10 @@ def reject_producer(
 
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # MEH-2121: symmetric with approve. Rejecting a draft emails the owner that
     # her application was turned down for an application she never made — the
     # rejection mail and the `rejection_reason` banner both fire on a request
@@ -282,7 +295,9 @@ def reject_producer(
     if producer.status == "draft":
         raise HTTPException(
             status_code=409,
-            detail="אי אפשר לדחות עסק שטרם נשלח לבדיקה",
+            detail=api_error_detail(
+                "admin_reject_unsubmitted_blocked", "אי אפשר לדחות עסק שטרם נשלח לבדיקה"
+            ),
         )
     composed_reason = _compose_rejection_reason(preset_key, reason)
     # MEH-2498: rejecting a business that was live takes it off the site — its
@@ -375,11 +390,17 @@ def request_producer_changes(
     """
     feedback = (body.feedback or "").strip()
     if not feedback:
-        raise HTTPException(status_code=400, detail="יש לכתוב משוב")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail("admin_feedback_required", "יש לכתוב משוב"),
+        )
 
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     # MEH-1011: request-changes is a pending-only operation — it deliberately
     # leaves status unchanged, so applying it to an already-decided producer
@@ -395,7 +416,10 @@ def request_producer_changes(
     if producer.status != "pending":
         raise HTTPException(
             status_code=409,
-            detail="ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור",
+            detail=api_error_detail(
+                "admin_completion_request_wrong_status",
+                "ניתן לשלוח בקשת השלמה רק לבית עסק בהמתנה לאישור",
+            ),
         )
 
     producer.requested_changes = feedback  # type: ignore[assignment]
@@ -466,14 +490,21 @@ def grant_verified(
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # MEH-2459: an organizer holds no license, exemption or cosmetics — there
     # is no qualifying document to verify, so the «מאומת» tier is never
     # grantable (ADR-036). 409, not 422: the request is well-formed, the row
     # is in a state that rules it out.
     if producer.kind == "organizer":
         raise HTTPException(
-            status_code=409, detail="מארגן שווקים ואירועים לא מקבל תג מאומת"
+            status_code=409,
+            detail=api_error_detail(
+                "admin_organizer_no_verified_badge",
+                "מארגן שווקים ואירועים לא מקבל תג מאומת",
+            ),
         )
     # tz-aware (MEH-762 D1, mirrors MEH-759) — NOT naive utcnow; the column
     # is TIMESTAMPTZ. Public exposure is date-granularity only (Chunk 3).
@@ -499,7 +530,10 @@ def revoke_verified(
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     producer.verified_at = None  # type: ignore[assignment]
     producer.verification_doc_type = None  # type: ignore[assignment]
     db.commit()

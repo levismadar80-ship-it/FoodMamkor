@@ -68,6 +68,7 @@ from app.services.producer_approval import (
     _assert_approvable,
     _ensure_unique_slug,  # noqa: F401 — MEH-3843: tests import it from here
 )
+from app.api_errors import api_error_detail
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +215,10 @@ def toggle_producer_status(
     """
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     # MEH-769: block the rejected/pending → approved force-flip. Final user-
     # facing Hebrew lives in the frontend message key
     # (admin.producers.toggle.invalid_transition); this detail is the API
@@ -222,7 +226,10 @@ def toggle_producer_status(
     if producer.status not in _TOGGLEABLE_STATUSES:
         raise HTTPException(
             status_code=409,
-            detail="לא ניתן לשנות סטטוס במצב הנוכחי — יש לאשר או לדחות את העסק דרך מסלול האישור.",
+            detail=api_error_detail(
+                "admin_business_status_change_blocked",
+                "לא ניתן לשנות סטטוס במצב הנוכחי — יש לאשר או לדחות את העסק דרך מסלול האישור.",
+            ),
         )
     was_approved = producer.status == "approved"
     if not was_approved:
@@ -288,7 +295,10 @@ def admin_delete_producer(
 ) -> dict[str, Any]:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
     refuse_delete_with_open_orders(db, producer.id)  # MEH-3262
 
     # MEH-1335: the owner photo is read before the delete and destroyed after
@@ -451,7 +461,10 @@ def upload_story_card(
     """Accept base64 JPEG canvas export, upload to Cloudinary, persist URL."""
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     # Strip the data-URI prefix to get raw base64
     data_uri = body.image_data
@@ -463,7 +476,12 @@ def upload_story_card(
     try:
         raw = base64.b64decode(data_uri)
     except Exception:
-        raise HTTPException(status_code=400, detail="נתוני תמונה לא תקינים")
+        raise HTTPException(
+            status_code=400,
+            detail=api_error_detail(
+                "admin_image_data_invalid", "נתוני תמונה לא תקינים"
+            ),
+        )
 
     if not settings.cloudinary_cloud_name:
         # Dev fallback
@@ -494,7 +512,10 @@ def upload_story_card(
     except Exception:
         # MEH-2375: Cloudinary's error text stays in the log, never in the response.
         logger.exception("story-card upload failed for producer %s", producer_id)
-        raise HTTPException(status_code=500, detail="העלאת התמונה נכשלה")
+        raise HTTPException(
+            status_code=500,
+            detail=api_error_detail("admin_image_upload_failed", "העלאת התמונה נכשלה"),
+        )
 
 
 # --- Stats ---
@@ -547,7 +568,10 @@ def seed_cities(
         raise HTTPException(
             # guard-ok: admin-only seed screen; data.gov.il is the source's name.
             status_code=502,
-            detail="לא הצלחנו להביא את רשימת היישובים מ-data.gov.il",
+            detail=api_error_detail(
+                "admin_cities_fetch_failed",
+                "לא הצלחנו להביא את רשימת היישובים מ-data.gov.il",
+            ),
         )
 
     try:
@@ -560,7 +584,11 @@ def seed_cities(
         raise HTTPException(
             status_code=502,
             # guard-ok: admin-only; {exc} is our own seed_cities message naming the keys found.
-            detail=f"הרשומות התקבלו אך לא נמצאה בהן עמודת שם יישוב: {exc}",
+            detail=api_error_detail(
+                "admin_cities_no_name_column",
+                "הרשומות התקבלו אך לא נמצאה בהן עמודת שם יישוב: {found_keys}",
+                found_keys=exc,
+            ),
         )
 
     inserted = 0

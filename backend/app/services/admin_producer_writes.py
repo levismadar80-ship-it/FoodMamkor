@@ -61,6 +61,7 @@ from app.services.review_conflicts import recompute_after_categories_changed  # 
 from app.slug_utils import latin_slug  # MEH-3336
 from app.slug_utils import slugify as _slugify
 from app.utils.clock import israel_now
+from app.api_errors import api_error_detail
 
 
 def _apply_categories(db: Session, producer: Producer, category_ids: list[int]) -> None:
@@ -354,7 +355,10 @@ def admin_update_producer_row(
 ) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("business_not_found", "בית עסק לא נמצא"),
+        )
 
     payload = data.model_dump(exclude_unset=True)
     # MEH-2502: status moves only through approve / reject / toggle-status —
@@ -364,7 +368,10 @@ def admin_update_producer_row(
     if "status" in payload:
         raise HTTPException(
             status_code=422,
-            detail="לא ניתן לשנות סטטוס בעריכה — יש להשתמש באישור, בדחייה או בהשעיה.",
+            detail=api_error_detail(
+                "admin_business_status_edit_blocked",
+                "לא ניתן לשנות סטטוס בעריכה — יש להשתמש באישור, בדחייה או בהשעיה.",
+            ),
         )
     category_ids = payload.pop("category_ids", None)
     delivery_area_cities = payload.pop("delivery_area_cities", None)
