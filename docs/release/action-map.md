@@ -63,7 +63,7 @@ Score: see «Risk score» at the end. Routes whose verdict is not `covered` or w
 | 25 | 10 | `DELETE /producers/me/recipes/{recipe_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_indexnow.py:767` · neg GAP |
 | 26 | 10 | `DELETE /producers/me/testimonials/{testimonial_id}` | business/organizer | delete, object id in path (IDOR-shaped), no 401/403 test | pos `tests/test_meh4271_testimonials.py:125` · neg GAP |
 | 27 | 10 | `PATCH /group-buys/{group_buy_id}/status` | registered user | sends email/WhatsApp, object id in path (IDOR-shaped), no 401/403 test | pos `tests/_test_group_buys_api__p02.py:555` · neg GAP |
-| 28 | 10 | `POST /auth/passkey/step-up/options` | admin | auth, only weak | pos weak `tests/test_admin_mcp.py:242` (no success asserted) · neg `tests/test_admin_mcp.py:250` |
+| 28 | 10 | `POST /auth/passkey/step-up/options` | admin | auth, only weak | pos weak `tests/test_admin_mcp.py:247` (no success asserted) · neg `tests/test_admin_mcp.py:255` |
 | 29 | 10 | `POST /owner-emails/unsubscribe/one-click` | anonymous (token in request) | public write, sends email/WhatsApp, no test | pos GAP · neg n/a |
 | 30 | 10 | `POST /producers/me/verify-phone/confirm` | business/organizer | auth, no 401/403 test | pos `tests/test_meh2231_otp_test_numbers.py:116` · neg GAP |
 
@@ -90,7 +90,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 15 | POST | `/auth/register/producer` | `auth_register_producer.register_producer` | anonymous (optional auth) | `tests/_test_api__p01.py:115` | n/a | e2e-mock `frontend/e2e/flows/18-producer-register-wizard.spec.ts:43` | 9 |
 | 16 | POST | `/auth/register/producer/oauth` | `auth_register_producer.register_producer_oauth` | anonymous | `tests/test_email_verified_creation_paths.py:131` | n/a | e2e-mock `frontend/e2e/flows/10-producer-oauth-409.spec.ts:31` | 7 |
 | 17 | GET | `/auth/passkey` | `admin_passkey.list_passkeys` | admin | `tests/test_meh3305_admin_passkeys_routes.py:370` | GAP | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:192` | 8 |
-| 18 | POST | `/auth/passkey/step-up/options` | `admin_passkey.step_up_options` | admin | weak `tests/test_admin_mcp.py:242` (no success asserted) | `tests/test_admin_mcp.py:250` | — | 10 |
+| 18 | POST | `/auth/passkey/step-up/options` | `admin_passkey.step_up_options` | admin | weak `tests/test_admin_mcp.py:247` (no success asserted) | `tests/test_admin_mcp.py:255` | — | 10 |
 | 19 | POST | `/auth/passkey/register/options` | `admin_passkey.register_options` | admin | `tests/test_meh3305_admin_passkeys_routes.py:176` | `tests/test_meh3305_admin_passkeys_routes.py:249` | — | 8 |
 | 20 | POST | `/auth/passkey/register/verify` | `admin_passkey.register_verify` | admin | `tests/test_meh3305_admin_passkeys_routes.py:181` | `tests/test_meh3305_admin_passkeys_routes.py:578` | — | 8 |
 | 21 | POST | `/auth/passkey/{passkey_id}/delete` | `admin_passkey.delete_passkey` | admin | `tests/test_meh3305_admin_passkeys_routes.py:393` | `tests/test_meh3305_admin_passkeys_routes.py:390` | — | 8 |
@@ -392,14 +392,14 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 317 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | `oauth.protected_resource` | anonymous | `tests/test_owner_mcp_oauth.py:117` | n/a | — | 4 |
 | 318 | GET | `/.well-known/oauth-protected-resource` | `oauth.protected_resource` | anonymous | GAP | n/a | — | 8 |
 | 319 | GET | `/.well-known/oauth-protected-resource/api/mcp/customer` | `oauth.protected_resource_customer` | anonymous | `tests/test_meh2109_customer_server.py:134` | n/a | — | 4 |
-| 320 | GET | `/.well-known/oauth-protected-resource/api/mcp/admin` | `oauth.protected_resource_admin` | anonymous | `tests/test_admin_mcp.py:346` | n/a | — | 4 |
-| 321 | GET | `/.well-known/oauth-authorization-server` | `oauth.authorization_server` | anonymous | `tests/test_admin_mcp.py:323` | n/a | — | 4 |
+| 320 | GET | `/.well-known/oauth-protected-resource/api/mcp/admin` | `oauth.protected_resource_admin` | anonymous | `tests/test_admin_mcp.py:351` | n/a | — | 4 |
+| 321 | GET | `/.well-known/oauth-authorization-server` | `oauth.authorization_server` | anonymous | `tests/test_admin_mcp.py:328` | n/a | — | 4 |
 | 322 | POST | `/oauth/register` | `oauth.oauth_register` | anonymous | `tests/test_meh2109_more_assistants.py:20` | n/a | — | 7 |
-| 323 | POST | `/oauth/authorize/check` | `oauth.authorize_check` | anonymous | `tests/test_admin_mcp.py:320` | n/a | — | 7 |
+| 323 | POST | `/oauth/authorize/check` | `oauth.authorize_check` | anonymous | `tests/test_admin_mcp.py:325` | n/a | — | 7 |
 | 324 | POST | `/oauth/authorize/approve` | `oauth.authorize_approve` | registered user | `tests/test_meh2109_customer_connection_ends.py:45` | `tests/test_owner_mcp_oauth.py:315` | — | 11 |
-| 325 | POST | `/oauth/authorize/passkey-options` | `oauth.authorize_passkey_options` | registered user | `tests/test_admin_mcp.py:101` | GAP | — | 9 |
+| 325 | POST | `/oauth/authorize/passkey-options` | `oauth.authorize_passkey_options` | registered user | `tests/test_admin_mcp.py:106` | GAP | — | 9 |
 | 326 | POST | `/oauth/authorize/deny` | `oauth.authorize_deny` | anonymous | weak `tests/test_owner_mcp_oauth.py:329` (no success asserted) | n/a | — | 9 |
-| 327 | POST | `/oauth/token` | `oauth.oauth_token` | anonymous | `tests/test_admin_mcp.py:143` | n/a | — | 7 |
+| 327 | POST | `/oauth/token` | `oauth.oauth_token` | anonymous | `tests/test_admin_mcp.py:148` | n/a | — | 7 |
 | 328 | POST | `/oauth/revoke` | `oauth.oauth_revoke` | anonymous | `tests/test_owner_mcp_oauth.py:583` | n/a | — | 9 |
 | 329 | GET | `/oauth/connections` | `oauth.list_connections` | registered user | `tests/test_meh2109_connected_apps.py:24` | `tests/test_meh2109_connected_apps.py:80` | — | 5 |
 | 330 | DELETE | `/oauth/connections/{grant_id}` | `oauth.disconnect` | registered user | `tests/test_meh2109_connected_apps.py:57` | `tests/test_meh2109_connected_apps.py:59` | — | 10 |
@@ -407,7 +407,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 332 | GET | `/mcp/owner` | `mcp_owner.mcp_owner_get` | anonymous | GAP | n/a | — | 5 |
 | 333 | POST | `/mcp/customer` | `mcp_customer.mcp_customer_post` | anonymous | `tests/test_meh2109_mcp_core.py:202` | n/a | — | 4 |
 | 334 | GET | `/mcp/customer` | `mcp_customer.mcp_customer_get` | anonymous | GAP | n/a | — | 5 |
-| 335 | POST | `/mcp/admin` | `mcp_admin.mcp_admin_post` | anonymous | weak `tests/test_admin_mcp.py:314` (only error-path calls) | n/a | — | 6 |
+| 335 | POST | `/mcp/admin` | `mcp_admin.mcp_admin_post` | anonymous | weak `tests/test_admin_mcp.py:319` (only error-path calls) | n/a | — | 6 |
 | 336 | GET | `/mcp/admin` | `mcp_admin.mcp_admin_get` | anonymous | GAP | n/a | — | 5 |
 | 337 | PATCH | `/users/me` | `users_me.update_profile` | registered user | `tests/_test_api__p04.py:200` | `tests/test_meh3247_own_uploads_only.py:214` | — | 6 |
 | 338 | PATCH | `/users/me/password` | `users_me.change_password` | registered user | `tests/test_auth.py:220` | `tests/test_auth.py:175` | — | 9 |
@@ -525,7 +525,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 460 | PUT | `/producers/me/products/{product_id}/ordering` | `product_order_offer.put_product_ordering` | business/organizer | `tests/test_daily_stock.py:247` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:135` | 9 |
 | 461 | GET | `/producers/me/order-menu/preview` | `product_order_offer.get_my_order_menu_preview` | business/organizer | `tests/test_meh3746_order_menu_preview.py:63` | `tests/test_meh3746_order_menu_preview.py:115` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 3 |
 | 462 | GET | `/producers/me/orders/prep` | `product_order_offer.get_my_prep_list` | registered user | `tests/test_daily_stock.py:329` | `tests/test_daily_stock.py:556` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 2 |
-| 463 | GET | `/producers/{producer_id}/order-menu` | `product_order_offer.get_order_menu` | anonymous | `tests/test_daily_stock.py:89` | n/a | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 1 |
+| 463 | GET | `/producers/{producer_id}/order-menu` | `product_order_offer.get_order_menu` | anonymous | `tests/test_auto_confirm_told_before_send.py:39` | n/a | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 1 |
 | 464 | GET | `/producers/me/option-groups` | `product_options.list_option_groups` | business/organizer | `tests/test_meh4572_dish_options.py:94` | `tests/test_meh4572_dish_options.py:359` | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 3 |
 | 465 | POST | `/producers/me/option-groups` | `product_options.create_option_group` | business/organizer | `tests/test_meh4572_dish_options.py:41` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 7 |
 | 466 | PUT | `/producers/me/option-groups/{group_id}` | `product_options.update_option_group` | business/organizer | `tests/test_meh4572_dish_options.py:92` | GAP | e2e-mock `frontend/e2e/flows/manual/map-01.spec.ts:506` | 9 |
@@ -617,13 +617,13 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `owner_assistant` | page | live | — | n/a | `frontend/__tests__/OwnerAssistant.test.jsx:33` | n/a | covered |
 | `product_details` | page | live | — | n/a | `frontend/__tests__/DietDefinitions.test.jsx:31` | n/a | covered |
 | `top_product` | page | live | — | n/a | `frontend/__tests__/OrderCartRows.test.jsx:85` | n/a | covered |
-| `hours` | page | live | — | n/a | `frontend/__tests__/LocationHoursField.test.jsx:15` | n/a | covered |
+| `hours` | page | live | — | n/a | `frontend/__tests__/hours-serialize.test.js:11` | n/a | covered |
 | `vacation_mode` | page | live | — | n/a | `frontend/__tests__/ProducerHeaderAlertsReentry.test.jsx:101` | n/a | covered |
 | `map_precision` | page | live | — | n/a | `frontend/__tests__/producerPoints.test.js:2` | n/a | covered |
 | `multi_locations` | page | live | — | n/a | `frontend/__tests__/LocationFormDisclosure.test.jsx:25` | n/a | covered |
 | `draft_claim` | page | live | — | `tests/test_admin_mcp_outward.py:260` (8/8 routes in file) | `frontend/__tests__/AdminClaimLink.test.jsx:18` | n/a | covered |
 | `ai_writer` | page | live | — | `tests/_test_api__p03.py:340` (imports module) | GAP | n/a | covered |
-| `guides` | page | live | — | n/a | `frontend/__tests__/TitlesGuidesCopy.test.jsx:47` | GAP | covered |
+| `guides` | page | live | — | n/a | `frontend/__tests__/title-pattern.test.js:190` | GAP | covered |
 | `social_signup` | page | live | — | `tests/_test_api__p06.py:79` (14/14 routes in file) | `frontend/__tests__/AuthPagesAuthedRedirect.test.jsx:4` | n/a | covered |
 | `wa_approval` | page | live | — | `tests/_test_meh2952_send_layer__common.py:31` (imports module) | n/a | n/a | covered |
 | `onboarding_emails` | page | live | — | `tests/test_meh1965_email_copy_contract.py:82` (imports module) | n/a | n/a | covered |
@@ -695,7 +695,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/about/for-businesses/guides/events-workshops` | GAP | `frontend/__tests__/title-pattern.test.js:200` | covered |
 | `/about/for-businesses/guides/getting-found` | GAP | `frontend/__tests__/title-pattern.test.js:196` | covered |
 | `/about/for-businesses/guides/getting-paid` | GAP | `frontend/__tests__/title-pattern.test.js:201` | covered |
-| `/about/for-businesses/guides` | GAP | `frontend/__tests__/TitlesGuidesCopy.test.jsx:47` | covered |
+| `/about/for-businesses/guides` | GAP | `frontend/__tests__/title-pattern.test.js:190` | covered |
 | `/about/for-businesses/guides/product-photography` | GAP | `frontend/__tests__/title-pattern.test.js:193` | covered |
 | `/about/for-businesses/guides/product-pricing` | GAP | `frontend/__tests__/OwnerGuidesRound2Pages.test.jsx:65` | covered |
 | `/about/for-businesses/guides/seasonal-calendar` | GAP | `frontend/__tests__/title-pattern.test.js:197` | covered |
@@ -729,11 +729,11 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/holiday-hours/confirm` | GAP | GAP | GAP |
 | `/join/check` | `frontend/e2e/flows/67-presence-check.spec.ts:45` | `frontend/__tests__/title-pattern.test.js:177` | covered |
 | `/join/check/s/[score]` | `frontend/e2e/flows/67-presence-check.spec.ts:96` | `frontend/__tests__/title-pattern.test.js:178` | covered |
-| `/join/group-buys` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:45` | covered |
+| `/join/group-buys` | GAP | `frontend/__tests__/title-pattern.test.js:175` | covered |
 | `/join/orders` | GAP | `frontend/__tests__/OrdersGuidePage.test.jsx:45` | covered |
 | `/join` | `frontend/e2e/flows/manual/join.spec.ts:132` | `frontend/__tests__/BusinessFaqNewSite.test.jsx:40` | covered |
 | `/join/pricing` | GAP | `frontend/__tests__/PricingPageRescueFlag.test.jsx:33` | covered |
-| `/join/rescue` | GAP | `frontend/__tests__/ToolGuidePages.test.jsx:44` | covered |
+| `/join/rescue` | GAP | `frontend/__tests__/title-pattern.test.js:174` | covered |
 | `/join/tools` | `frontend/e2e/flows/manual/join.spec.ts:142` | `frontend/__tests__/JoinTools.test.jsx:30` | covered |
 | `/login` | `frontend/e2e/flows/09-login-console-clean.spec.ts:27` | `frontend/__tests__/title-pattern.test.js:164` | covered |
 | `/map` | `frontend/e2e/flows/05-map-navigation.spec.ts:22` | `frontend/__tests__/SiteNamePerLocale.test.js:51` | covered |
@@ -767,8 +767,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/registration/[token]` | GAP | `frontend/__tests__/title-pattern.test.js:189` | covered |
 | `/rescue/[offerId]` | GAP | `frontend/__tests__/RescueOfferCanonical.test.js:22` | covered |
 | `/rescue` | GAP | `frontend/__tests__/HubMetadataNoindex.test.js:33` | covered |
-| `/reset-password` | `frontend/e2e/flows/11-password-policy.spec.ts:144` | `frontend/__tests__/title-pattern.test.js:168` | covered |
-| `/settings` | `frontend/e2e/flows/11-password-policy.spec.ts:202` | `frontend/__tests__/MobileNoOuterCard.test.jsx:36` | covered |
+| `/reset-password` | `frontend/e2e/flows/11-password-policy.spec.ts:151` | `frontend/__tests__/title-pattern.test.js:168` | covered |
+| `/settings` | `frontend/e2e/flows/11-password-policy.spec.ts:209` | `frontend/__tests__/MobileNoOuterCard.test.jsx:36` | covered |
 | `/staff-invite/[token]` | GAP | GAP | GAP |
 | `/staff-invite` | GAP | GAP | GAP |
 | `/stories/[slug]` | GAP | `frontend/__tests__/StoryProducerLink.test.jsx:61` | covered |

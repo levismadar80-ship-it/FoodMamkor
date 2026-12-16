@@ -430,6 +430,9 @@ export default function Header() {
             // MEH-3200: a phone bar gutter is 16px (px-4, the page's own
             // gutter) and the mark sits 12px from the search (gap-3); the
             // pill's gap-8 px-6 (MEH-1072/1103) went with the pill.
+            // MEH-4069 follow-up (14/12) had set gap-2 px-6 so the cart link
+            // and «חיפוש» both fit at 390 beside the 111px lockup; with the
+            // 32px mark (MEH-3200) the row has more room at gap-3 px-4.
             "gap-3 px-4 md:px-8 lg:px-12",
           ].join(" ")}
         >

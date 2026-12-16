@@ -28,10 +28,17 @@ const SHORT_PASSWORD = "short_pass!"; // 11 chars, fails the 12 floor
 // Uses @example.com (IANA-reserved test domain per RFC 2606) — @e2e.test
 // was rejected by Pydantic's email-validator per RFC 6761 (special-use).
 // MEH-353 precedent: same fix applied to scripts/smoke_test.py (PR #365).
+//
+// MEH-4467: the stamp goes in the local part itself, never after a «+».
+// /auth/register's per-email limit (5 per 15 minutes) keys on the mailbox
+// with any «+tag» removed (backend/app/rate_limit.py::_one_mailbox, MEH-3373),
+// so `denylist+<stamp>@example.com` from every CI run — desktop, mobile,
+// WebKit, retries, overlapping PR runs — shared ONE bucket. Once it filled,
+// the 429 ({"error": …}, no `detail`) rendered as «משהו השתבש, נסו שוב».
 function uniqueSignup(prefix: string) {
   const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   return {
-    email: `${prefix}+${stamp}@example.com`,
+    email: `${prefix}-${stamp}@example.com`,
     name: `e2e ${prefix}`,
   };
 }

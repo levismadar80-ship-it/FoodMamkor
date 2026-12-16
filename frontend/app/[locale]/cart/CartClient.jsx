@@ -6,7 +6,7 @@
  *           per business, the most recently changed first.
  * Touches:  browser localStorage through lib/use-saved-carts.js.
  * Does NOT: combine businesses into one order or one payment: each business
- *           gets its own order and approves it (Wolt keeps a basket per venue;
+ *           gets its own order (Wolt keeps a basket per venue;
  *           research 14/12/2026). The card owns its reads (CartBusinessCard).
  * States:   before hydration a skeleton (the server cannot know the carts) ·
  *           0 carts: empty state with a link to the businesses · 1 or many:
