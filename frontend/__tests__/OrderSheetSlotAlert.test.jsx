@@ -4,7 +4,7 @@
 // already waiting (read from /mine) → waiting line at once; owner preview →
 // no button; day-only full day → muted «מלא» day, other days offered.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import he from "@/messages/he.json";
@@ -33,8 +33,8 @@ const menu = (open, full, extra = {}) => ({
   business_id_number: "512345678", products: [product], pickup_points: [],
   slots: open, full_slots: full, ...extra,
 });
-const byValue = (testId, value) => screen.getByTestId(testId).querySelector(`[data-value="${value}"]`);
-const radios = (testId) => [...screen.getByTestId(testId).querySelectorAll("[role=radio]")];
+const radios = (testId) => within(screen.getByTestId(testId)).getAllByRole("radio");
+const byValue = (testId, value) => radios(testId).find((radio) => radio.dataset.value === value);
 
 function renderSheet(m, props = {}) {
   return render(
@@ -74,14 +74,14 @@ describe("«לעדכן אותי במייל אם יתפנה»", () => {
     fireEvent.click(byValue("order-sheet-slot", D1_10));
     // The button waits for /mine, so a tap cannot race its answer.
     expect(screen.getByTestId("order-sheet-slot-alert").disabled).toBe(true);
-    await act(async () => {});
-    await act(async () => fireEvent.click(screen.getByTestId("order-sheet-slot-alert")));
+    await waitFor(() => expect(screen.getByTestId("order-sheet-slot-alert")).toBeEnabled());
+    fireEvent.click(screen.getByTestId("order-sheet-slot-alert"));
     const asked = { start: D1_10, fulfilment: "pickup", location_id: "11111111-1111-4111-8111-111111111111" };
     expect(api.put).toHaveBeenCalledWith(`/producers/${PRODUCER}/slot-alert`, asked);
-    expect(screen.getByTestId("order-sheet-slot-alert-waiting").textContent).toBe(S.slot_alert_waiting);
-    await act(async () => fireEvent.click(screen.getByTestId("order-sheet-slot-alert-cancel")));
+    expect((await screen.findByTestId("order-sheet-slot-alert-waiting")).textContent).toBe(S.slot_alert_waiting);
+    fireEvent.click(screen.getByTestId("order-sheet-slot-alert-cancel"));
     expect(api.delete).toHaveBeenCalledWith(`/producers/${PRODUCER}/slot-alert`, { params: asked });
-    expect(screen.getByTestId("order-sheet-slot-alert").textContent).toBe(S.slot_alert_ask);
+    await waitFor(() => expect(screen.getByTestId("order-sheet-slot-alert").textContent).toBe(S.slot_alert_ask));
   });
 
   it("already waiting (from /mine, another instant notation): shows the waiting line", async () => {

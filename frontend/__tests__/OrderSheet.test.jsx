@@ -204,7 +204,7 @@ describe("OrderSheet", () => {
     expect(await screen.findByText("המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר")).toBeTruthy();
     expect(screen.getByTestId("order-sheet-send")).toBeDisabled();
     expect(vi.mocked(api.post).mock.calls.filter(([url]) => url === "/product-orders")).toHaveLength(1);
-    expect(screen.getByTestId("order-sheet-slot").querySelector('[data-value="2026-11-20T08:00:00Z"]')).toBeNull();
+    expect((within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === "2026-11-20T08:00:00Z") ?? null)).toBeNull();
     pick("order-sheet-slot", "2026-11-20T10:00:00Z");
     expect(screen.getByTestId("order-sheet-send")).toBeEnabled();
     expect(screen.getByText("המועד שנבחר כבר לא זמין. צריך לבחור מועד אחר")).toBeTruthy();
@@ -247,12 +247,12 @@ describe("OrderSheet", () => {
     pick("order-sheet-slot", "2026-11-20T08:00:00Z");
     await waitFor(() => expect(screen.getByTestId("order-sheet-send")).toBeEnabled());
     fireEvent.submit(screen.getByTestId("order-sheet"));
-    const taken = () => screen.getByTestId("order-sheet-slot").querySelector('[data-value="2026-11-20T08:00:00Z"]');
+    const taken = () => (within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === "2026-11-20T08:00:00Z") ?? null);
     await waitFor(() => expect(taken()?.textContent).toContain("מלא"));
     fireEvent.click(/** @type {HTMLElement} */ (taken()));
     // 10:00 the same day is still open, so the block points at the row above.
     expect(screen.getByTestId("order-sheet-full-none").textContent).toBe(he.producer.detail.order_sheet.full_same_day);
-    expect(screen.getByTestId("order-sheet-slot").querySelector('[data-value="2026-11-20T10:00:00Z"]')).not.toBeNull();
+    expect((within(screen.getByTestId("order-sheet-slot")).getAllByRole("radio").find((option) => option.dataset.value === "2026-11-20T10:00:00Z") ?? null)).not.toBeNull();
     vi.mocked(api.get).mockReset();
   });
 
