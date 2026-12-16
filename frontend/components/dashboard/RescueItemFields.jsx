@@ -124,7 +124,7 @@ export default function RescueItemFields({ value, onChange }) {
           label={t("name")}
           placeholder={t("name_placeholder")}
           value={value.name}
-          maxLength={200}
+          maxLength={120}
           onChange={(e) => set({ name: e.target.value })}
           data-testid="rescue-publish-item-name"
         />
