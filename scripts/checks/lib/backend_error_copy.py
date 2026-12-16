@@ -11,7 +11,7 @@ Does NOT: check that a raw `detail=` in routers is Hebrew — that is R1 in
 Related:  backend/app/api_errors.py (the helper), frontend/lib/errors.js
           `defaultCodeResolver` (the reader), scripts/checks/
           backend-error-copy-baseline.txt (the ratchet).
-History:  MEH-1943 (creation).
+History:  MEH-1943 (creation; 16/12 E2 checks arguments, not equality).
 
 THE RULES
   E1 no-leak — a raw Hebrew detail (a str literal, an f-string, or a module
@@ -22,9 +22,16 @@ THE RULES
        (c) interpolate a collection, an exception or a str() of one
            ({', '.join(X)}, {sorted(X)}, {exc}).
      Escape hatch: `guard-ok: <reason>` on the line or ±1.
-  E2 code-home — every api_error_detail("code", "message", …) names a code
-     whose he.json `error.api.<code>` equals `message` word for word and whose
-     en.json key exists; every `error.api.*` key is emitted by some call.
+  E2 code-home — every api_error_detail("code", "message", **params) names a
+     literal snake_case code with an `error.api.<code>` key in he.json and
+     en.json; every argument those two templates read (next-intl ICU, plurals
+     included) is a keyword the call passes; every `{name}` in the fallback
+     `message` is one too (Python `str.format` fills it). The fallback does
+     NOT have to equal he.json — the site renders he.json from the code
+     (components/ApiErrorCopyBridge.jsx), so the text has one home (16/12;
+     before, E2 demanded word-for-word equality, which made two homes and
+     broke on the first plural). Every `error.api.*` key is emitted by some
+     call.
   E3 ratchet — per file, the count of raw Hebrew details may not rise above
      backend-error-copy-baseline.txt; a file not listed may carry none. When a
      count falls, lower its line (printed as a NOTICE, not a failure).
@@ -63,6 +70,104 @@ ALLOWED_WORDS = {
     "Excel", "URL", "SMS", "PayBox", "Bit", "Cloudinary",
 }
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
+ICU_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+ICU_BRANCHING = {"plural", "select", "selectordinal"}
+
+
+def icu_args(text: str) -> set[str]:
+    """The argument names a next-intl (ICU MessageFormat) template reads.
+
+    Raises ValueError on a template next-intl could not parse. An apostrophe
+    quotes only before a brace (ICU's optional-apostrophe mode), so a Hebrew
+    geresh (צ'יפס) is plain text.
+    """
+    names: set[str] = set()
+
+    def ws(i: int) -> int:
+        while i < len(text) and text[i].isspace():
+            i += 1
+        return i
+
+    def message(i: int, nested: bool) -> int:
+        while i < len(text):
+            c = text[i]
+            if c == "'" and i + 1 < len(text) and text[i + 1] == "'":
+                i += 2
+            elif c == "'" and i + 1 < len(text) and text[i + 1] in "{}#":
+                end = text.find("'", i + 1)
+                i = len(text) if end < 0 else end + 1
+            elif c == "{":
+                i = argument(i + 1)
+            elif c == "}":
+                if not nested:
+                    raise ValueError(f"unmatched '}}' at {i}")
+                return i
+            else:
+                i += 1
+        if nested:
+            raise ValueError("unclosed '{'")
+        return i
+
+    def argument(i: int) -> int:
+        i = ws(i)
+        m = ICU_NAME.match(text, i)
+        if not m:
+            raise ValueError(f"argument without a name at {i}")
+        names.add(m.group(0))
+        i = ws(m.end())
+        if i < len(text) and text[i] == "}":
+            return i + 1
+        if i >= len(text) or text[i] != ",":
+            raise ValueError(f"expected ',' or '}}' after {m.group(0)!r}")
+        i = ws(i + 1)
+        t = ICU_NAME.match(text, i)
+        if not t:
+            raise ValueError(f"argument {m.group(0)!r} without a type")
+        i = ws(t.end())
+        if i < len(text) and text[i] == "}":
+            return i + 1
+        if i >= len(text) or text[i] != ",":
+            raise ValueError(f"expected ',' after type {t.group(0)!r}")
+        i += 1
+        if t.group(0) not in ICU_BRANCHING:  # {n, number, ::currency/ILS}
+            end = text.find("}", i)
+            if end < 0:
+                raise ValueError("unclosed '{'")
+            return end + 1
+        cases = 0
+        while True:
+            i = ws(i)
+            if i >= len(text):
+                raise ValueError("unclosed plural/select")
+            if text[i] == "}":
+                if not cases:
+                    raise ValueError(f"{t.group(0)} with no cases")
+                return i + 1
+            start = i
+            while i < len(text) and not text[i].isspace() and text[i] != "{":
+                i += 1
+            if i == start:
+                raise ValueError(f"case selector missing at {i}")
+            i = ws(i)
+            if i >= len(text) or text[i] != "{":
+                raise ValueError(f"case {text[start:i]!r} without a message")
+            i = message(i + 1, nested=True) + 1
+            cases += 1
+
+    message(0, nested=False)
+    return names
+
+
+def format_fields(text: str) -> set[str]:
+    """The field names Python `str.format` fills in `text` (ValueError if it cannot)."""
+    import string
+    out = set()
+    for _, field, _, _ in string.Formatter().parse(text):
+        if field is not None:
+            if not ICU_NAME.fullmatch(field):
+                raise ValueError(f"field {{{field}}} is not a plain name")
+            out.add(field)
+    return out
 LEAKY_CALLS = {"join", "sorted", "list", "str", "repr", "set", "tuple"}
 LEAKY_NAMES = {"exc", "e", "err", "error"}
 
@@ -130,12 +235,13 @@ def _detail_of(call: ast.Call) -> ast.AST | None:
     return detail
 
 
-def scan(source: str) -> tuple[list[tuple[int, ast.AST, str]], list[tuple[int, str, str]]]:
-    """(raw Hebrew details as (line, node, text), helper calls as (line, code, message))."""
+def scan(source: str) -> tuple[list[tuple[int, ast.AST, str]], list[tuple[int, str, str, frozenset[str] | None]]]:
+    """(raw Hebrew details as (line, node, text), helper calls as
+    (line, code, message, keyword names — None when a **splat hides them))."""
     tree = ast.parse(source)
     consts = _module_constants(tree)
     raw: list[tuple[int, ast.AST, str]] = []
-    coded: list[tuple[int, str, str]] = []
+    coded: list[tuple[int, str, str, frozenset[str] | None]] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
@@ -143,7 +249,10 @@ def scan(source: str) -> tuple[list[tuple[int, ast.AST, str]], list[tuple[int, s
         if name == HELPER:
             code = _text(node.args[0]) if node.args else None
             msg = _text(node.args[1]) if len(node.args) > 1 else None
-            coded.append((node.lineno, code or "", msg or ""))
+            kw: frozenset[str] | None = frozenset(k.arg for k in node.keywords if k.arg)
+            if any(k.arg is None for k in node.keywords):
+                kw = None
+            coded.append((node.lineno, code or "", msg or "", kw))
             continue
         if name != "HTTPException":
             continue
@@ -202,21 +311,10 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
                 continue
             for why in leaks(text, node):
                 fails.append(f"{rel}:{line}: E1 {why}")
-        for line, code, msg in coded:
-            if not re.fullmatch(r"[a-z][a-z0-9_]*", code):
-                fails.append(f"{rel}:{line}: E2 {HELPER} needs a literal snake_case code first")
-                continue
-            emitted[code] = rel
-            if code not in he_api:
-                fails.append(f"{rel}:{line}: E2 code {code!r} has no he.json error.api.{code}")
-            elif he_api[code] != msg:
-                fails.append(f"{rel}:{line}: E2 message differs from he.json error.api.{code}: {he_api[code]!r}")
-            if code not in en_api:
-                fails.append(f"{rel}:{line}: E2 code {code!r} has no en.json error.api.{code}")
-            names = set(PLACEHOLDER.findall(msg))
-            for lang, table in (("he", he_api), ("en", en_api)):
-                if code in table and set(PLACEHOLDER.findall(table[code])) != names:
-                    fails.append(f"{rel}:{line}: E2 {lang}.json error.api.{code} placeholders differ from the message's {sorted(names)}")
+        for line, code, msg, params in coded:
+            fails.extend(f"{rel}:{line}: E2 {why}" for why in check_call(code, msg, params, he_api, en_api))
+            if re.fullmatch(r"[a-z][a-z0-9_]*", code):
+                emitted[code] = rel
     for key in sorted(set(he_api) | set(en_api)):
         if key not in emitted:
             fails.append(f"{HE_JSON}:1: E2 error.api.{key} is emitted by no {HELPER} call — a dead key")
@@ -234,6 +332,35 @@ def check(root: Path) -> tuple[list[str], list[str], dict[str, int]]:
         if baseline[rel]:
             notes.append(f"{BASELINE}:1: NOTICE {rel} has no raw Hebrew details left — remove its line")
     return fails, notes, counts
+
+
+def check_call(code: str, msg: str, params: frozenset[str] | None,
+               he_api: dict, en_api: dict) -> list[str]:
+    """E2 for one api_error_detail call; returns the reasons it fails."""
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", code):
+        return [f"{HELPER} needs a literal snake_case code first"]
+    out = []
+    try:
+        fields = format_fields(msg)
+    except ValueError as exc:
+        fields = set()
+        out.append(f"fallback message is not a plain str.format sentence ({exc}) — "
+                   "plurals go in he.json error.api.{code} only")
+    if params is not None and fields - params:
+        out.append(f"fallback message reads {sorted(fields - params)} but the call does not pass them")
+    for lang, table in (("he", he_api), ("en", en_api)):
+        if code not in table:
+            out.append(f"code {code!r} has no {lang}.json error.api.{code}")
+            continue
+        try:
+            args = icu_args(table[code])
+        except ValueError as exc:
+            out.append(f"{lang}.json error.api.{code} is not a valid next-intl template: {exc}")
+            continue
+        if params is not None and args - params:
+            out.append(f"{lang}.json error.api.{code} reads {sorted(args - params)}, "
+                       f"which the call does not pass in params")
+    return out
 
 
 def self_test() -> int:
@@ -273,12 +400,34 @@ def self_test() -> int:
     expect("geresh (צ'יפס) is not a quote", by_line.get(9) == [])
     expect("plain count interpolation passes", by_line.get(10) == [])
     expect("raw count = 11: % and .format and a function local are counted, the helper call is not", len(raw) == 11)
-    expect("helper call read as (code, message)", coded == [(11, "x_y", "שלום")])
+    expect("helper call read as (code, message, params)", coded == [(11, "x_y", "שלום", frozenset())])
+    # E2 (16/12): arguments, not equality.
+    plural_he = {"slot": "נשארו {count, plural, one {מקום אחד} other {# מקומות}} ל{name}"}
+    plural_en = {"slot": "{count, plural, one {One spot} other {# spots}} left for {name}"}
+    expect("ICU args of a plural template", icu_args(plural_he["slot"]) == {"count", "name"})
+    expect("geresh is text, not a quote", icu_args("צ'יפס {n} פעמים") == {"n"})
+    expect("plain fallback that differs from he.json passes",
+           check_call("slot", "אין מספיק מקומות ל{name}", frozenset({"count", "name"}), plural_he, plural_en) == [])
+    expect("he.json argument the call does not send fails",
+           any("['count']" in w for w in check_call("slot", "x", frozenset({"name"}), plural_he, plural_en)))
+    expect("plural syntax in the Python fallback fails",
+           any("str.format" in w for w in check_call("slot", plural_he["slot"], frozenset({"count", "name"}), plural_he, plural_en)))
+    expect("fallback placeholder not passed fails",
+           any("['city']" in w for w in check_call("slot", "ב{city}", frozenset({"count", "name"}), plural_he, plural_en)))
+    expect("missing en key fails",
+           any("en.json" in w for w in check_call("slot", "x", frozenset({"count", "name"}), plural_he, {})))
+    expect("broken ICU fails", any("not a valid" in w for w in check_call(
+        "slot", "x", frozenset({"count"}), {"slot": "{count, plural, one {x}"}, plural_en)))
+    expect("**splat skips the argument check",
+           check_call("slot", "x", None, plural_he, plural_en) == [])
     # Anchored to real repo files (MEH-1909): the checker must see what is there.
     real = (ROOT / "backend/app/services/owner_products.py").read_text()
     _, real_coded = scan(real)
     expect("real file: owner_products.py emits product_price_max_needs_min",
-           any(c == "product_price_max_needs_min" for _, c, _ in real_coded))
+           any(c == "product_price_max_needs_min" for _, c, _, _ in real_coded))
+    real_he = json.loads((ROOT / HE_JSON).read_text())["error"]["api"]
+    expect("real he.json: product_price_max_needs_min parses as ICU",
+           isinstance(icu_args(real_he["product_price_max_needs_min"]), set))
     auth_raw, _ = scan((ROOT / "backend/app/routers/auth.py").read_text())
     expect("real file: routers/auth.py still has >= 20 raw Hebrew details", len(auth_raw) >= 20)
     return 1 if bad else 0
