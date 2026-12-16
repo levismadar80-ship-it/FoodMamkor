@@ -33,7 +33,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Need | Owner | Guard |
 |---|---|---|
 | Filled / outlined / destructive action | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
-| Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
+| Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look); inside an `AutofillScope` a field with no `autoComplete` gets the others-details token |
+| Screen whose fields hold someone else's details (admin, recommend, staff invite): browser must not offer her own saved email/phone/name/address | `ui/autofill-scope.jsx` `<AutofillScope>` (once per screen; admin layout has it; `AdminAutofillScope.test.jsx`); address/city search boxes always use the token | `ui-Input.test.jsx` |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
 | Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |

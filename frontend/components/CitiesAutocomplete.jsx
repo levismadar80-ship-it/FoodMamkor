@@ -9,6 +9,7 @@ import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useCitiesPaste } from "@/components/cities-paste";
 import Pressable from "@/components/ui/Pressable";
+import { OTHERS_DETAILS_AUTOCOMPLETE } from "@/lib/others-details-autocomplete";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -31,8 +32,9 @@ import Pressable from "@/components/ui/Pressable";
  * MEH-1254 — commit-on-type fix (Fluent/Clarity combobox pattern): a fully
  * typed city that exactly matches a suggestion commits on Enter (even with
  * activeIdx === -1 and multiple suggestions) and on blur; non-matching text
- * clears on blur so it's obvious it was NOT saved. autoComplete="off" keeps
- * browser autofill from bypassing the suggestion flow, and a muted helper
+ * clears on blur so it's obvious it was NOT saved. The unrecognised
+ * autoComplete token (OTHERS_DETAILS_AUTOCOMPLETE; "off" is ignored by Chrome)
+ * keeps browser autofill from bypassing the suggestion flow, and a muted helper
  * line shows while typed text is still uncommitted.
  *
  * MEH-1256 — optional region quick-add chips (showRegionChips, default
@@ -365,7 +367,9 @@ export default function CitiesAutocomplete({
           // The placeholder empties once a city is picked; the name must not.
           aria-label={t("placeholder")}
           className="flex-1 min-w-[120px] outline-none text-sm bg-transparent"
-          autoComplete="off"
+          // Chrome ignores "off" for address autofill and paints its own list over
+          // ours; the unrecognised token switches that off (lib/others-details-autocomplete.js).
+          autoComplete={OTHERS_DETAILS_AUTOCOMPLETE}
           dir="rtl"
           role="combobox"
           aria-expanded={open}

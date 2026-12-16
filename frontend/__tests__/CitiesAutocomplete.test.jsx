@@ -8,6 +8,7 @@
  * the change event still drives the suggestion fetch. api is mocked —
  * GET /cities returns a fixed list.
  */
+import { OTHERS_DETAILS_AUTOCOMPLETE } from "@/lib/others-details-autocomplete";
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -85,7 +86,8 @@ describe("CitiesAutocomplete (MEH-1254)", () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const input = screen.getByRole("combobox");
-    expect(input).toHaveAttribute("autocomplete", "off");
+    // MEH-4467: "off" is ignored by Chrome for address autofill; the token is not.
+    expect(input).toHaveAttribute("autocomplete", OTHERS_DETAILS_AUTOCOMPLETE);
 
     // Browser autofill surfaces as a change event with the full value.
     fireEvent.change(input, { target: { value: "זכרון יעקב" } });

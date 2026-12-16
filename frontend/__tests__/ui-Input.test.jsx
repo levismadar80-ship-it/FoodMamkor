@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 
 // ui/Input is a labelled field primitive with helper/error slots (MEH-602).
 describe("ui/Input", () => {
@@ -161,5 +163,68 @@ describe("ui/Input", () => {
       expect(ref.current).toBe(screen.getByLabelText("תווית"));
       unmount();
     }
+  });
+  // AutofillScope (MEH-4467): inside it, a field holding someone else's details
+  // gets a non-standard autocomplete token so Chrome does not offer the
+  // signed-in person's own saved email/phone. What lands on the native element.
+  describe("AutofillScope", () => {
+    const tokenOf = (label) => screen.getByLabelText(label).getAttribute("autocomplete");
+
+    it("inside a scope every size branch gets one non-standard token (not on/off)", () => {
+      render(
+        <AutofillScope>
+          <Input label="md" type="email" />
+          <Input label="sm" type="tel" size="sm" />
+          <Input label="inl" type="tel" inline />
+          <Textarea label="ta" />
+        </AutofillScope>,
+      );
+      const tokens = ["md", "sm", "inl", "ta"].map(tokenOf);
+      for (const t of tokens) {
+        expect(t).toBeTruthy();
+        expect(["on", "off"]).not.toContain(t);
+      }
+      expect(new Set(tokens).size).toBe(1);
+    });
+
+    it("outside a scope no autocomplete attribute is rendered", () => {
+      render(
+        <>
+          <Input label="a" type="email" />
+          <Textarea label="ta" />
+        </>,
+      );
+      expect(screen.getByLabelText("a")).not.toHaveAttribute("autocomplete");
+      expect(screen.getByLabelText("ta")).not.toHaveAttribute("autocomplete");
+    });
+
+    it("a caller's own autoComplete wins inside a scope", () => {
+      render(
+        <AutofillScope>
+          <Input label="a" type="email" autoComplete="email" />
+        </AutofillScope>,
+      );
+      expect(tokenOf("a")).toBe("email");
+    });
+
+    it("a password field keeps no token, so password managers still work", () => {
+      render(
+        <AutofillScope>
+          <Input label="pw" type="password" />
+        </AutofillScope>,
+      );
+      expect(screen.getByLabelText("pw")).not.toHaveAttribute("autocomplete");
+    });
+
+    it("others={false} opens a nested scope that is the person's own again", () => {
+      render(
+        <AutofillScope>
+          <AutofillScope others={false}>
+            <Input label="mine" type="email" />
+          </AutofillScope>
+        </AutofillScope>,
+      );
+      expect(screen.getByLabelText("mine")).not.toHaveAttribute("autocomplete");
+    });
   });
 });

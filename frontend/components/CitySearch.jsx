@@ -7,6 +7,7 @@ import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
 import Pressable from "@/components/ui/Pressable";
 import { collator } from "@/lib/intl-cache";
+import { OTHERS_DETAILS_AUTOCOMPLETE } from "@/lib/others-details-autocomplete";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -313,7 +314,9 @@ export default function CitySearch({
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 min-h-touch bg-transparent outline-none text-text placeholder:text-fg-muted text-start"
           dir="rtl"
-          autoComplete="off"
+          // Chrome ignores "off" for address autofill and paints its own list over
+          // ours; the unrecognised token switches that off (lib/others-details-autocomplete.js).
+          autoComplete={OTHERS_DETAILS_AUTOCOMPLETE}
           role="combobox"
           aria-expanded={isOpen && matches.length > 0}
           aria-autocomplete="list"

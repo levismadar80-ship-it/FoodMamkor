@@ -9,6 +9,7 @@ import {
   resolveSuggestion,
   newSessionToken,
 } from "@/lib/places";
+import { OTHERS_DETAILS_AUTOCOMPLETE } from "@/lib/others-details-autocomplete";
 
 /**
  * AddressSearch — Israeli address autocomplete (MEH-1234).
@@ -281,7 +282,9 @@ export default function AddressSearch({
           onKeyDown={handleKeyDown}
           placeholder={inputPlaceholder}
           className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-fg-muted"
-          autoComplete="off"
+          // Chrome ignores "off" for address autofill and paints its own list over
+          // ours; the unrecognised token switches that off (lib/others-details-autocomplete.js).
+          autoComplete={OTHERS_DETAILS_AUTOCOMPLETE}
           role="combobox"
           aria-expanded={isOpen && suggestions.length > 0}
           aria-autocomplete="list"

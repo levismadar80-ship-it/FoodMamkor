@@ -4,6 +4,7 @@
 import { forwardRef, useId } from "react";
 import { Check } from "@phosphor-icons/react";
 import { fieldClasses, FieldShell } from "./field";
+import { useScopedAutoComplete } from "./autofill-scope";
 
 /**
  * Input — labelled text field primitive (MEH-602).
@@ -32,6 +33,11 @@ import { fieldClasses, FieldShell } from "./field";
  *
  * invalid: mark the field red (+ aria-invalid) with no message of its own, for
  *          a caller that renders the error text itself; `error` does both.
+ *
+ * autoComplete: inside an <AutofillScope> (ui/autofill-scope.jsx) a field with
+ *          no `autoComplete` of its own gets a non-standard token, so Chrome
+ *          does not offer the signed-in person's own saved email/phone/name
+ *          there. A caller's own `autoComplete` always wins.
  *
  * Types  : text | email | tel | search (any native type passes through)
  * States : default | focus | error | success | disabled
@@ -108,6 +114,9 @@ const Input = forwardRef(function Input({
   // MEH-3145: `invalid` marks the field (red border + aria-invalid) when the
   // caller renders the message itself and wires it with aria-describedby.
   const hasError = invalid || !!error;
+  // A caller's own autoComplete wins; the scope's token only fills the gap.
+  const scopedAutoComplete = useScopedAutoComplete(type);
+  const autoComplete = rest.autoComplete ?? scopedAutoComplete;
   // MEH-1128 D1: error wins over success (a field can't be valid and invalid).
   const showSuccess = !hasError && !!success;
   const successMessage = showSuccess && successText;
@@ -129,6 +138,7 @@ const Input = forwardRef(function Input({
         aria-describedby={compactMessage ? describedById : undefined}
         className={`${fieldClasses({ size, invalid: hasError, block: !inline })} ${className}`.trim()}
         {...rest}
+        autoComplete={autoComplete}
       />
     );
     if (inline && !label && !compactMessage) return compact;
@@ -167,6 +177,7 @@ const Input = forwardRef(function Input({
         className,
       ].join(" ")}
       {...rest}
+      autoComplete={autoComplete}
     />
   );
 

@@ -16,6 +16,7 @@ import { Warning } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import WhatsThis from "@/components/WhatsThis";
 import Input from "@/components/ui/Input";
+import { AutofillScope } from "@/components/ui/autofill-scope";
 import { detailToMessage } from "@/lib/errors";
 import { ViewOnPageLink } from "../cards";
 import Button from "@/components/ui/Button";
@@ -212,9 +213,12 @@ export function ContactChannelsCard({
         )}
         {/* MEH-3339: the second number never drives a button — call, WhatsApp
             and the sticky bar stay on the main number above. */}
+        {/* MEH-4467: a second number is often another person's (a partner, a shop), not the one saved in her browser. */}
+        <AutofillScope>
         <Input type="tel" inputMode="tel" dir="ltr" label={t("field_secondary_phone")} value={form.secondary_phone}
           placeholder={t("secondary_phone_placeholder")} helperText={t("secondary_phone_where")}
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
+        </AutofillScope>
         <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} maxLength={30}
           onChange={(e) => upd("secondary_phone_label", e.target.value)} />
         {/* MEH-4399: the channel value fields live in one component, shared
