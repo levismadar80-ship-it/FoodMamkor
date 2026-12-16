@@ -27,8 +27,11 @@ function backupLinear() {
         method: 'post', contentType: 'application/json', headers: { Authorization: key },
         payload: JSON.stringify({ query: q, variables: { after: after, since: since } }), muteHttpExceptions: true,
       });
+      const code = res.getResponseCode();
+      if (code !== 200) throw new Error('Linear HTTP ' + code + ': ' + res.getContentText().slice(0, 300));
       const body = JSON.parse(res.getContentText());
       if (body.errors) throw new Error(JSON.stringify(body.errors).slice(0, 500));
+      if (!body.data || !body.data.issues) throw new Error('Linear answered with no issues field');
       const page = body.data.issues;
       page.nodes.forEach(function (i) {
         rows.push([i.identifier, i.title, i.state.name, i.labels.nodes.map(function (l) { return l.name; }).join(', '),
@@ -36,7 +39,9 @@ function backupLinear() {
       });
       after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
     } while (after);
-    if (rows.length === 1) return; // nothing changed in 5 days: no file
+    // The team changes cards every day, so 5 days with none means a wrong
+    // filter or a key that sees nothing, not a quiet week: say so.
+    if (rows.length === 1) throw new Error('0 cards updated in 5 days: check the team name and the key');
     const csv = '﻿' + rows.map(function (r) {
       return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
     }).join('\n');

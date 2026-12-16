@@ -22,3 +22,7 @@ Each one has its row in [docs/ops/recurring-checks.md](../../docs/ops/recurring-
 
 A script emails its owner only when it fails. A run that finds nothing sends
 nothing.
+
+The Linear backup keeps the first 500 characters of a description: a lossy copy, kept only because the free plan archives old cards. A run that finds 0 changed cards in 5 days emails, since that means a wrong team name or a key that sees nothing.
+
+The outreach queue compares Israel calendar days, reads column M as a date cell or as text (dd/MM/yyyy, dd.MM.yy), and lists a waiting lead with no date in M instead of skipping it.

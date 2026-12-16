@@ -18,17 +18,22 @@ function outreachQueue() {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('לידים');
     if (!sheet) throw new Error('tab «לידים» not found');
     var values = sheet.getDataRange().getValues();
-    var today = new Date();
-    today.setHours(23, 59, 59, 0);
+    // Compare Israel calendar days as yyyy-MM-dd, whatever the project's
+    // time zone is.
+    var today = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
     var due = [];
     for (var r = 1; r < values.length; r++) {
       var row = values[r];
       var status = String(row[10] || '').trim();   // K
-      var next = row[12];                          // M
-      if (QUEUE_STATUSES.indexOf(status) === -1 || !(next instanceof Date)) continue;
+      if (QUEUE_STATUSES.indexOf(status) === -1) continue;
+      var next = dayOf(row[12]);                   // M
+      if (next === null) {
+        due.push('שורה ' + (r + 1) + ' · ' + row[0] + ' · ' + status + ' · אין מועד בעמודה M');
+        continue;
+      }
       if (next <= today) {
         due.push('שורה ' + (r + 1) + ' · ' + row[0] + ' · ' + status + ' · מועד ' +
-          Utilities.formatDate(next, 'Asia/Jerusalem', 'dd/MM') + ' · אחרון: ' + String(row[11] || '').slice(0, 80));
+          next.slice(8, 10) + '/' + next.slice(5, 7) + ' · אחרון: ' + String(row[11] || '').slice(0, 80));
       }
     }
     if (due.length === 0) return;
@@ -38,4 +43,13 @@ function outreachQueue() {
   } catch (e) {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'תור הפניות נכשל', String(e));
   }
+}
+
+/** Column M as yyyy-MM-dd: a date cell, or text written dd/MM/yyyy or dd.MM.yy. */
+function dayOf(cell) {
+  if (cell instanceof Date) return Utilities.formatDate(cell, 'Asia/Jerusalem', 'yyyy-MM-dd');
+  var m = String(cell || '').trim().match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})$/);
+  if (!m) return null;
+  var y = m[3].length === 2 ? '20' + m[3] : m[3];
+  return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
 }

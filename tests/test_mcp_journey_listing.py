@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 CHECKS = Path(__file__).resolve().parents[1] / "scripts" / "checks"
+SITE = "https://mehamakor.co.il/"
 
 
 @pytest.fixture
@@ -37,12 +38,12 @@ REAL_EVENTS = {
 
 
 def test_real_search_events_answer_is_right(journey):
-    assert journey.listing_problems(REAL_EVENTS) == []
+    assert journey.listing_problems(REAL_EVENTS, SITE) == []
 
 
 def test_an_empty_list_is_right(journey):
     empty = {"total": 0, "returned": 0, "results": []}
-    assert journey.listing_problems(empty) == []
+    assert journey.listing_problems(empty, SITE) == []
 
 
 @pytest.mark.parametrize(
@@ -67,5 +68,17 @@ def test_an_empty_list_is_right(journey):
 )
 def test_each_wrong_answer_is_named(journey, change, cue):
     bad = {**REAL_EVENTS, **change}
-    problems = journey.listing_problems(bad)
+    problems = journey.listing_problems(bad, SITE)
     assert any(cue in p for p in problems), problems
+
+
+def test_a_result_with_no_page_is_right(journey):
+    """search_recipes answers url=None for a recipe with no business
+    (mcp_activities.py); that is a real state, not a broken link."""
+    body = {"total": 1, "returned": 1, "results": [{"title": "x", "url": None}]}
+    assert journey.listing_problems(body, SITE) == []
+
+
+def test_the_site_is_the_origin_of_the_mcp_url(journey):
+    assert journey.site_prefix("https://mehamakor.co.il/api/mcp") == SITE
+    assert journey.site_prefix("http://localhost:8000/mcp") == "http://localhost:8000/"

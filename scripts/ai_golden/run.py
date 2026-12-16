@@ -6,8 +6,11 @@ Purpose:  Run the AI readers' golden set (cases.json: real owner texts with
           shipped because every test fed the guard a model answer we wrote,
           never a real text through the real model.
 Touches:  Anthropic (local mode) or staging's own AI routes (staging mode).
-Does NOT: run in CI (it costs model calls and CI minutes are free-tier only);
-          a thread or the weekly dogfooding task runs it.
+Does NOT: run in PR CI. Staging mode runs weekly in
+          .github/workflows/recurring-checks.yml (job ai_golden, Sundays).
+Exit:     0 all right · 1 an answer was wrong · 2 no answer came back
+          (login, HTTP, rate limit, a missing secret), so the weekly issue
+          says which.
 Usage:    local, from the repo root, with a key:
             ANTHROPIC_API_KEY=... PYTHONPATH=backend backend/.venv/bin/python scripts/ai_golden/run.py
           staging, with the demo owner (env "sapir domains"):
@@ -49,6 +52,13 @@ class _Staging:
 
         self.http = requests.Session()
         self.http.headers["User-Agent"] = "mehamakor-ai-golden"
+        missing = [
+            k
+            for k in ("VERCEL_AUTOMATION_BYPASS_SECRET", "DEMO_OWNER_PASSWORD")
+            if not os.environ.get(k)
+        ]
+        if missing:
+            raise NoAnswer(f"secret not set: {', '.join(missing)}")
         secret = os.environ["VERCEL_AUTOMATION_BYPASS_SECRET"]
         r = self.http.get(
             f"{STAGING}/he",
@@ -57,6 +67,7 @@ class _Staging:
                 "x-vercel-set-bypass-cookie": "true",
             },
             allow_redirects=False,
+            timeout=TIMEOUT_S,
         )
         r.raise_for_status()
         login = self.http.post(
@@ -65,6 +76,7 @@ class _Staging:
                 "email": "demo-owner@example.com",
                 "password": os.environ["DEMO_OWNER_PASSWORD"],
             },
+            timeout=TIMEOUT_S,
         )
         login.raise_for_status()
         # The API reads the JWT from the Authorization header, not a cookie
@@ -78,12 +90,21 @@ class _Staging:
             if kind == "form_fill"
             else "/api/producers/me/page-fill/read"
         )
-        r = self.http.post(f"{STAGING}{path}", json={"text": case["text"]})
+        r = self.http.post(
+            f"{STAGING}{path}", json={"text": case["text"]}, timeout=TIMEOUT_S
+        )
         if r.status_code != 200:
             print(f"  HTTP {r.status_code} {r.text[:200]}")
             return None
         body: dict[str, Any] = r.json()
         return body.get("draft", body)
+
+
+TIMEOUT_S = 60
+
+
+class NoAnswer(Exception):
+    """Staging gave no answer to check (setup, login, HTTP): exit 2."""
 
 
 def main() -> int:
@@ -92,8 +113,17 @@ def main() -> int:
     ap.add_argument("--only", help="run the case with this id")
     args = ap.parse_args()
     data = json.loads(CASES.read_text("utf-8"))
-    ask = _Staging().ask if args.staging else _local
-    ran = failed = 0
+    if args.staging:
+        import requests
+
+        try:
+            ask = _Staging().ask
+        except (NoAnswer, requests.RequestException) as exc:
+            print(f"NO ANSWER: staging setup failed: {exc}")
+            return 2
+    else:
+        ask = _local
+    ran = failed = no_answer = 0
     for kind in ("form_fill", "page_fill"):
         for case in data[kind]:
             if args.only and case["id"] != args.only:
@@ -102,6 +132,7 @@ def main() -> int:
             got = ask(kind, case)
             if got is None:
                 failed += 1
+                no_answer += 1
                 print(f"FAIL {case['id']}: no answer (key, ceiling or HTTP)")
                 continue
             bad = {
@@ -116,7 +147,11 @@ def main() -> int:
                 )
             )
     print(f"{ran - failed}/{ran} cases right")
-    return 1 if failed or not ran else 0
+    if not ran:
+        return 2
+    if failed and failed == no_answer:
+        return 2
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

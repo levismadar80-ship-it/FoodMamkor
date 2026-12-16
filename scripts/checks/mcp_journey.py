@@ -243,11 +243,20 @@ LISTING_TOOLS = (
     "search_rescue_bags",
     "search_recipes",
 )
-SITE_PREFIX = "https://mehamakor.co.il/"
+# The site has 21 categories (16/12/2026); fewer than 5 means the list broke.
 MIN_CATEGORIES = 5
 
 
-def listing_problems(body: dict[str, Any], site: str = SITE_PREFIX) -> list[str]:
+def site_prefix(mcp_url: str) -> str:
+    """The site the server links to: the origin of the MCP URL, so a run
+    against staging or localhost checks its own links."""
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(mcp_url)
+    return f"{parts.scheme}://{parts.netloc}/"
+
+
+def listing_problems(body: dict[str, Any], site: str) -> list[str]:
     """What is wrong with one search_* answer; empty means right."""
     results = body.get("results")
     total = body.get("total")
@@ -258,8 +267,11 @@ def listing_problems(body: dict[str, Any], site: str = SITE_PREFIX) -> list[str]
         problems.append(f"returned={body.get('returned')} but {len(results)} results")
     if len(results) > total:
         problems.append(f"{len(results)} results but total={total}")
+    # A result may have no page (a recipe with no business): url is None.
     off_site = [
-        r.get("url") for r in results if not str(r.get("url", "")).startswith(site)
+        r["url"]
+        for r in results
+        if r.get("url") is not None and not str(r["url"]).startswith(site)
     ]
     if off_site:
         problems.append(
@@ -268,10 +280,21 @@ def listing_problems(body: dict[str, Any], site: str = SITE_PREFIX) -> list[str]
     return problems
 
 
+def _tool_once_more(s: Session, name: str, arguments: dict[str, Any]) -> Any:
+    """One retry: a single 5xx on one of six calls must not page the
+    every-30-minutes uptime alert."""
+    try:
+        return s.tool(name, arguments)
+    except McpError:
+        time.sleep(2)
+        return s.tool(name, arguments)
+
+
 def check_other_tools(url: str, add: Add) -> None:
     s = Session(url, CLIENT_VERSIONS[-1])
+    site = site_prefix(url)
     try:
-        cats = s.tool("list_categories", {}).get("categories") or []
+        cats = _tool_once_more(s, "list_categories", {}).get("categories") or []
         add(
             PASS if len(cats) >= MIN_CATEGORIES else FAIL,
             "MCP list_categories lists the categories",
@@ -281,11 +304,11 @@ def check_other_tools(url: str, add: Add) -> None:
         add(FAIL, "MCP list_categories", str(exc))
     for name in LISTING_TOOLS:
         try:
-            body = s.tool(name, {})
+            body = _tool_once_more(s, name, {})
         except McpError as exc:
             add(FAIL, f"MCP {name}", str(exc))
             continue
-        problems = listing_problems(body)
+        problems = listing_problems(body, site)
         add(
             FAIL if problems else PASS,
             f"MCP {name} answers in shape",

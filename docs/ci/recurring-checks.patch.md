@@ -12,7 +12,7 @@
    (the private-mode runner) is asleep: about 25 GitHub minutes a month of the 2,000 included.
    Replace the whole file again.
 1. **New file** `.github/workflows/recurring-checks.yml` = [`recurring-checks.yml`](./recurring-checks.yml)
-   byte for byte. sha256 of the prepared file: `81958dff7114fcdfc686cf8553f3e2deae97e881d3f1b70f12bf5353f173fdb2`.
+   byte for byte. sha256 of the prepared file: `4b80bd86c4aae71b1e74cd6dd1be989a8662010ff4207fd79203c5a67f5fad2e`.
 2. **Same PR, after the paste:** a `docs/ci/catalog.tsv` row for the file
    (`python scripts/ci/ci_catalog.py` regenerates `docs/CI_CATALOG.md`),
    `UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py` for `docs/JOBS.md`,
@@ -29,8 +29,11 @@
 |---|---|---|
 | weekly | Mon 04:40 | `scripts/checks/run-all.sh` prints WARN or FAIL, or `scripts/ops/recurring_checks_drift.py` finds a scheduled workflow with no register row |
 | monthly | 1st, 06:23 | always: the monthly AI-checks reminder; plus one for a new major `mcp` SDK or a PyPI read that failed (`scripts/ops/mcp_version_check.py`) |
-| quarterly | 2 Jan/Apr/Jul/Oct, 07:23 | always: privacy, terms and accessibility reminder |
+| quarterly | 2 Jan/Apr/Jul/Oct, 07:23 | always: privacy, terms and accessibility reminder (once per quarter, a re-run adds none) |
+| ai_golden | Sun 08:13 | an answer was wrong (exit 1) or no answer came back from staging (exit 2): two different titles. A failed pip install fails the job instead |
 
 Issues, not Linear cards: the Linear free plan's issue limit was reached (a
 create failed on 16/12/2026). One open issue per title; a repeat adds a comment.
-Free while the repo is public; in private mode it runs on the self-hosted runner.
+Always on GitHub-hosted runners, also in private mode (about 25 minutes a month of the 2,000 included).
+
+Version 4 (16/12, rule-5a review): the weekly step reports a drift check that could not run and a run-all.sh that broke with no WARN/FAIL line; the monthly reminder is opened before the MCP step's result is read; the quarterly issue is not opened twice; the AI golden issue tells a wrong answer from no answer; a `concurrency` group per job.
