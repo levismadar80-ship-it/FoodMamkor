@@ -388,7 +388,7 @@ class OrderBuyerColumns:
             nullable=True,
         )
 
-    customer_name = Column(String(120), nullable=False)
+    customer_name = Column(String(200), nullable=False)  # MEH-4443: as users.name
     customer_phone = Column(String(20), nullable=False)
     fulfilment = Column(String(10), nullable=False)
 

@@ -80,8 +80,11 @@ export async function generateMetadata({ params }) {
   // MEH-1045: notFound() here, before streaming, is what makes a real 404.
   const resolved = await resolveCategoryPage(categorySlug);
   if (!resolved) notFound();
-  const t = await getTranslations({ locale, namespace: "category_pages" });
-  const name = categoryLabel(await getTranslations({ locale }), resolved.category);
+  const [t, tRootMeta] = await Promise.all([
+    getTranslations({ locale, namespace: "category_pages" }),
+    getTranslations({ locale }),
+  ]);
+  const name = categoryLabel(tRootMeta, resolved.category);
   const title = t("h1", { category: name });
   const description = t("meta_description", { count: resolved.total, category: name });
   return landingMetadata({ title, description, path: categoryPagePath(categorySlug), locale });
@@ -94,12 +97,15 @@ export default async function CategoryLandingPage({ params }) {
   if (!resolved) notFound();
   const { category, categories, items, total } = resolved;
 
-  const t = await getTranslations({ locale, namespace: "category_pages" });
-  const tCell = await getTranslations({ locale, namespace: "region_pages" });
-  const tRoot = await getTranslations({ locale });
+  // MEH-4467: the three translators and the sibling totals do not depend on each other.
+  const [t, tCell, tRoot, siblings] = await Promise.all([
+    getTranslations({ locale, namespace: "category_pages" }),
+    getTranslations({ locale, namespace: "region_pages" }),
+    getTranslations({ locale }),
+    categoryPageSiblings(category, categories),
+  ]);
   const name = categoryLabel(tRoot, category);
   const heading = t("h1", { category: name });
-  const siblings = await categoryPageSiblings(category, categories);
 
   const jsonLd = landingJsonLd({
     heading,
