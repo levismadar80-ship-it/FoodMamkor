@@ -51,6 +51,11 @@ ADMIN_TOOLS = {
     "admin_add_draft_product",
     "admin_add_draft_event",
     "admin_create_draft_preview_link",
+    "admin_update_draft_product",
+    "admin_remove_draft_product",
+    "admin_update_draft_event",
+    "admin_remove_draft_event",
+    "admin_set_draft_images",
     # chunk 3b-2 (tests/test_admin_mcp_outward.py)
     "admin_prepare_owner_invite",
     "admin_prepare_claim_link",
