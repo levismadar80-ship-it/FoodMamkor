@@ -3,7 +3,8 @@
 
 /**
  * MEH-4698 (Topaz 16/12): the quantity price on a business card in the listing and the
- * search results («הנחת כמות על קמח מלא: מ-10 שק בהזמנה אחת, ₪80 ליחידה», the
+ * search results («הנחת כמות על קמח מלא: מ-10 שק בהזמנה אחת, 80 ליחידה» with the
+ * currency sign from formatPrice, the
  * site's one name for it, as in the owner's form), so a
  * restaurant sees it without opening the group's page — the way Shopify B2B
  * shows the volume price beside the product.

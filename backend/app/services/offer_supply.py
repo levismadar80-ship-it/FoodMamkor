@@ -132,6 +132,7 @@ def attach_offer_flags(producers: list[Any], db: Session) -> list[Any]:
     for p in producers:
         for field, have in found.items():
             setattr(p, field, p.id in have)
+    attach_bulk_offers(producers, db)  # MEH-4698: the card's quantity price
     return producers
 
 
