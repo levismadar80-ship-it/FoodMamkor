@@ -62,6 +62,9 @@ class ProductOrderRepeat(OrderBuyerColumns, Base):
         ),
         Index("ix_product_order_repeats_producer_state", "producer_id", "state"),
         Index("ix_product_order_repeats_phone", "customer_phone"),
+        # MEH-4443 step C: the two FK columns of OrderBuyerColumns.
+        Index("ix_product_order_repeats_user_id", "user_id"),
+        Index("ix_product_order_repeats_pickup_location_id", "pickup_location_id"),
     )
 
     # id, producer_id, user_id, customer_name, customer_phone, fulfilment:

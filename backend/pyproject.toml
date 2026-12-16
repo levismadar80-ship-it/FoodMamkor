@@ -354,6 +354,7 @@ files = [
     "app/models/product_orders.py",
     "app/models/recipes.py",
     "app/models/rescue.py",
+    "app/models/retired_slug.py",  # MEH-4443 (moved out of models.py)
     "app/pricing.py",
     "app/rate_limit.py",
     "app/router_registry.py",

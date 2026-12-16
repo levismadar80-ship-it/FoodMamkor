@@ -81,7 +81,10 @@ class CatalogConnection(Base):
     # owner's written consent).
     consent_at = Column(DateTime(timezone=True), nullable=False)
     consented_by = Column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,  # MEH-4443 step C: FK index
     )
     last_run_at = Column(DateTime(timezone=True), nullable=True)
     last_ok_at = Column(DateTime(timezone=True), nullable=True)

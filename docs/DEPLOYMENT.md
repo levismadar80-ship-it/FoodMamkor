@@ -946,8 +946,13 @@ on each job.
   `staging` runs only the staging job. The other job is skipped — no
   wasted runner minutes, and the Actions log shows exactly which
   environment ran.
-- **Per-job concurrency (MEH-485).** `deploy.yml` no longer has a
-  workflow-level `concurrency:` block. Each of the 5 jobs declares
+- **PR runs cancel superseded ones (MEH-3200, 09/12/2026).** A
+  workflow-level `concurrency:` block groups `pull_request` runs per PR
+  (`deploy-pr-<number>`, cancel-in-progress), so a new commit cancels the
+  old commit's run instead of queueing behind it. Push and manual runs get
+  `deploy-<run_id>` and are never cancelled. Patch:
+  `docs/ci/deploy-pr-concurrency.patch.md`.
+- **Per-job concurrency (MEH-485).** Each of the 5 jobs also declares
   its own concurrency group:
   - `production` → `${{ github.workflow }}-production-${{ github.ref }}`,
     `cancel-in-progress: false` — back-to-back `main` pushes serialize,

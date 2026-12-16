@@ -663,6 +663,15 @@ class ProducerUpdate(BaseModel):
             raise ValueError(f"scope חייב להיות אחד מ: {', '.join(sorted(allowed))}")
         return v
 
+    @field_validator("grass_fed", "has_delivery", "organic_certified")
+    @classmethod
+    def _reject_null_flag(cls, v: bool | None) -> bool | None:
+        # MEH-4443 step C: the column becomes NOT NULL; null would be a 500.
+        # Omit the field to leave it unchanged.
+        if v is None:
+            raise ValueError("הערך חייב להיות true או false")
+        return v
+
     @field_validator("reservist_owned")
     @classmethod
     def _reject_null_reservist_owned(cls, v: bool | None) -> bool | None:
