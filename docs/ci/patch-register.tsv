@@ -118,4 +118,4 @@ ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:
 golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
 meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
 meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)
-codeql-advanced	pending	.github/workflows/codeql.yml	languages: ${{ matrix.language }}	2026-12-16	Sapir 16/12 «מאשרת אז תתקן»; Chrome keeper turns Default setup off, then pastes docs/ci/codeql.yml via the web editor on the PR branch
+codeql-advanced	applied	.github/workflows/codeql.yml	languages: ${{ matrix.language }}	2026-12-16	committed by the Chrome keeper, 2fed1bab0 (sha256 checked); Default setup turned off 16/12

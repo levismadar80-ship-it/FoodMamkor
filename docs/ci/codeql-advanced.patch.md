@@ -1,4 +1,4 @@
-> **Status: PENDING — prepared 16/12/2026.** Applied by the Chrome keeper thread through the GitHub web editor, on the branch of this PR.
+> **Status: APPLIED — 16/12/2026.** Committed by the Chrome keeper thread through the GitHub web editor as 2fed1bab0 on the branch of this PR; sha256 of `.github/workflows/codeql.yml` measured equal to the prepared file. Default setup was turned off at about 14:12 IL.
 
 # Patch — CodeQL «Default setup» → advanced workflow `codeql.yml` without Swift (MEH-3083)
 
