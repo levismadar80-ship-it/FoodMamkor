@@ -130,22 +130,26 @@ describe("MEH-4406 · text that says what the site does is backed by code", () =
     expect(stale).toEqual([]);
   });
 
-  for (const [key, { claims = [], noClaim }] of Object.entries(SITE_CLAIMS)) {
+  // A heading or a question states nothing to check; it says so instead.
+  for (const [key, { claims = [], noClaim }] of Object.entries(SITE_CLAIMS).filter(([, e]) => e.noClaim)) {
+    it(`${key}: says why it has no claim`, () => {
+      expect(noClaim.trim().length, `${key}: noClaim needs a reason`).toBeGreaterThan(3);
+      expect(claims, `${key}: noClaim and claims together`).toEqual([]);
+    });
+  }
+
+  for (const [key, { claims = [] }] of Object.entries(SITE_CLAIMS).filter(([, e]) => !e.noClaim)) {
     it(`${key}: every claim holds in code`, async () => {
-      // A heading or a question states nothing to check; it says so instead.
-      if (noClaim) {
-        expect(noClaim.trim().length, `${key}: noClaim needs a reason`).toBeGreaterThan(3);
-        expect(claims, `${key}: noClaim and claims together`).toEqual([]);
-        return;
-      }
       expect(claims.length).toBeGreaterThan(0);
-      for (const { says, check } of claims) {
-        if (typeof check === "function") {
-          expect(await check(), says).toBe(true);
-        } else {
-          expect(refExists(check), says).toBeNull();
-        }
-      }
+      // A function claim runs here; a "vitest:" / "pytest:" claim names a test CI runs.
+      const broken = await Promise.all(
+        claims.map(async ({ says, check }) =>
+          typeof check === "function"
+            ? ((await check()) === true ? null : `${says}: check returned false`)
+            : refExists(check) && `${says}: ${refExists(check)}`,
+        ),
+      );
+      expect(broken.filter(Boolean)).toEqual([]);
     });
   }
 });

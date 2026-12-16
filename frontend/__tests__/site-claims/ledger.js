@@ -215,7 +215,7 @@ export const SITE_CLAIMS = {
     ],
   },
   "join.meta_line": {
-    sha: "0dba74b062ec",
+    sha: "41aa983ed8fc",
     claims: [
       // «כ־3 דקות» is an estimate of typing time; no code holds it (reported).
       { says: "joining is free: the page is never a paid tool", check: "pytest:tests/test_meh3413_terms11_enforcement.py::test_a_closed_business_keeps_its_free_page" },
@@ -309,7 +309,7 @@ export const SITE_CLAIMS = {
   },
   // Reported 15/12: «ההרשמה לוקחת כ־3 דקות» is an estimate no code holds.
   "about_business.faq.time.a": {
-    sha: "d87f1b4fa021",
+    sha: "2ddba848c9f9",
     claims: [
       { says: "the review promise is counted from the submission, in business days", check: "pytest:tests/test_admin_queue_sla_aging.py::test_weekend_contributes_nothing" },
       { says: "the admin queue turns red at 3 business days waiting", check: "vitest:__tests__/QueueSlaSummary.test.jsx::3 and above are red" },

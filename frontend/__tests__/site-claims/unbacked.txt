@@ -46,7 +46,7 @@ about.consumer.cta.why_local_link 80d6ac7c0271
 about.consumer.editors_pick.body_1 4a9bf1426764
 about.consumer.editors_pick.heading 8b56211b43cf
 about.consumer.editors_pick.item_1 91a2aa654696
-about.consumer.editors_pick.item_2 2ee83d76b008
+about.consumer.editors_pick.item_2 db7842ecd06f
 about.consumer.editors_pick.list_lead 1cca2efa1d97
 about.consumer.hero.cta_map ef395c8d7211
 about.consumer.hero.heading ac5cd0378ce1
@@ -280,7 +280,7 @@ business_features.items.draft_claim.label 12b12493272e
 business_features.items.draft_claim.tile_title 3faf5973aae5
 business_features.items.drop_point_hosts.label 6b85f37cd832
 business_features.items.drop_point_hosts.tip 59d29519c47e
-business_features.items.editor_pick.label 1ee5a928fc8b
+business_features.items.editor_pick.label 3520da3951da
 business_features.items.editor_pick.tile_line c63efcf175b1
 business_features.items.editor_pick.tile_title 8b56211b43cf
 business_features.items.email_alerts.label b90992015f29
@@ -559,7 +559,7 @@ guides.events_workshops.preview 7eaf935b3014
 guides.events_workshops.subtitle d9612dcbd89c
 guides.events_workshops.title dd954ea3f37d
 guides.getting_found.body.b10 3c42c54bf717
-guides.getting_found.body.s0.i0 0e45ed19e4a5
+guides.getting_found.body.s0.i0 41cdbf3b4262
 guides.getting_found.body.s0.i1 fdb6d29542f4
 guides.getting_found.body.s0.i2 b514a5d3158e
 guides.getting_found.body.s0.i3 11099a443bf7
@@ -1011,7 +1011,7 @@ orders_guide.customer_1_alt 7b24fbcdab35
 orders_guide.customer_2_alt 5b6141cc2e58
 orders_guide.customer_3_alt 68500582bd43
 orders_guide.faq_cancel_a cf26c0592dcd
-orders_guide.faq_cancel_q a8a1cd870572
+orders_guide.faq_cancel_q d037c131e743
 orders_guide.faq_delivery_a 12f16aa98df4
 orders_guide.faq_delivery_q af86af2bb3b1
 orders_guide.faq_friday_a db7f172d9423
@@ -1024,7 +1024,7 @@ orders_guide.faq_no_show_q 03b954b9d0ff
 orders_guide.faq_receipts_a 22a1cd698201
 orders_guide.faq_receipts_q f1dcca739805
 orders_guide.faq_shabbat_a 36f8393463a4
-orders_guide.faq_shabbat_q ae7f9d5a9f73
+orders_guide.faq_shabbat_q c150193e666d
 orders_guide.faq_staff_a 79bd2d44a636
 orders_guide.faq_staff_q bd1baf723cf0
 orders_guide.faq_title 1799615dc8b3
@@ -1045,7 +1045,7 @@ orders_guide.nav_label 953a524b4730
 orders_guide.owner_estimate 7e5479b7ae23
 orders_guide.owner_nav f321044f503c
 orders_guide.owner_nav_after f5e16680eca1
-orders_guide.owner_nav_alt b385a0f5b713
+orders_guide.owner_nav_alt 1b3bd376c0ec
 orders_guide.owner_order a8e64b0bb3ee
 orders_guide.owner_order_alt 2272365d0179
 orders_guide.owner_title 004b5070f946
@@ -1054,14 +1054,14 @@ orders_guide.owner_wa_after 294642f2c7d7
 orders_guide.see 015f5a43b0ce
 orders_guide.setup_1 6a2da239085c
 orders_guide.setup_1_alt a8dd1cbce68a
-orders_guide.setup_1_body 9d3f463e9adf
+orders_guide.setup_1_body 768ea73c208f
 orders_guide.setup_2 e0748b1ce1ca
 orders_guide.setup_2_alt 44ad2191ff63
 orders_guide.setup_2_body c6dd71a66656
 orders_guide.setup_2_see 1c5a2ddc7089
 orders_guide.setup_3 c05a3c710133
 orders_guide.setup_3_alt ae910bf84433
-orders_guide.setup_3_body 46b26594d161
+orders_guide.setup_3_body ffedf849b71c
 orders_guide.setup_3_see f020367cafbf
 orders_guide.setup_4 434fb21b043d
 orders_guide.setup_4_alt 87482bdac258
@@ -1069,7 +1069,7 @@ orders_guide.setup_4_body 93efa4256ab1
 orders_guide.setup_4_see 4fd4661fe6d4
 orders_guide.setup_5 22498aa642ab
 orders_guide.setup_5_alt 5f8d11153379
-orders_guide.setup_5_body 91fa89c348c9
+orders_guide.setup_5_body 05f32bb170d4
 orders_guide.setup_lead 91180b8eac52
 orders_guide.setup_title ee14894abe2c
 orders_guide.share_body 0cbf5e5b218b
