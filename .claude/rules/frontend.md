@@ -256,7 +256,8 @@ component under `app/[locale]/**/page` must be right on that second run:
 - **An entry reveal is `components/FadeInSection.jsx`** (two CSS classes),
   never a framer element with `initial={{…}}` or `whileInView`: framer puts
   the element back in its `initial` pose every time its effects run again.
-  `scripts/checks/kept-page-motion-guard.sh` fails those two.
+  The ESLint rule `structural/kept-page-motion` (`frontend/eslint-rules/structural.mjs`,
+  gated at 0 by the eslint ratchet, MEH-3531) fails those two, multi-line and spread forms included.
 - **A library that destroys its instance in an effect cleanup and keeps the
   handle in state** (react-leaflet's `MapContainer`) is wrapped in
   `components/RemountWhenShown.jsx`. Never wrap a form in it. A map inside it

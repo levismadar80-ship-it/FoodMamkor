@@ -12,6 +12,7 @@ import reactRuntime from "./eslint-rules/react-runtime.mjs";
 import testingLibrary from "eslint-plugin-testing-library";
 import vitestPlugin from "@vitest/eslint-plugin";
 import oneOwner from "./eslint-rules/one-owner.mjs";
+import structural from "./eslint-rules/structural.mjs";
 
 export default [
   {
@@ -299,6 +300,15 @@ export default [
     files: ["app/**/*.{js,jsx,mjs}", "components/**/*.{js,jsx,mjs}", "lib/**/*.{js,jsx,mjs}"],
     plugins: { "one-owner": oneOwner },
     rules: { "one-owner/no-second-owner": "warn" },
+  },
+
+  // ── MEH-3531: rules that were greps over source text, now read from the
+  // AST (eslint-rules/structural.mjs). "warn" here; the `structural/` total is
+  // gated by scripts/checks/eslint-ratchet.mjs at 0 and may only go down.
+  {
+    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    plugins: { structural },
+    rules: Object.fromEntries(Object.keys(structural.rules).map((r) => [`structural/${r}`, "warn"])),
   },
 
   // ── MEH-1618: i18n literal gate ──────────────────────────────────────
