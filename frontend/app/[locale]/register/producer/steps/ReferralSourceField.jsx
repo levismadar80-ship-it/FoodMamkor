@@ -5,6 +5,7 @@
  * path, which lost the story step in MEH-3656, asks it on its last step too.
  * Every value arrives as a prop; this file holds no hooks.
  */
+import { serverTextLimit } from "@/lib/server-text-limit";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { REFERRAL_SOURCE_KEYS } from "../registerProducerShared";
@@ -68,7 +69,7 @@ export default function ReferralSourceField({ form, set, setAndSave, t }) {
           id="register-referral-source-other"
           data-testid="register-referral-source-other"
           type="text"
-          maxLength={SHARED.field_max.ProducerRegister.referral_source_other}
+          {...serverTextLimit(SHARED.field_max.ProducerRegister.referral_source_other)}
           value={form.referral_source_other}
           onChange={set("referral_source_other")}
           placeholder={t(

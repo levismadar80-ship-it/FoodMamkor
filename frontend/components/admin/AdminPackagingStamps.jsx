@@ -14,6 +14,7 @@
  * History:  MEH-4254 (creation).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -103,7 +104,7 @@ function StampItem({ row, onDone, t }) {
           <span className="font-medium">{row.product_name}</span>
           <span className="text-fg-muted"> · {row.producer_name}</span>
         </p>
-        <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} maxLength={SHARED.field_max.ProductCreate.packaging_supervisor} onChange={(e) => setName(e.target.value)} />
+        <Input id={`stamp-${row.product_id}`} size="sm" label={t("name_label")} value={name} {...serverTextLimit(SHARED.field_max.ProductCreate.packaging_supervisor)} onChange={(e) => setName(e.target.value)} />
         <div className="flex gap-2">
           <Button size="sm" onClick={() => decide("approve")} disabled={busy || !name.trim()} data-testid="admin-product-stamp-approve">
             {tCommon("approve")}

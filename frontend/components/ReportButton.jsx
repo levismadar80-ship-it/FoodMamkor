@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { useTranslations } from "next-intl";
@@ -89,7 +90,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   placeholder={t("reason_placeholder")}
                   aria-labelledby="report-dialog-title"
                   className="w-full mb-3 resize-none h-24"
-                  maxLength={SHARED.field_max.ReportCreate.reason}
+                  {...serverTextLimit(SHARED.field_max.ReportCreate.reason)}
                   required
                 />
                 {error && <p className="text-error text-sm mb-3">{error}</p>}

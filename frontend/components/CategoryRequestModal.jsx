@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
@@ -69,7 +70,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
             autoFocus
             data-autofocus
             required
-            maxLength={SHARED.field_max.CategoryRequestCreate.requested_name}
+            {...serverTextLimit(SHARED.field_max.CategoryRequestCreate.requested_name)}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name_placeholder")}
@@ -79,7 +80,7 @@ export default function CategoryRequestModal({ open, onClose, producerId }) {
           />
 
           <Textarea
-            maxLength={SHARED.field_max.CategoryRequestCreate.examples}
+            {...serverTextLimit(SHARED.field_max.CategoryRequestCreate.examples)}
             rows={3}
             value={examples}
             onChange={(e) => setExamples(e.target.value)}

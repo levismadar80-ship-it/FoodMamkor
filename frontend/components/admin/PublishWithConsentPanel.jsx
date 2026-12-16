@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -122,7 +123,7 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
             id="consent-publish-note"
             data-testid="consent-publish-note"
             placeholder={t("note_placeholder")}
-            maxLength={SHARED.field_max.DraftConsentPublishIn.consent_note}
+            {...serverTextLimit(SHARED.field_max.DraftConsentPublishIn.consent_note)}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="w-full min-h-touch"

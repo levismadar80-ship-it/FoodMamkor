@@ -11,6 +11,7 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -149,7 +150,7 @@ export function BusinessNameCard({ profile }) {
             value={requestedName}
             onChange={(e) => setRequestedName(e.target.value)}
             placeholder={t("requested_placeholder")}
-            maxLength={SHARED.field_max.ProducerNameChangeRequestCreate.requested_name}
+            {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestCreate.requested_name)}
             data-testid="name-change-input"
           />
           <Input
@@ -158,7 +159,7 @@ export function BusinessNameCard({ profile }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder={t("reason_placeholder")}
-            maxLength={SHARED.field_max.ProducerNameChangeRequestCreate.reason}
+            {...serverTextLimit(SHARED.field_max.ProducerNameChangeRequestCreate.reason)}
             data-testid="name-change-reason"
           />
           {unchanged && trimmed.length > 0 && (

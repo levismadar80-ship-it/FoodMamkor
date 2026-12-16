@@ -15,6 +15,7 @@
  * History:  MEH-4421 (creation).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -124,7 +125,7 @@ export default function RescueItemFields({ value, onChange }) {
           label={t("name")}
           placeholder={t("name_placeholder")}
           value={value.name}
-          maxLength={serverConstants.field_max.RescueOfferCreate.item_name}
+          {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_name)}
           onChange={(e) => set({ name: e.target.value })}
           data-testid="rescue-publish-item-name"
         />
@@ -138,7 +139,7 @@ export default function RescueItemFields({ value, onChange }) {
             label={tShared("recipes.form.description_label")}
             placeholder={t("description_placeholder")}
             value={value.description}
-            maxLength={serverConstants.field_max.RescueOfferCreate.item_description}
+            {...serverTextLimit(serverConstants.field_max.RescueOfferCreate.item_description)}
             onChange={(e) => set({ description: e.target.value })}
             data-testid="rescue-publish-item-description"
           />

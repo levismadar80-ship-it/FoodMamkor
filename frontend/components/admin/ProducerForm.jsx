@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -606,7 +607,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           <Input
             label={t("producers.form.fields.secondary_phone_label")}
             value={form.secondary_phone_label}
-            maxLength={SHARED.field_max.ProducerAdminCreate.secondary_phone_label}
+            {...serverTextLimit(SHARED.field_max.ProducerAdminCreate.secondary_phone_label)}
             onChange={(e) => update("secondary_phone_label", e.target.value)}
           />
           <Input

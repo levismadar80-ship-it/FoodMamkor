@@ -29,6 +29,7 @@
  *   producer can edit and retry.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -218,7 +219,7 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
         id={`${uid}recipe-title`}
         required
         minLength={3}
-        maxLength={SHARED.field_max.ProducerRecipeBase.title}
+        {...serverTextLimit(SHARED.field_max.ProducerRecipeBase.title)}
         value={form.title}
         onChange={set("title")}
       />

@@ -34,6 +34,7 @@
  * enforces the same rule (422), so disabling JS does not bypass it.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
@@ -231,7 +232,7 @@ export default function RecommendClient() {
               label={t("field_name_label")}
               value={form.name}
               onChange={set("name")}
-              maxLength={SHARED.field_max.BusinessSuggestionCreate.name}
+              {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.name)}
               required
             />
 
@@ -307,7 +308,7 @@ export default function RecommendClient() {
                 label={t("field_reason_label")}
                 value={form.reason}
                 onChange={set("reason")}
-                maxLength={SHARED.field_max.BusinessSuggestionCreate.reason}
+                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.reason)}
               />
             </div>
             <div className="mt-4">
@@ -317,7 +318,7 @@ export default function RecommendClient() {
                 label={t("field_suggester_name_label")}
                 value={form.suggester_name}
                 onChange={set("suggester_name")}
-                maxLength={SHARED.field_max.BusinessSuggestionCreate.suggester_name}
+                {...serverTextLimit(SHARED.field_max.BusinessSuggestionCreate.suggester_name)}
               />
             </div>
             {/* MEH-2642 (Sapir 14/11, option 2): no email field. A typed

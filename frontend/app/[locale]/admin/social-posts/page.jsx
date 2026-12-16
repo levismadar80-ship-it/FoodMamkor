@@ -12,6 +12,7 @@
  * POST /admin/social-posts/{id}/outcome. Table shape: whatsapp-failures/page.jsx.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -121,7 +122,7 @@ function OutcomeForm({ row, onDone }) {
           size="sm"
           label={t("social_posts.fields.error")}
           required
-          maxLength={SHARED.field_max.SocialPostOutcomeIn.error}
+          {...serverTextLimit(SHARED.field_max.SocialPostOutcomeIn.error)}
           value={error}
           onChange={(e) => setError(e.target.value)}
         />

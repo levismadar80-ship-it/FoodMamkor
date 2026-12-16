@@ -14,6 +14,7 @@
  *           product, each with its price, removable before publishing).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import SHARED from "@/lib/server-constants.json";
 import { useTranslations } from "next-intl";
 import { Trash } from "@phosphor-icons/react";
@@ -123,7 +124,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
       <div className="flex items-start gap-2">
         <div className="flex-1 min-w-0">
           <Input size="sm" label={label("name_label", "name")} value={row.name}
-            onChange={(e) => set({ name: e.target.value })} maxLength={SHARED.product_name_max} required />
+            onChange={(e) => set({ name: e.target.value })} {...serverTextLimit(SHARED.product_name_max)} required />
         </div>
         <IconButton
           type="button"
@@ -135,7 +136,7 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
         </IconButton>
       </div>
       <Input size="sm" label={label("description_label", "description")} value={row.description}
-        onChange={(e) => set({ description: e.target.value })} maxLength={SHARED.description_max} />
+        onChange={(e) => set({ description: e.target.value })} {...serverTextLimit(SHARED.description_max)} />
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-28 max-w-40">
           <Input size="sm" type="number" inputMode="decimal" min="1"

@@ -10,6 +10,7 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -181,7 +182,7 @@ export function CustomQuestionsCard({
             key={i}
             type="text"
             value={q}
-            maxLength={SHARED.custom_question_max}
+            {...serverTextLimit(SHARED.custom_question_max)}
             onChange={(e) => {
               const updated = [...questions];
               updated[i] = e.target.value;

@@ -15,6 +15,7 @@
  * Does NOT manage another admin's passkeys — the routes act on the session.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -220,7 +221,7 @@ export default function PasskeySettings({ preload } = {}) {
             id="passkey-name"
             label={t("name_label")}
             placeholder={t("name_placeholder")}
-            maxLength={SHARED.field_max.RegisterVerify.name}
+            {...serverTextLimit(SHARED.field_max.RegisterVerify.name)}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />

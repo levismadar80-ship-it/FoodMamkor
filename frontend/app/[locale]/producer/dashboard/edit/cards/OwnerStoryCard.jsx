@@ -11,6 +11,7 @@
  *           its own file; the per-change history is in the comments below.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState, useEffect, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Warning } from "@phosphor-icons/react";
@@ -137,7 +138,7 @@ export function OwnerStoryCard({ profile, onSave, reportDirty = () => {} }) {
         type="text"
         label={t("contact_label")}
         value={contactName}
-        maxLength={SHARED.person_name_max}
+        {...serverTextLimit(SHARED.person_name_max)}
         onChange={(e) => {
           setContactName(e.target.value);
           setSaved(false);

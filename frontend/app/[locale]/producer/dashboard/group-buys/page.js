@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { distinctFrom } from "@/lib/distinct-text";
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { Link } from "@/i18n/navigation";
@@ -367,7 +368,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
                     set(`${kind}_note`)(e);
                   }}
                   placeholder={t(`${kind}_placeholder`)}
-                  maxLength={SHARED.field_max.GroupBuyCreate.pickup_note}
+                  {...serverTextLimit(SHARED.field_max.GroupBuyCreate.pickup_note)}
                   aria-invalid={invalid || undefined}
                   aria-describedby={
                     invalid ? "gb-fulfillment-helper gb-fulfillment-error" : "gb-fulfillment-helper"

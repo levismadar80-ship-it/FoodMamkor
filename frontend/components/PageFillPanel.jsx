@@ -21,6 +21,7 @@
  *           owner assistant 26/11 (the review moved to PageFillReview.jsx)
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { NotePencil } from "@phosphor-icons/react";
@@ -93,7 +94,7 @@ export default function PageFillPanel({ profile, readUrl, saveUrl, owner = true,
             label={t("label")}
             placeholder={t("placeholder")}
             rows={6}
-            maxLength={SHARED.field_max.PageFillIn.text}
+            {...serverTextLimit(SHARED.field_max.PageFillIn.text)}
             value={text}
             onChange={(/** @type {any} */ e) => setText(e.target.value)}
             data-testid="page-fill-text"

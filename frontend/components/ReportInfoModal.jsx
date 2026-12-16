@@ -14,6 +14,7 @@
  * this + the mount — the ContactCard contact block itself is untouched.
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { showToast } from "@/lib/toast";
@@ -82,7 +83,7 @@ export default function ReportInfoModal({ open, onClose, producerSlug }) {
             autoFocus
             data-autofocus
             required
-            maxLength={SHARED.field_max.ProducerInfoReportCreate.message}
+            {...serverTextLimit(SHARED.field_max.ProducerInfoReportCreate.message)}
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}

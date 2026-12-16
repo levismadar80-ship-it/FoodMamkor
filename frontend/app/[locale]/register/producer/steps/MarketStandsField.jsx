@@ -12,6 +12,7 @@
  * Related:  backend/app/services/producer_queries.create_market_stand_locations
  *           (each row becomes a producer_locations market_stand).
  */
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import Input from "@/components/ui/Input";
@@ -53,7 +54,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
             placeholder={t("market_stands.label_placeholder")}
             value={stand.label}
             onChange={(event) => onEdit({ label: event.target.value })}
-            maxLength={SHARED.field_max.MarketStandIn.label}
+            {...serverTextLimit(SHARED.field_max.MarketStandIn.label)}
             required
             dir="rtl"
             {...errorProps("label")}
@@ -95,7 +96,7 @@ function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) 
         placeholder={t("market_stands.hours_placeholder")}
         value={stand.opening_hours}
         onChange={(event) => onEdit({ opening_hours: event.target.value })}
-        maxLength={SHARED.field_max.MarketStandIn.opening_hours}
+        {...serverTextLimit(SHARED.field_max.MarketStandIn.opening_hours)}
         dir="rtl"
       />
     </div>

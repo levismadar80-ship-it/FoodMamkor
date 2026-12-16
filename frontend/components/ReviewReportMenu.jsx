@@ -19,6 +19,7 @@
  *           review, 14/11).
  */
 
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
@@ -104,7 +105,7 @@ function ReviewReportDialog({ reviewId, producerId, onClose }) {
           id={`review-report-details-${reviewId}`}
           label={needsDetails ? t("details_required") : t("details_label")}
           required={needsDetails}
-          maxLength={SHARED.field_max.ReviewReportCreate.details}
+          {...serverTextLimit(SHARED.field_max.ReviewReportCreate.details)}
           rows={3}
           value={details}
           onChange={(/** @type {any} */ e) => setDetails(e.target.value)}

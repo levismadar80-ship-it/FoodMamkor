@@ -20,6 +20,7 @@
  *           → move to a group in one write, or to the top / end of the
  *           group); MEH-3478 («הצעת קבוצות», ProductGroupSuggest.jsx)
  */
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import { useTranslations } from "next-intl";
@@ -679,7 +680,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
                 key={`${g.name}:${rev}`}
                 data-testid="product-group-name"
                 defaultValue={g.name}
-                maxLength={SHARED.field_max.ProductDescribeIn.group}
+                {...serverTextLimit(SHARED.field_max.ProductDescribeIn.group)}
                 aria-label={t("group_rename_aria", { name: g.name })}
                 onBlur={(e) => rename(g.id, e.target.value)}
                 className="flex-1 min-w-0 min-h-touch"
@@ -726,7 +727,7 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
             id="new-product-group"
             data-testid="product-group-new"
             value={draft}
-            maxLength={SHARED.field_max.ProductDescribeIn.group}
+            {...serverTextLimit(SHARED.field_max.ProductDescribeIn.group)}
             placeholder={t("group_add_placeholder")}
             onChange={(e) => setDraft(e.target.value)}
             className="w-full min-h-touch"

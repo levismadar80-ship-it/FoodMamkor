@@ -13,6 +13,7 @@
  *           the suggestion is shown by name, not as a field.
  * History:  MEH-3478 (creation)
  */
+import { serverTextLimit } from "@/lib/server-text-limit";
 import { useState } from "react";
 import { Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -95,7 +96,7 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
               ) : (
                 <Input inline size="xs"
                   value={g.name}
-                  maxLength={SHARED.field_max.ProductDescribeIn.group}
+                  {...serverTextLimit(SHARED.field_max.ProductDescribeIn.group)}
                   aria-label={t("group_rename_aria", { name: g.original })}
                   onChange={(e) => setGroups((gs) => gs.map((x) => (x.key === g.key ? { ...x, name: e.target.value } : x)))}
                   className="flex-1 min-w-0 min-h-touch"
