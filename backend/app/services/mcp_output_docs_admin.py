@@ -85,6 +85,15 @@ ADMIN_DOCS: dict[str, Docs] = {
         "claim_link_sent_at": "When the claim link was last sent.",
         "last_confirmed_at": "When the owner last confirmed the page is up to date.",
         "products_count": "How many products the page has.",
+        "logo_url": "The logo picture.",
+        "images": "The gallery pictures (the links admin_set_draft_images removes by).",
+        "products": "The page's products, by name (at most 200).",
+        "products[].id": "The product id (admin_update_draft_product, admin_remove_draft_product).",
+        "products[].name": "The product name.",
+        "events": "The page's events, by date (at most 200).",
+        "events[].id": "The event id (admin_update_draft_event, admin_remove_draft_event).",
+        "events[].title": "The event title.",
+        "events[].event_date": "The event date.",
     },
     "search_leads": _admin_list(
         "leads",
@@ -286,6 +295,68 @@ ADMIN_OUTPUT_DOCS.update(
                 "the business herself."
             ),
             "expires_at": "When the link stops working.",
+        },
+    }
+)
+
+# 16/12/2026: edit or remove a draft's product or event, and its pictures by
+# link (services/mcp_admin_draft_sections.py).
+_PRODUCT_ID: Docs = {"product_id": "The product."}
+_EVENT_ID: Docs = {"event_id": "The event."}
+_IMAGES_STATE: Docs = {
+    "logo_url": "The logo picture.",
+    "images": (
+        "The gallery pictures, in order. In a preview's after, a new one shows "
+        "as «(copy of) <link>»: it is copied into the site's storage on the confirm."
+    ),
+}
+ADMIN_OUTPUT_DOCS.update(
+    {
+        "admin_update_draft_product": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(_DRAFT_PRODUCT_STATE, {**_BUSINESS_ID, **_PRODUCT_ID}),
+            "product": "The product: its id and the values applied.",
+            **_under("product.", {"id": "Its id.", **_DRAFT_PRODUCT_STATE}),
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_remove_draft_product": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                {"id": "The product.", **_DRAFT_PRODUCT_STATE},
+                {**_BUSINESS_ID, **_PRODUCT_ID},
+            ),
+            "removed_product_id": "The product that was removed.",
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_update_draft_event": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(_DRAFT_EVENT_STATE, {**_BUSINESS_ID, **_EVENT_ID}),
+            "event": "The event: its id and the values applied.",
+            **_under("event.", {"id": "Its id.", **_DRAFT_EVENT_STATE}),
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_remove_draft_event": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                {"id": "The event.", **_DRAFT_EVENT_STATE},
+                {**_BUSINESS_ID, **_EVENT_ID},
+            ),
+            "removed_event_id": "The event that was removed.",
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_set_draft_images": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _IMAGES_STATE,
+                {
+                    **_BUSINESS_ID,
+                    "add_image_urls": "Links to pictures to add.",
+                    "remove_image_urls": "Gallery pictures to delete.",
+                },
+            ),
+            **_BUSINESS_ID,
+            **_IMAGES_STATE,
+            "admin_edit_url": "Its admin edit page.",
         },
     }
 )
