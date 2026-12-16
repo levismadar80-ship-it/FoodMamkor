@@ -3401,7 +3401,14 @@ POST /mcp/admin                              bearer (admin OAuth token). No/inva
                                              only, one admin_audit_log row each):
                                              admin_create_lead, admin_update_lead,
                                              admin_create_prefill_link, admin_create_draft_business,
-                                             admin_update_draft_business. 120/minute per connection
+                                             admin_update_draft_business; draft sections (3b-1, 16/12):
+                                             admin_update_draft_order_settings,
+                                             admin_add_draft_product, admin_update_draft_product,
+                                             admin_remove_draft_product, admin_add_draft_event,
+                                             admin_update_draft_event, admin_remove_draft_event,
+                                             admin_set_draft_images, admin_create_draft_preview_link.
+                                             Checks (admin:read): admin_prepare_*, admin_scan_website.
+                                             120/minute per connection
 GET  /mcp/admin                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
 POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;
