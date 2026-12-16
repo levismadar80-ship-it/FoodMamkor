@@ -2100,9 +2100,6 @@ frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
-frontend/components/MapComponent.jsx	react-hooks/exhaustive-deps	1
-frontend/components/MapComponent.jsx	react-hooks/immutability	2
-frontend/components/MapComponent.jsx	react-hooks/refs	6
 frontend/components/MapProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
