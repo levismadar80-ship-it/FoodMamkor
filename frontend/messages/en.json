@@ -49,6 +49,7 @@
       "accessibility": "Accessibility",
       "contact": "Contact us",
       "recommend": "Recommend a business",
+      "how_it_works": "What you can do on the site",
       "cta_pitch": "Do you have a local food business?",
       "cta_subpitch": "Join thousands of business owners on Mehamakor",
       "brand_aria": "Mehamakor — Home page",
@@ -4463,6 +4464,17 @@
         "p6": "We invite you to get to know them with us.",
         "caption1": "Co-founder of Mehamakor. Software engineer by trade, studying nutritional medicine.",
         "caption3": "The criteria — we write them from what we ourselves look for in food."
+      },
+      "can_do": {
+        "heading": "What you can do here",
+        "items": {
+          "alerts": "Save a business to your favourites and get an update when it adds a new product, event or delivery area.",
+          "orders": "At businesses that take orders on the site, you can order, follow your order, and repeat it every week.",
+          "restock": "Sold out? Tap \"Notify me when it's back\" and get an email.",
+          "waitlist": "No delivery to your city yet? Leave your email and hear from us when the business starts delivering there.",
+          "payment": "You pay the business directly. Mehamakor charges you nothing.",
+          "app": "You can add the site to your phone's home screen and open it like an app."
+        }
       },
       "parallax": {
         "quote": "Good food — not something we keep to ourselves"
@@ -10564,6 +10576,24 @@
       "follower_updates": {
         "label": "Updates to customers who saved you about a new product, event, recipe or group buy"
       },
+      "prepay_deposit": {
+        "label": "Payment in advance or a deposit, paid straight to you"
+      },
+      "staff_accounts": {
+        "label": "Staff accounts, to manage orders together"
+      },
+      "partner_stores": {
+        "label": "The shops that also sell your products"
+      },
+      "standing_orders": {
+        "label": "Standing orders: customers place the same order every week"
+      },
+      "restock_alerts": {
+        "label": "A \"Notify me when it's back\" button on sold-out products"
+      },
+      "weekly_summary": {
+        "label": "A weekly email with your page's numbers"
+      },
       "waitlist": {
         "label": "A waiting list: whoever waited gets an email when you reach their city"
       },
@@ -10693,6 +10723,10 @@
   },
   "pricing": {
     "link_full": "See the full price list",
+    "preview": {
+      "launch": "The page is free. There are also extra tools, like orders through the site. You turn them on only if you want, and if they ever cost anything, we will tell you in writing {noticeDays} days ahead.",
+      "billing": "The page is free, with no time limit. You pay only for orders that come through the site, and only for a month in which they reach ₪{threshold}."
+    },
     "link_short": "Price list",
     "link_footer": "Price list",
     "page": {
