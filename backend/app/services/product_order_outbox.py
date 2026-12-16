@@ -161,6 +161,14 @@ CUSTOM_RECEIVED_BODY = (
 )
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
+# MEH-3962 (persona day, 15/12): a product priced by weight is ordered in
+# kilos or in 100 g steps, so «3 × עגבניות שרי» would read as three boxes.
+# The line names the weight, as grocery sites print a weighed line.
+ITEM_WEIGHT_KG = "{kg} ק״ג {name}"
+ITEM_WEIGHT_G = "{grams} גרם {name}"
+GRAMS_PER_STEP = 100
+GRAMS_PER_KG = 1000
+
 # Email-structure doc 13/12: each line's price, last, as the big shops' order
 # emails show it; «כ-» when the business marked the price as an estimate.
 ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
@@ -168,6 +176,19 @@ ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
 ITEM_OPTION_QTY = "{qty} × {name}"
+
+
+def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
+    """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
+    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
+    if price_unit == "kg":
+        return ITEM_WEIGHT_KG.format(kg=qty, name=name)
+    if price_unit == "100g":
+        grams = qty * GRAMS_PER_STEP
+        if grams < GRAMS_PER_KG:
+            return ITEM_WEIGHT_G.format(grams=grams, name=name)
+        return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
+    return ITEM_LINE.format(qty=qty, name=name)
 
 
 def _option_label(option: dict) -> str:  # type: ignore[type-arg]
@@ -759,7 +780,7 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
     lines = []
     for item in order.items:
-        line = ITEM_LINE.format(qty=int(item.qty), name=_no_links(str(item.name)))
+        line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
         if item.variant_name:
             line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
         if item.options:  # MEH-4572

@@ -48,7 +48,11 @@ Mirror this shape for new flows; keep timeouts explicit, not implicit.
     (mocks `POST /auth/register/producer`, `/auth/me`, `/categories` — the
     question under test is which screen wins the render, not whether
     registration itself succeeded) and `flows/29-register-journey-a.spec.ts`
-    (mocks `POST /auth/register`).
+    (mocks `POST /auth/register`). `flows/46-owner-invite.spec.ts` answers
+    `POST /auth/owner-invite/email-code` and `/accept` with the backend's own
+    ack and no-code 422 (5/hour and 10 per 15 min per IP; the E2E burn-in runs
+    a changed spec 20 times), both bodies pinned word for word in pytest
+    (MEH-4467).
   - **Distinguish a stub from a mock — do not conflate them.** A **stub** that
     removes an *incidental* network call unrelated to what the spec asserts
     (e.g. `flows/29`'s intercept of `POST /auth/check-password`, the

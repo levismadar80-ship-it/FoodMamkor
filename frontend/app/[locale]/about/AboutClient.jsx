@@ -318,7 +318,7 @@ export default function AboutPage({ updated, faq }) {
                 it — a gold quote mark, the sentence at headline weight, and a
                 quiet attribution row. The side rule is gone. Same strings. */}
             <div data-testid="about-signature" className="!mt-10 relative">
-              <span aria-hidden="true" className="block font-headline-display font-black text-accent text-6xl leading-none h-8 -mb-1">
+              <span aria-hidden="true" className="block font-headline-display font-bold text-accent text-6xl leading-none h-8 -mb-1">
                 ”
               </span>
               <p className="font-headline-md font-bold text-text text-[clamp(20px,5.5vw,24px)] leading-snug max-w-[24ch]">
@@ -521,7 +521,7 @@ export default function AboutPage({ updated, faq }) {
               unoptimized
               className="w-[140px] h-[140px] md:w-[220px] md:h-[220px]"
             />
-            <figcaption className="font-headline-display font-black text-primary text-3xl md:text-4xl leading-none">
+            <figcaption className="font-headline-display font-bold text-primary text-3xl md:text-4xl leading-none">
               {tCompare("col_brand")}
             </figcaption>
           </figure>

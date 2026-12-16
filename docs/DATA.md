@@ -76,6 +76,8 @@
 
 > **MEH-4437 (2026-12-08) — `TERMS_VERSION` → `2026-12-v5`.** Terms gain §12 (orders, group buys and sign-ups), §13 (reviews: shown with the first name and the last-name initial, `reviews.py::public_reviewer_name`) and §14 (orders placed through an AI assistant); contact moves to §15. Rows stamped earlier keep naming the wording they accepted.
 
+> **MEH-4467 (2026-12-15, Sapir 15/12) — `TERMS_VERSION` → `2026-12-v6`.** Terms §11 «nochoice» and «unpaid» now name what a closed business cannot open (a new paid registration or group buy) instead of «the paid tools close»: product orders are not closed in a closed billing state (`capabilities.PAID_TOOL_ROUTES["product_orders"]` is empty). §12.2 says an order binds once it is approved, by the business or automatically (`product_order_create._may_auto_confirm`). No re-consent screen exists: as with v3–v5, the new string is stamped only at the next acceptance, and rows stamped earlier keep naming the wording they accepted.
+
 > **MEH-2080 chunk 2 (2026-10-29) — OAuth signup from /register records the consent.** `GoogleAuthRequest` / `AppleAuthRequest` gained an **optional** `terms_accepted: bool = False`. `/register` forwards its checkbox to both buttons (read when the provider answers, not at mount); `/auth/google` and `/auth/apple` stamp `terms_accepted_at` + `TERMS_VERSION` only when it is `True` — new or existing user, same as `register_producer`. An absent/`False` flag writes nothing and erases nothing, so `/login` (no checkbox) is unchanged and its new accounts stay NULL (the honest state; a sign-in-time consent banner would need new copy). Owners are covered elsewhere: Step 2 of `/register/producer` and `/producer-claim` both stamp it, so `/auth/register/producer/oauth` step-0 is deliberately left alone.
 
 > **MEH-762 (ADR-022 public tier contract, 2026-06-06):** `producers.verified_at` (TIMESTAMP WITH TIME ZONE, nullable, migration `f1c7b9a3e264`, Chunk 1) + `producers.verification_doc_type` (VARCHAR(20), nullable; `license`\|`exemption`\|`cosmetics`) record the tier-1 "מאומת" document review. **Chunk 2:** admin stamping via `POST /admin/producers/{id}/grant-verified` (`{doc_type}`) + `/revoke-verified`; the legacy `is_verified` column was fully retired and DROPPED in MEH-766 (writers ch3 #1420, contract ch5 #1578, column ch6 revision `d4e7a92c81b5`). **Chunk 3 public exposure:** `ProducerListOut`/`ProducerDetailOut` now carry `verification_tier` (`"verified"`\|`"declared"`\|`null` — **computed** in `_compute_verification_tier`, never stored), `verified_at` (**date granularity only** — the TIMESTAMPTZ is truncated so no time leaks), and `verification_doc_type`. Resolver (D2/D3): `verified_at` set → `"verified"`; else if no category has `requires_license` (MEH-3255; was the `LICENSE_REQUIRED_CATEGORIES` name list) → `"declared"`; else `null` (no badge, no negative label). Same predicate as `license_validation.categories_require_license`, read from the loaded categories' `requires_license`. Privacy: `verified_at`(date)/`doc_type`/`tier` are public; `declared_at`/`declaration_version`/`producer_license_number` stay admin-only (`ProducerAdminOut`, which also inherits the three public fields at date granularity).
@@ -265,6 +267,20 @@ in `backend/init_db.sql` is for cold-start Railway deploys only.
 > The exact columns, types, defaults, FKs, CHECKs and indexes of every table are in
 > [DB_SCHEMA.md](./DB_SCHEMA.md), generated from the models (MEH-3929). The DDL below
 > is hand-kept prose; where it differs, DB_SCHEMA.md is right.
+
+> **Boolean flags (MEH-4443 C2, revision `9494f32ec563`, 14/12/2026).** The 26 nullable
+> boolean columns listed as `bool_null` in `tests/table_rules_exempt.txt` now have a server
+> default equal to their model default, and their NULLs were set to what NULL meant in code
+> (`events.is_active` → false, `producer_reviews.is_hidden` → true, `favorite_alerts`
+> group-buy/rescue alerts → true, other alerts and `whatsapp_opt_in` → false, the rest →
+> false). The update routes answer an explicit `null` for `is_active` (events),
+> `is_recurring` (experiences), `grass_fed` / `has_delivery` / `organic_certified`
+> (producers) with 422. NOT NULL follows in a later revision.
+
+> **Constraint names (MEH-4443 C4, revision `5c1e9a7d3b20`, 15/12/2026).** Every primary key,
+> foreign key and unique constraint follows `NAMING_CONVENTION` (`backend/app/database.py`):
+> `pk_<table>`, `fk_<table>_<columns>_<referred table>`, `uq_<table>_<columns>`. Error logs now
+> say e.g. `uq_users_email`, not `users_email_key`. CHECK constraints keep their hand-written names.
 
 ### Core
 
@@ -1283,6 +1299,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 > **MEH-3620 (21/11/2026):** the buyer view (`POST /product-orders/status` and its two siblings) gains `review_url`: null unless the order is `handed` and the business is `approved`, then the same verified-review URL as `GET /producers/me/review-link` (one builder, `services/review_invite.py`). Read by `/order/[id]` for «כתבו ביקורת».
 
 > **MEH-4390 (07/12/2026) — custom requests («בקשה להזמנה אישית»):** migration `d2f6a8c4e1b7`, expand-only, no new table. `product_orders` gains `is_custom` (bool, default false), `guests` (SMALLINT; CHECK: 1..500 on a custom request, NULL on any other order) and `inspiration_image_url` (VARCHAR 500, nullable); `producer_order_settings` gains `custom_requests` (bool, default false) and `custom_lead_days` (SMALLINT 1..30, default 3). `PUT /producers/me/order-settings` takes both as optional fields (omitted = keep, as `time_mode`); the GET and PUT return them. New `POST /product-orders/custom` (20/hour, 404 while `PRODUCT_ORDERS_ENABLED` is off or the business has not switched `custom_requests` on, 403 for the business's own owner): `{producer_id, day, guests, text, image_url?, fulfilment, customer_name, phone, code?, delivery_city?, delivery_address?, idempotency_key}`. The same phone proof, open-order caps and idempotency as `POST /product-orders` (`services/product_order_custom.py` reuses `product_order_create`'s helpers). The day must be at least `custom_lead_days` and at most 180 Israel days ahead, not a closed date or vacation, not Shabbat or a festival for an observant business (409 + Hebrew). A photo only from a logged-in buyer, her own upload (`image_ownership.is_own_upload`, else 422). Writes an order with no lines, `estimated_total_agorot` 0, `time_coordinated` true over the day span, expiring in 48 hours; returns the buyer view and `status_token` (no-store). The business answers only with `propose-change` carrying `total_agorot` (422 without it); `confirm` on a pending custom request → 409. The buyer view and the business view carry `is_custom`, `guests`, `inspiration_image_url`. The business hears by email, in request words; since 8/12/2026 both the first message (`product_order_custom_v1`) and the 4-hour reminder (`product_order_waiting_v1`) also go by WhatsApp, both approved by Meta; an account buyer gets «הבקשה נשלחה». `GET /producers/{id}` gains `custom_request_lead_days` (int, or null when the business takes none). Deleting the buyer's account clears the photo. Test: `tests/test_meh4390_custom_requests.py`.
+
+> **Auto-confirm told before sending (15/12/2026):** no migration. `GET /producers/{id}/order-menu` (and the owner preview) carries `auto_confirm` (bool): true when `auto_confirm` is on with a per-slot cap and `time_mode` is not `day` (`product_order_menu.auto_confirms`, the same rule `POST /product-orders` confirms by). The order sheet shows the buyer that the business confirms automatically, except for an order with a weighed line, which still waits. The MCP `get_order_menu` carries `auto_confirm` and an `approval` sentence that says the same. Test: `tests/test_auto_confirm_told_before_send.py`.
 
 > **MEH-4073 (01/12/2026) — a note on one dish:** new nullable column `product_order_items.note` VARCHAR(140) (migration `b6d1e4f8a2c7`, expand-only, no new table). `POST /product-orders` takes an optional `note` on each line (`OrderLineIn`, max 140 → 422, trimmed, blank → null); the buyer view and the business view return it on each line (`OrderLineOut.note`). A weekly repeat keeps each line's note in its `items` JSON. Deleting the buyer's account clears it (`release_buyer_orders`). The order emails and WhatsApp messages name no line, so they are unchanged. Test: `tests/test_meh4073_line_note.py`.
 
@@ -3141,7 +3159,21 @@ GET  /search            public — q (max 100 chars), limit (1–20, default 8),
                                  as_typed (bool, default false — skip the keyboard-layout re-read)
                                  returns { producers, products, cities, categories, corrected_query }
                                  rate-limited 60/minute per IP
+GET  /search/products   public — q (max 200 chars), limit (1–8, default 8), as_typed (bool)
+                                 returns [ProductCardOut]: id, name, image_url, price_min, price_max,
+                                 price_unit, producer_id, producer_name, producer_slug, producer_city, can_add
+                                 rate-limited 60/minute per IP
 ```
+
+**Product cards on the results page (14/12/2026, `services/product_search.py`).**
+`GET /search/products` reads the same product match as the `products` group of
+`GET /search` (`matching_products`), keeps at most 2 products of one business and 8 in
+all, and retries a miss the same way (other keyboard layout, spelling, one word less)
+unless `as_typed`. Order (both endpoints): exact name, then a name that holds every word,
+then a match in the description only. `can_add` is true only when the business takes site orders
+(`attach_takes_site_orders_list`, the page's answer) and the product is orderable,
+priced at one price (no «from» range), in stock, not alcohol, not weighed, and has no size and no option group: one
+tap adds it to the business's saved cart in the browser (`lib/search-cart.js`).
 
 **What a producer hit matches on (MEH-2478, MEH-4095).** Both endpoints match a
 business the same way (`natural_search.search_condition`): every word on `name` ·
@@ -3358,7 +3390,14 @@ POST /mcp/admin                              bearer (admin OAuth token). No/inva
                                              only, one admin_audit_log row each):
                                              admin_create_lead, admin_update_lead,
                                              admin_create_prefill_link, admin_create_draft_business,
-                                             admin_update_draft_business. 120/minute per connection
+                                             admin_update_draft_business; draft sections (3b-1, 16/12):
+                                             admin_update_draft_order_settings,
+                                             admin_add_draft_product, admin_update_draft_product,
+                                             admin_remove_draft_product, admin_add_draft_event,
+                                             admin_update_draft_event, admin_remove_draft_event,
+                                             admin_set_draft_images, admin_create_draft_preview_link.
+                                             Checks (admin:read): admin_prepare_*, admin_scan_website.
+                                             120/minute per connection
 GET  /mcp/admin                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
 POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;

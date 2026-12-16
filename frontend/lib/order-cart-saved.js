@@ -13,12 +13,18 @@
  *           product that sold out or left the menu drops out on restore.
  *           Never saves anything but product keys and quantities: no name,
  *           phone or address.
+ *           Every write announces itself (notifyClientStore), so the header's
+ *           cart link and /cart follow a change made on a business page.
  * Related:  lib/use-order-cart.js (reads and writes it),
- *           components/public/OrderSheet.jsx (clears it once the order is sent)
- * History:  buyer order journey research 30/11/2026, gap 2
+ *           components/public/OrderSheet.jsx (clears it once the order is sent),
+ *           lib/use-saved-carts.js (every cart at once: the header and /cart)
+ * History:  buyer order journey research 30/11/2026, gap 2; MEH-4069
+ *           follow-up 14/12/2026 (listSavedCarts, addToSavedCart, notify: the
+ *           cart page)
  */
 
-import { MAX_LINES, MAX_QTY_PER_ITEM } from "@/lib/order-cart";
+import { MAX_LINES, MAX_QTY_PER_ITEM, setQty } from "@/lib/order-cart-picks";
+import { notifyClientStore } from "@/lib/use-client-store";
 
 const PREFIX = "meh_cart_";
 // A cart older than this is from another week's menu: start empty.
@@ -79,6 +85,7 @@ export function saveCart(producerId, picks, now = Date.now()) {
     // Storage full or blocked (private mode): the cart still works for this
     // visit, as it did before it was saved.
   }
+  notifyClientStore();
 }
 
 /** @param {string} producerId */
@@ -88,4 +95,56 @@ export function clearSavedCart(producerId) {
   } catch {
     // Nothing to clear.
   }
+  notifyClientStore();
+}
+
+/**
+ * Add `qty` of one line to a business's saved cart, inside the same limits
+ * as the business page (MAX_LINES lines, MAX_QTY_PER_ITEM of one line): a
+ * product added from outside the business page (search results). The menu is
+ * checked when the business page restores the cart, as for any saved cart.
+ * @param {string} producerId
+ * @param {string} key line key (product id, or product~variant)
+ * @param {number} [qty]
+ * @returns {Record<string, number>} the picks now saved
+ */
+export function addToSavedCart(producerId, key, qty = 1) {
+  const current = readSavedCart(producerId) ?? {};
+  const next = setQty(current, { id: key, qty: (current[key] ?? 0) + qty });
+  if (next !== current) saveCart(producerId, next);
+  return next;
+}
+
+/**
+ * @typedef {{ producerId: string, picks: Record<string, number>, at: number }} SavedCart
+ */
+
+/**
+ * Every cart saved in this browser, the most recently changed first. A cart
+ * older than SAVED_CART_MAX_AGE_MS is removed on the way, as readSavedCart
+ * does for one business.
+ * @param {number} [now]
+ * @returns {SavedCart[]}
+ */
+export function listSavedCarts(now = Date.now()) {
+  /** @type {SavedCart[]} */
+  const carts = [];
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(PREFIX)) keys.push(key);
+    }
+    for (const key of keys) {
+      const producerId = key.slice(PREFIX.length);
+      const picks = readSavedCart(producerId, now);
+      if (!picks) continue;
+      // eslint-disable-next-line no-restricted-syntax -- read only by the header badge, absolute over an icon drawn at its full size, and by /cart, which shows a skeleton until the browser has read the carts
+      const at = Number(JSON.parse(localStorage.getItem(key) ?? "{}").at);
+      carts.push({ producerId, picks, at });
+    }
+  } catch {
+    // Storage blocked: no carts.
+  }
+  return carts.sort((a, b) => b.at - a.at);
 }
