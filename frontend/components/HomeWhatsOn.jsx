@@ -62,6 +62,7 @@ import { israelLocalToUtcStamp } from "@/lib/event-ics";
 import { eventWhen } from "@/lib/event-when";
 import useIsraelToday from "@/lib/use-israel-today";
 import { formatEventDate } from "@/lib/format-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region"; // MEH-4443
 import { israelNowParts } from "@/lib/order-window-status";
 import { formatPrice } from "@/lib/utils";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -71,6 +72,7 @@ import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import useNearViewport from "@/hooks/useNearViewport";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
+import { CARD_SURFACE, CARD_SURFACE_HOVER } from "@/components/ui/cardSurface";
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -129,7 +131,7 @@ function ddmm(at, locale) {
     day: "2-digit",
     month: "2-digit",
     // guard-ok: a timeZone option on the shared formatter, not a private one.
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
   });
 }
 
@@ -471,7 +473,7 @@ function CardPicture({ entry, children, show }) {
             highlight
             className="absolute -top-[46px] -end-[30px] pointer-events-none ltr:-scale-x-100"
           />
-          <span className="relative font-headline-lg font-black text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
+          <span className="relative font-headline-lg font-bold text-2xl leading-[1.05] text-text line-clamp-2 [word-break:keep-all] [overflow-wrap:anywhere]">
             {entry.plate}
           </span>
         </div>
@@ -501,7 +503,7 @@ function DateTile({ at, locale }) {
     formatEventDate(at.toISOString(), locale, {
       ...options,
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   return (
     <div
@@ -509,7 +511,7 @@ function DateTile({ at, locale }) {
       className="absolute top-2 start-2 w-12 overflow-hidden rounded-sm border border-border bg-surface-card text-center"
     >
       <span className="block bg-primary py-0.5 text-2xs font-bold text-white">{part({ month: "short" })}</span>
-      <span className="block font-headline-display text-xl font-black leading-tight text-text numeric">
+      <span className="block font-headline-display text-xl font-bold leading-tight text-text numeric">
         {part({ day: "numeric" })}
       </span>
     </div>
@@ -536,7 +538,7 @@ function WhatsOnCard({ entry, labels }) {
     >
       <Link
         href={entry.href}
-        className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface-card transition hover:border-primary"
+        className={`group relative flex h-full flex-col ${CARD_SURFACE} ${CARD_SURFACE_HOVER}`}
       >
         <CardPicture entry={entry} show={labels.pictures}>{dated ? <DateTile at={entry.at} locale={labels.locale} /> : null}</CardPicture>
         <div className="flex flex-1 flex-col p-3">
@@ -561,7 +563,7 @@ function WhatsOnCard({ entry, labels }) {
             </span>
             {meta && <span className="mt-0.5 text-sm text-fg-muted line-clamp-1">{meta}</span>}
           </span>
-          <span className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+          <span className="flex items-baseline justify-between gap-2 pt-1">
             {/* The calendar tile is decoration to assistive tech (the picture
                 is aria-hidden), so the date itself is said here. sr-only is
                 position:absolute — the card link is `relative` so that a card
@@ -728,7 +730,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     formatEventDate(entry.at.toISOString(), locale, {
       weekday: "long",
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   const withTime = (day, time) => (
     <>

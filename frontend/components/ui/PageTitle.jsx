@@ -20,11 +20,11 @@
  *           h2. Guard: __tests__/PageTitleRatchet.test.js.
  */
 const ROLE_CLASS = {
-  tool: "font-headline-md text-headline-md font-black leading-tight",
-  page: "font-headline-lg text-headline-lg font-black leading-tight",
+  tool: "font-headline-md text-headline-md font-bold leading-tight",
+  page: "font-headline-lg text-headline-lg font-bold leading-tight",
   // A display title on a phone is 32px: 48px Hebrew wraps a short title onto
   // three lines at 390 (the about hero was clamp(28px…52px) for that reason).
-  hero: "font-headline-display text-headline-lg md:text-headline-display font-black leading-[1.05] tracking-tight",
+  hero: "font-headline-display text-headline-lg md:text-headline-display font-bold leading-[1.05] tracking-tight",
 };
 
 // The title's ink. Two landing families print the title in the brand green;

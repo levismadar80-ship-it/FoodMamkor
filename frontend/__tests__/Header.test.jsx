@@ -98,6 +98,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
   // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
   Basket: (props) => <span data-icon="Basket" {...props} />,
+  ShoppingBag: (props) => <span data-icon="ShoppingBag" {...props} />, // HeaderCartLink
   Gauge: (props) => <span data-icon="Gauge" {...props} />,
   Gear: (props) => <span data-icon="Gear" {...props} />,
   Heart: (props) => <span data-icon="Heart" {...props} />,
@@ -159,13 +160,15 @@ describe("Header", () => {
   });
 
   describe("logo link name (MEH-3412)", () => {
-    it("names the logo link from the locale key, and the image is decorative", () => {
+    it("names the logo link from the locale key, and the lockup is decorative", () => {
       render(<Header />);
       const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
       expect(link).toHaveAttribute("href", "/");
-      const img = link.querySelector("img");
-      expect(img).not.toBeNull();
-      expect(img).toHaveAttribute("alt", "");
+      // MEH-3080: the lockup is live text now (no image); it stays hidden from
+      // the accessibility tree so the link's name is said once.
+      const lockup = link.querySelector('[data-logo-locale="he"]');
+      expect(lockup).not.toBeNull();
+      expect(lockup).toHaveAttribute("aria-hidden", "true");
     });
   });
 
@@ -177,7 +180,7 @@ describe("Header", () => {
     expect(links[0]).toHaveClass("w-11");
     const symbol = screen.getByTestId("header-home-mobile-symbol");
     expect(symbol).toHaveClass("md:hidden");
-    expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+    expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
     expect(symbol.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(2);
     expect(screen.getByTestId("header-search-mobile")).toHaveClass("flex-1");
     for (const path of ["/map", "/producers", "/about", "/events"]) {
@@ -318,7 +321,7 @@ describe("Header", () => {
         expect(nav).toHaveClass("w-full", "max-w-none");
         expect(nav).not.toHaveClass("shadow-lg", "rounded-full");
         expect(screen.getByTestId("header-home-mobile-symbol")).toHaveClass("md:hidden");
-        expect(screen.getByTestId("header-home-desktop-lockup")).toHaveClass("hidden", "md:inline-flex");
+        expect(screen.getByTestId("header-logo-lockup")).toHaveClass("hidden", "md:inline-flex");
         expect(screen.getByTestId("header-search-mobile")).toHaveClass("min-h-11");
       },
     );
@@ -492,6 +495,20 @@ describe("Header", () => {
       );
     });
 
+    // MEH-4503: an organizer has no /producer/{id} page (it is 404); her page
+    // is /organizers/{slug}, linked from the dashboard overview. The dashboard
+    // tab bar already hides the row for her (MEH-2460); the menu does too.
+    it("organizer: no «צפייה בדף» row", () => {
+      userRef.current = {
+        id: "u1", name: "מיה", role: "producer", producer_id: "p-42",
+        producer_status: "approved", producer_kind: "organizer",
+      };
+      render(<Header />);
+      fireEvent.click(screen.getByLabelText("תפריט — מיה"));
+      expect(screen.getByText("לוח הבקרה שלי")).toBeTruthy();
+      expect(screen.queryByText("צפייה בדף")).toBeNull();
+    });
+
     // MEH-1226: dashboard leads the producer menu; the profile row points at
     // the PUBLIC business page (/producer/[id], from user.producer_id), not the
     // dashboard or settings. Order: dashboard → profile → settings.
@@ -651,7 +668,7 @@ describe("Header phone bar (MEH-3200, MEH-3080)", () => {
     const { container } = render(<Header />);
     const link = screen.getByRole("link", { name: "מהמקור — דף הבית" });
     const mark = within(link).getByTestId("header-home-mobile-symbol");
-    const lockup = within(link).getByTestId("header-home-desktop-lockup");
+    const lockup = within(link).getByTestId("header-logo-lockup");
     expect(mark.className.split(/\s+/)).toContain("md:hidden");
     expect(lockup.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
     // The mark is the logo, never recoloured: light set + on-dark set, one per theme.

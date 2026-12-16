@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Route } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * Spec:     68-register-market-stand
@@ -91,7 +92,7 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
     await reachDetails(page);
     await expect(page.getByTestId("register-fulfilment-market")).not.toBeChecked();
     await expect(page.getByTestId("register-market-stands")).toHaveCount(0);
-    await page.getByTestId("register-fulfilment-market").check();
+    await checkSettled(page.getByTestId("register-fulfilment-market"));
     await expect(page.getByTestId("register-market-stand-label-0")).toBeVisible();
     await expect(page.getByTestId("register-market-stand-label-1")).toHaveCount(0);
   });
@@ -99,7 +100,7 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
   test("no stand, then a half-filled one: «הבא» is blocked and the row is marked", async ({ page }) => {
     await mockBackend(page, { body: null });
     await reachDetails(page);
-    await page.getByTestId("register-fulfilment-market").check();
+    await checkSettled(page.getByTestId("register-fulfilment-market"));
     await expectBlocked(page);
     await page.getByTestId("register-market-stand-label-0").fill("שוק");
     await expectBlocked(page);
@@ -114,7 +115,7 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
     const capture = { body: null as unknown };
     await mockBackend(page, capture);
     await reachDetails(page);
-    await page.getByTestId("register-fulfilment-market").check();
+    await checkSettled(page.getByTestId("register-fulfilment-market"));
     await fillStand(page, 0, "שוק האיכרים", "חיפה");
     await page.getByTestId("register-market-stand-hours-0").fill("שישי 8:00–13:00");
     await page.getByTestId("register-market-stand-add").click();

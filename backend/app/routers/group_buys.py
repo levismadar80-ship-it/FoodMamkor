@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import selectinload, Session
 
+from app.market import MARKET  # MEH-4443
 from app.limits import enforce_cap
 from app.auth import (
     get_current_user,
@@ -709,7 +710,7 @@ def format_price(amount: Decimal | float | int) -> str:
     thousands separators, at most 2 decimals with trailing zeros dropped, and
     the shekel sign right after the number — «45₪», «1,250₪», «12.5₪»."""
     text = f"{Decimal(str(amount)).quantize(Decimal('0.01')):,.2f}"
-    return f"{text.rstrip('0').rstrip('.')}₪"
+    return f"{text.rstrip('0').rstrip('.')}{MARKET.currency_symbol}"
 
 
 # MEH-2436: what the business may do to its own group buy. Anything not listed

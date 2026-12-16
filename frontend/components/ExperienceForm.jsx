@@ -551,6 +551,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       />
 
       <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
+        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
         <Textarea
           id="experience-description"
           aria-required={true}
@@ -819,7 +820,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
           aria-describedby={fieldErrors.location_type ? "experience-location-type-error" : undefined}
         >
           {LOCATION_TYPE_KEYS.map((lt, i) => (
-            <button
+            <Pressable
               key={lt.value}
               id={i === 0 ? EXPERIENCE_FIELD_ID.location_type : undefined}
               type="button"
@@ -832,7 +833,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               }`}
             >
               {t(lt.labelKey)}
-            </button>
+            </Pressable>
           ))}
         </div>
         {fieldErrors.location_type && (
@@ -937,6 +938,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </div>
 
       <Field id="experience-requirements" label={t("field_requirements")}>
+        {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
         <Textarea inline size="sm"
           id="experience-requirements"
           value={form.requirements}

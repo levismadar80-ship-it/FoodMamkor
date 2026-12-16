@@ -14,12 +14,19 @@
  * nowhere else; `__tests__/ProducerPathGuard.test.js` fails on a hand-written
  * `/producer/${…slug…}`.
  *
- * @param {{ slug?: string|null, id?: string|number|null }} producer
+ * A market organizer (`kind: "organizer"`) has no business page: both routes
+ * above answer 404 for her. Her page is `/organizers/{slug}` (MEH-4503), so
+ * a caller that passes `kind` gets that, or null when she has no slug yet.
+ *
+ * @param {{ slug?: string|null, id?: string|number|null, kind?: string|null }} producer
  * @param {string} [hash] optional section anchor, without the `#`
  * @returns {string|null} null when neither key is present
  */
 export function producerPath(producer, hash) {
   if (!producer) return null;
+  if (producer.kind === "organizer") {
+    return producer.slug ? `/organizers/${producer.slug}` : null;
+  }
   const base = producer.slug
     ? `/${producer.slug}`
     : producer.id

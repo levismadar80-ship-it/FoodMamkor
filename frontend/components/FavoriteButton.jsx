@@ -66,7 +66,14 @@ import BusinessHeartGlyph from "@/components/ui/BusinessHeartGlyph";
  * that pass `onFavorited` render the panel themselves at a sane position;
  * surfaces that don't keep the historical inline behaviour untouched.
  */
-export default function FavoriteButton({
+/** @param {Parameters<typeof ProducerFavoriteButton>[0]} props */
+export default function FavoriteButton(props) {
+  // A map pin can change while the previous pin's sign-in replay is running.
+  return <ProducerFavoriteButton key={props.producerId} {...props} />;
+}
+
+/** @param {{ producerId: number | string, producerName?: string, variant?: "default" | "gallery" | "inline" | "quiet", onFavorited?: () => void, businessAction?: boolean }} props */
+function ProducerFavoriteButton({
   producerId,
   producerName = "",
   variant = "default",
@@ -91,7 +98,7 @@ export default function FavoriteButton({
   }, [user, producerId]);
 
   // `e` is absent when the save is replayed after login: no seeds then.
-  const toggle = async (e) => {
+  const toggle = async (e, replaySave = false) => {
     // Guest: open the login modal and stop — don't hit the API. The intent is
     // stored so the save completes automatically after sign-in (MEH-1334).
     if (!user) {
@@ -99,7 +106,7 @@ export default function FavoriteButton({
       setShowLoginModal(true);
       return;
     }
-    const next = !favorited;
+    const next = replaySave || !favorited;
     // Seeds open from the heart on a save only; an unsave stays quiet.
     if (next) playSaveBloom(e?.currentTarget);
     setLoading(true);
@@ -170,7 +177,7 @@ export default function FavoriteButton({
     const intent = consumePendingAction("favorite", producerId);
     if (!intent) return;
     ensureFavoritesLoaded().then(() => {
-      if (!isFavoritedCache(producerId)) toggleRef.current?.();
+      if (!isFavoritedCache(producerId)) toggleRef.current(undefined, true);
     });
     window.scrollTo({ top: intent.scrollY });
   }, [user, producerId, toggleRef]);

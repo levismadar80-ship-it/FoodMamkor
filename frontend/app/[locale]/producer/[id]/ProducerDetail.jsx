@@ -318,7 +318,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
       />
 
       {/* Two-column layout: main + sticky contact sidebar */}
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8">
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 [overflow-wrap:anywhere]">
         {/* ================= Main column ================= */}
         <div data-testid="producer-main-column">
           <ProducerHeader

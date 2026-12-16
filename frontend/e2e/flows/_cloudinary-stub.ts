@@ -70,7 +70,12 @@
  */
 import { appendFileSync } from "node:fs";
 import { test as base, expect, type Page, type Locator, type Route } from "@playwright/test";
-import { guardUnstubbedMe, stubEmailStatusForFakeToken, stubHolidayHoursForFakeToken } from "./_unstubbed-me-guard";
+import {
+  guardUnstubbedMe,
+  stubCatalogConnectionsForFakeToken,
+  stubEmailStatusForFakeToken,
+  stubHolidayHoursForFakeToken,
+} from "./_unstubbed-me-guard";
 import { installLoadGuard, enforceLoadGuard, type LoadGuardMode } from "./_load-guard";
 // REUSES: lib/cloudinary.js — host match, not substring (CodeQL alert #32).
 import { isCloudinaryUrl, R2_IMAGE_HOST } from "../../lib/cloudinary";
@@ -122,6 +127,8 @@ export const test = base.extend<{ loadGuard: LoadGuardMode }>({
     await stubEmailStatusForFakeToken(page);
     // The dashboard's pre-holiday row (MEH-4568), «nothing to ask» for a fake token.
     await stubHolidayHoursForFakeToken(page);
+    // The products card's catalog-sync block (MEH-4425), «none connected» for a fake token.
+    await stubCatalogConnectionsForFakeToken(page);
     await page.route("**/res.cloudinary.com/**", async (route) => {
       record("direct", STUB_ENABLED ? "stub" : "pass", route.request().url());
       if (STUB_ENABLED) await fulfillPlaceholder(route);

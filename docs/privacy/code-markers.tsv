@@ -238,3 +238,4 @@ pip:sqlalchemy	none	database
 pip:structlog	none	logs
 pip:uvicorn	none	server
 pip:webauthn	none	passkeys, checked on our server
+host:calendar.google.com	none	opens Google Calendar's «add by URL» page with the owner's own feed link; nothing personal is in that link (MEH-3962)

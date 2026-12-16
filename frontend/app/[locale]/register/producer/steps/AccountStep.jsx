@@ -18,7 +18,7 @@ import { STEP } from "../registerProducerShared";
 export default function AccountStep({ form, numberedTitle, refreshUser, requestFocus, routePath, router, set, setStep, setStepError, stepError, t }) {
   return (
     <div className="space-y-4" data-testid="register-frame-account">
-      <h2 className="font-headline-md text-lg font-black">{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</h2>
+      <h2 className="font-headline-md text-lg font-bold">{numberedTitle(t("auth.register.producer.steps.account.title"), STEP.ACCOUNT)}</h2>
       {/* MEH-3663: the step-top «אפשר לעצור…» line and the «כל בית עסק עובר
           אישור אישי» card are gone (Sapir 22/11) — the frame opens on the
           sign-in options. Manual approval itself is unchanged (DNA lock). */}

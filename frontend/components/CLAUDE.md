@@ -99,12 +99,21 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Print a date | `lib/format-date.js` | `DateFormatGuard` |
 | Where a page sits on the site: the trail «בית › …» on a computer (the current page is for screen readers only; nothing on a phone, no «→ חזרה» button since 15/12) | `Breadcrumb.jsx` | `Breadcrumb` |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
+| An applied filter the visitor can remove (city, search text, a refinement): one tint pill in a 44px target | `AppliedFilterPill.jsx` | — |
+| The «סינון» button and the map link of a discovery toolbar (home, lists, map) | `DiscoveryFilterButton.jsx`, `DiscoveryMapLink.jsx`, `DiscoveryActionPill.jsx` | — |
+| City, «איך מקבלים?» and delivery days inside the location sheet | `DiscoveryLocationFilters.jsx`, `LocationQuickActions.jsx` | — |
+| One titled group inside a filter sheet | `FilterSheetSection.jsx` | — |
+| Search inside one kind of offer (events, group buys) | `OfferScopedSearch.jsx` | — |
+| The favourite heart on a card | `CardHeart.jsx` | — |
+| The full category list as a dialog | `CategoryDirectoryDialog.jsx` | — |
+| Body scroll lock shared by every sheet and modal (counted, so two open sheets release once) | `lib/scroll-lock.js` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
+| The four popular-city buttons in a city picker (home «שינוי עיר», the /map delivery city) | `PopularCityChips.jsx` | `PopularCityChips` |
 | Up to N photos as 64px tiles with a «+» tile, uploaded one by one (`kind`, `max`, `hint`): a review, the «הכינו לי עמוד» request | `ReviewPhotoPicker.jsx` | — |
 | A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי עמוד» form (`fields` picks a subset; `after` puts a caller's row under one field) | `ContactChannelFields.jsx` | — |
 | Consent to a post about the business on Mehamakor's Instagram and Facebook: the optional box (register, claim), the owner's switch (dashboard), the admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
 | Several cities as chips (delivery areas, region chips, paste a whole list — MEH-3867) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
-| The site logo in the page's language (Hebrew lockup images on /he, seeds + «Mehamakor» on /en) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
+| The site logo in the page's language (seeds + «מהמקור» in Rubik on /he, seeds + «Mehamakor» on /en; live text) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
 | A product's square thumbnail, or its initial on a light tint when there is no photo or it fails (product row on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |

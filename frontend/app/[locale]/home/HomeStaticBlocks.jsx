@@ -19,6 +19,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import CardHeart from "@/components/CardHeart";
 import { BusinessCardActionSurface, BusinessCardPhoto } from "@/components/ui/BusinessCardMedia";
 import { getRecentlyViewedIds, STORAGE_KEY as RECENT_STORAGE_KEY, TTL_MS as RECENT_TTL_MS } from "@/lib/recently-viewed";
+import { CARD_SURFACE } from "@/components/ui/cardSurface";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -120,7 +121,7 @@ export function HomeFavoritesStrip({ items, reserve = false }) {
 
 // MEH-2743: the sizing classes the real card and the loading frame SHARE, so
 // a card restyle cannot change one height without the other.
-const STRIP_CARD = "shrink-0 w-[160px] bg-background border border-border rounded-md overflow-hidden";
+const STRIP_CARD = `shrink-0 w-[160px] ${CARD_SURFACE}`;
 const STRIP_CARD_IMAGE = "w-full h-[100px] bg-green-50";
 // Two lines like ProducerCard's name (line-clamp-2 + overflow-wrap:anywhere +
 // dir="auto"), not one: a 160px card cut «בדיקת הזמנות AI 13/12» in the middle
@@ -284,7 +285,7 @@ export function HomeFeaturedProducer({ featured }) {
       <div className="max-w-7xl mx-auto px-4 md:px-12 py-12 md:py-20">
         <div className="relative pt-4 mb-8">
           <span className="absolute top-0 start-0 w-10 h-[2px] bg-gold-on-dark" aria-hidden="true" />
-          <h2 className="font-headline-lg text-2xl md:text-4xl font-black text-background">{t("eyebrow")}</h2>
+          <h2 className="font-headline-lg text-2xl md:text-4xl font-bold text-background">{t("eyebrow")}</h2>
         </div>
         {/* The column gap is in px on purpose: twelve columns carry eleven
             gaps, so a rem gap grows elevenfold with the reader's text size
@@ -316,7 +317,7 @@ export function HomeFeaturedProducer({ featured }) {
               </p>
             )}
             {/* h3 under the "היכרות" h2, so heading navigation reaches the business. */}
-            <h3 className="font-headline-lg font-black text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
+            <h3 className="font-headline-lg font-bold text-4xl md:text-6xl leading-none text-background [word-break:keep-all] [overflow-wrap:anywhere]">
               {featured.name}
             </h3>
             <p className="font-headline-md font-medium text-xl md:text-2xl leading-snug border-s-2 border-gold-on-dark ps-4">

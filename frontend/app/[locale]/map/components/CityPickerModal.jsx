@@ -8,6 +8,7 @@ import { X } from "@phosphor-icons/react";
 import CitySearch from "@/components/CitySearch";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
+import PopularCityChips from "@/components/PopularCityChips";
 
 /**
  * MEH-58 Phase 3: city picker overlay shown when the user toggles
@@ -24,17 +25,8 @@ import Pressable from "@/components/ui/Pressable";
  * content is in normal RTL flow; only the map canvas overlays need
  * physical positioning.
  */
-// PR-C4a chunk 4b: consolidated with chunk-3 LocationModal — both surfaces
-// now share `modals.location.popular_cities.*` keys. The `canonical` HE value
-// is the data axis (sent to onSelectCity → backend search), distinct from
-// the displayed label which resolves via t(`modals.location.popular_cities.${key}`).
-const POPULAR_CITIES = [
-  { key: "tel_aviv", canonical: "תל אביב-יפו" },
-  { key: "jerusalem", canonical: "ירושלים" },
-  { key: "haifa", canonical: "חיפה" },
-  { key: "beersheba", canonical: "באר שבע" },
-];
-
+// MEH-4467: the popular-city buttons come from PopularCityChips, the one copy
+// LocationModal also renders.
 export default function CityPickerModal({ open, onClose, onSelectCity }) {
   const t = useTranslations();
 
@@ -48,16 +40,9 @@ export default function CityPickerModal({ open, onClose, onSelectCity }) {
         </IconButton>
         <h3 id="city-picker-title" className="font-headline-md text-lg font-bold text-text mb-1 pe-14">{t("map.city_picker.heading")}</h3>
         <p className="text-fg-muted text-sm mb-4">{t("map.city_picker.subheading")}</p>
-        {/* MEH-910: 2×2 grid on mobile balances the 4 city chips (was
-            flex-wrap → 3 + 1 orphan at 390px); sm:flex restores the
-            desktop single-row layout unchanged. */}
-        <div className="grid grid-cols-2 gap-2 mb-4 sm:flex sm:flex-wrap">
-          {POPULAR_CITIES.map(({ key, canonical }) => (
-            <button key={key} type="button" onClick={() => onSelectCity(canonical)} className="px-4 py-2 rounded-full text-sm font-medium border border-border bg-surface text-text hover:border-primary hover:text-primary transition">{t(`modals.location.popular_cities.${key}`)}</button>
-          ))}
-        </div>
+        <PopularCityChips onPick={onSelectCity} className="mb-4" grid />
         <CitySearch id="city-picker-search" label={t("map.city_picker.other.label")} value="" onChange={(v) => { if (v.trim()) onSelectCity(v.trim()); }} placeholder={t("map.city_picker.other.placeholder")} />
-        <Pressable type="button" onClick={onClose} className="w-full mt-3 text-center text-sm text-fg-muted hover:text-text transition py-2">{t("map.city_picker.skip")}</Pressable>
+        <Pressable type="button" onClick={onClose} className="w-full mt-3 flex items-center justify-center text-sm text-fg-muted hover:text-text transition-colors min-h-touch px-4 py-3">{t("map.city_picker.skip")}</Pressable>
     </Dialog>
   );
 }

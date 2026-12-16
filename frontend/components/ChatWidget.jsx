@@ -13,6 +13,7 @@ import { COLOR } from "@/lib/color-tokens";
 import { useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
 import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * ChatWidget — floating Q&A bot, all screen sizes.
@@ -481,8 +482,9 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   return (
     <>
       {/* ── Launcher ── (none on the business page, MEH-3489) */}
-      {!businessOnly && <button
-        type="button"
+      {/* A floating launcher that morphs circle ↔ pill: its look is its own,
+          so it sits on ui/Pressable (draws nothing), not on a Button size. */}
+      {!businessOnly && <Pressable
         onClick={open ? () => setOpen(false) : handleOpen}
         style={launcherStyle}
         data-testid="chat-launcher"
@@ -517,7 +519,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
       >
         {open ? <X size={24} weight="bold" /> : <ChatCircleDots size={24} />}
         {showPillText && !open && <span className="font-body-md text-sm">{t("launcher_pill")}</span>}
-      </button>}
+      </Pressable>}
 
       {/* ── Chat panel ── */}
       {open && (
@@ -609,13 +611,13 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
               style={{ caretColor: COLOR.primary }}
               autoComplete="off"
             />
-            <button
+            <IconButton
               type="submit" disabled={sending || !input.trim()}
               className="bg-primary text-white p-2 rounded-full hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              aria-label={t("send_label")}
+              label={t("send_label")}
             >
               <PaperPlaneTilt size={16} weight="fill" style={{ transform: "scaleX(-1)" }} />
-            </button>
+            </IconButton>
           </form>
           <CollectionNotice
             message={tNotice("chat")}

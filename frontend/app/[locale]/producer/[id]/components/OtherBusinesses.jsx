@@ -71,7 +71,8 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
             {t("producer.detail.sections.nearby.heading")}
           </SectionHeading>
         )}
-        <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
+        {/* Keep positioned card actions inside the scrolling row in RTL. */}
+        <div className="relative flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
           {cards.map(({ p, referrer }) => (
             <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
               <ProducerCard producer={p} referrer={referrer} />

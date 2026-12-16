@@ -47,13 +47,19 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
     };
   }, [open]);
 
+  // The effect below runs on open only. A caller that passes an inline onClose
+  // (the list, the map) re-renders on every tile pick or finished fetch; with
+  // onClose in the deps each of those moved focus back to the X.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; });
+
   // MEH-2039: Esc (pre-existing) + Tab trap + initial focus + body scroll lock.
   // REUSES: LoginPromptModal.jsx:42-77 — the same four concerns in one effect,
   // copied rather than reinvented.
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape") { onClose(); return; }
+      if (e.key === "Escape") { onCloseRef.current(); return; }
       if (e.key !== "Tab") return;
 
       // MEH-1430: the X is display:none on mobile (bottom-sheet, no X), so
@@ -100,7 +106,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe = 
       window.removeEventListener("keydown", onKey);
       releaseScroll();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

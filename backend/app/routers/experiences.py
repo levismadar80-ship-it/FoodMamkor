@@ -544,6 +544,7 @@ def submit_experience_for(
         host.producer_id,
         price=data.price_per_person,
         method=data.registration_method,
+        on_request=data.price_on_request,  # MEH-4423
     )
 
     verdict = validate_experience(data.model_dump(mode="json"))
@@ -881,6 +882,8 @@ def update_experience_row(
         ),
         was_price=ex.price_per_person,
         was_method=ex.registration_method,
+        on_request=payload.get("price_on_request", ex.price_on_request),  # MEH-4423
+        was_on_request=ex.price_on_request,
         was_running=capabilities.is_running(ex.is_active, ex.event_date),
         date=payload.get("event_date", ex.event_date),
         was_date=ex.event_date,

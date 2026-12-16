@@ -41,8 +41,8 @@ from types import ModuleType
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4443
 from app.config import settings
-from app.market import MARKET
 from app.models.engagement import ProducerReview
 from app.models.models import Producer, User
 from app.models.product_orders import (
@@ -132,11 +132,12 @@ SELLER_LINE_NO_NUMBER = "המוכר: {name}. מהמקור לא המוכרת ול
 # MEH-4066: what the big sites send a buyer with an account. Copy drafted
 # 30/11; Sapir's word-for-word approval is recorded in the PR (rule 22). «פרטי ההזמנה: <link>» and «פרטים: <link>» sit on their
 # own line, so the email frame (email_layout.text_to_html) draws a button.
-RECEIVED_SUBJECT = "ההזמנה נשלחה ל{business_name}"
+RECEIVED_SUBJECT = "ההזמנה נשלחה אל {business_name}"
 RECEIVED_BODY = (
-    "ההזמנה שלכם נשלחה ל{business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
-    "{fulfilment} ב{day}, {hours}, לתשלום {total} ₪. "
-    "התשלום נעשה ישירות מול בית העסק.\n{items}פרטי ההזמנה: {link}"
+    "ההזמנה שלכם נשלחה אל {business_name} ומחכה לאישור שלהם. נעדכן אתכם כשיענו.\n"
+    # The pay line is the approved WhatsApp template's (whatsapp_template_bodies.py).
+    "ביקשתם {fulfilment} ב{day}, {hours}. סכום לתשלום: {total} ₪. "
+    "התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n{items}פרטי ההזמנה: {link}"
 )
 # MEH-4390: a custom request has no lines and no price yet, so the order
 # wording («X פריטים, Y ₪», «לאישור») does not fit it. Email and the site only:
@@ -152,14 +153,22 @@ CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
 CUSTOM_WAITING_BODY = (
     "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
 )
-CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה ל{business_name}"
+CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה אל {business_name}"
 CUSTOM_RECEIVED_BODY = (
-    "הבקשה שלכם נשלחה ל{business_name}. הם יחזרו אליכם עם מחיר, "
+    "הבקשה שלכם נשלחה אל {business_name}. הם יחזרו אליכם עם מחיר, "
     "ואז תוכלו לאשר אותו או לוותר.\n"
     "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nפרטי הבקשה: {link}"
 )
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
+# MEH-3962 (persona day, 15/12): a product priced by weight is ordered in
+# kilos or in 100 g steps, so «3 × עגבניות שרי» would read as three boxes.
+# The line names the weight, as grocery sites print a weighed line.
+ITEM_WEIGHT_KG = "{kg} ק״ג {name}"
+ITEM_WEIGHT_G = "{grams} גרם {name}"
+GRAMS_PER_STEP = 100
+GRAMS_PER_KG = 1000
+
 # Email-structure doc 13/12: each line's price, last, as the big shops' order
 # emails show it; «כ-» when the business marked the price as an estimate.
 ITEM_PRICE = " · {approx}{price} " + MARKET.currency_symbol
@@ -167,6 +176,19 @@ ITEM_VARIANT = " · {variant}"
 # MEH-4572: «2 × פיצה · בלי בצל, 2 × גבינה» — the picks after the size.
 ITEM_OPTIONS = " · {options}"
 ITEM_OPTION_QTY = "{qty} × {name}"
+
+
+def item_line_text(qty: int, name: str, price_unit: str | None) -> str:
+    """«2 × חלה», or the weight for a weighed line: «300 גרם עגבניות שרי»,
+    «1.5 ק״ג …». Same rule as weighedAmount in frontend/lib/product-orders.js."""
+    if price_unit == "kg":
+        return ITEM_WEIGHT_KG.format(kg=qty, name=name)
+    if price_unit == "100g":
+        grams = qty * GRAMS_PER_STEP
+        if grams < GRAMS_PER_KG:
+            return ITEM_WEIGHT_G.format(grams=grams, name=name)
+        return ITEM_WEIGHT_KG.format(kg=f"{grams / GRAMS_PER_KG:g}", name=name)
+    return ITEM_LINE.format(qty=qty, name=name)
 
 
 def _option_label(option: dict) -> str:  # type: ignore[type-arg]
@@ -758,7 +780,7 @@ def items_block(order: ProductOrder, heading: str = ITEMS_HEADING) -> str:
     them («2 × חלה · קופסה של 12»); empty when the order has no lines."""
     lines = []
     for item in order.items:
-        line = ITEM_LINE.format(qty=int(item.qty), name=_no_links(str(item.name)))
+        line = item_line_text(int(item.qty), _no_links(str(item.name)), item.price_unit)
         if item.variant_name:
             line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
         if item.options:  # MEH-4572
@@ -1073,6 +1095,7 @@ def _compose(
 # the «closed» message is the news now.
 _RELEVANT_WHILE: dict[str, tuple[str, ...]] = {
     "received": ("pending",),
+    "change_proposed": ("change_proposed",),
     # MEH-4113: handed over (or closed) before it went out — not news.
     "ready": ("ready",),
     "ready_email": ("ready",),
@@ -1097,7 +1120,10 @@ def _still_relevant(
         return str(order.status) in ("confirmed", "ready", "handed")
     if row.kind in _RELEVANT_WHILE:
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
-        return in_state and (row.kind not in _SLOT_BOUND or bool(order.slot_end > now))
+        return in_state and (
+            row.kind not in _SLOT_BOUND
+            or bool((order.handover_end or order.slot_end) > now)
+        )
     if row.kind == "day_before":
         # MEH-4343: once «מוכנה» went out it already said when to come; a
         # reminder after it repeats it. Only «confirmed» still needs one.

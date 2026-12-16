@@ -1,10 +1,10 @@
 {
   "app/[locale]/admin/producers/use-admin-producers.js": 2,
   "app/[locale]/dev/components/page.jsx": 30,
-  "app/[locale]/map/components/CityPickerModal.jsx": 4,
   "app/global-error.js": 4,
   "components/EventEntryRow.jsx": 9,
   "components/LanguageToggle.jsx": 1,
+  "components/PopularCityChips.jsx": 4,
   "lib/admin-producers-export.js": 16,
   "lib/business-find-keywords.js": 30,
   "lib/constants.js": 5,

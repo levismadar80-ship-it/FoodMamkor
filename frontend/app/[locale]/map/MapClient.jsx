@@ -4,7 +4,7 @@
 import { acquireScrollLock } from "@/lib/scroll-lock";
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
+import { MapPin, MapPinLine, Rows } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import DiscoveryMapLink from "@/components/DiscoveryMapLink";
@@ -754,16 +754,12 @@ export default function MapPage({ initialChipGate = null }) {
         daysActive={discovery.days} onSelectDay={filters.selectDeliveryDay}
         onClearDays={() => filters.updateDiscovery({ days: [] })} inRow sheetRow />}
       {discovery.text && (
-        <button type="button" aria-label={t("map.filter.aria.remove", { label: discovery.text })} data-testid="map-clear-search-text" onClick={() => filters.updateDiscovery({ text: "" })}
-          className="flex min-h-11 max-w-full items-center gap-2 text-sm text-text [overflow-wrap:anywhere]">
-          <X size={16} className="shrink-0" aria-hidden="true" /> {t("home.hero.search_area_label")}: {discovery.text}
-        </button>
+        <AppliedFilterPill label={`${t("home.hero.search_area_label")}: ${discovery.text}`}
+          onRemove={() => filters.updateDiscovery({ text: "" })} testId="map-clear-search-text" />
       )}
       {discovery.orderDate && (
-        <button type="button" aria-label={t("map.filter.aria.remove", { label: discovery.orderDate })} data-testid="map-clear-order-date" onClick={() => filters.updateDiscovery({ orderDate: "" })}
-          className="flex min-h-11 items-center gap-2 text-sm text-text">
-          <X size={16} aria-hidden="true" /> <bdi>{discovery.orderDate}</bdi>
-        </button>
+        <AppliedFilterPill label={discovery.orderDate}
+          onRemove={() => filters.updateDiscovery({ orderDate: "" })} testId="map-clear-order-date" />
       )}
 
     </>

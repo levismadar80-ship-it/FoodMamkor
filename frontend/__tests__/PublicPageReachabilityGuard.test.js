@@ -98,6 +98,7 @@ const ROUTES = {
   // MEH-4407: the presence check, reached from outreach messages only for now,
   // so noindex and out of the sitemap until it gets a place on /join.
   "/join/check": { kind: "noindex" },
+  "/join/check/s/[score]": { kind: "noindex" },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   // MEH-2109: the public MCP server docs page (see EXCEPTIONS for its inbound links).
@@ -153,6 +154,7 @@ const ROUTES = {
   "/messages": { kind: "noindex" },
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
   "/my-orders": { kind: "noindex" }, // MEH-3525: signed-in only
+  "/cart": { kind: "noindex" }, // MEH-4069: browser-local carts
   "/newsletter/confirm": { kind: "noindex" }, // MEH-3300
   "/newsletter/unsubscribe": { kind: "noindex" },
   "/order/[id]": { kind: "noindex" },

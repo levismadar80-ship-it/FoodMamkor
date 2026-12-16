@@ -28,7 +28,7 @@ import { greetingText } from "@/lib/whatsapp-greeting";
 
 const STEPS = ["step_open", "step_paste", "step_away"];
 
-/** @param {{ business: { name?: string | null, slug?: string | null, id?: string | null } | null }} props */
+/** @param {{ business: { name?: string | null, slug?: string | null, id?: string | null, kind?: string | null } | null }} props */
 export default function WhatsAppGreetingCard({ business }) {
   const t = useTranslations("dashboard.producer.orders.wa_greeting");
   const panelId = useId();

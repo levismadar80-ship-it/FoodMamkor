@@ -166,10 +166,12 @@ export function getFavoriteProducers() {
   return rows.filter((p) => ids.has(p.id));
 }
 
+/** @param {string | number} producerId */
 export function isFavorited(producerId) {
   return producerId != null && ids.has(producerId);
 }
 
+/** @param {string | number} producerId @param {boolean} value */
 export function setFavoritedLocal(producerId, value) {
   if (producerId == null) return;
   if (value) ids.add(producerId);

@@ -407,6 +407,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         />
 
         <Field id="description" label={t("field_description_label")} help={help("description")}>
+          {/* eslint-disable-next-line design-system/no-placeholder-as-label -- labelled by the local <Field id> wrapper (<label htmlFor={id}>) */}
           <Textarea inline size="sm"
             id="description"
             rows={4}

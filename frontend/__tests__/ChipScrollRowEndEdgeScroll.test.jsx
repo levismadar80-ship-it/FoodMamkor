@@ -14,7 +14,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 const CHIPS = [
   { key: "all", label: "כל" },
   { key: "meat", label: "בשר ודגים" },
-  { key: "bread", label: "מאפים וקינוחים" },
+  { key: "bread", label: "מאפים" },
 ];
 const ROW = { left: 12, right: 290 };
 const PAD_END = 48;

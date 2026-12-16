@@ -1,5 +1,6 @@
 import { test, expect } from "./_cloudinary-stub";
 import { pickCity } from "./_pick-city";
+import { checkSettled } from "./_check-settled";
 
 /**
  * MEH-866 — producer-register wizard end-to-end (the rendered flow).
@@ -68,7 +69,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     // city: CitySearch (out of scope) owns the input; testid is on the parent
     // wrapper, so reach the role="combobox" input inside it.
     await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-    await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+    await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
     await page.getByTestId("register-details-next").click();
 
     // ── CATEGORY (frame 02) — pick a license-required card ──
@@ -128,7 +129,7 @@ test.describe("Producer register wizard (5-frame)", () => {
 
     // advance DETAILS → CATEGORY, the submitting frame (MEH-3656)
     await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-    await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+    await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
     await page.getByTestId("register-details-next").click();
     await page.getByTestId("category-chip-1").click(); // MEH-984: stable testid (mock id 1 = license-required category)
 
@@ -156,7 +157,7 @@ test.describe("Producer register wizard (5-frame)", () => {
     await page.getByTestId("register-details-name").fill("העסק שלי");
     await page.getByTestId("register-details-phone").fill("0501234567");
     await pickCity(page.getByTestId("register-details-city"), "תל אביב"); // MEH-2241 chunk B: the gate needs a picked town, not typed text
-    await page.getByTestId("register-fulfilment-onsite").check(); // MEH-2640: the address left DETAILS; the one required question took its place
+    await checkSettled(page.getByTestId("register-fulfilment-onsite")); // MEH-2640: the address left DETAILS; the one required question took its place
     await page.getByTestId("register-details-next").click();
 
     // CATEGORY: pick a license-required category.

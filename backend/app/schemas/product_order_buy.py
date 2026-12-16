@@ -116,7 +116,7 @@ class OrderCreateIn(BaseModel):
     )
     fulfilment: Fulfilment
     slot_start: datetime
-    customer_name: str = Field(..., max_length=120)
+    customer_name: str = Field(..., max_length=200)  # MEH-4443: as users.name
     phone: str = Field(..., min_length=9, max_length=20)
     # MEH-3680: optional only for a logged-in buyer whose account phone is
     # verified and equals `phone`; create_order demands it from everyone else.
@@ -302,6 +302,9 @@ class BuyerOrderOut(_OrderOut):
     # approximate location, a pickup point by its name first (MEH-4186)
     # (services/product_order_views.pickup_address).
     pickup_address: str | None = None
+    # An agreed (confirmed/ready) pickup at a still-published exact address;
+    # display text is never a route.
+    pickup_navigation_address: str | None = None
     phone_masked: str
     # Present only while the order is confirmed or ready.
     pickup_code: str | None
