@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-91 tables, 1131 columns.
+91 tables, 1133 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -89,7 +89,7 @@
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
-| `product_orders` | 46 | producer_locations, producers, product_order_repeats, users |
+| `product_orders` | 48 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |

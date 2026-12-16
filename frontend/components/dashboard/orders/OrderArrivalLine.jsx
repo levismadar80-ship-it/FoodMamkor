@@ -26,7 +26,7 @@ const ICON_SIZE = 16;
  * @param {any} order
  * @returns {"cant" | "confirmed" | "unanswered" | null}
  */
-export function arrivalState(order) {
+function arrivalState(order) {
   if (!ARRIVAL_OPEN.has(order.status)) return null;
   if (order.arrival_cant_at) return "cant";
   if (order.arrival_confirmed_at) return "confirmed";

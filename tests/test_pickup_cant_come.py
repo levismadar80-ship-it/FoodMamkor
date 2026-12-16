@@ -175,7 +175,7 @@ def test_a_meta_outage_on_v4_is_retried_not_downgraded(db, monkeypatch):
     row = owe_now(db, order, "day_before", "whatsapp")
     outbox.dispatch_due(db)
     assert sent == [wt.ProductOrderTomorrowV4]
-    assert outcome_of(db, row) == (None, "provider", 1)
+    assert outcome_of(db, row) == ("pending", "provider", 1)
 
 
 # --- the tap ------------------------------------------------------------------
