@@ -1,5 +1,8 @@
 /**
  * MEH-3531 — the local `structural` ESLint rules (eslint-rules/structural.mjs).
+ * Second batch: dialog-contract, no-route-push-state, date-format-owner,
+ * tel-href-owner, clipboard-owner, map-attribution (each case below is one the
+ * old regex or AST scan caught, plus the split-across-lines shapes it missed).
  *
  * These replaced greps over single source lines (ProducerPathGuard's scans,
  * scripts/checks/kept-page-motion-guard.sh). Each rule runs through ESLint on
@@ -82,14 +85,136 @@ describe("structural/kept-page-motion", () => {
   });
 });
 
+describe("structural/dialog-contract", () => {
+  const R = "dialog-contract";
+  it.each([
+    // anchored to the pre-MEH-3093 ReportButton.jsx dialog: named, no trap, no Escape
+    ['const a = <div role="dialog" aria-modal="true" aria-labelledby="t" />;', ["focus", "escape"]],
+    ['useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div role="dialog" aria-modal="true" />;', ["name"]],
+    ['if (e.key === "Escape") x();\nconst a = <div aria-modal={true} aria-label="x" />;', ["focus"]],
+    ["const a = <Dialog onClose={c}>x</Dialog>;", ["name"]],
+    // split across lines: aria-modal on its own line
+    ['const a = (\n  <div\n    role="dialog"\n    aria-modal="true"\n  />\n);', ["name", "focus", "escape"]],
+  ])("reports %s", (code, want) => {
+    expect(ids(R, code).sort()).toEqual([...want].sort());
+  });
+  it.each([
+    'useDialogFocus(r, o); if (e.key === "Escape") x();\nconst a = <div aria-modal="true" aria-label="x" />;',
+    'if (e.key !== "Tab") stop(); useDialogEscape(c);\nconst a = <div aria-modal="true" aria-labelledby="t" />;',
+    'const a = <div role="dialog" aria-modal="false" aria-label="x" />;',
+    'const a = <Dialog labelledBy="t" onClose={c}>x</Dialog>;',
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
+describe("structural/no-route-push-state", () => {
+  const R = "no-route-push-state";
+  it.each([
+    'window.history.pushState(null, "", "/events");',
+    'history.pushState({}, "", url);',
+    "window?.history?.pushState(null, '', u);",
+    'window.history["pushState"](null, "", u);',
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["push"]);
+  });
+  it.each(['router.push("/events");', 'window.history.replaceState(null, "", u);', "// history.pushState is banned"])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
+describe("structural/date-format-owner", () => {
+  const R = "date-format-owner";
+  it.each([
+    // anchored to the pre-MEH-3060 ChangesRequestedBanner.jsx:52 shape
+    'const d = new Date(x).toLocaleDateString("he-IL");',
+    'const f = new Intl.DateTimeFormat("he-IL", {});',
+    "const t = d.toLocaleTimeString();",
+    'const w = new Date(stamp).toLocaleString("he-IL");',
+    "const w = d?.toLocaleDateString();",
+    "const w = d\n  .toLocaleDateString();",
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["date"]);
+  });
+  it.each([
+    'const n = price.toLocaleString("he-IL");',
+    'const a = new Date().toLocaleString("en-US", { weekday: "short" });',
+    '// toLocaleDateString("he-IL") is banned\nconst a = 1;',
+  ])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("lib/ owns the formatter", () => {
+    expect(ids(R, 'const f = new Intl.DateTimeFormat("he-IL");', "lib/format-date.js")).toEqual([]);
+  });
+});
+
+describe("structural/tel-href-owner", () => {
+  const R = "tel-href-owner";
+  it.each(["<a href={`tel:${r.phone}`} />", "const h = 'tel:' + phone;", "const h = `tel:${\n  phone\n}`;"])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["tel"]);
+  });
+  it.each(['<a href="tel:+972552553744" />', "const h = telHref(p);"])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("the owner may build it", () => {
+    expect(ids(R, "export const telHref = (p) => `tel:${p}`;", "lib/contact-method.js")).toEqual([]);
+  });
+});
+
+describe("structural/clipboard-owner", () => {
+  const R = "clipboard-owner";
+  it.each([
+    "await navigator.clipboard.writeText(x);",
+    "navigator?.clipboard?.writeText(x)",
+    "const { clipboard } = navigator;",
+    "navigator['clipboard'].writeText(x)",
+    "fn(navigator.clipboard, x)",
+    "    navigator.clipboard\n      .writeText(url)",
+    'ok = document.execCommand("copy");',
+  ])("reports %s", (code) => {
+    expect(ids(R, code)).toEqual(["clip"]);
+  });
+  it.each(["foo(); // navigator.clipboard.writeText", "await copyText(u);", 'document.execCommand("bold");'])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+  it("the owner may write", () => {
+    expect(ids(R, "await navigator.clipboard.writeText(x);", "lib/clipboard.js")).toEqual([]);
+  });
+});
+
+describe("structural/map-attribution", () => {
+  const R = "map-attribution";
+  it.each(["<MapContainer attributionControl={false} />", "<MapContainer attributionControl={ false } />", "<MapContainer\n  attributionControl={\n    false\n  }\n/>"])(
+    "reports %s",
+    (code) => {
+      expect(ids(R, code)).toEqual(["off"]);
+    },
+  );
+  it.each(["<MapContainer attributionControl={true} />", "<MapContainer />", "{/* a falsy `attributionControl` prop */}"])("leaves alone %s", (code) => {
+    expect(ids(R, code)).toEqual([]);
+  });
+});
+
 describe("wired through the repo's eslint.config.mjs", () => {
   const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
   const structural = (results) => results.flatMap((r) => r.messages).filter((m) => (m.ruleId || "").startsWith("structural/"));
 
-  it("a probe under components/ is reported by both rules", async () => {
-    const code = 'import { motion } from "framer-motion";\nexport const A = ({ p }) => <motion.a initial={{ opacity: 0 }} href={`/producer/${p.slug}`} />;\n';
+  it("a probe under components/ is reported by the rules it breaks", async () => {
+    const code =
+      'import { motion } from "framer-motion";\nexport const A = ({ p }) => <motion.a initial={{ opacity: 0 }} href={`/producer/${p.slug}`} onClick={() => navigator.clipboard.writeText(`tel:${p.phone}`)} />;\n';
     const results = await eslint.lintText(code, { filePath: path.resolve(__dirname, "../components/__probe__.jsx") });
-    expect(structural(results).map((m) => m.ruleId).sort()).toEqual(["structural/kept-page-motion", "structural/producer-path-owner"]);
+    expect(structural(results).map((m) => m.ruleId).sort()).toEqual([
+      "structural/clipboard-owner",
+      "structural/kept-page-motion",
+      "structural/producer-path-owner",
+      "structural/tel-href-owner",
+    ]);
+  });
+
+  it("hooks/ is in scope too (a probe there is reported)", async () => {
+    const code = 'export function useX() { window.history.pushState(null, "", "/events"); }\n';
+    const results = await eslint.lintText(code, { filePath: path.resolve(__dirname, "../hooks/__probe__.js") });
+    expect(structural(results).map((m) => m.ruleId)).toEqual(["structural/no-route-push-state"]);
   });
 
   it("a real file that builds links and animates is clean (ProducerCard.jsx)", async () => {
