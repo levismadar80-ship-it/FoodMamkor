@@ -24,6 +24,7 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import ProductOrderBlock from "@/components/public/ProductOrderBlock"; // MEH-4572 (was ProductVariantsBlock, MEH-3617)
 import RestockControl from "@/components/public/RestockControl";  // MEH-4000 follow-up
 import RowOrderControl, { addedInSheet } from "@/components/public/RowOrderControl"; // MEH-4692
+import { pickedOf } from "@/lib/product-variants";
 import {
   formatPriceRange,
   getWhatsAppHref,
@@ -415,9 +416,12 @@ export default function ProductSheet({
   // A product with a choice keeps its «הוספה» per size in the body; a product
   // the owner marked out keeps the wide «לעדכן אותי» in the body.
   const orderHere = Boolean(order?.orderable && order.onChange);
+  // Marked out by the owner: the body's wide «לעדכן אותי» stands in — unless
+  // she already has it in the cart, when the stepper stays for «−», as on the row.
+  const inCart = orderHere && pickedOf(order.picks ?? {}, String(order.orderable.id)) > 0;
   const footerOrder =
     orderHere &&
-    order.orderable.in_stock &&
+    (order.orderable.in_stock || inCart) &&
     !addedInSheet(order.orderable);
 
   // MEH-2045: the POSITIONS mirror themselves (logical start-/end-), the
@@ -685,7 +689,7 @@ export default function ProductSheet({
             />
             {/* MEH-4000 follow-up (placement A): the wide «לעדכן אותי» for a
                 product the owner marked out. */}
-            {order?.orderable && !order.orderable.in_stock && (
+            {order?.orderable && !order.orderable.in_stock && !footerOrder && (
               <RestockControl
                 producerId={producer?.id}
                 productId={order.orderable.id}
@@ -698,7 +702,7 @@ export default function ProductSheet({
 
         {/* No footer at all only when BOTH the chosen channel's field and the
             phone are missing — the one state with genuinely nothing to offer. */}
-        {orderHere && (
+        {orderHere && (footerOrder || primaryHref) && (
           <div className="border-t border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
             {footerOrder && (
               <div className="flex justify-center" data-testid="product-sheet-order">
@@ -723,9 +727,12 @@ export default function ProductSheet({
                 className={`${footerOrder ? "mt-3 " : ""}flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40`}
               >
                 {waIsPrimary && <WhatsappLogo size={16} weight="fill" aria-hidden="true" />}
-                {waIsPrimary
-                  ? t("producer.detail.sections.products.sheet_secondary_wa")
-                  : getPrimaryContactLabel(producer, t)}
+                {/* «או …» only beside the add control it is the other option to. */}
+                {!waIsPrimary
+                  ? getPrimaryContactLabel(producer, t)
+                  : footerOrder
+                    ? t("producer.detail.sections.products.sheet_secondary_wa")
+                    : t("producer.detail.sections.products.sheet_cta")}
               </ExternalLink>
             )}
           </div>

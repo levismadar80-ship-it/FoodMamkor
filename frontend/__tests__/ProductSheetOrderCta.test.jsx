@@ -29,6 +29,7 @@ vi.mock("@/lib/contact-tracking", () => ({
 }));
 
 import ProductSheet from "@/components/public/ProductSheet";
+import RowOrderControl from "@/components/public/RowOrderControl";
 
 const producer = { id: 7, name: "מאפיית בדיקה", phone: "0501234567", primary_contact_method: "whatsapp" };
 const product = { id: 11, name: "חלה", price_min: 28 };
@@ -55,6 +56,24 @@ describe("ProductSheet — what the footer offers", () => {
     expect(within(screen.getByTestId("product-sheet-order")).getByTestId("order-qty").textContent).toBe("2");
   });
 
+  it("marked out with none in the cart: «לעדכן אותי» once, in the body, no add control", () => {
+    renderSheet({ orderable: { ...orderable, in_stock: false }, picks: {}, onChange: () => {} });
+    expect(screen.queryByTestId("product-sheet-order")).toBeNull();
+    expect(screen.queryByTestId("product-sheet-wa-cta")).toBeNull();
+  });
+
+  it("marked out but already in the cart: the footer shows what the row shows", () => {
+    const picks = { "11": 1 };
+    const sheetOrder = { orderable: { ...orderable, in_stock: false }, picks, onChange: () => {} };
+    const { unmount } = render(
+      <RowOrderControl orderable={sheetOrder.orderable} picks={picks} onChange={() => {}} onChoose={() => {}} />,
+    );
+    const rowHtml = document.body.innerHTML;
+    unmount();
+    renderSheet(sheetOrder);
+    expect(screen.getByTestId("product-sheet-order").innerHTML).toBe(rowHtml.replace(/^<div>|<\/div>$/g, ""));
+  });
+
   it("product with sizes: «הוספה» stays per size in the body, the footer adds none", () => {
     const withSizes = {
       ...orderable,
@@ -74,6 +93,10 @@ describe("ProductSheet — what the footer offers", () => {
     expect(screen.queryByTestId("product-sheet-order")).toBeNull();
     expect(screen.getAllByTestId("order-add")).toHaveLength(2);
     expect(screen.queryByTestId("product-sheet-wa-cta")).toBeNull();
+    // No add control in the footer, so the link does not open with «או».
+    expect(screen.getByTestId("product-sheet-contact-secondary").textContent).toBe(
+      "producer.detail.sections.products.sheet_cta",
+    );
   });
 
   it("business that takes no site orders: the WhatsApp button stays the main action", () => {
