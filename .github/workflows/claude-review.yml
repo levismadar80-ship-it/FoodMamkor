@@ -148,9 +148,9 @@ jobs:
           # because every builder since 22/10 is claude-opus-5-5 (48 of the
           # last 60 staging commits declare it in `Builder-Model:`, none
           # declare Sonnet 5.5). Pinning the reviewer to the builder's model
-          # is maker == checker, which builder-model-guard.sh (blocking since
-          # 2026-08-17) reds on nearly every PR. If the builder model changes,
-          # re-check this pin against it — the guard parses it from this line.
+          # is maker == checker. builder-model-guard.sh enforced that until
+          # Sapir removed it on 16/12 (MEH-1668); keep the pin off the builder
+          # model by hand if the builder model changes.
           claude_args: "--model claude-sonnet-5-5 --allowed-tools Read,Glob,Grep,mcp__github__add_issue_comment"
           allowed_bots: "claude"
           prompt: |

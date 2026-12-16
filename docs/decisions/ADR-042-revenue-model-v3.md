@@ -31,6 +31,11 @@ ADR-010, ADR-027 and ADR-030 locked "no transaction fees, no commissions" and al
 - **Later the same day (Sapir approved the research doc).** The results threshold is an **amount** of paid bookings in a month, not a count (a count let a few large orders pay nothing while many small ones crossed). The trial in point 6 is a period **without commission** for a business that joins after the launch period, with no credit card. A change to the price list is announced 60 days ahead and a yearly subscription keeps its price until it renews. A business that picks no track keeps the page; paid tools close to new bookings and existing bookings are honoured. Numbers in PRICING.md.
 - The terms of use carry these promises (section «מחירים ותשלום לבתי עסק»), with the numbers read from the price list.
 
+## Amendment 15/12/2026 (MEH-4467, Sapir 15/12)
+
+- **Product orders are not closed in a closed billing state.** The 14/11 line «paid tools close to new bookings» is narrowed: in «page only» and «unpaid», a business cannot open a new paid registration, group buy or rescue bag; ordering products from its page goes on. This is what the code does (`PAID_TOOL_ROUTES["product_orders"]` in `backend/app/services/capabilities.py` is empty), and the terms (§11 «nochoice», «unpaid», `TERMS_VERSION` 2026-12-v6) and `docs/PRICING.md` now say it. A delivered product order still carries the commission in PRICING.md. Closing product orders later needs a new decision and a terms change.
+- **Fees stay configurable.** Point 8 holds: rates, the threshold and the notice periods live in PRICING.md and `frontend/lib/pricing.js` (read by the terms and the price list), and change with Sapir's approval; no number is typed into the terms copy.
+
 ## Consequences
 
 **Positive:**
