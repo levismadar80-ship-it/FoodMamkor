@@ -127,13 +127,15 @@ describe("hub tile preview composition (MEH-1920)", () => {
     expect(tile).not.toHaveTextContent(DESCRIPTION);
   });
 
-  it("falls back to the empty placeholder when only free-text cards are filled", async () => {
+  it("shows no preview line when only free-text cards are filled", async () => {
     // Description written, but nothing structured to show: no gallery, no
-    // categories. The tile keeps its preview row rather than dropping it.
+    // categories. MEH-4467: the hub is one list, so the row has no dashed
+    // placeholder (on a filled group it read as a field still missing).
     await mount({ ...FILLED, images: [], categories: [] });
     const tile = screen.getByTestId("hub-card-profile");
 
-    expect(within(tile).getByTestId("preview-empty")).toBeInTheDocument();
+    expect(within(tile).queryByTestId("preview-empty")).not.toBeInTheDocument();
+    expect(within(tile).queryByTestId("hub-card-previews")).not.toBeInTheDocument();
     expect(tile).not.toHaveTextContent(DESCRIPTION);
     expect(within(tile).queryByTestId("preview-chips")).not.toBeInTheDocument();
   });

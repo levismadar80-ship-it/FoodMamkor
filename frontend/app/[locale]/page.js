@@ -44,10 +44,13 @@ export const instant = false;
 // layout sets neither, so they cannot leak to pages that forgot their own.
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  const own = await homeUrlMetadata(locale);
-  const types = await siteTopCategoryList(locale);
+  // MEH-4467: independent reads, started together.
+  const [own, types, t] = await Promise.all([
+    homeUrlMetadata(locale),
+    siteTopCategoryList(locale),
+    getTranslations({ locale, namespace: "seo.site" }),
+  ]);
   if (!types) return own;
-  const t = await getTranslations({ locale, namespace: "seo.site" });
   return { ...own, description: t("description_types", { types }) };
 }
 

@@ -425,6 +425,16 @@
       "source": "local",
       "sourceType": "local",
       "computedHash": "39cd70a75337d332ca64404b0d17d7c0b736a133d142188a22d7cbea60371ad8"
+    },
+    "vercel-react-best-practices": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "computedHash": "36699fea33eb0f526f5e7ade9c2e7978594041b8c1cacb9a1b07181b82f6f977"
+    },
+    "web-design-guidelines": {
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github",
+      "computedHash": "9cd3854076ec93b691e59b4ff45a58088142f9d1e8e17cf17a235ed91aad38c2"
     }
   }
 }

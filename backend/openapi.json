@@ -4783,7 +4783,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -12280,7 +12280,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -13277,6 +13277,11 @@
       },
       "OrderMenuOut": {
         "properties": {
+          "auto_confirm": {
+            "default": false,
+            "title": "Auto Confirm",
+            "type": "boolean"
+          },
           "business_id_number": {
             "title": "Business Id Number",
             "type": "string"
@@ -15444,7 +15449,7 @@
             "title": "Code"
           },
           "customer_name": {
-            "maxLength": 120,
+            "maxLength": 200,
             "title": "Customer Name",
             "type": "string"
           },
@@ -23053,7 +23058,7 @@
             "title": "Reason"
           },
           "requested_name": {
-            "maxLength": 100,
+            "maxLength": 200,
             "minLength": 2,
             "title": "Requested Name",
             "type": "string"
@@ -29861,7 +29866,7 @@
           "item_name": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 200,
                 "type": "string"
               },
               {
