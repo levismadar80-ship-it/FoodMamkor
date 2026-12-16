@@ -10,6 +10,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import RescueList from "@/components/rescue/RescueList";
+import GroupBuysClient from "@/app/[locale]/group-buys/GroupBuysClient";
 import he from "../messages/he.json";
 import { FreshSwr } from "./helpers/fresh-swr";
 
@@ -49,10 +51,8 @@ describe("approved copy (MEH-3117 table)", () => {
 });
 
 describe("/rescue list", () => {
-  let RescueList;
-  beforeEach(async () => {
+  beforeEach(() => {
     fetchOffers.mockReset();
-    ({ default: RescueList } = await import("@/components/rescue/RescueList"));
   });
 
   it("0 bags: the hint and a button to the business list", async () => {
@@ -85,10 +85,8 @@ describe("/rescue list", () => {
 });
 
 describe("/group-buys", () => {
-  let GroupBuysClient;
-  beforeEach(async () => {
+  beforeEach(() => {
     api.get.mockReset();
-    ({ default: GroupBuysClient } = await import("@/app/[locale]/group-buys/GroupBuysClient"));
   });
 
   it("0 groups: the hint under the empty state", async () => {
@@ -117,6 +115,12 @@ describe("/group-buys", () => {
 
 describe("AlertPrefsPanel — rescue row", () => {
   const original = process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED;
+  // MEH-4431: «pilot off» saves once, and «pilot on» counted that save as its
+  // own. Each case starts with no calls recorded and sets its own answers.
+  beforeEach(() => {
+    api.get.mockReset();
+    api.put.mockReset();
+  });
   afterEach(() => {
     process.env.NEXT_PUBLIC_RESCUE_BAGS_ENABLED = original;
   });

@@ -106,6 +106,9 @@ const settle = async () => {
   });
 };
 
+// Load the real defaults once during collection, outside the request assertion.
+const { default: realApi } = await vi.importActual("@/lib/api");
+
 beforeEach(() => {
   params = {};
   getMock.mockClear();
@@ -180,7 +183,6 @@ describe("/events — a failed load is an error, not a zero (MEH-2396)", () => {
     expect(listCall).toBeDefined();
     // MEH-4467: the list reads through lib/use-api.js, which adds no timeout of
     // its own; the bound is lib/api.js's default for every request (MEH-3193).
-    const { default: realApi } = await vi.importActual("@/lib/api");
     expect(realApi.defaults.timeout).toBeGreaterThan(0);
     expect(realApi.defaults.timeout).toBeLessThanOrEqual(15000);
     expect(listCall[1]?.timeout).toBeUndefined();

@@ -26,4 +26,3 @@ def test_name_start_before_name_middle(client, db):
     make_producer(db, name="דבש הגליל", city="חיפה")
     db.commit()
     assert _names(client, "דבש") == ["דבש הגליל", "אבא של הדבש"]
-
