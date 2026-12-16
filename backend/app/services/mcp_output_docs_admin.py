@@ -144,10 +144,15 @@ _ADMIN_WRITE_ENVELOPE: Docs = {
     ),
     "will_apply": "Exactly what confirm=true will save.",
     "before": "These values now (null when the row is new).",
-    "after": "These values once saved.",
+    "after": (
+        "These values as they will be saved (trimmed, cleaned, cut to "
+        "length), which can differ from what was given."
+    ),
     "warning": (
-        "Only when the business already has a link to this draft: it will "
-        "see the change. Tell the admin before applying it."
+        "Only when something needs the admin's eye: a duplicate that will "
+        "refuse the confirm, the business already has a link to this draft "
+        "and will see the change, or a value is saved differently from what "
+        "was given. Tell the admin before applying it."
     ),
 }
 _ADMIN_LEAD_FIELDS: Docs = {
@@ -211,9 +216,36 @@ _ADMIN_DRAFT_OUT: Docs = {
     **_admin_states(_ADMIN_DRAFT_FIELDS, {}),
     "admin_edit_url": "Its admin edit page.",
 }
+_ADMIN_DUPLICATE_LEAD: Docs = {
+    "duplicate_lead": (
+        "Only in a preview, when a lead with this name and city exists: "
+        "confirming will be refused. Update that lead instead."
+    ),
+    **_under("duplicate_lead.", _ADMIN_LEAD_FIELDS),
+    "duplicate_lead.admin_url": "The admin outreach page.",
+}
+_ADMIN_DUPLICATE_BUSINESS: Docs = {
+    "duplicates": (
+        "Only in a preview, when businesses share a phone, email, Instagram, "
+        "website or Facebook with this one: confirming will be refused. "
+        "Strongest first, at most five."
+    ),
+    "duplicates[].id": "The matching business, for admin_get_business.",
+    "duplicates[].name": "Its name.",
+    "duplicates[].status": "Its status (draft, pending, approved...).",
+    "duplicates[].owner_email": "Its owner's account email, or null.",
+    "duplicates[].reasons": "What matched.",
+    "duplicates[].reasons[]": "One signal that matched (phone, instagram...).",
+    "duplicates[].admin_edit_url": "Its admin edit page.",
+    "duplicates_total": "How many businesses matched in all.",
+}
 ADMIN_OUTPUT_DOCS.update(
     {
-        "admin_create_lead": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_LEAD_OUT},
+        "admin_create_lead": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_ADMIN_LEAD_OUT,
+            **_ADMIN_DUPLICATE_LEAD,
+        },
         "admin_update_lead": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_LEAD_OUT},
         "admin_create_prefill_link": {
             **_ADMIN_WRITE_ENVELOPE,
@@ -224,7 +256,11 @@ ADMIN_OUTPUT_DOCS.update(
             "prefill_url": "The sign-up link, filled with the lead's details.",
             "expires_at": "When the link stops working.",
         },
-        "admin_create_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
+        "admin_create_draft_business": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_ADMIN_DRAFT_OUT,
+            **_ADMIN_DUPLICATE_BUSINESS,
+        },
         "admin_update_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
     }
 )
