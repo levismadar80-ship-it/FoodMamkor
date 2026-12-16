@@ -446,12 +446,18 @@ export default function ContactCard({ producer, isVacation }) {
                   // the accessible name is the name alone, not "name + icon".
                   aria-label={t(`producer.detail.contact_card.aria.${labelKey}`)}
                   onClick={(e) => onChannelClick(e, channel)}
-                  className="group flex flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+                  className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <span className="flex items-center justify-center w-11 h-11 rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
                     <Icon size={18} aria-hidden="true" />
                   </span>
-                  {t(`producer.detail.contact_card.aria.${labelKey}`)}
+                  {/* MEH-4300 E: at 200% text «אינסטגרם» is wider than its
+                      quarter column; unwrapped it painted over the neighbours
+                      and took their taps (spec 71). It breaks inside its own
+                      column instead. */}
+                  <span className="max-w-full [overflow-wrap:anywhere]">
+                    {t(`producer.detail.contact_card.aria.${labelKey}`)}
+                  </span>
                 </ExternalLink>
               );
             })}
@@ -465,12 +471,14 @@ export default function ContactCard({ producer, isVacation }) {
                 aria-expanded="false"
                 aria-label={t("producer.detail.contact_card.more_aria")}
                 data-testid="contact-channels-more"
-                className="group flex flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex min-w-0 flex-col items-center gap-1.5 text-center text-xs leading-tight text-text rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="flex items-center justify-center w-11 h-11 rounded-full bg-background text-primary-dark transition group-hover:bg-green-50 group-hover:text-primary">
                   <DotsThree size={18} weight="bold" aria-hidden="true" />
                 </span>
-                {t("producer.detail.contact_card.more")}
+                <span className="max-w-full [overflow-wrap:anywhere]">
+                  {t("producer.detail.contact_card.more")}
+                </span>
               </Pressable>
             )}
 

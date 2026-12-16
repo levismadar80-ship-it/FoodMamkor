@@ -10,19 +10,21 @@ import { showToast } from "@/lib/toast";
 import SearchProductRow from "@/components/SearchProductRow";
 import { MAX_QTY_PER_ITEM } from "@/lib/order-cart";
 
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }) => (
-    <a href={typeof href === "string" ? href : "#"} {...rest}>
-      {children}
-    </a>
-  ),
-}));
+vi.mock("@/i18n/navigation", async () => {
+  const { default: NextLink } = await import("next/link");
+  return { Link: (props) => <NextLink prefetch={false} {...props} /> };
+});
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const T = he.producers.product_results;
 const FARM = "11111111-1111-4111-8111-111111111111";
 const DAIRY = "22222222-2222-4222-8222-222222222222";
+
+// The saved cart as stored, raw: the tests check the shape that was written,
+// not what the sanitising reader (lib/order-cart-saved.js) makes of it.
+const storedCart = (producerId) => JSON.parse(localStorage[`meh_cart_${producerId}`] ?? "null");
+const linkNamed = (text) => screen.getByRole("link", { name: (name) => name.includes(text) });
 
 function card(overrides) {
   return {
@@ -65,9 +67,9 @@ describe("SearchProductRow", () => {
   });
 
   it("0 products: renders nothing", async () => {
-    const { container } = renderRow([]);
+    renderRow([]);
     await waitFor(() => expect(api.get).toHaveBeenCalled());
-    expect(container.querySelector("[data-testid='search-product-row']")).toBeNull();
+    expect(screen.queryByTestId("search-product-row")).toBeNull();
   });
 
   it("1 product: one card with the business, its city and the price", async () => {
@@ -75,7 +77,7 @@ describe("SearchProductRow", () => {
     expect(await screen.findByRole("heading", { name: T.heading })).toBeTruthy();
     expect(screen.getAllByTestId("search-product-card")).toHaveLength(1);
     expect(screen.getByTestId("search-product-business").textContent).toBe("חוות הגדי · מצפה רמון");
-    expect(screen.getByText("גבינת עיזים רכה").closest("a").getAttribute("href")).toBe("/havat-hagdi");
+    expect(linkNamed("גבינת עיזים רכה").getAttribute("href")).toBe("/havat-hagdi");
   });
 
   it("many products from several businesses: one card each", async () => {
@@ -86,14 +88,14 @@ describe("SearchProductRow", () => {
     const cards = await screen.findAllByTestId("search-product-card");
     expect(cards).toHaveLength(2);
     // No slug: the card opens the business by id.
-    expect(screen.getByText("גבינת עיזים בשמן").closest("a").getAttribute("href")).toBe(`/producer/${DAIRY}`);
+    expect(linkNamed("גבינת עיזים בשמן").getAttribute("href")).toBe(`/producer/${DAIRY}`);
   });
 
   it("«הוספה לסל» adds one to that business's saved cart, then a second tap adds another", async () => {
     renderRow([card()]);
     const add = await screen.findByRole("button", { name: "הוספה לסל, גבינת עיזים רכה" });
     fireEvent.click(add);
-    const saved = JSON.parse(localStorage.getItem(`meh_cart_${FARM}`));
+    const saved = storedCart(FARM);
     expect(saved.picks).toEqual({ [card().id]: 1 });
     expect(add.textContent).toContain("בסל: 1");
     // The visible words start the name (WCAG 2.5.3, axe label-content-name-mismatch).
@@ -102,7 +104,7 @@ describe("SearchProductRow", () => {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
     fireEvent.click(add);
-    expect(JSON.parse(localStorage.getItem(`meh_cart_${FARM}`)).picks).toEqual({ [card().id]: 2 });
+    expect(storedCart(FARM).picks).toEqual({ [card().id]: 2 });
     expect(add.textContent).toContain("בסל: 2");
   });
 
@@ -110,7 +112,7 @@ describe("SearchProductRow", () => {
     localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify({ picks: { other: 3 }, at: Date.now() }));
     renderRow([card()]);
     fireEvent.click(await screen.findByTestId("search-product-add"));
-    expect(JSON.parse(localStorage.getItem(`meh_cart_${FARM}`)).picks).toEqual({ other: 3, [card().id]: 1 });
+    expect(storedCart(FARM).picks).toEqual({ other: 3, [card().id]: 1 });
   });
 
   it("a full cart is left as it was, and the toast names the business", async () => {
@@ -118,7 +120,7 @@ describe("SearchProductRow", () => {
     localStorage.setItem(`meh_cart_${FARM}`, JSON.stringify(full));
     renderRow([card()]);
     fireEvent.click(await screen.findByTestId("search-product-add"));
-    expect(JSON.parse(localStorage.getItem(`meh_cart_${FARM}`)).picks).toEqual(full.picks);
+    expect(storedCart(FARM).picks).toEqual(full.picks);
     expect(showToast.info).toHaveBeenCalledWith("הסל של חוות הגדי כבר מלא. אפשר לעדכן אותו בעמוד העסק.", {
       action: { label: T.to_cart, href: "/havat-hagdi" },
     });
