@@ -10,7 +10,7 @@ import { producerCompleteness } from "@/lib/producer-completeness";
 import { clampPage } from "@/lib/pagination";
 import { exportProducersToCSV } from "@/lib/admin-producers-export";
 import { useAdminAction } from "@/lib/use-admin-action";
-import { errorMessage } from "@/lib/errors";
+import { detailToMessage, errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useDecisionFlow } from "./use-reject-flow";
 import { CHANGES, decisionValue } from "./ProducerDecisionModal";
@@ -193,7 +193,7 @@ function useProducerActions(loadAllProducers, deps) {
           if (reason === "phone") {
             // MEH-2299: the backend detail already says what to do (ask the
             // owner to verify, or override). No preset fits, so no modal.
-            showToast.error(err.response.data.detail);
+            showToast.error(detailToMessage(err.response.data.detail) || errorMessage(err, tError));
             return;
           }
           openDecision(producer, {
