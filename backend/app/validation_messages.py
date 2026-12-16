@@ -67,7 +67,7 @@ _DATE_TYPES = frozenset(
 )
 
 
-def _bound(ctx: Mapping[str, Any], key: str, step: int) -> object | None:
+def _ctx_bound(ctx: Mapping[str, Any], key: str, step: int) -> object | None:
     """The limit to name, as the person would say it.
 
     `ge`/`le` are said as they are. A strict `gt`/`lt` on a whole number is
@@ -82,15 +82,17 @@ def _bound(ctx: Mapping[str, Any], key: str, step: int) -> object | None:
     return None
 
 
-def _limit(template: str, key: str, step: int) -> Callable[[Mapping[str, Any]], str]:
+def _says_limit(
+    template: str, key: str, step: int
+) -> Callable[[Mapping[str, Any]], str]:
     def render(ctx: Mapping[str, Any]) -> str:
-        n = _bound(ctx, key, step)
+        n = _ctx_bound(ctx, key, step)
         return OTHER if n is None else template.format(n=n)
 
     return render
 
 
-def _fixed(sentence: str) -> Callable[[Mapping[str, Any]], str]:
+def _says_fixed(sentence: str) -> Callable[[Mapping[str, Any]], str]:
     return lambda _ctx: sentence
 
 
@@ -98,15 +100,15 @@ _BY_TYPE: dict[str, Callable[[Mapping[str, Any]], str]] = {
     "string_too_long": lambda ctx: TOO_LONG.format(n=ctx.get("max_length")),
     "string_too_short": lambda ctx: TOO_SHORT.format(n=ctx.get("min_length")),
     "too_long": lambda ctx: TOO_MANY_ITEMS.format(n=ctx.get("max_length")),
-    "missing": _fixed(MISSING),
-    "greater_than_equal": _limit(AT_LEAST, "ge", 1),
-    "greater_than": _limit(AT_LEAST, "gt", 1),
-    "less_than_equal": _limit(AT_MOST, "le", -1),
-    "less_than": _limit(AT_MOST, "lt", -1),
-    **dict.fromkeys(_NUMBER_TYPES, _fixed(NOT_A_NUMBER)),
-    **dict.fromkeys(_LIST_TYPES, _fixed(NOT_IN_LIST)),
-    **dict.fromkeys(_LINK_TYPES, _fixed(BAD_LINK)),
-    **dict.fromkeys(_DATE_TYPES, _fixed(BAD_DATE)),
+    "missing": _says_fixed(MISSING),
+    "greater_than_equal": _says_limit(AT_LEAST, "ge", 1),
+    "greater_than": _says_limit(AT_LEAST, "gt", 1),
+    "less_than_equal": _says_limit(AT_MOST, "le", -1),
+    "less_than": _says_limit(AT_MOST, "lt", -1),
+    **dict.fromkeys(_NUMBER_TYPES, _says_fixed(NOT_A_NUMBER)),
+    **dict.fromkeys(_LIST_TYPES, _says_fixed(NOT_IN_LIST)),
+    **dict.fromkeys(_LINK_TYPES, _says_fixed(BAD_LINK)),
+    **dict.fromkeys(_DATE_TYPES, _says_fixed(BAD_DATE)),
 }
 
 
