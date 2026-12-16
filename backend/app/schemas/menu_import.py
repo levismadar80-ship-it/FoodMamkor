@@ -65,10 +65,23 @@ class MenuRow(BaseModel):
     # MEH-4554: two or more sizes, each with its own price («מארז 6 יח' 50,
     # מארז 8 יח' 60»). Empty = one price, as before.
     variants: list[MenuSize] = Field(default_factory=list)
+    # MEH-4590: the business already has a product by this name; publish
+    # would skip it, so the review screen says so before she publishes.
+    on_page: bool = False
+
+
+class MenuDeliveryRow(BaseModel):
+    """MEH-4590: a «משלוח לגדרה 35» / «איסוף עצמי» row of a catalog. Not a
+    product: the owner sets it as a delivery area. Nothing is saved here."""
+
+    name: str
+    fee: Decimal | None = None
+    pickup: bool = False
 
 
 class MenuReadOut(BaseModel):
     rows: list[MenuRow]
+    delivery: list[MenuDeliveryRow] = Field(default_factory=list)
 
 
 # What the review screen sends. Everything else ProductCreate knows (photo,

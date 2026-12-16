@@ -49,8 +49,8 @@ from app.schemas.menu_import import (
 )
 from app.services.product_organize import groups_of  # MEH-4242
 from app.services import approved_edit_moderation as approved_edit
-from app.services.menu_reader import read_menu
-from app.services.product_import import _Groups, _group_name  # MEH-3478
+from app.services.menu_reader import read_menu, split_delivery
+from app.services.product_import import _Groups, _group_name, _name_key  # MEH-3478
 
 router = APIRouter(prefix="/producers/me/menu-import", tags=["producer-management"])
 logger = logging.getLogger(__name__)
@@ -116,6 +116,7 @@ async def read_my_menu(
     request: Request,  # required by slowapi
     files: list[UploadFile] = File(...),
     user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
 ) -> MenuReadOut:
     if not files or len(files) > MAX_FILES:
         raise HTTPException(status_code=413, detail=_TOO_BIG)
@@ -138,12 +139,15 @@ async def read_my_menu(
         len(payload),
         len(rows),
     )
-    return MenuReadOut(rows=rows)
-
-
-def _name_key(name: str) -> str:
-    # REUSES: backend/app/services/product_import.py:_name_key — same duplicate rule
-    return re.sub(r"\s+", " ", name).strip().casefold()
+    products, delivery = split_delivery(rows)
+    # MEH-4590: mark what publish would skip, so the owner hears it first.
+    have = {
+        _name_key(str(r.name))
+        for r in db.query(Product.name).filter(Product.producer_id == user.producer_id)
+    }
+    for row in products:
+        row.on_page = _name_key(row.name) in have
+    return MenuReadOut(rows=products, delivery=delivery)
 
 
 def _new_items(

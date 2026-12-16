@@ -14,7 +14,9 @@ History:  MEH-3430 (creation; review 18/11: no retry, an inverted range is
           flagged, a malformed item is skipped); MEH-3902 (read_menu_text: the
           same reading over what the owner typed in the dashboard assistant);
           MEH-4554 (sizes: one product sold in several sizes reads as one
-          row with variants, not a price with the sizes left in the text).
+          row with variants, not a price with the sizes left in the text);
+          MEH-4590 (a WhatsApp catalog: one product listed in two sections
+          comes back once; delivery and pickup rows come back apart).
 
 Fail-open: returns None when ANTHROPIC_API_KEY is missing or the call fails,
 and the route answers 503. The owner can always add products by hand.
@@ -25,6 +27,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -33,9 +36,10 @@ from pydantic import ValidationError
 
 from app.limits import MAX_VARIANTS_PER_PRODUCT
 from app.models.catalog import VARIANT_NAME_MAX
-from app.schemas.menu_import import MenuRow, MenuSize
+from app.schemas.menu_import import MenuDeliveryRow, MenuRow, MenuSize
 from app.schemas.schemas import strip_emoji_from_name
 from app.services import ai_budget
+from app.services.product_import import _name_key
 
 logger = logging.getLogger(__name__)
 
@@ -216,14 +220,18 @@ def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
     max below the min is dropped: a wrong price must reach the owner as a
     question, never as a number."""
     rows: list[MenuRow] = []
+    # MEH-4590: a WhatsApp catalog lists one product under several sections;
+    # the first section it appeared under is kept.
+    seen: set[str] = set()
     for item in items[:MAX_ROWS]:
         if not isinstance(item, dict):
             continue
         # MEH-3671: the model may decorate a dish name; the product schema
         # refuses emoji in names, so it is dropped here, before review.
         name = strip_emoji_from_name(_text(item.get("name"), _NAME_MAX) or "")
-        if not name:
+        if not name or _name_key(name) in seen:
             continue
+        seen.add(_name_key(name))
         uncertain = {f for f in item.get("uncertain_fields") or [] if f in _UNCERTAIN}
         price_min = _price(item.get("price_min"))
         price_max = _price(item.get("price_max"))
@@ -251,6 +259,30 @@ def to_rows(items: list[dict[str, Any]]) -> list[MenuRow]:
             )
         )
     return rows
+
+
+# MEH-4590: «משלוח לגדרה», «משלוחים לרחובות», «איסוף עצמי מ…» open a catalog's
+# delivery rows. «משלוח מנות» (a Purim gift basket) is a product, and so is a
+# name that only mentions delivery further on («מארז פיקניק כולל משלוח»).
+_DELIVERY = re.compile(r"^(?:משלוח(?:ים)?(?!\s*מנות)|איסוף)(?=[\s\-–:/]|$)")
+
+
+def split_delivery(rows: list[MenuRow]) -> tuple[list[MenuRow], list[MenuDeliveryRow]]:
+    """(products, delivery rows), each in the menu's order."""
+    products: list[MenuRow] = []
+    delivery: list[MenuDeliveryRow] = []
+    for row in rows:
+        if _DELIVERY.match(row.name):
+            delivery.append(
+                MenuDeliveryRow(
+                    name=row.name,
+                    fee=row.price_min,
+                    pickup=row.name.startswith("איסוף"),
+                )
+            )
+        else:
+            products.append(row)
+    return products, delivery
 
 
 def read_menu(files: list[tuple[str, bytes]]) -> list[MenuRow] | None:
