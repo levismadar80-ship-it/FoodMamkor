@@ -26,6 +26,12 @@ permissions:
   contents: read
   issues: write
 
+# A dispatch and a cron of the same job never run side by side, so two runs
+# cannot both miss the open issue and open two.
+concurrency:
+  group: recurring-checks-${{ inputs.job || github.event.schedule }}
+  cancel-in-progress: false
+
 jobs:
   weekly:
     name: Weekly maintenance
@@ -47,7 +53,13 @@ jobs:
           bash scripts/checks/run-all.sh > "$RUNNER_TEMP/guards.txt" 2>&1
           guards=$?
           grep -E '^───── (WARN|FAIL)' "$RUNNER_TEMP/guards.txt" >> "$out"
-          python3 scripts/ops/recurring_checks_drift.py | grep '^MISSING' >> "$out"
+          python3 scripts/ops/recurring_checks_drift.py > "$RUNNER_TEMP/drift.txt" 2>&1
+          drift=$?
+          grep '^MISSING' "$RUNNER_TEMP/drift.txt" >> "$out"
+          # Exit 2 = the drift check could not run (register or folder gone).
+          if [ "$drift" -gt 1 ]; then { echo "drift check did not run (exit $drift):"; tail -20 "$RUNNER_TEMP/drift.txt"; } >> "$out"; fi
+          # A broken run-all.sh with no WARN/FAIL line still says why.
+          if [ "$guards" != "0" ] && [ ! -s "$out" ]; then { echo "run-all.sh exit $guards, last lines:"; tail -40 "$RUNNER_TEMP/guards.txt"; } >> "$out"; fi
           if [ -s "$out" ] || [ "$guards" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
           cat "$out"
       - name: Open or update the issue
@@ -89,10 +101,6 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            const mcp = fs.readFileSync(process.env.RUNNER_TEMP + '/mcp.txt', 'utf8');
-            if (process.env.MCP_CODE !== '0') {
-              await upsert('MCP: גרסה ראשית חדשה או בדיקה שלא רצה', mcp);
-            }
             const month = new Date().toISOString().slice(0, 7);
             await upsert(`בדיקות חודשיות עם AI — ${month}`, [
               'תזכורת חודשית. ספיר מחליטה מה מריצים החודש, כל בדיקה בשיחה אחת בחשבון הבית (workflow rule 49).',
@@ -105,6 +113,12 @@ jobs:
               '',
               'בדיקה שמצאה בעיה פותחת issue משלה. את ה-issue הזה סוגרים בסוף החודש.',
             ].join('\n'));
+            // After the reminder, so a broken MCP step never costs the reminder.
+            let mcp = '(mcp_version_check.py wrote no output)';
+            try { mcp = fs.readFileSync(process.env.RUNNER_TEMP + '/mcp.txt', 'utf8'); } catch (e) {}
+            if (process.env.MCP_CODE !== '0') {
+              await upsert('MCP: גרסה ראשית חדשה או בדיקה שלא רצה', mcp);
+            }
             async function upsert(title, body) {
               const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
               const existing = open.find((i) => !i.pull_request && i.title === title);
@@ -124,9 +138,12 @@ jobs:
         with:
           script: |
             const q = new Date().toISOString().slice(0, 7);
+            const title = `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`;
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
+            if (open.some((i) => !i.pull_request && i.title === title)) return;
             await github.rest.issues.create({
               owner: context.repo.owner, repo: context.repo.repo,
-              title: `בדיקה רבעונית: פרטיות, תקנון ונגישות — ${q}`,
+              title,
               body: [
                 'תזכורת רבעונית (workflow rule 49). האם הטקסטים המשפטיים עדיין תואמים למה שהאתר עושה, ומה השתנה בחוק.',
                 'שיחה אחת בחשבון הבית, עם הסקילים israeli-privacy-shield, israeli-ecommerce-compliance ו-israeli-accessibility-compliance.',
@@ -151,21 +168,31 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           set +e
-          pip install --quiet requests==2.32.5
+          # pip fails the step (and the job), so scheduled-failure-alert.yml
+          # reports it as a broken run, not as a wrong AI answer.
+          pip install --quiet requests==2.32.5 || exit 1
           python3 scripts/ai_golden/run.py --staging > "$RUNNER_TEMP/golden.txt" 2>&1
           code=$?
           cat "$RUNNER_TEMP/golden.txt"
+          # run.py: 1 = an answer was wrong, 2 = no answer (login, HTTP, limit).
+          echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" != "0" ]; then echo "found=1" >> "$GITHUB_OUTPUT"; fi
       - name: Open or update the issue
         if: steps.run.outputs.found == '1'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CODE: ${{ steps.run.outputs.code }}
         with:
           script: |
             const fs = require('fs');
             const report = fs.readFileSync(process.env.RUNNER_TEMP + '/golden.txt', 'utf8');
             const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
-            const title = 'סט הזהב של ה-AI: תשובה שגויה או שלא הגיעה';
-            const body = ['טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.', '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
+            const wrong = process.env.CODE === '1';
+            const title = wrong ? 'סט הזהב של ה-AI: תשובה שגויה' : 'סט הזהב של ה-AI: הבדיקה לא קיבלה תשובה';
+            const lead = wrong
+              ? 'טקסט אמיתי של בעל עסק עבר דרך ה-AI ב-staging, והתשובה שחזרה שונה מהנכונה (`scripts/ai_golden/cases.json`). שיחה בפרויקט מתקנת את הסיבה.'
+              : 'הבדיקה לא קיבלה תשובה מ-staging (כניסה, HTTP או מגבלת קצב). זו לא טעות של ה-AI: בודקים את staging ואת הסודות של הבדיקה.';
+            const body = [lead, '', '```', report.slice(0, 60000), '```', '', `הריצה: ${run}`].join('\n');
             const open = await github.paginate(github.rest.issues.listForRepo, { owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 100 });
             const existing = open.find((i) => !i.pull_request && i.title === title);
             if (existing) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body });
