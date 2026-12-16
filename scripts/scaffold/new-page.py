@@ -43,7 +43,7 @@ Real data: <3 real businesses or texts and what the page showed for each>
 Business types: <the types this page serves, per docs/business-types.md>
 Skills: critique, design-review:design-principles, polish, business-type-check
 Existing solution: <what was checked first>
-Screenshots: <Drive folder link: phone 390 + desktop 1280>
+Screenshots: <Drive folder link: phone 375 + desktop 1440>
 Self-check: <rule 38: gates, preview, comments, reviewer, copy>
 Reviewer: <fresh reviewer subagent and what it found>
 Privacy: <the three questions, or n/a — no personal data>
@@ -102,16 +102,18 @@ def main() -> int:
     ap.add_argument("--feature", help="slug of docs/features/<slug>.md")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    if not a.route.startswith("/") or a.route.startswith("/he") or a.route.startswith("/en"):
+    if not a.route.startswith("/") or re.match(r"^/(?:he|en)(?:/|$)", a.route):
         print("route starts with / and has no locale prefix", file=sys.stderr)
         return 3
 
     text, state = add_inventory_row(FEATURES.read_text(encoding="utf-8"), a.route, a.desc, a.section)
     print(f"docs/FEATURES.md: {state}")
-    if state == "added" and not a.dry_run:
-        FEATURES.write_text(text, encoding="utf-8")
-
+    inventory_state = state
+    fp = None
     if a.feature:
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", a.feature):
+            print("--feature must be a feature slug", file=sys.stderr)
+            return 3
         fp = ROOT / "docs" / "features" / f"{a.feature}.md"
         if not fp.exists():
             print(f"{fp.relative_to(ROOT)} does not exist; a new feature gets its file and README row by hand",
@@ -119,7 +121,10 @@ def main() -> int:
             return 3
         state, new = add_feature_route(fp, a.route, a.desc)
         print(f"{fp.relative_to(ROOT)}: {state}")
-        if state == "added" and not a.dry_run:
+    if not a.dry_run:
+        if inventory_state == "added":
+            FEATURES.write_text(text, encoding="utf-8")
+        if fp is not None and state == "added":
             fp.write_text(new, encoding="utf-8")
 
     folder = ROOT / "frontend" / "app" / "[locale]" / a.route.strip("/")

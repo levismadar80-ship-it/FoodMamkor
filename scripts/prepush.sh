@@ -18,9 +18,11 @@
 # Exit 0 all pass, 1 any step failed, 3 usage error.
 set -uo pipefail
 
-root="$(git rev-parse --show-toplevel)"; cd "$root"
 body=""; extra=()
 while [[ $# -gt 0 ]]; do
+  if [[ "$1" == "--body" || "$1" == "--title" || "$1" == "--labels" ]] && [[ $# -lt 2 || "$2" == --* ]]; then
+    echo "$1 requires an argument" >&2; exit 3
+  fi
   case "$1" in
     --body) body="${2:-}"; shift 2 ;;
     --title|--labels) extra+=("$1" "${2:-}"); shift 2 ;;
@@ -30,6 +32,11 @@ done
 if [[ -z "$body" && ${#extra[@]} -gt 0 ]]; then
   echo "--title / --labels only go with --body <file>" >&2; exit 3
 fi
+if [[ -n "$body" ]]; then
+  [[ -f "$body" ]] || { echo "body file does not exist: $body" >&2; exit 3; }
+  [[ "$body" = /* ]] || body="$PWD/$body"
+fi
+root="$(git rev-parse --show-toplevel)" && cd "$root" || exit 3
 body_args=(); [[ -n "$body" ]] && body_args=("$body" "${extra[@]}")
 
 logs="$(mktemp -d)"
