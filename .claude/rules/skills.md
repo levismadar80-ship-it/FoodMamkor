@@ -40,7 +40,8 @@ none of these skills, also with no error. That was the state of Sapir's PC
 from March to 11/12: local sessions had only `.claude/commands/`, cloud
 sessions (Linux) had everything. `node scripts/check-skill-links.mjs` names
 every broken link and prints the fix; `frontend/scripts/postinstall.mjs` runs
-it on each local npm install / dev / build, and
+it on each local npm install / dev / build, `.claude/hooks/session-start.sh`
+puts its warning at the top of every local session, and
 `scripts/checks/skill-links-guard.sh` proves it goes red on a
 `core.symlinks=false` clone. CI cannot see the failure itself (Linux).
 
