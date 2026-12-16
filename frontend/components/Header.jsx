@@ -34,6 +34,7 @@ import { useHistoryChromePath } from "@/lib/use-history-chrome-path";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
+import HeaderCartLink from "@/components/HeaderCartLink"; // MEH-4069 follow-up: «העגלות שלי»
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
@@ -549,13 +550,14 @@ export default function Header() {
 
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
-          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1.5 md:gap-3">
+          <div className="flex flex-1 md:flex-none md:justify-self-end min-w-0 justify-end items-center gap-1 md:gap-3">
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
                 MEH-1698 still holds: desktop is never without a switch —
                 NavRegistryParity counts the menu row. */}
 
+            <HeaderCartLink />
             {user ? (
               <UserMenu
                 user={user}

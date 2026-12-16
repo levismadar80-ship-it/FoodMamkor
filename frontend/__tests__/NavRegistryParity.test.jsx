@@ -124,7 +124,8 @@ vi.mock("@phosphor-icons/react", () => {
     Compass: stub("Compass"),
     MapTrifold: stub("MapTrifold"),
     Flower: stub("Flower"),
-    CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), UsersThree: stub("UsersThree"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
+    CalendarBlank: stub("CalendarBlank"), Basket: stub("Basket"), ShoppingBagOpen: stub("ShoppingBagOpen"), Tag: stub("Tag"),
+    ShoppingBag: stub("ShoppingBag"),
     User: stub("User"),
     // AccountSheet
     Heart: stub("Heart"),

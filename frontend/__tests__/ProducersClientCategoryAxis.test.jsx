@@ -169,6 +169,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import api from "@/lib/api";
+import { resetCatalogSnapshot } from "./helpers/catalog-snapshot";
 
 // MEH-1088 Part A: category chips with 0 approved producers are hidden once the
 // catalog is fully loaded. These tests exercise the chips, so the fixture seeds
@@ -211,7 +212,13 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/");
   pushSpy.mockClear();
   replaceSpy.mockClear();
-  api.get.mockClear();
+  // MEH-4431: mockReset, not mockClear. The «rows from the server shell» cases
+  // make /categories never answer (mockImplementation); a clear kept that, and
+  // every case after them waited for a category row that never came. Reset
+  // puts back the factory's answers above (vitest 3+) and drops the calls.
+  api.get.mockReset();
+  // The gated-chips case leaves the shared snapshot «pending».
+  resetCatalogSnapshot();
   params = {};
 });
 

@@ -32,22 +32,27 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-import api from "@/lib/api";
-import { useHomePage } from "@/lib/use-home-page";
-
 const producers = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}` }));
 
-beforeEach(() => {
+// MEH-4431: the hook keeps the last /stats answer for the life of its module
+// (statsMemo, one per document in the browser). Each case loads the module
+// afresh, so no case sees an answer another case gave; the case about a later
+// visit gives that earlier answer itself.
+let api;
+let useHomePage;
+
+beforeEach(async () => {
   window.history.replaceState(null, "", "/");
   window.sessionStorage.clear();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-  api.get.mockClear();
+  answerStats = undefined;
+  vi.resetModules();
+  ({ default: api } = await import("@/lib/api"));
+  ({ useHomePage } = await import("@/lib/use-home-page"));
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("useHomePage stats from the server shell (MEH-4063)", () => {
-  // Order matters: the hook keeps the last /stats answer for the life of the
-  // module, so the control (nothing answered yet) runs first.
   it("control: with no server stats the first render is the loading state", () => {
     const { result } = renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
     expect(result.current.statsLoaded).toBe(false);
@@ -76,8 +81,18 @@ describe("useHomePage stats from the server shell (MEH-4063)", () => {
     expect(result.current.communityProducersCount).toBe(50);
   });
 
-  it("a later visit in the same tab opens on the browser's fresher answer, not the cached shell", () => {
-    // Depends on the case above having answered /stats with 50.
+  it("a later visit in the same tab opens on the browser's fresher answer, not the cached shell", async () => {
+    // The first visit: /stats answers 50 while the shell said 42.
+    const { unmount: leaveFirstVisit } = renderHook(() =>
+      useHomePage({ initialProducers: producers, initialCategories: [], initialStats: { producers_count: 42, categories_count: 7 } }),
+    );
+    await act(async () => {
+      answerStats({ data: { producers_count: 50, categories_count: 7 } });
+      await Promise.resolve();
+    });
+    leaveFirstVisit();
+
+    // The later visit, same module (same tab), the same cached shell.
     const { result } = renderHook(() =>
       useHomePage({ initialProducers: producers, initialCategories: [], initialStats: { producers_count: 42, categories_count: 7 } }),
     );

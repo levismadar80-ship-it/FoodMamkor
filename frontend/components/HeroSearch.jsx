@@ -416,6 +416,9 @@ export default function HeroSearch({
         // pill (logical prop: RTL start = right).
         className="flex-1 min-w-0 ps-3.5 bg-transparent outline-none text-text placeholder:text-fg-muted text-base focus-visible:ring-2 focus-visible:ring-primary rounded-full"
         autoComplete="off"
+        name="q"
+        enterKeyHint="search"
+        spellCheck={false}
         role="combobox"
         aria-expanded={showAutocomplete || showEmpty}
         aria-autocomplete="list"

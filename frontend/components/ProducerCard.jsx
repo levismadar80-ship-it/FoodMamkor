@@ -13,7 +13,7 @@ import BadgeRow, { resolveBadgeLabel } from "./BadgeRow";
 import CardFulfillmentLine from "./CardFulfillmentLine";
 import TrustBadge from "./TrustBadge";
 import OfferBadge, { freeDeliveryThreshold } from "./OfferBadge";
-import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
+import { optimizeCloudinary, previewPhotoUrl, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
@@ -207,6 +207,22 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
   const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
   const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
+  // A small blurred copy of the same photo under it while it loads, instead
+  // of an empty sand box (LQIP; lib/cloudinary.js previewPhotoUrl: our 320px
+  // R2 copy, no Cloudinary traffic). Lazy like the photo, so cards below the
+  // fold fetch nothing. Removed once the photo has loaded, so a photo with
+  // transparent parts never shows the blur through. Keyed by URL like
+  // failedImgSrc: a new photo gets its own preview without an effect.
+  const [loadedImgSrc, setLoadedImgSrc] = useState(/** @type {string | null} */ (null));
+  const imgPreview =
+    imgSrc && !imgError && loadedImgSrc !== imgSrc
+      ? previewPhotoUrl(producer.images?.[0], { aspectRatio: IMAGE_RATIOS.card })
+      : null;
+  // Same as the photo: eager on a first-screen card, else next/image's lazy.
+  // DO NOT scale the preview up to hide the blur's soft edge: a transform on
+  // it made Chromium report the photo above it as a layout shift (7 of 10
+  // phone loads of /producers, 0 of 10 without it, 15/12).
+  const previewLoading = imagePriority ? "eager" : undefined;
 
   const baseHref = producerPath(producer);
   const taggedHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
@@ -379,6 +395,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               covered the middle of the photo link (flows/71 E, MEH-3080).
               6rem is under the 4:3 height of every phone card at 100%. */}
           <BusinessCardPhoto data-testid="producer-card-media" className="relative w-full aspect-[4/3] min-h-[6rem] overflow-hidden bg-background">
+            {imgPreview && (
+              <Image
+                src={imgPreview}
+                alt=""
+                aria-hidden="true"
+                fill
+                unoptimized
+                data-blur-preview=""
+                className="object-cover blur-md"
+                loading={previewLoading}
+              />
+            )}
             {imgSrc && !imgError ? (
               <Image
                 src={imgSrc}
@@ -399,6 +427,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // later: every photo on screen blinked on Back (iOS Safari).
                 {...(imageDecoding ? { decoding: imageDecoding } : {})}
                 onError={() => setFailedImgSrc(imgSrc)}
+                onLoad={() => setLoadedImgSrc(imgSrc)}
               />
             ) : (
               // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
+import { forwardReal } from "./_forward-real";
 
 /**
  * Spec:  44-text-scale (MEH-2522)
@@ -149,7 +150,9 @@ test.describe("text scale: 200% text without lost controls (MEH-2522)", () => {
           url.searchParams.delete("q");
           url.searchParams.delete("category");
           url.searchParams.set("limit", "3");
-          return route.fulfill({ response: await route.fetch({ url: url.toString() }) });
+          // Body read at once (flows/_forward-real.ts); unreadable → the real route.
+          if (await forwardReal(route, await route.fetch({ url: url.toString() }))) return;
+          return route.fallback();
         });
       }
       await page.goto(path);

@@ -608,6 +608,13 @@ color". Now: **green stays the only action colour**, and the logo's colours
 layer, not UI colours. Source of truth in code: `frontend/lib/brand-seeds.js`
 (shape, both colour sets, order, `seedColorFor`); components
 `components/brand/SeedMark.jsx` (the bloom) and `Seed.jsx` (one seed).
+One exception is a glyph, not a colour: `components/icons/BrandSeedGlyph.jsx`
+draws the five seeds as the icon of «הזמנה במהמקור» (site orders) on chips,
+the card line and the map card (Sapir 15/12, like Amazon's Prime mark). It is
+decorative (`aria-hidden`); the label beside it carries the meaning. On a
+pressed `<button aria-pressed>` chip its green seed turns cream. It is a
+separate file from SeedMark because it takes the Phosphor icon contract
+(`size`, `className`) and the pressed-chip CSS variable.
 
 | Seed | On light (cream) | On dark (`bg-primary`, footer) |
 |---|---|---|
@@ -814,7 +821,11 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (the lead text truncates, the city keeps its room), how it is received, the
   order status. Captions and metadata use the `muted`
   foreground (`card-caption`). Loading uses `card-skeleton` (cream + `fg-muted`,
-  opacity-on-cream) — never a gray placeholder block.
+  opacity-on-cream) — never a gray placeholder block. While a card's photo
+  loads, its box shows a blurred small copy of that same photo (our 320px R2
+  copy, `previewPhotoUrl` in `lib/cloudinary.js`), removed once the photo is
+  in (Sapir 15/12/2026, Wolt/Airbnb pattern). It is the photo arriving, not a
+  decoration, so the «no blurred backgrounds» rule below does not apply to it.
   - **Hover (shipped spec — LOCKED):** name → `text-primary` · border →
     `border-primary` · image scale 1.02. **NO gold underline** — the
     `after:bg-accent` underline is a **nav-only** active indicator, deliberately
