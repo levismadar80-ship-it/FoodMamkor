@@ -164,8 +164,9 @@ jobs:
     runs-on: ${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
-      # MEH-2224: fetch-depth 2 so builder-model-guard.sh can read the head
-      # commit's parent without a network fetch. Its MEH-2223 exemption branch
+      # MEH-2224: fetch-depth 2 so guards that read the head commit's parent
+      # (shown-failing-guard.sh and others; first added for the removed
+      # builder-model-guard.sh) can do it without a network fetch. Its MEH-2223 exemption branch
       # needs the parent; on the default depth-1 checkout it must `git fetch`
       # it, and a runner that cannot reach origin at that moment fails the
       # guard closed — a false red on a PR with nothing wrong with it.
