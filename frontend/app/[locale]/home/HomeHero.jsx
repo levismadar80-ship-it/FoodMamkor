@@ -8,7 +8,7 @@ import HeroSearch from "@/components/HeroSearch";
 import HomeLocationChip from "./HomeLocationChip";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import { useScrolledPast } from "@/lib/use-scrolled-past";
-import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
+import { HERO_IMAGE, HERO_IMAGE_SET_PHONE } from "@/lib/home-hero-image";
 
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
@@ -222,15 +222,13 @@ export function HomeHero({ location = null } = {}) {
           // set could never apply. ≥640px: the same w_1920 url as before.
           // The phone class is gated on <html lang="he"> (layout.js sets it per
           // locale), so /en never matches it and keeps --hero-bg.
-          className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)] max-[420px]:[html[lang=he]_&]:[background-image:var(--hero-narrow)]"
+          className="kenburns-right absolute [background-image:var(--hero-bg)] max-[639px]:[html[lang=he]_&]:[background-image:var(--hero-phone)]"
           data-testid="hero-image-layer"
           // CSS custom properties are not in React's CSSProperties type.
           style={/** @type {import("react").CSSProperties} */ ({
             inset: "-5%",
             "--hero-bg": `url(${HERO_IMAGE})`,
             "--hero-phone": HERO_IMAGE_SET_PHONE,
-            // MEH-4519: ≤420px, the centred 4:3 of the same frame (lib/home-hero-image.js).
-            "--hero-narrow": HERO_IMAGE_SET_NARROW,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
@@ -265,7 +263,7 @@ export function HomeHero({ location = null } = {}) {
               y={40}
               duration={0.64}
               ease={EASE_QUART}
-              className="font-headline-display font-black leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
+              className="font-headline-display font-bold leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
               style={{ lineHeight: 1.12 }}
             >
               {t("home.hero.title")}

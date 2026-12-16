@@ -71,11 +71,11 @@ const DESKTOP_HEADER_OFFSET_PX = 82;
 
 // MEH-1019: same SSR/first-paint fallback for the MOBILE shell. Corrected by a
 // live measurement on mount (mobile mirror of the desktop reservation).
-// MEH-3080 (Sapir 14/12): 57, not 82. Below md the header is a flat bar
-// (py-1.5 + the 44px row + its 1px border) without the floating pill's
-// 16px top and 8px bottom gutters, so a guess of 82 made the shell 25px too
-// short until hydration measured it (map-banner-controls, MEH-3820).
-const MOBILE_HEADER_OFFSET_PX = 57;
+// MEH-3200: 61, not 82. Below md the floating pill and its shell (pt-4 + pb-2)
+// are gone: the flat bar is py-2 around the 44px row plus its 1px hairline.
+// The 82 guess made the map 21px shorter in the server HTML than after the
+// measurement ran (map-banner-controls.spec.ts, MEH-3820).
+const MOBILE_HEADER_OFFSET_PX = 61;
 
 // MEH-3820: the mobile filter bar is in flow (a flex column), so the map
 // starts under it with no measured padding. The old 174px first-paint guess

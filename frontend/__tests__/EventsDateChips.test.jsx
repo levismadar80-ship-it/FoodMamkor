@@ -71,11 +71,12 @@ vi.mock("@/components/ChipScrollRow", () => ({
 }));
 
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 const chip = (k) => document.querySelector(`[data-key="${k}"]`);
 const shown = () => ROWS.map((r) => r.id).filter((id) => screen.queryByText(`event ${id}`));
 const mount = async () => {
-  render(<EventsClient />);
+  render(<EventsClient />, { wrapper: FreshSwr });
   await screen.findByText("event today");
 };
 
@@ -173,7 +174,7 @@ describe("the chips on the list", () => {
     api.get.mockResolvedValue({
       data: [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
     });
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await screen.findByText("event today");
     expect(chip("when:today")).not.toBeNull();
     expect(chip("when:tomorrow")).toBeNull();
@@ -190,7 +191,7 @@ describe("the chips on the list", () => {
           : [row("today", "2026-11-18", "אחר"), row("next-fri", "2026-11-27", "טעימות")],
       }),
     );
-    render(<EventsClient />);
+    render(<EventsClient />, { wrapper: FreshSwr });
     await screen.findByText("event today");
     fireEvent.click(chip("when:today"));
     fireEvent.click(chip("טעימות"));

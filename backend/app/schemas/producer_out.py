@@ -22,6 +22,7 @@ from pydantic import (
 from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today
 from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
+from app.services.testimonials import approved_urls  # MEH-4271: one public gate
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -541,17 +542,13 @@ class ProducerDetailOut(ProducerListOut):
 
     # MEH-4271: customer-praise screenshots, admin-APPROVED URLs only. The
     # column holds pending/rejected too; this filter is the one public gate
-    # (same rule as services/testimonials.approved_urls). Never a review.
+    # (services/testimonials.approved_urls owns the rule). Never a review.
     testimonial_images: list[str] = []
 
     @field_validator("testimonial_images", mode="before")
     @classmethod
     def _approved_testimonials_only(cls, v: Any) -> list[str]:
-        return [
-            str(e["url"])
-            for e in (v or [])
-            if isinstance(e, dict) and e.get("status") == "approved" and e.get("url")
-        ]
+        return approved_urls(v)
 
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
@@ -922,6 +919,9 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # important first (services/customer_questions.py). Filled by GET/PUT
     # /producers/me; empty on every other serializer path.
     customer_questions_missing: list[str] = []
+    # Every question asked of a business like this, answered or not (the «Y»
+    # of the card's «X מתוך Y»), same source and paths.
+    customer_questions_asked: list[str] = []
     # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
     # (services/dismissed_hints.py). Owner-only.
     dismissed_hints: list[str] = []

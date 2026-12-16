@@ -4,9 +4,10 @@
  * refreshed; it used to be swapped for the skeleton. Mocks: EventsUrlSync.test.jsx.
  */
 import { Activity } from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, waitFor, cleanup, act } from "@testing-library/react";
 import EventsClient from "@/app/[locale]/events/EventsClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
 // MEH-3969: the add CTA (components/HostAddCta.jsx) reads the session. A
 // business owner, so it stays the link these tab assertions follow (a guest
@@ -141,16 +142,30 @@ vi.mock("@/components/ChipScrollRow", () => ({
   ),
 }));
 
-afterEach(cleanup);
+// MEH-4431: each case swaps api.get's answer for its own (a load that never
+// answers, a load that fails). mockReset puts back the list the mock factory
+// answers with (vitest 3+: the vi.fn(impl) implementation) and drops the calls.
+beforeEach(() => {
+  api.get.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 describe("/events shown again (Back)", () => {
   it("keeps the filtered list on screen and refreshes it quietly", async () => {
+    // MEH-4467: the list is an SWR read, which skips a request for the same key
+    // within 2 s of the last one (dedupingInterval). A real Back comes later
+    // than that, so the clock is moved past it before the reshow.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "Date"] });
     window.history.replaceState(null, "", "/events?city=%D7%97%D7%99%D7%A4%D7%94");
     params = { city: "חיפה" };
     const Page = ({ mode }) => (
-      <Activity mode={mode}>
+      <FreshSwr><Activity mode={mode}>
         <EventsClient />
-      </Activity>
+      </Activity></FreshSwr>
     );
     const { rerender } = render(<Page mode="visible" />);
     await waitFor(() => expect(screen.getAllByText("event 1").length).toBeGreaterThan(0));
@@ -158,10 +173,12 @@ describe("/events shown again (Back)", () => {
 
     // the refresh on reshow never answers: whatever shows is what the reshow drew
     api.get.mockImplementation(() => new Promise(() => {}));
+    await act(async () => vi.advanceTimersByTime(2500));
     await act(async () => rerender(<Page mode="hidden" />));
     await act(async () => rerender(<Page mode="visible" />));
 
-    expect(api.get.mock.calls.length).toBe(before + 1);
+    await waitFor(() => expect(api.get.mock.calls.length).toBe(before + 1));
+    vi.useRealTimers();
     expect(api.get.mock.calls.at(-1)[1].params.city).toBe("חיפה");
     expect(screen.getAllByText("event 1").length).toBeGreaterThan(0);
   });
@@ -171,9 +188,9 @@ describe("/events shown again (Back)", () => {
     params = { city: "חיפה" };
     api.get.mockImplementation(() => Promise.reject(new Error("down")));
     const Page = ({ mode }) => (
-      <Activity mode={mode}>
+      <FreshSwr><Activity mode={mode}>
         <EventsClient />
-      </Activity>
+      </Activity></FreshSwr>
     );
     const { rerender } = render(<Page mode="visible" />);
     await waitFor(() => expect(screen.getByTestId("events-load-error")).toBeTruthy());

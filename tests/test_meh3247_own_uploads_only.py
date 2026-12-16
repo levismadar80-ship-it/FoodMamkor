@@ -293,7 +293,15 @@ def _checked_fields(source: str) -> set[str]:
 # to — named one by one (reviewer: a module-wide prefix would admit any
 # sibling whose text happens to carry the check).
 SHARED_WRITERS = frozenset(
-    {"create_event_for", "update_event_row", "submit_experience_for", "update_experience_row"}
+    {
+        "create_event_for",
+        "update_event_row",
+        "submit_experience_for",
+        "update_experience_row",
+        # MEH-2109: the recipe routes and the owner MCP recipe tools share these.
+        "create_recipe_for",
+        "update_recipe_for",
+    }
 )
 
 

@@ -136,3 +136,28 @@ export async function stubHolidayHoursForFakeToken(page: Page): Promise<void> {
     },
   );
 }
+
+const CATALOG_CONNECTIONS_PATH = /\/api\/producers\/me\/catalog-connections$/;
+
+/**
+ * The products card on the dashboard edit page reads
+ * `GET /producers/me/catalog-connections` for the «ייבוא מגיליון» block
+ * (CatalogSync, MEH-4425), which no flows spec except its own asserts on.
+ * Unstubbed, the guard above fails every fake-token spec that opens the edit
+ * page (dashboard-delivery on PR #6564). This answers «no list connected»
+ * (an empty array) for a fake token's GET only; a real JWT passes through, and
+ * a spec's own page.route still wins (registered later).
+ */
+export async function stubCatalogConnectionsForFakeToken(page: Page): Promise<void> {
+  await page.route(
+    (url) => CATALOG_CONNECTIONS_PATH.test(url.pathname),
+    async (route: Route) => {
+      const req = route.request();
+      if (req.method() !== "GET" || !isFakeBearer(req.headers()["authorization"])) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    },
+  );
+}

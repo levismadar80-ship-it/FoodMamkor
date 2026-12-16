@@ -40,6 +40,7 @@ class Event(Base):
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
     title = Column(String(300), nullable=False)
     description = Column(Text)
@@ -73,7 +74,7 @@ class Event(Base):
         server_default=text("'site_form'"),
         default="site_form",
     )
-    is_active = Column(Boolean, default=True)
+    is_active = Column(Boolean, default=True, server_default="true")
     created_at = Column(DateTime, default=utc_now)
 
     producer = relationship("Producer")
@@ -149,13 +150,14 @@ class Experience(Base):
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,  # MEH-4443 step C: FK index
     )
 
     # Schedule — matches Event.event_date/event_time convention for consistency
     event_date = Column(Date, nullable=False)
     event_time = Column(Time, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
-    is_recurring = Column(Boolean, default=False)
+    is_recurring = Column(Boolean, default=False, server_default="false")
     recurring_schedule = Column(Text, nullable=True)  # "כל שישי 9:00-12:00"
     # MEH-4019: «בתיאום מראש» — no fixed date. event_date is then a
     # placeholder the API sets (the day it was saved) and is_recurring is

@@ -19,6 +19,7 @@ History:  MEH-2109 (creation, Sapir 03/12: «מאשרת את כל ההמלצות
           added the same evening, «וגם חוויות צריך»).
 """
 
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
@@ -31,6 +32,7 @@ from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
 from app.models.recipes import ProducerRecipe
+from app.routers.events import EVENT_CATEGORIES as SITE_EVENT_CATEGORIES
 from app.schemas.experiences import EXPERIENCE_CATEGORIES
 from app.services.mcp_directory import (
     ToolInputError,
@@ -59,8 +61,10 @@ _CITY = {
     "description": "Hebrew city name, e.g. 'חיפה'.",
 }
 _LIMIT = {"type": "integer", "minimum": 1, "maximum": 20}
-# REUSES: backend/app/routers/events.py:79 — the event categories.
-EVENT_CATEGORIES = ("שוק", "קטיף", "טעימות", "אחר")
+# MEH-2109 (14/12): read from the site's own list, never copied. A hand copy
+# here would keep the old words after the site renamed a category, and the agent's
+# category filter would then refuse the new word in silence.
+EVENT_CATEGORIES = tuple(key for key, _label in SITE_EVENT_CATEGORIES)
 
 
 def _schema(properties: dict[str, Any]) -> dict[str, Any]:
@@ -591,3 +595,210 @@ HANDLERS = {
     "search_rescue_bags": search_rescue_bags,
     "search_recipes": search_recipes,
 }
+
+
+# ---------- what the agent gets of each site schema (MEH-2109, 14/12) ----------
+# For each tool above: which field of the site's own public schema the agent
+# is given, which it is not and why, and which are still undecided. A field
+# added to the site must land in one of the three before
+# tests/test_meh2109_mcp_activity_parity.py goes green, so the agent never
+# falls behind the page without someone choosing it. The business tools keep
+# the same lists in services/mcp_business_out.py.
+
+
+@dataclass(frozen=True)
+class ToolFields:
+    """One tool against one site schema.
+
+    shown: site field -> the key of the agent's row that carries it (a dotted
+    path for a nested key). not_shown: site field -> why the agent goes
+    without it. undecided: fields that existed on 14/12/2026 and nobody has
+    chosen for yet. It only shrinks: a new site field goes in shown or
+    not_shown, never here.
+    """
+
+    tool: str
+    schema: str  # "module:Class" of the site's public response model
+    shown: dict[str, str]
+    not_shown: dict[str, str]
+    undecided: frozenset[str] = field(default_factory=frozenset)
+
+
+_ROW_TIME = "Row time, not a fact for the user."
+_PICTURE = "A picture; the page URL shows it, the tool returns text."
+_FILTERED = (
+    "Only rows the public page lists are returned, so it is always the same value."
+)
+
+ACTIVITY_FIELDS: tuple[ToolFields, ...] = (
+    ToolFields(
+        tool="search_events",
+        schema="app.schemas.schemas:EventOut",
+        shown={
+            "id": "url",
+            "title": "title",
+            "event_date": "date",
+            "event_time": "start_time",
+            "end_time": "end_time",
+            "city": "city",
+            "location": "place",
+            "lat": "lat",
+            "lng": "lng",
+            "category": "category",
+            "price": "price_ils",
+            "price_on_request": "price_on_request",
+            "spots_left": "spots_left",
+            "description": "description",
+            "producer_name": "business.name",
+            "owner_slug": "business.url",
+            "owner_kind": "business.url",
+        },
+        not_shown={
+            "created_at": _ROW_TIME,
+            "image_url": _PICTURE,
+            "owner_image_url": _PICTURE,
+            "is_active": _FILTERED,
+            "producer_id": "An internal id; business.url names the business.",
+            "max_participants": "spots_left already says how many places are left.",
+            "registered_count": "spots_left already says how many places are left.",
+        },
+        undecided=frozenset(
+            {"producer_phone", "registration_method", "registration_url"}
+        ),
+    ),
+    ToolFields(
+        tool="search_experiences",
+        schema="app.schemas.experiences:ExperienceListOut",
+        shown={
+            "id": "url",
+            "title": "title",
+            "category": "category",
+            "event_date": "date",
+            "event_time": "start_time",
+            "duration_minutes": "duration_minutes",
+            "by_arrangement": "by_arrangement",
+            "is_recurring": "recurring_schedule",
+            "recurring_schedule": "recurring_schedule",
+            "sessions": "upcoming_dates",
+            "city": "city",
+            "price_per_person": "price_per_person_ils",
+            "price_on_request": "price_on_request",
+            "spots_left": "spots_left",
+            "description": "description",
+            "host": "business.name",
+        },
+        not_shown={
+            "created_at": _ROW_TIME,
+            "image_url": _PICTURE,
+            "owner_image_url": _PICTURE,
+            "status": _FILTERED,
+            "max_participants": "spots_left already says how many places are left.",
+            "registered_count": "spots_left already says how many places are left.",
+            "participants_count": "spots_left already says how many places are left.",
+        },
+        undecided=frozenset(
+            {
+                "course_meetings",
+                "location_type",
+                "min_participants",
+                "registration_method",
+                "registration_url",
+            }
+        ),
+    ),
+    ToolFields(
+        tool="search_group_buys",
+        schema="app.schemas.schemas:GroupBuyOut",
+        shown={
+            "id": "url",
+            "title": "title",
+            "product_name": "product",
+            "unit": "unit",
+            "price_per_unit_regular": "price_per_unit.regular",
+            "current_unit_price": "price_per_unit.group",
+            "bulk_min_units": "bulk_price.min_units",
+            "bulk_price_per_unit": "bulk_price.per_unit",
+            "commits_count": "participants.joined",
+            "min_participants": "participants.needed",
+            "units_left": "units_left",
+            "joins_closed": "joins_closed",
+            "deadline": "deadline",
+            "city": "city",
+            "description": "description",
+            "producer_name": "business.name",
+        },
+        not_shown={
+            "created_at": _ROW_TIME,
+            "producer_id": "An internal id; business.url names the business.",
+            "producer_image_url": _PICTURE,
+            "status": _FILTERED,
+            "price_per_unit_group": "The base group price; price_per_unit.group is the price now (MEH-4416).",
+            "final_price_per_unit": "Set only once a buy closes; the tool lists open buys only.",
+            "max_units": "units_left already says how many units can still be joined.",
+            "units_total": "units_left already says how many units can still be joined.",
+            "max_participants": "participants.needed and units_left say what a buyer needs to know.",
+        },
+        undecided=frozenset(
+            {
+                "allergens",
+                "delivery_note",
+                "fulfillment_note",
+                "next_tier",
+                "payment_open",
+                "pickup_ends_at",
+                "pickup_location",
+                "pickup_note",
+                "pickup_starts_at",
+                "price_tiers",
+            }
+        ),
+    ),
+    ToolFields(
+        tool="search_rescue_bags",
+        schema="app.schemas.rescue:RescueOfferPublicOut",
+        shown={
+            "id": "url",
+            "date": "date",
+            "price_agorot": "price.amount",
+            "value_min_agorot": "worth.min",
+            "value_max_agorot": "worth.max",
+            "qty_left": "bags_left",
+            "pickup_start": "pickup.start",
+            "pickup_end": "pickup.end",
+            "typical_items": "typical_items",
+            "allergens": "allergens",
+            "producer": "business.name",
+        },
+        not_shown={
+            "distance_km": "The tool takes no location, so the site would send null.",
+            "qty_total": "bags_left already says how many bags are left.",
+            "item_image_url": _PICTURE,
+        },
+        undecided=frozenset(
+            {"cancel_until", "item_description", "item_name", "reason"}
+        ),
+    ),
+    ToolFields(
+        tool="search_recipes",
+        schema="app.routers.producer_recipes:ProducerRecipeOut",
+        shown={
+            "id": "url",
+            "title": "title",
+            "description": "description",
+            "ingredients": "ingredients",
+            "prep_time_min": "prep_time_min",
+            "cook_time_min": "cook_time_min",
+            "servings": "servings",
+            "producer_id": "business.name",
+        },
+        not_shown={
+            "created_at": _ROW_TIME,
+            "updated_at": _ROW_TIME,
+            "image_url": _PICTURE,
+            "published": _FILTERED,
+            "moderation_status": _FILTERED,
+            "moderation_notes": "The reviewer's note to the owner, not for the public.",
+        },
+        undecided=frozenset({"instructions", "product_ids"}),
+    ),
+)

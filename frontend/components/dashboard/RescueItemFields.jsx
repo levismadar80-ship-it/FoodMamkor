@@ -25,6 +25,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import serverConstants from "@/lib/server-constants.json";
+import { optimizeCloudinary } from "@/lib/cloudinary"; // MEH-4190
 
 // The closed list is the server's (RESCUE_REASONS), never retyped here.
 const RESCUE_REASONS = /** @type {string[]} */ (serverConstants.rescue_reasons);
@@ -161,7 +162,7 @@ export default function RescueItemFields({ value, onChange }) {
             {value.imageUrl ? (
               <div className="flex items-center gap-3 mt-1">
                 {/* eslint-disable-next-line @next/next/no-img-element -- upload preview, as RecipeForm */}
-                <img src={value.imageUrl} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
+                <img src={optimizeCloudinary(value.imageUrl, { width: 320 })} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
                 <Button type="button" variant="outlined" size="sm" onClick={() => set({ imageUrl: "" })}>
                   {tShared("producer.detail.custom_request.photo_remove")}
                 </Button>

@@ -109,17 +109,26 @@ export default function ProducerDashboardPage() {
   // MEH-956: track a failed dashboard fetch separately from the not-yet-loaded
   // `null` so a 404 (or any non-2xx) renders a graceful state instead of the
   // loading text forever.
-  const [loadError, setLoadError] = useState(false);
+  // MEH-4467: a failure belongs to the read that failed (keyed on the `user`
+  // it ran for), so a re-read for a new user object starts clean without a
+  // reset inside the effect.
+  const [loadErrorFor, setLoadErrorFor] = useState(null);
+  const loadError = loadErrorFor !== null && loadErrorFor === user;
   const [analytics, setAnalytics] = useState(null);
   const [profile, setProfile] = useState(null);
   // MEH-1261 F2: analytics/profile fetch failures used to collapse into their
   // `null` loading states — analytics froze on "טעינת סטטיסטיקות…" forever
   // and the completeness card silently unmounted. Each section now tracks its
   // own error + retry attempt-counter and fails independently of the others.
-  const [analyticsError, setAnalyticsError] = useState(false);
+  // MEH-4467: same keying, on the user and the attempt: a retry (or a new
+  // user) shows no error until its own read fails.
   const [analyticsAttempt, setAnalyticsAttempt] = useState(0);
-  const [profileError, setProfileError] = useState(false);
+  const [analyticsFailed, setAnalyticsFailed] = useState(null);
+  const analyticsError =
+    analyticsFailed?.user === user && analyticsFailed?.attempt === analyticsAttempt;
   const [profileAttempt, setProfileAttempt] = useState(0);
+  const [profileFailed, setProfileFailed] = useState(null);
+  const profileError = profileFailed?.user === user && profileFailed?.attempt === profileAttempt;
   // MEH-3817: whether each read has answered at least once (see firstPaintReady).
   // MEH-3817: latched once the page has painted, so a later dip in
   // firstPaintReady (a retried profile resets welcome.ready for a render)
@@ -149,18 +158,17 @@ export default function ProducerDashboardPage() {
     // MEH-964 chunk 1A: the dashboard layout owns the redirect for
     // non-producers; guard here only so we never fetch without a producer.
     if (!user || user.role !== "producer") return;
-    // MEH-956: clear a prior error before re-fetching so a re-run (e.g. the
-    // `user` ref changing after a silent re-auth) starts clean — otherwise a
-    // stale loadError would keep the error card up even after a successful
-    // re-fetch populates `data` (the loadError branch precedes `!data`).
-    setLoadError(false);
+    // MEH-956: a re-run (e.g. the `user` ref changing after a silent
+    // re-auth) starts clean: loadError is keyed on the user it failed for.
     api.get("/producers/me/dashboard").then((r) => {
+      // A re-run for the same user (authLoading flipping back) clears it here.
+      setLoadErrorFor(null);
       setData(r.data);
       setVacationUntil(r.data?.producer?.vacation_until || "");
       setNoReturnDate(
         r.data?.producer?.availability_state === "on_vacation" && !r.data?.producer?.vacation_until,
       );
-    }).catch(() => setLoadError(true));
+    }).catch(() => setLoadErrorFor(user));
   }, [user, authLoading]);
 
   // MEH-1261 F2: analytics + profile fetch in their own effects so each can be
@@ -168,10 +176,15 @@ export default function ProducerDashboardPage() {
   // the other's data. Same auth guards as the dashboard fetch above.
   useEffect(() => {
     if (authLoading || !user || user.role !== "producer") return;
-    setAnalyticsError(false);
     api.get("/producers/me/analytics")
-      .then((r) => setAnalytics(r.data))
-      .catch(() => { setAnalytics(null); setAnalyticsError(true); })
+      .then((r) => {
+        setAnalyticsFailed(null);
+        setAnalytics(r.data);
+      })
+      .catch(() => {
+        setAnalytics(null);
+        setAnalyticsFailed({ user, attempt: analyticsAttempt });
+      })
       .finally(() => setAnalyticsAnswered(true));
   }, [user, authLoading, analyticsAttempt]);
 
@@ -185,10 +198,15 @@ export default function ProducerDashboardPage() {
 
   useEffect(() => {
     if (authLoading || !user || user.role !== "producer") return;
-    setProfileError(false);
     api.get("/producers/me")
-      .then((r) => setProfile(r.data))
-      .catch(() => { setProfile(null); setProfileError(true); })
+      .then((r) => {
+        setProfileFailed(null);
+        setProfile(r.data);
+      })
+      .catch(() => {
+        setProfile(null);
+        setProfileFailed({ user, attempt: profileAttempt });
+      })
       .finally(() => setProfileAnswered(true));
   }, [user, authLoading, profileAttempt]);
 

@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-516 routes. admin: 169 · verified business owner: 11 · business owner: 102 · signed in: 96 · anyone (sign-in optional): 20 · anyone: 118
+521 routes. admin: 169 · verified business owner: 11 · business owner: 105 · signed in: 96 · anyone (sign-in optional): 20 · anyone: 120
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -226,6 +226,7 @@
 | POST | `/auth/reset-password` | anyone | 10 per 15 minute |
 | GET | `/auth/verify-email` | anyone | 10 per 1 minute |
 | POST | `/business-suggestions` | anyone (sign-in optional) | 5 per 1 hour |
+| GET | `/calendar/orders/{token}.ics` | anyone | 60 per 1 minute |
 | GET | `/categories` | anyone | 60 per 1 minute |
 | POST | `/category-requests` | anyone (sign-in optional) | 5 per 1 hour |
 | POST | `/chat` | anyone | 30 per 1 hour; 10 per 1 minute |
@@ -378,6 +379,9 @@
 | PUT | `/producers/me/order-settings` | business owner | 30 per 1 hour |
 | GET | `/producers/me/order-windows` | business owner | 120 per 1 minute |
 | PUT | `/producers/me/order-windows` | business owner | 30 per 1 hour |
+| DELETE | `/producers/me/orders-calendar` | business owner | 10 per 1 hour |
+| GET | `/producers/me/orders-calendar` | business owner | 60 per 1 minute |
+| POST | `/producers/me/orders-calendar` | business owner | 10 per 1 hour |
 | GET | `/producers/me/orders/prep` | signed in | 120 per 1 minute |
 | POST | `/producers/me/page-fill/read` | business owner | 20 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/posts` | business owner | 120 per 1 minute |
@@ -509,6 +513,7 @@
 | PUT | `/reviews/{review_id}/reply` | signed in | 30 per 1 hour |
 | POST | `/reviews/{review_id}/reply/suggest` | signed in | 30 per 1 day; 10 per 1 hour |
 | GET | `/search` | anyone | 60 per 1 minute |
+| GET | `/search/products` | anyone | 60 per 1 minute |
 | POST | `/staff-invites/accept` | signed in | 10 per 1 hour |
 | POST | `/staff-invites/preview` | anyone | 30 per 1 hour |
 | GET | `/stats` | anyone | 60 per 1 minute |

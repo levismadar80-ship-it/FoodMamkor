@@ -173,7 +173,7 @@ def test_control_naive_update_violates_the_composite_pk(db, rev, taxonomy, orpha
     db.add(ProducerCategory(producer_id=both.id, category_id=taxonomy.id, position=1))
     db.commit()
 
-    with pytest.raises(IntegrityError, match="producer_categories_pkey"):
+    with pytest.raises(IntegrityError, match="pk_producer_categories"):
         with engine.begin() as conn:
             conn.execute(
                 text(

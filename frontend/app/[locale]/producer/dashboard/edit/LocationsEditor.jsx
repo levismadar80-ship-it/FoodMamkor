@@ -1302,6 +1302,7 @@ const TextInput = forwardRef(/** @type {(props: TextInputProps, ref: any) => any
   ref,
 ) {
   return (
+    // eslint-disable-next-line design-system/no-placeholder-as-label -- every caller wraps TextInput in the local <Field>, which is a <label>
     <Input inline size="sm"
       ref={ref}
       type={type}

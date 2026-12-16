@@ -102,7 +102,7 @@ export default function GlobalError({ error, reset }) {
             {/* Plain <a>, not next/link: the App Router context is gone at the
                 global-error boundary, and a full document reload is the correct
                 full-recovery path. */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages, design-system/no-html-anchor -- renders outside the locale provider and the router; a plain reload to / is the recovery path */}
             <a
               href="/"
               style={{

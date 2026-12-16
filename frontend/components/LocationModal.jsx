@@ -12,16 +12,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
 import MapContourMark from "@/components/ui/MapContourMark";
-
-// City keys → HE values are the API/canonical names (Hebrew). Display labels
-// resolve via t(`modals.location.popular_cities.${key}`) so /en/ shows the
-// transliterated form ("Tel Aviv", "Jerusalem", etc.).
-const POPULAR_CITIES = [
-  { key: "tel_aviv", canonical: "תל אביב-יפו" },
-  { key: "jerusalem", canonical: "ירושלים" },
-  { key: "haifa", canonical: "חיפה" },
-  { key: "beersheba", canonical: "באר שבע" },
-];
+import PopularCityChips from "@/components/PopularCityChips";
 
 /**
  * The one location window («מאיפה נתחיל?»): the home page's location chip,
@@ -272,26 +263,7 @@ export default function LocationModal({ open, onClose, onSelectCity, onNearMe, s
           </Button>
         )}
 
-        {/* MEH-910: 2×2 grid on mobile balances the 4 city chips (was
-            flex-wrap → 3 + 1 orphan at 390px); sm:flex restores the
-            desktop single-row layout unchanged. */}
-        <div className="grid grid-cols-2 gap-2 mb-5 sm:flex sm:flex-wrap">
-          {POPULAR_CITIES.map(({ key, canonical }) => (
-            <Pressable
-              key={key}
-              type="button"
-              onClick={() => handleCityPick(canonical)}
-              className="px-4 py-3 rounded-lg bg-background-alt border border-accent/40 text-gold-deep hover:bg-primary hover:border-primary hover:text-white transition-colors min-h-touch text-sm font-medium"
-            >
-              {/* MEH-1430: label wrapped so a future «· N» count (data-gated,
-                  MEH-974) can append inside this span without reflowing the
-                  grid — slot only, no count logic. */}
-              <span className="inline-flex items-center gap-1">
-                <span>{t(`popular_cities.${key}`)}</span>
-              </span>
-            </Pressable>
-          ))}
-        </div>
+        <PopularCityChips onPick={handleCityPick} />
 
         {/* MEH-1430: hairline divider, then the outlined near-me button. */}
         <div className="border-t border-border mb-4" aria-hidden="true" />

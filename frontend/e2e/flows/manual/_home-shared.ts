@@ -3,6 +3,7 @@
 import type { BrowserContext, Locator, Route, TestInfo } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
+import { forwardReal } from "../_forward-real";
 import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 // The app libs below are plain JS (the app is JS + JSDoc); tsconfig.e2e has no
@@ -535,17 +536,10 @@ export async function mockApi(
     // 48362357901), and the load guard failed the test. A runner with no
     // backend still gets a valid answer; its server shell then had no count
     // either (it reads the same missing backend), so 10 matches it.
+    // forwardReal reads the body at once (a fetched response read later can
+    // be disposed by then: flows/_forward-real.ts).
     const real = await route.fetch().catch(() => null);
-    // A response from route.fetch() is disposed only when its browser context
-    // closes, i.e. the test has ended while this read was still in flight
-    // (home-03 «category tiles», PR #6455 run: «Fetch response has been
-    // disposed»). Nobody is waiting for the answer then; any other error
-    // still fails the test.
-    if (real?.ok()) {
-      return route.fulfill({ response: real }).catch((e: Error) => {
-        if (!/disposed/i.test(String(e?.message))) throw e;
-      });
-    }
+    if (real?.ok() && (await forwardReal(route, real))) return;
     return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));

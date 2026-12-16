@@ -26,6 +26,7 @@ import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/Pr
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 
@@ -178,7 +179,7 @@ function DietDefinitions({ id, tForm }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <button
+      <Pressable
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -187,7 +188,7 @@ function DietDefinitions({ id, tForm }) {
       >
         {tForm("diet_definitions_cta")}
         {open ? <CaretUp size={14} aria-hidden="true" /> : <CaretDown size={14} aria-hidden="true" />}
-      </button>
+      </Pressable>
       {open && (
         <dl id={id} className="mt-2 space-y-1.5 text-xs text-fg-muted">
           {DIET_DEFINITION_KEYS.map((key) => (
@@ -351,7 +352,7 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
   // FilterSheet. Wrapped aria-hidden so the label remains the accessible name.
   const icon = iconKey ? chipIcon(iconKey) : null;
   return (
-    <button
+    <Pressable
       type="button"
       onClick={onToggle}
       aria-pressed={pressed}
@@ -364,6 +365,6 @@ function DietChip({ label, pressed, onToggle, iconKey }) {
     >
       {icon && <span aria-hidden="true">{icon}</span>}
       {label}
-    </button>
+    </Pressable>
   );
 }
