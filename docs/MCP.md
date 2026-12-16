@@ -529,6 +529,14 @@ pages, each a preview first and a confirm with the preview's token.
 | Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
 | Website scan | `admin_scan_website` (MEH-297, read-only, reaches outside: reads one page of a business's own site through the SSRF guard `services/outside_fetch.py` and returns what it states, shaped as the arguments of `admin_create_draft_business`, `admin_add_draft_product` and `admin_update_draft_order_settings`, with a warning when the site has no phone or one that is not an Israeli mobile (the owner's takeover code goes by WhatsApp), and never reading Mehamakor's own Instagram or Facebook as the business's; `services/mcp_admin_scan.py`, `tests/test_meh297_admin_scan.py`) |
 
+**Read-tool fields (MEH-4612, 16/12/2026; `services/mcp_admin_reads.py`, `tests/test_meh4612_admin_mcp_reads.py`).**
+
+- **Hebrew status.** Every business row has `status_he` and every lead `status_he`, the words of `frontend/messages/he.json` (`admin.producers.status_label`, `admin.outreach.status`); a test holds the two equal.
+- **Time.** Every datetime is Israel time with its offset; an event also has `start_time` as `HH:MM`.
+- **Queue rows** (`list_pending_businesses`): `possible_duplicate` + `duplicate_ids` (same name or phone key as the «כפילות?» column, at most 10), `missing` (the submission gate's codes), `risk_score`, `resubmitted_at`.
+- **One business** (`admin_get_business`): `category_names`, `product_rows` (price, stock), `upcoming_events`, `images_count`, `orders_enabled`, `missing`, and `edit_links` that land on one edit-page section (`#edit-products`, `-events`, `-orders`, `-owner`, `-details`, `-delivery`). Each list holds at most 50.
+- **Search** (`admin_search_businesses`): also matches Instagram, website and contact email (case-insensitive), and returns `total` (all matches before the limit).
+
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
 same validation and duplicate checks run.

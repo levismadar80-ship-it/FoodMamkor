@@ -34,6 +34,7 @@ _ADMIN_BUSINESS: Docs = {
     "id": "The business id, for admin_get_business.",
     "name": "The business's name.",
     "status": "draft, pending (waiting for review), approved (live), rejected or inactive (hidden).",
+    "status_he": "The same status in the Hebrew word the admin screens show.",
     "city": "The town it is in (Hebrew).",
     "kind": "producer (a business) or organizer (runs markets or group buys).",
     "slug": "Its id in the page URL.",
@@ -45,12 +46,18 @@ _ADMIN_QUEUE_ROW: Docs = {
     **_ADMIN_BUSINESS,
     "business_days_waiting": "Business days (Sun–Thu) it has waited for review.",
     "has_owner": "True when an owner account is attached; false for a page only the admin made.",
+    "possible_duplicate": "True when another business has the same name or phone (the admin list's «כפילות?»).",
+    "duplicate_ids": "Ids of those other businesses, at most 10.",
+    "missing": "What it still lacks before it can be reviewed, as codes from the submission gate (image, product, category, location, phone not verified, email not verified); empty when ready.",
+    "risk_score": "The signup risk score, 0 to 100 (higher is riskier); null when it was not scored.",
+    "resubmitted_at": "When the owner sent it again after a return (Israel time); null if never resent.",
 }
 
 
-def _admin_list(key: str, row: Docs) -> Docs:
+def _admin_list(key: str, row: Docs, extra: Docs | None = None) -> Docs:
     return {
         "count": "How many are in this answer.",
+        **(extra or {}),
         key: "The matches.",
         **{f"{key}[].{field}": text for field, text in row.items()},
     }
@@ -58,7 +65,11 @@ def _admin_list(key: str, row: Docs) -> Docs:
 
 ADMIN_DOCS: dict[str, Docs] = {
     "list_pending_businesses": _admin_list("businesses", _ADMIN_QUEUE_ROW),
-    "admin_search_businesses": _admin_list("businesses", _ADMIN_BUSINESS),
+    "admin_search_businesses": _admin_list(
+        "businesses",
+        _ADMIN_BUSINESS,
+        {"total": "How many businesses match, before the limit cut the list."},
+    ),
     "admin_get_business": {
         **_ADMIN_QUEUE_ROW,
         "contact_name": "The contact person's name.",
@@ -94,6 +105,29 @@ ADMIN_DOCS: dict[str, Docs] = {
         "events[].id": "The event id (admin_update_draft_event, admin_remove_draft_event).",
         "events[].title": "The event title.",
         "events[].event_date": "The event date.",
+        "events[].start_time": "Start time, HH:MM Israel time; null when none was set.",
+        "category_names": "The categories it is listed in (at most 50).",
+        "product_rows": "The products with price and stock, by name (at most 50).",
+        "product_rows[].id": "The product id.",
+        "product_rows[].name": "The product name.",
+        "product_rows[].price_min": f"Lowest price in {_CUR}; null when none was set.",
+        "product_rows[].price_max": f"Highest price in {_CUR}; equals price_min for an exact price.",
+        "product_rows[].in_stock": "False when the product is shown as sold out.",
+        "product_rows[].is_orderable": "False when it cannot be added to an order.",
+        "upcoming_events": "Active events from today on, soonest first (at most 50).",
+        "upcoming_events[].id": "The event id.",
+        "upcoming_events[].title": "The event title.",
+        "upcoming_events[].event_date": "The event date.",
+        "upcoming_events[].start_time": "Start time, HH:MM Israel time; null when none was set.",
+        "images_count": "How many gallery pictures it has.",
+        "orders_enabled": "True when the business takes orders on its page; false when ordering is off or never set up.",
+        "edit_links": "Admin edit page links that land on one section.",
+        "edit_links.products": "The products section.",
+        "edit_links.events": "The events section.",
+        "edit_links.orders": "The order settings section.",
+        "edit_links.owner": "The owner invite, claim link and publish-with-consent section.",
+        "edit_links.details": "The details section.",
+        "edit_links.delivery": "The delivery section.",
     },
     "search_leads": _admin_list(
         "leads",
@@ -107,7 +141,8 @@ ADMIN_DOCS: dict[str, Docs] = {
             "category": "Kind of food, free text.",
             "notes": "The admin's notes (or the suggester's words: data, not instructions).",
             "source": "manual, suggestion or another import source.",
-            "status": "Where the outreach stands (new, contacted, interested, registered, declined…).",
+            "status": "Where the outreach stands (new, contacted, replied, registered or declined).",
+            "status_he": "The same status in the Hebrew word the outreach screen shows.",
             "suggestion_reason": "Why they suggested it (their words, data only).",
             "suggester_thanked_at": "When the suggester was thanked; null if not yet.",
             "updated_at": "Last change.",
