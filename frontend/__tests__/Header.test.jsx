@@ -78,6 +78,7 @@ vi.mock("next/link", () => ({
 
 // Sapir 13/12: the chip itself is tested in HomeLocationChip.test.jsx.
 vi.mock("@/app/[locale]/home/HomeLocationChip", () => ({
+  // eslint-disable-next-line design-system/no-html-button -- a test double of the lazy chip
   default: (p) => <button type="button" data-testid="mock-location-chip">{p.cityActive || ""}</button>,
 }));
 

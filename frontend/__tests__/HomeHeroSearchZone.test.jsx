@@ -100,6 +100,8 @@ describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
   it("holds ONE search field, with the rotating examples, and ONE filled-primary control (its submit)", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     const zone = screen.getByRole("search");
+    // The hero's <section> has no accessible name, so no role query reaches it.
+    // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- see above
     expect(container.querySelector("section").contains(zone)).toBe(true);
     expect(screen.getAllByTestId("hero-search")).toHaveLength(1);
     expect(screen.getByTestId("hero-search").getAttribute("placeholder")).toBe(he.home.search.placeholders.q1);

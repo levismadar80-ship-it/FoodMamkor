@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 // MEH-1774: use-home-page now imports the locale-aware router for the chip
 // deep-link. Stub it so next-intl's ESM createNavigation never loads under vitest.
 const localeRouterPush = vi.fn();
+// eslint-disable-next-line design-system/no-html-anchor -- test stand-in for next-intl's Link
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>, 
   useRouter: () => ({ push: localeRouterPush, replace: vi.fn() }),
 }));
@@ -92,9 +93,9 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.producersLoading).toBe(false));
     act(() => { result.current.handleNearMe(); });
-    expect(Number(localStorage.getItem(NEAR_ME_KEY))).toBeGreaterThan(0);
+    expect(Number(localStorage.getItem(NEAR_ME_KEY))).toBeGreaterThan(0); // eslint-disable-line no-restricted-syntax -- the test reads back the mark it asserts on
     act(() => result.current.handleClearLocation());
-    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull();
+    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull(); // eslint-disable-line no-restricted-syntax -- the test reads back the mark it asserts on
   });
 
   it("a mark older than a week is ignored and dropped: the default list", async () => {
@@ -104,7 +105,7 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
     await waitFor(() => expect(result.current.producersLoading).toBe(false));
     expect(result.current.geoActive).toBe(false);
     expect(geoCalls()).toHaveLength(0);
-    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull();
+    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull(); // eslint-disable-line no-restricted-syntax -- the test reads back the mark it asserts on
   });
 
   it("picking a city forgets it", async () => {
@@ -113,6 +114,6 @@ describe("useHomePage remembers «קרוב אליי» (Sapir 13/12)", () => {
     const { result } = renderHook(() => useHomePage());
     await waitFor(() => expect(result.current.geoActive).toBe(true));
     act(() => result.current.handleCitySelected("חיפה"));
-    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull();
+    expect(localStorage.getItem(NEAR_ME_KEY)).toBeNull(); // eslint-disable-line no-restricted-syntax -- the test reads back the mark it asserts on
   });
 });

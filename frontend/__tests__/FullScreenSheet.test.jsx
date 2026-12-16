@@ -3,6 +3,7 @@
  * FullScreenSheets can be open at once. Esc and Tab belong to the newest one,
  * and the page behind stays locked until the last one closes.
  */
+/* eslint-disable design-system/no-html-button -- plain focusable controls are the fixture: the test is about the sheet's focus trap, not a button */
 import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -58,11 +59,11 @@ describe("FullScreenSheet inside another (Sapir 14/12)", () => {
     const first = screen.getByText("inner first");
     first.focus();
     expect(fireEvent.keyDown(window, { key: "Tab" })).toBe(true);
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
     // From its last control, Tab wraps to its own first.
     screen.getByText("inner last").focus();
     fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(first);
+    expect(first).toHaveFocus();
   });
 
   it("the page stays locked until the last sheet closes, then unlocks", () => {
