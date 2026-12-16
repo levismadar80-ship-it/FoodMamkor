@@ -222,19 +222,22 @@ load only then (code.claude.com/docs/en/memory). So:
      side, while the session does the next step.
   7. Build locally with the env CI uses (`NEXT_PUBLIC_API_URL`, see
      `pr-checks.yml`), or the run fails on env validation and is wasted.
-- **Merge queue (16/12, MEH-4440):** prepare fixes in parallel. Group only
+- **Merge queue (MEH-4440; batches since 13/12, Sapir «מאשרת. הכל», root
+  fix 16/12 «אני רוצה פתרון שורשי»):** prepare fixes in parallel. Group only
   dependent changes in a small integration PR and record its member PRs and
-  heads. Test the combined head against the current `staging` tip. A green
-  result on a member or an earlier base does not qualify the group.
-  Before queueing, verify the current base is an ancestor of the tested head,
-  all required checks passed on that head, and rule 38's self-check is complete
-  (reviewer, evidence lines and rule 40's E2E quote, including applicable WebKit).
-  Apply `merge-queue` last. Mergify processes one PR at a time.
-  If `staging` advances or a conflict arises, the owning thread merges the new
-  base into the candidate, resolves conflicts, pushes once and verifies the
-  new checks before requeueing. GitHub's strict required checks on
-  `protect-staging` enforce freshness. Keep all approval holds above.
-  Verify each member landed before closing it. Releases to main stay manual.
+  heads. Before queueing, rule 38's self-check is complete (reviewer, evidence
+  lines) and the PR's own required checks (`CI gate`, `Deploy gate`,
+  `Staging health`, `Repo guards`) are green on its head. Apply `merge-queue`
+  last. Mergify then tests up to 5 queued PRs together on one
+  `mergify/merge-queue/*` draft PR, on top of the current `staging` tip, and
+  runs the full E2E (WebKit core included) once for that batch; it merges
+  them only when `CI gate`, `Deploy gate`, `E2E gate` and `Repo guards` are
+  green there. A red batch is split until the PR that broke it leaves the
+  queue; that thread quotes the failing run (rule 40) and fixes it. One batch
+  runs at a time (`.mergify.yml`). If a conflict arises, the owning thread
+  merges the new base in, pushes once and verifies the new checks before
+  requeueing. Keep all approval holds above. Verify each member landed before
+  closing it. Releases to main stay manual.
 - **Stale CI runs are cancelled without asking (Sapir 15/12/2026, every
   account).** When the Actions queue is slowing merges, a thread cancels the
   queued `PR Checks`, `Deploy` and `E2E Tests` runs whose commit is no longer
