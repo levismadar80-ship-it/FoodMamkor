@@ -304,9 +304,10 @@ together" → split.
 ### `Builder-Model:` trailer — required on every commit (MEH-1668)
 
 Last block of every commit message: `Builder-Model: <model the session actually
-ran as>`. `scripts/checks/builder-model-guard.sh` (Repo guards) fails when it is
-absent from the last authored (non-merge) commit, or equals the reviewer pin in
-`claude-review.yml`. Dependabot is exempt. Never write a model you did not run as.
+ran as>`. Never write a model you did not run as. It is a record, not a gate:
+Sapir removed `builder-model-guard.sh` on 16/12 (it blocked the v1.5.47 release
+on a squash message and checked only a self-declared line). The independent
+review is the fresh reviewer subagent of rule 5a.
 
 #### It conflicts with CC's harness instructions. That conflict is DECIDED: the repo wins (MEH-1718)
 
@@ -783,9 +784,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     scheduled tasks, most paused, and nobody could say what existed; each run
     spent model quota on work a script does for free (Google SRE «toil»).
     No hook can block it here (project threads load no repo hooks,
-    security.md «Runtime guardrails in threads»); the rule-5a reviewer and
-    the weekly maintenance run check `recurring-checks.md` against
-    `.github/workflows/`.
+    security.md «Runtime guardrails in threads»). The weekly maintenance run
+    checks `recurring-checks.md` against `.github/workflows/` only
+    (its drift script); an Apps Script, a Worker or a
+    server job is matched to its row by the rule-5a reviewer alone.
 
 ---
 
